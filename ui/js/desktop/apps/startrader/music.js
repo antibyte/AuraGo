@@ -34,7 +34,8 @@
     function create(opts) {
         const o = opts || {};
         const timers = Object.assign(defaultTimers(), o.timers || {});
-        const src = typeof o.src === 'string' && o.src ? o.src : DEFAULT_SRC;
+        // The frame address is fixed: no option can change it. A test supplies a fake frame through o.host's document only.
+        const src = DEFAULT_SRC;
         const label = typeof o.label === 'string' ? o.label : '';
         const frameTitle = typeof o.title === 'string' ? o.title : '';
         const control = typeof root.AbortController === 'function' ? new root.AbortController() : null;

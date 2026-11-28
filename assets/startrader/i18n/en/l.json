@@ -1,8 +1,6 @@
 {
   "startrader.music.enable": "Enable music",
   "startrader.music.frame_title": "StarTrader music",
-  "startrader.music.label": "Enable music",
-  "startrader.music.title": "StarTrader music",
   "startrader.music.blocked": "Music is waiting for a click",
   "startrader.music.unavailable": "Music is unavailable",
   "startrader.music.error": "Music stopped: {message}",

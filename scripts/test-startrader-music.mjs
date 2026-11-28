@@ -528,6 +528,41 @@ check('sfx-event-mapping', () => {
     }
 });
 
+await check('sfx-play-accepts-cues', async () => {
+    const { ST, sfx, ctx } = await unlocked();
+    const ev = e => ST.sfx.eventSound(e, { playerId: 1, x: 0, y: 0 });
+    // a name still works and returns one id
+    ctx.currentTime += 1;
+    assert.ok(sfx.play('click') > 0);
+    // a single cue plays like its name
+    ctx.currentTime += 1;
+    const one = ev({ type: 'hit', target: 1 });
+    assert.ok(sfx.play(one) > 0);
+    // the jumpout array plays the jump and stops the charge loop
+    const charge = sfx.loop('jump_charge');
+    assert.ok(charge);
+    assert.equal(sfx.stats().loops, 1);
+    ctx.currentTime += 1;
+    const before = sfx.stats().voices;
+    const ids = sfx.play(ev({ type: 'jumpout', id: 1 }));
+    assert.ok(Array.isArray(ids) && ids.length === 2);
+    assert.ok(ids[0] > 0, 'the jump cue played');
+    assert.equal(ids[1], 0, 'a stop cue has no voice');
+    assert.equal(sfx.stats().voices, before + 1);
+    assert.equal(sfx.stats().loops, 0, 'the charge loop was stopped');
+    // a plain array of cues plays them all; junk entries are skipped
+    ctx.currentTime += 1;
+    const many = sfx.play([{ name: 'click', opts: {} }, null, { name: 'tab' }, { name: 'nope' }]);
+    assert.deepEqual(many.map(n => n > 0), [true, false, true, false]);
+    // a loop cue starts the loop once
+    const lp = sfx.play({ name: 'alarm', loop: true });
+    assert.ok(lp > 0);
+    assert.equal(sfx.stats().loops, 1);
+    sfx.play({ name: 'alarm', loop: true });
+    assert.equal(sfx.stats().loops, 1);
+    sfx.dispose();
+});
+
 // ---------------------------------------------------------------- music host
 
 function musicEnv(extra = {}) {
@@ -579,6 +614,15 @@ check('music-lazy-frame', () => {
     const silent = musicEnv({ volume: 0 });
     silent.music.setSituation('title', silent.p);
     assert.equal(silent.frames.length, 0);
+});
+
+check('music-src-option-ignored', () => {
+    for (const bad of ['/evil/page', 'data:text/html,x', '//other.example/x', '']) {
+        const e = musicEnv({ src: bad });
+        e.music.setSituation('title', e.p);
+        assert.equal(e.frames.length, 1);
+        assert.equal(e.frames[0].src, '/api/desktop/startrader/strudel', 'src option ' + JSON.stringify(bad));
+    }
 });
 
 check('music-queue-until-ready', () => {

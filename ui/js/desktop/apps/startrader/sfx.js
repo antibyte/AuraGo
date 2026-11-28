@@ -316,7 +316,7 @@
             return null;
         }
 
-        function play(name, opts) {
+        function playOne(name, opts) {
             if (disposed || !ctx || muted || volume <= 0 || suspendedByUs || ctx.state === 'closed') return 0;
             const recipe = recipes()[name];
             if (!recipe || recipe.loop) return 0;
@@ -346,6 +346,31 @@
             if (v.pending <= 0) { finish(v); return 0; }
             voices.push(v);
             return v.id;
+        }
+
+        // play(name, opts) plays one effect by name; play(cue) plays one cue ({ name, opts, loop?, stop? }) as returned
+        // by eventSound; play([cue, ...]) plays every cue of a list. A one-shot cue is played, a loop cue starts that
+        // loop (once), a stop cue fades the running loop out. Return value: the voice id (a number, 0 when nothing
+        // started) for a name or a single cue, and an array with one such number per cue for an array. The array that
+        // eventSound returns for the player's jumpout is such a list; its first-cue name/opts fields are not used here.
+        function play(first, opts) {
+            if (Array.isArray(first)) return first.map(function (c) { return playCue(c); });
+            if (first && typeof first === 'object') return playCue(first);
+            return playOne(first, opts);
+        }
+
+        function playCue(c) {
+            if (!c || typeof c !== 'object' || typeof c.name !== 'string') return 0;
+            if (c.stop) {
+                const h = loops[c.name];
+                if (h) h.stop();
+                return 0;
+            }
+            if (c.loop) {
+                const h = loop(c.name, c.opts);
+                return h && h.voice ? h.voice.id : 0;
+            }
+            return playOne(c.name, c.opts);
         }
 
         function loop(name, opts) {
