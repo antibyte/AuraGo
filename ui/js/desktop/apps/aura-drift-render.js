@@ -2,7 +2,7 @@
 (function () {
     'use strict';
     const AD = window.AuraDriftCore;
-    const clamp = AD.clamp;
+    const clamp = AD.clamp, shade = AD.shadeHex, roundRect = AD.roundRectPath;
 
     /* The 2D fallback renderer (renderer interface of section 1.5). The world is
        drawn rotated so the chase heading points up the screen: the pose from the
@@ -423,24 +423,6 @@
                 noShadow: lifted,
                 onScreen: onScreen
             });
-        }
-
-        function shade(hex, amount) {
-            const n = parseInt(hex.slice(1), 16);
-            const r = clamp(((n >> 16) & 255) * (1 + amount), 0, 255) | 0;
-            const g = clamp(((n >> 8) & 255) * (1 + amount), 0, 255) | 0;
-            const b = clamp((n & 255) * (1 + amount), 0, 255) | 0;
-            return 'rgb(' + r + ',' + g + ',' + b + ')';
-        }
-
-        function roundRect(context, x, y, w, h, r) {
-            context.beginPath();
-            context.moveTo(x + r, y);
-            context.arcTo(x + w, y, x + w, y + h, r);
-            context.arcTo(x + w, y + h, x, y + h, r);
-            context.arcTo(x, y + h, x, y, r);
-            context.arcTo(x, y, x + w, y, r);
-            context.closePath();
         }
 
         function spawn(kind, x, y, opts) {

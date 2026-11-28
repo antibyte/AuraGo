@@ -24,7 +24,7 @@
         scene.add(root);
         const colour = new T.Color();
         const col = (hex, k) => { colour.set(hex); k = k || 1; return [colour.r * k, colour.g * k, colour.b * k]; };
-        const { atlas, frames: F,
+        const { atlas, frames: F, surfaces, skidTints: SKID, motes: MOTES,
             PARTICLE_VS, PARTICLE_FS, RING_VS, RING_FS, BEAM_VS, BEAM_FS, AURA_G_VS, AURA_G_FS } = AD.createFxResources(T);
         const U = {
             uMap: { value: atlas }, uSunDir: { value: new T.Vector3(0, 1, 0) }, uSunCol: { value: new T.Color(1, 1, 1) },
@@ -41,30 +41,8 @@
         const PARTY = ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#b388ff', '#ff9f1c', '#ffffff'].map(h => col(h, 1.1));
         const GOLD = col('#ffd23c', 2.2), ICE0 = col('#d8f2ff', 1.4), ICE1 = col('#8cc8f0'), PURPLE = col('#b34cff', 2.4), PINK = col('#ff5ec4', 2.4);
         const TEAL = col('#5eead4', 2.2), ELEC = col('#9ad8ff', 3), STRAW0 = col('#e8c85c'), STRAW1 = col('#b58a2c'), WOOD = col('#a8743a');
-        const SURF = {
-            asphalt: { c0: SMOKE0, c1: SMOKE1, s0: 1.5, s1: 5.2, life: 1.5, a: 0.7, rate: 80, up: 1.0, sp: 2.2 },
-            salt: { c0: col('#ffffff'), c1: col('#e4e4dc'), s0: 1.5, s1: 5, life: 1.5, a: 0.6, rate: 75, up: 1.0, sp: 2.2 },
-            oil: { c0: col('#555a60'), c1: col('#2c2f33'), s0: 1.4, s1: 4.6, life: 1.4, a: 0.6, rate: 70, up: 1.0, sp: 2.2 },
-            wet: { c0: col('#dfeaf5'), c1: col('#a9c2d8'), s0: 1.5, s1: 4.6, life: 1.2, a: 0.5, rate: 65, up: 1.2, sp: 2.6, spray: true },
-            sand: { c0: col('#f0cf98'), c1: col('#cfa468'), s0: 1.8, s1: 7, life: 2.0, a: 0.7, rate: 85, up: 1.6, sp: 3.4 },
-            gravel: { c0: col('#d2c6b2'), c1: col('#9c917f'), s0: 1.5, s1: 5.4, life: 1.6, a: 0.6, rate: 60, up: 1.2, sp: 2.8, stones: true },
-            snow: { c0: col('#ffffff'), c1: col('#dcebff'), s0: 2.0, s1: 7.5, life: 2.0, a: 0.8, rate: 85, up: 1.8, sp: 3.4, powder: true },
-            mud: { c0: col('#7a6048'), c1: col('#4e3d2d'), s0: 1.2, s1: 3.8, life: 1.2, a: 0.5, rate: 40, up: 0.9, sp: 2.2, clods: true },
-            ice: { c0: col('#e8f6ff'), c1: col('#bfe0f5'), s0: 1.2, s1: 3.8, life: 1.3, a: 0.5, rate: 50, up: 0.9, sp: 1.8, powder: true }
-        };
-        const SKID = { asphalt: [0.012, 0.012, 0.015, 0.55], salt: [0.35, 0.35, 0.33, 0.3], oil: [0.01, 0.01, 0.012, 0.5], wet: [0.015, 0.015, 0.02, 0.25], sand: [0.32, 0.22, 0.11, 0.35], gravel: [0.2, 0.17, 0.13, 0.4], snow: [0.38, 0.45, 0.58, 0.45], mud: [0.05, 0.035, 0.02, 0.55], ice: [0.5, 0.65, 0.8, 0.22] };
-        /* Ambient biome motes: [sprite, colour, fade colour, rate/s, rise, drift, size, life, additive].
-           Quiet, camera-relative dressing: fireflies in the forest, sand in the desert, neon bokeh in the city. */
-        const MOTES = {
-            alpine: [F.DOT, '#ffe9a8', '#fff6dc', 7, 0.5, 1.4, 0.16, 3.2, 1],
-            desert: [F.DOT, '#e8b878', '#f7dcaa', 9, 0.15, 3.2, 0.13, 2.6, 0],
-            harbour: [F.GLOW, '#8ce9ff', '#ff8fd0', 6, 0.7, 1.0, 0.3, 2.2, 1],
-            salt: [F.DOT, '#ffffff', '#dfeaf5', 8, 0.35, 1.1, 0.12, 3.0, 1],
-            forest: [F.GLOW, '#d6ff7a', '#ffe27a', 8, 0.6, 0.8, 0.22, 3.4, 1],
-            industry: [F.DOT, '#ff9a3c', '#ffd27a', 7, 1.6, 0.7, 0.1, 2.0, 1],
-            glacier: [F.STAR, '#e8f6ff', '#a8d4ff', 9, -0.45, 1.6, 0.15, 4.0, 1],
-            metro: [F.GLOW, '#ff6fd0', '#5ff4ff', 7, 0.25, 0.9, 0.34, 2.8, 1]
-        };
+        const SURF = {};
+        for (const key in surfaces) SURF[key] = Object.assign({}, surfaces[key], { c0: col(surfaces[key].c0), c1: col(surfaces[key].c1) });
 
         /* ---- particle store ---------------------------------------------- */
         let S = null, pools = null, dens = 1, curFloor = 0;

@@ -283,6 +283,10 @@
         g.closePath();
     }
 
+    /* The Canvas 2D world renderer (aura-drift-render.js, loaded after this file) reuses both helpers. */
+    AD.shadeHex = shade;
+    AD.roundRectPath = roundRect;
+
     /* Wheels live outside the sprite so the front pair can follow the
        steering angle and the rears can spin up under power. */
     function drawWheel(g, wx, wy, steer, len, wid, spin) {
