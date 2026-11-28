@@ -190,7 +190,7 @@
                 el('span', { class: 'csn-project-card-name', text: name }),
                 el('span', { class: 'csn-project-card-meta csn-muted', text: t(P.recipeKey(project.recipe)) }),
                 el('span', { class: 'csn-project-card-meta csn-muted', text: modelOf(project) }),
-                el('span', { class: 'csn-project-card-meta csn-muted', text: t('chibi_sensei.projects.rows', { count: P.format.number(project.rows) }) }),
+                el('span', { class: 'csn-project-card-meta csn-muted', text: P.plural(t, 'chibi_sensei.projects.rows', project.rows, { count: P.format.number(project.rows) }) }),
                 progress(project));
             const actions = el('div', { class: 'csn-project-actions' });
             if (project.archived) {
@@ -217,9 +217,10 @@
             paint();
         }
 
-        async function refresh() {
+        // keepError: a failed archive or delete leaves its message standing while the list reloads.
+        async function refresh(keepError) {
             const mine = ++seq;
-            setError('');
+            if (keepError !== true) setError('');
             try {
                 const list = await inst.api.listProjects(archived);
                 if (inst.disposed || mine !== seq) return;
@@ -233,6 +234,7 @@
         async function setArchived(project, flag) {
             if (inst.readonly || busyId) return;
             busyId = project.id;
+            let failed = false;
             paint();
             try {
                 await inst.api.archiveProject(project.id, flag);
@@ -241,10 +243,11 @@
             } catch (err) {
                 if (inst.disposed || (err && err.aborted)) return;
                 setError(inst.handleError(err));
+                failed = true;
             } finally {
                 busyId = '';
             }
-            if (!inst.disposed) await refresh();
+            if (!inst.disposed) await refresh(failed);
         }
 
         async function removeProject(project) {
@@ -254,6 +257,7 @@
             if (inst.disposed || typeof value !== 'string') return;
             if (value !== project.name) { setError(t('chibi_sensei.projects.delete_mismatch')); return; }
             busyId = project.id;
+            let failed = false;
             paint();
             setError('');
             try {
@@ -263,10 +267,11 @@
             } catch (err) {
                 if (inst.disposed || (err && err.aborted)) return;
                 setError(inst.handleError(err));
+                failed = true;
             } finally {
                 busyId = '';
             }
-            if (!inst.disposed) await refresh();
+            if (!inst.disposed) await refresh(failed);
         }
 
         const off = inst.bus.on('readonly', () => paint());

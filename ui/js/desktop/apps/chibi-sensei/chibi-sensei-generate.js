@@ -94,7 +94,7 @@
             if (job.state !== 'succeeded') return;
             const added = Number(result.rows_added) || 0;
             let text = t('chibi_sensei.generate.done', { added: P.format.number(added), skipped: P.format.number(result.rows_skipped || 0) });
-            if (Number(result.withheld) > 0) text += ' ' + t('chibi_sensei.generate.withheld', { count: P.format.number(result.withheld) });
+            if (Number(result.withheld) > 0) text += ' ' + P.plural(t, 'chibi_sensei.generate.withheld', result.withheld, { count: P.format.number(result.withheld) });
             inst.notify(t('chibi_sensei.generate.done', { added: P.format.number(added), skipped: P.format.number(result.rows_skipped || 0) }), 'info');
             addEntry(inst, job.id, { type: 'generated', text, batchId: result.batch_id || '', added });
             reportBatch(inst, result.batch_id, 'generate', added);
@@ -142,7 +142,7 @@
                 const res = await inst.api.undo(inst.project.id, entry.batchId);
                 if (disposed) return;
                 if (inst.lastBatch && inst.lastBatch.batch_id === entry.batchId) { inst.lastBatch = null; inst.bus.emit('batch', null); }
-                inst.notify(t('chibi_sensei.undo.done', { count: P.format.number(res.restored || 0) }), 'info');
+                inst.notify(P.plural(t, 'chibi_sensei.undo.done', res.restored || 0, { count: P.format.number(res.restored || 0) }), 'info');
                 dropEntry(inst, id);
                 refreshRows(inst);
             } catch (err) {
@@ -162,7 +162,7 @@
                 if (inst.project && entry.projectId !== inst.project.id) return;
                 const row = el('div', { class: 'csn-gen-note', dataset: { csn: 'generate-note', type: entry.type } });
                 if (entry.type === 'review') {
-                    row.appendChild(el('span', { text: t('chibi_sensei.clean.ready', { count: P.format.number(entry.count) }) }));
+                    row.appendChild(el('span', { text: P.plural(t, 'chibi_sensei.clean.ready', entry.count, { count: P.format.number(entry.count) }) }));
                     if (entry.note) row.appendChild(el('span', { class: 'csn-muted', text: entry.note }));
                     row.appendChild(button('clean-review', 'chibi_sensei.clean.review', () => openReview(inst, entry.job)));
                 } else if (entry.type === 'generated') {
@@ -209,7 +209,7 @@
         const language = P.table.selectEl(langs.options, langs.value, { dataset: { csn: 'generate-language' } });
         const sel = inst.parts.table ? inst.parts.table.selection() : null;
         const seedIds = sel && sel.spec && Array.isArray(sel.spec.ids) ? sel.spec.ids.slice(0, MAX_SEEDS) : [];
-        const seedText = seedIds.length ? t('chibi_sensei.generate.seeds_count', { count: P.format.number(sel.spec.ids.length) }) : t('chibi_sensei.generate.seeds_none');
+        const seedText = seedIds.length ? P.plural(t, 'chibi_sensei.generate.seeds_count', sel.spec.ids.length, { count: P.format.number(sel.spec.ids.length) }) : t('chibi_sensei.generate.seeds_none');
         const docChecks = [];
         const docs = el('div', { class: 'csn-checkgroup', dataset: { csn: 'generate-documents' } });
         (Array.isArray(inst.documents) ? inst.documents : []).forEach(doc => {
@@ -271,7 +271,7 @@
         const available = !(inst.meta && inst.meta.generator && inst.meta.generator.available === false);
         const sel = inst.parts.table ? inst.parts.table.selection() : { spec: { ids: [] }, count: 0, mode: 'ids' };
         const total = Number(sel.count) || 0;
-        const scope = total <= 0 ? t('chibi_sensei.clean.scope_none') : (total > CLEAN_MAX_ROWS ? t('chibi_sensei.clean.scope_too_many', { max: P.format.number(CLEAN_MAX_ROWS) }) : t('chibi_sensei.clean.scope', { count: P.format.number(total) }));
+        const scope = total <= 0 ? t('chibi_sensei.clean.scope_none') : (total > CLEAN_MAX_ROWS ? t('chibi_sensei.clean.scope_too_many', { max: P.format.number(CLEAN_MAX_ROWS) }) : P.plural(t, 'chibi_sensei.clean.scope', total, { count: P.format.number(total) }));
         const ok = total > 0 && total <= CLEAN_MAX_ROWS;
         const dlg = P.table.makeDialog(inst, t('chibi_sensei.clean.title'), 'clean-dialog');
         const err = errorLine('clean-error');
@@ -407,12 +407,12 @@
                 const res = await inst.api.applySuggestions(job.id, ids);
                 if (inst.disposed) return;
                 const applied = Number(res && res.applied) || 0;
-                inst.notify(t('chibi_sensei.review.applied', { count: P.format.number(applied) }), 'info');
+                inst.notify(P.plural(t, 'chibi_sensei.review.applied', applied, { count: P.format.number(applied) }), 'info');
                 reportBatch(inst, res && res.batch_id, 'clean', applied);
                 refreshRows(inst);
                 const skipped = res && Array.isArray(res.skipped) ? res.skipped.length : 0;
                 if (skipped > 0) {
-                    const note = t('chibi_sensei.review.skipped', { count: P.format.number(skipped) });
+                    const note = P.plural(t, 'chibi_sensei.review.skipped', skipped, { count: P.format.number(skipped) });
                     addEntry(inst, 'applied-' + job.id, { type: 'note', text: note });
                     dlg.content.insertBefore(el('p', { class: 'csn-muted', role: 'status', dataset: { csn: 'review-skipped' }, text: note }), body);
                     sync();

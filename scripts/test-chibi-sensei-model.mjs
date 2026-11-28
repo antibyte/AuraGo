@@ -471,4 +471,98 @@ eq(TS.promptOf({ prompt_messages: [{ role: 'system', content: 'S' }, { role: 'us
 eq(TS.promptOf({ prompt_messages: [{ role: 'user', content: 'u1' }, { role: 'assistant', content: 'a1' }, { role: 'user', content: 'u2' }] }), { system: '', user: 'u2' }, 'promptOf: the last user message of a multi-turn prompt');
 eq(TS.promptOf({ prompt_messages: null, prompt_text: 'plain' }), { system: '', user: 'plain' }, 'promptOf: a text prompt');
 
+// ---- audit fixes F1 (2026-11-28) ------------------------------------------------------------------------------------------
+{
+  // D8: plural helper. A fake t that knows only some keys, like a locale does.
+  const texts = { 'k': '{count} things', 'k_one': '{count} thing', 'k_few': '{count} thingies', 'plain': 'plain {count}' };
+  const t = (key, vars) => (texts[key] === undefined ? key : texts[key].replace(/\{(\w+)\}/g, (m, name) => (vars && vars[name] !== undefined ? vars[name] : m)));
+  const say = (lang, n) => { window.SYSTEM_LANG = lang; return P.plural(t, 'k', n, { count: String(n) }); };
+  eq([say('en', 1), say('en', 2), say('en', 0)], ['1 thing', '2 things', '0 things'], 'plural: English one and other');
+  eq([say('cs', 1), say('cs', 3), say('cs', 5)], ['1 thing', '3 thingies', '5 things'], 'plural: Czech one, few and other');
+  eq([say('pl', 1), say('pl', 4), say('pl', 5), say('pl', 22)], ['1 thing', '4 thingies', '5 things', '22 thingies'], 'plural: Polish one, few and the plain text for many');
+  eq([say('ja', 1), say('ja', 7)], ['1 things', '7 things'], 'plural: a language without forms keeps the plain key');
+  window.SYSTEM_LANG = 'en';
+  eq(P.plural(t, 'plain', 1, { count: '1' }), 'plain 1', 'plural: a key without forms falls back to the plain key');
+  eq(P.plural(t, 'missing', 1, {}), 'missing', 'plural: an unknown key stays the key');
+  eq(P.plural(t, 'k', 'abc', { count: 'x' }), 'x things', 'plural: a non-number counts as other');
+  eq([P.pluralKey('k', 1, 'one', key => key === 'k_one'), P.pluralKey('k', 1, 'one', () => false), P.pluralKey('k', 1, 'other', () => true), P.pluralKey('k', 1, 'weird', () => true)], ['k_one', 'k', 'k', 'k'], 'pluralKey: category lookup with fallback');
+  // the check texts take their number from the structured check, not from a server sentence
+  const ct = (key, vars) => (key === 'chibi_sensei.check.short_answer_one' ? 'one:' + vars.value : (key === 'chibi_sensei.check.short_answer' ? 'other:' + vars.value : key));
+  window.SYSTEM_LANG = 'en';
+  eq([P.checkText(ct, { id: 'short_answer', value: 1 }), P.checkText(ct, { id: 'short_answer', value: 2 }), P.checkText(ct, { id: 'duplicates', value: 1 })], ['one:1', 'other:2', 'chibi_sensei.check.duplicates'], 'checkText: the number picks the plural form of the check text');
+  ok(P.ERROR_CODES.indexOf('streaming_unsupported') >= 0, 'streaming_unsupported is a known error code');
+
+  // D3: signatures ignore what the views do not show and see what they do
+  const job = { id: 'j', kind: 'generate', state: 'running', progress: { done: 3, total: 10, phase: 'ask' }, updated: 'a' };
+  eq(P.jobSignature(job) === P.jobSignature(Object.assign({}, job, { updated: 'b' })), true, 'jobSignature: the update time is not shown');
+  eq(P.jobSignature(job) === P.jobSignature(Object.assign({}, job, { progress: { done: 4, total: 10, phase: 'ask' } })), false, 'jobSignature: progress counts');
+  eq(P.jobSignature(job) === P.jobSignature(Object.assign({}, job, { state: 'succeeded' })), false, 'jobSignature: state counts');
+  const run = { id: 'r', state: 'running', stage: { name: 'train', step: 3, max_steps: 100, epoch: 0.1, eta_s: 50 }, updated: 'a' };
+  eq(P.runSignature(run) === P.runSignature(Object.assign({}, run, { updated: 'b' })), true, 'runSignature: the update time is not shown');
+  eq(P.runSignature(run) === P.runSignature(Object.assign({}, run, { stage: Object.assign({}, run.stage, { step: 4 }) })), false, 'runSignature: the step counts');
+  eq(P.runSignature(run) === P.runSignature(Object.assign({}, run, { state: 'downloading' })), false, 'runSignature: state counts');
+  eq(P.runSignature(run) === P.runSignature(Object.assign({}, run, { cancel_requested: true })), false, 'runSignature: a cancel request counts');
+  eq(P.runSignature(run) === P.runSignature(Object.assign({}, run, { report_seen: true })), false, 'runSignature: report_seen counts');
+
+  // D4: a reload that brings the same page keeps the rows array (the table is not rebuilt)
+  const page = reduce(reduce(T.initialState(), { type: 'load_ok', total: 2, rows: [{ id: 1, text: 'a' }, { id: 2, text: 'b' }] }), { type: 'load_start' });
+  eq([page.status, page.rows.length, page.needsReload], ['loading', 2, false], 'table: load_start keeps the rows on screen');
+  const again = reduce(page, { type: 'load_ok', total: 2, rows: [{ id: 1, text: 'a' }, { id: 2, text: 'b' }] });
+  ok(again.rows === page.rows && again.status === 'idle', 'table: the same page keeps its rows array');
+  ok(reduce(page, { type: 'load_ok', total: 2, rows: [{ id: 1, text: 'a' }, { id: 2, text: 'changed' }] }).rows !== page.rows, 'table: a changed page replaces the rows');
+  eq(reduce(again, { type: 'remote_rev', data_rev: 0 }) === again, true, 'table: an event without a newer revision changes nothing');
+
+  // D5: a conflict re-reads the project and retries once; a second conflict goes to the caller
+  const fakeInst = (outcomes, fresh) => {
+    const calls = [];
+    const inst = {
+      disposed: false, project: { id: 'p', rev: 1 }, bus: { emit() {} },
+      api: {
+        patchProject: async (id, rev, patch) => { calls.push(['patch', rev]); const next = outcomes.shift(); if (next instanceof Error || (next && next.status)) throw next; return Object.assign({ id, rev: rev + 1 }, patch); },
+        getProject: async () => { calls.push(['get']); return fresh; }
+      }
+    };
+    return { inst, calls };
+  };
+  const conflict = { csn: true, status: 412, code: 'conflict', issues: [] };
+  const TR = P.training;
+  const okCase = fakeInst([conflict], { id: 'p', rev: 7 });
+  const result = await TR.patchWithRetry(okCase.inst, { preset: 'quick' });
+  eq([okCase.calls, result.rev, okCase.inst.project.rev], [[['patch', 1], ['get'], ['patch', 7]], 8, 7], 'patchWithRetry: conflict, re-read, retry once with the fresh revision');
+  const twice = fakeInst([conflict, conflict], { id: 'p', rev: 7 });
+  let thrown = null;
+  try { await TR.patchWithRetry(twice.inst, { preset: 'quick' }); } catch (err) { thrown = err; }
+  ok(thrown && TR.isConflict(thrown) && twice.calls.length === 3, 'patchWithRetry: a second conflict is thrown after exactly one retry');
+  const other = fakeInst([{ csn: true, status: 422, code: 'validation_failed', issues: [] }], { id: 'p', rev: 7 });
+  thrown = null;
+  try { await TR.patchWithRetry(other.inst, { preset: 'quick' }); } catch (err) { thrown = err; }
+  ok(thrown && other.calls.length === 1, 'patchWithRetry: another error is thrown at once');
+  const plainOk = fakeInst([null], null);
+  eq((await TR.patchWithRetry(plainOk.inst, { preset: 'quick' })).rev, 2, 'patchWithRetry: no conflict, one write');
+
+  // D6: the Training hint
+  const tp = opts => plain(P.steps.primaryFor('training', { training: 'ready' }, opts));
+  eq(tp({ preflight: null, preflightFailed: true, rows: 5 }).reasonKey, 'chibi_sensei.primary.preflight_failed', 'primaryFor: a failed preflight says so');
+  eq(tp({ preflight: null, rows: 5 }).reasonKey, 'chibi_sensei.primary.preflight_loading', 'primaryFor: a pending preflight still says checking');
+  eq(tp({ preflight: null, rows: 0 }).reasonKey, 'chibi_sensei.primary.no_rows', 'primaryFor: no data says add examples, not checking');
+  eq(tp({ preflight: null, preflightFailed: true, rows: 0 }).reasonKey, 'chibi_sensei.primary.no_rows', 'primaryFor: no data wins over a failed check');
+  eq(tp({ preflight: null, rows: 0, readonly: true }).reasonKey, 'chibi_sensei.readonly_banner', 'primaryFor: read-only still comes first');
+
+  // D7: how long a finished run took
+  const RUN = P.run;
+  eq(RUN.durationSeconds({ state: 'succeeded', remote_started: '2026-11-01T10:00:00Z', finished: '2026-11-01T10:12:30Z' }), 750, 'duration: remote start to finish');
+  eq(RUN.durationSeconds({ state: 'failed', created: '2026-11-01T10:00:00Z', finished: '2026-11-01T10:00:20Z' }), 20, 'duration: falls back to the creation time');
+  eq(RUN.durationSeconds({ state: 'failed', created: '2026-11-01T10:00:00Z' }), null, 'duration: no end time, nothing');
+  eq(RUN.durationSeconds({ state: 'failed', created: 'x', finished: 'y' }), null, 'duration: unusable times, nothing');
+  eq(RUN.durationSeconds({ state: 'cancelled', created: '2026-11-01T10:00:00Z', finished: '2026-11-01T10:00:00Z' }), null, 'duration: zero is not shown as 0 s');
+  eq(RUN.durationSeconds({ state: 'failed', created: '2026-11-01T10:05:00Z', finished: '2026-11-01T10:00:00Z' }), null, 'duration: an end before the start, nothing');
+
+  // D9: a read-only switch is not "stopped by you"
+  const roStop = act(act(K.initialState(), { type: 'send', text: 'x' }), ev('delta', 'tuned', { text: 'ab' }), { type: 'close', ended: false, aborted: true, error: null, reason: 'readonly' });
+  eq([roStop.turns[0].answers.tuned.state, roStop.turns[0].answers.tuned.code], ['stopped', 'readonly'], 'chat: an abort for read-only gets its own code');
+  const userStop = act(act(K.initialState(), { type: 'send', text: 'x' }), ev('delta', 'tuned', { text: 'ab' }), { type: 'close', ended: false, aborted: true, error: null, reason: '' });
+  eq(userStop.turns[0].answers.tuned.code, 'cancelled', 'chat: a stop by the user stays cancelled');
+  eq(K.STREAM_ERROR_KEYS.readonly, 'chibi_sensei.chat.error_readonly', 'chat: the read-only stop has its text key');
+}
+
 console.log('chibi-sensei model: ok (' + checks + ' checks)');

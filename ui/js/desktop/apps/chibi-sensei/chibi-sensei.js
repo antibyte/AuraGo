@@ -11,6 +11,7 @@
     const POLL_MS = 2500;
     const REFRESH_MS = 1000;
     const RUN_LIST_LIMIT = 20;
+    const RUN_LIST_MAX = 100; // the server caps the list at 100
     const RUN_END_KEYS = { succeeded: 'chibi_sensei.run.finished_notify', failed: 'chibi_sensei.run.failed_notify', cancelled: 'chibi_sensei.run.cancelled_notify' };
 
     function createInstance(host, windowId, ctx) {
@@ -27,7 +28,7 @@
             goalDirty: false, editorDirty: false,
             checks: null, checksStale: true, checksRunning: false,
             split: null, documents: [], jobs: new Map(), lastJobFailed: false,
-            runs: [], preflight: null, trainingStarting: false,
+            runs: [], runLimit: RUN_LIST_LIMIT, runsMore: false, loadingMoreRuns: false, preflight: null, preflightFailed: false, trainingStarting: false,
             lastBatch: null,
             busOffs: [], events: null, pollTimer: 0, liveTimer: 0, refresh: null,
             content: null, root: null,
@@ -47,6 +48,7 @@
         inst.applyJob = job => applyJob(inst, job);
         inst.applyRun = run => applyRun(inst, run);
         inst.reloadRuns = () => reloadRuns(inst);
+        inst.loadMoreRuns = () => loadMoreRuns(inst);
         inst.removeRun = id => removeRun(inst, id);
         return inst;
     }
@@ -187,6 +189,7 @@
         inst.project = null;
         inst.derived = null;
         inst.checks = null;
+        inst.checksError = '';
         inst.checksStale = true;
         inst.checksRunning = false;
         inst.split = null;
@@ -194,12 +197,16 @@
         inst.jobs = new Map();
         inst.lastJobFailed = false;
         inst.runs = [];
+        inst.runLimit = RUN_LIST_LIMIT;
+        inst.runsMore = false;
+        inst.loadingMoreRuns = false;
         inst.preflight = null;
+        inst.preflightFailed = false;
         inst.trainingStarting = false;
         inst.lastBatch = null;
         inst.goalDirty = false;
         inst.editorDirty = false;
-        inst.parts.rail = inst.parts.railView = inst.parts.main = inst.parts.panel = inst.parts.panelView = inst.parts.banners = inst.parts.topbar = null;
+        inst.parts.stream = inst.parts.rail = inst.parts.railView = inst.parts.main = inst.parts.panel = inst.parts.panelView = inst.parts.banners = inst.parts.topbar = null;
         inst.primary = null;
     }
 
@@ -235,6 +242,7 @@
         inst.documents = Array.isArray(documents) ? documents : [];
         (Array.isArray(jobs) ? jobs : []).forEach(job => inst.jobs.set(job.id, job));
         inst.runs = Array.isArray(runs) ? runs.slice(0, RUN_LIST_LIMIT) : [];
+        inst.runsMore = inst.runs.length >= RUN_LIST_LIMIT;
         inst.view = 'project';
         buildLayout(inst);
         openEvents(inst);
@@ -260,14 +268,16 @@
         const rename = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'rename' }, onClick: () => renameProject(inst) }, icon('edit'), el('span', { text: t('chibi_sensei.rename') }));
         const chip = el('span', { class: 'csn-chip', dataset: { csn: 'model-chip' } });
         const badge = el('span', { class: 'csn-badge', text: t('chibi_sensei.experimental') });
+        const stream = el('span', { class: 'csn-hint', role: 'status', dataset: { csn: 'stream' } });
+        stream.hidden = true;
         const topbar = el('header', { class: 'csn-topbar', dataset: { csn: 'topbar' } },
-            back, el('h1', { class: 'csn-title', text: t('chibi_sensei.title') }), name, rename, el('span', { class: 'csn-spacer' }), chip, badge);
+            back, el('h1', { class: 'csn-title', text: t('chibi_sensei.title') }), name, rename, el('span', { class: 'csn-spacer' }), stream, chip, badge);
         const banners = el('div', { class: 'csn-banners', dataset: { csn: 'banners' } });
         const railView = P.steps.createRail(inst);
         const panelView = P.steps.createPanel(inst);
         const main = el('main', { class: 'csn-main', dataset: { csn: 'main' } });
         const body = el('div', { class: 'csn-body' }, railView.el, main, panelView.el);
-        Object.assign(inst.parts, { topbar, banners, rail: railView.el, railView, main, panel: panelView.el, panelView, name, rename, chip, badge, back });
+        Object.assign(inst.parts, { topbar, stream, banners, rail: railView.el, railView, main, panel: panelView.el, panelView, name, rename, chip, badge, back });
         showRoot(inst, el('div', { class: 'csn-project', dataset: { csn: 'project' } }, topbar, banners, body));
         const paintTop = () => {
             const profile = profileOf(inst);
@@ -375,7 +385,7 @@
         inst.derived = derive(inst);
         inst.primary = P.steps.primaryFor(inst.step, inst.derived, {
             readonly: inst.readonly, goalValid: goalValid(inst), checksRunning: inst.checksRunning, rows: inst.project ? inst.project.rows : 0,
-            runActive: !!P.activeRun(inst.runs), preflight: inst.preflight, starting: inst.trainingStarting,
+            runActive: !!P.activeRun(inst.runs), preflight: inst.preflight, preflightFailed: inst.preflightFailed, starting: inst.trainingStarting,
             hasSucceeded: inst.runs.some(r => r && r.state === 'succeeded')
         });
         inst.parts.railView.paint(inst.derived, inst.step);
@@ -430,12 +440,28 @@
             }),
             onRun: live(run => applyRun(inst, run)),
             onMetric: live(body => inst.bus.emit('metric', body)),
+            onState: live(state => paintStream(inst, state)),
             onStage: live(body => {
                 const prev = inst.runs.find(r => r.id === body.run_id);
                 if (prev) applyRun(inst, { id: prev.id, stage: Object.assign({}, prev.stage || {}, { name: String(body.stage || ''), state: String(body.state || '') }) });
                 inst.bus.emit('stage', body);
             })
         });
+    }
+
+    // The state of the project event stream in the top bar: nothing while it is connected.
+    function streamKey(state) {
+        if (state === 'refused') return 'chibi_sensei.error.too_many_streams';
+        if (state === 'error') return 'chibi_sensei.live.reconnecting';
+        return '';
+    }
+
+    function paintStream(inst, state) {
+        const node = inst.parts.stream;
+        if (!node || inst.disposed) return;
+        const key = streamKey(state);
+        node.textContent = key ? inst.t(key) : '';
+        node.hidden = !key;
     }
 
     async function refreshProject(inst, seq) {
@@ -453,9 +479,12 @@
     function applyJob(inst, job) {
         if (inst.disposed || !job || typeof job.id !== 'string' || !inst.project) return;
         if (job.project_id && job.project_id !== inst.project.id) return;
+        const prev = inst.jobs.get(job.id);
         inst.jobs.set(job.id, job);
         if (job.state === 'failed') inst.lastJobFailed = true;
         else if (job.state === 'queued') inst.lastJobFailed = false;
+        // A poll tick that changes nothing the views show emits nothing, so focus and the live region stay where they are.
+        if (prev && P.jobSignature(prev) === P.jobSignature(job)) return;
         inst.bus.emit('job', job);
         recompute(inst);
         syncPoll(inst);
@@ -466,8 +495,9 @@
         if (inst.disposed || !run || typeof run.id !== 'string' || !inst.project) return;
         if (run.project_id && run.project_id !== inst.project.id) return;
         const before = inst.runs.find(r => r.id === run.id) || null;
-        inst.runs = P.upsertRun(inst.runs, run, RUN_LIST_LIMIT);
+        inst.runs = P.upsertRun(inst.runs, run, inst.runLimit);
         const merged = inst.runs.find(r => r.id === run.id) || run;
+        if (before && P.runSignature(before) === P.runSignature(merged)) return;
         inst.bus.emit('run', merged);
         const ended = before && !P.runTerminal(before.state) && P.runTerminal(merged.state);
         if (ended) notify(inst, inst.t(RUN_END_KEYS[merged.state]), merged.state === 'failed' ? 'error' : 'info');
@@ -480,13 +510,42 @@
         if (inst.disposed || !inst.project) return;
         const seq = inst.projectSeq;
         try {
-            const runs = await inst.api.listRuns(inst.project.id, RUN_LIST_LIMIT);
+            const runs = await inst.api.listRuns(inst.project.id, inst.runLimit);
             if (inst.disposed || seq !== inst.projectSeq) return;
-            inst.runs = runs.slice(0, RUN_LIST_LIMIT);
+            inst.runs = runs.slice(0, inst.runLimit);
+            inst.runsMore = runs.length >= inst.runLimit && inst.runLimit < RUN_LIST_MAX;
             inst.bus.emit('runs', inst.runs);
             recompute(inst);
             syncPoll(inst);
         } catch (_) { /* the list stays; the next event or poll brings the change */ }
+    }
+
+    // The list API has no offset, so "load more" asks for a longer list (20 more, up to the server's cap of 100).
+    async function loadMoreRuns(inst) {
+        if (inst.disposed || !inst.project || inst.loadingMoreRuns || !inst.runsMore) return false;
+        const seq = inst.projectSeq;
+        const limit = Math.min(RUN_LIST_MAX, inst.runLimit + RUN_LIST_LIMIT);
+        inst.loadingMoreRuns = true;
+        inst.bus.emit('runs', inst.runs);
+        try {
+            const runs = await inst.api.listRuns(inst.project.id, limit);
+            if (inst.disposed || seq !== inst.projectSeq) return false;
+            inst.runLimit = limit;
+            inst.runs = runs.slice(0, limit);
+            inst.runsMore = runs.length >= limit && limit < RUN_LIST_MAX;
+            return true;
+        } catch (err) {
+            if (inst.disposed || seq !== inst.projectSeq || (err && err.aborted)) return false;
+            notify(inst, handleError(inst, err), 'error');
+            return false;
+        } finally {
+            if (!inst.disposed && seq === inst.projectSeq) {
+                inst.loadingMoreRuns = false;
+                inst.bus.emit('runs', inst.runs);
+                recompute(inst);
+                syncPoll(inst);
+            }
+        }
     }
 
     function removeRun(inst, id) {

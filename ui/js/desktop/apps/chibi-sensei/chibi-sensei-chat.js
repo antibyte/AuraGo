@@ -16,7 +16,7 @@
     const STREAM_ERROR_KEYS = {
         start_failed: 'chibi_sensei.chat.error_start_failed', generation_failed: 'chibi_sensei.chat.error_generation_failed',
         context_exceeded: 'chibi_sensei.chat.error_context_exceeded', runtime_busy: 'chibi_sensei.chat.error_runtime_busy',
-        cancelled: 'chibi_sensei.chat.error_cancelled', connection_lost: 'chibi_sensei.chat.error_connection_lost',
+        cancelled: 'chibi_sensei.chat.error_cancelled', readonly: 'chibi_sensei.chat.error_readonly', connection_lost: 'chibi_sensei.chat.error_connection_lost',
         unknown: 'chibi_sensei.chat.error_unknown'
     };
     const RUNTIME_STATE_KEYS = {
@@ -84,7 +84,7 @@
             const a = last.answers[kind];
             if (!a) { answers[kind] = a; return; }
             if (isFinal(a)) { answers[kind] = a; return; }
-            answers[kind] = action.aborted ? Object.assign({}, a, { state: 'stopped', code: 'cancelled' }) : Object.assign({}, a, { state: 'error', code: 'connection_lost' });
+            answers[kind] = action.aborted ? Object.assign({}, a, { state: 'stopped', code: action.reason === 'readonly' ? 'readonly' : 'cancelled' }) : Object.assign({}, a, { state: 'error', code: 'connection_lost' });
         });
         return Object.assign({}, state, { streaming: false, turns: state.turns.slice(0, -1).concat([Object.assign({}, last, { answers })]) });
     }
@@ -231,7 +231,7 @@
         const idPrefix = 'csn-chat-' + (++areaCounter);
         let state = initialState();
         let runtime;
-        let disposed = false, visible = false, shown = false, pinned = true, stream = null, rtSeq = 0, timer = 0, raf = 0, liveTimer = 0;
+        let disposed = false, visible = false, shown = false, pinned = true, stream = null, stopReason = '', rtSeq = 0, timer = 0, raf = 0, liveTimer = 0;
         let installBusy = false, stopping = false, turnsSig = null, lastNotice = null;
         const nodes = new Map();
         const offs = [];
@@ -429,7 +429,7 @@
         }
 
         function answerStats(a) {
-            if (a.state === 'stopped') return t('chibi_sensei.chat.error_cancelled');
+            if (a.state === 'stopped') return t(a.code === 'readonly' ? STREAM_ERROR_KEYS.readonly : STREAM_ERROR_KEYS.cancelled);
             if (a.state !== 'done' || !a.stats) return '';
             const s = a.stats;
             let line = t('chibi_sensei.chat.stats', { tokens: P.format.number(s.completion_tokens), speed: P.format.decimal(s.tok_s, 1), backend: backendName(s.backend) });
@@ -618,7 +618,9 @@
                     stream = null;
                     const r = result || {};
                     const last = state.turns[state.turns.length - 1];
-                    dispatch({ type: 'close', ended: !!r.ended, aborted: !!r.aborted, error: r.error || null });
+                    const reason = stopReason;
+                    stopReason = '';
+                    dispatch({ type: 'close', ended: !!r.ended, aborted: !!r.aborted, error: r.error || null, reason });
                     const now = state.turns[state.turns.length - 1];
                     if (now && last && now.id === last.id) {
                         const list = TARGETS.map(kind => now.answers[kind]).filter(Boolean);
@@ -659,7 +661,7 @@
         scroller.addEventListener('scroll', () => { pinned = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= PIN_SLACK_PX; }, { passive: true });
         offs.push(inst.bus.on('readonly', () => {
             if (disposed) return;
-            if (readonly() && stream) stream.abort();
+            if (readonly() && stream) { stopReason = 'readonly'; stream.abort(); }
             paintRuntime();
         }));
         paintRuntime();

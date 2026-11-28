@@ -366,6 +366,30 @@
         return { el: node, paint };
     }
 
+    // ---- project writes that survive a change from another window ---------------------------------------------------------------------
+
+    function isConflict(err) {
+        const e = P.errors.normalize(err);
+        return e.status === 412 || e.code === 'conflict';
+    }
+
+    // patchWithRetry(inst, patch): PATCH with the cached revision. On a conflict (412 / "conflict") the project is read again, the
+    // fresh revision is applied to inst.project and the write is tried once more; a second conflict is thrown to the caller, who
+    // offers "Reload". Anything else is thrown at once.
+    async function patchWithRetry(inst, patch) {
+        const id = inst.project.id;
+        try {
+            return await inst.api.patchProject(id, inst.project.rev, patch);
+        } catch (err) {
+            if (!isConflict(err)) throw err;
+        }
+        const fresh = await inst.api.getProject(id);
+        if (inst.disposed || !inst.project || inst.project.id !== id) throw Object.assign(P.errors.normalize({ message: 'aborted' }), { aborted: true });
+        inst.project = fresh;
+        inst.bus.emit('project', fresh);
+        return inst.api.patchProject(id, fresh.rev, patch);
+    }
+
     // ---- advanced overrides ----------------------------------------------------------------------------------------------------------
 
     function createOverrides(inst, hooks) {
@@ -377,8 +401,10 @@
         formError.hidden = true;
         const saveButton = el('button', { type: 'submit', class: 'csn-btn csn-btn-primary', dataset: { csn: 'overrides-save' }, text: t('chibi_sensei.overrides.save') });
         const resetButton = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'overrides-reset' }, text: t('chibi_sensei.overrides.reset'), onClick: () => save(true) });
+        const reloadButton = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'overrides-reload' }, text: t('chibi_sensei.goal.reload'), onClick: () => reloadFresh() });
+        reloadButton.hidden = true;
         const form = el('form', { class: 'csn-overrides', novalidate: true, dataset: { csn: 'overrides' } },
-            grid, formError, el('div', { class: 'csn-actions' }, saveButton, resetButton));
+            grid, formError, el('div', { class: 'csn-actions' }, saveButton, resetButton, reloadButton));
         const node = el('details', { class: 'csn-advanced', dataset: { csn: 'training-advanced' } },
             el('summary', { text: t('chibi_sensei.training.advanced') }),
             el('p', { class: 'csn-muted', text: t('chibi_sensei.training.advanced_text') }),
@@ -478,6 +504,7 @@
             });
             formError.textContent = '';
             formError.hidden = true;
+            reloadButton.hidden = true;
         }
 
         function showIssues(list) {
@@ -495,7 +522,22 @@
             if (first) first.focus();
         }
 
-        function showFormError(text) { formError.textContent = text || ''; formError.hidden = !text; }
+        function showFormError(text, withReload) { formError.textContent = text || ''; formError.hidden = !text; reloadButton.hidden = !(text && withReload); }
+
+        // The project was changed elsewhere and the retry failed too: read it again and show its values.
+        async function reloadFresh() {
+            if (saving || !inst.project) return;
+            try {
+                const fresh = await hooks.reload();
+                if (inst.disposed || !fresh) return;
+                dirty = false;
+                clearIssues();
+                fill();
+            } catch (err) {
+                if (inst.disposed || (err && err.aborted)) return;
+                showFormError(inst.handleError(err), false);
+            }
+        }
 
         async function save(reset) {
             if (saving || inst.readonly || !inst.project) return;
@@ -509,7 +551,7 @@
             saving = true; setDisabled();
             const mine = inst.projectSeq;
             try {
-                const updated = await inst.api.patchProject(inst.project.id, inst.project.rev, { overrides: next });
+                const updated = await patchWithRetry(inst, { overrides: next });
                 if (mine !== inst.projectSeq || inst.disposed) return;
                 dirty = false;
                 hooks.saved(updated);
@@ -520,7 +562,7 @@
                 const e = P.errors.normalize(err);
                 const names = e.issues.map(i => String(i && i.field || '').replace(/^overrides\./, '')).filter(f => BAD_KEYS[f]);
                 if (e.status === 422 && names.length) showIssues(names.map(field => ({ field, key: BAD_KEYS[field] })));
-                else showFormError(inst.handleError(err));
+                else showFormError(inst.handleError(err), isConflict(err));
             } finally { saving = false; if (!inst.disposed) setDisabled(); }
         }
 
@@ -577,15 +619,19 @@
         const t = inst.t;
         const num = P.format.number;
         inst.preflight = null;
+        inst.preflightFailed = false;
         const node = el('section', { class: 'csn-training', dataset: { csn: 'training' } });
         const error = el('p', { class: 'csn-error', role: 'alert', dataset: { csn: 'training-error' } });
         error.hidden = true;
+        const errorReload = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'training-reload' }, text: t('chibi_sensei.goal.reload'), onClick: () => reloadFresh() });
+        errorReload.hidden = true;
         const top = el('div', { class: 'csn-training-body', dataset: { csn: 'training-top' } });
         const body = el('div', { class: 'csn-training-body' });
         const bottom = el('div', { class: 'csn-training-body', dataset: { csn: 'training-bottom' } });
         node.appendChild(el('h2', { class: 'csn-step-title', text: t('chibi_sensei.training.title') }));
         node.appendChild(el('p', { class: 'csn-muted', text: t('chibi_sensei.training.intro') }));
         node.appendChild(error);
+        node.appendChild(errorReload);
         node.appendChild(top);
         node.appendChild(body);
         node.appendChild(bottom);
@@ -597,7 +643,7 @@
         let loadedRev = null;
         let mode = '';
 
-        const showError = text => { error.textContent = text || ''; error.hidden = !text; };
+        const showError = (text, withReload) => { error.textContent = text || ''; error.hidden = !text; errorReload.hidden = !(text && withReload); };
         const currentPreset = () => (inst.project && PRESETS.indexOf(inst.project.preset) >= 0 ? inst.project.preset : 'balanced');
         const selectedPlan = () => (plans ? plans[PRESETS.indexOf(currentPreset())] || null : null);
 
@@ -608,7 +654,8 @@
         const lic = createLicense(inst, { accepted: () => loadPreflight() });
         const overrides = createOverrides(inst, {
             profile: () => profileOf(inst),
-            saved: updated => { inst.project = updated; inst.bus.emit('project', updated); inst.recompute(); }
+            saved: updated => { inst.project = updated; inst.bus.emit('project', updated); inst.recompute(); },
+            reload: () => reloadFresh()
         });
         const grid = el('div', { class: 'csn-preset-grid', role: 'group', ariaLabel: t('chibi_sensei.training.title'), dataset: { csn: 'preset-grid' } });
         const note = el('div', { class: 'csn-note', dataset: { csn: 'plan-note' } });
@@ -652,13 +699,34 @@
             if (runArea.el.parentNode !== target) target.appendChild(runArea.el);
         }
 
+        // The project was changed elsewhere (and the retry failed too): read it again, show it, check again.
+        async function reloadFresh() {
+            if (disposed || !inst.project) return null;
+            const id = inst.project.id, mine = inst.projectSeq;
+            try {
+                const fresh = await inst.api.getProject(id);
+                if (disposed || mine !== inst.projectSeq || !inst.project || inst.project.id !== id) return null;
+                inst.project = fresh;
+                showError('');
+                inst.bus.emit('project', fresh);
+                inst.recompute();
+                paintAll();
+                loadPreflight();
+                return fresh;
+            } catch (err) {
+                if (disposed || (err && err.aborted)) return null;
+                showError(inst.handleError(err));
+                throw err;
+            }
+        }
+
         async function choose(preset) {
             if (inst.readonly || saving || !inst.project || inst.project.preset === preset) return;
             saving = true;
             showError('');
             const mine = inst.projectSeq;
             try {
-                const updated = await inst.api.patchProject(inst.project.id, inst.project.rev, { preset });
+                const updated = await patchWithRetry(inst, { preset });
                 if (mine !== inst.projectSeq || inst.disposed) return;
                 inst.project = updated;
                 inst.bus.emit('project', updated);
@@ -668,7 +736,7 @@
                 loadPreflight();
             } catch (err) {
                 if (disposed || (err && err.aborted)) return;
-                showError(inst.handleError(err));
+                showError(inst.handleError(err), isConflict(err));
             } finally {
                 saving = false;
                 if (!disposed) paintAll();
@@ -699,7 +767,7 @@
             }
             const sp = plan.split || {};
             list.appendChild(line(t('chibi_sensei.training.split', { train: num(sp.train), val: num(sp.val), eval: num(sp.eval) }), 'plan-split'));
-            if (Number(plan.eval_samples) > 0) list.appendChild(line(t('chibi_sensei.training.eval_samples', { count: num(plan.eval_samples) }), 'plan-eval'));
+            if (Number(plan.eval_samples) > 0) list.appendChild(line(P.plural(t, 'chibi_sensei.training.eval_samples', plan.eval_samples, { count: num(plan.eval_samples) }), 'plan-eval'));
             if (Number(plan.artifacts_estimated_mb) > 0) list.appendChild(line(t('chibi_sensei.training.download_size', { mb: num(plan.artifacts_estimated_mb) }), 'plan-download'));
             btn.appendChild(head);
             btn.appendChild(el('span', { class: 'csn-muted', text: t(names.desc) }));
@@ -733,10 +801,12 @@
                 const result = await inst.api.preflight(id, currentPreset());
                 if (disposed || mine !== pfSeq || !inst.project || inst.project.id !== id) return;
                 inst.preflight = result;
+                inst.preflightFailed = false;
                 pf.paint(result);
             } catch (err) {
                 if (disposed || mine !== pfSeq || (err && err.aborted)) return;
                 inst.preflight = null;
+                inst.preflightFailed = true;
                 pf.fail(inst.handleError(err));
             } finally {
                 if (!disposed && mine === pfSeq) { pf.setLoading(false); inst.recompute(); }
@@ -745,7 +815,7 @@
 
         async function refresh() {
             if (disposed || !inst.project) return;
-            if (!layout()) { plans = null; pfSeq++; inst.preflight = null; inst.recompute(); return; }
+            if (!layout()) { plans = null; pfSeq++; inst.preflight = null; inst.preflightFailed = false; inst.recompute(); return; }
             loadPreflight();
             const mine = ++seq;
             const id = inst.project.id;
@@ -882,6 +952,7 @@
                 offs.forEach(off => { if (typeof off === 'function') off(); });
                 if (runArea && typeof runArea.dispose === 'function') runArea.dispose();
                 inst.preflight = null;
+                inst.preflightFailed = false;
                 inst.trainingStarting = false;
             }
         };
@@ -897,5 +968,5 @@
         return { el: node, dispose() {} };
     }
 
-    P.training = { create, createLater, groupPreflight, enableFlags, validateOverrides, seqOptions, PRESETS };
+    P.training = { create, createLater, patchWithRetry, isConflict, groupPreflight, enableFlags, validateOverrides, seqOptions, PRESETS };
 })();

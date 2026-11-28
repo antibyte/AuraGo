@@ -58,7 +58,7 @@
 
     function firstOpen(steps) { return steps && steps.goal === 'done' ? 'data' : 'goal'; }
 
-    // opts: {readonly, goalValid, checksRunning, rows, runActive, preflight, starting, hasSucceeded}
+    // opts: {readonly, goalValid, checksRunning, rows, runActive, preflight, preflightFailed, starting, hasSucceeded}
     function primaryFor(step, steps, opts) {
         const o = opts || {}, s = steps || {};
         const later = key => ({ labelKey: key, action: '', disabled: true, reasonKey: 'chibi_sensei.primary.later' });
@@ -76,7 +76,8 @@
             if (o.runActive) return { labelKey: 'chibi_sensei.primary.show_run', action: 'show_run', disabled: false, reasonKey: '' };
             let reason = '';
             if (o.readonly) reason = 'chibi_sensei.readonly_banner';
-            else if (!o.preflight) reason = 'chibi_sensei.primary.preflight_loading';
+            else if (o.rows != null && !(Number(o.rows) > 0)) reason = 'chibi_sensei.primary.no_rows';
+            else if (!o.preflight) reason = o.preflightFailed ? 'chibi_sensei.primary.preflight_failed' : 'chibi_sensei.primary.preflight_loading';
             else if (!o.preflight.ready) reason = 'chibi_sensei.primary.preflight_blocked';
             const label = o.starting ? 'chibi_sensei.primary.starting' : (s.training === 'done' ? 'chibi_sensei.primary.train_again' : 'chibi_sensei.primary.start_training');
             return { labelKey: label, action: 'start_training', disabled: !!reason || !!o.starting, reasonKey: reason };

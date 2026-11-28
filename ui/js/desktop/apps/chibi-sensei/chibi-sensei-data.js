@@ -99,7 +99,7 @@
                 if (disposed || inst.disposed) return;
                 inst.lastBatch = { batch_id: res.batch_id, kind: 'dedupe', count: res.removed };
                 inst.bus.emit('batch', inst.lastBatch);
-                inst.notify(t('chibi_sensei.checks.deduped', { count: P.format.number(res.removed || 0) }), 'info');
+                inst.notify(P.plural(t, 'chibi_sensei.checks.deduped', res.removed || 0, { count: P.format.number(res.removed || 0) }), 'info');
                 if (inst.parts.table) inst.parts.table.reload();
                 P.table.afterWrite(inst);
             } catch (err) {
@@ -157,6 +157,7 @@
         const t = inst.t;
         const node = el('div', { class: 'csn-jobs', ariaLive: 'polite', ariaLabel: t('chibi_sensei.job.strip_label'), dataset: { csn: 'jobs' } });
         const finished = new Map();
+        const rows = new Map();
         const timers = [];
         let disposed = false;
 
@@ -191,10 +192,18 @@
         function paint() {
             if (disposed) return;
             const now = Date.now();
-            P.clear(node);
+            // A row whose job did not change stays as it is, so the focus on "Cancel" survives a poll tick.
+            const wanted = [];
             Array.from(inst.jobs.values()).forEach(job => {
-                if (isActive(job) || (finished.has(job.id) && finished.get(job.id) > now)) node.appendChild(row(job));
+                if (!(isActive(job) || (finished.has(job.id) && finished.get(job.id) > now))) return;
+                const sig = P.jobSignature(job) + '|' + (inst.readonly ? 'ro' : 'rw');
+                let entry = rows.get(job.id);
+                if (!entry || entry.sig !== sig) { entry = { sig, node: row(job) }; rows.set(job.id, entry); }
+                wanted.push(entry);
             });
+            Array.from(rows.keys()).forEach(id => { if (!wanted.some(entry => rows.get(id) === entry)) rows.delete(id); });
+            wanted.forEach((entry, i) => { if (node.children[i] !== entry.node) node.insertBefore(entry.node, node.children[i] || null); });
+            while (node.children.length > wanted.length) node.removeChild(node.lastChild);
             node.hidden = !node.firstChild;
         }
 
@@ -550,7 +559,7 @@
         function paintFooter() {
             if (disposed) return;
             const c = inst.split && inst.split.counts ? inst.split.counts : null;
-            examples.textContent = t('chibi_sensei.footer.examples', { count: P.format.number(inst.project ? inst.project.rows : 0) });
+            examples.textContent = P.plural(t, 'chibi_sensei.footer.examples', inst.project ? inst.project.rows : 0, { count: P.format.number(inst.project ? inst.project.rows : 0) });
             counts.textContent = c ? [t('chibi_sensei.footer.train', { count: P.format.number(c.train) }), t('chibi_sensei.footer.val', { count: P.format.number(c.val) }), t('chibi_sensei.footer.eval', { count: P.format.number(c.eval) }), t('chibi_sensei.footer.excluded', { count: P.format.number(c.excluded) })].join(' · ') : '';
             reseed.disabled = inst.readonly;
             reseed.title = inst.readonly ? t('chibi_sensei.readonly_banner') : '';

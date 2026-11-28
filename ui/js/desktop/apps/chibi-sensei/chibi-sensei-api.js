@@ -307,7 +307,9 @@
             reportSeen(runId) { return send('POST', '/runs/' + enc(runId) + '/report/seen', {}); },
             chatStream(body, handlers) { return chatStream(body, handlers); },
 
-            // events(projectId, {onJob, onRows, onChecks, onRun, onMetric, onStage, onState}) -> {close()}; onState('open' | 'error')
+            // events(projectId, {onJob, onRows, onChecks, onRun, onMetric, onStage, onState}) -> {close()}; onState('open' | 'error' | 'refused').
+            // 'refused' = the server answered 429 too_many_streams: an EventSource cannot read that answer, so a stream that an error
+            // closed for good is probed once with a plain request (aborted at once when it is accepted).
             events(projectId, handlers) {
                 const h = handlers || {};
                 if (!makeEventSource) return { close() {} };
@@ -342,9 +344,31 @@
                     const body = parse(event);
                     if (h.onStage && body && typeof body.run_id === 'string') h.onStage(body);
                 });
-                source.addEventListener('open', () => { if (h.onState) h.onState('open'); });
-                source.addEventListener('error', () => { if (h.onState) h.onState('error'); });
-                return { close() { try { source.close(); } catch (_) { /* gone */ } } };
+                let probing = false, done = false, refused = false;
+                const probe = async () => {
+                    if (probing || done || !h.onState) return;
+                    probing = true;
+                    const ctrl = new AbortController();
+                    const relay = () => ctrl.abort();
+                    lifetime.signal.addEventListener('abort', relay);
+                    try {
+                        const response = await request('GET', project(projectId) + '/events', { headers: { Accept: 'text/event-stream' }, signal: ctrl.signal });
+                        ctrl.abort();
+                        try { if (response.body && typeof response.body.cancel === 'function') response.body.cancel().catch(() => {}); } catch (_) { /* gone */ }
+                    } catch (err) {
+                        if (!done && err && err.code === 'too_many_streams') { refused = true; h.onState('refused'); }
+                    } finally {
+                        lifetime.signal.removeEventListener('abort', relay);
+                        probing = false;
+                    }
+                };
+                source.addEventListener('open', () => { refused = false; if (h.onState) h.onState('open'); });
+                source.addEventListener('error', event => {
+                    if (h.onState && !refused) h.onState('error');
+                    const target = event && event.target;
+                    if (target && target.readyState === EVENT_SOURCE_CLOSED) probe();
+                });
+                return { close() { done = true; try { source.close(); } catch (_) { /* gone */ } } };
             }
         };
         return api;

@@ -9,7 +9,7 @@
 
     // ---- pure state ------------------------------------------------------------------------------------------------------------
 
-    const PAGE_SIZE = 50, BULK_TOKEN_LIMIT = 50;
+    const PAGE_SIZE = 50, BULK_TOKEN_LIMIT = 50, REMOTE_RELOAD_MS = 400;
     const FILTER_KEYS = ['q', 'split', 'source', 'flag', 'label', 'batch'];
     const emptyFilter = () => ({ q: '', split: '', source: '', flag: '', label: '', batch: '' });
     const closedEditor = () => ({ state: 'closed', rowId: null, draft: null, baseRev: 0, serverRow: null, issues: [], dirty: false, error: null });
@@ -23,6 +23,11 @@
         const base = { split: row.split || 'auto', tags: Array.isArray(row.tags) ? row.tags.slice() : [] };
         return row.kind === 'text' ? Object.assign(base, { text: String(row.text || '') }) : Object.assign(base, { messages: (row.messages || []).map(m => ({ role: m.role, content: String(m.content || '') })) });
     }
+    // The same page again keeps its array, so the table is not rebuilt (and focus stays) when a reload brings nothing new.
+    function sameRows(a, b) {
+        if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+        try { return JSON.stringify(a) === JSON.stringify(b); } catch (_) { return false; }
+    }
     function sortedIds(list) { return Array.from(new Set(list.filter(n => Number.isInteger(n)))).sort((a, b) => a - b); }
     function reduce(state, action) {
         const s = state || initialState(), a = action || {}, set = patch => Object.assign({}, s, patch);
@@ -31,7 +36,8 @@
         case 'load_ok': {
             const total = Math.max(0, Number(a.total) || 0), last = lastOffset(total, s.limit), rev = Number(a.data_rev) || s.dataRev;
             if (s.offset > last) return set({ status: 'idle', total, rows: [], offset: last, dataRev: rev, needsReload: true });
-            return set({ status: 'idle', total, rows: Array.isArray(a.rows) ? a.rows : [], dataRev: rev, needsReload: false });
+            const rows = Array.isArray(a.rows) ? a.rows : [];
+            return set({ status: 'idle', total, rows: sameRows(s.rows, rows) ? s.rows : rows, dataRev: rev, needsReload: false });
         }
         case 'load_error': return set({ status: 'error', error: a.error || null });
         case 'page': return set({ offset: Math.min(Math.max(0, Math.floor((Number(a.offset) || 0) / s.limit) * s.limit), lastOffset(s.total, s.limit)), needsReload: true });
@@ -273,7 +279,11 @@
             inst.editorDirty = state.editor.state !== 'closed' && state.editor.dirty;
             if (action.type === 'filter' || action.type === 'sort') { paintFilterControls(); }
             if (!quiet) {
-                if (before.rows !== state.rows || before.total !== state.total || before.status !== state.status || before.error !== state.error) paintRows();
+                const rowsSame = before.rows === state.rows && before.total === state.total && before.error === state.error;
+                const calm = s => s === 'idle' || s === 'loading';
+                // idle <-> loading with the same rows only flips the busy mark: the rows on screen stay until the answer arrives.
+                if (rowsSame && before.status !== state.status && calm(before.status) && calm(state.status)) paintBusy();
+                else if (!rowsSame || before.status !== state.status) paintRows();
                 paintPager();
                 if (before.selection !== state.selection) paintSelection();
             }
@@ -334,6 +344,11 @@
             return tr;
         }
 
+        function paintBusy() {
+            table.setAttribute('aria-busy', state.status === 'loading' ? 'true' : 'false');
+            emptyNote.hidden = state.rows.length > 0 || state.status === 'loading';
+        }
+
         function paintRows() {
             P.clear(tbody);
             rowViews.clear();
@@ -373,7 +388,7 @@
             selbar.hidden = count <= 0;
             selCount.textContent = t('chibi_sensei.table.selected', { count: P.format.number(count) });
             selAll.hidden = all || state.total <= count;
-            selAll.textContent = t('chibi_sensei.table.select_all_matching', { count: P.format.number(state.total) });
+            selAll.textContent = P.plural(t, 'chibi_sensei.table.select_all_matching', state.total, { count: P.format.number(state.total) });
         }
 
         function paintReadonly() {
@@ -391,7 +406,7 @@
             const batch = inst.lastBatch;
             undoBar.hidden = !batch || !batch.batch_id;
             if (undoBar.hidden) return;
-            undoText.textContent = t(kindKey(batch.kind)) + ' · ' + t('chibi_sensei.history.rows', { count: P.format.number(batch.count || 0) });
+            undoText.textContent = t(kindKey(batch.kind)) + ' · ' + P.plural(t, 'chibi_sensei.history.rows', batch.count || 0, { count: P.format.number(batch.count || 0) });
             undoBtn.disabled = inst.readonly;
             undoBtn.title = inst.readonly ? t('chibi_sensei.readonly_banner') : '';
         }
@@ -401,7 +416,7 @@
             const count = res && res.affected != null ? res.affected : selectionCount(state);
             inst.lastBatch = { batch_id: res && res.batch_id, kind, count };
             inst.bus.emit('batch', inst.lastBatch);
-            inst.notify(t(noteKey, { count: P.format.number(count) }), 'info');
+            inst.notify(P.plural(t, noteKey, count, { count: P.format.number(count) }), 'info');
             dispatch({ type: 'select_clear' });
             reload();
             afterWrite(inst);
@@ -433,7 +448,7 @@
                 token = pre.token;
                 n = pre.count;
             }
-            const ok = await inst.askConfirm(t('chibi_sensei.bulk.delete_title'), t('chibi_sensei.bulk.delete_text', { count: P.format.number(n) }));
+            const ok = await inst.askConfirm(t('chibi_sensei.bulk.delete_title'), P.plural(t, 'chibi_sensei.bulk.delete_text', n, { count: P.format.number(n) }));
             if (!ok || disposed) return null;
             return api.bulk(pid, spec, 'delete', '', token);
         }
@@ -454,7 +469,7 @@
                 const res = await api.undo(pid, batchId);
                 if (disposed) return;
                 if (inst.lastBatch && inst.lastBatch.batch_id === batchId) { inst.lastBatch = null; inst.bus.emit('batch', null); }
-                inst.notify(t('chibi_sensei.undo.done', { count: P.format.number(res.restored || 0) }), 'info');
+                inst.notify(P.plural(t, 'chibi_sensei.undo.done', res.restored || 0, { count: P.format.number(res.restored || 0) }), 'info');
                 if (closeHistory) closeHistory();
                 reload();
                 afterWrite(inst);
@@ -472,7 +487,7 @@
                 undo.disabled = inst.readonly;
                 list.appendChild(el('li', { class: 'csn-history-item' },
                     el('span', { class: 'csn-history-kind', text: t(kindKey(b.kind)) }),
-                    el('span', { class: 'csn-muted', text: t('chibi_sensei.history.rows', { count: P.format.number(b.rows || 0) }) + ' · ' + P.format.dateTime(b.created) }),
+                    el('span', { class: 'csn-muted', text: P.plural(t, 'chibi_sensei.history.rows', b.rows || 0, { count: P.format.number(b.rows || 0) }) + ' · ' + P.format.dateTime(b.created) }),
                     undo));
             });
             dlg.content.appendChild(batches.length ? list : el('p', { class: 'csn-muted', text: t('chibi_sensei.history.empty') }));
@@ -637,7 +652,10 @@
         }
 
         // ---- wiring ----
-        offs.push(inst.bus.on('rows', body => dispatch({ type: 'remote_rev', data_rev: body && body.data_rev })));
+        // A burst of row events (a generation job adds rows one batch after another) gives one reload, not one per event.
+        let remoteRev = 0;
+        const remoteReload = P.debounce(() => { const rev = remoteRev; remoteRev = 0; if (!disposed) dispatch({ type: 'remote_rev', data_rev: rev }); }, REMOTE_RELOAD_MS);
+        offs.push(inst.bus.on('rows', body => { remoteRev = Math.max(remoteRev, Number(body && body.data_rev) || 0); remoteReload(); }));
         offs.push(inst.bus.on('batch', () => paintUndo()));
         offs.push(inst.bus.on('readonly', () => { paintReadonly(); paintNotice(); paintUndo(); }));
         paintFilterControls();
@@ -656,6 +674,7 @@
             dispose() {
                 disposed = true;
                 sendSearch.cancel();
+                remoteReload.cancel();
                 offs.forEach(off => { if (typeof off === 'function') off(); });
                 inst.editorDirty = false;
             }
