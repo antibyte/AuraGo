@@ -133,8 +133,9 @@
 
         function frameCamera() {
             const info = ST.models && ST.models.shipInfo ? ST.models.shipInfo(hull) : null;
-            const length = info ? info.length * info.scale : 24;
-            const R = 0.55 * length;
+            /* The model keeps its own proportions (manifest length, width, height): frame its bounding sphere, not just its length. */
+            const reach = info ? 0.5 * Math.hypot(info.length, info.width || 0, info.height || 0) * info.scale : 13.2;
+            const R = Math.max(reach, 0.55 * (info ? info.length * info.scale : 24));
             dist = (R / Math.sin(15 * DEG)) * 1.05;
             placeCamera();
         }

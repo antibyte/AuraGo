@@ -13,7 +13,7 @@ const appDir = path.join(root, 'ui/js/desktop/apps/startrader');
 const cssFile = path.join(root, 'ui/css/desktop-app-startrader-flight.css');
 const textFile = path.join(root, 'assets/startrader/i18n/en/j.json');
 const allowMissing = process.argv.includes('--allow-missing');
-const MY_FILES = ['input', 'hud-radar', 'hud', 'view2d-fx', 'view2d-scene', 'view2d-ships', 'view2d'];
+const MY_FILES = ['input', 'prop-art', 'hud-radar', 'hud', 'view2d-fx', 'view2d-scene', 'view2d-ships', 'view2d'];
 const HUD = ['hud', 'hud-radar'];
 const VIEW = ['view2d', 'view2d-fx', 'view2d-scene', 'view2d-ships'];
 const J = (x) => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
@@ -196,6 +196,7 @@ function makeEnv(opts = {}) {
     ST.shipArt = {
         draw(ctx, hull, view, livery, x, y, o) { env.draws.push({ hull, view, livery, x, y, o }); ctx.drawImage(shipCanvas, x, y); return true; },
         info() { return { w: 128, h: 128, mpp: 0.1, length: 20, width: 12, engines: [[-1, -9, 3], [1, -9, 3]] }; },
+        manifest() { return env.manifest || null; },
         onChange(fn) { env.artHandlers.push(fn); return () => { env.artHandlers = env.artHandlers.filter((f) => f !== fn); }; }
     };
     ST.planetArt = { sphere(ctx, body, x, y, r) { env.spheres = (env.spheres || 0) + 1; return true; }, request() { return Promise.resolve(null); }, starColor: () => '#fff4ea' };
@@ -1295,6 +1296,305 @@ await check('view2d-call-budget', VIEW, () => {
     assert.ok(s.drawn.ships >= 30 && s.drawn.shots === 200, JSON.stringify(s.drawn));
     assert.ok(s.ms >= 0 && s.dpr >= 0.5);
     view.dispose();
+});
+
+// ---- prop pictures in the tactical view -------------------------------------------------------------------------------
+const realManifest = JSON.parse(fs.readFileSync(path.join(root, 'ui/3d/startrader/v1/manifest.json'), 'utf8'));
+const PROP_VIEW = ['prop-art'].concat(VIEW);
+
+// A view whose prop pictures are recorded (env.propDraws) instead of painted; env.propFail makes every picture "not loaded yet".
+function wirePropArt(env) {
+    env.manifest = realManifest;
+    env.propDraws = [];
+    env.propFail = false;
+    const real = env.ST.propArt;
+    env.ST.propArt = Object.assign({}, real, {
+        draw(ctx, id, x, y, o) {
+            env.propDraws.push({ id, x, y, o });
+            return !env.propFail;
+        }
+    });
+    env.ST.diplomacy = { ownerKey: () => 'g0-f1' };
+    env.ST.world = { diplo: () => ({}) };
+    env.ST.factions = {
+        get: (seed, key) => ({ key, colors: { a: key === 'g0-c1' ? '#aa0000' : '#112233', b: '#445566', glow: '#778899' } }),
+        livery: (f) => ({ a: f.colors.a, b: f.colors.b, glow: f.colors.glow })
+    };
+}
+
+function mkPropView(o = {}) {
+    const m = mkView(o);
+    wirePropArt(m.env);
+    return m;
+}
+
+function bodiesSim(list, extra = {}) {
+    const sim = mkSim(extra);
+    list.forEach((b) => sim.bodies.push(Object.assign({ land: 300, dock: true }, b)));
+    return sim;
+}
+
+const BODY_DEFS = {
+    'g0-s0-b2': { kind: 'station', seed: 11, dock: { economy: 'military', clan: null } },
+    'g0-s0-b3': { kind: 'station', seed: 12, dock: { economy: 'pirate_haven', clan: 'g0-c1' } },
+    'g0-s0-b4': { kind: 'asteroid', seed: 13, dock: { economy: 'frontier', clan: null } },
+    'g0-s0-b5': { kind: 'asteroid', seed: 14, dock: { economy: 'mining', clan: null } },
+    'g0-s0-b6': { kind: 'station', seed: 15, dock: { economy: 'agri', clan: null } }
+};
+
+function useBodies(env) {
+    const real = env.ST.galaxy.body;
+    env.ST.galaxy.body = (seed, id) => (BODY_DEFS[id] ? Object.assign({ id, name: '', rings: false, parent: null }, BODY_DEFS[id]) : real(seed, id));
+}
+
+await check('view2d-station-gate-rock-pictures', PROP_VIEW, () => {
+    const { env, view, ctx } = mkPropView();
+    useBodies(env);
+    const sim = bodiesSim([
+        { id: 'g0-s0-b2', kind: 'station', x: 250, y: 0, r: 100 },
+        { id: 'g0-s0-b3', kind: 'station', x: -250, y: 0, r: 150 },
+        { id: 'g0-s0-b4', kind: 'asteroid', x: 0, y: 200, r: 100 },
+        { id: 'g0-s0-b5', kind: 'asteroid', x: 0, y: -200, r: 120 },
+        { id: 'g0-gate', kind: 'gate', x: 300, y: 200, r: 160 }
+    ]);
+    view.render(vf(env, sim, mkWorld()));
+    const by = (id) => env.propDraws.filter((d) => d.id === id);
+    // a station's longest side is twice the body radius: length(m) * r / radius(m)
+    const mil = by('station-military');
+    assert.equal(mil.length, 1);
+    near(mil[0].x, 650);
+    near(mil[0].y, 300);
+    near(mil[0].o.length, 300 * 100 / 150);
+    assert.equal(mil[0].o.livery.a, '#112233', 'the owner of the system');
+    const haven = by('station-haven');
+    assert.equal(haven.length, 1);
+    near(haven[0].o.length, 300 * 150 / 150);
+    assert.equal(haven[0].o.livery.a, '#aa0000', 'the clan of the haven');
+    // an asteroid dock: the rock under the plain dock model (rock radius = body radius, dock 0.75 of it)
+    const rock = by('rock_0');
+    assert.equal(rock.length, 1);
+    near(rock[0].o.length, 2 * 100);
+    const dock = by('station-dock');
+    assert.equal(dock.length, 1);
+    near(dock[0].o.length, 260 * 0.75 * 100 / 130);
+    assert.ok(env.propDraws.indexOf(rock[0]) < env.propDraws.indexOf(dock[0]), 'rock first');
+    // the mining rig brings its own rock
+    const mining = by('station-mining');
+    assert.equal(mining.length, 1);
+    near(mining[0].o.length, 239.173 * 120 / 140);
+    assert.equal(by('rock_0').length, 1);
+    const gate = by('gate');
+    assert.equal(gate.length, 1);
+    near(gate[0].o.length, 320);
+    near(gate[0].o.angle, Math.PI / 2 - Math.atan2(200, 300));
+    assert.ok(gate[0].o.livery == null);
+    // the same frame again: nothing changes
+    const first = J(env.propDraws);
+    env.propDraws.length = 0;
+    view.render(vf(env, sim, mkWorld()));
+    deq(env.propDraws, first);
+    assert.equal(env.warns.length, 0);
+    view.dispose();
+});
+
+await check('view2d-prop-pictures-fallback-markers', PROP_VIEW, () => {
+    const sim = () => bodiesSim([
+        { id: 'g0-s0-b2', kind: 'station', x: 250, y: 0, r: 100 }, { id: 'g0-s0-b4', kind: 'asteroid', x: 0, y: 200, r: 100 },
+        { id: 'g0-gate', kind: 'gate', x: 300, y: 200, r: 160 }
+    ]);
+    // pictures still loading: the old markers (rings, rock polygon, gate circle) stay
+    const a = mkPropView();
+    useBodies(a.env);
+    a.env.propFail = true;
+    a.ctx.calls.length = 0;
+    a.view.render(vf(a.env, sim(), mkWorld()));
+    const arcs = a.ctx.calls.filter((c) => c[0] === 'arc').map((c) => c[3]);
+    assert.ok(arcs.includes(100), 'station ring at the body radius');
+    assert.ok(arcs.includes(160), 'gate circle');
+    assert.ok(a.ctx.calls.filter((c) => c[0] === 'lineTo').length >= 9, 'rock polygon');
+    assert.equal(a.env.warns.length, 0);
+    a.view.dispose();
+    // zoomed far out the picture would be under 6 pixels: marker instead, no picture request at all
+    const b = mkPropView();
+    useBodies(b.env);
+    b.view.camera(0);
+    const small = bodiesSim([{ id: 'g0-s0-b2', kind: 'station', x: 250, y: 0, r: 40 }, { id: 'g0-s0-b6', kind: 'station', x: -250, y: 0, r: 100 }]);
+    b.view.render(vf(b.env, small, mkWorld()));
+    assert.equal(b.env.propDraws.filter((d) => d.id === 'station-military').length, 0, '2 * 40 * 0.0625 = 5 px');
+    assert.equal(b.env.propDraws.filter((d) => d.id === 'station-agri').length, 1, '12.5 px');
+    b.view.dispose();
+    // without any prop module the view still draws
+    const c = mkView();
+    delete c.env.ST.propArt;
+    c.view.render(vf(c.env, sim(), mkWorld()));
+    assert.equal(c.env.warns.length, 0);
+    c.view.dispose();
+});
+
+await check('view2d-belt-rock-pictures', PROP_VIEW, () => {
+    const world = mkWorld();
+    const mk = (o) => {
+        const m = mkPropView(o);
+        const sim = mkSim({ info: { belt: { r0: 1000, r1: 2000 } } });
+        sim.ents[0].x = 1500;
+        return Object.assign(m, { sim });
+    };
+    const a = mk();
+    a.view.render(vf(a.env, a.sim, world));
+    const list = (env) => env.propDraws.map((d) => [d.id, d.x, d.y, d.o.length, d.o.angle]);
+    const one = list(a.env);
+    assert.ok(one.length >= 8, 'rocks in view: ' + one.length);
+    const ids = new Set(one.map((r) => r[0]));
+    ids.forEach((id) => assert.ok(['rock_0', 'rock_1', 'rock_2'].includes(id), id));
+    assert.ok(ids.size >= 2, 'the nodes vary');
+    one.forEach((r) => assert.ok(r[3] >= 8 - 1e-3 && r[3] <= 180 + 1e-3, 'length ' + r[3]));
+    // stable: the same camera again, and a second view of the same system, show the same rocks
+    a.env.propDraws.length = 0;
+    a.view.render(vf(a.env, a.sim, world));
+    deq(list(a.env), one);
+    const b = mk();
+    b.view.render(vf(b.env, b.sim, world));
+    deq(list(b.env), one);
+    // pictures not loaded: small squares, as before
+    const c = mk();
+    c.env.propFail = true;
+    c.ctx.calls.length = 0;
+    c.view.render(vf(c.env, c.sim, world));
+    assert.ok(c.ctx.calls.filter((x) => x[0] === 'rect').length >= 8);
+    [a, b, c].forEach((m) => m.view.dispose());
+});
+
+await check('view2d-buoys', PROP_VIEW, () => {
+    const world = mkWorld();
+    const run = (o, now, extra) => {
+        const m = mkPropView(o);
+        const sim = bodiesSim([{ id: 'g0-gate', kind: 'gate', x: 300, y: 100, r: 100 }]);
+        m.ctx.calls.length = 0;
+        m.view.render(vf(m.env, sim, world, Object.assign({ now }, extra)));
+        const arcs = m.ctx.calls.filter((c) => c[0] === 'arc' && (c[3] === 2.5 || c[3] === 5));
+        m.view.dispose();
+        return { arcs, sim, m };
+    };
+    const on = run({}, 1000);
+    const off = run({}, 1600);
+    const steady = run({ reduced: true }, 1600);
+    // the same places the shared helper gives (two per gate, on the line perpendicular to star -> gate)
+    const want = on.m.env.ST.propArt.buoys(on.sim);
+    assert.equal(want.length, 2);
+    const dots = on.arcs.filter((c) => c[3] === 2.5);
+    assert.equal(dots.length, 2);
+    want.forEach((b) => assert.ok(dots.some((c) => Math.abs(c[1] - (400 + b.x)) < 1e-6 && Math.abs(c[2] - (300 - b.y)) < 1e-6), 'buoy at ' + b.x));
+    assert.equal(on.arcs.length, 4, 'dot and halo while on');
+    assert.equal(off.arcs.length, 2, 'only the dim dot while off');
+    assert.equal(steady.arcs.length, 4, 'no blinking with reduced motion');
+});
+
+await check('view2d-derelict-picture', PROP_VIEW, () => {
+    const mk = () => {
+        const m = mkPropView();
+        const sim = mkSim();
+        sim.ents.push(mkEnt(2, { hull: 'mule', x: 100, y: 50, heading: 1.0, disabled: 1e9, flags: { derelict: true } }));
+        return Object.assign(m, { sim });
+    };
+    const a = mk();
+    a.ctx.calls.length = 0;
+    a.view.render(vf(a.env, a.sim, mkWorld()));
+    const d = a.env.propDraws.filter((x) => x.id === 'derelict');
+    assert.equal(d.length, 1);
+    near(d[0].o.length, 2 * 14, 1e-9);
+    near(d[0].o.angle, Math.PI / 2 - 1.0);
+    assert.equal(a.env.draws.filter((x) => x.hull === 'mule').length, 0, 'not drawn as a mule');
+    const glows = a.ctx.calls.filter((c) => c[0] === 'drawImage' && c[1] && c[1].width === 64).length;
+    assert.equal(glows, 2, 'only the player has engine glow');
+    // the picture is still loading: the hull picture stands in
+    const b = mk();
+    b.env.propFail = true;
+    b.view.render(vf(b.env, b.sim, mkWorld()));
+    assert.equal(b.env.draws.filter((x) => x.hull === 'mule').length, 1);
+    [a, b].forEach((m) => m.view.dispose());
+});
+
+await check('fx2d-prop-pictures', ['prop-art', 'view2d-fx'], () => {
+    const build = (zoom, fail) => {
+        const m = mkFx();
+        wirePropArt(m.env);
+        m.env.propFail = !!fail;
+        m.cam.zoom = zoom;
+        m.cam.toScreen = (x, y) => [400 + x * zoom, 300 - y * zoom];
+        const sim = mkSim();
+        sim.shots.push(
+            { id: 1, kind: 'missile', owner: 1, x: 0, y: 0, vx: 100, vy: 0, heading: 0, item: 'seeker_missile' },
+            { id: 2, kind: 'missile', owner: 1, x: 10, y: 0, vx: 0, vy: 0, heading: 1.0, item: 'torpedo' },
+            { id: 3, kind: 'mine', owner: 1, x: -10, y: 0, vx: 0, vy: 0, heading: 0, item: 'mine' }
+        );
+        sim.pods.push({ id: 7, x: 0, y: 10, vx: 0, vy: 0, commodity: 'ore', qty: 1, hot: false, life: 100 });
+        m.ctx.calls.length = 0;
+        const n = m.fx.shots(m.ctx, sim, m.cam, { now: 1000, alpha: 1 });
+        return Object.assign(m, { n });
+    };
+    const a = build(2, false);
+    const by = (id) => a.env.propDraws.filter((d) => d.id === id);
+    assert.equal(a.n, 4);
+    assert.equal(by('missile').length, 2);
+    near(by('missile')[0].o.length, 4 * 2);
+    near(by('missile')[0].o.angle, Math.PI / 2, 1e-9);
+    near(by('missile')[1].o.length, 4 * 1.6 * 2, 1e-9);
+    near(by('missile')[1].o.angle, Math.PI / 2 - 1.0, 1e-9);
+    near(by('mine')[0].o.length, 4.998 * 2, 1e-9);
+    near(by('pod')[0].o.length, 4.4 * 2);
+    near(by('mine')[0].x, 400 - 20);
+    assert.equal(a.ctx.calls.filter((c) => c[0] === 'fill').length, 0, 'pictures instead of markers');
+    // zoom 1: a plain missile (4 px) and the pod (4.4 px) keep their markers, the torpedo (6.4 px) gets its picture
+    const b = build(1, false);
+    assert.equal(b.n, 4);
+    assert.equal(b.env.propDraws.filter((d) => d.id === 'missile').length, 1);
+    near(b.env.propDraws.find((d) => d.id === 'missile').o.length, 6.4, 1e-9);
+    assert.equal(b.env.propDraws.filter((d) => d.id === 'pod' || d.id === 'mine').length, 0);
+    assert.ok(b.ctx.calls.filter((c) => c[0] === 'fill').length >= 2, 'markers for what has no picture');
+    // pictures not loaded: markers and the same count
+    const c = build(2, true);
+    assert.equal(c.n, 4);
+    assert.ok(c.ctx.calls.filter((x) => x[0] === 'fill').length >= 3);
+    // no prop module: markers
+    const d = mkFx();
+    delete d.env.ST.propArt;
+    const sim = mkSim();
+    sim.shots.push({ id: 1, kind: 'missile', owner: 1, x: 0, y: 0, vx: 1, vy: 0, heading: 0, item: 'torpedo' });
+    assert.equal(d.fx.shots(d.ctx, sim, d.cam, { now: 1000, alpha: 1 }), 1);
+});
+
+await check('fx2d-shield-event-shape', ['view2d-fx'], () => {
+    // {id, state, x, y}: a ship that is gone still gets its effect at the event's place
+    const { env, ctx, cam, fx } = mkFx();
+    const FX = env.ST.art.FX;
+    fx.events([{ type: 'shield', id: 77, state: 'up', x: 30, y: 40 }, { type: 'shield', id: 78, state: 'down', x: -30, y: 40 }], { ents: [] }, cam);
+    fx.draw(ctx, cam, { now: 1010 });
+    const arc = env.artDraws.find((d) => d.sheet === FX.particles && d.idx === FX.shieldArc);
+    assert.ok(arc, 'shield arc');
+    near(arc.x + arc.w / 2, 430, 1e-9);
+    near(arc.y + arc.h / 2, 260, 1e-9);
+    assert.ok(ctx.calls.some((c) => c[0] === 'arc' && Math.abs(c[1] - 370) < 1e-9 && Math.abs(c[2] - 260) < 1e-9), 'ring at the event place');
+    // a known ship wins over the event place and is followed
+    const k = mkFx();
+    k.fx.events([{ type: 'shield', id: 8, state: 'up', x: 0, y: 0 }], { ents: [mkEnt(8, { x: 50, y: 50 })] }, k.cam);
+    k.fx.draw(k.ctx, k.cam, { now: 1010 });
+    const a2 = k.env.artDraws.find((d) => d.idx === k.env.ST.art.FX.shieldArc);
+    near(a2.x + a2.w / 2, 450, 1e-9);
+    // a malformed event never throws
+    fx.events([{ type: 'shield' }, { type: 'shield', id: 'x', state: 'down' }, null], { ents: [] }, cam);
+    assert.equal(env.warns.length, 0);
+});
+
+await check('prop-art-flight-env', ['prop-art'], () => {
+    // the pure parts work without any DOM: the rule from the built-in copy, then from the manifest
+    const env = makeEnv();
+    const P = env.ST.propArt;
+    assert.equal(P.stationProp({ kind: 'station', dock: { economy: 'agri', clan: null } }), 'station-agri');
+    env.manifest = realManifest;
+    assert.equal(P.stationProp({ kind: 'asteroid', dock: { economy: 'x', clan: null } }), 'station-dock');
+    assert.equal(P.info('missile').top.file, 'missile-top.webp');
+    assert.equal(P.sprite('missile'), null, 'no Image in this sandbox');
+    assert.equal(P.draw(makeCtx(), 'missile', 0, 0, { length: 10 }), false);
 });
 
 // ---- static ---------------------------------------------------------------------------------------------------------

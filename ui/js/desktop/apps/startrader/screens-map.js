@@ -154,6 +154,7 @@
 
         if (ctx.art && ctx.art.onChange) unsubs.push(ctx.art.onChange(function () { repaintAll(); }));
         if (ctx.planetArt && ctx.planetArt.onChange) unsubs.push(ctx.planetArt.onChange(function () { view_.redraw(); }));
+        if (ST.propArt && ST.propArt.onChange) unsubs.push(ST.propArt.onChange(function () { view_.redraw(); }));
 
         function repaintAll() {
             [repaints, legendPaints, pickerPaints].forEach(function (list) {
@@ -491,7 +492,7 @@
             const w = world();
             if (!w) return;
             sel = pick;
-            if (pick) play('map.select');
+            if (pick) play('click');
             if (mode === 'galaxy') {
                 if (plan) {
                     plan = null;
@@ -644,7 +645,7 @@
                 play('error');
                 return;
             }
-            play('map.course');
+            play('mission_accept');
             toast(F('startrader.map.course_set', { name: dest ? dest.name : '', jumps: route.jumps }), 'good');
             if (from === 'space' && ctx.actions && ctx.actions.setNav) {
                 const hop = ST.course.nextHop(w);
@@ -670,7 +671,7 @@
                 return;
             }
             const stub = ST.galaxy.stub(w.seed, sel.g);
-            play('map.course');
+            play('mission_accept');
             toast(F('startrader.map.course_set', { name: stub ? stub.name : '', jumps: gp.jumps }), 'good');
             if (from === 'space' && ctx.actions && ctx.actions.setNav) {
                 const hop = ST.course.nextHop(w);

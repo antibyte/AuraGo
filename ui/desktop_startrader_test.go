@@ -22,8 +22,6 @@ var startraderLocales = []string{"cs", "da", "de", "el", "en", "es", "fr", "hi",
 
 type startraderModule struct{ File, WP, Kind string }
 
-var startraderStateClasses = []string{"is-selected", "is-disabled", "is-hidden", "is-open"}
-
 var startraderKeyRE = regexp.MustCompile(`^startrader(\.[A-Za-z0-9_]+){2,}$`)
 
 const (
@@ -652,10 +650,10 @@ var (
 func TestStarTraderClassPrefixes(t *testing.T) {
 	checkTokens := func(file, value string) {
 		for _, token := range strings.Fields(value) {
-			if strings.HasPrefix(token, "stt-") || token == "vd-space-hidden" || startraderContains(startraderStateClasses, token) { // vd-space-hidden: host window class, only read
+			if strings.HasPrefix(token, "stt-") || token == "vd-space-hidden" { // vd-space-hidden: host window class, only read
 				continue
 			}
-			t.Errorf("%s: class token %q must start with stt- or be one of %v", file, token, startraderStateClasses)
+			t.Errorf("%s: class token %q must start with stt- (state classes are stt-is-*)", file, token)
 		}
 	}
 	for _, name := range startraderGameFiles(t) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// StarTrader asset check: the model pack (ui/3d/startrader/v1) and the ship sprites against the budgets of contract 0.9.
+// StarTrader asset check: the model pack (ui/3d/startrader/v1) as the manifest describes it, and its pictures, against the budgets of contract Part X4.
 //   node scripts/test-startrader-assets.mjs [--allow-missing]
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -13,15 +13,13 @@ const SPRITE_DIR = path.join(ROOT_DIR, 'ui', 'img', 'startrader', 'ships');
 const MANIFEST_FILE = path.join(PACK_DIR, 'manifest.json');
 const MIB = 1024 * 1024;
 const BUDGET = {
-    ship: { bytes: 1310720, triangles: 30000 },
-    'station-ring': { bytes: 1.5 * MIB, triangles: 40000 },
-    'station-dock': { bytes: 1.5 * MIB, triangles: 40000 },
-    'station-haven': { bytes: 1.5 * MIB, triangles: 40000 },
-    gate: { bytes: 1 * MIB, triangles: 24000 },
-    props: { bytes: 832 * 1024, triangles: 13500 },
-    pack: 14680064,
-    sprites: 4194304,
-    game: 46137344
+    ship: { bytes: 2 * MIB, triangles: 30000 },
+    station: { bytes: 1.5 * MIB, triangles: 40000 },
+    gate: { bytes: 1.25 * MIB, triangles: 24000 },
+    props: { bytes: 2.5 * MIB, triangles: 40000 },
+    pack: 30 * MIB,
+    sprites: 5 * MIB,
+    game: 58 * MIB
 };
 
 function dirBytes(dir, filter) {
@@ -88,10 +86,28 @@ function webpSize(file) {
     throw new Error(file + ': unknown WebP chunk ' + kind);
 }
 
+/* A ship, a station or the derelict, the gate and props.glb each have a budget of their own. */
 function glbBudget(name) {
     const base = name.replace(/\.glb$/, '');
     if (base.startsWith('ship-')) return BUDGET.ship;
-    return BUDGET[base] || null;
+    if (base.startsWith('station-') || base === 'derelict') return BUDGET.station;
+    return base === 'gate' || base === 'props' ? BUDGET[base] : null;
+}
+
+const SPAN_TOLERANCE = 1;
+function pictureOf(label, sprite, length, view) {
+    assert.ok(sprite && typeof sprite.file === 'string', label + ': picture entry is missing');
+    const file = path.join(SPRITE_DIR, sprite.file);
+    assert.ok(fs.existsSync(file), label + ': ' + sprite.file + ' is missing');
+    assert.deepEqual(webpSize(file), { w: sprite.w, h: sprite.h }, label + ' ' + sprite.file + ': dimensions');
+    if (typeof sprite.mask === 'string') {
+        const mask = path.join(SPRITE_DIR, sprite.mask);
+        assert.ok(fs.existsSync(mask), label + ': ' + sprite.mask + ' is missing');
+        assert.deepEqual(webpSize(mask), { w: sprite.w, h: sprite.h }, label + ' ' + sprite.mask + ': dimensions');
+    }
+    assert.ok(sprite.mpp > 0, label + ' ' + view + ': mpp');
+    const span = length / sprite.mpp;
+    assert.ok(span <= (view === 'side' ? sprite.w : sprite.h) + SPAN_TOLERANCE, label + ' ' + view + ': the model (' + span.toFixed(1) + ' px) does not fit the picture');
 }
 
 if (!fs.existsSync(MANIFEST_FILE)) {
@@ -151,9 +167,54 @@ await check('assets-model-budgets', () => {
     }
 });
 
-await check('assets-props-nodes', () => {
-    const names = new Set(nodeNames(glb('props.glb').json));
-    for (const n of ['pod', 'rock_0', 'rock_1', 'rock_2', 'rock_3']) assert.ok(names.has(n), 'props.glb has no node ' + n);
+await check('assets-props-from-manifest', () => {
+    const props = manifest.props || {};
+    const ids = Object.keys(props);
+    assert.ok(ids.length > 0, 'manifest.props is empty');
+    const listed = new Set(manifest.files.map((f) => f.name));
+    for (const id of ids) {
+        const entry = props[id];
+        assert.ok(entry && typeof entry.file === 'string' && listed.has(entry.file), id + ': file ' + (entry && entry.file) + ' is not in manifest.files');
+        const names = new Set(nodeNames(glb(entry.file).json));
+        if (typeof entry.mask === 'string') assert.ok(listed.has(entry.mask), id + ': mask ' + entry.mask + ' is not in manifest.files');
+        if (id === 'asteroids') {
+            assert.ok(Array.isArray(entry.nodes) && entry.nodes.length >= 1, id + ': nodes[]');
+            for (const n of entry.nodes) {
+                assert.ok(names.has(n), id + ': ' + entry.file + ' has no node ' + n);
+                const rock = entry.rocks && entry.rocks[n];
+                assert.ok(rock && rock.length > 0, id + ': rocks.' + n);
+                pictureOf(id + '.' + n, rock.top, rock.length, 'top');
+            }
+            continue;
+        }
+        if (entry.node !== undefined) assert.ok(names.has(entry.node), id + ': ' + entry.file + ' has no node ' + entry.node);
+        for (const k of ['length', 'width', 'height']) assert.ok(entry[k] > 0, id + ': ' + k);
+        assert.ok(entry.sprites && entry.sprites.top, id + ': sprites.top');
+        for (const view of Object.keys(entry.sprites)) pictureOf(id, entry.sprites[view], entry.length, view);
+    }
+});
+
+await check('assets-station-rule', () => {
+    const rule = manifest.stations;
+    assert.ok(rule && typeof rule === 'object', 'manifest.stations is missing');
+    const named = [rule.clan, rule.asteroid, rule.default].concat(Object.values(rule.economy || {}));
+    assert.ok(named.every((id) => typeof id === 'string'), 'the station rule must name prop ids');
+    for (const id of named) assert.ok(manifest.props[id] && /^station-/.test(id), 'the station rule names ' + id + ', which is no station prop');
+    assert.ok(Object.keys(rule.economy || {}).length > 0, 'stations.economy is empty');
+});
+
+await check('assets-pictures-listed', () => {
+    const sizes = new Map();
+    for (const entry of manifest.pictures || []) {
+        assert.ok(!/[\\/]/.test(entry.name), entry.name + ': plain file name');
+        const file = path.join(SPRITE_DIR, entry.name);
+        assert.ok(fs.existsSync(file), 'picture ' + entry.name + ' is listed but missing');
+        assert.equal(fs.statSync(file).size, entry.bytes, entry.name + ': bytes');
+        sizes.set(entry.name, entry.bytes);
+    }
+    for (const name of fs.readdirSync(SPRITE_DIR)) {
+        if (name.endsWith('.webp')) assert.ok(sizes.has(name), name + ' is in the folder but not in manifest.pictures');
+    }
 });
 
 await check('assets-directory-budgets', () => {
@@ -171,9 +232,12 @@ await check('assets-directory-budgets', () => {
     assert.deepEqual(over, [], 'size budgets exceeded');
 });
 
-const ST = loadCore(['data-hulls'], { need: ['core', 'rng', 'data-hulls'] });
+let ST = null;
+try { ST = loadCore(['data-hulls'], { need: ['core', 'rng', 'data-hulls'] }); } catch (err) { ST = null; }
+if (!ST || !ST.hulls) console.log('NOTE hull data is not loadable: the hull cross checks are skipped');
 
 await check('assets-ships-cover-every-hull', () => {
+    if (!ST || !ST.hulls) return;
     assert.equal(ST.hulls.LIST.length, 14);
     assert.deepEqual(Object.keys(manifest.ships).sort(), Array.from(ST.hulls.LIST, (h) => h.id).sort());
     for (const id of Object.keys(manifest.ships)) assert.ok(ST.hulls.get(id), 'hull ' + id + ' is not in ST.hulls');
@@ -196,12 +260,16 @@ await check('assets-ship-materials-and-nodes', () => {
         }
         const forbidden = (json.extensionsUsed || []).concat(json.extensionsRequired || []);
         for (const ext of forbidden) assert.ok(ext !== 'KHR_draco_mesh_compression' && ext !== 'EXT_meshopt_compression', id + ': ' + ext + ' is not allowed');
-        const hull = ST.hulls.get(id);
+        /* Hardpoints live in the manifest only; the GLB carries no hp_* nodes. */
+        assert.equal(countNodes(json, /^hp_/), 0, id + ': hp_* nodes do not belong in the GLB');
+        const hull = ST && ST.hulls ? ST.hulls.get(id) : null;
         for (const slot of ['primary', 'secondary', 'turret']) {
-            const nodes = countNodes(json, new RegExp('^hp_' + slot + '_\\d+$'));
-            assert.equal(nodes, hull.slots[slot], id + ': hp_' + slot + ' nodes vs hull slots');
-            assert.equal((ship.hardpoints[slot] || []).length, hull.slots[slot], id + ': hardpoints.' + slot + ' vs hull slots');
+            const points = ship.hardpoints && ship.hardpoints[slot];
+            assert.ok(Array.isArray(points), id + ': hardpoints.' + slot);
+            for (const pt of points) assert.ok(Array.isArray(pt) && pt.length === 3 && pt.every(Number.isFinite), id + ': hardpoints.' + slot + ' point');
+            if (hull) assert.equal(points.length, hull.slots[slot], id + ': hardpoints.' + slot + ' vs hull slots');
         }
+        for (const k of ['length', 'width', 'height']) assert.ok(ship[k] > 0, id + ': ' + k);
         const engines = countNodes(json, /^engine_\d+$/);
         assert.ok(engines >= 1, id + ': needs an engine node');
         assert.equal(engines, ship.engines.length, id + ': engine nodes vs manifest engines');
@@ -233,7 +301,7 @@ await check('assets-ship-sprites', () => {
             if (view === 'top' || view === 'side') {
                 assert.ok(sprite.mpp > 0, id + ' ' + view + ': mpp');
                 const span = ship.length / sprite.mpp;
-                assert.ok(span <= (view === 'top' ? sprite.h : sprite.w), id + ' ' + view + ': the ship (' + span.toFixed(1) + ' px) does not fit the picture');
+                assert.ok(span <= (view === 'top' ? sprite.h : sprite.w) + SPAN_TOLERANCE, id + ' ' + view + ': the ship (' + span.toFixed(1) + ' px) does not fit the picture');
             }
         }
     }

@@ -16,6 +16,9 @@
     const SWAP_HYST = 500;
     const CELL = 600;
     const REACH = 4200;
+    const MAX_ROCK_KINDS = 8;
+    const MAX_BUOYS = 24;
+    const BUOY_HEIGHT = 9;
     const SPIN = Math.PI * 2 / 300;
 
     const SURF_VERT = [
@@ -146,13 +149,13 @@
         const queue = [];
         const shared = { lightPos: null, ambient: { value: 0.04 }, lightCol: null, srgb: { value: 0 } };
         const star = { x: 0, y: 0, R: 600 };
-        const belt = { group: null, meshes: [], rocks: [], px: 1e9, py: 1e9, filled: false, cap: 0 };
+        const belt = { group: null, meshes: [], rocks: [], px: 1e9, py: 1e9, filled: false, cap: 0, n: 0 };
         let evalClock = 0;
         let nearIds = null;
         let unsub = null;
         let texturedCount = 0;
         let tmp = null;
-        const beltCounts = new Int32Array(4);
+        const beltCounts = new Int32Array(MAX_ROCK_KINDS);
 
         function T() { return K.T || T3(); }
         function own(x) {
@@ -347,8 +350,14 @@
         }
 
         // ---- props ------------------------------------------------------------------------------------------
+        /* One rule for every view: ST.propArt.stationProp reads manifest.stations; without it the old three-way rule stands. */
         function propIdFor(sb, body) {
             if (sb.kind === 'gate') return 'gate';
+            let id = null;
+            if (body && ST.propArt && typeof ST.propArt.stationProp === 'function') {
+                try { id = ST.propArt.stationProp(body); } catch (err) { id = null; }
+            }
+            if (typeof id === 'string' && id) return id;
             if (sb.kind === 'asteroid') return 'station-dock';
             return body && body.dock && body.dock.clan ? 'station-haven' : 'station-ring';
         }
@@ -364,8 +373,9 @@
             e.inNear = false;
             e.holder.visible = !!e.inst;
             K.far.scene.add(e.holder);
-            if (e.sb.kind === 'asteroid') {
-                if (e.rock) { removeObj(e.rock); }
+            if (e.rock) { removeObj(e.rock); e.rock = null; }
+            /* A dock on an asteroid gets the big rock under it only as "station-dock"; the mining rig brings its own. */
+            if (e.sb.kind === 'asteroid' && e.propId === 'station-dock') {
                 const tpl = ST.models && ST.models.prop ? ST.models.prop('asteroids') : null;
                 const nd = tpl && tpl.nodes ? tpl.nodes.rock_0 || tpl.nodes[Object.keys(tpl.nodes)[0]] : null;
                 e.rock = nd && nd.geometry ? new t3.Mesh(nd.geometry, nd.material) : null;
@@ -391,7 +401,7 @@
                 const a = Math.atan2(sb.x - star.x, -(sb.y - star.y));
                 const mp = manifestProp('gate');
                 h.rotation.set(!mp || mp.flat !== false ? Math.PI / 2 : 0, a, 0, 'YXZ');
-            } else if (sb.kind === 'asteroid') {
+            } else if (sb.kind === 'asteroid' && e.rock) {
                 const r = sb.r || 150;
                 h.position.set(sb.x - ox, 0, -(sb.y - oy));
                 h.scale.setScalar(1);
@@ -426,8 +436,10 @@
             if (!nodes) return;
             belt.group = new t3.Group();
             belt.cap = q.beltRocks | 0;
-            for (let i = 0; i < 4; i++) {
-                const nd = nodes['rock_' + i] || nodes[Object.keys(nodes)[i % Object.keys(nodes).length]];
+            const names = Object.keys(nodes).slice(0, MAX_ROCK_KINDS);
+            belt.n = names.length;
+            for (let i = 0; i < names.length; i++) {
+                const nd = nodes[names[i]];
                 if (!nd || !nd.geometry) continue;
                 const im = new t3.InstancedMesh(nd.geometry, nd.material, belt.cap);
                 im.count = 0;
@@ -446,7 +458,7 @@
                 removeObj(belt.group);
                 belt.meshes.forEach(function (m) { if (m) m.dispose(); });
             }
-            belt.group = null; belt.meshes = []; belt.rocks = []; belt.px = 1e9; belt.py = 1e9;
+            belt.group = null; belt.meshes = []; belt.rocks = []; belt.px = 1e9; belt.py = 1e9; belt.n = 0;
         }
 
         function fillBelt(px, py) {
@@ -468,7 +480,7 @@
                         const h = rng.range(-400, -30);
                         const rec = {
                             x: x, y: y, h: h, sc: sc, rx: rng.range(0, 6.28), ry: rng.range(0, 6.28), rz: rng.range(0, 6.28),
-                            spin: rng.range(0.05, 0.4), node: Math.min(3, Math.floor(rng.next() * 4)), d: Math.hypot(x - px, y - py)
+                            spin: rng.range(0.05, 0.4), node: i % Math.max(1, belt.n), d: Math.hypot(x - px, y - py)
                         };
                         if (rad >= bt.r0 && rad <= bt.r1 && rec.d <= REACH) rocks.push(rec);
                     }
@@ -481,7 +493,7 @@
 
         function writeBelt() {
             const counts = beltCounts;
-            counts[0] = 0; counts[1] = 0; counts[2] = 0; counts[3] = 0;
+            counts.fill(0);
             const o = tmp.o;
             for (let i = 0; i < belt.rocks.length; i++) {
                 const r = belt.rocks[i];
@@ -495,11 +507,81 @@
                 o.updateMatrix();
                 im.setMatrixAt(counts[mi]++, o.matrix);
             }
-            for (let i = 0; i < 4; i++) {
+            for (let i = 0; i < belt.meshes.length; i++) {
                 const im = belt.meshes[i];
                 if (!im) continue;
                 im.count = counts[i];
                 im.instanceMatrix.needsUpdate = true;
+            }
+        }
+
+        // ---- navigation buoys: set dressing at the points ST.propArt.buoys(sim) names ---------------------------
+        const buoys = [];
+        let lampTex = null;
+        function lampTexture() {
+            if (lampTex) return lampTex;
+            const t3 = T();
+            const doc = root.document;
+            if (!doc || !doc.createElement) return null;
+            const cv = doc.createElement('canvas');
+            cv.width = 64; cv.height = 64;
+            const g = cv.getContext('2d');
+            if (!g) return null;
+            const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+            grad.addColorStop(0, 'rgba(255,255,255,1)');
+            grad.addColorStop(0.25, 'rgba(120,190,255,0.9)');
+            grad.addColorStop(1, 'rgba(40,110,255,0)');
+            g.fillStyle = grad;
+            g.fillRect(0, 0, 64, 64);
+            lampTex = own(new t3.CanvasTexture(cv));
+            if (t3.SRGBColorSpace) lampTex.colorSpace = t3.SRGBColorSpace;
+            return lampTex;
+        }
+
+        function freeBuoys() {
+            buoys.forEach(function (b) {
+                removeObj(b.holder);
+                if (b.inst) { try { b.inst.dispose(); } catch (err) { /* ignore */ } }
+                if (b.lamp) disown(b.lamp.material);
+            });
+            buoys.length = 0;
+        }
+
+        function buildBuoys() {
+            freeBuoys();
+            if (disposed || !T() || !sim || !ST.propArt || typeof ST.propArt.buoys !== 'function') return;
+            let list = null;
+            try { list = ST.propArt.buoys(sim); } catch (err) { list = null; }
+            if (!Array.isArray(list)) return;
+            const t3 = T();
+            const tex = lampTexture();
+            for (let i = 0; i < list.length && buoys.length < MAX_BUOYS; i++) {
+                const p = list[i];
+                if (!p || !isFinite(p.x) || !isFinite(p.y)) continue;
+                const inst = ST.models && ST.models.propInstance ? ST.models.propInstance('buoy') : null;
+                const holder = new t3.Group();
+                if (inst && inst.root) {
+                    inst.root.scale.setScalar(BUOY_HEIGHT / (2 * (inst.radius > 0 ? inst.radius : BUOY_HEIGHT / 2)));
+                    holder.add(inst.root);
+                }
+                let lamp = null;
+                if (tex) {
+                    lamp = new t3.Sprite(own(new t3.SpriteMaterial({ map: tex, color: '#8cc8ff', transparent: true, depthWrite: false, blending: t3.AdditiveBlending })));
+                    lamp.scale.setScalar(4);
+                    lamp.position.y = 0.5 * BUOY_HEIGHT + 0.4;
+                    holder.add(lamp);
+                }
+                K.near.scene.add(holder);
+                buoys.push({ x: p.x, y: p.y, holder: holder, inst: inst, lamp: lamp, phase: i * 0.37 });
+            }
+        }
+
+        function updateBuoys(ox, oy, dt) {
+            for (let i = 0; i < buoys.length; i++) {
+                const b = buoys[i];
+                b.holder.position.set(b.x - ox, 0, -(b.y - oy));
+                if (b.inst && b.inst.root) b.inst.root.rotation.y += dt * 0.35;
+                if (b.lamp) b.lamp.material.opacity = ((K.time + b.phase) % 1.8) < 0.25 ? 1 : 0.1;
             }
         }
 
@@ -562,6 +644,7 @@
             starFromSim();
             syncBodies();
             buildBelt();
+            buildBuoys();
             nearIds = null;
             evalClock = 0;
             return Promise.resolve();
@@ -611,6 +694,7 @@
                 }
             }
             generateOne();
+            updateBuoys(ox, oy, dt);
             if (belt.group) {
                 const gx = Math.hypot(ox - belt.px, oy - belt.py);
                 if (!belt.filled || gx > 1000) { fillBelt(ox, oy); belt.filled = true; } else if (q.rockSpin) writeBelt();
@@ -643,6 +727,7 @@
             if (unsub) { try { unsub(); } catch (e) { /* ignore */ } unsub = null; }
             clearEntries();
             freeBelt();
+            freeBuoys();
             mine.forEach(function (o) { if (o && typeof o.dispose === 'function') o.dispose(); });
             mine.clear();
             sphere = null;
@@ -652,7 +737,17 @@
             try {
                 unsub = ST.models.onChange(function (name) {
                     if (disposed) return;
+                    if (name === '*manifest') {
+                        /* the station rule reads manifest.stations: choose again once it is known */
+                        entries.forEach(function (e) {
+                            if (e.type !== 'prop') return;
+                            const id = propIdFor(e.sb, e.body);
+                            if (id !== e.propId) { e.propId = id; buildProp(e); }
+                        });
+                        return;
+                    }
                     entries.forEach(function (e) { if (e.type === 'prop' && (e.propId === name || name === 'asteroids')) buildProp(e); });
+                    if (name === 'buoy') buildBuoys();
                     if (name === 'asteroids' && belt.group) { buildBelt(); belt.filled = false; }
                 });
             } catch (e) { unsub = null; }

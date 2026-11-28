@@ -8,6 +8,8 @@
     const MAX_BOLTS = 256;
     const TRAIL_POINTS = 18;
     const TRAIL_KEEP_MS = 400;
+    const MIN_PIC = 6;
+    const TORPEDO_SCALE = 1.6;
     const SIZE_RADIUS = { 1: 9, 2: 18, 3: 32, 4: 48, small: 9, medium: 18, large: 32 };
     const FX_DEFAULT = {
         particles: 'fx-particles', debris: 'fx-debris', small: 'fx-explosion-a', large: 'fx-explosion-b',
@@ -37,6 +39,17 @@
     function lighten(hex, t) {
         const u = ST.util;
         return u && typeof u.mixHex === 'function' && typeof hex === 'string' && hex.charAt(0) === '#' ? u.mixHex(hex, '#ffffff', t) : '#ffffff';
+    }
+
+    // Top picture of a small prop at `mult` times its real size (one metre = one world unit, as in the 3D view); false while it
+    // loads and when it would be smaller than MIN_PIC pixels, so the caller keeps its marker.
+    function propPic(ctx, id, sx, sy, mult, angle, cam) {
+        const P = ST.propArt;
+        const inf = P && typeof P.info === 'function' ? P.info(id) : null;
+        if (!inf || !inf.top) return false;
+        const k = mult * cam.zoom;
+        if (Math.max(inf.length, inf.width) * k < MIN_PIC) return false;
+        return P.draw(ctx, id, sx, sy, { length: inf.length * k, angle: angle }) === true;
     }
 
     function weaponColor(item) {
@@ -141,7 +154,8 @@
                         if (Number.isFinite(ev.x) && Number.isFinite(ev.y)) hit(ev, now);
                         break;
                     case 'shield': {
-                        const p = posOf(sim, cam, ev.id);
+                        // {id, state, x, y}: the ship (followed while the effect lives) or, when it is gone, the event's own place
+                        const p = posOf(sim, cam, ev.id) || (Number.isFinite(ev.x) && Number.isFinite(ev.y) ? { x: ev.x, y: ev.y, r: 12 } : null);
                         if (!p) break;
                         if (ev.state === 'down') {
                             addSprite({ kind: 'ring', x: p.x, y: p.y, r0: p.r, r1: 1.8 * p.r, t0: now, dur: 400, color: '#8fd8ff', follow: ev.id });
@@ -444,6 +458,12 @@
                 if (s.kind !== 'missile') continue;
                 const sc = cam.toScreen(s.x - s.vx * back, s.y - s.vy * back);
                 if (sc[0] < -20 || sc[0] > cam.W + 20 || sc[1] < -20 || sc[1] > cam.H + 20) continue;
+                const speed = Math.hypot(s.vx || 0, s.vy || 0);
+                const dir = speed > 1 ? Math.atan2(s.vy, s.vx) : s.heading || 0;
+                if (propPic(ctx, 'missile', sc[0], sc[1], s.item === 'torpedo' ? TORPEDO_SCALE : 1, Math.PI / 2 - dir, cam)) {
+                    drawn++;
+                    continue;
+                }
                 const len = Math.max(4, 8 * cam.zoom);
                 const c = Math.cos(s.heading);
                 const sn = Math.sin(s.heading);
@@ -468,6 +488,10 @@
                 if (s.kind !== 'mine') continue;
                 const sc = cam.toScreen(s.x, s.y);
                 if (sc[0] < -20 || sc[0] > cam.W + 20 || sc[1] < -20 || sc[1] > cam.H + 20) continue;
+                if (propPic(ctx, 'mine', sc[0], sc[1], 1, 0, cam)) {
+                    drawn++;
+                    continue;
+                }
                 const r = Math.max(2.5, 5 * cam.zoom);
                 ctx.moveTo(sc[0] + r, sc[1]);
                 ctx.arc(sc[0], sc[1], r, 0, Math.PI * 2);
@@ -489,6 +513,10 @@
                 if (p.life < 10 && Math.floor(frame.now / 200) % 2 === 1) continue;
                 const sc = cam.toScreen(p.x - (p.vx || 0) * back, p.y - (p.vy || 0) * back);
                 if (sc[0] < -20 || sc[0] > cam.W + 20 || sc[1] < -20 || sc[1] > cam.H + 20) continue;
+                if (propPic(ctx, 'pod', sc[0], sc[1], 1, (cam.reduced ? 0 : frame.now / 1000 * 0.8) + p.id, cam)) {
+                    drawn++;
+                    continue;
+                }
                 const r = Math.max(2.5, 6 * cam.zoom);
                 for (let k = 0; k < 4; k++) {
                     const a = spin + p.id + k * Math.PI / 2 + Math.PI / 4;

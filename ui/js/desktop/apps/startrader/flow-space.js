@@ -42,6 +42,7 @@
         let fpsFrames = [];
         let actionsBound = false;
         let started = false;
+        const fv = ST.flowSpaceView && ST.flowSpaceView.create ? ST.flowSpaceView.create(S, { fallback: (reason) => S.track(fallback2D(reason)) }) : null;
 
         S.endSeen = null;
         S.commFor = null;
@@ -151,10 +152,10 @@
         // ---- views ----
 
         function viewOpts() {
-            return {
+            return Object.assign({
                 host: S.ctx.layers.stage, settings: () => S.ctx.settings, signal: S.ctx.signal, reduced: () => S.ctx.reduced(),
-                seed: S.world ? S.world.seed : '', onFallback: () => { S.track(fallback2D()); }
-            };
+                seed: S.world ? S.world.seed : '', t: S.ctx.texts.t
+            }, fv ? fv.options() : { onFallback: () => { S.track(fallback2D('lost')); } });
         }
 
         function wantedKind() {
@@ -163,9 +164,12 @@
 
         function makeView(kind) {
             let v = null;
-            if (kind === '3d' && !S.no3d && ST.view3d && ST.view3d.create) {
-                v = guard(() => ST.view3d.create(viewOpts()), 'view3d') || null;
-                if (!v) S.no3d = true;
+            if (kind === '3d' && !S.no3d) {
+                v = ST.view3d && ST.view3d.create ? guard(() => ST.view3d.create(viewOpts()), 'view3d') || null : null;
+                if (!v) {
+                    S.no3d = true;
+                    notice2d(fv ? fv.failureReason() : 'error');
+                }
             }
             if (!v && ST.view2d && ST.view2d.create) v = guard(() => ST.view2d.create(viewOpts()), 'view2d') || null;
             if (v && S.size) guard(() => v.resize(S.size.w, S.size.h, S.size.dpr), 'view');
@@ -175,6 +179,7 @@
         function disposeView() {
             const v = S.view;
             S.view = null;
+            if (fv) fv.clear();
             if (v) guard(() => v.dispose(), 'view');
         }
 
@@ -213,7 +218,7 @@
             }
         }
 
-        async function fallback2D() {
+        async function fallback2D(reason) {
             if (S.disposed || S.fallingBack) return;
             if (!inFlightState()) {
                 disposeView();
@@ -227,7 +232,7 @@
                 S.no3d = true;
                 S.view = makeView('2d');
                 if (S.view && S.sim) await setSystem().catch((err) => S.pushError(err, 'setSystem'));
-                notice2d();
+                notice2d(reason);
             } finally {
                 S.fallingBack = false;
                 S.viewBusy = false;
@@ -237,10 +242,9 @@
             }
         }
 
-        function notice2d() {
-            if (S.viewToasted) return;
-            S.viewToasted = true;
-            S.toast('startrader.flow.view2d', 'warn');
+        function notice2d(reason) {
+            if (fv) fv.notice(reason);
+            else S.toast('startrader.flow.view2d', 'warn');
         }
 
         async function switchView() {
@@ -249,7 +253,6 @@
             try {
                 disposeView();
                 S.view = makeView(wantedKind());
-                if (S.ctx.settings.view === '3d' && S.view && S.view.kind === '2d') notice2d();
                 await setSystemOrFallback();
             } finally {
                 S.viewBusy = false;

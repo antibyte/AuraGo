@@ -7,7 +7,7 @@
     const OVERLAYS = ['pause', 'map', 'load', 'save', 'settings', 'help', 'comm', 'status'];
     const TRANSITIONS = {
         boot: ['title'], title: ['newgame', 'hub', 'end'], newgame: ['title', 'hub'], hub: ['hub', 'space', 'end', 'title'],
-        space: ['hub', 'hyper', 'end', 'title'], hyper: ['space'], end: ['hub', 'title']
+        space: ['hub', 'hyper', 'end', 'title'], hyper: ['space'], end: ['hub', 'title', 'newgame']
     };
     const OVERLAYS_IN = {
         boot: [], title: ['load', 'settings', 'help'], newgame: ['help'], hub: ['pause', 'load', 'save', 'settings', 'help', 'comm'],

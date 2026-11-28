@@ -277,6 +277,19 @@
     border-color: var(--stt-g-ok);
 }
 
+.stt-app .stt-mcard.stt-is-active {
+    border-color: var(--stt-g-ink-dim);
+    box-shadow: inset 0 0 0 1px var(--stt-g-line);
+}
+
+.stt-app .stt-comm__text.stt-is-typing {
+    cursor: pointer;
+}
+
+.stt-app .stt-rrow__fill.stt-is-neg {
+    background: var(--stt-g-danger);
+}
+
 .stt-app .stt-mcard__giver {
     display: flex;
     flex-direction: column;

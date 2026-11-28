@@ -11,7 +11,7 @@
         'ui.click': 'click', 'ui.tab': 'tab', 'ui.error': 'error', 'yard.buy': 'buy', 'yard.paint': 'buy',
         'outfit.install': 'buy', 'outfit.remove': 'sell', 'outfit.repair': 'click', 'outfit.refuel': 'click',
         'mission.accept': 'mission_accept', 'admin.pay': 'buy', 'comm.open': 'hail_chime', 'comm.type': 'hover',
-        'comm.choice': 'click', 'map.select': 'tab', 'map.course': 'message'
+        'comm.choice': 'click'
     };
 
     let maxFor = null;

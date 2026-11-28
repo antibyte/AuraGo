@@ -699,6 +699,12 @@
         return wc;
     }
 
+    // opts.fit is { w, h } (or [w, h]): the largest size that fits inside it.
+    function fitOf(f) {
+        if (Array.isArray(f)) return f[0] > 0 && f[1] > 0 ? [f[0], f[1]] : null;
+        return f && f.w > 0 && f.h > 0 ? [f.w, f.h] : null;
+    }
+
     function draw(ctx, hullId, view, livery, x, y, opts) {
         try {
             const o = opts || {};
@@ -707,7 +713,7 @@
             const w = inf.w;
             const h = inf.h;
             const L = inf.length;
-            const fit = Array.isArray(o.fit) && o.fit[0] > 0 && o.fit[1] > 0 ? o.fit : null;
+            const fit = fitOf(o.fit);
             // Precedence: scale, then length, then fit, then 1 / mpp (hero: natural pixels).
             let dw;
             let dh;
@@ -768,5 +774,5 @@
         lastManifest = null;
     }
 
-    ST.shipArt = { sprite: sprite, draw: draw, info: info, onChange: onChange, recolour: recolour, clear: clear };
+    ST.shipArt = { sprite: sprite, draw: draw, info: info, onChange: onChange, recolour: recolour, clear: clear, manifest: manifest };
 })(typeof window !== 'undefined' ? window : globalThis);

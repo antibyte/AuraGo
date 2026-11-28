@@ -118,7 +118,7 @@ function makeEnv(opts = {}) {
     if (opts.version !== undefined) box.BUILD_VERSION = opts.version;
     vm.createContext(box);
     box.globalThis = box;
-    for (const f of opts.modules || ['core', 'rng', 'data-hulls', 'data-species', 'planet-pixels', 'art', 'portraits', 'planet-art', 'ship-art']) {
+    for (const f of opts.modules || ['core', 'rng', 'data-hulls', 'data-species', 'planet-pixels', 'art', 'portraits', 'planet-art', 'ship-art', 'prop-art']) {
         vm.runInContext(fs.readFileSync(path.join(appDir, f + '.js'), 'utf8'), box, { filename: f + '.js' });
     }
     env.box = box;
@@ -761,6 +761,271 @@ await check('shipart-cache-cap', async () => {
     assert.notEqual(again, first, 'the oldest recoloured sprite was evicted');
 });
 
+// ---- prop art: the station rule, prop info, buoys, pictures ---------------------------------------------------
+const realManifest = JSON.parse(fs.readFileSync(path.join(root, 'ui/3d/startrader/v1/manifest.json'), 'utf8'));
+const ECOS = ['agri', 'mining', 'industrial', 'refinery', 'hightech', 'tourism', 'military', 'research', 'frontier', 'pirate_haven', 'unknown'];
+
+await check('proprart-station-rule', async () => {
+    const R = realManifest.stations;
+    assert.equal(R.default, 'station-ring');
+    const dockOf = (economy, clan = null) => ({ economy, clan });
+    const rows = [];
+    for (const eco of ECOS) {
+        rows.push([{ kind: 'station', dock: dockOf(eco) }, R.economy[eco] || R.default]);
+        rows.push([{ kind: 'asteroid', dock: dockOf(eco) }, R.economy[eco] || R.asteroid]);
+        rows.push([{ kind: 'station', dock: dockOf(eco, 'g0-c1') }, R.clan]);
+        rows.push([{ kind: 'asteroid', dock: dockOf(eco, 'g0-c1') }, R.clan]);
+    }
+    rows.push([{ kind: 'asteroid', dock: null }, R.asteroid], [{ kind: 'station', dock: null }, R.default], [{ kind: 'asteroid' }, R.asteroid]);
+    rows.push([{ kind: 'terran', dock: dockOf('mining') }, R.economy.mining], [null, R.default], [undefined, R.default], [{}, R.default]);
+    const run = env => rows.forEach(([b, want]) => assert.equal(env.ST.propArt.stationProp(b), want, JSON.stringify(b)));
+    const before = makeEnv();
+    run(before);                                   // the built-in copy of the rule, before the manifest is loaded
+    const after = makeEnv();
+    after.ST.models = { manifest: () => realManifest };
+    run(after);                                    // the loaded manifest
+    // an id the loaded manifest lacks is never returned: clan -> asteroid -> default -> station-ring
+    const cut = drop => {
+        const m = J(realManifest);
+        drop.forEach(id => delete m.props[id]);
+        const e = makeEnv();
+        e.ST.models = { manifest: () => m };
+        return e.ST.propArt;
+    };
+    let P = cut(['station-haven', 'station-military']);
+    assert.equal(P.stationProp({ kind: 'station', dock: dockOf('x', 'g0-c1') }), 'station-dock');
+    assert.equal(P.stationProp({ kind: 'station', dock: dockOf('military') }), 'station-dock');
+    assert.equal(P.stationProp({ kind: 'station', dock: dockOf('agri') }), 'station-agri');
+    P = cut(['station-haven', 'station-dock', 'station-ring']);
+    assert.equal(P.stationProp({ kind: 'asteroid', dock: dockOf('x', 'g0-c1') }), 'station-ring');
+    P = cut(Object.keys(realManifest.props));
+    assert.equal(P.stationProp({ kind: 'station', dock: dockOf('mining') }), 'station-ring');
+});
+
+await check('proprart-info-and-rocks', async () => {
+    const env = makeEnv();
+    const P = env.ST.propArt;
+    assert.equal(P.info('station-ring'), null, 'unknown before the manifest is loaded');
+    env.ST.models = { manifest: () => realManifest };
+    assert.equal(env.ST.shipArt.manifest(), realManifest);
+    assert.equal(env.fetchCalls.length, 0, 'the manifest is not fetched a second time');
+    const ids = Object.keys(realManifest.props).filter(k => k !== 'asteroids');
+    assert.ok(ids.length >= 14);
+    for (const id of ids) {
+        const def = realManifest.props[id];
+        const i = P.info(id);
+        assert.ok(i, id);
+        assert.equal(i.length, def.length);
+        assert.equal(i.width, def.width);
+        assert.equal(i.height, def.height);
+        assert.equal(i.radius, def.radius || def.length / 2, id);
+        const top = def.sprites.top;
+        assert.deepEqual(J(i.top), { file: top.file, w: top.w, h: top.h, mpp: top.mpp });
+        assert.ok(fs.existsSync(path.join(imgDir, 'ships', top.file)), top.file);
+        assert.ok(Math.abs(top.h * top.mpp - def.length) / def.length < 0.02, id + ' picture height vs length');
+        assert.ok(Math.abs(top.w * top.mpp - def.width) / def.width < 0.02, id + ' picture width vs width');
+    }
+    const rocks = realManifest.props.asteroids.rocks;
+    assert.deepEqual(realManifest.props.asteroids.nodes, ['rock_0', 'rock_1', 'rock_2']);
+    for (const node of realManifest.props.asteroids.nodes) {
+        const i = P.info(node);
+        assert.equal(i.length, rocks[node].length);
+        assert.equal(i.radius, 1);
+        assert.equal(i.top.file, rocks[node].top.file);
+        assert.ok(fs.existsSync(path.join(imgDir, 'ships', i.top.file)));
+    }
+    for (const bad of ['asteroids', 'rock_3', 'nonsense', '', null, undefined, 7, '__proto__', 'constructor']) assert.equal(P.info(bad), null, String(bad));
+    assert.equal(P.rockNode(0), 'rock_0');
+    assert.equal(P.rockNode(4), 'rock_1');
+    assert.equal(P.rockNode(299), 'rock_2');
+    assert.equal(P.rockNode(-1), 'rock_2');
+    assert.equal(makeEnv().ST.propArt.rockNode(7), 'rock_1', 'built-in node list before the manifest');
+});
+
+await check('proprart-buoys', async () => {
+    const P = makeEnv().ST.propArt;
+    const sim = {
+        bodies: [
+            { id: 's', kind: 'star', x: 0, y: 0, r: 300 }, { id: 'g1', kind: 'gate', x: 6000, y: 8000, r: 200 },
+            { id: 'p', kind: 'terran', x: 100, y: 0, r: 50 }, { id: 'g2', kind: 'gate', x: -3000, y: 0 }
+        ]
+    };
+    const snap = JSON.stringify(sim);
+    const a = P.buoys(sim);
+    assert.equal(a.length, 4);
+    assert.deepEqual(J(P.buoys(sim)), J(a), 'deterministic');
+    assert.equal(JSON.stringify(sim), snap, 'pure');
+    // first gate: direction (0.6, 0.8), buoys 1.6 * 200 to either side along (-0.8, 0.6)
+    const eq = (x, y) => assert.ok(Math.abs(x - y) < 1e-9, x + ' vs ' + y);
+    eq(a[0].x, 6000 - 0.8 * 320); eq(a[0].y, 8000 + 0.6 * 320);
+    eq(a[1].x, 6000 + 0.8 * 320); eq(a[1].y, 8000 - 0.6 * 320);
+    // the second gate has no radius: the 3D default of 160
+    eq(Math.hypot(a[2].x + 3000, a[2].y), 1.6 * 160);
+    eq(Math.hypot(a[3].x + 3000, a[3].y), 1.6 * 160);
+    for (const b of [a[0], a[1]]) eq((b.x - 6000) * 0.6 + (b.y - 8000) * 0.8, 0);
+    assert.deepEqual(J(P.buoys(null)), []);
+    assert.deepEqual(J(P.buoys({})), []);
+    assert.deepEqual(J(P.buoys({ bodies: [{ kind: 'gate', x: NaN, y: 0 }, null, { kind: 'terran', x: 1, y: 1 }] })), []);
+    assert.equal(P.buoys({ bodies: [{ kind: 'gate', x: 0, y: 0, r: 100 }] }).length, 2, 'a gate on the star still gets two buoys');
+});
+
+await check('proprart-sprite-load-recolour', async () => {
+    const env = makeEnv();
+    const P = env.ST.propArt;
+    env.ST.models = { manifest: () => realManifest };
+    env.ST.shipArt.manifest();
+    env.hold = true;
+    const ids = ['station-ring', 'station-dock', 'station-haven', 'gate', 'derelict', 'station-agri'];
+    ids.forEach(id => assert.equal(P.sprite(id), null));
+    assert.equal(env.images.length, 3, 'at most three pictures load at a time');
+    assert.equal(env.images[0].src, '/img/startrader/ships/station-ring-top.webp?v=dev');
+    env.hold = false;
+    env.images.slice().forEach(i => i.go());
+    await settle();
+    await settle();
+    assert.equal(env.images.length, 6);
+    ids.forEach(id => P.sprite(id));
+    const base = P.sprite('station-ring');
+    assert.ok(base && base.width === 64);
+    assert.equal(P.sprite('station-ring'), base);
+    // a livery on a prop with a mask: the plain picture first, then the recoloured one, cached per id and livery
+    const lv = { a: '#3a8f4a', b: '#b03aa0', glow: '#ffffff' };
+    assert.equal(P.sprite('station-ring', lv), base);
+    await settle();
+    assert.equal(P.sprite('station-ring', lv), base, 'the job runs on the next frame');
+    env.flushFrames();
+    const tint = P.sprite('station-ring', lv);
+    assert.ok(tint && tint !== base);
+    assert.equal(P.sprite('station-ring', Object.assign({}, lv)), tint, 'cached per livery');
+    const lv2 = { a: '#112233', b: '#445566' };
+    P.sprite('station-ring', lv2);
+    env.flushFrames();
+    const tint2 = P.sprite('station-ring', lv2);
+    assert.ok(tint2 && tint2 !== tint && tint2 !== base);
+    // a prop without a mask ignores the livery
+    P.sprite('pod');
+    await settle();
+    const pod = P.sprite('pod');
+    assert.ok(pod);
+    assert.equal(P.sprite('pod', lv), pod);
+    assert.equal(realManifest.props.pod.sprites.top.mask, undefined);
+    // rocks load by node name
+    P.sprite('rock_1');
+    assert.ok(env.images.some(i => i.src.includes('/rock-1-top.webp?')));
+    assert.equal(P.sprite('rock_9'), null);
+    assert.equal(P.sprite('nonsense', lv), null);
+    // draw: centred on (x, y), `length` pixels for the prop length, angle and alpha as given
+    const ctx = makeCtx();
+    assert.equal(P.draw(ctx, 'station-ring', 10, 20, { length: 220, angle: 0.5, alpha: 0.5 }), true);
+    const d = ctx.calls.find(c => c[0] === 'drawImage');
+    const top = realManifest.props['station-ring'].sprites.top;
+    assert.ok(Math.abs(d[4] - top.w * top.mpp) < 1e-9 && Math.abs(d[5] - top.h * top.mpp) < 1e-9, 'size from metres: ' + d.slice(2));
+    assert.ok(Math.abs(d[2] + d[4] / 2) < 1e-9);
+    assert.ok(ctx.calls.some(c => c[0] === 'translate' && c[1] === 10 && c[2] === 20));
+    assert.ok(ctx.calls.some(c => c[0] === 'rotate' && c[1] === 0.5));
+    assert.ok(ctx.calls.some(c => c[0] === 'set:globalAlpha' && c[1] === 0.5));
+    assert.equal(P.draw(makeCtx(), 'nonsense', 0, 0, {}), false);
+    assert.equal(P.draw({}, 'station-ring', 0, 0, {}), false);
+    assert.equal(P.draw(makeCtx(), 'gate', 0, 0, { length: 100 }), true);
+    assert.equal(env.errors.length, 0);
+});
+
+await check('proprart-onchange-clear-fail', async () => {
+    const env = makeEnv();
+    const P = env.ST.propArt;
+    env.ST.models = { manifest: () => realManifest };
+    env.ST.shipArt.manifest();
+    const seen = [];
+    const off = P.onChange(id => seen.push(id));
+    assert.equal(typeof off, 'function');
+    assert.equal(typeof P.onChange(null), 'function');
+    P.sprite('mine');
+    await settle();
+    assert.deepEqual(seen, ['mine-top.webp']);
+    off();
+    off();
+    P.sprite('buoy');
+    await settle();
+    assert.equal(seen.length, 1, 'unsubscribed');
+    // clear drops everything; a stale load never lands
+    env.hold = true;
+    P.sprite('escape-pod');
+    const stale = env.images[env.images.length - 1];
+    P.clear();
+    env.hold = false;
+    stale.go();
+    await settle();
+    const n = env.images.length;
+    assert.equal(P.sprite('escape-pod'), null);
+    assert.equal(env.images.length, n + 1, 'requested again after clear');
+    // a failing picture never throws and keeps the caller on its fallback
+    env.fails = () => true;
+    assert.equal(P.sprite('gate'), null);
+    await settle();
+    assert.equal(P.sprite('gate'), null);
+    assert.equal(P.draw(makeCtx(), 'gate', 0, 0, { length: 100 }), false);
+    assert.ok(env.warns.length >= 1);
+    // no Image at all: still no throw
+    const bare = makeEnv();
+    bare.ST.models = { manifest: () => realManifest };
+    bare.box.Image = undefined;
+    assert.equal(bare.ST.propArt.sprite('gate'), null);
+});
+
+await check('art-options-callers', async () => {
+    const env = await loaded({ a: sheetOf('a', 1, 1, 100, 50, [[10, 5, 60, 30, 10, 5]], 'event'), ic: sheetOf('ic', 1, 1, 8, 8, null, 'icon') });
+    assert.equal(env.ST.art.draw(makeCtx(), 'a', 0, 0, 0, 200, 100), false);
+    await settle();
+    // fit 'cover' fills the box and clips to it, alpha is applied
+    let ctx = makeCtx();
+    assert.equal(env.ST.art.draw(ctx, 'a', 0, 5, 7, 200, 100, { fit: 'cover', alpha: 0.45, fallback: 'none' }), true);
+    assert.deepEqual(ctx.calls.find(c => c[0] === 'drawImage').slice(2), [10, 5, 60, 30, 5 + 20, 7 + 10, 120, 60]);
+    assert.ok(ctx.calls.some(c => c[0] === 'rect' && c[1] === 5 && c[2] === 7 && c[3] === 200 && c[4] === 100));
+    assert.ok(ctx.calls.some(c => c[0] === 'clip'));
+    assert.ok(ctx.calls.some(c => c[0] === 'set:globalAlpha' && c[1] === 0.45));
+    // a tint goes through a multiplied copy
+    ctx = makeCtx();
+    assert.equal(env.ST.art.draw(ctx, 'a', 0, 0, 0, 100, 50, { tint: '#ff0000', fit: 'contain' }), true);
+    assert.equal(ctx.calls.find(c => c[0] === 'drawImage')[1].tag, 'canvas', 'drawn from the tinted copy');
+    // fallback 'none' draws nothing while a sheet is missing
+    const quiet = makeCtx();
+    assert.equal(env.ST.art.draw(quiet, 'ic', 0, 0, 0, 10, 10, { fallback: 'none' }), false);
+    assert.equal(quiet.calls.length, 0);
+    // onChange of the three painters returns an unsubscribe function
+    const e2 = makeEnv();
+    const ST = e2.ST;
+    ST.models = { manifest: () => manifestFor() };
+    for (const mod of [ST.art, ST.planetArt, ST.shipArt]) {
+        assert.equal(typeof mod.onChange(() => {}), 'function');
+        assert.equal(typeof mod.onChange(null), 'function');
+    }
+    const seen = [];
+    const offShip = ST.shipArt.onChange(id => seen.push(id));
+    const offShip2 = ST.shipArt.onChange(id => seen.push('b' + id));
+    offShip2();
+    ST.shipArt.info('sparrow', 'top');
+    await settle();
+    assert.ok(seen.includes('*manifest') && !seen.some(x => x.startsWith('b')));
+    offShip();
+    // thumbnails are canvases
+    const t = ST.planetArt.thumb(body('terran', 5, { id: 'opt1' }), 48);
+    assert.ok(t && t.width === 48 && t.height === 48 && typeof t.getContext === 'function');
+    assert.equal(ST.planetArt.thumb(body('station', 1, { id: 'st1' }), 32).width, 32);
+    // ship pictures: info carries the hardpoints (picture axes, metres), mpp and the centre; draw takes fit {w, h}
+    await settle();
+    const inf = ST.shipArt.info('sparrow', 'top');
+    assert.equal(inf.mpp, 0.2);
+    assert.equal(inf.cx, 32);
+    assert.equal(inf.cy, 32);
+    assert.deepEqual(J(inf.hardpoints.primary), [[-1, 3]]);
+    for (const fit of [{ w: 100, h: 50 }, [100, 50]]) {
+        const c = makeCtx();
+        assert.equal(ST.shipArt.draw(c, 'sparrow', 'top', null, 0, 0, { fit }), true);
+        const d = c.calls.find(x => x[0] === 'drawImage');
+        assert.ok(Math.abs(d[4] - 50) < 1e-9 && Math.abs(d[5] - 50) < 1e-9, 'largest size that fits: ' + d.slice(2));
+    }
+});
+
 // ---- portraits -----------------------------------------------------------------------------------------------
 await check('portraits-fallback-species', async () => {
     const env = makeEnv();
@@ -821,7 +1086,7 @@ await check('portraits-talk-alternates', async () => {
 });
 
 await check('art-file-lines', async () => {
-    for (const f of ['art', 'portraits', 'planet-pixels', 'planet-art', 'ship-art']) {
+    for (const f of ['art', 'portraits', 'planet-pixels', 'planet-art', 'ship-art', 'prop-art']) {
         const text = fs.readFileSync(path.join(appDir, f + '.js'), 'utf8');
         assert.ok(text.split('\n').length < 1000, f);
         assert.ok(!/\.innerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|import\(|https?:\/\//.test(text), f + ' forbidden api');

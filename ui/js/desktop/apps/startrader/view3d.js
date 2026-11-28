@@ -289,14 +289,34 @@
             } catch (_) { /* systemless */ }
             return null;
         }
-        function propIds(s) {
-            const ids = ['pod'];
+        /* The station model of a sim body by the one rule of every view (manifest.stations); the old three-way rule without it. */
+        function stationPropOf(sb, system) {
+            const list = system && system.bodies ? system.bodies : null;
+            let body = null;
+            if (list) for (let i = 0; i < list.length; i++) if (list[i].id === sb.id) { body = list[i]; break; }
+            if (body && ST.propArt && typeof ST.propArt.stationProp === 'function') {
+                try {
+                    const id = ST.propArt.stationProp(body);
+                    if (typeof id === 'string' && id) return id;
+                } catch (_) { /* old rule below */ }
+            }
+            if (sb.kind === 'asteroid') return 'station-dock';
+            return body && body.dock && body.dock.clan ? 'station-haven' : 'station-ring';
+        }
+        function propIds(s, system) {
+            const ids = ['pod', 'missile', 'mine'];
+            if (ST.propArt && typeof ST.propArt.buoys === 'function') ids.push('buoy');
+            if ((s && s.ents ? s.ents : []).some((e) => e.flags && e.flags.derelict)) ids.push('derelict');
             for (const b of s && s.bodies ? s.bodies : []) {
                 if (b.kind === 'gate') ids.push('gate');
-                else if (b.kind === 'station') ids.push('station-ring');
-                else if (b.kind === 'asteroid') ids.push('station-dock', 'asteroids');
+                else if (b.kind === 'station' || b.kind === 'asteroid') {
+                    const id = stationPropOf(b, system);
+                    ids.push(id);
+                    if (b.kind === 'asteroid' && id === 'station-dock') ids.push('asteroids');
+                }
             }
-            if (s && s.info && s.info.haven) ids.push('station-haven');
+            if (!(ST.propArt && typeof ST.propArt.stationProp === 'function') && s && s.info && s.info.haven) ids.push('station-haven');
+            if (ids.indexOf('asteroids') < 0 && s && s.info && s.info.belt) ids.push('asteroids');
             return ids.filter((id, i) => ids.indexOf(id) === i);
         }
         function setSystem(next) {
@@ -318,8 +338,13 @@
             parts.cameras.snap();
             const ids = [];
             for (const e of s.ents || []) { const k = 'ship:' + e.hull; if (ids.indexOf(k) < 0) ids.push(k); }
-            propIds(s).forEach((id) => ids.push(id));
+            propIds(s, system).forEach((id) => ids.push(id));
             if (ST.models && ST.models.preload) ST.models.preload(ids);
+            /* the station rule needs the manifest: ask again for the station models once it is loaded */
+            if (ST.models && ST.models.load && ST.models.preload && !(ST.models.manifest && ST.models.manifest())) {
+                const again = ST.models.load();
+                if (again && typeof again.then === 'function') again.then(() => { if (my === token && !disposed) ST.models.preload(propIds(s, system)); });
+            }
             const jobs = [];
             const fatal = { ships: 1, sky: 1, planets: 1 };
             for (const n of ['ships', 'fx', 'particles', 'sky', 'planets']) {

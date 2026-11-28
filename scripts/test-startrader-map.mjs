@@ -237,7 +237,15 @@ await check('h-keys', () => {
         assert.ok(!/https?:\/\//.test(json[k]), 'URL in ' + k);
         assert.equal((raw.match(new RegExp('"' + k.replace(/\./g, '\\.') + '"\\s*:', 'g')) || []).length, 1, 'duplicate key ' + k);
     });
-    const foreign = ['startrader.body.', 'startrader.galaxy.shape.', 'startrader.gov.', 'startrader.star.', 'startrader.stance.', 'startrader.economy.'];
+    // the dictionary is the merge of all fragments on disk; keys of c, d, e and m that are not written yet are pending
+    const dir = path.join(ROOT_DIR, 'assets/startrader/i18n/en');
+    const frags = {};
+    fs.readdirSync(dir).filter((f) => f.endsWith('.json')).forEach((f) => { frags[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); });
+    const merged = new Set(Object.values(frags).flatMap((o) => Object.keys(o)));
+    Object.keys(frags).filter((n) => n !== 'h').forEach((n) => {
+        Object.keys(frags[n]).forEach((k) => assert.ok(!(k in json), 'key of h.json also defined in ' + n + '.json: ' + k));
+    });
+    const absentOwners = ['c', 'd', 'e', 'm'].filter((n) => !frags[n]);
     const literals = new Set();
     const prefixes = new Set();
     const source = H_FILES.map((f) => read(APP_DIR + '/' + f + '.js')).join('\n');
@@ -247,14 +255,19 @@ await check('h-keys', () => {
         else literals.add(key);
     });
     const unknown = [];
-    literals.forEach((k) => {
-        if (!json[k] && !foreign.some((p) => k.startsWith(p))) unknown.push(k);
-    });
-    eq(unknown, [], 'literal keys missing in h.json');
+    const pendingKeys = [];
+    const place = (k) => {
+        if (merged.has(k)) return;
+        if (allowMissing && absentOwners.length && !k.startsWith('startrader.map.')) pendingKeys.push(k);
+        else unknown.push(k);
+    };
+    literals.forEach(place);
+    eq(unknown, [], 'literal keys missing in the merged dictionary');
     prefixes.forEach((p) => {
-        if (foreign.includes(p)) return;
-        assert.ok(keys.some((k) => k.startsWith(p)), 'no key for prefix ' + p);
+        if (!Array.from(merged).some((k) => k.startsWith(p))) place(p);
     });
+    eq(unknown, [], 'prefixes without any key');
+    if (pendingKeys.length) console.log('PENDING h-keys keys of ' + absentOwners.join(', ') + '.json (not on disk yet): ' + pendingKeys.join(', '));
     const unused = keys.filter((k) => !literals.has(k) && ![...prefixes].some((p) => k.startsWith(p) && p !== 'startrader.map.'));
     eq(unused, [], 'keys never used');
     ['mode_galaxy', 'mode_system', 'mode_universe', 'overlay_none', 'overlay_political', 'overlay_economy', 'overlay_security', 'overlay_price',

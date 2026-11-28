@@ -114,6 +114,16 @@
         c2d.restore();
     }
 
+    // The station's top picture of the model pack (ST.propArt picks the model of the dock); false when it is not ready.
+    function stationPicture(c2d, look, body, x, y, r) {
+        const art = look.propArt;
+        if (!art || typeof art.stationProp !== 'function' || typeof art.draw !== 'function') return false;
+        return safe(function () {
+            const id = art.stationProp(body);
+            return art.draw(c2d, id, x, y, { length: clamp(r * 2 + 12, 22, 56) }) === true;
+        }, false);
+    }
+
     function drawSystem(c2d, cam, w, h, data, look) {
         const M = ST.mapMath;
         const system = data.system;
@@ -237,7 +247,7 @@
                 c2d.restore();
             }
             if (b.body.kind === 'station') {
-                stationGlyph(c2d, p[0], p[1], Math.max(4, Math.min(r, 9)), accent);
+                if (!stationPicture(c2d, look, b.body, p[0], p[1], r)) stationGlyph(c2d, p[0], p[1], Math.max(4, Math.min(r, 9)), accent);
             } else if (look.planetArt) {
                 safe(function () { look.planetArt.sphere(c2d, b.body, p[0], p[1], r, { light: light }); }, false);
             } else {

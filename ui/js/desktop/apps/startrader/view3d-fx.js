@@ -13,6 +13,7 @@
     const MAX_FLIP = 40;
     const MAX_RINGS = 8;
     const MAX_PODS = 64;
+    const TORPEDO_SCALE = 1.6;
 
     const linCache = new Map();
     function lin(hex) {
@@ -61,6 +62,7 @@
         const liveSet = new Set();
         let bolts = null, beams = null, flipA = null, flipB = null, ringL = null, missiles = null, mines = null, pods = null;
         let podSrc = null;
+        const shotSrc = {};
         let counts = { bolts: 0, beams: 0, missiles: 0, mines: 0, shells: 0, blasts: 0, pods: 0 };
         let unsubArt = null;
         let texDirty = true;
@@ -433,12 +435,44 @@
             else if (kind === 'blast') addBlast(p.x, p.y, (p.r || 10) * 3.5, 'a', 0.7, 0);
         }
 
+        /* Missiles and mines from the model pack once it is loaded (a mine gets its own material for the blink);
+           null while only the stand-in exists, so the cone and the icosahedron stay in use. */
+        function dropShotSrc(id) {
+            const src = shotSrc[id];
+            if (!src) return;
+            removeObj(src.mesh);
+            src.mesh.dispose();
+            if (src.mat) src.mat.dispose();
+            delete shotSrc[id];
+        }
+        function shotModel(id) {
+            const tpl = ST.models && ST.models.prop ? ST.models.prop(id) : null;
+            if (!tpl || !tpl.real || !tpl.root) return null;
+            const have = shotSrc[id];
+            if (have && have.root === tpl.root) return have;
+            let found = null;
+            tpl.root.traverse(function (o) { if (!found && o.isMesh && o.geometry) found = o; });
+            if (!found) return null;
+            dropShotSrc(id);
+            const base = Array.isArray(found.material) ? found.material[0] : found.material;
+            const mat = id === 'mine' && base ? base.clone() : null;
+            if (mat && mat.emissive) { mat.emissive.set('#ff2010'); mat.emissiveIntensity = 0.1; }
+            shotSrc[id] = { root: tpl.root, mat: mat, mesh: makeInstanced(found.geometry, mat || base, MAX_MISSILES) };
+            return shotSrc[id];
+        }
+
         // ---- per frame --------------------------------------------------------------------------------------
         function updateShots(ox, oy, dt) {
             bolts.n = 0; missiles.count = 0; mines.count = 0;
+            Object.keys(shotSrc).forEach(function (k) { shotSrc[k].mesh.count = 0; });
+            let msrc, nsrc;
             const shots = sim ? sim.shots : null;
             counts.bolts = 0; counts.missiles = 0; counts.mines = 0;
-            if (!shots) { flushAxial(bolts); missiles.visible = false; mines.visible = false; return; }
+            if (!shots) {
+                flushAxial(bolts); missiles.visible = false; mines.visible = false;
+                Object.keys(shotSrc).forEach(function (k) { shotSrc[k].mesh.visible = false; });
+                return;
+            }
             const o = tmp.o;
             let maxId = lastShotId;
             const live = liveSet;
@@ -457,12 +491,14 @@
                     const len = Math.max(14, sp * 0.035);
                     putAxial(bolts, px - ox - dx * len, -(py - oy) + dy * len, dx, -dy, len, 2.2, lin(s.color || '#ffcc66'));
                 } else if (s.kind === 'missile') {
-                    if (missiles.count >= MAX_MISSILES) continue;
+                    if (msrc === undefined) msrc = shotModel('missile');
+                    const mm = msrc ? msrc.mesh : missiles;
+                    if (mm.count >= MAX_MISSILES) continue;
                     o.position.set(px - ox, 0, -(py - oy));
                     o.rotation.set(0, (Math.hypot(s.vx || 0, s.vy || 0) > 1 ? Math.atan2(s.vy, s.vx) : s.heading || 0) + Math.PI / 2, 0);
-                    o.scale.setScalar(1);
+                    o.scale.setScalar((s.item === 'torpedo' ? TORPEDO_SCALE : 1));
                     o.updateMatrix();
-                    missiles.setMatrixAt(missiles.count++, o.matrix);
+                    mm.setMatrixAt(mm.count++, o.matrix);
                     live.add(s.id);
                     emit({ x: px, y: py, life: 0.15, size: 5, color: '#ffb060', frame: fxc.glow, add: true, drag: 0 });
                     if (dt > 0) {
@@ -476,23 +512,34 @@
                         smokeAcc.set(s.id, acc);
                     }
                 } else if (s.kind === 'mine') {
-                    if (mines.count >= MAX_MISSILES) continue;
+                    if (nsrc === undefined) nsrc = shotModel('mine');
+                    const nm = nsrc ? nsrc.mesh : mines;
+                    if (nm.count >= MAX_MISSILES) continue;
                     o.position.set(px - ox, 0, -(py - oy));
-                    o.rotation.set(0, 0, 0);
+                    o.rotation.set(0, nsrc ? K.time * 0.35 + s.id : 0, 0);
                     o.scale.setScalar(1);
                     o.updateMatrix();
-                    mines.setMatrixAt(mines.count++, o.matrix);
+                    nm.setMatrixAt(nm.count++, o.matrix);
                 }
             }
             lastShotId = maxId;
             if (smokeAcc.size) {
                 for (const k of smokeAcc.keys()) if (!live.has(k)) smokeAcc.delete(k);
             }
-            counts.bolts = bolts.n; counts.missiles = missiles.count; counts.mines = mines.count;
+            const mc = missiles.count + (shotSrc.missile ? shotSrc.missile.mesh.count : 0);
+            const nc = mines.count + (shotSrc.mine ? shotSrc.mine.mesh.count : 0);
+            counts.bolts = bolts.n; counts.missiles = mc; counts.mines = nc;
             flushAxial(bolts);
             missiles.instanceMatrix.needsUpdate = true; mines.instanceMatrix.needsUpdate = true;
             missiles.visible = missiles.count > 0; mines.visible = mines.count > 0;
-            mines.material.emissiveIntensity = Math.sin(K.time * Math.PI * 4) > 0 ? 2.2 : 0.15;
+            const blink = Math.sin(K.time * Math.PI * 4) > 0;
+            mines.material.emissiveIntensity = blink ? 2.2 : 0.15;
+            Object.keys(shotSrc).forEach(function (k) {
+                const src = shotSrc[k];
+                src.mesh.instanceMatrix.needsUpdate = true;
+                src.mesh.visible = src.mesh.count > 0;
+                if (src.mat) src.mat.emissiveIntensity = blink ? 0.7 : 0.05;
+            });
         }
 
         function updateBeams(ox, oy, dt) {
@@ -691,6 +738,7 @@
             if (unsubArt) { try { unsubArt(); } catch (e) { /* ignore */ } unsubArt = null; }
             [bolts, beams, flipA, flipB, ringL].forEach(function (L) { if (L) removeObj(L.mesh); });
             [missiles, mines, podSrc && podSrc.mesh].forEach(function (m) { if (m) { removeObj(m); m.dispose(); } });
+            Object.keys(shotSrc).forEach(dropShotSrc);
             shells.forEach(function (s) { removeObj(s.mesh); s.mat.dispose(); });
             shells.length = 0;
             flashes.forEach(function (f) { f.light.intensity = 0; f.light.userData.stFlash = false; });

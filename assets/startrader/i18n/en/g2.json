@@ -49,7 +49,6 @@
   "startrader.admin.bribe": "Offer a bribe",
   "startrader.admin.bribe_note": "Risky. A refused bribe is a crime of its own.",
   "startrader.admin.bribed": "The official looks away. It cost you {cost}.",
-  "startrader.admin.bribe_failed": "The official refuses and notes your offer.",
   "startrader.admin.forge": "Forge papers",
   "startrader.admin.forge_for": "Clears your record with {faction}.",
   "startrader.admin.forge_none": "There is no record worth hiding.",

@@ -219,24 +219,26 @@ const FAMILIES = {
     'startrader.status.stat_': ['profit', 'trades', 'jumps', 'kills', 'piracy', 'bounties', 'missions', 'days', 'distance', 'systems', 'galaxies'],
     'startrader.status.legality_': ['legal', 'restricted', 'illegal', 'embargo']
 };
-// families of other owners that G files read: reason codes (WP-C), legal levels (WP-D), names of catalogues
-const FOREIGN = ['startrader.reason.', 'startrader.legal.', 'startrader.econ.', 'startrader.gov.', 'startrader.body.', 'startrader.star.',
-    'startrader.shape.', 'startrader.rank.', 'startrader.hull.', 'startrader.equip.', 'startrader.goods.', 'startrader.service.'];
+
+// The dictionary is the merge of all fragments on disk. g1.json and g2.json belong to this package; a key whose
+// owner fragment (c, d, e or m) is not on disk yet is pending with --allow-missing.
+const OWNER_FRAGMENTS = ['c', 'd', 'e', 'm'];
 
 function loadKeys() {
     const dict = {};
     const owners = {};
-    for (const rel of I18N) {
-        if (!existsRel(rel)) continue;
+    const dir = path.join(ROOT_DIR, 'assets/startrader/i18n/en');
+    const present = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort();
+    for (const frag of present) {
+        const rel = 'assets/startrader/i18n/en/' + frag + '.json';
         const obj = JSON.parse(readRel(rel));
         for (const [k, v] of Object.entries(obj)) {
             assert.equal(typeof v, 'string', k + ' must be a string');
-            assert.ok(!(k in dict), 'duplicate key ' + k);
-            dict[k] = v;
-            owners[k] = rel;
+            if (k in dict && (I18N.includes(rel) || I18N.includes(owners[k]))) assert.fail('key of g1/g2 defined twice: ' + k + ' (' + owners[k] + ', ' + rel + ')');
+            if (!(k in dict)) { dict[k] = v; owners[k] = rel; }
         }
     }
-    return { dict, owners };
+    return { dict, owners, absentOwners: OWNER_FRAGMENTS.filter((n) => !present.includes(n)) };
 }
 
 // =================================================================================================
@@ -340,7 +342,7 @@ await check('g-css-classes', async () => {
 });
 
 await check('g-keys', async () => {
-    const { dict } = loadKeys();
+    const { dict, absentOwners } = loadKeys();
     const used = new Set();
     const prefixes = new Set();
     for (const name of gFiles()) {
@@ -350,10 +352,14 @@ await check('g-keys', async () => {
             else used.add(key);
         }
     }
+    const pendingKeys = [];
+    const mine = /^startrader\.(yard|outfit|status|cantina|admin|comm|end|reason\.generic)/;
+    const need = (what, key) => {
+        if (!mine.test(key) && ALLOW && absentOwners.length) { pendingKeys.push(key); return; }
+        assert.fail(what + ' ' + key);
+    };
     for (const key of used) {
-        if (key in dict) continue;
-        const ok = FOREIGN.some((p) => key.startsWith(p) && !key.startsWith('startrader.reason.generic'));
-        assert.ok(ok && !key.startsWith('startrader.reason.'), 'unknown key ' + key);
+        if (!(key in dict)) need('unknown key', key);
     }
     for (const p of prefixes) {
         const ours = FAMILIES[p];
@@ -361,8 +367,11 @@ await check('g-keys', async () => {
             for (const id of ours) assert.ok((p + id) in dict, 'missing family key ' + p + id);
             continue;
         }
-        const anyKey = Object.keys(dict).some((k) => k.startsWith(p));
-        assert.ok(anyKey || FOREIGN.some((f) => p.startsWith(f)), 'unknown key family ' + p);
+        if (!Object.keys(dict).some((k) => k.startsWith(p))) need('unknown key family', p);
+    }
+    if (pendingKeys.length) {
+        pending += 1;
+        console.log('PENDING g-keys keys of ' + absentOwners.join(', ') + '.json (not on disk yet): ' + pendingKeys.length + ' (' + pendingKeys.slice(0, 6).join(', ') + ')');
     }
     // every key of g1 is used, literally or through a declared family
     const g1 = existsRel(I18N[0]) ? JSON.parse(readRel(I18N[0])) : {};
@@ -374,7 +383,10 @@ await check('g-keys', async () => {
         unused.push(key);
     }
     eq(unused, []);
-    for (const key of Object.keys(g1)) assert.ok(/^startrader\.(stat|reason|yard|outfit|status)\./.test(key), 'g1 key outside its prefixes: ' + key);
+    for (const key of Object.keys(g1)) assert.ok(/^startrader\.(reason\.generic|yard|outfit|status)/.test(key), 'g1 key outside its prefixes: ' + key);
+    const g2 = existsRel(I18N[1]) ? JSON.parse(readRel(I18N[1])) : {};
+    const unused2 = Object.keys(g2).filter((key) => !used.has(key) && ![...prefixes].some((p) => key.startsWith(p)));
+    eq(unused2, [], 'unused keys in g2.json');
 });
 
 // =================================================================================================

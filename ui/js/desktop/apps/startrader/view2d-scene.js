@@ -11,6 +11,10 @@
     };
     const NO_TEXTURE = { star: true, gate: true, station: true, asteroid: true };
     const TILE = 1024;
+    const MIN_PIC = 6;
+    const GATE_R = 160;
+    const DOCK_ROCK = 'station-dock';
+    const BUOY_COLOR = '#6fb6ff';
 
     function mod(v, m) {
         return ((v % m) + m) % m;
@@ -78,6 +82,18 @@
             return { far, near };
         }
 
+        // The livery of the dock's owner: a clan for a haven, else the faction that holds the system.
+        function ownerLivery(world, sim, body) {
+            try {
+                let key = body.dock && body.dock.clan ? body.dock.clan : null;
+                if (!key && ST.diplomacy && ST.world && ST.world.diplo) key = ST.diplomacy.ownerKey(world.seed, ST.world.diplo(world, sim.g), sim.s);
+                const f = key && ST.factions ? ST.factions.get(world.seed, key) : null;
+                return f && ST.factions.livery ? ST.factions.livery(f) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
         function build(world, sim) {
             const g = sim.g;
             const s = sim.s;
@@ -97,8 +113,16 @@
             const info = sim.info || {};
             const belt = info.belt || (system && system.belt) || null;
             const brng = ST.rng.stream(seed, 'v2d-belt', systemId);
-            const rocks = { x: new Float32Array(600), y: new Float32Array(600), s: new Float32Array(600) };
+            const rocks = {
+                x: new Float32Array(600), y: new Float32Array(600), s: new Float32Array(600), r: new Float32Array(600), a: new Float32Array(600)
+            };
             if (belt) {
+                // rock pictures: world radius like the 3D belt (rare big ones), a fixed turn per index, node rock_<i mod 3>
+                const prng = ST.rng.stream(seed, 'v2d-belt-rocks', systemId);
+                for (let i = 0; i < 600; i++) {
+                    rocks.r[i] = prng.next() < 0.01 ? prng.range(60, 90) : prng.range(4, 40);
+                    rocks.a[i] = prng.range(0, Math.PI * 2);
+                }
                 for (let i = 0; i < 600; i++) {
                     const a = brng.range(0, Math.PI * 2);
                     const r = brng.range(belt.r0, belt.r1);
@@ -120,17 +144,19 @@
                     if (!body) body = { id: sb.id, kind: sb.kind, seed: ST.rng.hash32(String(sb.id)), name: '', rings: false, dock: null };
                 }
                 let shape = null;
+                let rockAngle = 0;
                 if (sb.kind === 'asteroid') {
                     const sr = ST.rng.stream(body.seed, 'v2d-rock');
                     shape = [];
                     for (let k = 0; k < 9; k++) shape.push(sr.range(0.78, 1.12));
+                    rockAngle = sr.range(0, Math.PI * 2);
                 }
                 let center = { x: 0, y: 0 };
                 if (body && body.parent !== null && body.parent !== undefined && body.parent !== -1) {
                     const pid = typeof body.parent === 'number' ? systemId + '-b' + body.parent : body.parent;
                     if (byId[pid]) center = byId[pid];
                 }
-                bodies.push({ sb, body, shape, ox: center.x, oy: center.y });
+                bodies.push({ sb, body, shape, rockAngle, ox: center.x, oy: center.y, livery: body && (sb.kind === 'station' || sb.kind === 'asteroid') ? ownerLivery(world, sim, body) : null });
                 if (body && !NO_TEXTURE[sb.kind] && ST.planetArt && ST.planetArt.request) {
                     ST.planetArt.request(body, 512, env.signal).catch(() => {});
                 }
@@ -234,11 +260,14 @@
             });
             ctx.stroke();
             const n = ROCKS[cam.quality] || 600;
+            const P = ST.propArt;
             ctx.beginPath();
             for (let i = 0; i < n; i++) {
                 const sx = c0[0] + sys.rocks.x[i] * cam.zoom;
                 const sy = c0[1] - sys.rocks.y[i] * cam.zoom;
-                if (sx < -3 || sx > W + 3 || sy < -3 || sy > H + 3) continue;
+                const len = 2 * sys.rocks.r[i] * cam.zoom;
+                if (sx < -len - 3 || sx > W + len + 3 || sy < -len - 3 || sy > H + len + 3) continue;
+                if (len >= MIN_PIC && P && P.draw(ctx, P.rockNode(i), sx, sy, { length: len, angle: sys.rocks.a[i] })) continue;
                 const sz = sys.rocks.s[i];
                 ctx.rect(sx, sy, sz, sz);
             }
@@ -283,6 +312,78 @@
             ctx.fillRect(s[0] - 1, s[1] - 1, 2, 2);
         }
 
+        // Top picture of a prop whose radius is rWorld world units (the 3D view's scale: longest side = 2 * rWorld for a
+        // station); false while it loads and when it would be smaller than MIN_PIC pixels.
+        function propPic(id, s, rWorld, angle, livery) {
+            const P = ST.propArt;
+            const inf = P && typeof P.info === 'function' ? P.info(id) : null;
+            if (!inf || !inf.top) return false;
+            const k = rWorld / inf.radius * cam.zoom;
+            if (Math.max(inf.length, inf.width) * k < MIN_PIC) return false;
+            return P.draw(ctx, id, s[0], s[1], { length: inf.length * k, angle, livery }) === true;
+        }
+
+        function drawStationBody(b, s, r) {
+            const P = ST.propArt;
+            const id = P && typeof P.stationProp === 'function' ? P.stationProp(b.body) : null;
+            if (!id || !propPic(id, s, b.sb.r || 100, 0, b.livery)) drawStation(b, s, r);
+        }
+
+        // A dock on a rock: the rock picture shows only under the plain dock model; the other models bring their own rock.
+        function drawRockBody(b, s, r) {
+            const P = ST.propArt;
+            const sb = b.sb;
+            const id = P && typeof P.stationProp === 'function' ? P.stationProp(b.body) : null;
+            const rw = sb.r || 150;
+            const withRock = id === DOCK_ROCK;
+            let rockOk = true;
+            if (withRock) {
+                rockOk = propPic(P.rockNode(0), s, rw, b.rockAngle, null);
+                if (!rockOk) drawRock(b, s, r);
+            }
+            const stOk = id ? propPic(id, s, withRock ? 0.75 * rw : rw, 0, b.livery) : false;
+            if (!stOk) {
+                if (!withRock) drawRock(b, s, r);
+                else if (rockOk) drawStation(b, s, r * 0.55);
+            }
+        }
+
+        function drawGate(sb, s, r) {
+            const rw = sb.r > 0 ? sb.r : GATE_R;
+            if (propPic('gate', s, rw, Math.PI / 2 - Math.atan2(sb.y, sb.x), null)) return;
+            ctx.strokeStyle = '#6fe3ff';
+            ctx.lineWidth = Math.max(1.5, r * 0.08);
+            ctx.beginPath();
+            ctx.arc(s[0], s[1], Math.max(3, r), 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        // Navigation buoys beside the gates (the same places as the 3D view): a blue dot that blinks (steady when motion is reduced).
+        function drawBuoys() {
+            const P = ST.propArt;
+            const list = P && typeof P.buoys === 'function' ? P.buoys(R.sim) : null;
+            if (!list || !list.length) return;
+            const on = cam.reduced || Math.floor(R.now / 500) % 2 === 0;
+            ctx.fillStyle = BUOY_COLOR;
+            ctx.strokeStyle = BUOY_COLOR;
+            ctx.lineWidth = 1;
+            for (let i = 0; i < list.length; i++) {
+                const s = cam.toScreen(list[i].x, list[i].y);
+                if (s[0] < -12 || s[0] > W + 12 || s[1] < -12 || s[1] > H + 12) continue;
+                ctx.globalAlpha = on ? 1 : 0.25;
+                ctx.beginPath();
+                ctx.arc(s[0], s[1], 2.5, 0, Math.PI * 2);
+                ctx.fill();
+                if (on) {
+                    ctx.globalAlpha = 0.45;
+                    ctx.beginPath();
+                    ctx.arc(s[0], s[1], 5, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+            ctx.globalAlpha = 1;
+        }
+
         function layerBodies() {
             if (!sys) return;
             const sim = R.sim;
@@ -296,15 +397,11 @@
                 const sb = b.sb;
                 if (sb.kind === 'star') continue;
                 const s = cam.toScreen(sb.x, sb.y);
-                const r = Math.max(sb.r || 0, sb.kind === 'gate' ? 60 : 0) * cam.zoom;
+                const r = (sb.kind === 'gate' ? Math.max(sb.r > 0 ? sb.r : GATE_R, 60) : sb.r || 0) * cam.zoom;
                 if (s[0] + r < -40 || s[0] - r > W + 40 || s[1] + r < -40 || s[1] - r > H + 40) continue;
                 n++;
                 if (sb.kind === 'gate') {
-                    ctx.strokeStyle = '#6fe3ff';
-                    ctx.lineWidth = Math.max(1.5, r * 0.08);
-                    ctx.beginPath();
-                    ctx.arc(s[0], s[1], Math.max(3, r), 0, Math.PI * 2);
-                    ctx.stroke();
+                    drawGate(sb, s, r);
                     continue;
                 }
                 const kind = (b.body && b.body.kind) || sb.kind;
@@ -314,9 +411,9 @@
                     ctx.arc(s[0], s[1], 1.6, 0, Math.PI * 2);
                     ctx.fill();
                 } else if (kind === 'station') {
-                    drawStation(b, s, r);
+                    drawStationBody(b, s, r);
                 } else if (kind === 'asteroid') {
-                    drawRock(b, s, r);
+                    drawRockBody(b, s, r);
                 } else if (ST.planetArt && ST.planetArt.sphere) {
                     const light = Math.atan2(sb.y, -sb.x);
                     if (ST.planetArt.sphere(ctx, b.body, s[0], s[1], r, { light }) === true) spheres++;
@@ -340,6 +437,7 @@
                 }
             }
             ctx.textAlign = 'start';
+            drawBuoys();
             stat.bodies = n;
             stat.spheres = spheres;
         }

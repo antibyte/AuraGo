@@ -8,8 +8,8 @@ import { APP_DIR, ROOT_DIR, createSandbox, loadInto, CORE } from './startrader-t
 
 const allowMissing = process.argv.includes('--allow-missing');
 
-// K.0-13 order: the 12 files of WP-K.
-const FILES = ['models', 'view3d-sky', 'view3d-planets', 'view3d-ships', 'view3d-fx-shaders', 'view3d-fx-particles', 'view3d-fx',
+// K.0-13 order: the files of WP-K (models-props loads before models).
+const FILES = ['models-props', 'models', 'view3d-sky', 'view3d-planets', 'view3d-ships', 'view3d-fx-shaders', 'view3d-fx-particles', 'view3d-fx',
     'view3d-post', 'view3d-hyper', 'view3d-cameras', 'view3d', 'ship-viewer'];
 const full = (n) => path.join(ROOT_DIR, APP_DIR, n + '.js');
 const present = FILES.filter((n) => fs.existsSync(full(n)));
@@ -227,6 +227,54 @@ needs('math-mapping', ['view3d'], () => {
     assert.equal(c.dist, 99 * 1.25);
     assert.equal(c.ahead, 18 + 220);
     assert.equal(Number(c.height.toFixed(6)), Number((0.32 * 99 * 1.25 + 6).toFixed(6)));
+});
+
+// 21: prop ids come from the manifest; three rocks; unknown ids fall back safely
+needs('props-from-manifest', ['models-props', 'models'], () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'ui', '3d', 'startrader', 'v1', 'manifest.json'), 'utf8'));
+    const P = ST.modelsProps;
+    const ids = P.idsOf(manifest);
+    for (const id of Object.keys(manifest.props)) assert.ok(ids.includes(id), 'idsOf lacks ' + id);
+    for (const id of ['mine', 'missile', 'buoy', 'escape-pod', 'derelict', 'station-military', 'station-research', 'station-mining', 'station-agri']) {
+        assert.ok(manifest.props[id] && P.defOf(manifest, id), 'no default for ' + id);
+    }
+    assert.equal(P.defOf(manifest, 'escape-pod').node, 'escape_pod');
+    assert.equal(P.defOf(manifest, 'no-such-prop'), null);
+    /* a prop only the manifest knows becomes a table row of its own */
+    const extra = { props: { 'station-extra': { file: 'station-extra.glb', length: 100, width: 40, height: 20, flat: true } } };
+    assert.deepEqual(Object.assign({}, P.defOf(extra, 'station-extra')), { file: 'station-extra.glb', node: undefined, nodes: undefined, radius: 50, flat: true });
+    assert.ok(P.idsOf(extra).includes('station-extra') && P.idsOf(extra).includes('pod'));
+    assert.equal(P.ALIAS['station-base'], 'station-dock');
+    assert.equal(P.halfLongest({ length: 4, width: 1.6, height: 1.6 }, 9), 2);
+    assert.equal(P.halfLongest({ length: 3.2, width: 3.6, height: 3.6 }, 9), 1.8);
+    assert.equal(P.halfLongest(null, 9), 9);
+});
+needs('three-rocks', ['models-props', 'models'], () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'ui', '3d', 'startrader', 'v1', 'manifest.json'), 'utf8'));
+    const P = ST.modelsProps;
+    assert.deepEqual(Array.from(P.rockNames(manifest.props.asteroids)), ['rock_0', 'rock_1', 'rock_2']);
+    assert.deepEqual(Array.from(P.rockNames(null)), ['rock_0', 'rock_1', 'rock_2']);
+    assert.deepEqual(Array.from(P.rockNames({ nodes: ['a', 'b'] })), ['a', 'b']);
+    assert.equal(P.DEFAULTS.asteroids.nodes.length, 3);
+    assert.ok(!src['models-props'].includes('rock_3') && !src.models.includes('rock_3'), 'a fourth rock is assumed');
+    if (present.includes('view3d-planets')) assert.ok(!src['view3d-planets'].includes('rock_3') && !/i < 4\b/.test(src['view3d-planets']), 'planets assume four rocks');
+    assert.equal(ST.models.prop('asteroids').id, 'asteroids');
+    assert.equal(ST.models.prop('no-such-prop').id, 'pod');
+    assert.equal(ST.models.prop('station-base').id, 'station-dock');
+});
+needs('station-rule', ['view3d', 'view3d-planets'], () => {
+    for (const n of ['view3d', 'view3d-planets']) {
+        assert.ok(src[n].includes('ST.propArt.stationProp'), n + ' does not use the shared station rule');
+        assert.ok(/typeof ST\.propArt\.stationProp === 'function'/.test(src[n]), n + ' does not guard a missing ST.propArt');
+        assert.ok(src[n].includes("'station-haven'") && src[n].includes("'station-ring'") && src[n].includes("'station-dock'"), n + ' lost the old three-way fallback');
+    }
+    assert.ok(src['view3d-planets'].includes("e.propId === 'station-dock'") || src['view3d-planets'].includes("propId === 'station-dock'"), 'the rock under a dock is not tied to station-dock');
+    assert.ok(src['view3d-planets'].includes('ST.propArt.buoys') && src['view3d-planets'].includes("propInstance('buoy')"), 'buoys are not drawn');
+});
+needs('shots-and-wrecks-as-models', ['view3d-fx', 'view3d-ships'], () => {
+    assert.ok(/shotModel\('missile'\)/.test(src['view3d-fx']) && /shotModel\('mine'\)/.test(src['view3d-fx']), 'missile and mine models');
+    assert.ok(src['view3d-fx'].includes("'torpedo'"), 'torpedo scale');
+    assert.ok(src['view3d-ships'].includes("propInstance('derelict')") && src['view3d-ships'].includes('flags.derelict'), 'wrecks use the derelict prop');
 });
 
 // 20

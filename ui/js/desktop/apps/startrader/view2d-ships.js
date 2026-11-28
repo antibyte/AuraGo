@@ -164,7 +164,12 @@
                 }
                 if (ghost) ctx.globalAlpha = 0.35;
                 let real = false;
-                if (ST.shipArt && ST.shipArt.draw) {
+                const derelict = !!(e.flags && e.flags.derelict);
+                // a wreck wears the derelict's own picture, scaled to its hull length, and has no engine glow
+                if (derelict && ST.propArt && ST.propArt.draw) {
+                    real = ST.propArt.draw(ctx, 'derelict', s[0], s[1], { length: lenPx, angle: Math.PI / 2 - (e.heading || 0) }) === true;
+                }
+                if (!real && ST.shipArt && ST.shipArt.draw) {
                     real = ST.shipArt.draw(ctx, e.hull, 'top', e.livery || null, s[0], s[1],
                         { rot: Math.PI / 2 - (e.heading || 0), length: lenPx, flash }) === true;
                 }
@@ -176,7 +181,7 @@
                     ctx.fill();
                 }
                 ctx.globalAlpha = 1;
-                if (glows && lenPx >= 12 && !e.disabled) drawGlows(e, radius, lenPx, ghost, budget);
+                if (glows && lenPx >= 12 && !e.disabled && !derelict) drawGlows(e, radius, lenPx, ghost, budget);
             }
             stat.ships = drawn;
             stat.sprites = sprites;

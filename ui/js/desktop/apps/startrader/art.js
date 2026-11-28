@@ -544,6 +544,7 @@
         atlasReady = false;
         if (ST.shipArt && typeof ST.shipArt.clear === 'function') ST.shipArt.clear();
         if (ST.planetArt && typeof ST.planetArt.clear === 'function') ST.planetArt.clear();
+        if (ST.propArt && typeof ST.propArt.clear === 'function') ST.propArt.clear();
     }
 
     ST.art = {

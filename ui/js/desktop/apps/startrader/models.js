@@ -13,16 +13,6 @@
     const NAMES = ['st_hull', 'st_paint_a', 'st_paint_b', 'st_dark', 'st_metal', 'st_glass', 'st_glow_engine', 'st_glow_light'];
     const SLOTS = ['hull', 'paintA', 'paintB', 'dark', 'metal', 'glass', 'glowEngine', 'glowLight'];
     const FALLBACK_LIVERY = { a: '#d8d4c8', b: '#e0752d', glow: '#ffb060' };
-    const PROP_IDS = ['station-ring', 'station-dock', 'station-haven', 'gate', 'pod', 'asteroids'];
-    const PROP_ALIAS = { 'station-base': 'station-dock' };
-    const PROP_DEFAULTS = {
-        'station-ring': { file: 'station-ring.glb', radius: 110, flat: true },
-        'station-dock': { file: 'station-dock.glb', radius: 130, flat: false },
-        'station-haven': { file: 'station-haven.glb', radius: 150, flat: false },
-        gate: { file: 'gate.glb', radius: 160, flat: true },
-        pod: { file: 'props.glb', node: 'pod', radius: 2.2, flat: false },
-        asteroids: { file: 'props.glb', nodes: ['rock_0', 'rock_1', 'rock_2', 'rock_3'], radius: 1, flat: false }
-    };
     const CLASS_OF = {
         fighter: ['sparrow', 'wasp', 'corsair', 'stiletto', 'lancer'],
         freighter: ['mule', 'drifter', 'packhorse', 'leviathan', 'argosy'],
@@ -291,46 +281,14 @@
 
     /* ---------------------------------------------------------------- stand-in geometry */
 
-    function taperedBox(T, W, H, L, nose, lift) {
-        const g = new T.BoxGeometry(W, H, L, 1, 1, 1);
-        const pos = g.attributes.position;
-        for (let i = 0; i < pos.count; i++) {
-            if (pos.getZ(i) > 0) {
-                pos.setX(i, pos.getX(i) * nose);
-                if (lift) pos.setY(i, pos.getY(i) * 0.55);
-            }
-        }
-        g.computeVertexNormals();
-        return g;
-    }
-    function merged(T, list) {
-        const geoms = list.filter(Boolean);
-        if (!geoms.length) return null;
-        if (geoms.length === 1) return geoms[0];
-        const out = T.mergeGeometries ? T.mergeGeometries(geoms, false) : geoms[0];
-        if (out !== geoms[0]) geoms.forEach((g) => g.dispose());
-        return out || geoms[0];
-    }
-    function stdMat(T, name, color, metal, rough, extra) {
-        const m = new T.MeshStandardMaterial(Object.assign({ color, metalness: metal, roughness: rough, name }, extra || {}));
-        return m;
-    }
-    function glowMat(T, name, colour, intensity) {
-        const m = new T.MeshStandardMaterial({ color: '#000000', emissive: colour, emissiveIntensity: intensity, name, toneMapped: true });
-        return m;
-    }
-    function addMesh(T, group, geom, mat, slot) {
-        if (!geom) return null;
-        const mesh = new T.Mesh(geom, mat);
-        mesh.userData.slot = slot;
-        group.add(mesh);
-        return mesh;
-    }
+    function kit() { return ST.modelsProps || null; }
 
     function buildStandIn(hullId) {
         const T = T3();
-        if (!T) return null;
-        const info = deriveInfo(hullId);
+        const K = kit();
+        if (!T || !K) return null;
+        const { taperedBox, merged, stdMat, glowMat, addMesh } = K;
+        const info = shipInfo(hullId);
         const cls = classOf(hullId);
         const L = info.length, W = info.width, H = info.height;
         const group = new T.Group();
@@ -375,98 +333,6 @@
         let s = st.stands[hullId];
         if (!s) { s = buildStandIn(hullId); if (s) st.stands[hullId] = s; }
         return s || null;
-    }
-
-    function hash3(x, y, z, seed) {
-        let h = (Math.round(x * 997) * 73856093) ^ (Math.round(y * 997) * 19349663) ^ (Math.round(z * 997) * 83492791) ^ (seed * 2654435761);
-        h = Math.imul(h ^ (h >>> 13), 1274126177);
-        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-    }
-    function normalised(T, geometry) {
-        const g = geometry.clone();
-        g.computeBoundingSphere();
-        const s = g.boundingSphere;
-        const r = s && s.radius > 0 ? s.radius : 1;
-        g.translate(-s.center.x, -s.center.y, -s.center.z);
-        g.scale(1 / r, 1 / r, 1 / r);
-        g.computeBoundingSphere();
-        return g;
-    }
-
-    function buildPropStand(id) {
-        const T = T3();
-        const def = PROP_DEFAULTS[id] || PROP_DEFAULTS.pod;
-        const man = st.manifest && st.manifest.props ? st.manifest.props[id] : null;
-        const R = man && Number(man.radius) > 0 ? Number(man.radius) : def.radius;
-        if (!T) return { id, real: false, gen: st.gen, root: null, radius: R, nodes: {} };
-        const group = new T.Group();
-        const body = stdMat(T, 'st_hull', '#b9b2a3', 0.35, 0.55);
-        const dark = stdMat(T, 'st_dark', '#2a2c34', 0.5, 0.55);
-        const lamp = glowMat(T, 'st_glow_light', '#ffd9a0', 1.5);
-        const nodes = {};
-        const own = [body, dark, lamp];
-        if (id === 'asteroids') {
-            const rock = stdMat(T, 'st_rock', '#5c504a', 0, 0.92);
-            own.push(rock);
-            for (let i = 0; i < 4; i++) {
-                const g = new T.IcosahedronGeometry(1, 1);
-                const p = g.attributes.position;
-                for (let k = 0; k < p.count; k++) {
-                    const j = 1 + (hash3(p.getX(k), p.getY(k), p.getZ(k), i + 1) - 0.5) * 0.5;
-                    p.setXYZ(k, p.getX(k) * j, p.getY(k) * j, p.getZ(k) * j);
-                }
-                g.computeVertexNormals();
-                const n = normalised(T, g);
-                g.dispose();
-                nodes['rock_' + i] = { geometry: n, material: rock, radius: 1 };
-            }
-            addMesh(T, group, nodes.rock_0.geometry, rock, 'other');
-            Object.keys(nodes).forEach((k) => own.push(nodes[k].geometry));
-        } else if (id === 'pod') {
-            addMesh(T, group, new T.BoxGeometry(3, 3, 4), body, 'other');
-            const stripe = new T.BoxGeometry(3.1, 0.7, 2.4);
-            addMesh(T, group, stripe, lamp, 'other');
-        } else if (id === 'gate') {
-            const ring = new T.TorusGeometry(R * 0.94, R * 0.09, 12, 48);
-            ring.rotateX(Math.PI / 2);
-            addMesh(T, group, ring, body, 'other');
-            const pads = [];
-            for (let i = 0; i < 4; i++) {
-                const a = (i * Math.PI) / 2 + Math.PI / 4;
-                const pad = new T.BoxGeometry(R * 0.16, R * 0.16, R * 0.05);
-                pad.rotateZ(a);
-                pad.translate(Math.cos(a) * R * 0.94, Math.sin(a) * R * 0.94, 0);
-                pad.rotateX(Math.PI / 2);
-                pads.push(pad);
-            }
-            addMesh(T, group, merged(T, pads), lamp, 'other');
-        } else if (id === 'station-ring') {
-            const parts = [];
-            const ring = new T.TorusGeometry(R * 0.82, R * 0.11, 10, 40);
-            ring.rotateX(Math.PI / 2);
-            parts.push(ring);
-            const hub = new T.CylinderGeometry(R * 0.2, R * 0.2, R * 0.5, 16);
-            parts.push(hub);
-            for (let i = 0; i < 4; i++) {
-                const spoke = new T.BoxGeometry(R * 0.7, R * 0.05, R * 0.05);
-                spoke.translate(R * 0.45, 0, 0);
-                spoke.rotateY((i * Math.PI) / 2);
-                parts.push(spoke);
-            }
-            addMesh(T, group, merged(T, parts), body, 'other');
-        } else {
-            const parts = [];
-            const count = id === 'station-haven' ? 7 : 5;
-            for (let i = 0; i < count; i++) {
-                const a = (i / count) * Math.PI * 2;
-                const s = R * (i === 0 ? 0.4 : 0.22 + 0.04 * (i % 3));
-                const b = new T.BoxGeometry(s, s * 0.8, s * 1.1);
-                b.translate(i === 0 ? 0 : Math.cos(a) * R * 0.55, ((i % 2) - 0.5) * R * 0.18, i === 0 ? 0 : Math.sin(a) * R * 0.55);
-                parts.push(b);
-            }
-            addMesh(T, group, merged(T, parts), body, 'other');
-        }
-        return { id, real: false, gen: st.gen, root: group, radius: R, nodes, flat: !!def.flat, own };
     }
 
     /* ---------------------------------------------------------------- real assets */
@@ -622,48 +488,24 @@
     /* ---------------------------------------------------------------- props */
 
     function propEntry(id) {
-        const m = st.manifest && st.manifest.props ? st.manifest.props[id] : null;
-        return m && typeof m === 'object' ? m : null;
+        const K = kit();
+        return K ? K.entryOf(st.manifest, id) : null;
     }
-    function findNode(scene, name) {
-        let hit = null;
-        scene.traverse((o) => { if (!hit && (o.name === name || o.name.indexOf(name + '_') === 0)) hit = o; });
-        return hit;
-    }
-    function firstMesh(obj) {
-        let hit = null;
-        obj.traverse((o) => { if (!hit && o.isMesh) hit = o; });
-        return hit;
+    function propDef(id) {
+        const K = kit();
+        return K ? K.defOf(st.manifest, id) : null;
     }
     function installProps(file, scene) {
-        const T = T3();
-        for (const id of PROP_IDS) {
-            const def = PROP_DEFAULTS[id];
+        const K = kit();
+        if (!K) return;
+        for (const id of K.idsOf(st.manifest)) {
+            const def = propDef(id);
             const entry = propEntry(id) || {};
-            if ((entry.file || def.file) !== file || st.props[id]) continue;
+            if (!def || (entry.file || def.file) !== file || st.props[id]) continue;
             let tpl = null;
-            if (id === 'asteroids') {
-                const names = Array.isArray(entry.nodes) && entry.nodes.length ? entry.nodes : def.nodes;
-                const nodes = {};
-                const group = new T.Group();
-                for (const n of names) {
-                    const mesh = firstMesh(findNode(scene, n) || new T.Group());
-                    if (!mesh) continue;
-                    nodes[n] = { geometry: normalised(T, mesh.geometry), material: Array.isArray(mesh.material) ? mesh.material[0] : mesh.material, radius: 1 };
-                }
-                if (!Object.keys(nodes).length) continue;
-                const first = nodes[Object.keys(nodes)[0]];
-                group.add(new T.Mesh(first.geometry, first.material));
-                tpl = { id, real: true, gen: st.gen, root: group, radius: 1, nodes };
-            } else if (entry.node || def.node) {
-                const node = findNode(scene, entry.node || def.node);
-                if (!node) continue;
-                const copy = node.clone(true);
-                copy.position.set(0, 0, 0);
-                copy.rotation.set(0, 0, 0);
-                copy.scale.set(1, 1, 1);
-                const len = Number(entry.length) > 0 ? Number(entry.length) : 4.4;
-                tpl = { id, real: true, gen: st.gen, root: copy, radius: len / 2, nodes: {} };
+            if (id === 'asteroids' || entry.node || def.node) {
+                tpl = K.nodeTemplate(id, st.manifest, scene, st.gen);
+                if (!tpl) continue;
             } else {
                 const asset = makeAsset('prop:' + id, scene, entry, id + '-mask.webp');
                 const radius = Number(entry.radius) > 0 ? Number(entry.radius) : def.radius;
@@ -688,18 +530,27 @@
         load().then(() => {
             if (gen !== st.gen) return null;
             const entry = propEntry(id) || {};
-            const file = entry.file || PROP_DEFAULTS[id].file;
+            const def = propDef(id);
+            const file = entry.file || (def && def.file);
+            if (!file) return null;
             return loadFile(file).then((scene) => { if (scene && gen === st.gen) installProps(file, scene); });
         }).catch(() => null);
     }
+    /* Template of a prop id; an id that neither the manifest nor the built-in table knows becomes the pod. */
     function prop(id) {
-        id = PROP_ALIAS[id] || id;
-        if (!PROP_DEFAULTS[id]) id = 'pod';
+        const K = kit();
+        if (!K) return { id: String(id), real: false, gen: st.gen, root: null, radius: 1, nodes: {} };
+        id = K.ALIAS[id] || id;
+        if (!propDef(id)) id = 'pod';
         if (st.props[id]) return st.props[id];
         requestProp(id);
         let s = st.propStands[id];
-        if (!s) { s = buildPropStand(id); if (s.root) st.propStands[id] = s; }
+        if (!s) { s = K.buildStand(id, st.manifest, st.gen); if (s.root) st.propStands[id] = s; }
         return s;
+    }
+    function propIds() {
+        const K = kit();
+        return K ? K.idsOf(st.manifest) : [];
     }
 
     /* ---------------------------------------------------------------- livery */
@@ -860,7 +711,7 @@
         if (!T) return null;
         const tpl = prop(id);
         if (!tpl || !tpl.root) return null;
-        const nodeName = node || (tpl.id === 'asteroids' ? 'rock_0' : null);
+        const nodeName = node || (tpl.id === 'asteroids' ? Object.keys(tpl.nodes)[0] : null);
         if (nodeName && tpl.nodes[nodeName]) {
             const n = tpl.nodes[nodeName];
             const mesh = new T.Mesh(n.geometry, n.material);
@@ -911,12 +762,14 @@
                         return a && a.maskP ? a.maskP : null;
                     });
                 }));
-            } else if (PROP_DEFAULTS[PROP_ALIAS[id] || id] && T3()) {
+            } else if (kit() && propDef(kit().ALIAS[id] || id) && T3()) {
                 prop(id);
                 jobs.push(load().then(() => {
-                    const key = PROP_ALIAS[id] || id;
+                    const key = kit().ALIAS[id] || id;
                     const entry = propEntry(key) || {};
-                    return loadFile(entry.file || PROP_DEFAULTS[key].file);
+                    const def = propDef(key);
+                    const file = entry.file || (def && def.file);
+                    return file ? loadFile(file) : null;
                 }));
             }
         }
@@ -970,6 +823,6 @@
 
     ST.models = {
         ROOT, manifest, load, ship, prop, standIn, acquire, release, stats,
-        shipInfo, preload, instance, propInstance, onChange, gen
+        shipInfo, preload, instance, propInstance, propIds, onChange, gen
     };
 })(typeof window !== 'undefined' ? window : globalThis);

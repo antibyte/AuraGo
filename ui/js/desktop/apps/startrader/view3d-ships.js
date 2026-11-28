@@ -13,6 +13,7 @@
     const MAX_LIGHTS = 256;
     const MAX_TRAIL_POINTS = 32;
     const MAX_TRAIL_SHIPS = 40;
+    const WRECK_KEY = '*wreck';
     const LIGHT_COLORS = { red: [1, 0.19, 0.19], green: [0.19, 1, 0.38], white: [1, 1, 1], amber: [1, 0.69, 0.25] };
 
     function T3() { return root.AuraDriftThree || null; }
@@ -172,12 +173,36 @@
 
         const unsub = ST.models && ST.models.onChange ? ST.models.onChange((name) => {
             if (typeof name === 'string' && name.indexOf('ship:') === 0) dirty.add(name.slice(5));
+            else if (name === 'derelict') dirty.add(WRECK_KEY);
         }) : null;
 
         /* ---- instances ---- */
         function liveryFor(ent) { return ent.livery || defaultLivery(ent.hull) || null; }
 
+        function isWreck(ent) { return !!(ent && ent.flags && ent.flags.derelict); }
+        /* A wreck (ent.flags.derelict) is the "derelict" prop scaled to the hull's length: no engines, lights or livery. */
+        function acquireWreck(ent) {
+            const pi = ST.models && ST.models.propInstance ? ST.models.propInstance('derelict') : null;
+            if (!pi || !pi.root) return null;
+            const radius = hullRadius(ent.hull);
+            const s = radius / (pi.radius > 0 ? pi.radius : 30);
+            pi.root.scale.setScalar(s);
+            const group = new T.Group();
+            group.add(pi.root);
+            near.add(group);
+            return {
+                wreck: true, real: pi.real, gen: ST.models.gen(), root: group, pivot: group, model: pi.root, scale: s, radius,
+                engines: [], lights: [], glow: null, glowColor: null, setLivery() {}, refresh() {},
+                dispose() { pi.dispose(); if (group.parent) group.parent.remove(group); }
+            };
+        }
+
         function acquireInst(ent) {
+            if (isWreck(ent)) {
+                const w = acquireWreck(ent);
+                if (w) w.root.visible = true;
+                return w;
+            }
             const list = pool[ent.hull];
             let inst = list && list.length ? list.pop() : null;
             if (inst) {
@@ -204,12 +229,16 @@
             inst.root.visible = false;
             inst.model.scale.setScalar(inst.scale);
             const list = pool[rec.hull] || (pool[rec.hull] = []);
-            if (list.length < POOL_MAX && !dirty.has(rec.hull) && inst.gen === ST.models.gen()) list.push(inst);
+            if (!inst.wreck && list.length < POOL_MAX && !dirty.has(rec.hull) && inst.gen === ST.models.gen()) list.push(inst);
             else inst.dispose();
         }
         function applyDirty() {
             if (!dirty.size) return;
             dirty.forEach((hull) => {
+                if (hull === WRECK_KEY) {
+                    recs.forEach((rec) => { if (rec.inst && rec.inst.wreck) { rec.inst.dispose(); rec.inst = null; } });
+                    return;
+                }
                 const list = pool[hull];
                 if (list) { list.forEach((i) => i.dispose()); pool[hull] = []; }
                 recs.forEach((rec) => {
@@ -337,6 +366,8 @@
                 }
                 rec.seen = frameNo;
                 if (rec.hull !== ent.hull) { parkInst(rec); rec.hull = ent.hull; rec.r = hullRadius(ent.hull); }
+                const wreck = isWreck(ent);
+                if (rec.inst && !!rec.inst.wreck !== wreck) parkInst(rec);
                 const vx = ent.vx || 0, vy = ent.vy || 0;
                 const dx = ent.x - vx * STEP * (1 - alpha), dy = ent.y - vy * STEP * (1 - alpha);
                 if (sim.tick !== rec.tick) {
@@ -432,8 +463,13 @@
                 const wantCloak = rec.cloaked && rec.isPlayer;
                 if (wantCloak !== rec.cloakLook) { setCloakLook(inst, wantCloak); rec.cloakLook = wantCloak; }
                 inst.root.position.set(rec.x - ox, 0, -(rec.y - oy));
-                inst.root.rotation.y = rec.h + Math.PI / 2;
-                inst.pivot.rotation.z = rec.bank;
+                if (inst.wreck) {
+                    const tt = K.time * 0.12 + rec.phase;
+                    inst.root.rotation.set(0.25 * Math.sin(tt * 1.3), rec.h + Math.PI / 2 + tt, 0.3 * Math.sin(tt * 0.9 + 1));
+                } else {
+                    inst.root.rotation.y = rec.h + Math.PI / 2;
+                    inst.pivot.rotation.z = rec.bank;
+                }
                 inst.root.updateMatrixWorld(true);
                 const thr = rec.thr;
                 const g = inst.glow;
@@ -484,7 +520,7 @@
                     }
                 }
                 /* damage smoke and sparks */
-                if (dt > 0 && rec.dist < 6000) damageFx(rec, dt);
+                if (dt > 0 && rec.dist < 6000 && !inst.wreck) damageFx(rec, dt);
             }
             plumes.count = np;
             plumes.instanceMatrix.needsUpdate = true;

@@ -80,7 +80,7 @@
                     E('h3', { className: 'stt-map__name', text: sys.name }),
                     E('span', { className: 'stt-map__sub', text: T('startrader.star.' + sys.star.cls) + (sys.star.binary ? ' · ' + T('startrader.map.binary') : '') })
                 ]),
-                E('span', { className: model.visited ? 'stt-map__badge is-on' : 'stt-map__badge', text: T(model.visited ? 'startrader.map.visited' : 'startrader.map.unvisited') })
+                E('span', { className: model.visited ? 'stt-map__badge stt-is-on' : 'stt-map__badge', text: T(model.visited ? 'startrader.map.visited' : 'startrader.map.unvisited') })
             ]));
             sideBody.appendChild(E('div', { className: 'stt-map__owner', text: owner ? F('startrader.map.owner', { faction: owner.name }) : T('startrader.map.unclaimed') }));
             sideBody.appendChild(kv('startrader.map.security', pips(model.security, ST.mapMath.securityColor(model.security))));
@@ -140,7 +140,7 @@
             sideHead.appendChild(E('div', { className: 'stt-map__head-row' }, [
                 E('span', { className: 'stt-map__head-star', style: { backgroundColor: stub.palette.a } }),
                 E('div', { className: 'stt-map__head-text' }, [E('h3', { className: 'stt-map__name', text: stub.name }), E('span', { className: 'stt-map__sub', text: T('startrader.galaxy.shape.' + stub.shape) })]),
-                E('span', { className: known ? 'stt-map__badge is-on' : 'stt-map__badge', text: T(known ? 'startrader.map.visited' : 'startrader.map.unvisited') })
+                E('span', { className: known ? 'stt-map__badge stt-is-on' : 'stt-map__badge', text: T(known ? 'startrader.map.visited' : 'startrader.map.unvisited') })
             ]));
             if (g === w.loc.g) {
                 sideBody.appendChild(E('div', { className: 'stt-map__state', data: { state: 'ok' }, text: T('startrader.map.home_galaxy') }));
@@ -161,7 +161,7 @@
 
         function courseLine(w) {
             const c = ST.course.get(w);
-            if (!c) return E('div', { className: 'stt-map__course is-none', text: T('startrader.map.no_course') });
+            if (!c) return E('div', { className: 'stt-map__course stt-is-none', text: T('startrader.map.no_course') });
             let text;
             if (c.toG !== null && c.toG !== undefined) {
                 const stub = ST.galaxy.stub(w.seed, c.toG);

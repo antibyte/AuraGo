@@ -231,7 +231,7 @@
                 overlay: overlay, commodity: commodity, side: side, hover: hover, sel: selected, planned: route,
                 course: ST.course ? ST.course.get(world) : null, motion: !reduced(), time: ts / 1000,
                 reach: stats ? ST.mapMath.reach(stats, world.player.ship.fuel) : null, art: opts.art || ST.art,
-                planetArt: opts.planetArt || ST.planetArt, makeCanvas: makeCanvas, sim: sim
+                planetArt: opts.planetArt || ST.planetArt, propArt: opts.propArt || ST.propArt, makeCanvas: makeCanvas, sim: sim
             };
         }
 

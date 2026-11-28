@@ -51,6 +51,7 @@
         let tabsWidget = null;
         let compact = false;
         let unsubArt = null;
+        let unsubProp = null;
         let thumbKey = '';
         let thumbNode = null;
         let backdropKind = '';
@@ -108,12 +109,26 @@
             }
         }
 
+        // A station is shown with its top picture from the model pack (ST.propArt picks the model of the dock).
+        function stationThumb(d, px) {
+            const art = ST.propArt;
+            if (d.body && d.body.kind !== 'station') return null;
+            if (!art || typeof art.stationProp !== 'function' || typeof art.draw !== 'function') return null;
+            const side = px * 2;
+            const canvas = el('canvas', { className: 'stt-hub__thumb-art', attrs: { width: side, height: side, 'aria-hidden': 'true' } });
+            const c2d = canvas.getContext ? canvas.getContext('2d') : null;
+            if (!c2d) return null;
+            const body = d.body && d.body.dock ? d.body : { kind: 'station', dock: d.dock };
+            const drawn = safe(() => art.draw(c2d, art.stationProp(body), side / 2, side / 2, { length: side * 0.84 }), false);
+            return drawn === true ? canvas : null;
+        }
+
         function thumb(d) {
             const px = compact ? 56 : 96;
             const key = d.dock.id + ':' + px;
             if (key !== thumbKey || !thumbNode) {
                 thumbKey = key;
-                thumbNode = d.body && ctx.planetArt && ctx.planetArt.thumb ? safe(() => ctx.planetArt.thumb(d.body, px), null) : null;
+                thumbNode = stationThumb(d, px) || (d.body && ctx.planetArt && ctx.planetArt.thumb ? safe(() => ctx.planetArt.thumb(d.body, px), null) : null);
                 if (thumbNode && thumbNode.classList) thumbNode.classList.add('stt-hub__thumb-art');
             }
             return el('div', { className: 'stt-hub__thumb', data: { kind: d.body ? d.body.kind : d.dock.kind } }, thumbNode);
@@ -282,6 +297,13 @@
                 return;
             }
             shown = true;
+            if (!unsubProp && ST.propArt && typeof ST.propArt.onChange === 'function') {
+                unsubProp = ST.propArt.onChange(() => {
+                    if (!shown) return;
+                    thumbKey = '';
+                    renderHead();
+                });
+            }
             compact = !!rootEl.closest('.stt-w-compact');
             lastWorld = d ? d.world : null;
             lastDockId = d ? d.dock.id : '';
@@ -302,6 +324,10 @@
 
         function hide() {
             shown = false;
+            if (unsubProp) {
+                unsubProp();
+                unsubProp = null;
+            }
             if (unsubArt) {
                 unsubArt();
                 unsubArt = null;
