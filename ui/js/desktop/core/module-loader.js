@@ -244,6 +244,7 @@
                 '/js/desktop/apps/startrader/planet-pixels.js',
                 '/js/desktop/apps/startrader/planet-art.js',
                 '/js/desktop/apps/startrader/ship-art.js',
+                '/js/desktop/apps/startrader/prop-art.js',
                 '/js/desktop/apps/startrader/sfx-recipes.js',
                 '/js/desktop/apps/startrader/sfx.js',
                 '/js/desktop/apps/startrader/music-tracks.js',
@@ -258,6 +259,7 @@
                 '/js/desktop/apps/startrader/view2d-scene.js',
                 '/js/desktop/apps/startrader/view2d-ships.js',
                 '/js/desktop/apps/startrader/view2d.js',
+                '/js/desktop/apps/startrader/models-props.js',
                 '/js/desktop/apps/startrader/models.js',
                 '/js/desktop/apps/startrader/view3d-sky.js',
                 '/js/desktop/apps/startrader/view3d-planets.js',
@@ -289,6 +291,7 @@
                 '/js/desktop/apps/startrader/screens-status.js',
                 '/js/desktop/apps/startrader/screens-comm.js',
                 '/js/desktop/apps/startrader/screens-end.js',
+                '/js/desktop/apps/startrader/flow-space-view.js',
                 '/js/desktop/apps/startrader/flow-space.js',
                 '/js/desktop/apps/startrader/flow.js',
                 '/js/desktop/apps/startrader/app.js'

@@ -8,23 +8,14 @@ export const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)
 export const APP_DIR = 'ui/js/desktop/apps/startrader';
 export const SEED = 'amber-falcon-drift';
 
-// The 88 module files in loader order (contract Part X3, "Registration and module manifest"). Rows 1-41 are CORE.
-export const MANIFEST = ['core', 'rng', 'names', 'data-goods', 'data-hulls', 'data-equipment', 'data-species',
-    'galaxy', 'galaxy-layout', 'galaxy-attrs', 'galaxy-routes', 'factions', 'diplomacy', 'ships', 'economy',
-    'economy-trade', 'events', 'npc', 'player', 'player-services', 'law', 'missions-data', 'missions-gen', 'missions',
-    'missions-spawn', 'dialogue-data', 'dialogue-data-port', 'dialogue-vars', 'dialogue', 'sim', 'sim-flight',
-    'sim-weapons', 'sim-weapons-hit', 'sim-ai', 'sim-ai-roles', 'sim-traffic', 'sim-hails', 'world', 'course',
-    'save-clamp', 'save',
-    'art', 'portraits', 'planet-pixels', 'planet-art', 'ship-art', 'sfx-recipes', 'sfx', 'music-tracks', 'music',
-    'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'input', 'hud', 'view2d-fx', 'view2d', 'models', 'view3d-sky',
-    'view3d-planets', 'view3d-ships', 'view3d-fx-shaders', 'view3d-fx-particles', 'view3d-fx', 'view3d-post',
-    'view3d-hyper', 'view3d-cameras', 'view3d', 'ship-viewer', 'map-math', 'map-view', 'map-view-system',
-    'screens-title', 'screens-menus', 'screens-hub', 'screens-market', 'screens-shared', 'screens-shipyard',
-    'screens-outfitter', 'screens-cantina', 'screens-admin', 'screens-map', 'screens-status', 'screens-comm',
-    'screens-end', 'flow-space', 'flow', 'app'];
-export const CORE = MANIFEST.slice(0, 41);
+// The module files in loader order, read from assets/startrader/modules.json (the single source of the order).
+// The DOM-free core list is the head of that order, up to and including save; CORE_EXTRA are pure data modules
+// that load later but also run without a DOM.
+export const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'assets/startrader/modules.json'), 'utf8'))
+    .modules.map((m) => m.file.replace(/[.]js$/, ''));
+export const CORE = MANIFEST.slice(0, MANIFEST.indexOf('save') + 1);
 export const CORE_EXTRA = ['planet-pixels', 'music-tracks'];
-export const DOM_MODULES = MANIFEST.slice(41).filter((n) => !CORE_EXTRA.includes(n));
+export const DOM_MODULES = MANIFEST.slice(CORE.length).filter((n) => !CORE_EXTRA.includes(n));
 export const ALL_MODULES = MANIFEST.slice();
 
 const BOOTSTRAP = `(function (g) {

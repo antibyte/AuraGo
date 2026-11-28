@@ -236,6 +236,11 @@
       "kind": "dom"
     },
     {
+      "file": "prop-art.js",
+      "wp": "I",
+      "kind": "dom"
+    },
+    {
       "file": "sfx-recipes.js",
       "wp": "L",
       "kind": "dom"
@@ -303,6 +308,11 @@
     {
       "file": "view2d.js",
       "wp": "J",
+      "kind": "dom"
+    },
+    {
+      "file": "models-props.js",
+      "wp": "K",
       "kind": "dom"
     },
     {
@@ -458,6 +468,11 @@
     {
       "file": "screens-end.js",
       "wp": "G",
+      "kind": "dom"
+    },
+    {
+      "file": "flow-space-view.js",
+      "wp": "F",
       "kind": "dom"
     },
     {
