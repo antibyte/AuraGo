@@ -1,0 +1,806 @@
+// StarTrader dock screens suite (WP-G). Loads the core modules and the G files in a vm sandbox without a DOM.
+// With --allow-missing, checks whose files are not on disk yet are reported as PENDING instead of failing.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { APP_DIR, CORE, ROOT_DIR, SEED, check, createSandbox, loadInto, summary } from './startrader-test-kit.mjs';
+
+const ALLOW = process.argv.includes('--allow-missing');
+const G1 = ['screens-shared', 'screens-shipyard', 'screens-outfitter', 'screens-status'];
+const G2 = ['screens-cantina', 'screens-admin', 'screens-comm', 'screens-end'];
+const PURE = ['core', 'rng', 'data-goods', 'data-hulls', 'data-equipment'];
+const CSS_FILES = ['ui/css/desktop-app-startrader-screens.css', 'ui/css/desktop-app-startrader-talk.css'];
+const I18N = ['assets/startrader/i18n/en/g1.json', 'assets/startrader/i18n/en/g2.json'];
+
+const exists = (name) => fs.existsSync(path.join(ROOT_DIR, APP_DIR, name + '.js'));
+const existsRel = (rel) => fs.existsSync(path.join(ROOT_DIR, rel));
+const missingOf = (names) => names.filter((n) => !exists(n));
+const readRel = (rel) => fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8');
+const gFiles = () => G1.concat(G2).filter(exists);
+let pending = 0;
+const plain = (v) => JSON.parse(JSON.stringify(v));
+const eq = (a, b, msg) => assert.deepEqual(plain(a), plain(b), msg);
+
+async function gate(name, needs, fn) {
+    const miss = missingOf(needs);
+    if (miss.length) {
+        if (ALLOW) {
+            pending += 1;
+            console.log('PENDING ' + name + ' (not on disk yet: ' + miss.slice(0, 4).join(', ') + (miss.length > 4 ? ' and ' + (miss.length - 4) + ' more' : '') + ')');
+            return;
+        }
+        console.log('FAIL ' + name + ' (missing files: ' + miss.join(', ') + ')');
+        process.exit(1);
+    }
+    await check(name, fn);
+}
+
+function boot(modules) {
+    const sandbox = createSandbox();
+    loadInto(sandbox, modules);
+    return sandbox.StarTrader;
+}
+
+const pureST = () => boot(PURE.concat(gFiles()));
+const fullST = () => boot(CORE.concat(gFiles()));
+
+// ---- a stub screen context -----------------------------------------------------------------------
+
+function stubCtx(dict) {
+    const log = { toasts: [], plays: [], changed: [] };
+    const t = (k) => (dict[k] !== undefined ? dict[k] : k);
+    const fill = (k, p) => t(k).replace(/\{(\w+)\}/g, (m, n) => (p && n in p ? String(p[n]) : m));
+    const text = (ref) => (ref && typeof ref.key === 'string' ? (dict[ref.key] !== undefined ? fill(ref.key, ref.params) : ref.key) : '');
+    return {
+        log, t, fill, text,
+        kit: { toast: (msg, tone) => log.toasts.push({ msg, tone }) },
+        sfx: { play: (id) => log.plays.push(id) },
+        actions: { changed: (tag) => log.changed.push(tag) }
+    };
+}
+
+// ---- world helpers (full core) --------------------------------------------------------------------
+
+function newWorld(ST, scenario = 'trader') {
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario });
+    world.player.credits = 5000000;
+    return world;
+}
+
+// Moves the world to the first dockable of the start galaxy that satisfies pred.
+function dockWhere(ST, world, pred) {
+    const g = world.loc.g;
+    const gal = ST.galaxy.galaxy(world.seed, g);
+    for (const sys of gal.systems) {
+        for (const d of ST.galaxy.dockables(sys)) {
+            if (pred(d, sys, gal)) {
+                world.loc = { g, s: sys.s, dock: d.id, pos: null };
+                return d;
+            }
+        }
+    }
+    return null;
+}
+
+// ---- static helpers -------------------------------------------------------------------------------
+
+function classLiterals(src) {
+    const out = [];
+    const re = /className:\s*/g;
+    let m;
+    while ((m = re.exec(src))) {
+        let i = re.lastIndex;
+        const start = i;
+        let depth = 0;
+        for (; i < src.length; i++) {
+            const c = src[i];
+            if (c === "'") {
+                i = src.indexOf("'", i + 1);
+                if (i < 0) break;
+                continue;
+            }
+            if (c === '(' || c === '[' || c === '{') depth++;
+            else if (c === ')' || c === ']' || c === '}') {
+                if (depth === 0) break;
+                depth--;
+            } else if (c === ',' && depth === 0) break;
+        }
+        const expr = src.slice(start, i).replace(/(?:===|!==|==|!=)\s*'[^']*'/g, '').replace(/\.(?:includes|indexOf)\('[^']*'\)/g, '');
+        for (const s of expr.matchAll(/'([^']*)'/g)) {
+            for (const tok of s[1].split(/\s+/).filter(Boolean)) out.push(tok);
+        }
+    }
+    for (const s of src.matchAll(/classList\.(?:add|remove|toggle|contains)\(\s*'([^']*)'/g)) out.push(s[1]);
+    for (const s of src.matchAll(/querySelector(?:All)?\(\s*'([^']*)'/g)) {
+        for (const tok of s[1].matchAll(/\.([A-Za-z0-9_-]+)/g)) out.push(tok[1]);
+    }
+    return out;
+}
+
+function stripComments(css) {
+    return css.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+function matchBrace(text, open) {
+    let depth = 0;
+    for (let i = open; i < text.length; i++) {
+        if (text[i] === '{') depth++;
+        else if (text[i] === '}') {
+            depth--;
+            if (depth === 0) return i;
+        }
+    }
+    return -1;
+}
+
+function splitTop(text, sep) {
+    const out = [];
+    let depth = 0;
+    let cur = '';
+    for (const c of text) {
+        if (c === '(') depth++;
+        if (c === ')') depth--;
+        if (c === sep && depth === 0) {
+            out.push(cur);
+            cur = '';
+        } else cur += c;
+    }
+    if (cur.trim()) out.push(cur);
+    return out;
+}
+
+function decls(body) {
+    return splitTop(body, ';').map((d) => d.trim()).filter(Boolean).map((d) => {
+        const k = d.indexOf(':');
+        return { prop: d.slice(0, k).trim(), value: d.slice(k + 1).trim() };
+    });
+}
+
+// → [{ selector, decls, media, keyframes }]
+function parseCss(css, media = null, out = []) {
+    let i = 0;
+    const text = stripComments(css);
+    while (i < text.length) {
+        while (i < text.length && /\s/.test(text[i])) i++;
+        if (i >= text.length) break;
+        const open = text.indexOf('{', i);
+        const semi = text.indexOf(';', i);
+        if (semi >= 0 && (open < 0 || semi < open)) {
+            out.push({ selector: text.slice(i, semi).trim(), decls: [], media, statement: true });
+            i = semi + 1;
+            continue;
+        }
+        if (open < 0) break;
+        const prelude = text.slice(i, open).trim();
+        const close = matchBrace(text, open);
+        const inner = text.slice(open + 1, close);
+        if (/^@media/.test(prelude)) parseCss(inner, prelude, out);
+        else if (/^@keyframes/.test(prelude)) {
+            const frames = [];
+            let j = 0;
+            while (j < inner.length) {
+                const o = inner.indexOf('{', j);
+                if (o < 0) break;
+                const c = matchBrace(inner, o);
+                frames.push(...decls(inner.slice(o + 1, c)));
+                j = c + 1;
+            }
+            out.push({ selector: prelude, decls: frames, media, keyframes: true });
+        } else out.push({ selector: prelude, decls: decls(inner), media });
+        i = close + 1;
+    }
+    return out;
+}
+
+const COLOUR_NAMES = ['aliceblue', 'antiquewhite', 'aqua', 'aquamarine', 'azure', 'beige', 'bisque', 'black', 'blanchedalmond', 'blue', 'blueviolet',
+    'brown', 'burlywood', 'cadetblue', 'chartreuse', 'chocolate', 'coral', 'cornflowerblue', 'cornsilk', 'crimson', 'cyan', 'darkblue', 'darkcyan',
+    'darkgray', 'darkgreen', 'darkgrey', 'darkorange', 'darkred', 'dimgray', 'dimgrey', 'firebrick', 'fuchsia', 'gainsboro', 'gold', 'goldenrod',
+    'gray', 'green', 'greenyellow', 'grey', 'honeydew', 'hotpink', 'indianred', 'indigo', 'ivory', 'khaki', 'lavender', 'lightblue', 'lightgray',
+    'lightgreen', 'lightgrey', 'lightyellow', 'lime', 'limegreen', 'linen', 'magenta', 'maroon', 'navy', 'olive', 'orange', 'orangered', 'orchid',
+    'peru', 'pink', 'plum', 'purple', 'red', 'royalblue', 'salmon', 'sandybrown', 'seagreen', 'sienna', 'silver', 'skyblue', 'slategray', 'snow',
+    'tan', 'teal', 'tomato', 'turquoise', 'violet', 'wheat', 'white', 'whitesmoke', 'yellow', 'yellowgreen'];
+
+const PALETTE = {
+    '--stt-g-accent': 'var(--stt-amber)', '--stt-g-ok': 'var(--stt-good)', '--stt-g-danger': 'var(--stt-bad)',
+    '--stt-g-font-head': 'var(--stt-font-display)', '--stt-g-ink': '#e8e2d0', '--stt-g-ink-dim': '#9a9686',
+    '--stt-g-panel': '#10141ce6', '--stt-g-line': '#3a4252', '--stt-g-scrim': '#05070c8c', '--stt-g-blueprint-bg': '#0d2a44',
+    '--stt-g-blueprint-grid': '#2f5f86', '--stt-g-blueprint-ink': '#cfe8ff'
+};
+
+// ---- family declarations for the key tests --------------------------------------------------------
+
+const FAMILIES = {
+    'startrader.stat.': ['hp', 'shield', 'energy', 'speed', 'accel', 'turn', 'cargo', 'hidden', 'fuel', 'range', 'mass', 'dps', 'slots', 'tech'],
+    'startrader.yard.preset_': ['default', 'faction', 'sunset', 'checker', 'navy', 'desert'],
+    'startrader.outfit.slot_': ['primary', 'secondary', 'turret', 'utility'],
+    'startrader.outfit.abbr_': ['primary', 'secondary', 'turret', 'utility'],
+    'startrader.outfit.cat_': ['primary', 'secondary', 'turret', 'defence', 'drive', 'cargo', 'systems'],
+    'startrader.status.section_': ['ship', 'cargo', 'missions', 'news', 'log', 'ranks'],
+    'startrader.status.stat_': ['profit', 'trades', 'jumps', 'kills', 'piracy', 'bounties', 'missions', 'days', 'distance', 'systems', 'galaxies'],
+    'startrader.status.legality_': ['legal', 'restricted', 'illegal', 'embargo']
+};
+// families of other owners that G files read: reason codes (WP-C), legal levels (WP-D), names of catalogues
+const FOREIGN = ['startrader.reason.', 'startrader.legal.', 'startrader.econ.', 'startrader.gov.', 'startrader.body.', 'startrader.star.',
+    'startrader.shape.', 'startrader.rank.', 'startrader.hull.', 'startrader.equip.', 'startrader.goods.', 'startrader.service.'];
+
+function loadKeys() {
+    const dict = {};
+    const owners = {};
+    for (const rel of I18N) {
+        if (!existsRel(rel)) continue;
+        const obj = JSON.parse(readRel(rel));
+        for (const [k, v] of Object.entries(obj)) {
+            assert.equal(typeof v, 'string', k + ' must be a string');
+            assert.ok(!(k in dict), 'duplicate key ' + k);
+            dict[k] = v;
+            owners[k] = rel;
+        }
+    }
+    return { dict, owners };
+}
+
+// =================================================================================================
+// load and static
+
+await check('g-load', async () => {
+    const ST = pureST();
+    assert.ok(ST.screensG, 'ST.screensG');
+    for (const name of ['shipyard', 'outfitter', 'status']) {
+        assert.equal(typeof ST.screens[name].create, 'function', name + '.create');
+    }
+    const later = { cantina: 'screens-cantina', admin: 'screens-admin', comm: 'screens-comm', gameover: 'screens-end', victory: 'screens-end' };
+    for (const [name, file] of Object.entries(later)) {
+        if (!exists(file)) {
+            assert.ok(ALLOW, file + ' is missing');
+            pending += 1;
+            console.log('PENDING g-load ' + name + ' (not on disk yet: ' + file + ')');
+            continue;
+        }
+        assert.equal(typeof ST.screens[name].create, 'function', name + '.create');
+    }
+});
+
+await check('g-static', async () => {
+    const forbidden = [[/\.innerHTML\b/, 'innerHTML'], [/insertAdjacentHTML/, 'insertAdjacentHTML'], [/document\.write/, 'document.write'],
+        [/\bfetch\s*\(/, 'fetch('], [/\beval\s*\(/, 'eval'], [/new\s+Function\b/, 'new Function'], [/\bimport\s*\(/, 'import('],
+        [/https?:\/\//, 'http(s) url'], [/^\s*(import|export)\s/m, 'module syntax'], [/ST\.music\b/, 'ST.music']];
+    for (const name of gFiles()) {
+        const rel = APP_DIR + '/' + name + '.js';
+        const src = readRel(rel);
+        for (const [re, label] of forbidden) assert.ok(!re.test(src), name + ' uses ' + label);
+        const lines = src.split('\n').length - (src.endsWith('\n') ? 1 : 0);
+        assert.ok(lines < 1000, name + ' has ' + lines + ' lines');
+        assert.ok(src.includes('const ST = root.StarTrader = root.StarTrader || {};'), name + ' lacks the namespace line');
+        for (const tok of classLiterals(src)) assert.ok(/^stt-/.test(tok), name + ' has class "' + tok + '"');
+    }
+});
+
+await check('g-css', async () => {
+    let seen = 0;
+    for (const rel of CSS_FILES) {
+        if (!existsRel(rel)) continue;
+        seen += 1;
+        const own = rel.endsWith('screens.css');
+        const css = readRel(rel);
+        assert.ok(!/@import/.test(css), rel + ' imports');
+        assert.ok(!/url\(/.test(css), rel + ' has url()');
+        const rules = parseCss(css);
+        let paletteRules = 0;
+        for (const r of rules) {
+            if (r.statement) assert.fail(rel + ' has a statement: ' + r.selector);
+            const motion = /prefers-reduced-motion:\s*no-preference/.test(r.media || '');
+            if (!r.keyframes) {
+                for (const sel of splitTop(r.selector, ',')) assert.ok(/^\.stt-app\b/.test(sel.trim()), rel + ' selector "' + sel.trim() + '"');
+            } else {
+                assert.ok(/^@keyframes\s+stt-/.test(r.selector), rel + ' keyframes name ' + r.selector);
+                assert.ok(motion, rel + ' keyframes outside the motion block');
+            }
+            const palette = !r.keyframes && r.selector.trim() === '.stt-app .stt-g';
+            if (palette) paletteRules += 1;
+            for (const d of r.decls) {
+                const value = d.value.replace(/var\([^)]*\)/g, 'VAR');
+                assert.ok(!/\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/.test(value), rel + ' colour function in ' + d.prop);
+                for (const n of COLOUR_NAMES) assert.ok(!new RegExp('(^|[^-\\w])' + n + '($|[^-\\w(])', 'i').test(value), rel + ' colour name ' + n + ' in ' + d.prop);
+                if (/#[0-9a-f]{3,8}\b/i.test(value)) {
+                    assert.ok(own && palette && /^--stt-g-/.test(d.prop), rel + ' hex outside the palette rule: ' + d.prop);
+                }
+                if (/^--stt-/.test(d.prop)) assert.ok(own && palette && /^--stt-g-/.test(d.prop), rel + ' declares ' + d.prop);
+                if (/^(transition|animation)/.test(d.prop)) assert.ok(motion, rel + ' ' + d.prop + ' outside the motion block (' + r.selector + ')');
+                if (/!important/.test(d.value)) assert.ok(/\[hidden\]\s*$/.test(r.selector.trim()), rel + ' !important in ' + r.selector);
+            }
+        }
+        if (own) assert.equal(paletteRules, 1, rel + ' needs exactly one .stt-app .stt-g rule');
+    }
+    assert.ok(seen > 0, 'no stylesheet on disk');
+});
+
+await check('g-css-palette', async () => {
+    const rules = parseCss(readRel(CSS_FILES[0]));
+    const pal = rules.find((r) => r.selector.trim() === '.stt-app .stt-g');
+    assert.ok(pal);
+    const got = {};
+    for (const d of pal.decls) if (/^--stt-g-/.test(d.prop)) got[d.prop] = d.value;
+    eq(got, PALETTE);
+});
+
+await check('g-css-classes', async () => {
+    const css = readRel(CSS_FILES[0]);
+    const unstyled = new Set(['stt-yard-3dbtn', 'stt-yard-paintbtn', 'stt-yard-buybtn', 'stt-outfit-installbtn', 'stt-outfit-removebtn', 'stt-outfit-ammobuy',
+        'stt-outfit-repairbtn', 'stt-outfit-fuelone', 'stt-outfit-fuelfill', 'stt-g-btn', 'stt-screen', 'stt-g', 'stt-shipyard', 'stt-outfitter', 'stt-status']);
+    const shared = /^stt-(btn|screen|overlay)/;
+    const used = new Set();
+    for (const name of G1) for (const tok of classLiterals(readRel(APP_DIR + '/' + name + '.js'))) used.add(tok);
+    const missing = [];
+    for (const tok of used) {
+        if (shared.test(tok) || unstyled.has(tok) || /^stt-(sel|up|down|on|ok|warn|low|full|locked|yours|gain|danger|energy|readonly|noyard|nohere|empty-slot|lg-)/.test(tok)) continue;
+        if (tok.endsWith('-')) continue;
+        if (!css.includes(tok)) missing.push(tok);
+    }
+    eq(missing, []);
+});
+
+await check('g-keys', async () => {
+    const { dict } = loadKeys();
+    const used = new Set();
+    const prefixes = new Set();
+    for (const name of gFiles()) {
+        for (const m of readRel(APP_DIR + '/' + name + '.js').matchAll(/'(startrader\.[A-Za-z0-9_.]*)'/g)) {
+            const key = m[1];
+            if (key.endsWith('.') || key.endsWith('_')) prefixes.add(key);
+            else used.add(key);
+        }
+    }
+    for (const key of used) {
+        if (key in dict) continue;
+        const ok = FOREIGN.some((p) => key.startsWith(p) && !key.startsWith('startrader.reason.generic'));
+        assert.ok(ok && !key.startsWith('startrader.reason.'), 'unknown key ' + key);
+    }
+    for (const p of prefixes) {
+        const ours = FAMILIES[p];
+        if (ours) {
+            for (const id of ours) assert.ok((p + id) in dict, 'missing family key ' + p + id);
+            continue;
+        }
+        const anyKey = Object.keys(dict).some((k) => k.startsWith(p));
+        assert.ok(anyKey || FOREIGN.some((f) => p.startsWith(f)), 'unknown key family ' + p);
+    }
+    // every key of g1 is used, literally or through a declared family
+    const g1 = existsRel(I18N[0]) ? JSON.parse(readRel(I18N[0])) : {};
+    const unused = [];
+    for (const key of Object.keys(g1)) {
+        if (used.has(key)) continue;
+        const fam = Object.keys(FAMILIES).find((p) => key.startsWith(p));
+        if (fam && prefixes.has(fam) && FAMILIES[fam].includes(key.slice(fam.length))) continue;
+        unused.push(key);
+    }
+    eq(unused, []);
+    for (const key of Object.keys(g1)) assert.ok(/^startrader\.(stat|reason|yard|outfit|status)\./.test(key), 'g1 key outside its prefixes: ' + key);
+});
+
+// =================================================================================================
+// shared helpers
+
+await check('g-reason', async () => {
+    const ST = pureST();
+    const ctx = stubCtx({ 'startrader.reason.generic': 'Generic', 'startrader.reason.no_credits': 'No credits for {what}', 'startrader.x.y': 'Text {n}' });
+    const rt = (r, p) => ST.screensG.reasonText(ctx, r, p);
+    assert.equal(rt('no_credits', { what: 'ore' }), 'No credits for ore');
+    assert.equal(rt('no_such_code'), 'Generic');
+    assert.equal(rt({ key: 'startrader.x.y', params: { n: 3 } }), 'Text 3');
+    assert.equal(rt({ key: 'startrader.missing.key', params: {} }), 'Generic');
+    assert.equal(rt(null), 'Generic');
+    assert.equal(rt(undefined), 'Generic');
+    assert.equal(rt(42), 'Generic');
+});
+
+await check('g-result', async () => {
+    const ST = pureST();
+    const ctx = stubCtx({ 'startrader.reason.generic': 'Generic', 'startrader.reason.no_space': 'No space', 'startrader.ok.k': 'Done {n}' });
+    assert.equal(ST.screensG.result(ctx, { ok: true }, 'startrader.ok.k', { n: 2 }, 'yard.buy', 'shipyard'), true);
+    eq(ctx.log.toasts, [{ msg: 'Done 2', tone: 'good' }]);
+    eq(ctx.log.changed, ['shipyard']);
+    eq(ctx.log.plays, ['buy']);
+    assert.equal(ST.screensG.result(ctx, { ok: false, reason: 'no_space' }, 'startrader.ok.k', {}, 'yard.buy', 'shipyard'), false);
+    eq(ctx.log.toasts[1], { msg: 'No space', tone: 'warn' });
+    eq(ctx.log.changed, ['shipyard']);
+    assert.equal(ctx.log.plays[1], 'error');
+    assert.equal(ST.screensG.result(ctx, { ok: false, text: { key: 'startrader.ok.k', params: { n: 7 } } }, 'x', {}, 'yard.buy', 't'), false);
+    assert.equal(ctx.log.toasts[2].msg, 'Done 7');
+    assert.equal(ST.screensG.sfxName('outfit.remove'), 'sell');
+    assert.equal(ST.screensG.sfxName('buy'), 'buy');
+});
+
+await check('g-specmax', async () => {
+    const ST = pureST();
+    const max = ST.screensG.specMax();
+    for (const stat of ST.screensG.SPEC) {
+        assert.equal(max[stat], Math.max(...ST.hulls.LIST.map((h) => h[stat])), stat);
+    }
+    const best = {};
+    for (const hull of ST.hulls.LIST) {
+        const list = ST.screensG.specs(hull, null);
+        assert.equal(list.length, 8);
+        for (const sp of list) {
+            assert.ok(sp.frac >= 0 && sp.frac <= 1, hull.id + ' ' + sp.stat);
+            assert.equal(sp.better, 0);
+            assert.equal(sp.delta, 0);
+            best[sp.stat] = Math.max(best[sp.stat] || 0, sp.frac);
+        }
+    }
+    for (const stat of ST.screensG.SPEC) assert.equal(best[stat], 1, stat);
+    const a = ST.hulls.get('sparrow');
+    const b = ST.hulls.get('mule');
+    const cmp = ST.screensG.specs(b, a);
+    for (const sp of cmp) {
+        assert.equal(sp.delta, b[sp.stat] - a[sp.stat]);
+        assert.equal(sp.better, Math.sign(sp.delta));
+    }
+    assert.equal(ST.screensG.specs({ hp: 1e9 }, null)[0].frac, 1);
+    assert.equal(ST.screensG.repBand(-60), 'hated');
+});
+
+// =================================================================================================
+// shipyard
+
+await check('yard-livery', async () => {
+    const ST = pureST();
+    const L = { a: '#112233', b: '#445566', glow: '#778899' };
+    const world = { player: { ship: { hull: 'mule', livery: L } } };
+    const pl = ST.screens.shipyard.previewLivery;
+    eq(pl(world, 'mule'), L);
+    const other = ST.ships && ST.ships.defaultLivery ? ST.ships.defaultLivery('sparrow') : null;
+    eq(pl(world, 'sparrow'), other);
+    world.player.ship.livery = null;
+    eq(pl(world, 'mule'), ST.ships && ST.ships.defaultLivery ? ST.ships.defaultLivery('mule') : null);
+});
+
+await check('yard-swatches', async () => {
+    const ST = pureST();
+    const Y = ST.screens.shipyard;
+    const hex = /^#[0-9a-f]{6}$/;
+    assert.equal(Y.SWATCHES.length, 20);
+    assert.equal(Y.GLOWS.length, 8);
+    assert.equal(new Set(Y.SWATCHES).size, 20);
+    assert.equal(new Set(Y.GLOWS).size, 8);
+    for (const c of Y.SWATCHES.concat(Y.GLOWS)) assert.match(c, hex);
+    eq(Y.SWATCHES, ['#f2ead8', '#d8d4c8', '#8c8f94', '#2b2d33', '#e0752d', '#f2b632', '#c8402c', '#8e2b3a', '#e86f8a', '#7a4fa0',
+        '#2f5fa8', '#4fa3c7', '#1f7a6e', '#6c9a3a', '#a3b23a', '#7a5232', '#c49a6c', '#f0e050', '#1c3a5e', '#ffffff']);
+    eq(Y.GLOWS, ['#ffb060', '#ff6a3a', '#ffe680', '#7fe0ff', '#7f9bff', '#c07fff', '#7fff9e', '#ffffff']);
+    eq(Y.PRESETS.map((p) => p.id), ['sunset', 'checker', 'navy', 'desert']);
+    for (const p of Y.PRESETS) for (const k of ['a', 'b', 'glow']) assert.match(p[k], hex);
+});
+
+await gate('yard-model', CORE, async () => {
+    const ST = fullST();
+    const world = newWorld(ST);
+    const dock = dockWhere(ST, world, (d) => d.services.shipyard >= 2) || ST.world.dock(world);
+    world.loc.dock = dock.id;
+    const m = ST.screens.shipyard.model(world, dock);
+    const ship = world.player.ship;
+    const row0 = m.rows[0];
+    assert.equal(row0.hull, ship.hull);
+    assert.equal(row0.current, true);
+    assert.equal(row0.ok, false);
+    assert.equal(row0.reason, 'current');
+    assert.equal(m.current.hull, ship.hull);
+    assert.equal(m.credits, world.player.credits);
+    const value = ST.ships.value(ship);
+    const rest = m.rows.slice(1);
+    assert.ok(rest.every((r) => !r.current && r.hull !== ship.hull));
+    for (let i = 1; i < rest.length; i++) {
+        assert.ok(rest[i - 1].price < rest[i].price || (rest[i - 1].price === rest[i].price && rest[i - 1].hull < rest[i].hull), 'row order');
+    }
+    for (const r of rest) {
+        assert.equal(r.tradeIn, value);
+        assert.equal(r.net, r.price - r.tradeIn);
+        assert.equal(r.affordable, world.player.credits >= Math.max(0, r.net));
+        assert.equal(r.specs.length, 8);
+        assert.ok(r.length > 0);
+    }
+});
+
+// =================================================================================================
+// outfitter
+
+await gate('outfit-slots', CORE, async () => {
+    const ST = fullST();
+    const world = newWorld(ST);
+    const dock = dockWhere(ST, world, (d) => d.services.outfitter >= 1) || ST.world.dock(world);
+    for (const hull of ST.hulls.LIST) {
+        world.player.ship = ST.ships.create(hull.id, {});
+        const m = ST.screens.outfitter.model(world, dock, null);
+        const total = hull.slots.primary + hull.slots.secondary + hull.slots.turret + hull.slots.utility;
+        assert.equal(m.slots.length, total, hull.id);
+        for (const slot of ['primary', 'secondary', 'turret', 'utility']) {
+            assert.equal(m.slots.filter((s) => s.slot === slot).length, hull.slots[slot], hull.id + ' ' + slot);
+        }
+        assert.equal(m.tier, dock.services.outfitter);
+    }
+});
+
+await check('outfit-category', async () => {
+    const ST = pureST();
+    const O = ST.screens.outfitter;
+    const util = ST.equipment.LIST.filter((i) => i.slot === 'utility');
+    assert.ok(util.length > 0);
+    for (const item of util) assert.ok(['defence', 'drive', 'cargo', 'systems'].includes(O.category(item.id)), item.id);
+    for (const item of ST.equipment.LIST.filter((i) => i.slot !== 'utility')) assert.equal(O.category(item.id), item.slot, item.id);
+    assert.equal(O.category('shield_2'), 'defence');
+    assert.equal(O.category('jump_drive_1'), 'drive');
+    assert.equal(O.category('cargo_rack'), 'cargo');
+    assert.equal(O.category('scanner_3'), 'systems');
+    assert.equal(O.category('not_an_item'), 'systems');
+});
+
+await check('outfit-markers-fallback', async () => {
+    const ST = pureST();
+    const O = ST.screens.outfitter;
+    function verify(list, w, h, label) {
+        for (const m of list) {
+            assert.ok(m.x >= 11 - 1e-9 && m.x <= w - 11 + 1e-9 && m.y >= 11 - 1e-9 && m.y <= h - 11 + 1e-9, label + ' inside');
+        }
+        for (let i = 0; i < list.length; i++) {
+            for (let j = i + 1; j < list.length; j++) {
+                assert.ok(Math.hypot(list[i].x - list[j].x, list[i].y - list[j].y) >= 22 - 1e-6, label + ' gap ' + i + '/' + j);
+            }
+        }
+    }
+    for (const hull of ST.hulls.LIST) {
+        const n = hull.slots.primary + hull.slots.secondary + hull.slots.turret;
+        const list = O.markers(hull.id, null);
+        assert.equal(list.length, n, hull.id);
+        verify(list, 384, 384, hull.id);
+        verify(O.markers(hull.id, { w: 160, h: 220 }), 160, 220, hull.id + ' small');
+    }
+    // marker order: primary, secondary, turret, by index
+    const order = O.markers('argosy', null).map((m) => m.slot + m.index);
+    eq(order, ['primary0', 'primary1', 'secondary0', 'secondary1', 'turret0', 'turret1', 'turret2']);
+    // real hardpoints: x = cx + u / mpp, y = cy - f / mpp; missing indexes use the generated layout
+    const info = { w: 400, h: 400, cx: 200, cy: 200, mpp: 0.05, hardpoints: { primary: [[2, 5]], secondary: [], turret: [] } };
+    const real = O.markers('mule', info);
+    assert.equal(real.length, 2);
+    assert.ok(Math.abs(real[0].x - 240) < 1e-6 && Math.abs(real[0].y - 100) < 1e-6);
+    assert.equal(real[1].slot, 'secondary');
+});
+
+await gate('outfit-delta', CORE, async () => {
+    const ST = fullST();
+    const ship = ST.ships.create('sparrow', { fit: 'empty' });
+    const O = ST.screens.outfitter;
+    const add = O.delta(ship, 'utility', 0, 'shield_1');
+    const shield = add.find((d) => d.stat === 'shield');
+    assert.ok(shield && shield.to > shield.from && shield.better === 1);
+    const mass = add.find((d) => d.stat === 'mass');
+    if (mass) assert.equal(mass.better, mass.to > mass.from ? -1 : 1);
+    assert.equal(ship.fit.utility[0], null, 'delta must not touch the ship');
+    ST.ships.fit(ship, 'utility', 0, 'shield_1');
+    const gone = O.delta(ship, 'utility', 0, null).find((d) => d.stat === 'shield');
+    assert.ok(gone && gone.to < gone.from && gone.better === -1);
+});
+
+await check('outfit-ammocap', async () => {
+    const ST = pureST();
+    const O = ST.screens.outfitter;
+    const per = ST.equipment.get('seeker_missile').weapon.ammo;
+    assert.ok(per > 0);
+    const ship = { fit: { primary: ['pulse_laser'], secondary: ['seeker_missile', 'seeker_missile'], turret: [], utility: [null, 'shield_1'] } };
+    assert.equal(O.ammoCap(ship, 'seeker_missile'), per * 2);
+    ship.fit.secondary = ['seeker_missile', null];
+    assert.equal(O.ammoCap(ship, 'seeker_missile'), per);
+    assert.equal(O.ammoCap(ship, 'shield_1'), 0);
+    assert.equal(O.ammoCap(ship, 'nothing'), 0);
+    const pulse = ST.equipment.get('pulse_laser').weapon.ammo;
+    assert.equal(O.ammoCap(ship, 'pulse_laser'), pulse > 0 ? pulse : 0);
+});
+
+await check('outfit-fill', async () => {
+    const ST = pureST();
+    const f = ST.screens.outfitter.fillUnits;
+    assert.equal(f(12, 12, 1000, 10), 0);
+    assert.equal(f(6.2, 12, 20, 10), 2);
+    assert.equal(f(6.2, 12, 10000, 10), 5.8);
+    assert.equal(f(0, 10, 5, 3), 1.6);
+    assert.equal(f(6, 12, 100, 0), 6);
+    assert.equal(f(6, 12, 0, 10), 0);
+    assert.equal(f(13, 12, 100, 1), 0);
+});
+
+// =================================================================================================
+// status
+
+await gate('status-manifest', CORE, async () => {
+    const ST = fullST();
+    const world = newWorld(ST);
+    const dock = ST.world.dock(world);
+    const byCat = {};
+    for (const c of ST.goods.LIST) if (!byCat[c.cat]) byCat[c.cat] = c.id;
+    const cats = ST.goods.CATEGORIES;
+    const pick = [byCat[cats[cats.length - 1]], byCat[cats[0]], byCat[cats[2]]];
+    world.player.cargo = {
+        [pick[0]]: { qty: 3, cost: 101, hot: 2 },
+        [pick[1]]: { qty: 3, cost: 100, hot: 0 },
+        [pick[2]]: { qty: 0, cost: 0, hot: 0 }
+    };
+    const rows = ST.screens.status.manifest(world, null);
+    assert.equal(rows.length, 2, 'empty stacks are skipped');
+    assert.equal(rows[0].id, pick[1], 'category order');
+    assert.equal(rows[0].avg, 33);
+    assert.equal(rows[1].avg, 34);
+    assert.equal(rows[0].hot, 0);
+    assert.equal(rows[1].hot, 2);
+    for (const r of rows) assert.equal(r.legality, null);
+    const here = ST.screens.status.manifest(world, dock);
+    for (const r of here) assert.ok(['legal', 'restricted', 'illegal', 'embargo'].includes(r.legality));
+    // same category: id order
+    const twin = ST.goods.LIST.filter((c) => c.cat === ST.goods.LIST[0].cat).slice(0, 2).map((c) => c.id).reverse();
+    world.player.cargo = { [twin[0]]: { qty: 1, cost: 5, hot: 0 }, [twin[1]]: { qty: 1, cost: 5, hot: 0 } };
+    eq(ST.screens.status.manifest(world, null).map((r) => r.id), twin.slice().sort());
+    eq(ST.screens.status.SECTIONS, ['ship', 'cargo', 'missions', 'news', 'log', 'ranks']);
+});
+
+// =================================================================================================
+// G2 screens (pending until their files exist)
+
+await gate('cantina-room', ['screens-cantina'], async () => {
+    const ST = pureST();
+    const room = ST.screens.cantina.room;
+    const calm = { government: 'democracy', economy: 'industrial', tech: 6 };
+    assert.equal(room(calm), 'cantina-core');
+    assert.equal(room({ ...calm, government: 'pirate', economy: 'pirate_haven' }), 'cantina-pirate');
+    assert.equal(room({ ...calm, government: 'anarchy' }), 'cantina-pirate');
+    assert.equal(room({ ...calm, economy: 'pirate_haven' }), 'cantina-pirate');
+    assert.equal(room({ ...calm, tech: 3 }), 'cantina-frontier');
+    assert.equal(room({ ...calm, economy: 'frontier' }), 'cantina-frontier');
+    assert.equal(room({ ...calm, tech: 4 }), 'cantina-core');
+    assert.equal(room({ government: 'anarchy', economy: 'frontier', tech: 1 }), 'cantina-pirate');
+});
+
+await gate('cantina-bartender', CORE.concat(['screens-cantina']), async () => {
+    const ST = fullST();
+    const world = newWorld(ST);
+    const dock = ST.world.dock(world);
+    const a = ST.screens.cantina.bartender(world, dock);
+    const b = ST.screens.cantina.bartender(world, dock);
+    eq(a, b);
+    assert.match(a.char, /^b-/);
+    const other = dockWhere(ST, world, (d) => d.id !== dock.id);
+    assert.match(ST.screens.cantina.bartender(world, other).char, /^b-/);
+});
+
+await gate('cantina-topics', ['screens-cantina'], async () => {
+    const ST = pureST();
+    eq(ST.screens.cantina.TOPICS.map((t) => t.id), ['greet', 'rumour']);
+});
+
+await gate('cantina-card', ['screens-cantina'], async () => {
+    const ST = pureST();
+    const view = { title: { key: 'startrader.t', params: {} }, brief: { key: 'startrader.b', params: {} }, objective: { key: 'startrader.o', params: {} },
+        risk: 9, dest: { name: 'Vesh Prime' }, cargo: { id: 'ore', qty: 2 }, daysLeft: 3.5 };
+    ST.missions = { describe: () => view };
+    const world = { day: 100 };
+    const m = { id: 'm1', reward: 4200, deadline: 110, giver: { char: 'o-human-1' } };
+    let card = ST.screens.cantina.card(world, m);
+    assert.equal(card.id, 'm1');
+    assert.equal(card.reward, 4200);
+    assert.equal(card.riskPips, 5);
+    assert.equal(card.daysLeft, 3.5);
+    assert.equal(card.portrait, 'o-human-1');
+    assert.equal(card.view.title.key, 'startrader.t');
+    view.risk = -2;
+    view.daysLeft = undefined;
+    card = ST.screens.cantina.card(world, m);
+    assert.equal(card.riskPips, 0);
+    assert.equal(card.daysLeft, 10);
+    view.risk = 2.4;
+    assert.equal(ST.screens.cantina.card(world, m).riskPips, 2);
+});
+
+await gate('admin-marque', CORE.concat(['screens-admin']), async () => {
+    const ST = fullST();
+    const world = newWorld(ST);
+    const dock = dockWhere(ST, world, (d, sys, gal) => gal.owner0[sys.s] >= 0);
+    assert.ok(dock, 'an owned dock');
+    const state = ST.world.diplo(world);
+    const owner = ST.diplomacy.ownerKey(world.seed, state, world.loc.s);
+    assert.ok(owner);
+    const idx = Number(/-f(\d+)$/.exec(owner)[1]);
+    state.wars = [];
+    assert.equal(ST.screens.admin.model(world, dock).marque.length, 0);
+    const foe = (idx + 1) % state.relations.length;
+    state.wars = [{ a: idx, b: foe, since: 0, exhaustion: 0 }];
+    const rows = ST.screens.admin.model(world, dock).marque;
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].vsKey, 'g' + world.loc.g + '-f' + foe);
+});
+
+await gate('admin-band', ['screens-shared'], async () => {
+    const ST = pureST();
+    const band = ST.screensG.repBand;
+    assert.equal(band(-100), 'hated');
+    assert.equal(band(-60), 'hated');
+    assert.equal(band(-59), 'hostile');
+    assert.equal(band(-20), 'hostile');
+    assert.equal(band(-19), 'neutral');
+    assert.equal(band(19), 'neutral');
+    assert.equal(band(20), 'friendly');
+    assert.equal(band(59), 'friendly');
+    assert.equal(band(60), 'allied');
+    assert.equal(band(100), 'allied');
+});
+
+await gate('admin-legal', CORE.concat(['screens-admin']), async () => {
+    const ST = fullST();
+    const world = newWorld(ST);
+    const dock = dockWhere(ST, world, (d, sys, gal) => gal.owner0[sys.s] >= 0);
+    const state = ST.world.diplo(world);
+    const owner = ST.diplomacy.ownerKey(world.seed, state, world.loc.s);
+    const keys = ST.factions.list(world.seed, world.loc.g).map((f) => f.key).filter((k) => k !== owner);
+    world.player.legal = {
+        [keys[0]]: { fine: 700, bounty: 0, crimes: 2, last: world.day },
+        [owner]: { fine: 300, bounty: 0, crimes: 1, last: world.day }
+    };
+    const rows = ST.screens.admin.model(world, dock).legal;
+    assert.equal(rows[0].faction.key, owner);
+    assert.equal(rows[0].payable, true);
+    assert.ok(rows.length >= 2);
+    assert.ok(rows.slice(1).every((r) => r.payable === false));
+    world.player.legal[owner].fine = 0;
+    world.player.legal[owner].crimes = 0;
+    const clean = ST.screens.admin.model(world, dock).legal;
+    assert.equal(clean[0].faction.key, owner, 'the owner stays first');
+    assert.equal(clean[0].payable, false);
+});
+
+await gate('comm-reveal', ['screens-comm'], async () => {
+    const ST = pureST();
+    const r = ST.screens.comm.revealCount;
+    assert.equal(r(100, 0, 40), 0);
+    assert.equal(r(100, 25, 40), 1);
+    assert.equal(r(100, 1000, 40), 40);
+    assert.equal(r(10, 1000, 40), 10);
+    assert.equal(r(0, 500, 40), 0);
+});
+
+await gate('comm-keys', ['screens-comm'], async () => {
+    const ST = pureST();
+    const pick = ST.screens.comm.choiceForKey;
+    const choices = [
+        { id: 'a', enabled: true, cancel: false },
+        { id: 'b', enabled: false, cancel: false },
+        { id: 'c', enabled: true, cancel: true },
+        { id: 'd', enabled: true, cancel: true }
+    ];
+    assert.equal(pick(choices, '1').id, 'a');
+    assert.equal(pick(choices, '2'), null);
+    assert.equal(pick(choices, '3').id, 'c');
+    assert.equal(pick(choices, '5'), null);
+    assert.equal(pick(choices, '7'), null);
+    assert.equal(pick(choices, 'Escape').id, 'c');
+    assert.equal(pick(choices, 'x'), null);
+    assert.equal(pick([{ id: 'z', enabled: false, cancel: true }], 'Escape'), null);
+});
+
+await gate('end-model', CORE.concat(['screens-end']), async () => {
+    const ST = fullST();
+    const world = newWorld(ST);
+    const sum = ST.world.summary(world);
+    const over = ST.screens.endModel(world, 'gameover');
+    const won = ST.screens.endModel(world, 'victory');
+    assert.equal(over.kind, 'gameover');
+    assert.equal(over.art, 'key-gameover');
+    assert.equal(over.titleKey, 'startrader.end.gameover');
+    assert.equal(won.art, 'key-victory');
+    assert.equal(won.titleKey, 'startrader.end.victory');
+    const fields = ['days', 'netWorth', 'profit', 'trades', 'jumps', 'systems', 'galaxies', 'kills', 'bounties', 'missions'];
+    assert.equal(over.stats.length, 12);
+    fields.forEach((f, i) => assert.equal(over.stats[i].key, 'startrader.end.stat_' + f, f));
+    eq(over.stats.slice(0, 10).map((s) => s.fmt), ['date', 'credits', 'credits', 'num', 'num', 'num', 'num', 'num', 'num', 'num']);
+    eq(over.stats.slice(10).map((s) => s.fmt), ['text', 'text']);
+    assert.equal(over.stats[0].value, sum.days);
+    assert.equal(over.stats[1].value, sum.netWorth);
+    eq(ST.screens.gameover.model(world), over);
+    eq(ST.screens.victory.model(world), won);
+});
+
+summary();
+if (pending) console.log('PENDING ' + pending + ' check(s) wait for files that are not on disk yet');

@@ -1,0 +1,479 @@
+/* StarTrader screens-title: the title screen and the new career screen (full-bleed screens in the screen layer). */
+(function (root) {
+    'use strict';
+    const ST = root.StarTrader = root.StarTrader || {};
+    ST.screens = ST.screens || {};
+
+    const SCENARIOS = ['trader', 'smuggler', 'hunter', 'pirate'];
+    const FALLBACK_HULLS = { trader: 'sparrow', smuggler: 'drifter', hunter: 'wasp', pirate: 'corsair' };
+    const DIFFICULTIES = ['easy', 'normal', 'hard'];
+    const NAME_MAX = 24;
+    const SEED_MAX = 40;
+    const SEED_OK = /^[A-Za-z0-9 _-]*$/;
+
+    // ---- shared helpers for the F1 screens (also used by screens-menus.js) ----------------------------------------------
+
+    function scope() {
+        const timers = new Set();
+        const unsubs = [];
+        const api = {
+            later: function (fn, ms) {
+                const id = root.setTimeout(function () { timers.delete(id); fn(); }, ms);
+                timers.add(id);
+                return id;
+            },
+            cancel: function (id) { if (id != null) { root.clearTimeout(id); timers.delete(id); } },
+            clearTimers: function () { timers.forEach(function (id) { root.clearTimeout(id); }); timers.clear(); },
+            track: function (unsub) { if (typeof unsub === 'function') unsubs.push(unsub); return unsub; },
+            dispose: function () {
+                api.clearTimers();
+                unsubs.splice(0).forEach(function (u) { try { u(); } catch (e) { /* already gone */ } });
+            }
+        };
+        return api;
+    }
+
+    // An <img> for one art sheet that fills in its source as soon as the atlas is ready.
+    function artImg(ctx, sc, id, className) {
+        const img = ctx.el('img', { className: className, attrs: { alt: '', draggable: 'false', decoding: 'async' } });
+        img.hidden = true;
+        function sync() {
+            const u = ST.art && typeof ST.art.url === 'function' ? ST.art.url(id) : null;
+            if (u && img.getAttribute('src') !== u) img.setAttribute('src', u);
+            if (u) img.hidden = false;
+        }
+        img.addEventListener('error', function () { img.hidden = true; }, { signal: ctx.signal });
+        if (ST.art && typeof ST.art.onChange === 'function') sc.track(ST.art.onChange(sync));
+        sync();
+        return img;
+    }
+
+    function enabledSlots(ctx) {
+        const list = ctx.actions && typeof ctx.actions.slots === 'function' ? ctx.actions.slots() : [];
+        return Array.isArray(list) ? list.filter(function (s) { return s && s.exists; }) : [];
+    }
+
+    // The slot that continueGame would pick: settings.lastSlot when it exists, else the newest savedAt.
+    function continueSlot(slots, lastSlot) {
+        const last = slots.find(function (s) { return String(s.slot) === String(lastSlot); });
+        if (last) return last;
+        let best = null;
+        slots.forEach(function (s) {
+            if (!best || (Number(s.savedAt) || 0) > (Number(best.savedAt) || 0)) best = s;
+        });
+        return best;
+    }
+
+    function slotWhere(s) { return s.dockName || s.systemName || ''; }
+
+    ST.screensF1 = { scope: scope, artImg: artImg, continueSlot: continueSlot, slotWhere: slotWhere };
+
+    // ---- title ----------------------------------------------------------------------------------------------------------
+
+    function createTitle(ctx) {
+        const el = ctx.el;
+        const kit = ctx.kit;
+        const t = ctx.t;
+        const sc = scope();
+        let focusTimer = null;
+        let buttons = [];
+
+        const bg = artImg(ctx, sc, 'key-title', 'stt-backdrop__img');
+        const logoImg = artImg(ctx, sc, 'logo', 'stt-title__logo-img');
+        logoImg.setAttribute('alt', t('startrader.title.name'));
+        const logo = el('h1', { className: 'stt-title__logo' }, [
+            logoImg, el('span', { className: 'stt-title__wordmark stt-h1', text: t('startrader.title.name') })
+        ]);
+        const menu = el('nav', { className: 'stt-title__menu', attrs: { 'aria-label': t('startrader.title.name') } });
+        const chip = kit.button({
+            labelKey: 'startrader.title.musicBlocked', kind: 'ghost', size: 'sm', icon: { glyph: '♪' }, silent: true,
+            onClick: unlockMusic
+        });
+        chip.classList.add('stt-title__music');
+        chip.hidden = true;
+        const version = el('p', {
+            className: 'stt-title__version stt-num',
+            text: ctx.fill('startrader.title.version', { version: ST.VERSION || 1, build: root.BUILD_VERSION || t('startrader.title.devBuild') })
+        });
+        const rootEl = el('section', { className: ['stt-screen', 'stt-title'], attrs: { 'aria-label': t('startrader.title.name') } }, [
+            el('div', { className: 'stt-backdrop', data: { kind: 'title' } }, bg),
+            el('div', { className: 'stt-title__scrim' }),
+            el('div', { className: 'stt-title__col' }, [
+                logo,
+                el('p', { className: 'stt-title__tagline stt-label', text: t('startrader.title.tagline') }),
+                el('div', { className: 'stt-stripe stt-title__stripe', attrs: { 'aria-hidden': 'true' } }),
+                menu, chip
+            ]),
+            version
+        ]);
+
+        function musicState() {
+            try {
+                const m = ctx.actions && typeof ctx.actions.music === 'function' ? ctx.actions.music() : null;
+                return m || null;
+            } catch (e) { return null; }
+        }
+
+        function unlockMusic() {
+            const m = musicState();
+            if (m && typeof m.unlock === 'function') { try { m.unlock(); } catch (e) { /* the frame button remains */ } }
+            const app = rootEl.closest ? rootEl.closest('.stt-app') : null;
+            const frame = app ? app.querySelector('.stt-music-host iframe') : null;
+            if (frame && typeof frame.focus === 'function') frame.focus();
+        }
+
+        function item(labelKey, kind, onClick, disabled) {
+            return kit.button({ labelKey: labelKey, kind: kind, size: 'lg', disabled: !!disabled, onClick: onClick });
+        }
+
+        function build() {
+            const slots = enabledSlots(ctx);
+            const cont = continueSlot(slots, ctx.settings && ctx.settings.lastSlot);
+            const entries = [];
+            if (cont) {
+                const b = item('startrader.title.continue', 'primary', function () { ctx.actions.continueGame(); });
+                const sub = [cont.name, slotWhere(cont), ctx.fmt.date(cont.day)].filter(function (x) { return x; }).join(' · ');
+                b.appendChild(el('span', { className: 'stt-title__sub', text: sub }));
+                b.classList.add('stt-title__btn--continue');
+                entries.push(b);
+            }
+            entries.push(item('startrader.title.newGame', cont ? 'secondary' : 'primary', function () { ctx.actions.goto('newgame'); }));
+            entries.push(item('startrader.title.load', 'secondary', function () {
+                ctx.actions.openOverlay('load', { mode: 'load' });
+            }, !slots.length));
+            entries.push(item('startrader.title.settings', 'secondary', function () { ctx.actions.openOverlay('settings'); }));
+            entries.push(item('startrader.title.help', 'secondary', function () { ctx.actions.openOverlay('help'); }));
+            entries.forEach(function (b) { b.classList.add('stt-title__btn'); });
+            buttons = entries;
+            menu.replaceChildren.apply(menu, entries);
+            const st = musicState();
+            chip.hidden = !(st && st.state === 'blocked');
+        }
+
+        function focusFirst() {
+            const b = buttons.find(function (x) { return !x.disabled; });
+            if (b && typeof b.focus === 'function') b.focus();
+        }
+
+        function key(ev) {
+            if (ev.sttHandled) return true;
+            if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return false;
+            const live = buttons.filter(function (b) { return !b.disabled; });
+            if (!live.length) return false;
+            const at = live.indexOf(root.document ? root.document.activeElement : null);
+            const next = ev.key === 'ArrowDown' ? (at + 1) % live.length : (at <= 0 ? live.length - 1 : at - 1);
+            ev.sttHandled = true;
+            ev.preventDefault();
+            live[next].focus();
+            return true;
+        }
+        rootEl.addEventListener('keydown', key, { signal: ctx.signal });
+
+        build();
+        return {
+            root: rootEl,
+            show: function () {
+                rootEl.hidden = false;
+                build();
+                sc.cancel(focusTimer);
+                focusTimer = sc.later(focusFirst, 0);
+                focusFirst();
+            },
+            hide: function () { sc.cancel(focusTimer); rootEl.hidden = true; },
+            refresh: function () {
+                const at = root.document ? root.document.activeElement : null;
+                const idx = buttons.indexOf(at);
+                build();
+                if (idx >= 0 && buttons[idx] && !buttons[idx].disabled) buttons[idx].focus();
+            },
+            key: key,
+            dispose: function () { sc.dispose(); if (rootEl.parentNode) rootEl.parentNode.removeChild(rootEl); }
+        };
+    }
+
+    // ---- new career -----------------------------------------------------------------------------------------------------
+
+    function diceSeed(entropy) {
+        const e = String(entropy);
+        let rng = null;
+        try { if (ST.rng && ST.rng.stream) rng = ST.rng.stream(e, 'seed-dice'); } catch (err) { rng = null; }
+        const words = [];
+        for (let i = 0; i < 3; i++) {
+            let name = '';
+            try { name = rng && ST.names && ST.names.system ? String(ST.names.system(rng)) : ''; } catch (err) { name = ''; }
+            if (!name) {
+                let h = 2166136261 >>> 0;
+                const src = e + ':' + i;
+                for (let k = 0; k < src.length; k++) h = Math.imul(h ^ src.charCodeAt(k), 16777619) >>> 0;
+                let w = '';
+                for (let k = 0; k < 6; k++) { w += String.fromCharCode(97 + (h % 26)); h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; }
+                name = w;
+            }
+            const word = name.toLowerCase().replace(/[^a-z]/g, '').slice(0, 8);
+            words.push(word || 'nova');
+        }
+        return words.join('-');
+    }
+
+    function validate(input) {
+        const src = input || {};
+        const name = String(src.name == null ? '' : src.name)
+            .replace(/[\u0000-\u001f\u007f-\u009f]/g, '').trim().slice(0, NAME_MAX).trim();
+        const seed = String(src.seed == null ? '' : src.seed).trim().slice(0, SEED_MAX);
+        const errors = [];
+        if (!SEED_OK.test(seed)) errors.push('seedChars');
+        return { name: name, seed: seed, errors: errors };
+    }
+
+    function scenarioTable() {
+        const k = ST.player && ST.player.K;
+        return k && k.SCENARIOS ? k.SCENARIOS : {};
+    }
+
+    function createNewgame(ctx) {
+        const el = ctx.el;
+        const kit = ctx.kit;
+        const t = ctx.t;
+        const sc = scope();
+        const form = { scenario: 'trader', difficulty: 'normal' };
+        let busy = false;
+        let previewTimer = null;
+        const cards = {};
+        const sprites = [];
+
+        const bg = artImg(ctx, sc, 'key-title', 'stt-backdrop__img');
+        const nameInput = el('input', {
+            className: 'stt-input', attrs: { type: 'text', id: 'stt-ng-name', maxlength: NAME_MAX, autocomplete: 'off',
+                spellcheck: 'false', placeholder: t('startrader.newgame.defaultName') },
+            on: { keydown: function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); begin(); } } }
+        });
+        const seedInput = el('input', {
+            className: 'stt-input stt-num', attrs: { type: 'text', id: 'stt-ng-seed', maxlength: SEED_MAX, autocomplete: 'off',
+                spellcheck: 'false' },
+            on: {
+                input: function () { check(); schedulePreview(); },
+                keydown: function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); begin(); } }
+            }
+        });
+        const galaxyLine = el('p', { className: 'stt-newgame__galaxy' });
+        const errorLine = el('p', { className: 'stt-newgame__error', attrs: { role: 'alert' } });
+        const diffDesc = el('p', { className: 'stt-newgame__diffdesc' });
+
+        const diff = kit.segmented({
+            value: form.difficulty, labelKey: 'startrader.newgame.difficulty',
+            options: DIFFICULTIES.map(function (d) { return { value: d, labelKey: 'startrader.difficulty.' + d + '.name' }; }),
+            onChange: function (v) { form.difficulty = v; paintDiff(); }
+        });
+        const dice = kit.iconButton({
+            icon: { glyph: '⚅' }, labelKey: 'startrader.newgame.seedDice',
+            onClick: function () { seedInput.value = diceSeed(Date.now() + ':' + Math.random()); check(); schedulePreview(true); }
+        });
+        const back = kit.button({ labelKey: 'startrader.ui.back', kind: 'ghost', onClick: function () { ctx.actions.back(); } });
+        const go = kit.button({ labelKey: 'startrader.newgame.begin', kind: 'primary', size: 'lg', icon: { glyph: '▶' }, onClick: begin });
+        const close = kit.iconButton({
+            icon: { glyph: '✕' }, labelKey: 'startrader.ui.close', onClick: function () { ctx.actions.back(); }
+        });
+
+        const radios = el('div', {
+            className: 'stt-newgame__cards', attrs: { role: 'radiogroup', 'aria-labelledby': 'stt-ng-scn-label' }
+        });
+
+        function scenarioInfo(id) { return scenarioTable()[id] || {}; }
+        function hullOf(id) { return scenarioInfo(id).hull || FALLBACK_HULLS[id]; }
+
+        function drawSprite(entry) {
+            const canvas = entry.canvas;
+            const ctx2 = canvas.getContext && canvas.getContext('2d');
+            if (!ctx2) return;
+            const dpr = entry.dpr;
+            ctx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx2.clearRect(0, 0, entry.w, entry.h);
+            try {
+                if (ST.shipArt && typeof ST.shipArt.draw === 'function') {
+                    ST.shipArt.draw(ctx2, hullOf(entry.id), 'side', null, entry.w / 2, entry.h / 2, { length: 180 });
+                }
+            } catch (e) { /* the card stays without a picture */ }
+        }
+
+        function card(id) {
+            const hull = hullOf(id);
+            const info = scenarioInfo(id);
+            const dpr = Math.max(1, Math.min(2, Number(root.devicePixelRatio) || 1));
+            const w = 200;
+            const h = 96;
+            const canvas = el('canvas', {
+                className: 'stt-scn__ship', attrs: { width: Math.round(w * dpr), height: Math.round(h * dpr), 'aria-hidden': 'true' },
+                style: { width: w + 'px', height: h + 'px' }
+            });
+            sprites.push({ id: id, canvas: canvas, w: w, h: h, dpr: dpr });
+            let hullName = '';
+            try { hullName = t(ST.hulls.nameKey(hull)); } catch (e) { hullName = String(hull); }
+            const foot = [];
+            if (typeof info.credits === 'number') {
+                foot.push(el('span', { className: 'stt-scn__funds', text: ctx.fill('startrader.newgame.funds', { cr: { cr: info.credits } }) }));
+            }
+            if (typeof info.debt === 'number' && info.debt > 0) {
+                foot.push(el('span', { className: 'stt-scn__debt', text: ctx.fill('startrader.newgame.debt', { cr: { cr: info.debt } }) }));
+            }
+            const b = el('button', {
+                className: ['stt-card', 'stt-scn'], data: { scenario: id },
+                attrs: { type: 'button', role: 'radio', 'aria-checked': 'false' },
+                on: {
+                    click: function () { pickScenario(id, false); },
+                    keydown: function (ev) {
+                        const i = SCENARIOS.indexOf(id);
+                        if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') { ev.preventDefault(); pickScenario(SCENARIOS[(i + 1) % SCENARIOS.length], true); }
+                        else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') { ev.preventDefault(); pickScenario(SCENARIOS[(i + SCENARIOS.length - 1) % SCENARIOS.length], true); }
+                    }
+                }
+            }, [
+                el('div', { className: 'stt-card__media stt-scn__media' }, canvas),
+                el('h3', { className: 'stt-card__title', text: t('startrader.scenario.' + id + '.name') }),
+                el('p', { className: 'stt-card__meta', text: hullName }),
+                el('p', { className: 'stt-card__body stt-scn__desc', text: t('startrader.scenario.' + id + '.desc') }),
+                el('p', { className: 'stt-scn__perk', text: t('startrader.scenario.' + id + '.perk') }),
+                foot.length ? el('div', { className: 'stt-card__foot' }, foot) : null
+            ]);
+            cards[id] = b;
+            return b;
+        }
+        SCENARIOS.forEach(function (id) { radios.appendChild(card(id)); });
+
+        function pickScenario(id, focus) {
+            form.scenario = id;
+            SCENARIOS.forEach(function (s) {
+                const on = s === id;
+                cards[s].setAttribute('aria-checked', on ? 'true' : 'false');
+                cards[s].classList.toggle('stt-is-selected', on);
+                cards[s].tabIndex = on ? 0 : -1;
+            });
+            if (focus) cards[id].focus();
+            if (ctx.sfx && typeof ctx.sfx.play === 'function') { try { ctx.sfx.play('click'); } catch (e) { /* optional */ } }
+        }
+
+        function paintDiff() { diffDesc.textContent = t('startrader.difficulty.' + form.difficulty + '.desc'); }
+
+        function current() { return validate({ name: nameInput.value, seed: seedInput.value }); }
+
+        function check() {
+            const v = current();
+            errorLine.textContent = v.errors.length ? t('startrader.newgame.error.' + v.errors[0]) : '';
+            errorLine.hidden = !v.errors.length;
+            const off = busy || v.errors.length > 0;
+            go.disabled = off;
+            go.setAttribute('aria-disabled', off ? 'true' : 'false');
+            return v;
+        }
+
+        function preview() {
+            const v = current();
+            let name = '';
+            if (!v.errors.length) {
+                try {
+                    const seed = v.seed || '';
+                    if (seed && ST.galaxy && ST.galaxy.universe) {
+                        const u = ST.galaxy.universe(seed);
+                        const g = ST.galaxy.START_G != null ? ST.galaxy.START_G : 0;
+                        name = u && u.galaxies && u.galaxies[g] ? u.galaxies[g].name : '';
+                    }
+                } catch (e) { name = ''; }
+            }
+            galaxyLine.textContent = name ? ctx.fill('startrader.newgame.galaxy', { name: name }) : '';
+        }
+
+        function schedulePreview(now) {
+            sc.cancel(previewTimer);
+            if (now) { preview(); return; }
+            previewTimer = sc.later(preview, 250);
+        }
+
+        function begin() {
+            if (busy) return;
+            const v = check();
+            if (v.errors.length) return;
+            busy = true;
+            check();
+            const payload = {
+                name: v.name || t('startrader.newgame.defaultName'), scenario: form.scenario,
+                difficulty: form.difficulty, seed: v.seed || diceSeed(Date.now() + ':' + Math.random())
+            };
+            let p;
+            try { p = Promise.resolve(ctx.actions.newGame(payload)); } catch (e) { p = Promise.resolve(false); }
+            p.catch(function () { return false; }).then(function () { busy = false; check(); });
+        }
+
+        const panel = kit.panel({
+            titleKey: 'startrader.newgame.title', className: 'stt-newgame__panel',
+            children: [
+                el('div', { className: 'stt-newgame__field' }, [
+                    el('label', { className: 'stt-field__label', text: t('startrader.newgame.name'), attrs: { for: 'stt-ng-name' } }),
+                    nameInput
+                ]),
+                el('div', { className: 'stt-newgame__field' }, [
+                    el('span', { className: 'stt-field__label', text: t('startrader.newgame.scenario'), attrs: { id: 'stt-ng-scn-label' } }),
+                    radios
+                ]),
+                el('div', { className: 'stt-newgame__row' }, [
+                    el('div', { className: 'stt-newgame__diff' }, [diff.root, diffDesc]),
+                    el('div', { className: 'stt-newgame__seed' }, [
+                        el('label', { className: 'stt-field__label', text: t('startrader.newgame.seed'), attrs: { for: 'stt-ng-seed' } }),
+                        el('div', { className: 'stt-newgame__seedrow' }, [seedInput, dice]),
+                        galaxyLine
+                    ])
+                ]),
+                errorLine,
+                el('div', { className: 'stt-newgame__actions' }, [back, go])
+            ]
+        });
+        panel.head.appendChild(close);
+
+        const rootEl = el('section', { className: ['stt-screen', 'stt-newgame'], attrs: { 'aria-label': t('startrader.newgame.title') } }, [
+            el('div', { className: 'stt-backdrop', data: { kind: 'title' } }, bg),
+            el('div', { className: 'stt-title__scrim stt-title__scrim--full' }),
+            el('div', { className: 'stt-newgame__wrap stt-scroll' }, panel.root)
+        ]);
+
+        function key(ev) {
+            if (ev.sttHandled) return true;
+            if (ev.key !== 'Escape' || (kit.modalOpen && kit.modalOpen())) return false;
+            ev.sttHandled = true;
+            ev.preventDefault();
+            ctx.actions.back();
+            return true;
+        }
+        rootEl.addEventListener('keydown', key, { signal: ctx.signal });
+
+        function redrawSprites() { sprites.forEach(drawSprite); }
+        if (ST.shipArt && typeof ST.shipArt.onChange === 'function') sc.track(ST.shipArt.onChange(redrawSprites));
+        if (ST.art && typeof ST.art.onChange === 'function') sc.track(ST.art.onChange(redrawSprites));
+        pickScenario(form.scenario, false);
+        paintDiff();
+
+        return {
+            root: rootEl,
+            show: function () {
+                rootEl.hidden = false;
+                busy = false;
+                nameInput.value = '';
+                seedInput.value = diceSeed(Date.now() + ':' + Math.random());
+                form.difficulty = 'normal';
+                diff.set('normal');
+                paintDiff();
+                pickScenario('trader', false);
+                check();
+                preview();
+                redrawSprites();
+                nameInput.focus();
+            },
+            hide: function () { sc.cancel(previewTimer); rootEl.hidden = true; },
+            refresh: function () { redrawSprites(); },
+            key: key,
+            dispose: function () { sc.dispose(); if (rootEl.parentNode) rootEl.parentNode.removeChild(rootEl); }
+        };
+    }
+
+    ST.screens.title = { create: createTitle };
+    ST.screens.newgame = {
+        create: createNewgame, SCENARIOS: SCENARIOS, FALLBACK_HULLS: FALLBACK_HULLS, diceSeed: diceSeed, validate: validate
+    };
+})(typeof window !== 'undefined' ? window : globalThis);

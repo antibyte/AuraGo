@@ -1,0 +1,202 @@
+/* StarTrader course: the set course (world.course), the universe path search and gate plans. DOM-free. */
+(function (root) {
+    'use strict';
+    const ST = root.StarTrader = root.StarTrader || {};
+
+    const MAX_PATH = 64;
+    const MAX_G = 63;
+    const CACHE_MAX = 512;
+    const pathCache = new Map();
+
+    function isInt(v) {
+        return typeof v === 'number' && Number.isInteger(v);
+    }
+
+    function validG(v) {
+        return isInt(v) && v >= 0 && v <= MAX_G;
+    }
+
+    function validPath(path) {
+        if (!Array.isArray(path) || path.length === 0 || path.length > MAX_PATH) return false;
+        for (let i = 0; i < path.length; i++) if (!isInt(path[i]) || path[i] < 0) return false;
+        return true;
+    }
+
+    function get(world) {
+        return world && world.course ? world.course : null;
+    }
+
+    function set(world, course) {
+        const loc = world && world.loc;
+        if (!loc || !course || typeof course !== 'object') throw new Error('course');
+        if (!validG(course.g) || course.g !== loc.g) throw new Error('course');
+        if (!validPath(course.path) || course.path[0] !== loc.s) throw new Error('course');
+        const toG = course.toG === undefined || course.toG === null ? null : course.toG;
+        if (toG !== null && !validG(toG)) throw new Error('course');
+        world.course = { g: course.g, path: course.path.slice(), toG: toG, day: world.day };
+    }
+
+    function clear(world) {
+        if (world) world.course = null;
+    }
+
+    /** Breadth-first search over the galaxy links, neighbours in ascending g. */
+    function galaxyPath(universe, fromG, toG) {
+        if (!universe || !Array.isArray(universe.galaxies)) return null;
+        const n = universe.galaxies.length;
+        if (!isInt(fromG) || !isInt(toG) || fromG < 0 || toG < 0 || fromG >= n || toG >= n) return null;
+        if (fromG === toG) return [fromG];
+        const key = universe.key + '|' + fromG + '|' + toG;
+        if (pathCache.has(key)) {
+            const hit = pathCache.get(key);
+            return hit ? hit.slice() : null;
+        }
+        const prev = new Array(n).fill(-1);
+        const seen = new Array(n).fill(false);
+        const queue = [fromG];
+        seen[fromG] = true;
+        let found = false;
+        for (let head = 0; head < queue.length && !found; head++) {
+            const at = queue[head];
+            const links = (universe.galaxies[at].links || []).slice().sort(function (a, b) { return a - b; });
+            for (let i = 0; i < links.length; i++) {
+                const nb = links[i];
+                if (seen[nb]) continue;
+                seen[nb] = true;
+                prev[nb] = at;
+                if (nb === toG) {
+                    found = true;
+                    break;
+                }
+                queue.push(nb);
+            }
+        }
+        let result = null;
+        if (found) {
+            result = [toG];
+            for (let at = toG; at !== fromG; at = prev[at]) result.push(prev[at]);
+            result.reverse();
+        }
+        if (pathCache.size >= CACHE_MAX) pathCache.delete(pathCache.keys().next().value);
+        pathCache.set(key, result ? result.slice() : null);
+        return result;
+    }
+
+    function shipStats(world) {
+        try {
+            return ST.ships && ST.ships.stats && world.player ? ST.ships.stats(world.player.ship) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    /** The fewest-jump route inside galaxy g to a gate that leads towards galaxy toG. */
+    function gatePlan(world, g, fromS, toG) {
+        if (!world || !ST.galaxy || !ST.routes) return null;
+        const universe = ST.galaxy.universe(world.seed);
+        const gp = galaxyPath(universe, g, toG);
+        if (!gp || gp.length < 2) return null;
+        const nextG = gp[1];
+        const galaxy = ST.galaxy.galaxy(world.seed, g);
+        if (!galaxy || !galaxy.systems[fromS]) return null;
+        const stats = shipStats(world);
+        let best = null;
+        for (let i = 0; i < galaxy.gates.length; i++) {
+            const gate = galaxy.gates[i];
+            if (gate.toG !== nextG) continue;
+            let path;
+            if (gate.s === fromS) {
+                path = [fromS];
+            } else {
+                const route = ST.routes.plan(galaxy, fromS, gate.s, stats);
+                if (!route || !route.ok) continue;
+                path = route.path.slice();
+            }
+            const jumps = path.length - 1;
+            if (!best || jumps < best.jumps || (jumps === best.jumps && gate.s < best.gate.s)) {
+                best = { gate: gate, path: path, jumps: jumps };
+            }
+        }
+        return best;
+    }
+
+    function nextHop(world) {
+        const c = get(world);
+        const L = world && world.loc;
+        if (!c || !L || c.g !== L.g) return null;
+        const i = c.path.indexOf(L.s);
+        if (i < 0) return null;
+        if (i < c.path.length - 1) return { kind: 'jump', s: c.path[i + 1] };
+        if (c.toG === null || c.toG === undefined) return null;
+        const gp = galaxyPath(ST.galaxy.universe(world.seed), L.g, c.toG);
+        if (!gp || gp.length < 2) return null;
+        const galaxy = ST.galaxy.galaxy(world.seed, L.g);
+        const gate = galaxy ? ST.routes.gateOf(galaxy, L.s) : null;
+        if (gate && gate.toG === gp[1]) return { kind: 'gate', s: L.s, toG: gp[1] };
+        return null;
+    }
+
+    function replan(world, plan, toG) {
+        if (!plan) {
+            clear(world);
+            return 'lost';
+        }
+        try {
+            set(world, { g: world.loc.g, path: plan.path, toG: toG });
+        } catch (e) {
+            clear(world);
+            return 'lost';
+        }
+        return 'replanned';
+    }
+
+    function step(world) {
+        const c = get(world);
+        if (!c) return 'none';
+        const L = world.loc;
+        const len = c.path.length;
+        if (L.g !== c.g) {
+            if (c.toG !== null && L.g === c.toG) {
+                clear(world);
+                return 'arrived';
+            }
+            if (c.toG === null) {
+                clear(world);
+                return 'lost';
+            }
+            return replan(world, gatePlan(world, L.g, L.s, c.toG), c.toG);
+        }
+        const i = c.path.indexOf(L.s);
+        if (i === len - 1 && c.toG === null) {
+            clear(world);
+            return 'arrived';
+        }
+        if (i >= 0) return 'onroute';
+        if (c.toG === null) {
+            const galaxy = ST.galaxy.galaxy(world.seed, L.g);
+            const route = galaxy ? ST.routes.plan(galaxy, L.s, c.path[len - 1], shipStats(world)) : null;
+            return replan(world, route && route.ok ? route : null, null);
+        }
+        return replan(world, gatePlan(world, L.g, L.s, c.toG), c.toG);
+    }
+
+    function sanitize(value) {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+        if (!validG(value.g) || !validPath(value.path)) return null;
+        const toG = value.toG === undefined ? null : value.toG;
+        if (toG !== null && !validG(toG)) return null;
+        if (typeof value.day !== 'number' || !Number.isFinite(value.day)) return null;
+        return { g: value.g, path: value.path.slice(), toG: toG, day: value.day };
+    }
+
+    ST.course = {
+        get: get,
+        set: set,
+        clear: clear,
+        nextHop: nextHop,
+        step: step,
+        galaxyPath: galaxyPath,
+        gatePlan: gatePlan,
+        sanitize: sanitize
+    };
+})(typeof window !== 'undefined' ? window : globalThis);

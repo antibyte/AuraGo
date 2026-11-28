@@ -1,0 +1,574 @@
+/* StarTrader screens-status: the captain's overview (ship, cargo, missions, news, log, ranks), docked or in space. Pure at load time. */
+(function (root) {
+    'use strict';
+    const ST = root.StarTrader = root.StarTrader || {};
+    ST.screens = ST.screens || {};
+
+    const SECTIONS = ['ship', 'cargo', 'missions', 'news', 'log', 'ranks'];
+    const SLOTS = ['primary', 'secondary', 'turret', 'utility'];
+    const CAREER = ['profit', 'trades', 'jumps', 'kills', 'piracy', 'bounties', 'missions', 'days', 'distance'];
+    const NEWS_PAGE = 20;
+    const LOG_PAGE = 30;
+
+    function G() {
+        return ST.screensG;
+    }
+
+    // ---- pure model -------------------------------------------------------------------------------
+
+    function manifest(world, dock) {
+        const cargo = world.player.cargo || {};
+        const cats = ST.goods.CATEGORIES || [];
+        const rows = [];
+        Object.keys(cargo).forEach(function (id) {
+            const e = cargo[id];
+            if (!e || !(e.qty > 0)) return;
+            let legality = null;
+            if (dock) {
+                const l = ST.economy.legality(world, dock, id);
+                legality = typeof l === 'string' ? l : (l && l.state) || null;
+            }
+            const known = ST.economy.bestKnown(world, id, 'sell') || [];
+            const top = known[0] || null;
+            let hot = 0;
+            if (typeof e.hot === 'number') hot = Math.max(0, Math.floor(e.hot));
+            else if (e.hot) hot = e.qty;
+            rows.push({
+                id: id, qty: e.qty, avg: Math.round((e.cost || 0) / e.qty), hot: hot, legality: legality,
+                best: top ? { dockId: top.dockId, price: top.price, day: top.day } : null
+            });
+        });
+        function catIndex(id) {
+            const good = ST.goods.get(id);
+            const i = good ? cats.indexOf(good.cat) : -1;
+            return i < 0 ? cats.length : i;
+        }
+        rows.sort(function (a, b) {
+            return catIndex(a.id) - catIndex(b.id) || (a.id < b.id ? -1 : (a.id > b.id ? 1 : 0));
+        });
+        return rows;
+    }
+
+    function visitedCounts(world) {
+        let systems = 0;
+        let galaxies = 0;
+        const known = world.known || {};
+        Object.keys(known).forEach(function (gk) {
+            const n = known[gk] && known[gk].visited ? known[gk].visited.length : 0;
+            systems += n;
+            if (n > 0) galaxies++;
+        });
+        return { systems: systems, galaxies: galaxies };
+    }
+
+    // ---- screen -----------------------------------------------------------------------------------
+
+    function create(ctx) {
+        const g = G();
+        const ac = g.scope(ctx);
+        const signal = ac.signal;
+        const b = g.builder(ctx, signal);
+        const h = b.h;
+        const state = {
+            shown: false, section: 'ship', sim: null, from: 'hub', newsN: NEWS_PAGE, newsOnlyHere: true, logN: LOG_PAGE,
+            paints: [], fits: [], busy: false
+        };
+
+        const tabBtns = {};
+        const tabRow = h('div', { className: 'stt-status-tabs', attrs: { role: 'tablist' } }, SECTIONS.map(function (id, i) {
+            tabBtns[id] = h('button', {
+                className: 'stt-status-tab', attrs: { type: 'button', role: 'tab' },
+                on: { click: function () { g.play(ctx, 'ui.tab'); setSection(id); } }
+            }, [h('span', { className: 'stt-status-tabkey', text: String(i + 1) }), h('span', { text: ctx.t('startrader.status.section_' + id) })]);
+            return tabBtns[id];
+        }));
+        const closeBtn = b.btn({ labelKey: 'startrader.status.close', size: 'sm', onClick: function () { close(); } });
+        const head = h('header', { className: 'stt-status-head' }, [
+            h('h2', { className: 'stt-status-title', text: ctx.t('startrader.status.title') }), tabRow, closeBtn
+        ]);
+        const body = h('div', { className: 'stt-status-body stt-g-scroll' });
+        const rootEl = h('section', { className: 'stt-screen stt-g stt-status' }, [h('div', { className: 'stt-g-scrim' }), h('div', { className: 'stt-status-stage' }, [head, body])]);
+
+        // -- helpers
+        function fixed(w, hh, cls) {
+            const c = g.canvas(ctx, w, hh, cls);
+            c.el.style.width = w + 'px';
+            c.el.style.height = hh + 'px';
+            return c;
+        }
+
+        function addPaint(c, fn) {
+            state.paints.push({ c: c, fn: fn });
+        }
+
+        function paintAll() {
+            state.paints.forEach(function (p) {
+                if (!p.c.c2d) return;
+                p.c.c2d.clearRect(0, 0, p.c.w, p.c.h);
+                try {
+                    p.fn(p.c);
+                } catch (e) {
+                    // missing art leaves an empty frame
+                }
+            });
+        }
+
+        function fitCanvases() {
+            state.fits.forEach(function (f) {
+                const r = f.box.getBoundingClientRect();
+                if (r.width > 0 && r.height > 0) f.c.resize(r.width, r.height);
+            });
+        }
+
+        const repaint = g.scheduler(function () {
+            if (!state.shown) return;
+            fitCanvases();
+            paintAll();
+        }, signal);
+
+        function iconNode(ref, px) {
+            const c = fixed(px, px, 'stt-g-icon');
+            addPaint(c, function (cc) { g.drawIcon(cc.c2d, ref, 0, 0, cc.w); });
+            return c.el;
+        }
+
+        function name(key) {
+            return ctx.t(key);
+        }
+
+        function dateText(day) {
+            return ctx.fmt.date(day);
+        }
+
+        function note(key) {
+            return h('p', { className: 'stt-g-empty', text: ctx.t(key) });
+        }
+
+        function kv(labelKey, value, cls) {
+            return h('div', { className: 'stt-status-kv' }, [
+                h('span', { className: 'stt-status-kv__k', text: ctx.t(labelKey) }),
+                h('span', { className: ['stt-status-kv__v', cls || null], text: value })
+            ]);
+        }
+
+        function meter(label, frac, text, cls) {
+            const fill = h('div', { className: ['stt-g-bar__fill', cls || null] });
+            fill.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 1000) / 10 + '%';
+            return h('div', { className: 'stt-g-spec' }, [
+                h('span', { className: 'stt-g-spec__label', text: label }),
+                h('div', { className: 'stt-g-bar' }, [fill]),
+                h('span', { className: 'stt-g-spec__val', text: text }),
+                h('span', { className: 'stt-g-spec__delta' })
+            ]);
+        }
+
+        // -- sections
+        function renderShip(world) {
+            const ship = world.player.ship;
+            const stats = ST.ships.stats(ship);
+            let ent = null;
+            if (state.sim && ST.sim && typeof ST.sim.player === 'function') {
+                try {
+                    ent = ST.sim.player(state.sim);
+                } catch (e) {
+                    ent = null;
+                }
+            }
+            const hullName = ctx.t(ST.hulls.nameKey(ship.hull));
+
+            const heroC = g.canvas(ctx, 320, 220, 'stt-status-herocanvas');
+            const heroBox = h('div', { className: 'stt-status-herobox' }, [heroC.el]);
+            state.fits.push({ box: heroBox, c: heroC });
+            addPaint(heroC, function (c) {
+                g.shipDraw(ctx, c.c2d, ship.hull, 'hero', ST.screens.shipyard.previewLivery(world, ship.hull), c.w / 2, c.h / 2, c.w * 0.86, c.h * 0.86);
+            });
+            const ins = Number(world.player.insurance) || 0;
+            const insured = ins > 0 && ins >= world.day;
+            const plate = h('div', { className: 'stt-status-plate' }, [
+                h('h3', { className: 'stt-status-shipname', text: ship.name || hullName }),
+                h('span', { className: 'stt-status-hullname', text: hullName })
+            ]);
+            const left = h('div', { className: 'stt-status-shipleft' }, [
+                h('div', { className: 'stt-status-hero' }, [heroBox, plate]),
+                h('div', { className: 'stt-status-facts' }, [
+                    kv('startrader.status.ship_value', ctx.fmt.credits(ST.ships.value(ship))),
+                    h('div', { className: ['stt-status-kv', insured ? 'stt-ok' : 'stt-warn'] }, [
+                        h('span', { className: 'stt-status-kv__k', text: ctx.t('startrader.status.insurance') }),
+                        h('span', { className: 'stt-status-kv__v', text: insured ? ctx.fill('startrader.status.insured', { date: dateText(ins) }) : ctx.t('startrader.status.uninsured') })
+                    ])
+                ])
+            ]);
+
+            const list = g.specs(stats, null);
+            const texts = {};
+            const hpNow = ent ? ent.hp : ship.hp;
+            const hpMax = ent ? ent.maxHp : stats.hp;
+            list.forEach(function (sp) {
+                if (sp.stat === 'hp') {
+                    sp.value = hpNow;
+                    sp.frac = hpMax > 0 ? Math.max(0, Math.min(1, hpNow / hpMax)) : 0;
+                    texts.hp = ctx.fill('startrader.status.of', { cur: ctx.fmt.num(Math.floor(hpNow)), max: ctx.fmt.num(Math.round(hpMax)) });
+                } else if (sp.stat === 'fuel') {
+                    sp.value = ship.fuel;
+                    sp.frac = stats.fuel > 0 ? Math.max(0, Math.min(1, ship.fuel / stats.fuel)) : 0;
+                    texts.fuel = ctx.fill('startrader.status.of', { cur: ctx.fmt.num(ST.util.round(ship.fuel, 1), 1), max: ctx.fmt.num(ST.util.round(stats.fuel, 1), 1) });
+                } else if (sp.stat === 'shield' && ent) {
+                    sp.value = ent.shield;
+                    sp.frac = ent.maxShield > 0 ? Math.max(0, Math.min(1, ent.shield / ent.maxShield)) : 0;
+                    texts.shield = ctx.fill('startrader.status.of', { cur: ctx.fmt.num(Math.floor(ent.shield)), max: ctx.fmt.num(Math.round(ent.maxShield)) });
+                }
+            });
+            const bars = g.specBars(ctx, b);
+            bars.update(list, { ref: null, texts: texts, delta: false });
+            const barBox = h('div', { className: 'stt-status-bars' }, [bars.root]);
+            if (ent) {
+                barBox.appendChild(meter(ctx.t('startrader.stat.energy'), ent.maxEnergy > 0 ? ent.energy / ent.maxEnergy : 0,
+                    ctx.fill('startrader.status.of', { cur: ctx.fmt.num(Math.floor(ent.energy)), max: ctx.fmt.num(Math.round(ent.maxEnergy)) }), 'stt-energy'));
+            }
+
+            const fitRows = [];
+            const hull = ST.hulls.get(ship.hull);
+            SLOTS.forEach(function (slot) {
+                for (let i = 0; i < (hull.slots[slot] || 0); i++) {
+                    const id = ship.fit && ship.fit[slot] ? ship.fit[slot][i] || null : null;
+                    const eq = id ? ST.equipment.get(id) : null;
+                    const cap = eq && eq.weapon && eq.weapon.ammo > 0 ? (stats.ammoCap && stats.ammoCap[id]) || ST.screens.outfitter.ammoCap(ship, id) : 0;
+                    const kids = [
+                        iconNode(eq ? eq.icon : null, 28),
+                        h('span', { className: 'stt-status-fit__text' }, [
+                            h('span', { className: 'stt-status-fit__slot', text: ctx.fill('startrader.outfit.slot_' + slot, { n: i + 1 }) }),
+                            h('span', { className: 'stt-status-fit__item', text: id ? name(ST.equipment.nameKey(id)) : ctx.t('startrader.outfit.empty') })
+                        ])
+                    ];
+                    if (cap > 0) kids.push(h('span', { className: 'stt-status-fit__ammo', text: ctx.fill('startrader.outfit.ammo_count', { n: (ship.ammo && ship.ammo[id]) || 0, cap: cap }) }));
+                    fitRows.push(h('div', { className: ['stt-status-fit', id ? null : 'stt-empty-slot'] }, kids));
+                }
+            });
+            const fitBox = h('div', { className: 'stt-status-fits' }, fitRows);
+            const right = h('div', { className: 'stt-status-shipright' }, [
+                h('div', { className: 'stt-g-panel stt-status-card' }, [barBox]),
+                h('div', { className: 'stt-g-panel stt-status-card' }, [h('h3', { className: 'stt-status-sub', text: ctx.t('startrader.status.fittings') }), fitBox])
+            ]);
+            body.appendChild(h('div', { className: 'stt-status-ship' }, [left, right]));
+        }
+
+        function ageLabel(day) {
+            const days = g.ageDays(ctx.world(), day);
+            return days < 1 ? ctx.t('startrader.status.today') : ctx.fill('startrader.status.age', { days: days });
+        }
+
+        function renderCargo(world) {
+            const dock = ctx.dock();
+            const rows = manifest(world, dock);
+            const stats = ST.ships.stats(world.player.ship);
+            const used = ST.ships.cargoUsed(world.player, world);
+            const free = ST.ships.cargoFree(world.player, world);
+            const frag = [];
+            if (!rows.length) {
+                frag.push(note('startrader.status.cargo_empty'));
+            } else {
+                const cols = [ctx.t('startrader.status.col_good'), ctx.t('startrader.status.col_qty'), ctx.t('startrader.status.avg_cost')];
+                if (dock) cols.push(ctx.t('startrader.status.here'));
+                cols.push(ctx.t('startrader.status.best_sell'));
+                frag.push(h('div', { className: ['stt-status-crow', 'stt-status-chead', dock ? null : 'stt-nohere'] }, cols.map(function (c) {
+                    return h('span', { text: c });
+                })));
+                rows.forEach(function (r) {
+                    const good = ST.goods.get(r.id);
+                    const cells = [
+                        h('span', { className: 'stt-status-cgood' }, [iconNode(good ? good.icon : null, 36), h('span', { className: 'stt-status-cname', text: name(ST.goods.nameKey(r.id)) })]),
+                        h('span', { className: 'stt-status-cqty', text: ctx.fmt.num(r.qty) }),
+                        h('span', { className: 'stt-status-cavg', text: ctx.fmt.credits(r.avg) })
+                    ];
+                    if (dock) {
+                        cells.push(h('span', { className: 'stt-status-chere' }, r.legality
+                            ? [h('span', { className: ['stt-status-legal', 'stt-lg-' + r.legality], text: ctx.t('startrader.status.legality_' + r.legality) })] : []));
+                    }
+                    let bestText = ctx.t('startrader.status.no_best');
+                    if (r.best) {
+                        const where = ST.galaxy.dock(world.seed, r.best.dockId);
+                        bestText = ctx.fill('startrader.status.best_line', {
+                            dock: where ? where.name : r.best.dockId, price: ctx.fmt.credits(r.best.price), age: ageLabel(r.best.day)
+                        });
+                    }
+                    const tail = [h('span', { className: 'stt-status-cbest', text: bestText })];
+                    if (r.hot > 0) tail.push(h('span', { className: 'stt-status-hot', text: ctx.fill('startrader.status.hot', { n: r.hot }) }));
+                    cells.push(h('span', { className: 'stt-status-ctail' }, tail));
+                    frag.push(h('div', { className: ['stt-status-crow', dock ? null : 'stt-nohere'] }, cells));
+                });
+            }
+            const fillBar = h('div', { className: 'stt-g-bar__fill' });
+            fillBar.style.width = (stats.cargo > 0 ? Math.min(100, Math.round(used / stats.cargo * 1000) / 10) : 0) + '%';
+            frag.push(h('div', { className: 'stt-status-cfoot' }, [
+                h('div', { className: 'stt-g-bar' }, [fillBar]),
+                h('span', { className: 'stt-status-cused', text: ctx.fill('startrader.status.cargo_used', { used: ctx.fmt.num(used), cap: ctx.fmt.num(stats.cargo), free: ctx.fmt.num(Math.max(0, free)) }) })
+            ]));
+            body.appendChild(h('div', { className: 'stt-status-cargo' }, frag));
+        }
+
+        function textOf(ref) {
+            if (ref === null || ref === undefined) return '';
+            return typeof ref === 'string' ? ref : ctx.text(ref);
+        }
+
+        function renderMissions(world) {
+            const cantina = ST.screens.cantina;
+            const cards = cantina && typeof cantina.activeCards === 'function' ? cantina.activeCards(world) : [];
+            if (!cards.length) {
+                body.appendChild(note('startrader.status.no_missions'));
+                return;
+            }
+            const docked = !!ctx.dock();
+            const list = h('div', { className: 'stt-status-missions' });
+            cards.forEach(function (card) {
+                const view = card.view || {};
+                const portrait = fixed(64, 64, 'stt-status-portrait');
+                addPaint(portrait, function (c) {
+                    if (ctx.portraits && typeof ctx.portraits.draw === 'function') ctx.portraits.draw(c.c2d, card.portrait, 0, c.w / 2, c.h - 2, c.h * 0.96);
+                });
+                const title = textOf(view.title);
+                const meta = [];
+                const dest = view.dest ? (typeof view.dest === 'string' ? view.dest : (view.dest.name || textOf(view.dest))) : '';
+                if (dest) meta.push(h('span', { className: 'stt-status-mdest', text: dest }));
+                if (card.daysLeft !== null && card.daysLeft !== undefined) {
+                    meta.push(h('span', { className: 'stt-status-mdays', text: ctx.fill('startrader.status.days_left', { days: ctx.fmt.num(card.daysLeft, Number.isInteger(card.daysLeft) ? 0 : 1) }) }));
+                }
+                const pips = [];
+                for (let i = 0; i < 5; i++) pips.push(h('i', { className: ['stt-status-pip', i < card.riskPips ? 'stt-on' : null] }));
+                meta.push(h('span', { className: 'stt-status-risk', attrs: { title: ctx.t('startrader.status.risk') } }, pips));
+                if (view.cargo && view.cargo.id) {
+                    meta.push(h('span', { className: 'stt-status-mcargo', text: ctx.fill('startrader.status.mission_cargo', { n: view.cargo.qty, good: name(ST.goods.nameKey(view.cargo.id)) }) }));
+                }
+                const tail = [h('span', { className: 'stt-status-mreward', text: ctx.fmt.credits(card.reward) })];
+                if (docked) {
+                    tail.push(b.btn({ labelKey: 'startrader.status.abandon', size: 'sm', kind: 'danger', onClick: function () { abandon(card, title); } }));
+                }
+                list.appendChild(h('article', { className: 'stt-g-panel stt-status-mission' }, [
+                    portrait.el,
+                    h('div', { className: 'stt-status-mtext' }, [
+                        h('h3', { className: 'stt-status-mtitle', text: title }),
+                        h('p', { className: 'stt-status-mbrief', text: textOf(view.brief) }),
+                        h('p', { className: 'stt-status-mobj', text: textOf(view.objective) }),
+                        h('div', { className: 'stt-status-mmeta' }, meta)
+                    ]),
+                    h('div', { className: 'stt-status-mside' }, tail)
+                ]));
+            });
+            body.appendChild(list);
+        }
+
+        function abandon(card, title) {
+            if (state.busy) return;
+            state.busy = true;
+            g.confirm(ctx, 'startrader.status.abandon', ctx.fill('startrader.status.abandon_body', { title: title }), { danger: true }).then(function (ok) {
+                state.busy = false;
+                if (!ok || !state.shown || signal.aborted) return;
+                const w = ctx.world();
+                if (!w) return;
+                const res = ST.missions.abandon(w, card.id);
+                if (g.result(ctx, res, 'startrader.status.abandoned', { title: title }, 'ui.click', 'missions')) render();
+            });
+        }
+
+        function renderNews(world) {
+            const all = Array.isArray(world.news) ? world.news : [];
+            const items = state.newsOnlyHere ? all.filter(function (n) { return n.g === world.loc.g; }) : all;
+            const chip = b.btn({
+                labelKey: 'startrader.status.news_galaxy', size: 'sm', className: state.newsOnlyHere ? 'stt-sel' : null,
+                onClick: function () { state.newsOnlyHere = !state.newsOnlyHere; state.newsN = NEWS_PAGE; render(); }
+            });
+            chip.setAttribute('aria-pressed', state.newsOnlyHere ? 'true' : 'false');
+            const frag = [h('div', { className: 'stt-status-filter' }, [chip])];
+            if (!items.length) frag.push(note('startrader.status.news_empty'));
+            items.slice(0, state.newsN).forEach(function (n) {
+                let pic;
+                if (n.art) {
+                    const c = fixed(96, 54, 'stt-status-newsart');
+                    addPaint(c, function (cc) { (ctx.art || ST.art).draw(cc.c2d, 'event-' + n.art, 0, 0, 0, 96, 54, { fit: 'cover' }); });
+                    pic = c.el;
+                } else {
+                    pic = h('span', { className: 'stt-status-newsnone' });
+                }
+                frag.push(h('article', { className: 'stt-g-panel stt-status-news' }, [
+                    pic,
+                    h('div', { className: 'stt-status-newstext' }, [
+                        h('span', { className: 'stt-status-date', text: dateText(n.day) }),
+                        h('p', { className: 'stt-status-newsline', text: ctx.text(n.text) })
+                    ])
+                ]));
+            });
+            if (items.length > state.newsN) {
+                frag.push(b.btn({ labelKey: 'startrader.status.more', size: 'sm', onClick: function () { state.newsN += NEWS_PAGE; render(); } }));
+            }
+            body.appendChild(h('div', { className: 'stt-status-newslist' }, frag));
+        }
+
+        function renderLog(world) {
+            const items = Array.isArray(world.log) ? world.log : [];
+            const frag = [];
+            if (!items.length) frag.push(note('startrader.status.log_empty'));
+            items.slice(0, state.logN).forEach(function (e) {
+                frag.push(h('div', { className: 'stt-status-logrow' }, [
+                    h('span', { className: 'stt-status-date', text: dateText(e.day) }),
+                    h('span', { className: 'stt-status-logtext', text: ctx.text(e.text) })
+                ]));
+            });
+            if (items.length > state.logN) frag.push(b.btn({ labelKey: 'startrader.status.more', size: 'sm', onClick: function () { state.logN += LOG_PAGE; render(); } }));
+            body.appendChild(h('div', { className: 'stt-status-loglist' }, frag));
+        }
+
+        function rankCard(titleKey, rank, credits) {
+            const fill = h('div', { className: 'stt-g-bar__fill' });
+            fill.style.width = Math.round(Math.max(0, Math.min(1, rank.progress || 0)) * 1000) / 10 + '%';
+            const next = rank.next === null || rank.next === undefined
+                ? ctx.t('startrader.status.rank_max')
+                : ctx.fill('startrader.status.rank_next', { n: credits ? ctx.fmt.credits(rank.next) : ctx.fmt.num(rank.next) });
+            return h('article', { className: 'stt-g-panel stt-status-rank' }, [
+                h('span', { className: 'stt-status-ranklabel', text: ctx.t(titleKey) }),
+                h('strong', { className: 'stt-status-rankname', text: ctx.t(rank.key) }),
+                h('div', { className: 'stt-g-bar' }, [fill]),
+                h('span', { className: 'stt-status-ranknext', text: next })
+            ]);
+        }
+
+        function renderRanks(world) {
+            const r = ST.player.ranks(world);
+            const player = world.player;
+            const notoriety = Math.max(0, Math.min(100, Number(r.notoriety) || 0));
+            const nfill = h('div', { className: 'stt-g-bar__fill stt-danger' });
+            nfill.style.width = notoriety + '%';
+            const cards = h('div', { className: 'stt-status-ranks' }, [
+                rankCard('startrader.status.rank_trade', r.trade, true),
+                rankCard('startrader.status.rank_combat', r.combat, false),
+                h('article', { className: 'stt-g-panel stt-status-rank' }, [
+                    h('span', { className: 'stt-status-ranklabel', text: ctx.t('startrader.status.notoriety') }),
+                    h('strong', { className: 'stt-status-rankname', text: ctx.fmt.num(notoriety) }),
+                    h('div', { className: 'stt-g-bar' }, [nfill]),
+                    h('span', { className: 'stt-status-ranknext', text: ctx.t('startrader.status.notoriety_note') })
+                ])
+            ]);
+            const counts = visitedCounts(world);
+            const cells = [h('div', { className: 'stt-status-stat stt-status-worth' }, [
+                h('span', { className: 'stt-status-stat__k', text: ctx.t('startrader.status.net_worth') }),
+                h('strong', { className: 'stt-status-stat__v', text: ctx.fmt.credits(ST.player.netWorth(world)) })
+            ])];
+            CAREER.forEach(function (k) {
+                const v = Number((player.stats || {})[k]) || 0;
+                cells.push(h('div', { className: 'stt-status-stat' }, [
+                    h('span', { className: 'stt-status-stat__k', text: ctx.t('startrader.status.stat_' + k) }),
+                    h('strong', { className: 'stt-status-stat__v', text: k === 'profit' ? ctx.fmt.credits(v) : ctx.fmt.num(v) })
+                ]));
+            });
+            ['systems', 'galaxies'].forEach(function (k) {
+                cells.push(h('div', { className: 'stt-status-stat' }, [
+                    h('span', { className: 'stt-status-stat__k', text: ctx.t('startrader.status.stat_' + k) }),
+                    h('strong', { className: 'stt-status-stat__v', text: ctx.fmt.num(counts[k]) })
+                ]));
+            });
+            body.appendChild(h('div', { className: 'stt-status-rankspage' }, [cards, h('div', { className: 'stt-status-career' }, cells)]));
+        }
+
+        // -- render
+        function render() {
+            const world = ctx.world();
+            state.paints = [];
+            state.fits = [];
+            body.replaceChildren();
+            SECTIONS.forEach(function (id) {
+                const on = id === state.section;
+                tabBtns[id].classList.toggle('stt-sel', on);
+                tabBtns[id].setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            rootEl.dataset.section = state.section;
+            if (!world || !world.player) {
+                body.appendChild(note('startrader.status.no_game'));
+                return;
+            }
+            try {
+                if (state.section === 'ship') renderShip(world);
+                else if (state.section === 'cargo') renderCargo(world);
+                else if (state.section === 'missions') renderMissions(world);
+                else if (state.section === 'news') renderNews(world);
+                else if (state.section === 'log') renderLog(world);
+                else renderRanks(world);
+            } catch (e) {
+                body.replaceChildren(note('startrader.reason.generic'));
+                if (root.console && root.console.error) root.console.error('startrader status', e);
+            }
+            fitCanvases();
+            paintAll();
+            repaint();
+        }
+
+        function setSection(id) {
+            if (SECTIONS.indexOf(id) < 0) return;
+            state.section = id;
+            body.scrollTop = 0;
+            render();
+        }
+
+        function close() {
+            if (ctx.actions && typeof ctx.actions.back === 'function') ctx.actions.back();
+        }
+
+        g.observe(body, function () { repaint(); }, signal);
+        const unsubs = [];
+        [ctx.art, ctx.shipArt, ctx.portraits].forEach(function (mod) {
+            try {
+                if (mod && typeof mod.onChange === 'function') unsubs.push(mod.onChange(repaint));
+            } catch (e) {
+                // lazy art is optional
+            }
+        });
+
+        // -- screen interface
+        function show(params) {
+            const p = params || {};
+            state.shown = true;
+            state.sim = p.sim || null;
+            state.from = p.from || 'hub';
+            state.section = SECTIONS.indexOf(p.section) >= 0 ? p.section : 'ship';
+            state.newsN = NEWS_PAGE;
+            state.logN = LOG_PAGE;
+            render();
+        }
+
+        function hide() {
+            state.shown = false;
+        }
+
+        function refresh() {
+            if (!state.shown) return;
+            const top = body.scrollTop;
+            render();
+            body.scrollTop = top;
+        }
+
+        function dispose() {
+            hide();
+            unsubs.forEach(function (fn) { if (typeof fn === 'function') fn(); });
+            unsubs.length = 0;
+            ac.abort();
+        }
+
+        function key(ev) {
+            if (!state.shown || ev.ctrlKey || ev.metaKey || ev.altKey) return false;
+            const k = ev.key;
+            if (k === 'Escape' || k === 'i' || k === 'I') {
+                close();
+                return true;
+            }
+            const n = Number(k);
+            if (n >= 1 && n <= SECTIONS.length && k.length === 1) {
+                g.play(ctx, 'ui.tab');
+                setSection(SECTIONS[n - 1]);
+                return true;
+            }
+            return false;
+        }
+
+        return { root: rootEl, show: show, hide: hide, refresh: refresh, dispose: dispose, key: key };
+    }
+
+    ST.screens.status = { create: create, manifest: manifest, SECTIONS: SECTIONS };
+})(typeof window !== 'undefined' ? window : globalThis);

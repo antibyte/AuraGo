@@ -1,0 +1,1139 @@
+// StarTrader WP-F suite: app shell, flow, hub, market, the kit of WP-F1 and the stylesheets.
+// Usage: node scripts/test-startrader-ui.mjs [--allow-missing]
+// A check whose files are not on disk yet prints PENDING with --allow-missing and fails without it.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { execFileSync } from 'node:child_process';
+import { APP_DIR, ROOT_DIR, loadInto } from './startrader-test-kit.mjs';
+
+const allowMissing = process.argv.includes('--allow-missing');
+const F_JS = ['ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space', 'flow', 'app', 'screens-title', 'screens-menus', 'screens-hub', 'screens-market'];
+const F_OWN = ['flow-space', 'flow', 'app', 'screens-hub', 'screens-market'];
+const REAL_CORE = ['core', 'rng', 'names', 'data-goods', 'data-hulls', 'data-equipment', 'data-species', 'galaxy', 'galaxy-layout',
+    'galaxy-attrs', 'galaxy-routes', 'factions', 'diplomacy', 'ships', 'economy', 'economy-trade', 'events', 'npc', 'player',
+    'player-services', 'law', 'missions-data', 'missions-gen', 'missions', 'missions-spawn', 'dialogue-data', 'dialogue-data-port',
+    'dialogue-vars', 'dialogue', 'sim', 'sim-flight', 'sim-weapons', 'sim-weapons-hit', 'sim-ai', 'sim-ai-roles', 'sim-traffic',
+    'sim-hails', 'world', 'course', 'save-clamp', 'save'];
+const KIT = ['ui-kit-text', 'ui-kit', 'ui-kit-icons'];
+const CSS_BASE = 'ui/css/desktop-app-startrader.css';
+const CSS_HUB = 'ui/css/desktop-app-startrader-hub.css';
+
+const jsPath = (n) => path.join(ROOT_DIR, APP_DIR, n + '.js');
+const has = (token) => {
+    if (token.startsWith('css:')) return fs.existsSync(path.join(ROOT_DIR, token.slice(4)));
+    if (token.startsWith('json:')) return fs.existsSync(path.join(ROOT_DIR, 'assets/startrader/i18n/en', token.slice(5) + '.json'));
+    return fs.existsSync(jsPath(token));
+};
+const read = (n) => fs.readFileSync(jsPath(n), 'utf8');
+const readRel = (rel) => fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8');
+let passed = 0;
+let pendingCount = 0;
+
+async function run(name, files, fn) {
+    const absent = files.filter((f) => !has(f));
+    if (absent.length) {
+        if (allowMissing) {
+            pendingCount += 1;
+            console.log('PENDING ' + name + ' (missing ' + absent.join(', ') + ')');
+            return;
+        }
+        console.log('FAIL ' + name + ': missing ' + absent.join(', '));
+        process.exit(1);
+    }
+    try {
+        await fn();
+    } catch (err) {
+        console.log('FAIL ' + name);
+        console.log(err && err.stack ? err.stack : String(err));
+        process.exit(1);
+    }
+    passed += 1;
+    console.log('PASS ' + name);
+}
+
+// ---- fake DOM, timers and animation frames ------------------------------------------------------------------------------
+
+function makeEnv({ dom = true, intl = true } = {}) {
+    const clock = { now: 0, id: 0, timers: new Map() };
+    const raf = { queue: [], id: 0 };
+    const g = { console };
+    if (intl) g.Intl = Intl;
+    g.AbortController = AbortController;
+    g.setTimeout = (fn, ms) => {
+        clock.id += 1;
+        clock.timers.set(clock.id, { at: clock.now + (ms || 0), fn });
+        return clock.id;
+    };
+    g.clearTimeout = (id) => { clock.timers.delete(id); };
+    g.requestAnimationFrame = (fn) => {
+        raf.id += 1;
+        raf.queue.push({ id: raf.id, fn });
+        return raf.id;
+    };
+    g.cancelAnimationFrame = (id) => { raf.queue = raf.queue.filter((r) => r.id !== id); };
+    if (dom) {
+        class FEl {
+            constructor(tag) {
+                Object.assign(this, { tagName: String(tag).toUpperCase(), childNodes: [], parentNode: null, attrs: new Map(), dataset: {}, cls: new Set(), listeners: [], nodeType: 1, disabled: false, tabIndex: -1 });
+                this.style = { values: {}, setProperty(k, v) { this.values[k] = v; } };
+            }
+            get children() { return this.childNodes.filter((n) => n.nodeType === 1); }
+            get firstElementChild() { return this.children[0] || null; }
+            get nextElementSibling() { const sib = this.parentNode ? this.parentNode.children : []; return sib[sib.indexOf(this) + 1] || null; }
+            get className() { return Array.from(this.cls).join(' '); }
+            set className(v) { this.cls = new Set(String(v).split(/\s+/).filter(Boolean)); }
+            get classList() {
+                const s = this.cls;
+                const toggle = (c, f) => {
+                    const on = f === undefined ? !s.has(c) : !!f;
+                    if (on) s.add(c); else s.delete(c);
+                    return on;
+                };
+                return { add: (...c) => c.forEach((x) => s.add(x)), remove: (...c) => c.forEach((x) => s.delete(x)), contains: (c) => s.has(c), toggle };
+            }
+            get hidden() { return this.attrs.has('hidden'); }
+            set hidden(v) { if (v) this.attrs.set('hidden', ''); else this.attrs.delete('hidden'); }
+            get textContent() { return this.childNodes.map((n) => (n.nodeType === 3 ? n.data : n.textContent)).join(''); }
+            set textContent(v) { this.childNodes.forEach((n) => { n.parentNode = null; }); this.childNodes = String(v) === '' ? [] : [{ nodeType: 3, data: String(v), parentNode: this }]; }
+            get isConnected() { let n = this; while (n.parentNode) n = n.parentNode; return n === this.ownerDocument.body; }
+            get clientWidth() { return 900; }
+            get clientHeight() { return 600; }
+            setAttribute(k, v) { if (k === 'class') this.className = v; else this.attrs.set(k, String(v)); }
+            getAttribute(k) { return k === 'class' ? this.className : (this.attrs.has(k) ? this.attrs.get(k) : null); }
+            removeAttribute(k) { this.attrs.delete(k); }
+            appendChild(n) {
+                if (n.parentNode && n.parentNode.removeChild) n.parentNode.removeChild(n);
+                n.parentNode = this;
+                this.childNodes.push(n);
+                return n;
+            }
+            removeChild(n) {
+                const i = this.childNodes.indexOf(n);
+                if (i >= 0) this.childNodes.splice(i, 1);
+                n.parentNode = null;
+                return n;
+            }
+            replaceChildren(...nodes) {
+                this.childNodes.slice().forEach((n) => this.removeChild(n));
+                nodes.flat().forEach((n) => { if (n !== null && n !== undefined && n !== '') this.appendChild(typeof n === 'string' ? { nodeType: 3, data: n, parentNode: null } : n); });
+            }
+            remove() { if (this.parentNode) this.parentNode.removeChild(this); }
+            contains(n) { for (let x = n; x; x = x.parentNode) if (x === this) return true; return false; }
+            closest(sel) { for (let x = this; x; x = x.parentNode) if (x.cls && x.cls.has(sel.slice(1))) return x; return null; }
+            querySelectorAll(sel) {
+                const out = [];
+                const m = /^\[([a-z-]+)="([^"]*)"\]$/.exec(sel);
+                const walk = (n) => n.children.forEach((c) => {
+                    if (m ? c.getAttribute(m[1]) === m[2] : (sel[0] === '.' ? c.cls.has(sel.slice(1)) : c.tagName.toLowerCase() === sel)) out.push(c);
+                    walk(c);
+                });
+                walk(this);
+                return out;
+            }
+            querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+            addEventListener(type, fn, opts) {
+                if (opts && opts.signal) {
+                    if (opts.signal.aborted) return;
+                    opts.signal.addEventListener('abort', () => this.removeEventListener(type, fn));
+                }
+                this.listeners.push({ type, fn });
+            }
+            removeEventListener(type, fn) { this.listeners = this.listeners.filter((l) => l.type !== type || l.fn !== fn); }
+            dispatchEvent(ev) {
+                ev.target = ev.target || this;
+                for (let n = this; n; n = n.parentNode) (n.listeners || []).filter((l) => l.type === ev.type).forEach((l) => l.fn(ev));
+                return !ev.defaultPrevented;
+            }
+            focus() { this.ownerDocument.activeElement = this; }
+            getContext() { return new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => ({ width: 0 })), set: (t, k, v) => { t[k] = v; return true; } }); }
+        }
+        const doc = {
+            hidden: false, activeElement: null, documentElement: { lang: 'en' }, listeners: [],
+            createElement(tag) { const n = new FEl(tag); n.ownerDocument = doc; return n; },
+            createTextNode(data) { return { nodeType: 3, data, parentNode: null }; },
+            addEventListener(type, fn) { this.listeners.push({ type, fn }); }
+        };
+        doc.body = doc.createElement('body');
+        g.document = doc;
+        g.FEl = FEl;
+    }
+    g.performance = { now: () => clock.now };
+    const ctx = vm.createContext(g);
+    const env = {
+        ctx, g, clock, ST: () => ctx.StarTrader,
+        load(mods) { return loadInto(ctx, mods); },
+        frame(ms) {
+            clock.now += ms;
+            const due = Array.from(clock.timers.entries()).filter(([, t]) => t.at <= clock.now).sort((a, b) => a[1].at - b[1].at);
+            due.forEach(([id, t]) => { if (clock.timers.delete(id)) t.fn(); });
+            raf.queue.splice(0).forEach((r) => r.fn(clock.now));
+        },
+        frames(n, ms = 1000 / 60) { for (let i = 0; i < n; i++) env.frame(ms); },
+        advance(ms) {
+            const end = clock.now + ms;
+            while (clock.now < end) env.frame(Math.min(50, end - clock.now));
+        },
+        run(code) { return vm.runInContext(code, ctx); }
+    };
+    return env;
+}
+
+const settle = () => new Promise((r) => setImmediate(r));
+const settleN = async (n = 6) => { for (let i = 0; i < n; i++) await settle(); };
+
+// ---- stub world for the flow checks --------------------------------------------------------------------------------------
+
+function stubHarness(opts = {}) {
+    const env = makeEnv();
+    env.load((opts.real ? REAL_CORE : ['core', 'rng']).concat(['music-tracks', 'flow-space', 'flow']));
+    const ST = env.ST();
+    const log = { advance: [], order: [], shows: [], toasts: [], modes: [], loops: [], plays: [], setSystem: 0, msgs: [], errors: [] };
+    const doc = env.g.document;
+    const mkLayer = (cls) => { const n = doc.createElement('div'); n.className = cls; doc.body.appendChild(n); return n; };
+    const layers = {};
+    ['stage', 'hud', 'screen', 'overlay', 'music', 'modal', 'toast'].forEach((k) => { layers[k] = mkLayer('stt-' + k); });
+    const rootEl = doc.createElement('div');
+    doc.body.appendChild(rootEl);
+    const kit = {
+        el: (tag, props, kids) => {
+            const n = doc.createElement(tag);
+            if (props && props.className) n.className = Array.isArray(props.className) ? props.className.filter(Boolean).join(' ') : props.className;
+            if (props && props.text !== undefined) n.textContent = props.text;
+            [].concat(kids || []).forEach((k) => { if (k && typeof k === 'object') n.appendChild(k); });
+            return n;
+        },
+        toast: (ref, o) => { log.toasts.push([typeof ref === 'string' ? ref : ref.key, typeof o === 'string' ? o : (o && o.tone) || 'info']); },
+        confirm: () => Promise.resolve(true),
+        modalOpen: () => false
+    };
+    const texts = { t: (k) => k, fill: (k) => k, text: (r) => (r && r.key) || String(r || '') };
+    const settings = ST.flow.settings.sanitize({});
+    let active = true;
+    const sfx = { play: (n) => log.plays.push(n), loop: (n) => { log.loops.push(n); return { set() {}, stop() {} }; }, suspend() {}, resume() {}, setVolume() {}, setMuted() {} };
+    const music = { setSituation: () => true, setVolume() {}, setMuted() {}, suspend() {}, resume() {}, state: () => ({ state: 'playing' }) };
+    const storage = ST.flow.storage(null);
+    const controller = new AbortController();
+    const appCtx = {
+        root: rootEl, layers, shell: {}, texts, kit, fmt: {}, locale: 'en', settings, saveSettings() {}, storage, signal: controller.signal,
+        isActive: () => active, reduced: () => !!opts.reduced, sfx, music, portraits: null, now: () => env.clock.now,
+        onError: (err, where) => log.errors.push(where + ': ' + (err && err.message ? err.message : err))
+    };
+    // screens
+    const screens = {};
+    ST.screens = {};
+    ['title', 'newgame', 'hub', 'victory', 'gameover', 'pause', 'load', 'settings', 'help', 'comm', 'map', 'status'].forEach((name) => {
+        ST.screens[name] = {
+            create() {
+                const s = {
+                    root: doc.createElement('section'), name,
+                    show(p) { log.shows.push([name, p]); }, hide() { log.shows.push([name + '.hide']); }, refresh() {}, dispose() {},
+                    current: () => 'market'
+                };
+                screens[name] = s;
+                return s;
+            }
+        };
+    });
+    // core stubs, skipped when the real core is loaded
+    const state = { landResult: null, deathRes: { outcome: 'dead', dock: null, lostCargo: 0, fee: 0 }, jumpResult: null };
+    const dock = { id: 'g0-s0-b1', name: 'Port', services: {}, kind: 'station', tech: 5 };
+    const player = { id: 1, x: 0, y: 0, vx: 0, vy: 0, hp: 10, ctl: { thrust: 0, boost: false }, mounts: [] };
+    if (!opts.real) {
+        const newWorld = (d) => ({
+            v: 1, seed: 'seed', day: 3200, player: { name: 'T', credits: 1000, ship: { hull: 'sparrow', fuel: 5 }, passes: { gate: false }, cargo: {} },
+            loc: { g: 0, s: 0, dock: dock.id, pos: null }, settings: { difficulty: d || 'normal' }, flags: {}, news: [], log: [], merchants: {}
+        });
+        ST.world = {
+            K: { SECONDS_PER_DAY: 144 },
+            create: (o) => newWorld(o.difficulty),
+            galaxy: () => ({ name: 'G', palette: { a: '#111111', b: '#222222', c: '#333333', sky: '#000000' } }),
+            system: () => ({ name: 'Sys' }), dock: (w) => (w.loc.dock ? dock : null), diplo: () => ({}), summary: () => ({}),
+            advance: (w, d) => { log.advance.push(d); log.order.push('advance'); },
+            launch: (w) => { w.loc.dock = null; log.order.push('launch'); return { ok: true, from: dock.id }; },
+            land: (w, sim, id) => {
+                log.order.push('land');
+                if (state.landResult) return state.landResult;
+                w.loc.dock = id;
+                return { ok: true, dock: id };
+            },
+            jump: (w, sim, toS) => { log.order.push('jump'); w.loc.s = toS; return state.jumpResult || { ok: true }; },
+            gateJump: (w) => { log.order.push('jump'); w.loc.g = 1; w.loc.s = 0; return { ok: true }; },
+            death: (w, sim) => { log.order.push('death'); return state.deathRes; }
+        };
+        let simCount = 0;
+        ST.sim = {
+            C: { GATE_RANGE: 600, GATE_SPEED: 120 },
+            create: (w, o) => { simCount += 1; return { id: simCount, tick: 0, speed: 1, playerId: 1, ents: [player], bodies: [], shots: [], pods: [], hail: null, end: null, nav: null, jump: null, alert: 0, cruise: false, autopilot: false, events: [], opts: o }; },
+            step: (sim) => { sim.tick += 1; if (sim.script) sim.script(sim); },
+            drain: (sim) => sim.events.splice(0), player: () => player, ent: (sim, id) => sim.ents.find((e) => e.id === id) || null,
+            resume: (sim) => { sim.end = null; }, setNav() { return {}; }, setAutopilot: () => ({ ok: true }), toggleCruise: () => ({ ok: true }),
+            setSpeed: () => ({ ok: true }), massLocked: () => false, hail: () => ({ ok: true }), requestDock: () => ({ ok: true }),
+            requestJump: () => ({ ok: true }), board: () => ({ ok: true }), cycleTarget: (sim, mode) => { log.modes.push(mode); return 0; },
+            spawn: () => ({ id: 9 })
+        };
+        const slotKey = (slot) => 'aurago.desktop.startrader.save.' + slot + '.v1';
+        ST.save = {
+            slots: (st) => ['auto', '1', '2', '3'].map((slot) => { const raw = st.get(slotKey(slot)); return raw ? { slot, exists: true, savedAt: JSON.parse(raw).savedAt, name: 'T' } : { slot, exists: false }; }),
+            write: (st, slot, w, o) => { st.set(slotKey(slot), JSON.stringify({ world: w, savedAt: o.now })); return { ok: true }; },
+            read: (st, slot) => { const raw = st.get(slotKey(slot)); return raw ? { ok: true, world: JSON.parse(raw).world } : { ok: false }; },
+            remove: (st, slot) => { st.remove(slotKey(slot)); return true; }
+        };
+        ST.galaxy = { dockables: () => [dock] };
+        ST.course = { get: () => null, nextHop: () => null, step: () => 'none' };
+        ST.missions = { SIM_TYPES: ['kill', 'explode', 'board', 'dock', 'jumpout', 'crime'], onEvent: () => ({ changed: [], msgs: [] }), watch: () => ({ specs: [], msgs: [] }) };
+        ST.law = { onSimEvent: () => [] };
+        ST.dialogue = { open: () => ({ id: 'c' }), close: (w, sim) => { log.order.push('dialogue.close:' + (sim ? 'sim' : 'null')); return []; } };
+        ST.simHails = { applyAll: () => { log.order.push('applyAll'); return { ok: true }; } };
+    }
+    // presentation stubs
+    const inputHandlers = {};
+    ST.input = {
+        ACTIONS: Object.keys(ST.flow.ACTION_MAP),
+        create: () => ({ read: () => ST.flow.IDLE_INPUT, on: (a, fn) => { inputHandlers[a] = fn; return () => {}; }, setMode: (m) => log.modes.push('mode:' + m), dispose() {} })
+    };
+    ST.hud = { create: () => ({ update() {}, message: (m) => log.msgs.push(m), dispose() {} }) };
+    ST.view2d = {
+        create: () => ({
+            kind: '2d', canvas: doc.createElement('canvas'), setSystem: () => { log.setSystem += 1; return Promise.resolve(); }, render() {}, resize() {},
+            setQuality() {}, camera() { return Promise.resolve(); }, screenToWorld: () => null, dispose() {},
+            hyper: (o) => (opts.hyper ? opts.hyper(o) : Promise.resolve())
+        })
+    };
+    ST.view3d = { create: () => null };
+    const flow = ST.flow.create(appCtx);
+    flow.start();
+    const shown = (n) => { const r = log.shows.filter((x) => x[0] === n).pop(); return r ? r[1] : undefined; };
+    return { env, ST, flow, log, screens, layers, appCtx, state, player, inputHandlers, storage, shown, setActive: (v) => { active = v; } };
+}
+
+async function launchStub(h, difficulty) {
+    await h.flow.debug.newGame({ difficulty });
+    h.flow.debug.launch();
+    await settleN();
+    h.env.frames(2);
+    return h.flow.debug.sim();
+}
+
+await run('ui-files-parse', F_JS, () => {
+    F_JS.forEach((n) => execFileSync(process.execPath, ['--check', jsPath(n)], { stdio: 'pipe' }));
+});
+
+await run('ui-line-budget', F_JS, () => {
+    F_JS.forEach((n) => {
+        const lines = read(n).split('\n').length;
+        assert.ok(lines < 1000, n + ' has ' + lines + ' lines');
+    });
+});
+
+await run('ui-forbidden-tokens', F_JS, () => {
+    const bad = [/\.innerHTML/, /insertAdjacentHTML/, /document\.write/, /https?:\/\//, /\beval\(/, /new Function/, /\bimport\(/];
+    let fetches = 0;
+    F_JS.forEach((n) => {
+        const s = read(n);
+        bad.forEach((re) => assert.ok(!re.test(s), n + ' matches ' + re));
+        const hits = (s.match(/\bfetch\(/g) || []).length;
+        if (n !== 'app') assert.equal(hits, 0, n + ' calls fetch(');
+        fetches += hits;
+    });
+    assert.equal(fetches, 1, 'exactly one fetch( in app.js');
+});
+
+await run('ui-no-literal-confirm', F_JS, () => {
+    F_JS.forEach((n) => assert.ok(!/(confirm|alert)\(\s*['"][^'"]+['"]\s*\)/.test(read(n)), n + ' has a literal confirm or alert'));
+    const env = makeEnv();
+    env.load(KIT);
+    const kit = env.ST().kit.create({ t: (k) => k, layers: {} });
+    assert.throws(() => kit.confirm('x'), (e) => e.name === 'TypeError');
+});
+
+await run('ui-load-without-dom', F_JS, () => {
+    const env = makeEnv({ dom: false });
+    const seen = [];
+    env.load(['core', 'rng', 'data-goods', 'data-hulls', 'data-equipment', 'data-species']);
+    KIT.forEach((n, i) => {
+        env.load([n]);
+        const kit = env.ST().kit;
+        seen.push(Object.assign({}, kit));
+        for (let j = 0; j < i; j++) Object.keys(seen[j]).forEach((k) => assert.equal(kit[k], seen[j][k], n + ' overwrote kit.' + k));
+    });
+    env.load(['flow-space', 'flow', 'screens-title', 'screens-menus', 'screens-hub', 'screens-market', 'app']);
+    const ST = env.ST();
+    ['format', 'makeText', 'maxAffordable', 'el', 'create', 'SHARED_CLASSES'].forEach((k) => assert.ok(ST.kit[k], 'kit.' + k));
+    assert.equal(typeof ST.kitIcons.attach, 'function');
+    ['title', 'newgame', 'load', 'settings', 'help', 'pause', 'hub', 'market'].forEach((k) => assert.equal(typeof ST.screens[k].create, 'function', k));
+    assert.equal(typeof ST.flow.create, 'function');
+});
+
+await run('kit-el-fake-dom', ['ui-kit'], () => {
+    const env = makeEnv();
+    env.load(['ui-kit-text', 'ui-kit']);
+    const calls = [];
+    const ctl = new AbortController();
+    let ref = null;
+    const node = env.ST().kit.el('div', {
+        className: ['a', false, 'b', null], text: 'hi', attrs: { role: 'x', onclick: 'bad()', style: 'z', class: 'q', flag: true, off: false, none: null },
+        data: { fooBar: 3 }, style: { color: 'red', background: 'url(x)' }, on: { click: () => calls.push(1) }, signal: ctl.signal, ref: (n) => { ref = n; }
+    }, ['child', 5, null, false]);
+    assert.equal(node.className, 'a b');
+    assert.equal(node.textContent, 'hichild5');
+    assert.equal(node.getAttribute('role'), 'x');
+    assert.equal(node.getAttribute('onclick'), null);
+    assert.equal(node.getAttribute('style'), null);
+    assert.equal(node.getAttribute('flag'), '');
+    assert.equal(node.getAttribute('off'), null);
+    assert.equal(node.dataset.fooBar, '3');
+    assert.equal(node.style.values.color, 'red');
+    assert.equal(node.style.values.background, undefined);
+    assert.equal(ref, node);
+    node.dispatchEvent({ type: 'click' });
+    assert.equal(calls.length, 1);
+    ctl.abort();
+    node.dispatchEvent({ type: 'click' });
+    assert.equal(calls.length, 1, 'listener removed by the signal');
+});
+
+function textKit(env, dict, fallback, extT) {
+    const ST = env.ST();
+    let api = null;
+    const fmt = ST.kit.format.create('en', (k, p) => api.fill(k, p));
+    api = ST.kit.makeText({ dict, fallback: fallback || {}, extT, fmt });
+    return { api, fmt };
+}
+
+await run('kit-text-fallback', ['ui-kit-text'], () => {
+    const env = makeEnv({ dom: false });
+    env.load(['ui-kit-text']);
+    const { api } = textKit(env, { 'a.b': 'X' }, { 'a.b': 'no', 'a.c': 'Y' }, (k) => (k === 'a.d' ? 'Z' : k));
+    assert.equal(api.t('a.b'), 'X');
+    assert.equal(api.t('a.c'), 'Y');
+    assert.equal(api.t('a.d'), 'Z');
+    assert.equal(api.t('a.e'), 'a.e');
+});
+
+await run('kit-fill-unknown', ['ui-kit-text'], () => {
+    const env = makeEnv({ dom: false });
+    env.load(['ui-kit-text']);
+    const { api } = textKit(env, { k: 'Hello {name} {zzz}' });
+    assert.equal(api.fill('k', { name: 'A' }), 'Hello A {zzz}');
+    assert.doesNotThrow(() => api.fill('k'));
+    assert.doesNotThrow(() => api.fill('k', null));
+});
+
+await run('kit-text-nested', ['ui-kit-text'], () => {
+    const env = makeEnv({ dom: false });
+    env.load(['core', 'rng', 'data-goods', 'ui-kit-text']);
+    const dict = {
+        'startrader.fmt.credits': '{n} cr', 'startrader.fmt.stardate': 'SD {sd}', 'startrader.ui.listSep': ', ', 'outer': 'O[{inner}]', 'leaf': 'L{x}',
+        'chain': '{next}', 'cr': 'pay {v}', 'day': 'on {v}', 'cm': 'buy {v}', 'li': 'items {v}'
+    };
+    const nameKey = env.ST().goods.nameKey(env.ST().goods.LIST[0].id);
+    dict[nameKey] = 'Grain';
+    const { api } = textKit(env, dict);
+    assert.equal(api.fill('outer', { inner: { key: 'leaf', params: { x: 1 } } }), 'O[L1]');
+    const chain = (n) => {
+        let ref = { key: 'leaf', params: { x: 'end' } };
+        for (let i = 0; i < n; i++) ref = { key: 'chain', params: { next: ref } };
+        return ref;
+    };
+    assert.equal(api.fill('chain', { next: chain(1) }), 'Lend');
+    assert.ok(['chain', 'leaf'].includes(api.fill('chain', { next: chain(7) })), 'a chain deeper than 4 ends in a bare key');
+    assert.equal(api.fill('cr', { v: { cr: 12 } }), 'pay 12 cr');
+    assert.equal(api.fill('day', { v: { day: 14.46 } }), 'on SD 3,141.5');
+    assert.equal(api.fill('cm', { v: { commodity: env.ST().goods.LIST[0].id } }), 'buy Grain');
+    assert.equal(api.fill('li', { v: { list: ['a', 'b'] } }), 'items a, b');
+    assert.equal(api.fill('li', { v: [1, 'b'] }), 'items 1, b');
+});
+
+function fmtCases(env) {
+    const dict = { 'startrader.fmt.credits': '{n} cr', 'startrader.fmt.creditsM': '{n} M cr', 'startrader.fmt.creditsK': '{n} k cr', 'startrader.fmt.stardate': 'SD {sd}' };
+    const { fmt } = textKit(env, dict);
+    return fmt;
+}
+
+await run('kit-fmt-en', ['ui-kit-text'], () => {
+    const env = makeEnv({ dom: false });
+    env.load(['ui-kit-text']);
+    const fmt = fmtCases(env);
+    assert.equal(fmt.credits(1234567), '1,234,567 cr');
+    assert.equal(fmt.creditsShort(12500000), '12.5 M cr');
+    assert.equal(fmt.date(14.46), 'SD 3,141.5');
+    assert.equal(fmt.signed(-3).charAt(0), '−');
+});
+
+await run('kit-fmt-no-intl', ['ui-kit-text'], () => {
+    const withIntl = makeEnv({ dom: false });
+    withIntl.load(['ui-kit-text']);
+    const without = makeEnv({ dom: false, intl: false });
+    without.load(['ui-kit-text']);
+    const a = fmtCases(withIntl);
+    const b = fmtCases(without);
+    [1234567, 12.5, 999, 0].forEach((n) => assert.equal(b.credits(n), a.credits(n)));
+    assert.equal(b.creditsShort(12500000), a.creditsShort(12500000));
+    assert.equal(b.date(14.46), a.date(14.46));
+    assert.equal(b.signed(-3), a.signed(-3));
+});
+
+await run('kit-max-affordable', ['ui-kit-text'], () => {
+    const env = makeEnv({ dom: false });
+    env.load(['ui-kit-text']);
+    const max = env.ST().kit.maxAffordable;
+    let seed = 12345;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+    for (let i = 0; i < 200; i++) {
+        const unit = 1 + Math.floor(rnd() * 40);
+        const bulk = rnd() < 0.5 ? 0 : Math.floor(rnd() * 5);
+        const limit = Math.floor(rnd() * 300);
+        const credits = Math.floor(rnd() * 8000);
+        let calls = 0;
+        const total = (q) => { calls += 1; return q * unit + Math.floor(q * q * bulk / 10); };
+        let want = 0;
+        for (let q = 0; q <= limit; q++) if (total(q) <= credits) want = q;
+        calls = 0;
+        assert.equal(max(total, limit, credits), want);
+        assert.ok(calls <= Math.ceil(Math.log2(limit + 1)) + 1, 'calls ' + calls + ' for limit ' + limit);
+    }
+    assert.equal(max(() => 0, 0, 100), 0);
+});
+
+function flowModule(extra = []) {
+    const env = makeEnv({ dom: false });
+    env.load(['core', 'rng', 'music-tracks'].concat(extra, ['flow-space', 'flow']));
+    return { env, ST: env.ST() };
+}
+
+await run('flow-settings-sanitize', ['flow'], () => {
+    const { ST } = flowModule();
+    const s = ST.flow.settings;
+    assert.equal(s.KEY, 'aurago.desktop.startrader.settings.v1');
+    assert.deepEqual(JSON.parse(JSON.stringify(s.sanitize(null))), JSON.parse(JSON.stringify(s.DEFAULTS)));
+    assert.deepEqual(JSON.parse(JSON.stringify(s.sanitize('junk'))), JSON.parse(JSON.stringify(s.DEFAULTS)));
+    const r = s.sanitize({ music: 7, sfx: -2, muted: 'yes', quality: 'ultra', view: '4d', reducedMotion: 1, grain: false, controls: 'mouse', lastSlot: '2', extra: 1 });
+    assert.equal(r.music, 1);
+    assert.equal(r.sfx, 0);
+    assert.equal(r.muted, false);
+    assert.equal(r.quality, 'ultra');
+    assert.equal(r.view, '3d');
+    assert.equal(r.reducedMotion, false);
+    assert.equal(r.grain, false);
+    assert.equal(r.controls, 'mouse');
+    assert.equal(r.lastSlot, '2');
+    assert.equal('extra' in r, false);
+    assert.equal(s.sanitize({ music: 0.62 }).music, 0.6);
+    assert.equal(s.sanitize({ lastSlot: '9' }).lastSlot, 'auto');
+});
+
+await run('flow-storage-prefix', ['flow'], () => {
+    const { ST } = flowModule();
+    const P = 'aurago.desktop.startrader.';
+    const mem = ST.flow.storage(null);
+    assert.equal(mem.set('other.key', 'x'), false);
+    assert.equal(mem.get('other.key'), null);
+    assert.equal(mem.set(P + 'a', 'v'), true);
+    assert.equal(mem.get(P + 'a'), 'v');
+    mem.remove(P + 'a');
+    assert.equal(mem.get(P + 'a'), null);
+    assert.equal(mem.set(P + 'big', 'x'.repeat(1048577)), false);
+    const store = new Map();
+    const ls = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { if (v === 'boom') throw new Error('quota'); store.set(k, v); }, removeItem: (k) => store.delete(k) };
+    const wrapped = ST.flow.storage(ls);
+    assert.equal(wrapped.set(P + 'q', 'boom'), false);
+    assert.equal(wrapped.set(P + 'q', 'ok'), true);
+    assert.equal(wrapped.get(P + 'q'), 'ok');
+    assert.equal(wrapped.set('foreign', 'x'), false);
+    assert.equal(store.has('foreign'), false);
+});
+
+await run('flow-transitions-table', ['flow'], () => {
+    const { ST } = flowModule();
+    const F = ST.flow;
+    F.STATES.forEach((s) => {
+        assert.ok(Array.isArray(F.TRANSITIONS[s]) && F.TRANSITIONS[s].length > 0, s + ' has targets');
+        F.TRANSITIONS[s].forEach((to) => assert.ok(F.STATES.includes(to), 'unknown target ' + to));
+        assert.ok(Array.isArray(F.OVERLAYS_IN[s]), s + ' has an overlay row');
+        F.OVERLAYS_IN[s].forEach((o) => assert.ok(F.OVERLAYS.includes(o), 'unknown overlay ' + o));
+    });
+    assert.deepEqual(Array.from(F.TRANSITIONS.boot), ['title']);
+    assert.deepEqual(Array.from(F.TRANSITIONS.hyper), ['space']);
+});
+
+await run('flow-step-count', ['flow'], () => {
+    const { ST } = flowModule();
+    const F = ST.flow;
+    assert.equal(F.stepCount(0, 0.5, 1).steps, 30);
+    assert.equal(F.stepCount(0, 0.5, 4).steps, 30);
+    assert.equal(F.stepCount(0, 0.5, 4).acc, 0);
+    assert.equal(F.stepCount(0, 0.1, 1).steps, 6);
+    assert.equal(F.stepCount(0, 0.1, 4).steps, 24);
+    let acc = 0;
+    for (let i = 0; i < 500; i++) {
+        const r = F.stepCount(acc, 0.001 + (i % 17) * 0.004, 1);
+        assert.ok(r.acc >= 0 && r.acc < F.DT + 1e-9, 'acc ' + r.acc);
+        acc = r.acc;
+    }
+});
+
+await run('flow-route-event', ['flow'], () => {
+    const { ST } = flowModule();
+    ST.missions = { SIM_TYPES: ['kill', 'explode', 'board', 'dock', 'jumpout', 'crime'] };
+    const r = (ev) => Array.from(ST.flow.routeEvent(ev, 1));
+    const expect = {
+        fire: ['view', 'sfx'], hit: ['view', 'sfx'], shield: ['view', 'sfx'], disabled: ['view'], blast: ['view'], collide: ['view'],
+        explode: ['view', 'sfx', 'missions'], kill: ['view', 'hud', 'law', 'missions'], crime: ['sfx', 'hud', 'law', 'missions'], death: ['view'],
+        spawn: ['view', 'hud'], despawn: ['view'], jumpin: ['view', 'sfx'], jumpout: ['view', 'sfx', 'missions'], dock: ['missions'],
+        launch: ['view', 'sfx'], pod: ['view'], scoop: ['view', 'sfx', 'hud'], board: ['missions'], hail: ['sfx', 'hud'], msg: ['sfx', 'hud'],
+        alarm: ['sfx', 'hud'], charge: ['sfx', 'hud'], cruise: ['sfx', 'hud'], warp: ['hud']
+    };
+    Object.keys(expect).forEach((type) => assert.deepEqual(r({ type, id: 2 }), expect[type], type));
+    assert.deepEqual(r({ type: 'shield', id: 1 }), ['view', 'sfx', 'hud']);
+    assert.deepEqual(r({ type: 'dock', id: 1 }), ['sfx', 'missions']);
+    assert.deepEqual(r({ type: 'nothing' }), []);
+    assert.ok(!r({ type: 'death', id: 1 }).includes('missions'), 'the sim death event never reaches missions');
+});
+
+await run('flow-music-situations', ['flow', 'music-tracks'], () => {
+    const { ST } = flowModule();
+    ST.world = { dock: (w) => w.dock, diplo: () => ({}) };
+    ST.diplomacy = { ownerKey: (seed, d, s) => (s === 1 ? null : (s === 2 ? 'g0-c1' : 'g0-f1')) };
+    ST.factions = { get: (seed, k) => (k === 'g0-c1' ? { kind: 'clan', archetype: 'clans' } : { kind: 'major', archetype: 'republic' }) };
+    const ok = new Set(ST.musicTracks.SITUATIONS);
+    const world = (s) => ({ seed: 'x', loc: { g: 0, s }, dock: { id: 'd', tech: 7, clan: null } });
+    const seen = new Set();
+    ['boot', 'title', 'newgame', 'hub', 'space', 'hyper', 'end'].forEach((state) => {
+        [0, 0.3, 0.8].forEach((alert) => [null, 'victory', 'gameover'].forEach((ov) => {
+            const m = ST.flow.musicFor(state, ov, world(0), { alert, jump: null }, state === 'hub' ? world(0).dock : null);
+            if (state === 'boot') return assert.equal(m, null);
+            assert.ok(m && ok.has(m.id), state + ' gave ' + (m && m.id));
+            seen.add(m.id);
+        }));
+    });
+    assert.ok(seen.has('hyper') && seen.has('title') && seen.has('combat') && seen.has('win') && seen.has('loss'));
+    assert.equal(ST.flow.archetypeFor(world(0), { clan: 'g0-c1' }), 'pirate');
+    assert.equal(ST.flow.archetypeFor(world(1), null), 'frontier');
+    assert.equal(ST.flow.archetypeFor(world(2), null), 'pirate');
+    assert.equal(ST.flow.archetypeFor(world(0), null), 'republic');
+});
+
+await run('flow-death-plan', ['flow'], () => {
+    const { ST } = flowModule();
+    const cause = { key: 'c', params: {} };
+    const plan = (outcome, auto) => JSON.parse(JSON.stringify(ST.flow.deathPlan({ outcome, dock: 'd', lostCargo: 0, fee: 77 }, auto, cause)));
+    [true, false].forEach((auto) => {
+        const rescued = plan('rescued', auto);
+        assert.deepEqual([rescued.to, rescued.removeAuto, rescued.end, rescued.toast.key, rescued.toast.params.cr.cr], ['hub', false, null, 'startrader.flow.rescued', 77]);
+        assert.equal(plan('pod', auto).toast.key, 'startrader.flow.podded');
+        assert.deepEqual(plan('dead', auto), { to: 'end', removeAuto: false, toast: null, end: { kind: 'gameover', cause, canLoad: auto } });
+        assert.deepEqual(plan('gameover', auto), { to: 'end', removeAuto: true, toast: null, end: { kind: 'gameover', cause, canLoad: false } });
+    });
+});
+
+async function killPlayer(h) {
+    const dbg = h.flow.debug;
+    const sim = dbg.sim();
+    dbg.spawn({ role: 'pirate', at: { kind: 'near', dist: 600 } });
+    const p = h.ST.sim.player(sim);
+    p.hp = 0;
+    p.shield = 0;
+    for (let i = 0; i < 40 && h.flow.state().state === 'space'; i++) dbg.step(30);
+}
+
+const REAL_FILES = REAL_CORE.concat(['music-tracks', 'flow', 'flow-space']);
+
+await run('flow-death-difficulties', REAL_FILES, async () => {
+    for (const [difficulty, pod, expectState, expectCanLoad, removed] of [
+        ['easy', false, 'hub', null, false], ['normal', true, 'hub', null, false], ['normal', false, 'end', true, false], ['hard', false, 'end', false, true]
+    ]) {
+        const h = stubHarness({ real: true });
+        await h.flow.debug.newGame({ difficulty });
+        if (pod) h.flow.debug.give({ item: { slot: 'utility', index: 0, id: 'escape_pod' } });
+        h.flow.debug.launch();
+        await settleN();
+        await killPlayer(h);
+        await settleN();
+        const st = h.flow.state();
+        const tag = difficulty + (pod ? '+pod' : '');
+        assert.equal(st.state, expectState, tag);
+        if (expectState === 'hub') assert.equal(st.sub, 'status', tag);
+        assert.equal(h.ST.save.slots(h.storage).find((x) => x.slot === 'auto').exists, !removed, tag + ' auto slot');
+        if (expectCanLoad !== null) assert.equal(h.shown('gameover').canLoad, expectCanLoad, tag + ' canLoad');
+    }
+});
+
+await run('flow-hard-checkpoint', REAL_FILES, async () => {
+    const a = stubHarness({ real: true });
+    await a.flow.debug.newGame({ difficulty: 'hard' });
+    a.flow.debug.launch();
+    await settleN();
+    assert.equal(a.flow.debug.world().flags.inFlight, true);
+    a.flow.dispose();
+    const b = stubHarness({ real: true });
+    b.storage.set('aurago.desktop.startrader.save.auto.v1', a.storage.get('aurago.desktop.startrader.save.auto.v1'));
+    b.storage.set('aurago.desktop.startrader.saves.v1', a.storage.get('aurago.desktop.startrader.saves.v1') || '');
+    assert.equal(b.flow.actions.continueGame(), true);
+    assert.equal(b.flow.state().state, 'end');
+    const c = stubHarness({ real: true });
+    await c.flow.debug.newGame({ difficulty: 'normal' });
+    c.flow.debug.launch();
+    await settleN();
+    c.storage.set('aurago.desktop.startrader.settings.v1', '{}');
+    assert.equal(c.flow.actions.continueGame(), true);
+    await settleN();
+    assert.equal(c.flow.state().state, 'hub');
+});
+
+await run('flow-gate-jump', REAL_FILES.concat(['screens-map']), async () => {
+    const h = stubHarness({ real: true });
+    const dbg = h.flow.debug;
+    await dbg.newGame({ difficulty: 'easy' });
+    const ST = h.ST;
+    const w = dbg.world();
+    const gal = ST.world.galaxy(w);
+    const gate = gal.gates[0];
+    const sys = ST.galaxy.system(w.seed, w.loc.g, gate.s);
+    const docks = ST.galaxy.dockables(sys);
+    assert.ok(docks.length, 'the gate system has a dock');
+    w.loc.s = gate.s;
+    w.loc.dock = docks[0].id;
+    dbg.give({ credits: 200000, fuel: 99 });
+    ST.course.set(w, { g: w.loc.g, path: [gate.s], toG: gate.toG });
+    dbg.launch();
+    await settleN();
+    h.inputHandlers.jump({ action: 'jump' });
+    await settleN();
+    for (let i = 0; i < 400 && h.flow.state().state === 'space' && dbg.world().loc.g !== gate.toG; i++) dbg.step(60);
+    await settleN();
+    h.env.advance(6000);
+    await settleN();
+    assert.equal(dbg.world().loc.g, gate.toG);
+});
+
+await run('flow-headless-career', REAL_FILES, async () => {
+    const h = stubHarness({ real: true });
+    const env = h.env;
+    const dbg = h.flow.debug;
+    await dbg.newGame({});
+    dbg.launch();
+    await settleN();
+    env.frames(120);
+    env.advance(2500);
+    assert.equal(dbg.dock(), true);
+    await settleN();
+    assert.deepEqual(Array.from(dbg.autosaves), ['newgame', 'launch', 'dock']);
+    const row = h.ST.save.slots(h.storage).find((x) => x.slot === 'auto');
+    assert.ok(row.exists && row.savedAt !== null);
+    assert.deepEqual(Array.from(h.flow.state().errors), []);
+});
+
+// stub based flow checks (always run)
+
+await run('flow-stub-clock-flush', ['flow', 'flow-space', 'music-tracks'], async () => {
+    const h = stubHarness();
+    let steps = 0;
+    const orig = h.ST.sim.step;
+    h.ST.sim.step = (s, w, i) => { steps += 1; orig(s, w, i); };
+    const sim = await launchStub(h, 'normal');
+    assert.ok(sim, 'launch created a sim');
+    const before = h.log.advance.length;
+    h.env.frames(300);
+    assert.ok(h.log.advance.length - before <= 6, 'advances ' + (h.log.advance.length - before));
+    h.env.frames(3);
+    sim.end = { kind: 'dock', dockId: 'g0-s0-b1' };
+    h.env.frames(2);
+    const order = h.log.order;
+    assert.ok(order.indexOf('land') >= 0, 'landed');
+    assert.equal(order[order.indexOf('land') - 1], 'advance', 'the clock is flushed right before land');
+    const total = h.log.advance.reduce((a, b) => a + b, 0);
+    assert.ok(Math.abs(total - steps / 60 / 144) < 1e-9, 'days ' + total + ' vs ' + steps / 60 / 144);
+    assert.equal(h.flow.state().state, 'hub');
+});
+
+await run('flow-stub-death-plans', ['flow', 'flow-space', 'music-tracks'], async () => {
+    for (const [outcome, state, removed] of [['rescued', 'hub', false], ['pod', 'hub', false], ['dead', 'end', false], ['gameover', 'end', true]]) {
+        const h = stubHarness();
+        h.state.deathRes = { outcome, dock: 'g0-s0-b1', lostCargo: 0, fee: 5 };
+        const sim = await launchStub(h, 'normal');
+        h.storage.set('aurago.desktop.startrader.save.auto.v1', JSON.stringify({ world: h.flow.debug.world(), savedAt: 1 }));
+        sim.events.push({ type: 'death', id: 1, killer: 0, pod: false });
+        h.flow.debug.step(2);
+        h.flow.debug.step(100);
+        assert.equal(h.flow.state().state, state, outcome);
+        assert.equal(h.ST.save.slots(h.storage).find((x) => x.slot === 'auto').exists, !removed, outcome + ' auto');
+        if (state === 'hub') assert.equal(h.log.shows.filter((s) => s[0] === 'hub').pop()[1].tab, 'status');
+        if (state === 'end') assert.equal(h.log.shows.filter((s) => s[0] === 'gameover').length, 1);
+    }
+});
+
+await run('flow-hyper-mid', ['flow', 'flow-space', 'music-tracks'], async () => {
+    for (const callMid of [false, true]) {
+        const h = stubHarness({ hyper: (o) => { if (callMid) o.mid(); return new Promise(() => {}); } });
+        const sim = await launchStub(h, 'normal');
+        const before = h.log.setSystem;
+        sim.end = { kind: 'jump', toS: 3 };
+        h.env.frames(2);
+        await settleN();
+        assert.equal(h.flow.state().state, 'hyper');
+        h.env.advance(3000 + 2000 + 100);
+        await settleN();
+        assert.equal(h.flow.state().state, 'space', 'timeout returns to space');
+        assert.equal(h.log.setSystem - before, 1, 'setSystem runs exactly once (mid called: ' + callMid + ')');
+        assert.equal(h.flow.debug.world().loc.s, 3);
+    }
+});
+
+await run('flow-actions-map', ['flow', 'input'], async () => {
+    const env = makeEnv();
+    env.load(['core', 'rng', 'input']);
+    const input = env.ST().input;
+    env.load(['music-tracks', 'flow-space', 'flow']);
+    const actions = Array.from(input.ACTIONS);
+    Object.keys(env.ST().flow.ACTION_MAP).forEach((k) => assert.ok(actions.includes(k), k + ' is an input action'));
+    actions.forEach((k) => assert.ok(k in env.ST().flow.ACTION_MAP, k + ' has a flow handler'));
+    const h = stubHarness();
+    await launchStub(h, 'normal');
+    ['target_next', 'target_nearest', 'target_cycle'].forEach((a) => h.inputHandlers[a]({ action: a }));
+    assert.deepEqual(h.log.modes.filter((m) => !String(m).startsWith('mode:')), ['hostile', 'nearest', 'next']);
+});
+
+await run('flow-sfx-names', ['sfx'], () => {
+    const env = makeEnv();
+    env.load(['core', 'rng', 'sfx-recipes', 'sfx']);
+    const names = new Set(env.ST().sfx.NAMES);
+    F_JS.forEach((n) => {
+        if (!has(n)) return;
+        const s = read(n);
+        for (const m of s.matchAll(/\bplay\(\s*'([a-z_]+)'/g)) assert.ok(names.has(m[1]), n + ' plays unknown cue ' + m[1]);
+    });
+});
+
+await run('flow-overlays-port-comm', ['flow', 'flow-space', 'music-tracks'], async () => {
+    const h = stubHarness();
+    await h.flow.debug.newGame({});
+    const a = h.flow.actions;
+    const convo = { id: 'port' };
+    assert.equal(a.overlay('comm', { convo, sim: null }), true);
+    assert.equal(a.overlay('map'), false, 'map is not a hub overlay');
+    assert.equal(a.openOverlay('pause'), true);
+    assert.equal(a.openOverlay('help'), false, 'at most two overlays');
+    assert.equal(h.flow.state().overlay, 'pause');
+    a.back();
+    assert.equal(h.flow.state().overlay, 'comm');
+    a.endComm(convo);
+    assert.equal(h.flow.state().overlay, null);
+    assert.ok(h.log.order.includes('dialogue.close:null'));
+    assert.ok(!h.log.order.includes('applyAll'), 'a port talk never touches the sim');
+    assert.equal(h.flow.state().sim, null);
+});
+
+await run('flow-stub-career', ['flow', 'flow-space', 'music-tracks'], async () => {
+    const h = stubHarness();
+    await launchStub(h, 'normal');
+    assert.equal(h.flow.debug.dock(), true);
+    await settleN();
+    assert.deepEqual(Array.from(h.flow.debug.autosaves), ['newgame', 'launch', 'dock']);
+    assert.equal(h.flow.state().state, 'hub');
+    assert.deepEqual(Array.from(h.flow.state().errors), []);
+    assert.equal(h.flow.actions.canSave(), true);
+    assert.equal(h.flow.actions.saveSlot('1'), true);
+    assert.equal(h.flow.actions.loadSlot('1'), true);
+    assert.equal(h.flow.state().state, 'hub');
+    assert.equal(h.flow.goto('space'), false, 'space needs a sim');
+    assert.equal(h.flow.goto('hyper'), false, 'hub to hyper is not in the table');
+});
+
+await run('newgame-dice-validate', ['screens-title'], () => {
+    const env = makeEnv({ dom: false });
+    env.load(['core', 'rng', 'names', 'screens-title']);
+    const ng = env.ST().screens.newgame;
+    const a = ng.diceSeed('entropy-1');
+    assert.equal(a, ng.diceSeed('entropy-1'));
+    assert.match(a, /^[a-z]{1,8}(-[a-z]{1,8}){2}$/);
+    assert.notEqual(a, ng.diceSeed('entropy-2'));
+    const v = ng.validate({ name: '   ' + 'N'.repeat(40) + '\u0007  ', seed: '  hello world  ' });
+    assert.equal(v.name.length <= 24, true);
+    assert.equal(v.seed, 'hello world');
+    assert.ok(Array.isArray(v.errors));
+});
+
+await run('hub-available', ['screens-hub'], () => {
+    const env = makeEnv({ dom: false });
+    env.load(['screens-hub']);
+    const hub = env.ST().screens.hub;
+    const av = (services) => JSON.parse(JSON.stringify(hub.available({ services })));
+    assert.deepEqual(av({ shipyard: 0, outfitter: 0, cantina: false, admin: false }),
+        { market: true, shipyard: false, outfitter: true, cantina: false, admin: false, map: true, status: true });
+    assert.deepEqual(av({ shipyard: 2, outfitter: 3, cantina: true, admin: true }),
+        { market: true, shipyard: true, outfitter: true, cantina: true, admin: true, map: true, status: true });
+    assert.deepEqual(Array.from(hub.TABS), ['market', 'shipyard', 'outfitter', 'cantina', 'admin', 'map', 'status']);
+    assert.deepEqual(Array.from(hub.securityDots(3)), [true, true, true, false, false]);
+    assert.deepEqual(Array.from(hub.securityDots(0)), [false, false, false, false, false]);
+    assert.equal(hub.securityDots(9).filter(Boolean).length, 5);
+});
+
+function marketEnv() {
+    const env = makeEnv({ dom: false });
+    env.load(['core', 'rng', 'data-goods', 'screens-market']);
+    return env;
+}
+
+await run('market-rooms-rows', ['screens-market'], () => {
+    const env = marketEnv();
+    const ST = env.ST();
+    const m = ST.screens.market;
+    for (const canBuy of [true, false]) for (const canSell of [true, false]) for (const black of [true, false]) {
+        const want = black ? 'back' : (canBuy || canSell ? 'front' : 'none');
+        assert.equal(m.roomOf({ state: 'legal', canBuy, canSell, black }), want);
+        assert.equal(m.roomOf({ state: 'legal', canBuy, canSell, black, room: want }), want);
+    }
+    const ids = ST.goods.LIST.slice(0, 6).map((g) => g.id);
+    const goods = {};
+    ids.forEach((id, i) => { goods[id] = { id, buy: 10 + i, sell: 8 + i, stock: 5 * i, s0: 20, trend: 0, specialty: null }; });
+    const rooms = { [ids[0]]: 'front', [ids[1]]: 'front', [ids[2]]: 'back', [ids[3]]: 'back', [ids[4]]: 'none', [ids[5]]: 'front' };
+    ST.economy = { market: () => ({ order: ids, goods }), legality: (w, d, id) => ({ state: 'legal', room: rooms[id], canBuy: rooms[id] !== 'none', canSell: rooms[id] !== 'none', black: rooms[id] === 'back' }) };
+    const world = { player: { cargo: { [ids[3]]: { qty: 4, cost: 40, hot: 1 }, [ids[4]]: { qty: 2, cost: 10, hot: 0 } } } };
+    const idsOf = (room, filter) => Array.from(m.rowsFor(world, {}, room, filter), (r) => r.id);
+    assert.deepEqual(idsOf('front', 'all'), [ids[0], ids[1], ids[3], ids[4], ids[5]], 'front plus held goods of other rooms');
+    assert.deepEqual(idsOf('back', 'all'), [ids[2], ids[3], ids[4]]);
+    const cat = ST.goods.get(ids[0]).cat;
+    idsOf('front', cat).forEach((id) => assert.equal(ST.goods.get(id).cat, cat));
+    const row = m.rowsFor(world, {}, 'back', 'all').find((r) => r.id === ids[3]);
+    assert.deepEqual([row.eq, row.qty, row.cost, row.hot, row.room], [20, 4, 40, 1, 'back']);
+    assert.equal(m.rowsFor(world, {}, 'front', 'all').find((r) => r.id === ids[4]).room, 'none');
+});
+
+await run('market-supply-dir', ['screens-market'], () => {
+    const m = marketEnv().ST().screens.market;
+    assert.equal(m.supplyDir(10, 100, 1), 'up');
+    assert.equal(m.supplyDir(500, 100, -1), 'down');
+    assert.equal(m.supplyDir(10, 100, 0), 'flat');
+    assert.equal(m.supplyDir(79, 100), 'up');
+    assert.equal(m.supplyDir(80, 100), 'flat');
+    assert.equal(m.supplyDir(120, 100), 'flat');
+    assert.equal(m.supplyDir(121, 100), 'down');
+});
+
+await run('market-portrait-mood', ['screens-market'], () => {
+    const m = marketEnv().ST().screens.market;
+    assert.equal(m.portraitMood(-1, 'fail', 10, true), 1, 'talking beats events');
+    assert.equal(m.portraitMood(0, 'deal', 100, false), 2);
+    assert.equal(m.portraitMood(0, 'win', 2499, false), 2);
+    assert.equal(m.portraitMood(0, 'fail', 100, false), 3);
+    assert.equal(m.portraitMood(0.9, 'insult', 100, false), 3);
+    assert.equal(m.portraitMood(0.9, 'none', 100, false), 0);
+    assert.equal(m.portraitMood(0, 'deal', 2500, false), 0, 'events expire');
+    assert.equal(m.portraitMood(0.4, null, 0, false), 2);
+    assert.equal(m.portraitMood(-0.4, null, 0, false), 3);
+    assert.equal(m.portraitMood(0.39, null, 0, false), 0);
+});
+
+await run('screens-hub-market-render', ['screens-hub', 'screens-market', 'ui-kit', 'ui-kit-icons', 'ui-kit-text'], async () => {
+    const env = makeEnv();
+    env.load(['core', 'rng', 'data-goods', 'data-species', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'screens-hub', 'screens-market']);
+    const ST = env.ST();
+    const doc = env.g.document;
+    const ctl = new AbortController();
+    const ids = ST.goods.LIST.slice(0, 8).map((g) => g.id);
+    const goods = {};
+    ids.forEach((id, i) => { goods[id] = { id, buy: 10 + i, sell: 8 + i, stock: 4 * i, s0: 20, trend: i % 3 - 1, specialty: i === 1 ? { localName: 'Local grain' } : null }; });
+    const dock = { id: 'g0-s0-b1', name: 'Orvo II', kind: 'city', tech: 7, government: 'corporate', economy: 'industrial', pop: 9, clan: null, services: { shipyard: 1, outfitter: 1, cantina: true, admin: false, blackMarket: true } };
+    const world = { seed: 's', day: 14, loc: { g: 0, s: 0, dock: dock.id }, merchants: {}, news: [{ text: { key: 'startrader.news.x', params: {} } }], player: { credits: 500, ship: { fuel: 3 }, cargo: { [ids[2]]: { qty: 3, cost: 30, hot: 0 } } } };
+    const trades = [];
+    ST.economy = {
+        market: () => ({ order: ids, goods }), remember() {}, fuelPrice: () => 5, bestKnown: () => [], haggle: () => ({ ok: true, outcome: 'better' }),
+        legality: (w, d, id) => ({ state: 'legal', room: id === ids[7] ? 'back' : 'front', canBuy: true, canSell: true, black: id === ids[7] }),
+        quote: (w, d, id, q) => ({ ok: true, total: q * goods[id].buy }), trade: (w, d, id, q, side) => { trades.push([id, q, side]); return { ok: true }; }
+    };
+    ST.npc = { merchant: () => ({ name: 'Ossk', species: 'human', temper: 'shrewd', char: 'm-human-1' }), line: (n, sit) => ({ key: 'startrader.npc.' + sit, params: {} }), mood: () => 0 };
+    ST.player = { cargoQty: () => 3, refuel: () => ({ units: 2, paid: 10 }), rep: () => 4 };
+    ST.ships = { stats: () => ({ cargo: 20, fuel: 8, trade: 0 }), cargoFree: () => 10, cargoUsed: () => 3 };
+    ST.law = { status: () => ({ state: 'clean' }) };
+    ST.world = { dock: () => dock, diplo: () => ({}), system: () => ({ name: 'Orvo' }), galaxy: () => ({ name: 'Thessa' }) };
+    ST.galaxy = { body: () => ({ kind: 'city' }), dock: () => dock };
+    ST.diplomacy = { ownerKey: () => null, security: () => 3 };
+    ST.factions = { get: () => null };
+    const t = (k) => k;
+    let api = null;
+    const fmt = ST.kit.format.create('en', (k, p) => api.fill(k, p));
+    api = ST.kit.makeText({ dict: {}, fallback: {}, fmt });
+    const layers = { modal: doc.createElement('div'), toast: doc.createElement('div') };
+    const kitOpts = { t: api.t, fill: api.fill, text: api.text, fmt, locale: 'en', signal: ctl.signal, sfx: null, layers, reduced: () => true };
+    const kit = ST.kit.create(kitOpts);
+    ST.kitIcons.attach(kit, kitOpts);
+    const commits = [];
+    const screens = {};
+    const ctx = {
+        el: ST.kit.el, kit, t: api.t, fill: api.fill, text: api.text, fmt, world: () => world, dock: () => dock, sim: () => null,
+        screen: (name) => screens[name] || (screens[name] = name === 'market' ? ST.screens.market.create(ctx) : { root: doc.createElement('div'), show() {}, hide() {}, refresh() {}, dispose() {} }),
+        actions: { commit: (r) => commits.push(r), tab: () => {}, launch: () => commits.push('launch'), nextHop: () => null },
+        art: { url: () => null, onChange: () => () => {} }, portraits: { draw: () => true }, planetArt: { thumb: () => doc.createElement('canvas') },
+        sfx: null, signal: ctl.signal, reduced: () => true
+    };
+    const hub = ST.screens.hub.create(ctx);
+    hub.show({ tab: 'market' });
+    assert.equal(hub.current(), 'market');
+    assert.equal(hub.root.querySelector('.stt-hub__tabs').querySelectorAll('[role="tab"]').length, 7, 'seven hub tabs');
+    const market = screens.market;
+    const cards = market.root.querySelectorAll('.stt-good');
+    assert.equal(cards.length, 7, 'front room cards plus held goods');
+    assert.equal(market.key({ key: 'b' }), true);
+    assert.equal(trades.length, 1);
+    assert.equal(trades[0][2], 'buy');
+    assert.ok(commits.includes('trade'));
+    assert.equal(market.key({ key: 'r' }), true, 'back room toggle');
+    assert.equal(market.root.classList.contains('stt-market--back'), true);
+    assert.equal(market.root.querySelectorAll('.stt-good').length, 2, 'back room goods plus held goods');
+    market.frame(1);
+    hub.refresh();
+    hub.resize(700, 500);
+    hub.hide();
+    ctl.abort();
+});
+
+await run('app-lifecycle', ['app', 'flow', 'flow-space', 'ui-kit', 'ui-kit-text', 'ui-kit-icons'], async () => {
+    const env = makeEnv();
+    const urls = [];
+    env.g.fetch = async (url) => {
+        urls.push(url);
+        return { ok: true, text: async () => JSON.stringify({ 'startrader.boot.loading': 'Go', 'bad': 5 }) };
+    };
+    env.load(['core', 'rng', 'music-tracks', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space', 'flow', 'app']);
+    const ST = env.ST();
+    const doc = env.g.document;
+    const quiet = () => ({ unlock: () => Promise.resolve(true), play() {}, loop() { return null; }, suspend() {}, resume() {}, setVolume() {}, setMuted() {}, setSituation: () => true, state: () => ({ state: 'blocked' }), dispose() {} });
+    let artLoads = 0;
+    let artDisposes = 0;
+    ST.art = { load: () => { artLoads += 1; return Promise.resolve(true); }, dispose: () => { artDisposes += 1; } };
+    ST.sfx = { NAMES: [], create: quiet };
+    ST.music = { create: quiet };
+    const missingModules = env.run('StarTraderApp');
+    const host = doc.createElement('div');
+    doc.body.appendChild(host);
+    missingModules.render(host, 'w0', { t: (k) => k, isActive: () => true, lang: 'xx' });
+    await settleN(10);
+    const failed = host.children[0];
+    assert.equal(failed.dataset.sttReady, undefined);
+    assert.equal(failed.querySelector('.stt-boot__status').textContent, 'startrader.error.modules');
+    assert.equal(failed.querySelectorAll('button').length, 1, 'retry button');
+    missingModules.dispose('w0');
+    assert.equal(host.children.length, 0);
+    ST.world = { dock: () => null };
+    ST.sim = {};
+    ST.save = { slots: () => [] };
+    ST.screens = { title: { create: () => ({ root: doc.createElement('section'), show() {}, hide() {}, refresh() {}, dispose() {} }) } };
+    const app = env.run('StarTraderApp');
+    app.render(host, 'w1', { t: (k) => (k === 'desktop.app_startrader' ? 'StarTrader' : k), isActive: () => true, lang: 'de-DE' });
+    await settleN(10);
+    const root = host.children[0];
+    assert.equal(root.dataset.sttReady, '1');
+    assert.equal(root.dataset.sttState, 'title');
+    assert.equal(root.getAttribute('lang'), 'de');
+    assert.equal(root.getAttribute('aria-label'), 'StarTrader');
+    assert.equal(root.dataset.sttMusic, undefined);
+    assert.ok(urls.some((u) => u.startsWith('/lang/startrader/de.json?v=')) && urls.some((u) => u.startsWith('/lang/startrader/en.json?v=')));
+    const snap = app.debug.snapshot();
+    assert.deepEqual([snap.ready, snap.state, snap.locale, snap.dictKeys, artLoads], [true, 'title', 'de', 1, 1]);
+    assert.equal(app.debug.sim(), null);
+    assert.equal(app.debug.dock(), false);
+    app.render(host, 'w2', { t: (k) => k, isActive: () => true });
+    await settleN(10);
+    assert.equal(app.debug.session(), 'w2');
+    app.dispose('w2');
+    assert.equal(app.debug.session(), 'w1');
+    app.dispose('w1');
+    assert.equal(app.debug.session(), null);
+    assert.equal(host.children.length, 0);
+    assert.equal(artDisposes, 2, 'one ST.art.dispose per session');
+    assert.equal(app.debug.snapshot(), null);
+    assert.equal(app.debug.step(3).length, 0);
+});
+
+await run('market-situations', ['screens-market', 'npc'], () => {
+    const env = makeEnv({ dom: false });
+    env.load(REAL_CORE.filter((n) => has(n)).concat(['screens-market']));
+    const ST = env.ST();
+    ST.screens.market.SITUATIONS.forEach((s) => assert.ok(ST.npc.SITUATIONS.includes(s), s));
+});
+
+function cssScope(css, label, allowFonts) {
+    const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.ok(!/@import/.test(stripped), label + ' has @import');
+    const urls = stripped.match(/url\(/g) || [];
+    assert.ok(allowFonts ? urls.length === 2 : urls.length === 0, label + ' has ' + urls.length + ' url() values');
+    assert.ok(!/\.cc-/.test(stripped) && !/\.ad-|[\s.]ad-[a-z]/.test(stripped), label + ' uses a forbidden class prefix');
+    const important = (stripped.match(/!important/g) || []).length;
+    assert.equal(important, allowFonts ? 1 : 0, label + ' !important count');
+    // selectors: walk the top level and the media blocks
+    const walk = (text, inMotion) => {
+        let i = 0;
+        while (i < text.length) {
+            const open = text.indexOf('{', i);
+            if (open < 0) break;
+            const head = text.slice(i, open).trim();
+            let depth = 1;
+            let j = open + 1;
+            while (j < text.length && depth) {
+                if (text[j] === '{') depth += 1;
+                else if (text[j] === '}') depth -= 1;
+                j += 1;
+            }
+            const body = text.slice(open + 1, j - 1);
+            if (head.startsWith('@media')) {
+                assert.ok(/prefers-reduced-motion:\s*no-preference/.test(head), label + ': unknown media ' + head);
+                walk(body, true);
+            } else if (head.startsWith('@keyframes')) {
+                assert.ok(/^@keyframes\s+stt-/.test(head), label + ': keyframes name ' + head);
+                assert.ok(inMotion || !/animation/.test(''), 'keyframes');
+            } else if (head.startsWith('@font-face')) {
+                assert.ok(allowFonts, label + ': @font-face');
+            } else if (head) {
+                head.split(',').map((s) => s.trim()).forEach((sel) => assert.ok(/^\.stt-app\b/.test(sel), label + ': selector outside .stt-app: ' + sel));
+                if (!inMotion) assert.ok(!/\b(transition|animation)\s*:/.test(body), label + ': motion outside the gate in ' + head);
+                else assert.ok(/:not\(\.stt-reduced\)/.test(head), label + ': motion rule without :not(.stt-reduced): ' + head);
+            }
+            i = j;
+        }
+    };
+    walk(stripped, false);
+}
+
+await run('css-scope-guards', ['css:' + CSS_HUB], () => {
+    cssScope(readRel(CSS_HUB), 'hub.css', false);
+    if (has('css:' + CSS_BASE)) {
+        const base = readRel(CSS_BASE);
+        assert.ok(/\.stt-music-host/.test(base) && /\.stt-music-host:not\(\.stt-is-open\)/.test(base), 'music slot rules');
+        assert.ok(/\.stt-app \[hidden\] \{ display: none !important; \}/.test(base), 'hidden rule');
+        assert.equal((base.replace(/\/\*[\s\S]*?\*\//g, '').match(/url\(/g) || []).length, 2, 'only the two fonts');
+        assert.equal((base.match(/!important/g) || []).length, 1);
+    }
+});
+
+await run('css-shared-classes', ['css:' + CSS_BASE, 'ui-kit'], () => {
+    const env = makeEnv({ dom: false });
+    env.load(['ui-kit-text', 'ui-kit']);
+    const css = readRel(CSS_BASE);
+    env.ST().kit.SHARED_CLASSES.forEach((c) => assert.ok(new RegExp('\\.' + c.replace(/[-_]/g, '\\$&') + '(?![\\w-])').test(css), 'sheet lacks .' + c));
+});
+
+await run('i18n-f-coverage', ['json:f2', 'json:f1', 'json:a', 'json:b', 'json:c', 'json:d', 'json:l'].concat(F_OWN), () => {
+    const dir = path.join(ROOT_DIR, 'assets/startrader/i18n/en');
+    const frags = {};
+    fs.readdirSync(dir).filter((f) => f.endsWith('.json')).forEach((f) => { frags[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); });
+    const all = new Set(Object.values(frags).flatMap((o) => Object.keys(o)));
+    const f2 = Object.keys(frags.f2);
+    const owned = /^startrader\.(boot|error|hub|market|flow)\./;
+    f2.forEach((k) => assert.ok(owned.test(k), 'f2.json holds a key of another family: ' + k));
+    const used = new Set();
+    const prefixes = [];
+    F_OWN.forEach((n) => {
+        for (const m of read(n).matchAll(/['"`](startrader\.[A-Za-z0-9_.]+)['"`]/g)) {
+            const key = m[1];
+            if (key.endsWith('.')) prefixes.push(key);
+            else used.add(key);
+        }
+    });
+    used.forEach((k) => assert.ok(all.has(k), 'text key without a fragment entry: ' + k));
+    prefixes.forEach((p) => assert.ok(Array.from(all).some((k) => k.startsWith(p)), 'no key under ' + p));
+    f2.forEach((k) => assert.ok(used.has(k) || prefixes.some((p) => k.startsWith(p)), 'unused key in f2.json: ' + k));
+});
+
+console.log('ok ' + passed + ' checks, ' + pendingCount + ' pending');

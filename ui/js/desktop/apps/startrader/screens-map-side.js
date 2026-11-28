@@ -1,0 +1,181 @@
+/* StarTrader screens-map-side: the side-panel cards of the star map screen (system, body, galaxy, course line). Presentation module. */
+(function (root) {
+    'use strict';
+    const ST = root.StarTrader = root.StarTrader || {};
+
+    const SERVICES = ['shipyard', 'outfitter', 'cantina', 'admin', 'blackMarket'];
+    const SERVICE_KEY = { shipyard: 'shipyard', outfitter: 'outfitter', cantina: 'cantina', admin: 'admin', blackMarket: 'black' };
+
+    function safe(fn, fallback) {
+        try {
+            return fn();
+        } catch (e) {
+            return fallback;
+        }
+    }
+
+    function build(h) {
+        const ctx = h.ctx;
+        const E = h.E;
+        const T = h.T;
+        const F = h.F;
+        const num = h.num;
+        const repaints = h.repaints;
+        const sideHead = h.head;
+        const sideBody = h.body;
+        const iconCanvas = h.iconCanvas;
+        const emblemCanvas = h.emblemCanvas;
+        const pips = h.pips;
+        const kv = h.kv;
+        const section = h.section;
+        const panel = function (w, g, s) { return ST.mapModel.panel(w, g, s); };
+        const tooltip = function (w, g, s) { return ST.mapModel.tooltip(w, g, s); };
+        const checkLabel = function (m, here) { return ST.mapModel.checkLabel(m, here); };
+
+        function dockBlock(entry, visited) {
+            const dock = entry.dock;
+            const box = E('div', { className: 'stt-map__dock' });
+            box.appendChild(E('div', { className: 'stt-map__dock-head' }, [
+                E('strong', { className: 'stt-map__dock-name', text: dock.name }),
+                E('span', { className: 'stt-map__dock-line', text: F('startrader.map.dock_line', { economy: T(ST.goods.econKey(dock.economy)), government: T('startrader.gov.' + dock.government) }) })
+            ]));
+            if (visited) {
+                const tags = [E('span', { className: 'stt-map__tag stt-num', text: F('startrader.map.tech', { tech: dock.tech }) })];
+                SERVICES.forEach(function (key) {
+                    const v = dock.services[key];
+                    if (v) tags.push(E('span', { className: 'stt-map__tag', text: T('startrader.map.svc_' + SERVICE_KEY[key]) }));
+                });
+                box.appendChild(E('div', { className: 'stt-map__tags' }, tags));
+            } else {
+                box.appendChild(E('div', { className: 'stt-map__muted', text: T('startrader.map.no_survey') }));
+            }
+            if (entry.prices) {
+                const age = entry.prices.age;
+                box.appendChild(E('div', { className: 'stt-map__age', text: age < 1 ? T('startrader.map.today') : F('startrader.map.age', { days: Math.floor(age) }) }));
+                const table = E('div', { className: 'stt-map__prices' });
+                table.appendChild(E('span', { className: 'stt-map__ph' }));
+                table.appendChild(E('span', { className: 'stt-map__ph' }));
+                table.appendChild(E('span', { className: 'stt-map__ph', text: T('startrader.map.buy') }));
+                table.appendChild(E('span', { className: 'stt-map__ph', text: T('startrader.map.sell') }));
+                entry.prices.rows.forEach(function (row) {
+                    const good = ST.goods.get(row.id);
+                    table.appendChild(iconCanvas(good.icon, 24, repaints));
+                    table.appendChild(E('span', { className: 'stt-map__pn', text: T(ST.goods.nameKey(row.id)) }));
+                    table.appendChild(E('span', { className: 'stt-map__pv stt-num', text: row.buy === null ? '-' : num(row.buy) }));
+                    table.appendChild(E('span', { className: 'stt-map__pv stt-num', text: row.sell === null ? '-' : num(row.sell) }));
+                });
+                box.appendChild(table);
+            }
+            return box;
+        }
+
+        function systemCard(w, g, s) {
+            const model = panel(w, g, s);
+            if (!model) return false;
+            const sys = model.system;
+            const owner = model.owner;
+            sideHead.appendChild(E('div', { className: 'stt-map__head-row' }, [
+                owner ? emblemCanvas(owner, 40, repaints) : E('span', { className: 'stt-map__head-star' }),
+                E('div', { className: 'stt-map__head-text' }, [
+                    E('h3', { className: 'stt-map__name', text: sys.name }),
+                    E('span', { className: 'stt-map__sub', text: T('startrader.star.' + sys.star.cls) + (sys.star.binary ? ' · ' + T('startrader.map.binary') : '') })
+                ]),
+                E('span', { className: model.visited ? 'stt-map__badge is-on' : 'stt-map__badge', text: T(model.visited ? 'startrader.map.visited' : 'startrader.map.unvisited') })
+            ]));
+            sideBody.appendChild(E('div', { className: 'stt-map__owner', text: owner ? F('startrader.map.owner', { faction: owner.name }) : T('startrader.map.unclaimed') }));
+            sideBody.appendChild(kv('startrader.map.security', pips(model.security, ST.mapMath.securityColor(model.security))));
+            sideBody.appendChild(kv('startrader.map.traffic', pips(model.traffic, 'var(--stt-h-accent)')));
+            if (g === w.loc.g) {
+                const tm = tooltip(w, g, s);
+                const here = s === w.loc.s;
+                if (!here && tm.dist !== null) {
+                    sideBody.appendChild(E('div', { className: 'stt-map__jump stt-num', text: F('startrader.map.tip_line', { dist: num(tm.dist, 1), days: num(tm.days, 2), fuel: num(tm.fuel || 0, 2) }) }));
+                }
+                const key = checkLabel(tm, here);
+                if (key) sideBody.appendChild(E('div', { className: 'stt-map__state', data: { state: here || (tm.check && tm.check.ok) ? 'ok' : 'bad' }, text: T(key) }));
+            }
+            if (model.gate) {
+                const lines = [E('strong', { text: F('startrader.map.gate_to', { galaxy: model.gate.toName }) })];
+                lines.push(E('span', { text: model.gate.fee === null ? T('startrader.map.gate_pass') : F('startrader.map.gate_fee', { fee: ctx.fmt.credits(model.gate.fee) }) }));
+                sideBody.appendChild(E('div', { className: 'stt-map__gate' }, lines));
+            }
+            sideBody.appendChild(section('startrader.map.bodies'));
+            model.bodies.forEach(function (b) {
+                const thumb = ctx.planetArt && ctx.planetArt.thumb && b.body.kind !== 'station' ? safe(function () { return ctx.planetArt.thumb(b.body, 40); }, null) : null;
+                sideBody.appendChild(E('div', { className: 'stt-map__row' }, [
+                    thumb ? thumb : E('span', { className: 'stt-map__thumb stt-map__thumb--station' }),
+                    E('div', { className: 'stt-map__row-text' }, [E('span', { className: 'stt-map__row-name', text: b.body.name }), E('span', { className: 'stt-map__muted', text: T(b.kindKey) })]),
+                    b.dock ? E('span', { className: 'stt-map__tag', text: T('startrader.map.port') }) : null
+                ]));
+            });
+            if (model.docks.length) {
+                sideBody.appendChild(section('startrader.map.ports'));
+                model.docks.forEach(function (d) { sideBody.appendChild(dockBlock(d, model.visited)); });
+            }
+            if (g !== w.loc.g) sideBody.appendChild(E('div', { className: 'stt-map__note', text: T('startrader.map.other_galaxy') }));
+            return true;
+        }
+
+        function bodyCard(w, pick) {
+            const body = ST.galaxy.body(w.seed, pick.bodyId);
+            if (!body) return false;
+            const thumb = ctx.planetArt && body.kind !== 'station' ? safe(function () { return ctx.planetArt.thumb(body, 56); }, null) : null;
+            sideHead.appendChild(E('div', { className: 'stt-map__head-row' }, [
+                thumb || E('span', { className: 'stt-map__thumb stt-map__thumb--station' }),
+                E('div', { className: 'stt-map__head-text' }, [E('h3', { className: 'stt-map__name', text: body.name }), E('span', { className: 'stt-map__sub', text: T('startrader.body.' + body.kind) })])
+            ]));
+            sideBody.appendChild(kv('startrader.map.radius', F('startrader.map.radius_value', { radius: num(Math.round(body.radius)) })));
+            if (body.dock) {
+                const model = panel(w, pick.g, ST.galaxy.parseId(body.id).s);
+                const entry = model && model.docks.find(function (d) { return d.dock.id === body.dock.id; });
+                if (entry) sideBody.appendChild(dockBlock(entry, model.visited));
+            }
+            return true;
+        }
+
+        function galaxyCard(w, g) {
+            const stub = ST.galaxy.stub(w.seed, g);
+            if (!stub) return false;
+            const known = !!(w.known && w.known[g]);
+            sideHead.appendChild(E('div', { className: 'stt-map__head-row' }, [
+                E('span', { className: 'stt-map__head-star', style: { backgroundColor: stub.palette.a } }),
+                E('div', { className: 'stt-map__head-text' }, [E('h3', { className: 'stt-map__name', text: stub.name }), E('span', { className: 'stt-map__sub', text: T('startrader.galaxy.shape.' + stub.shape) })]),
+                E('span', { className: known ? 'stt-map__badge is-on' : 'stt-map__badge', text: T(known ? 'startrader.map.visited' : 'startrader.map.unvisited') })
+            ]));
+            if (g === w.loc.g) {
+                sideBody.appendChild(E('div', { className: 'stt-map__state', data: { state: 'ok' }, text: T('startrader.map.home_galaxy') }));
+            } else {
+                const path = ST.course.galaxyPath(ST.galaxy.universe(w.seed), w.loc.g, g);
+                sideBody.appendChild(kv('startrader.map.hops', path ? String(path.length - 1) : '-'));
+                const gp = ST.course.gatePlan(w, w.loc.g, w.loc.s, g);
+                if (gp) {
+                    const sys = ST.galaxy.system(w.seed, w.loc.g, gp.gate.s);
+                    const next = ST.galaxy.stub(w.seed, gp.gate.toG);
+                    sideBody.appendChild(E('div', { className: 'stt-map__gate' }, [E('span', { text: F('startrader.map.gate_hint', { system: sys ? sys.name : '', galaxy: next ? next.name : '' }) })]));
+                } else {
+                    sideBody.appendChild(E('div', { className: 'stt-map__note', text: T('startrader.map.no_route') }));
+                }
+            }
+            return true;
+        }
+
+        function courseLine(w) {
+            const c = ST.course.get(w);
+            if (!c) return E('div', { className: 'stt-map__course is-none', text: T('startrader.map.no_course') });
+            let text;
+            if (c.toG !== null && c.toG !== undefined) {
+                const stub = ST.galaxy.stub(w.seed, c.toG);
+                text = F('startrader.map.course_gate', { galaxy: stub ? stub.name : '' });
+            } else {
+                const dest = ST.galaxy.system(w.seed, c.g, c.path[c.path.length - 1]);
+                const idx = w.loc.g === c.g ? c.path.indexOf(w.loc.s) : -1;
+                text = F('startrader.map.course_line', { name: dest ? dest.name : '', jumps: Math.max(0, c.path.length - 1 - Math.max(idx, 0)) });
+            }
+            return E('div', { className: 'stt-map__course', text: text });
+        }
+
+        return { dockBlock: dockBlock, systemCard: systemCard, bodyCard: bodyCard, galaxyCard: galaxyCard, courseLine: courseLine };
+    }
+
+    ST.mapSide = { build: build };
+})(typeof window !== 'undefined' ? window : globalThis);
