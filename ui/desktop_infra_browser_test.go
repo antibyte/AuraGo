@@ -687,6 +687,10 @@ func TestDesktopInfraAppBrowser(t *testing.T) {
 			if count := page.MustEval(`()=>document.querySelectorAll('[data-nodes] [data-node]').length`).Int(); count != 23 {
 				t.Fatalf("expanding a host must not turn guests into cards; got %d cards", count)
 			}
+			// A32: the open guest shelf is a popover. It paints above the host badges, so a neighbour host's badge stays in the background.
+			if !page.MustEval(`()=>{const badge=document.querySelector('[data-toggle-host-services="fixture-node-0002"]'),shelf=document.getElementById(badge.getAttribute('aria-controls'));return parseInt(getComputedStyle(shelf).zIndex,10)>parseInt(getComputedStyle(badge).zIndex,10);}`).Bool() {
+				t.Fatal("the open guest shelf must paint above the host badges")
+			}
 			page.MustEval(`()=>document.querySelector('[data-hosted-service="fixture-node-0001"]').click()`)
 			page.MustWait(`()=>document.querySelector('[data-inspector] h2')?.textContent==='Public status'`)
 			// The header names kind and place only (no internal version, in German or English "Version") and the tabs follow the tablist pattern.

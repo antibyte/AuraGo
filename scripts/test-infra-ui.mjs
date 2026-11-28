@@ -539,6 +539,10 @@ const cssRule = selector => { const at = canvasCSS.indexOf(`${selector} {`); ret
     const zOf = selector => { const at = shellCSS.indexOf(`${selector} {`); return Number(/z-index:\s*(\d+)/.exec(shellCSS.slice(at, shellCSS.indexOf('}', at)))?.[1]); };
     assert.ok(zOf('.infra-toasts') > zOf('.infra-layer'), 'toasts are above popovers');
 }
+{ // A32: an open guest shelf is a popover: it paints above the host badges, which belong to the background
+    const zOfCanvas = selector => { const at = canvasCSS.indexOf(`\n${selector} {`); return at < 0 ? NaN : Number(/z-index:\s*(\d+)/.exec(canvasCSS.slice(at, canvasCSS.indexOf('}', at)))?.[1]); };
+    assert.ok(zOfCanvas('.infra-guest-shelf') > zOfCanvas('.infra-card-badge'), 'an open guest shelf paints above the host badges');
+}
 {
     const focus = cssRule('.infra-app .infra-viewport[data-stage]:focus-visible');
     assert.ok(focus, 'the canvas has its own keyboard focus rule');
