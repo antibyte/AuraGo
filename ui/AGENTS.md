@@ -1215,8 +1215,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   out while the engine is live. `js/chat/dark-sun-shader.js` is the whole
   engine: `#dark-sun-sky` (WebGL, at most 1280x720: stars, breathing corona,
   prominence loops, the black disc, a travelling diamond-ring glint, the
-  eruption plume and light wave) and `#dark-sun-scene` (2D basalt plain with
-  cached glowing cracks, ridge silhouettes and the 2D eclipse fallback) sit
+  eruption plume and light wave) and `#dark-sun-scene` (2D layered volcanic
+  ridges with a cinder-cone landmark, a basalt plain with cached glowing
+  fissures and the 2D eclipse fallback) sit
   behind the chat; `#dark-sun-overlay` (2D, screen blend) carries embers that
   rise from the cracks, sparks when an ember meets a bubble, pointer heat and
   the light wave over the chat. Pools: 160 embers, 240 sparks; a single RAF
