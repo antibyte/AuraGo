@@ -189,6 +189,12 @@ var (
 	notFoundSpan   = 60 * time.Second
 )
 
+// The messages of a job that endMissingNotebook ends. Other packages tell the two endings apart by them.
+const (
+	NotebookGoneMessage  = "The Kaggle notebook no longer exists"
+	NotebookNoRunMessage = "Kaggle reports no run for this notebook"
+)
+
 const (
 	notFoundCountKey = "not_found_count"
 	notFoundSinceKey = "not_found_since"
@@ -234,14 +240,14 @@ func (s *Service) endMissingNotebook(ctx context.Context, j Job, r map[string]an
 		}
 		count++
 		if int(count) >= notFoundNeeded && now.Sub(since) >= notFoundSpan && age >= notebookGoneGrace {
-			message = "The Kaggle notebook no longer exists"
+			message = NotebookGoneMessage
 		} else {
 			r[notFoundCountKey], r[notFoundSinceKey] = count, since.Format(time.RFC3339Nano)
 			counted = true
 		}
 	}
 	if message == "" && timeoutMinutes > 0 && age >= time.Duration(timeoutMinutes)*time.Minute {
-		message = "Kaggle reports no run for this notebook"
+		message = NotebookNoRunMessage
 	}
 	if message == "" {
 		if counted {

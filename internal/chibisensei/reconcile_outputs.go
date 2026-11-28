@@ -139,6 +139,21 @@ func (o *Orchestrator) fetch(ctx context.Context, r Run, facts jobFacts, out Run
 		}
 		return o.fail(ctx, r, code, msg, save)
 	}
+	// soft handles a call error of an optional file: it is counted per file, and after maxStepAttempts rounds the
+	// file is skipped, so a failed run keeps the trainer's code and never waits on a file it can do without.
+	soft := func(cause error) (stepResult, error) {
+		if ctx.Err() != nil {
+			return stepResult{}, ctx.Err()
+		}
+		key := "output_errors_" + out.Path
+		n := rem.Attempts[key] + 1
+		o.log.Warn("Chibi Sensei optional output call failed", "run", r.ID, "file", out.Path, "round", n, "error", cause)
+		if n >= maxStepAttempts {
+			return o.skipOutput(ctx, r, out, "download_failed", nil)
+		}
+		_, err := o.commit(ctx, r, RunEvent{}, func(x *Run) { setAttempt(x, key, n) })
+		return stepResult{wait: o.iv.errorWait}, err
+	}
 	step := StepDownloadPrefix + out.Path
 	attempt := rem.Attempts[step]
 	id := KaggleRequestID(r.ID, step, attempt)
@@ -148,6 +163,9 @@ func (o *Orchestrator) fetch(ctx context.Context, r Run, facts jobFacts, out Run
 			return stop(code, msg, nil)
 		}
 		if err := o.drv.RemoveFile(rem.KaggleProject, staged); err != nil {
+			if optional {
+				return soft(err)
+			}
 			return o.blocked(ctx, r, err)
 		}
 		prep := KaggleStep{Step: step, Attempt: attempt, RequestID: id, File: out.Path, Updated: ts(o.now())}
@@ -160,7 +178,13 @@ func (o *Orchestrator) fetch(ctx context.Context, r Run, facts jobFacts, out Run
 	}
 	t, err := o.kaggleStep(ctx, r, step, "download_kernel_output", rem.KaggleProject, staged, params)
 	if err != nil {
+		if optional {
+			return soft(err)
+		}
 		return o.localError(ctx, r, err)
+	}
+	if optional && t.blocked != nil {
+		return soft(t.blocked)
 	}
 	if res, wait, err := o.pending(ctx, r, t); wait {
 		return res, err
@@ -177,6 +201,9 @@ func (o *Orchestrator) fetch(ctx context.Context, r Run, facts jobFacts, out Run
 		return o.nextOutputAttempt(ctx, r, t, step, exhausted)
 	}
 	if err != nil {
+		if optional {
+			return soft(err)
+		}
 		return o.blocked(ctx, r, err)
 	}
 	limit := out.Bytes

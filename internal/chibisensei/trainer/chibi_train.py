@@ -41,6 +41,7 @@ MAX_LINE_BYTES = 4096
 DEFAULT_INPUT = "/kaggle/input"
 WORK_ROOT = "/tmp/chibi/work"
 SESSION_LEAD_S = 90          # kernel start and notebook cell before this script began
+MIN_TRAIN_S = 300            # the smallest training budget the planner allows
 SAVE_GGUF_RESERVE_S = 420    # merge, save, tuned conversion, manifest
 BASE_GGUF_MIN_S = 360        # contract: skip the base GGUF below six spare minutes
 TAIL_LINES = 40
@@ -337,6 +338,11 @@ def base_eval_budget(remaining_s, max_train_s):
     """Seconds the base evaluation may take so that the full training window stays available.
     Training reserves 1.2 * base_eval_s after the run for the tuned evaluation, so every base second costs 2.2."""
     return max(0.0, (remaining_s - max_train_s - SAVE_GGUF_RESERVE_S - 30) / 2.2)
+
+
+def answer_cap(per_cap, total_cap, elapsed):
+    """Seconds one answer may run: the per-answer cap, but never past the total cap (at least one second)."""
+    return max(1.0, min(per_cap, total_cap - elapsed))
 
 
 def lr_factor(step, warmup, total):
@@ -908,6 +914,7 @@ class Ctx:
         self.snapshot_dir, self.llama_root, self.conv, self.pinned, self.help_cache = None, None, None, None, {}
         self.linear_leaves, self.pad_id, self.stop_ids, self.stop_strings = {}, 0, [], []
         self.base_eval_s, self.gen_manual = 0.0, False
+        self.pinned_time_skip = False
         self.trained = False  # set when stage_train returns; the pinned environment reserve depends on it
         self.merged_dir = os.path.join(self.work, "merged")
         os.makedirs(self.out, exist_ok=True)
@@ -1490,11 +1497,12 @@ def system_env():
 
 
 def pinned_pip_timeout(ctx):
-    """Seconds one pip run of the pinned environment may take: 1500 at most. Before training it never reaches into
-    the training window and the save reserve; after training only 60 s stay free."""
+    """Seconds one pip run of the pinned environment may take: 1500 at most. Before training only the save reserve
+    and the smallest training budget the planner allows (300 s) must still fit afterwards, max_train_s is the
+    largest window and not a need; after training only 60 s stay free."""
     if ctx.trained:  # the converter fallback after training: only the manifest still has to fit
         return min(1500, ctx.budget.remaining() - 60)
-    return min(1500, ctx.budget.remaining() - ctx.budget.max_train_s - SAVE_GGUF_RESERVE_S)
+    return min(1500, ctx.budget.remaining() - SAVE_GGUF_RESERVE_S - MIN_TRAIN_S)
 
 
 def build_pinned_env(ctx):
@@ -1514,6 +1522,7 @@ def build_pinned_env(ctx):
         pip_s = pinned_pip_timeout(ctx)
         if pip_s < 120:
             ctx.warn("pinned_env_skipped", "too little session time to build the pinned converter environment")
+            ctx.pinned_time_skip = True
             return None
         rc, out, _ = run_cmd([py, "-m", "pip", "install", "-q", "-r", req_path, gguf_py], timeout=pip_s)
         if rc == 0:
@@ -1526,6 +1535,7 @@ def build_pinned_env(ctx):
     pip_s = pinned_pip_timeout(ctx)
     if pip_s < 120:
         ctx.warn("pinned_env_skipped", "too little session time to build the pinned converter environment")
+        ctx.pinned_time_skip = True
         return None
     rc, out, _ = run_cmd([sys.executable, "-m", "pip", "install", "-q", "--target", target, "-r", req_path, gguf_py],
                          timeout=pip_s)
@@ -1540,11 +1550,15 @@ def ensure_pinned_env(ctx):
     if ctx.pinned is not None:
         return ctx.pinned or None
     if ctx.budget.remaining() < 600 or pinned_pip_timeout(ctx) < 120:
+        # a skip for lack of time is not remembered: after training the fallback may try again
         ctx.warn("pinned_env_skipped", "too little session time to build the pinned converter environment")
-        ctx.pinned = False
         return None
     t0 = time.monotonic()
-    ctx.pinned = build_pinned_env(ctx) or False
+    ctx.pinned_time_skip = False
+    env = build_pinned_env(ctx)
+    if env is None and ctx.pinned_time_skip:
+        return None
+    ctx.pinned = env or False
     ctx.log.info("pinned_env", ok=bool(ctx.pinned), detail=(ctx.pinned or {}).get("detail"),
                  seconds=rnd(time.monotonic() - t0, 1))
     return ctx.pinned or None
@@ -1856,7 +1870,8 @@ def run_eval(ctx, model, which, available_s):
                 ctx.warn("eval_samples_shortened", "%s answers stopped after %d of %d samples (cap %d s)"
                          % (which, i, len(ctx.samples), total_cap))
                 break
-            text, ms, truncated, n = greedy_answer(ctx, model, s["_prompt_ids"], max_new, per_cap)
+            text, ms, truncated, n = greedy_answer(ctx, model, s["_prompt_ids"], max_new,
+                                                    answer_cap(per_cap, total_cap, time.monotonic() - g0))
             s[which + "_output"], s[which + "_ms"] = text, ms
             s["truncated"] = bool(s["truncated"] or truncated)
             tokens += n
@@ -2641,6 +2656,7 @@ class _EvalCtx:
 
     def __init__(self, clock=time.monotonic):
         self.torch, self.device, self.pad_id, self.warnings, self.trained = _Torch(), "cpu", 0, [], False
+        self.pinned, self.pinned_time_skip = None, False
         self.budget = Budget(3600, 1800, clock=clock)
         self.ticks = 0
         self.job = {"method": "lora"}
@@ -2689,10 +2705,15 @@ def st_pinned_and_rescue():
     ctx = _EvalCtx(clock=lambda: now[0])
     ctx.budget = Budget(7200, 1800, clock=lambda: now[0])
     expect(pinned_pip_timeout(ctx) == 1500, "long session: %r" % pinned_pip_timeout(ctx))
-    now[0] = 7200 - SESSION_LEAD_S - 1800 - SAVE_GGUF_RESERVE_S - 300
-    expect(pinned_pip_timeout(ctx) == 300, "the pip run is bounded by the spare time")
+    # before training only the save reserve and the smallest training budget must still fit, not max_train_s
+    now[0] = 7200 - SESSION_LEAD_S - SAVE_GGUF_RESERVE_S - MIN_TRAIN_S - 300
+    expect(pinned_pip_timeout(ctx) == 300, "the pip run is bounded by the spare time: %r" % pinned_pip_timeout(ctx))
     now[0] += 250
     expect(pinned_pip_timeout(ctx) < 120, "below 120 s the pinned environment is skipped")
+    # a quick preset (30 min session, max_train_s 1346) still builds it when the converter stage starts
+    quick = _EvalCtx(clock=lambda: 500.0)
+    quick.budget = Budget(1800, 1346, clock=lambda: 500.0, t0=0.0)
+    expect(pinned_pip_timeout(quick) >= 120, "quick preset: %r" % pinned_pip_timeout(quick))
     # after training only the manifest has to fit: 400 s remaining leave 340 s for pip
     ctx.trained = True
     now[0] = 7200 - SESSION_LEAD_S - 400
@@ -2703,7 +2724,19 @@ def st_pinned_and_rescue():
     now[0] = 0
     expect(pinned_pip_timeout(ctx) == 1500, "after training with plenty of time")
     ctx.trained = False
-    now[0] = 7200 - SESSION_LEAD_S - 1800 - SAVE_GGUF_RESERVE_S - 300
+    # skipped for time before training is not remembered; after training the environment is built
+    now[0] = 7200 - SESSION_LEAD_S - 800
+    built = []
+    saved = globals()["build_pinned_env"]
+    globals()["build_pinned_env"] = lambda c: built.append(1) or {"name": "pinned", "python": "p", "env": {}, "detail": "venv"}
+    try:
+        expect(ensure_pinned_env(ctx) is None and ctx.pinned is None and not built, "time skip before training")
+        ctx.trained = True
+        got = ensure_pinned_env(ctx)
+        expect(got is not None and got["name"] == "pinned" and len(built) == 1, "built after training: %r" % got)
+    finally:
+        globals()["build_pinned_env"] = saved
+    ctx.trained = False
 
     class SavingModel:
         def save_pretrained(self, d):
@@ -2723,6 +2756,12 @@ def st_pinned_and_rescue():
     expect(not os.path.isfile(ctx.path("adapter")) and ctx.warnings[-1][0] == "adapter_rescue_failed", "partial files removed")
     shutil.rmtree(ctx.work, ignore_errors=True)
     shutil.rmtree(ctx.out, ignore_errors=True)
+
+
+def st_answer_cap():
+    expect(answer_cap(55.0, 600.0, 10.0) == 55.0, "far from the total cap the per-answer cap holds")
+    expect(answer_cap(55.0, 600.0, 580.0) == 20.0, "an answer near the total cap is cut to what is left")
+    expect(answer_cap(55.0, 600.0, 599.9) == 1.0 and answer_cap(55.0, 600.0, 700.0) == 1.0, "at least one second")
 
 
 def st_answers():
@@ -2755,7 +2794,7 @@ def st_samples():
 SELFTESTS = (("log encoder", st_log), ("job schema", st_job), ("marker and sha256", st_marker),
              ("masking", st_masking), ("batching", st_batching), ("lora targets", st_targets),
              ("status and manifest", st_outputs), ("converter requirements", st_requirements),
-             ("budget", st_budget), ("base budget", st_base_budget), ("eval loss", st_eval_loss),
+             ("budget", st_budget), ("base budget", st_base_budget), ("answer cap", st_answer_cap), ("eval loss", st_eval_loss),
              ("pinned env and adapter rescue", st_pinned_and_rescue), ("answers", st_answers), ("eval samples", st_samples))
 
 
