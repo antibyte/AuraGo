@@ -222,14 +222,15 @@ function stubHarness(opts = {}) {
     };
     // screens
     const screens = {};
+    let tabNow = 'market';
     ST.screens = {};
     ['title', 'newgame', 'hub', 'victory', 'gameover', 'pause', 'load', 'settings', 'help', 'comm', 'map', 'status'].forEach((name) => {
         ST.screens[name] = {
             create() {
                 const s = {
                     root: doc.createElement('section'), name,
-                    show(p) { log.shows.push([name, p]); }, hide() { log.shows.push([name + '.hide']); }, refresh() {}, dispose() {},
-                    current: () => 'market'
+                    show(p) { if (p && p.tab) tabNow = p.tab; log.shows.push([name, p]); }, hide() { log.shows.push([name + '.hide']); }, refresh() {}, dispose() {},
+                    current: () => tabNow
                 };
                 screens[name] = s;
                 return s;
@@ -622,7 +623,7 @@ await run('flow-death-plan', ['flow'], () => {
     [true, false].forEach((auto) => {
         const rescued = plan('rescued', auto);
         assert.deepEqual([rescued.to, rescued.removeAuto, rescued.end, rescued.toast.key, rescued.toast.params.cr.cr], ['hub', false, null, 'startrader.flow.rescued', 77]);
-        assert.equal(plan('pod', auto).toast.key, 'startrader.flow.podded');
+        assert.deepEqual(plan('pod', auto).toast, { key: 'startrader.flow.podded', params: {} });
         assert.deepEqual(plan('dead', auto), { to: 'end', removeAuto: false, toast: null, end: { kind: 'gameover', cause, canLoad: auto } });
         assert.deepEqual(plan('gameover', auto), { to: 'end', removeAuto: true, toast: null, end: { kind: 'gameover', cause, canLoad: false } });
     });
@@ -699,6 +700,9 @@ await run('flow-gate-jump', REAL_FILES.concat(['screens-map']), async () => {
     ST.course.set(w, { g: w.loc.g, path: [gate.s], toG: gate.toG });
     dbg.launch();
     await settleN();
+    const gateBody = dbg.sim().bodies.find((b) => b.kind === 'gate');
+    const ship = ST.sim.player(dbg.sim());
+    if (gateBody) Object.assign(ship, { x: gateBody.x, y: gateBody.y, vx: 0, vy: 0 });
     h.inputHandlers.jump({ action: 'jump' });
     await settleN();
     for (let i = 0; i < 400 && h.flow.state().state === 'space' && dbg.world().loc.g !== gate.toG; i++) dbg.step(60);

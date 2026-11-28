@@ -271,6 +271,16 @@ needs('station-rule', ['view3d', 'view3d-planets'], () => {
     assert.ok(src['view3d-planets'].includes("e.propId === 'station-dock'") || src['view3d-planets'].includes("propId === 'station-dock'"), 'the rock under a dock is not tied to station-dock');
     assert.ok(src['view3d-planets'].includes('ST.propArt.buoys') && src['view3d-planets'].includes("propInstance('buoy')"), 'buoys are not drawn');
 });
+needs('belt-from-shared-generator', ['view3d-planets'], () => {
+    const s = src['view3d-planets'];
+    assert.ok(s.includes('P.belt(') && s.includes('ST.propArt'), 'the belt does not come from ST.propArt.belt');
+    assert.ok(s.includes('cellsNear') && s.includes('.rocks(') && s.includes('beltShare'), 'cells, rocks or the tier share are not used');
+    const fill = s.slice(s.indexOf('function fillBelt'), s.indexOf('function writeBelt'));
+    assert.ok(fill.length > 100 && !fill.includes('stream(') && !fill.includes('Math.random') && !s.includes("'belt', sys.id"), 'the 3D view keeps a random stream of its own for belt rocks');
+    assert.ok(s.includes('beltBudget') && s.includes('a.keep - b.keep || a.d - b.d'), 'the 3D budget or its order differs from the 2D view');
+    assert.ok(s.includes('REACH + REFILL') && !s.includes('indexOf(rk.node))'), 'far rocks pop in or an unknown node is drawn as kind 0');
+    assert.ok(!s.includes('r.rx') && !s.includes('rz:'), 'belt rocks tumble: only the vertical axis may turn');
+});
 needs('shots-and-wrecks-as-models', ['view3d-fx', 'view3d-ships'], () => {
     assert.ok(/shotModel\('missile'\)/.test(src['view3d-fx']) && /shotModel\('mine'\)/.test(src['view3d-fx']), 'missile and mine models');
     assert.ok(src['view3d-fx'].includes("'torpedo'"), 'torpedo scale');

@@ -253,10 +253,13 @@
     }
 
     function newsParams(world, ev, sys) {
+        const days = { days: Math.max(1, Math.round(ev.end - Math.max(world.day, ev.start))) };
+        // A blockade covers the whole system: its texts speak of the markets of {system}, no single dock.
+        if (ev.kind === 'blockade') return { system: sys.name, days: days };
         const dock = ev.dock ? ST.galaxy.dock(world.seed, ev.dock) : null;
         const params = { dock: dock ? dock.name : sys.name, system: sys.name };
         if (ev.commodity) params.goods = { commodity: ev.commodity };
-        params.days = { days: Math.max(1, Math.round(ev.end - Math.max(world.day, ev.start))) };
+        params.days = days;
         return params;
     }
 
@@ -303,9 +306,9 @@
     function eventRumour(world, ev, truth) {
         const sys = ST.galaxy.system(world.seed, ev.g, ev.s);
         const dock = ev.dock ? ST.galaxy.dock(world.seed, ev.dock) : null;
-        const params = { dock: dock ? dock.name : sys.name, system: sys.name };
+        const params = ev.kind === 'blockade' ? { system: sys.name } : { dock: dock ? dock.name : sys.name, system: sys.name };
         if (ev.commodity) params.goods = { commodity: ev.commodity };
-        params.days = { days: Math.max(1, Math.round(ev.end - ev.start)) };
+        if (ev.kind !== 'blockade') params.days = { days: Math.max(1, Math.round(ev.end - ev.start)) };
         return {
             text: ST.util.text('startrader.rumour.event.' + ev.kind, params), truth: truth, kind: 'event', systemId: sys.id,
             dockId: ev.dock, commodity: ev.commodity

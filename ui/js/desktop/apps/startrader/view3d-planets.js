@@ -14,8 +14,8 @@
     };
     const FAR_SWAP = 11000;
     const SWAP_HYST = 500;
-    const CELL = 600;
     const REACH = 4200;
+    const REFILL = 1000;
     const MAX_ROCK_KINDS = 8;
     const MAX_BUOYS = 24;
     const BUOY_HEIGHT = 9;
@@ -149,7 +149,7 @@
         const queue = [];
         const shared = { lightPos: null, ambient: { value: 0.04 }, lightCol: null, srgb: { value: 0 } };
         const star = { x: 0, y: 0, R: 600 };
-        const belt = { group: null, meshes: [], rocks: [], px: 1e9, py: 1e9, filled: false, cap: 0, n: 0 };
+        const belt = { group: null, meshes: [], rocks: [], px: 1e9, py: 1e9, filled: false, cap: 0, n: 0, names: [], clock: 0 };
         let evalClock = 0;
         let nearIds = null;
         let unsub = null;
@@ -426,6 +426,12 @@
         }
 
         // ---- belt rocks -------------------------------------------------------------------------------------
+        // Rocks per frame: the budget table shared with the 2D view (ST.propArt.beltBudget), the tier table as fallback.
+        function beltCap() {
+            const P = ST.propArt;
+            return (P && typeof P.beltBudget === 'function' ? P.beltBudget(K.tier) : q.beltRocks) | 0;
+        }
+
         function buildBelt() {
             const t3 = T();
             freeBelt();
@@ -435,9 +441,10 @@
             const nodes = tpl && tpl.nodes ? tpl.nodes : null;
             if (!nodes) return;
             belt.group = new t3.Group();
-            belt.cap = q.beltRocks | 0;
+            belt.cap = beltCap();
             const names = Object.keys(nodes).slice(0, MAX_ROCK_KINDS);
             belt.n = names.length;
+            belt.names = names;
             for (let i = 0; i < names.length; i++) {
                 const nd = nodes[names[i]];
                 if (!nd || !nd.geometry) continue;
@@ -448,7 +455,7 @@
                 belt.group.add(im);
                 belt.meshes[i] = im;
             }
-            if (!belt.meshes.some(Boolean)) { belt.group = null; return; }
+            if (!belt.meshes.some(Boolean)) { freeBelt(); return; }
             K.near.scene.add(belt.group);
             belt.px = 1e9; belt.py = 1e9; belt.filled = false;
         }
@@ -458,35 +465,44 @@
                 removeObj(belt.group);
                 belt.meshes.forEach(function (m) { if (m) m.dispose(); });
             }
-            belt.group = null; belt.meshes = []; belt.rocks = []; belt.px = 1e9; belt.py = 1e9; belt.n = 0;
+            belt.group = null; belt.meshes = []; belt.rocks = []; belt.px = 1e9; belt.py = 1e9; belt.n = 0; belt.names = [];
         }
 
-        function fillBelt(px, py) {
+        // The belt's rocks come from the generator both views share (ST.propArt.belt): the same rocks in the same places.
+        function beltGenerator() {
             const sys = K.system || (spec && spec.system);
-            const bt = sys && sys.belt;
-            if (!bt) return;
+            const P = ST.propArt;
+            if (!sys || !sys.belt || !P || typeof P.belt !== 'function') return null;
+            const g = isFinite(sys.g) ? sys.g : sim && sim.g;
+            const s = isFinite(sys.s) ? sys.s : sim && sim.s;
+            try { return P.belt(sys, { seed: spec && spec.seed !== undefined ? spec.seed : K.seed, g: g, s: s }); } catch (err) { return null; }
+        }
+
+        // Spin clock shared with the tactical view: the simulation's time.
+        function spinClock() { return sim && isFinite(sim.t) ? sim.t : K.time; }
+
+        function fillBelt(px, py) {
+            const gen = beltGenerator();
+            if (!gen) return;
             belt.px = px; belt.py = py;
+            const share = ST.propArt.beltShare(K.tier);
             const rocks = [];
-            const c0x = Math.floor((px - REACH) / CELL), c1x = Math.floor((px + REACH) / CELL);
-            const c0y = Math.floor((py - REACH) / CELL), c1y = Math.floor((py + REACH) / CELL);
-            for (let cx = c0x; cx <= c1x; cx++) {
-                for (let cy = c0y; cy <= c1y; cy++) {
-                    const rng = stream(K.seed, 'belt', sys.id, cx, cy);
-                    const n = rng.irange(0, 4);
-                    for (let i = 0; i < n; i++) {
-                        const x = (cx + rng.next()) * CELL, y = (cy + rng.next()) * CELL;
-                        const rad = Math.hypot(x - star.x, y - star.y);
-                        const sc = rng.next() < 0.01 ? rng.range(60, 90) : rng.range(4, 40);
-                        const h = rng.range(-400, -30);
-                        const rec = {
-                            x: x, y: y, h: h, sc: sc, rx: rng.range(0, 6.28), ry: rng.range(0, 6.28), rz: rng.range(0, 6.28),
-                            spin: rng.range(0.05, 0.4), node: i % Math.max(1, belt.n), d: Math.hypot(x - px, y - py)
-                        };
-                        if (rad >= bt.r0 && rad <= bt.r1 && rec.d <= REACH) rocks.push(rec);
-                    }
+            // Collect REFILL beyond REACH: the camera may move up to REFILL before the next fill, REACH stays covered.
+            const keys = gen.cellsNear(px, py, REACH + REFILL);
+            for (let k = 0; k < keys.length; k++) {
+                const list = gen.rocks(keys[k]);
+                for (let i = 0; i < list.length; i++) {
+                    const rk = list[i];
+                    if (rk.keep >= share) continue;
+                    const d = Math.hypot(rk.x - px, rk.y - py);
+                    if (d > REACH + REFILL) continue;
+                    const node = belt.names.indexOf(rk.node);
+                    if (node < 0) continue;
+                    rocks.push({ x: rk.x, y: rk.y, h: rk.z, sc: rk.r, yaw: rk.rot, spin: rk.spin, node: node, d: d, keep: rk.keep });
                 }
             }
-            if (rocks.length > belt.cap) { rocks.sort(function (a, b) { return a.d - b.d; }); rocks.length = belt.cap; }
+            // The 2D view applies the same budget and the same order: lowest keep rank first, then nearest to the camera.
+            if (rocks.length > belt.cap) { rocks.sort(function (a, b) { return a.keep - b.keep || a.d - b.d; }); rocks.length = belt.cap; }
             belt.rocks = rocks;
             writeBelt();
         }
@@ -495,6 +511,8 @@
             const counts = beltCounts;
             counts.fill(0);
             const o = tmp.o;
+            const clock = q.rockSpin && !(K.opts && K.opts.reducedMotion) ? spinClock() : 0;
+            belt.clock = clock;
             for (let i = 0; i < belt.rocks.length; i++) {
                 const r = belt.rocks[i];
                 let mi = r.node;
@@ -502,7 +520,7 @@
                 const im = belt.meshes[mi];
                 if (!im) continue;
                 o.position.set(r.x, r.h, -r.y);
-                o.rotation.set(r.rx, r.ry + (q.rockSpin ? r.spin * K.time : 0), r.rz);
+                o.rotation.set(0, r.yaw + r.spin * clock, 0);
                 o.scale.setScalar(r.sc);
                 o.updateMatrix();
                 im.setMatrixAt(counts[mi]++, o.matrix);
@@ -697,7 +715,7 @@
             updateBuoys(ox, oy, dt);
             if (belt.group) {
                 const gx = Math.hypot(ox - belt.px, oy - belt.py);
-                if (!belt.filled || gx > 1000) { fillBelt(ox, oy); belt.filled = true; } else if (q.rockSpin) writeBelt();
+                if (!belt.filled || gx > REFILL) { fillBelt(ox, oy); belt.filled = true; } else if (q.rockSpin || belt.clock !== 0) writeBelt();
                 belt.group.position.set(-ox, 0, oy);
             }
         }
@@ -708,7 +726,7 @@
             shared.srgb.value = srgbFlag();
             ensureSphere();
             nearIds = null;
-            if (belt.group && (belt.cap !== (q.beltRocks | 0))) { buildBelt(); belt.filled = false; }
+            if (belt.group && (belt.cap !== beltCap())) { buildBelt(); belt.filled = false; }
         }
 
         function restore() {

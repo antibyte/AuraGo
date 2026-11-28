@@ -1188,6 +1188,17 @@ await check('npc-merchant-deterministic', () => {
     assert.ok(ST.npc.make(RNG.stream('m'), 'hunter').char.startsWith('p-'));
     assert.ok(ST.npc.make(RNG.stream('m'), 'trader').char.startsWith('m-'));
     assert.equal(ST.npc.make(RNG.stream('m'), 'trader', { temper: 'hothead' }).temper, 'hothead');
+    // opts.faction: the roster rule of police and navy, no effect for other roles
+    const tally = {};
+    for (let i = 0; i < 40; i++) {
+        const p = ST.npc.make(RNG.stream('roster', i), 'police', { faction: 'g27-f1' });
+        assert.ok(p.char.startsWith('c-'));
+        tally[p.char] = (tally[p.char] || 0) + 1;
+    }
+    assert.ok(Math.max(...Object.values(tally)) >= 20, 'a faction has one main police face');
+    assert.ok(ST.npc.make(RNG.stream('m'), 'navy', { faction: 'g27-f2' }).char.startsWith('n-'));
+    eq(ST.npc.make(RNG.stream('m'), 'trader', { faction: 'g27-f1' }), ST.npc.make(RNG.stream('m'), 'trader'));
+    eq(ST.npc.make(RNG.stream('m'), 'police', { faction: 'g27-f1' }), ST.npc.make(RNG.stream('m'), 'police', { faction: 'g27-f1' }));
     assert.ok(frag);
 });
 

@@ -24,11 +24,16 @@
         return ins && typeof ins.until === 'number' ? ins.until : 0;
     }
 
+    // The staff member of this dock with a face that fits the room. A face swap also draws a name of the new species.
     function official(world, dock) {
         const npc = ST.npc.staff(world.seed, dock, 'official');
-        if (OFFICIALS.indexOf(npc.char) >= 0) return npc;
-        const copy = Object.assign({}, npc);
-        copy.char = OFFICIALS[ST.rng.hash32(String(dock && dock.id)) % OFFICIALS.length];
+        if (npc && OFFICIALS.indexOf(npc.char) >= 0) return npc;
+        const key = String(dock && dock.id);
+        const copy = Object.assign({ seed: ST.rng.hash32(key), role: 'official', name: '', species: '', temper: ST.species.TEMPERS[0] }, npc || {});
+        copy.char = OFFICIALS[ST.rng.hash32(key) % OFFICIALS.length];
+        const row = ST.species && ST.species.CHARACTERS && ST.species.CHARACTERS[copy.char];
+        if (row && row.species) copy.species = row.species;
+        copy.name = ST.names.person(ST.rng.stream(world.seed, 'staff-swap', key, 'official'), copy.species);
         return copy;
     }
 
@@ -109,7 +114,8 @@
     function model(world, dock) {
         const seed = world.seed;
         const player = world.player;
-        const prices = ST.player.prices(world, dock);
+        const priced = ST.player.prices(world, dock);
+        const prices = priced || { interest: 0, insurance: 0, gatePass: 0, charter: 0 };
         const ownerKey = ownerKeyOf(world, dock);
         const owner = ownerKey ? ST.factions.get(seed, ownerKey) : null;
         const until = insuranceUntil(player);
@@ -131,7 +137,7 @@
             insurance: { active: active, until: active ? until : null, price: prices.insurance },
             marque: marqueRows(world, dock, owner),
             gate: { owned: !!(player.passes && player.passes.gate), price: prices.gatePass },
-            charter: { price: prices.charter, affordable: (player.credits | 0) >= prices.charter },
+            charter: { price: prices.charter, affordable: !!priced && (player.credits | 0) >= prices.charter },
             prices: prices,
             forgeKey: forgeKey,
             forge: { available: !!quote.available, cost: quote.cost | 0 },
@@ -154,7 +160,7 @@
             else ctx.signal.addEventListener('abort', function () { ac.abort(); }, { once: true, signal: sig });
         }
 
-        const state = { shown: false, repay: 0 };
+        const state = { shown: false, repay: 0, said: 'greet', variant: 0 };
         let painters = [];
 
         const roomBox = el('div', { className: 'stt-admin__room', attrs: { 'aria-hidden': 'true' } });
@@ -178,8 +184,30 @@
             return ctx.fmt.credits(n);
         }
 
-        function done(res, okKey, okParams, sfx, tag) {
-            if (G().result(ctx, res, okKey, okParams, sfx, tag)) render();
+        // says: the official's reaction { ok, fail } as ST.npc.STAFF_SITUATIONS.official ids.
+        function done(res, okKey, okParams, sfx, tag, says) {
+            const ok = G().result(ctx, res, okKey, okParams, sfx, tag);
+            const next = says ? (ok ? says.ok : says.fail) : null;
+            if (next) {
+                state.said = next;
+                state.variant += 1;
+            }
+            if (ok || next) render();
+        }
+
+        function officialLine(m, world) {
+            let situation = state.said;
+            if (situation === 'greet' && m.owner) {
+                const st = ST.law.status(world, m.owner.key).state;
+                if (st === 'wanted' || st === 'fugitive') situation = 'wanted';
+            }
+            let ref = null;
+            try {
+                ref = ST.npc.line(m.official, situation, { v: state.variant });
+            } catch (e) {
+                ref = null;
+            }
+            return ref ? ctx.text(ref) : '';
         }
 
         // ---- building blocks ------------------------------------------------------------------------
@@ -235,6 +263,9 @@
                 kit.toast(t('startrader.admin.no_talk'), 'info');
                 return;
             }
+            state.said = 'greet';
+            state.variant += 1;
+            render();
             if (ctx.sfx) ctx.sfx.play('hail_chime');
             open.call(ctx.actions, 'comm', { convo: convo, sim: null });
         }
@@ -259,7 +290,8 @@
             headBox.appendChild(el('div', { className: 'stt-admin__who' }, [
                 el('span', { className: 'stt-label', text: t('startrader.admin.office') }),
                 el('h2', { className: 'stt-admin__title', text: title }),
-                el('span', { className: 'stt-admin__official', text: fill('startrader.admin.official', { name: m.official.name }) })
+                el('span', { className: 'stt-admin__official', text: fill('startrader.admin.official', { name: m.official.name }) }),
+                el('p', { className: 'stt-bubble stt-admin__speech', text: officialLine(m, world) })
             ]));
             if (m.owner) headBox.appendChild(el('div', { className: 'stt-admin__crest' }, [emblem(m.owner, 56)]));
             headBox.appendChild(el('div', { className: 'stt-admin__headact' }, [
@@ -285,7 +317,7 @@
                         labelKey: 'startrader.admin.pay', kind: 'primary', size: 'sm',
                         onClick: function () {
                             const res = ST.law.payFine(ctx.world(), r.faction.key);
-                            done(res, 'startrader.admin.fine_paid', { amount: { cr: res.paid | 0 }, faction: r.faction.name }, 'buy', 'legal');
+                            done(res, 'startrader.admin.fine_paid', { amount: { cr: res.paid | 0 }, faction: r.faction.name }, 'buy', 'legal', { ok: 'fine_paid' });
                         }
                     });
                 } else {
@@ -394,7 +426,7 @@
                     label: credits(n), kind: 'secondary', size: 'sm', disabled: n > b.loanLimit,
                     onClick: function () {
                         const res = ST.player.loan(ctx.world(), n);
-                        done(res, 'startrader.admin.loaned', { amount: { cr: n } }, 'buy', 'admin');
+                        done(res, 'startrader.admin.loaned', { amount: { cr: n } }, 'buy', 'admin', { ok: 'loan_ok', fail: 'loan_refused' });
                     }
                 });
             });
@@ -519,7 +551,12 @@
         }
 
         function buyCharter() {
-            const price = ST.player.prices(ctx.world(), ctx.dock()).charter;
+            const priced = ST.player.prices(ctx.world(), ctx.dock());
+            if (!priced) {
+                kit.toast(t('startrader.reason.generic'), 'warn');
+                return;
+            }
+            const price = priced.charter;
             Promise.resolve(kit.confirm({
                 titleKey: 'startrader.admin.charter',
                 message: fill('startrader.admin.charter_confirm', { price: { cr: price } })
@@ -575,6 +612,7 @@
             show: function () {
                 state.shown = true;
                 state.repay = 0;
+                state.said = 'greet';
                 render();
             },
             hide: function () {

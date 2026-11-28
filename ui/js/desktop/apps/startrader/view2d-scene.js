@@ -112,25 +112,6 @@
             const ground = buildGround(rng, pal);
             const info = sim.info || {};
             const belt = info.belt || (system && system.belt) || null;
-            const brng = ST.rng.stream(seed, 'v2d-belt', systemId);
-            const rocks = {
-                x: new Float32Array(600), y: new Float32Array(600), s: new Float32Array(600), r: new Float32Array(600), a: new Float32Array(600)
-            };
-            if (belt) {
-                // rock pictures: world radius like the 3D belt (rare big ones), a fixed turn per index, node rock_<i mod 3>
-                const prng = ST.rng.stream(seed, 'v2d-belt-rocks', systemId);
-                for (let i = 0; i < 600; i++) {
-                    rocks.r[i] = prng.next() < 0.01 ? prng.range(60, 90) : prng.range(4, 40);
-                    rocks.a[i] = prng.range(0, Math.PI * 2);
-                }
-                for (let i = 0; i < 600; i++) {
-                    const a = brng.range(0, Math.PI * 2);
-                    const r = brng.range(belt.r0, belt.r1);
-                    rocks.x[i] = Math.cos(a) * r;
-                    rocks.y[i] = Math.sin(a) * r;
-                    rocks.s[i] = brng.range(1, 3);
-                }
-            }
             const bodies = [];
             const byId = {};
             for (let i = 0; i < sim.bodies.length; i++) byId[sim.bodies[i].id] = sim.bodies[i];
@@ -162,7 +143,7 @@
                 }
             }
             sys = {
-                key, systemId, pal, ground, belt, rocks, bodies, system,
+                key, systemId, pal, ground, belt, beltSeed: { seed: seed, g: g, s: s }, beltGen: null, bodies, system,
                 starClass: (system && system.star && system.star.cls) || 'G', starR: (system && system.star && system.star.radius) || 400
             };
             return true;
@@ -259,17 +240,44 @@
                 ctx.arc(c0[0], c0[1], rpx, 0, Math.PI * 2);
             });
             ctx.stroke();
-            const n = ROCKS[cam.quality] || 600;
+            drawBeltRocks(c0);
+        }
+
+        // The belt's rocks are the ones the 3D view shows (ST.propArt.belt): the cells around the camera, the quality tier's
+        // share of each cell (largest rocks first), at most ROCKS[quality] pictures or dots per frame, lowest keep rank first.
+        function drawBeltRocks(c0) {
             const P = ST.propArt;
+            if (!sys.beltGen && P && typeof P.belt === 'function') sys.beltGen = P.belt({ belt: sys.belt }, sys.beltSeed);
+            const gen = sys.beltGen;
+            if (!gen) return;
+            const share = typeof P.beltShare === 'function' ? P.beltShare(cam.quality) : 1;
+            const cap = typeof P.beltBudget === 'function' ? P.beltBudget(cam.quality) : (ROCKS[cam.quality] || 600);
+            const clock = cam.reduced || cam.quality === 'low' || !Number.isFinite(R.sim.t) ? 0 : R.sim.t;
+            const cells = gen.cellsNear(camX, camY, Math.hypot(W, H) / 2 / cam.zoom + 100);
+            const seen = [];
+            for (let c = 0; c < cells.length; c++) {
+                const list = gen.rocks(cells[c]);
+                for (let i = 0; i < list.length; i++) {
+                    const rk = list[i];
+                    if (rk.keep >= share) continue;
+                    const len = 2 * rk.r * cam.zoom;
+                    const sx = c0[0] + rk.x * cam.zoom;
+                    const sy = c0[1] - rk.y * cam.zoom;
+                    if (sx < -len - 3 || sx > W + len + 3 || sy < -len - 3 || sy > H + len + 3) continue;
+                    seen.push({ rk, sx, sy, len, d: Math.hypot(rk.x - camX, rk.y - camY) });
+                }
+            }
+            if (seen.length > cap) {
+                seen.sort((a, b) => a.rk.keep - b.rk.keep || a.d - b.d);
+                seen.length = cap;
+            }
             ctx.beginPath();
-            for (let i = 0; i < n; i++) {
-                const sx = c0[0] + sys.rocks.x[i] * cam.zoom;
-                const sy = c0[1] - sys.rocks.y[i] * cam.zoom;
-                const len = 2 * sys.rocks.r[i] * cam.zoom;
-                if (sx < -len - 3 || sx > W + len + 3 || sy < -len - 3 || sy > H + len + 3) continue;
-                if (len >= MIN_PIC && P && P.draw(ctx, P.rockNode(i), sx, sy, { length: len, angle: sys.rocks.a[i] })) continue;
-                const sz = sys.rocks.s[i];
-                ctx.rect(sx, sy, sz, sz);
+            for (let i = 0; i < seen.length; i++) {
+                const o = seen[i];
+                const yaw = o.rk.rot + o.rk.spin * clock;
+                if (o.len >= MIN_PIC && P.draw(ctx, o.rk.node, o.sx, o.sy, { length: o.len, angle: P.topAngle(yaw) })) continue;
+                const sz = Math.max(1, Math.min(3, o.len));
+                ctx.rect(o.sx, o.sy, sz, sz);
             }
             ctx.fillStyle = 'rgba(176,166,148,0.75)';
             ctx.fill();

@@ -102,26 +102,31 @@
         return { seed: uint32(rng), role: role, name: name, species: picked.species, char: picked.char, temper: temper };
     }
 
+    function charsOfRole(role) {
+        return Object.keys(ST.species.CHARACTERS).filter(function (id) { return ST.species.CHARACTERS[id].role === role; }).sort();
+    }
+
+    // The roster rule of police and navy: a faction has one main face, seven times in ten.
+    function rosterPick(rng, role, faction) {
+        const list = charsOfRole(role);
+        if (!list.length) return ST.species.pickChar(rng, role, null, null);
+        const main = list[ST.rng.hash32(String(faction)) % list.length];
+        const char = rng.chance(0.7) ? main : rng.pick(list);
+        return { char: char, species: ST.species.CHARACTERS[char].species };
+    }
+
     function make(rng, role, opts) {
         const o = opts || {};
         const r = portraitRole(role);
+        if ((r === 'police' || r === 'navy') && o.faction) return compose(rng, r, rosterPick(rng, r, o.faction), o);
         const picked = ST.species.pickChar(rng, r, o.species || null, o.economy || null);
         return compose(rng, r, picked, o);
-    }
-
-    function charsOfRole(role) {
-        return Object.keys(ST.species.CHARACTERS).filter(function (id) { return ST.species.CHARACTERS[id].role === role; }).sort();
     }
 
     function forEnt(seed, g, s, ent) {
         const rng = ST.rng.stream(seed, 'captain', g, s, ent.id, ent.role);
         const r = portraitRole(ent.role);
-        if ((r === 'police' || r === 'navy') && ent.faction) {
-            const list = charsOfRole(r);
-            const main = list[ST.rng.hash32(String(ent.faction)) % list.length];
-            const char = rng.chance(0.7) ? main : rng.pick(list);
-            return compose(rng, r, { char: char, species: ST.species.CHARACTERS[char].species }, null);
-        }
+        if ((r === 'police' || r === 'navy') && ent.faction) return compose(rng, r, rosterPick(rng, r, ent.faction), null);
         const picked = ST.species.pickChar(rng, r, null, null);
         return compose(rng, r, picked, null);
     }

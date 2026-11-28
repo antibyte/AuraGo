@@ -5,6 +5,7 @@
     ST.screens = ST.screens || {};
 
     const SLOTS = ['primary', 'secondary', 'turret', 'utility'];
+    const WEAPON_SLOTS = ['primary', 'secondary', 'turret'];
     const TABS = ['primary', 'secondary', 'turret', 'defence', 'drive', 'cargo', 'systems'];
     const DELTA_STATS = ['hp', 'shield', 'energy', 'speed', 'accel', 'turn', 'cargo', 'hidden', 'fuel', 'range', 'mass', 'dps'];
     const DELTA_DIGITS = { turn: 2, accel: 1, mass: 1, dps: 1, fuel: 1 };
@@ -45,7 +46,7 @@
         const per = item && item.weapon ? Number(item.weapon.ammo) || 0 : 0;
         if (per <= 0) return 0;
         let n = 0;
-        SLOTS.forEach(function (slot) {
+        WEAPON_SLOTS.forEach(function (slot) {
             ((ship.fit && ship.fit[slot]) || []).forEach(function (id) { if (id === itemId) n++; });
         });
         return per * n;
@@ -716,12 +717,15 @@
             if (!cur || !cur.item || !state.ammoN) return;
             const n = state.ammoN;
             state.ammoN = null;
-            done(ST.player.buyAmmo(ctx.world(), ctx.dock(), cur.item, n), 'startrader.outfit.ammo_bought', { n: n }, 'outfit.install');
+            const res = ST.player.buyAmmo(ctx.world(), ctx.dock(), cur.item, n);
+            done(res, 'startrader.outfit.ammo_bought', { n: res && res.n >= 0 ? res.n : n }, 'outfit.install');
         }
 
         function repair() {
             if (!state.m || state.m.services.repairCost <= 0) return;
-            done(ST.player.repair(ctx.world(), ctx.dock()), 'startrader.outfit.repaired', {}, 'outfit.repair');
+            const res = ST.player.repair(ctx.world(), ctx.dock());
+            const part = !!res && res.ok && res.reason === 'partial';
+            done(res, part ? 'startrader.outfit.repaired_partial' : 'startrader.outfit.repaired', { hp: res && res.hp ? ctx.fmt.num(Math.round(res.hp)) : '0' }, 'outfit.repair');
         }
 
         function refuel(one) {
@@ -729,7 +733,10 @@
             const sv = state.m.services;
             const units = one ? Math.min(1, sv.fillUnits) : sv.fillUnits;
             if (units <= 0) return;
-            done(ST.player.refuel(ctx.world(), ctx.dock(), units), 'startrader.outfit.refuelled', { units: ctx.fmt.num(ST.util.round(units, 1), 1) }, 'outfit.refuel');
+            const res = ST.player.refuel(ctx.world(), ctx.dock(), units);
+            const got = res && res.units > 0 ? res.units : units;
+            const part = !!res && res.ok && res.reason === 'partial';
+            done(res, part ? 'startrader.outfit.refuelled_partial' : 'startrader.outfit.refuelled', { units: ctx.fmt.num(ST.util.round(got, 1), 1) }, 'outfit.refuel');
         }
 
         // -- blueprint pointer

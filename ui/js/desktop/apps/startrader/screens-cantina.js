@@ -26,11 +26,16 @@
         return 'cantina-core';
     }
 
+    // The staff member of this dock with a face that fits the room. A face swap also draws a name of the new species.
     function bartender(world, dock) {
         const npc = ST.npc.staff(world.seed, dock, 'bartender');
-        if (BARTENDERS.indexOf(npc.char) >= 0) return npc;
-        const copy = Object.assign({}, npc);
-        copy.char = BARTENDERS[ST.rng.hash32(String(dock && dock.id)) % BARTENDERS.length];
+        if (npc && BARTENDERS.indexOf(npc.char) >= 0) return npc;
+        const key = String(dock && dock.id);
+        const copy = Object.assign({ seed: ST.rng.hash32(key), role: 'bartender', name: '', species: '', temper: ST.species.TEMPERS[0] }, npc || {});
+        copy.char = BARTENDERS[ST.rng.hash32(key) % BARTENDERS.length];
+        const row = ST.species && ST.species.CHARACTERS && ST.species.CHARACTERS[copy.char];
+        if (row && row.species) copy.species = row.species;
+        copy.name = ST.names.person(ST.rng.stream(world.seed, 'staff-swap', key, 'bartender'), copy.species);
         return copy;
     }
 
@@ -89,7 +94,8 @@
             else ctx.signal.addEventListener('abort', function () { ac.abort(); }, { once: true, signal: sig });
         }
 
-        const state = { tab: 'board', open: new Set(), shown: false };
+        const state = { tab: 'board', open: new Set(), shown: false, said: 'greet', variant: 0 };
+        let bubble = null;
         let painters = [];
 
         const roomBox = el('div', { className: 'stt-cantina__room', attrs: { 'aria-hidden': 'true' } });
@@ -159,6 +165,22 @@
 
         // ---- bartender ------------------------------------------------------------------------------
 
+        // The bartender's own line for what just happened on this tab (null when the npc module has none).
+        function barLine(world, dock, situation) {
+            let ref = null;
+            try {
+                ref = ST.npc.line(bartender(world, dock), situation, { v: state.variant });
+            } catch (e) {
+                ref = null;
+            }
+            return ref ? ctx.text(ref) : '';
+        }
+
+        function say(world, dock, situation) {
+            state.said = situation;
+            if (bubble) bubble.textContent = barLine(world, dock, situation);
+        }
+
         function talk(world, dock, topic) {
             let convo = null;
             try {
@@ -167,10 +189,16 @@
                 convo = null;
             }
             const open = ctx.actions.openOverlay || ctx.actions.overlay;
+            state.variant += 1;
             if (!convo || !open) {
+                if (topic.id === 'rumour') {
+                    say(world, dock, 'no_rumour');
+                    return;
+                }
                 kit.toast(t('startrader.cantina.no_talk'), 'info');
                 return;
             }
+            say(world, dock, topic.id === 'rumour' ? 'rumour_intro' : 'greet');
             if (ctx.sfx) ctx.sfx.play('hail_chime');
             open.call(ctx.actions, 'comm', { convo: convo, sim: null });
         }
@@ -204,8 +232,10 @@
                     el('span', { className: 'stt-cantina__role', text: t('startrader.cantina.bartender_role') })
                 ])
             ]));
+            bubble = el('p', { className: 'stt-bubble stt-cantina__bubble', text: barLine(world, dock, state.said) });
             barBox.appendChild(el('div', { className: 'stt-cantina__talk' }, [
-                el('p', { className: 'stt-bubble stt-cantina__bubble', text: fill('startrader.cantina.bartender_idle', { name: npc.name }) }),
+                bubble,
+                el('p', { className: 'stt-label stt-cantina__idle', text: fill('startrader.cantina.bartender_idle', { name: npc.name }) }),
                 el('div', { className: 'stt-cantina__buttons' }, buttons)
             ]));
         }
@@ -401,6 +431,7 @@
             show: function (params) {
                 state.tab = params && params.tab === 'active' ? 'active' : 'board';
                 state.shown = true;
+                state.said = 'greet';
                 render();
             },
             hide: function () {
@@ -413,6 +444,7 @@
                 state.shown = false;
                 if (unsubArt) unsubArt();
                 painters = [];
+                bubble = null;
                 ac.abort();
             }
         };

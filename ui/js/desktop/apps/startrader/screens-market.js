@@ -54,12 +54,14 @@
             if (!g || !def || (filter && filter !== 'all' && def.cat !== filter)) return;
             const legality = ST.economy.legality(world, dock, id);
             const entry = world.player.cargo[id];
-            const qty = entry ? entry.qty : 0;
+            const total = entry ? entry.qty : 0;
+            const qty = entry ? Math.min(total, ST.player && ST.player.cargoQty ? ST.player.cargoQty(world, id) : total) : 0;
+            const marked = total - qty;
             const rowRoom = roomOf(legality);
-            if (rowRoom !== room && qty <= 0) return;
+            if (rowRoom !== room && total <= 0) return;
             out.push({
                 id: id, cat: def.cat, buy: g.buy, sell: g.sell, stock: g.stock, eq: g.s0, dir: supplyDir(g.stock, g.s0, g.trend),
-                legality: legality, room: rowRoom, qty: qty, cost: entry ? entry.cost : 0, hot: entry ? entry.hot || 0 : 0,
+                legality: legality, room: rowRoom, qty: qty, marked: marked, cost: entry && entry.qty > 0 ? Math.round(entry.cost * qty / entry.qty) : 0, hot: entry ? entry.hot || 0 : 0,
                 specialty: g.specialty || null
             });
         });
@@ -235,7 +237,12 @@
                     return r && Number.isFinite(r.total) && (r.ok || r.reason === 'no_credits') ? r.total : Infinity;
                 }, limit, w.player.credits);
             }
-            return { maxBuy: maxBuy, maxSell: canSell ? ST.player.cargoQty(w, row.id) : 0, canBuy: canBuy, canSell: canSell, row: row };
+            let maxSell = 0;
+            if (canSell) {
+                const sq = ST.economy.quote(w, d, row.id, 1, 'sell');
+                maxSell = Math.max(0, Math.floor((sq && sq.max) || 0));
+            }
+            return { maxBuy: maxBuy, maxSell: maxSell, canBuy: canBuy, canSell: canSell, row: row };
         }
 
         function sideNow(l) {
@@ -299,20 +306,25 @@
             return card;
         }
 
+        function reservedNote(r) {
+            return r.marked > 0 ? fill('startrader.market.reserved', { n: r.marked }) : '';
+        }
+
         function updateCard(c, r) {
             c.trend.dataset.dir = r.dir;
             c.prices.textContent = fill('startrader.market.priceShort', { buy: fmt.num(r.buy), sell: fmt.num(r.sell) });
             c.stock.set(r.stock, Math.max(1, 2 * r.eq));
             c.stock.root.dataset.level = levelOf(r);
             c.spec.textContent = r.specialty && r.specialty.localName ? r.specialty.localName : '';
+            const reserved = reservedNote(r);
             if (r.qty > 0) {
                 const avg = Math.round(r.cost / r.qty);
                 const profit = (r.sell - avg) * r.qty;
-                c.hold.textContent = fill('startrader.market.hold', { qty: r.qty, avg: avg });
+                c.hold.textContent = fill('startrader.market.hold', { qty: r.qty, avg: avg }) + (reserved ? ' · ' + reserved : '');
                 c.hint.textContent = fmt.signed(profit);
                 c.hint.dataset.tone = profit >= 0 ? 'good' : 'bad';
             } else {
-                c.hold.textContent = '';
+                c.hold.textContent = reserved;
                 c.hint.textContent = '';
             }
             const kids = [];
@@ -396,6 +408,7 @@
                 const avg = r.qty > 0 ? Math.round(r.cost / r.qty) : 0;
                 const parts = [fill('startrader.market.priceLong', { buy: fmt.num(r.buy), sell: fmt.num(r.sell) })];
                 parts.push(r.qty > 0 ? fill('startrader.market.hold', { qty: r.qty, avg: avg }) : fill('startrader.market.stock', { n: fmt.num(Math.floor(r.stock)) }));
+                if (r.marked > 0) parts.push(reservedNote(r));
                 tradeInfo.textContent = parts.join(' · ');
                 const b = bestFor(r.id);
                 const place = b ? ST.galaxy.dock(w.seed, b.dockId) : null;
@@ -433,7 +446,10 @@
         // ---- actions ----
 
         function reasonToast(reason) {
-            ctx.kit.toast({ key: 'startrader.reason.' + (reason || 'generic'), params: {} }, 'warn');
+            const g = ST.screensG;
+            const key = 'startrader.reason.' + (reason || 'generic');
+            const text = g && typeof g.reasonText === 'function' ? g.reasonText(ctx, reason, {}) : (t(key) === key ? t('startrader.reason.generic') : t(key));
+            ctx.kit.toast(text, 'warn');
         }
 
         function trade(side) {

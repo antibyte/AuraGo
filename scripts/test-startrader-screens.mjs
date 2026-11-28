@@ -503,7 +503,9 @@ await gate('yard-model', CORE, async () => {
         assert.ok(rest[i - 1].price < rest[i].price || (rest[i - 1].price === rest[i].price && rest[i - 1].hull < rest[i].hull), 'row order');
     }
     for (const r of rest) {
-        assert.equal(r.tradeIn, value);
+        const offer = ST.player.shipOffer(world, dock, r.hull);
+        assert.equal(r.tradeIn, offer.tradeIn);
+        assert.ok(r.tradeIn <= value);
         assert.equal(r.net, r.price - r.tradeIn);
         assert.equal(r.affordable, world.player.credits >= Math.max(0, r.net));
         assert.equal(r.specs.length, 8);

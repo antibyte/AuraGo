@@ -842,6 +842,83 @@ await check('proprart-info-and-rocks', async () => {
     assert.equal(makeEnv().ST.propArt.rockNode(7), 'rock_1', 'built-in node list before the manifest');
 });
 
+await check('proprart-belt-generator', async () => {
+    const mk = () => { const e = makeEnv(); e.ST.models = { manifest: () => realManifest }; return e.ST.propArt; };
+    const P = mk();
+    const sys = { belt: { r0: 7000, r1: 8800 } };
+    const info = { seed: 'belt-seed', g: 1, s: 4 };
+    const all = (b, x, y, rad) => Array.from(b.cellsNear(x, y, rad)).flatMap(k => Array.from(b.rocks(k), r => J(r)));
+    assert.equal(P.belt({ belt: null }, info), null);
+    assert.equal(P.belt(sys, null), null);
+    assert.equal(P.belt({ belt: { r0: 5, r1: 5 } }, info), null);
+    const b = P.belt(sys, info);
+    assert.equal(b.inner, 7000);
+    assert.equal(b.outer, 8800);
+    assert.equal(b.cell, 600);
+    // same seed, system and radii: the same rocks, from a fresh module instance as well; a number seed equals its string
+    const near = [7900, 0, 3000];
+    const first = all(b, ...near);
+    assert.ok(first.length > 40, 'rocks near the belt: ' + first.length);
+    assert.deepEqual(all(mk().belt(sys, info), ...near), first);
+    assert.deepEqual(all(mk().belt(sys, { seed: 'belt-seed', g: 1, s: 4 }), ...near), first);
+    assert.deepEqual(all(mk().belt(sys, { seed: 77, g: 1, s: 4 }), ...near), all(mk().belt(sys, { seed: '77', g: 1, s: 4 }), ...near));
+    assert.notDeepEqual(all(mk().belt(sys, { seed: 'belt-seed', g: 1, s: 5 }), ...near), first, 'another system, other rocks');
+    // every rock lies in its own cell and in the belt; no rock appears in two cells; size, height, node and rate are in range
+    const seen = new Set();
+    const nodes = new Set();
+    for (const key of b.cellsNear(0, 0, 9000)) {
+        const [cx, cy] = key.split(',').map(Number);
+        const list = b.rocks(key);
+        assert.equal(b.rocks(key), list, 'cached per cell');
+        list.forEach((r, i) => {
+            assert.ok(r.x >= cx * 600 && r.x < (cx + 1) * 600 && r.y >= cy * 600 && r.y < (cy + 1) * 600, 'in its cell');
+            const d = Math.hypot(r.x, r.y);
+            assert.ok(d >= 7000 && d <= 8800, 'in the belt ' + d);
+            assert.ok(r.r >= 4 && r.r <= 90 && r.z >= -400 && r.z <= -30 && r.spin >= 0.05 && r.spin <= 0.4 && r.rot >= 0 && r.rot < Math.PI * 2);
+            assert.ok(['rock_0', 'rock_1', 'rock_2'].includes(r.node) && realManifest.props.asteroids.rocks[r.node], r.node);
+            assert.ok(i === 0 || list[i - 1].r >= r.r, 'largest first');
+            assert.equal(r.keep, i / list.length);
+            const id = r.x.toFixed(6) + '/' + r.y.toFixed(6);
+            assert.ok(!seen.has(id), 'duplicate rock');
+            seen.add(id);
+            nodes.add(r.node);
+        });
+    }
+    assert.equal(nodes.size, 3);
+    assert.ok(seen.size > 300 && seen.size < 1200, 'rocks in the belt: ' + seen.size);
+    // a rock is in the cell the generator names it for, whatever the query: overlapping queries agree
+    const a = Array.from(b.cellsNear(7900, 0, 2000));
+    const c = Array.from(b.cellsNear(7900, 0, 3000));
+    a.forEach(k => assert.ok(c.includes(k)));
+    assert.deepEqual(Array.from(b.cellsNear(7900, 0, 2000)), a, 'stable order');
+    // the tier subset: nested, the largest rock of every cell always stays, and the shares keep the old budgets in range
+    const share = t => P.beltShare(t);
+    assert.ok(share('low') < share('medium') && share('medium') <= share('high') && share('high') <= share('ultra') && share('ultra') === 1);
+    assert.equal(share('nonsense'), 1);
+    const subset = t => all(b, ...near).filter(r => r.keep < share(t));
+    assert.ok(subset('low').length < first.length && subset('low').length > first.length / 4);
+    const lowSet = new Set(subset('low').map(r => r.x));
+    assert.ok(subset('low').every(r => subset('medium').some(m => m.x === r.x)), 'nested');
+    assert.equal(subset('ultra').length, first.length);
+    for (const key of b.cellsNear(0, 0, 9000)) { const list = b.rocks(key); if (list.length) assert.ok(list[0].keep < share('low'), 'largest stays'); }
+    assert.ok(lowSet.size > 0);
+    // thinning of a huge query is fixed and cheap
+    const wide = b.cellsNear(0, 0, 30000, 100);
+    assert.ok(wide.length > 0 && wide.length <= 150, 'thinned: ' + wide.length);
+    assert.deepEqual(Array.from(b.cellsNear(0, 0, 30000, 100)), Array.from(wide));
+    assert.equal(b.cellsNear(NaN, 0, 5).length, 0);
+    // memo: the same belt object is shared by both views, another system replaces it
+    assert.equal(P.belt(sys, info), b);
+    // one budget table for both views; non-canonical cell keys give the cached list
+    assert.ok(P.beltBudget('low') < P.beltBudget('medium') && P.beltBudget('medium') < P.beltBudget('high') && P.beltBudget('high') <= P.beltBudget('ultra'));
+    assert.equal(P.beltBudget('nonsense'), P.beltBudget('ultra'));
+    const k0 = b.cellsNear(7900, 0, 2000)[0];
+    const [kx, ky] = k0.split(',').map(Number);
+    assert.equal(b.rocks(kx + '.0,' + ky), b.rocks(k0), 'normalised key hits the cache');
+    // 2D angle of the top picture = the 3D yaw seen from above
+    assert.ok(Math.abs(P.topAngle(0) - Math.PI) < 1e-12 && Math.abs(P.topAngle(Math.PI / 2) - Math.PI / 2) < 1e-12);
+});
+
 await check('proprart-buoys', async () => {
     const P = makeEnv().ST.propArt;
     const sim = {

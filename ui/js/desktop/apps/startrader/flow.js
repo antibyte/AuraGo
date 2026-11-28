@@ -23,6 +23,7 @@
     const SLOTS = ['auto', '1', '2', '3'];
     const FORCED_AUTOSAVES = ['newgame', 'launch', 'respawn', 'victory'];
     const MAX_OVERLAYS = 2;
+    const LOAD_REASONS = ['too_big', 'json', 'format', 'version', 'invalid'];
     const STORAGE_PREFIX = 'aurago.desktop.startrader.';
     const MAX_VALUE_CHARS = 1048576;
     const IDLE_INPUT = Object.freeze({ thrust: 0, turn: 0, fire: false, fire2: false, aimX: 0, aimY: 0, aim: false, boost: false });
@@ -179,7 +180,7 @@
             return { to: 'hub', removeAuto: false, toast: { key: 'startrader.flow.rescued', params: { cr: { cr: fee } } }, end: null };
         }
         if (outcome === 'pod') {
-            return { to: 'hub', removeAuto: false, toast: { key: 'startrader.flow.podded', params: { cr: { cr: fee } } }, end: null };
+            return { to: 'hub', removeAuto: false, toast: { key: 'startrader.flow.podded', params: {} }, end: null };
         }
         if (outcome === 'gameover') {
             return { to: 'end', removeAuto: true, toast: null, end: { kind: 'gameover', cause: cause, canLoad: false } };
@@ -392,7 +393,7 @@
         function doLoad(slot) {
             const r = ST.save && ST.save.read ? safe(() => ST.save.read(storage, slot), 'save') : null;
             if (!r || !r.ok || !r.world) {
-                S.toast('startrader.slots.corrupt', 'warn');
+                S.toast(r && LOAD_REASONS.indexOf(r.reason) >= 0 ? 'startrader.reason.' + r.reason : 'startrader.slots.corrupt', 'warn');
                 refreshAll('slots');
                 return false;
             }

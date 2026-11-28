@@ -1435,33 +1435,74 @@ await check('view2d-belt-rock-pictures', PROP_VIEW, () => {
     const world = mkWorld();
     const mk = (o) => {
         const m = mkPropView(o);
-        const sim = mkSim({ info: { belt: { r0: 1000, r1: 2000 } } });
-        sim.ents[0].x = 1500;
+        const sim = mkSim({ info: { belt: { r0: 7000, r1: 8800 } } });
+        sim.ents[0].x = 7900;
+        sim.ents[0].y = 0;
         return Object.assign(m, { sim });
     };
+    const settle = (m) => {
+        m.view.camera('zoom_out');
+        m.view.camera('zoom_out');
+        for (let i = 0; i < 60; i++) m.view.render(vf(m.env, m.sim, world, { dt: 0.1 }));
+        m.env.propDraws.length = 0;
+        m.view.render(vf(m.env, m.sim, world, { dt: 0 }));
+    };
     const a = mk();
-    a.view.render(vf(a.env, a.sim, world));
+    settle(a);
+    const zoom = a.view.stats().zoom;
+    near(zoom, 0.25, 1e-3);
     const list = (env) => env.propDraws.map((d) => [d.id, d.x, d.y, d.o.length, d.o.angle]);
     const one = list(a.env);
     assert.ok(one.length >= 8, 'rocks in view: ' + one.length);
     const ids = new Set(one.map((r) => r[0]));
     ids.forEach((id) => assert.ok(['rock_0', 'rock_1', 'rock_2'].includes(id), id));
     assert.ok(ids.size >= 2, 'the nodes vary');
-    one.forEach((r) => assert.ok(r[3] >= 8 - 1e-3 && r[3] <= 180 + 1e-3, 'length ' + r[3]));
+    one.forEach((r) => assert.ok(r[3] >= 6 - 1e-3 && r[3] <= 180 * zoom + 1e-3, 'length ' + r[3]));
+    // the very rocks the shared generator names (the 3D view reads the same list): place, size, node and turn
+    const P = a.env.ST.propArt;
+    const gen = P.belt({ belt: { r0: 7000, r1: 8800 } }, { seed: world.seed, g: 0, s: 0 });
+    const share = P.beltShare('high');
+    const want = [];
+    gen.cellsNear(7900, 0, 4000).forEach((k) => gen.rocks(k).forEach((rk) => {
+        if (rk.keep >= share) return;
+        const s = a.view.worldToScreen(rk.x, rk.y);
+        if (2 * rk.r * zoom >= 6 && s.x > 0 && s.x < 800 && s.y > 0 && s.y < 600) want.push([rk.node, s.x, s.y, 2 * rk.r * zoom, P.topAngle(rk.rot)]);
+    }));
+    assert.ok(want.length >= 8);
+    const key = (r) => r.map((v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)).join('/');
+    const drawn = new Set(one.map(key));
+    want.forEach((r) => assert.ok(drawn.has(key(r)), 'rock missing in 2D: ' + key(r)));
     // stable: the same camera again, and a second view of the same system, show the same rocks
     a.env.propDraws.length = 0;
-    a.view.render(vf(a.env, a.sim, world));
+    a.view.render(vf(a.env, a.sim, world, { dt: 0 }));
     deq(list(a.env), one);
     const b = mk();
-    b.view.render(vf(b.env, b.sim, world));
+    settle(b);
     deq(list(b.env), one);
     // pictures not loaded: small squares, as before
     const c = mk();
     c.env.propFail = true;
+    settle(c);
     c.ctx.calls.length = 0;
-    c.view.render(vf(c.env, c.sim, world));
+    c.view.render(vf(c.env, c.sim, world, { dt: 0 }));
     assert.ok(c.ctx.calls.filter((x) => x[0] === 'rect').length >= 8);
-    [a, b, c].forEach((m) => m.view.dispose());
+    // the per-frame budget holds when the whole belt is in view
+    const d = mk();
+    for (let i = 0; i < 9; i++) d.view.camera('zoom_out');
+    for (let i = 0; i < 60; i++) d.view.render(vf(d.env, d.sim, world, { dt: 0.1 }));
+    d.ctx.calls.length = 0;
+    d.env.propDraws.length = 0;
+    d.view.render(vf(d.env, d.sim, world, { dt: 0 }));
+    assert.ok(d.ctx.calls.filter((x) => x[0] === 'rect').length + d.env.propDraws.filter((x) => /^rock_/.test(x.id)).length <= P.beltBudget('ultra'));
+    [a, b, c, d].forEach((m) => m.view.dispose());
+});
+
+await check('view2d-belt-shared-generator', VIEW, () => {
+    const s = fs.readFileSync(path.join(appDir, 'view2d-scene.js'), 'utf8');
+    assert.ok(s.includes('P.belt(') && s.includes('cellsNear') && s.includes('.rocks(') && s.includes('beltShare') && s.includes('topAngle'), 'the belt is not drawn from ST.propArt.belt');
+    assert.ok(s.includes('beltBudget') && s.includes('a.rk.keep - b.rk.keep || a.d - b.d'), 'the 2D budget or its order differs from the 3D view');
+    const fn = s.slice(s.indexOf('function drawBeltRocks'), s.indexOf('function drawStation('));
+    assert.ok(fn.length > 100 && !fn.includes('.stream(') && !fn.includes('Math.random') && !s.includes('v2d-belt'), 'the 2D view keeps a random stream of its own for belt rocks');
 });
 
 await check('view2d-buoys', PROP_VIEW, () => {

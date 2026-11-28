@@ -394,8 +394,121 @@
         }
     }
 
+    // ---- the asteroid belt: one generator for the 3D and the 2D view ---------------------------------------------------
+    // Belt rocks are set dressing (the simulation only knows the belt's two radii). The belt is cut into square cells of
+    // BELT_CELL units; every cell draws its rocks from the stream (seed, 'belt-rocks', galaxy, system, cx, cy), so any view
+    // that asks for the cells near its camera gets the same rocks. Rock radius is in simulation units (the rock models have
+    // unit radius), x/y are system coordinates (the star sits at 0, 0), z is a height below the flight plane.
+    const BELT_CELL = 600;
+    const BELT_CACHE = 4096;
+    const BELT_MAX_CELLS = 1600;
+    const BELT_KINDS = 3;
+    const BELT_SHARE = { low: 0.5, medium: 1, high: 1, ultra: 1 };
+    const TAU = Math.PI * 2;
+    let beltMemo = null;
+
+    // The part of every cell's rocks a quality tier shows: rocks[].keep < beltShare(tier), the largest rock of a cell first.
+    function beltShare(tier) {
+        return hasOwn(BELT_SHARE, tier) ? BELT_SHARE[tier] : 1;
+    }
+
+    // Rocks per frame of a quality tier: one table for the 3D and the 2D view. Rocks are chosen by keep rank, then by
+    // distance to the camera, so both views drop the same rocks when the budget binds.
+    const BELT_BUDGET = { low: 150, medium: 400, high: 800, ultra: 1200 };
+    function beltBudget(tier) {
+        return hasOwn(BELT_BUDGET, tier) ? BELT_BUDGET[tier] : BELT_BUDGET.ultra;
+    }
+
+    // Rotation about the vertical axis of the 3D view -> angle of the same rock's top picture on the 2D canvas.
+    function topAngle(yaw) {
+        return Math.PI - yaw;
+    }
+
+    function beltCellRocks(cfg, cx, cy) {
+        const rng = ST.rng.stream(cfg.seed, 'belt-rocks', cfg.g, cfg.s, cx, cy);
+        const n = rng.irange(0, 4);
+        const out = [];
+        for (let i = 0; i < n; i++) {
+            const x = (cx + rng.next()) * BELT_CELL;
+            const y = (cy + rng.next()) * BELT_CELL;
+            const r = rng.next() < 0.01 ? rng.range(60, 90) : rng.range(4, 40);
+            const z = rng.range(-400, -30);
+            const kind = rng.int(BELT_KINDS);
+            const rot = rng.range(0, TAU);
+            const spin = rng.range(0.05, 0.4);
+            const d = Math.hypot(x, y);
+            if (d >= cfg.r0 && d <= cfg.r1) out.push({ x: x, y: y, z: z, r: r, node: rockNode(kind), rot: rot, spin: spin, keep: 0 });
+        }
+        out.sort(function (a, b) {
+            return b.r - a.r;
+        });
+        for (let i = 0; i < out.length; i++) out[i].keep = i / out.length;
+        return out;
+    }
+
+    // belt(system, seedInfo) with seedInfo { seed, g, s } -> null (no belt) or
+    // { inner, outer, cell, cellsNear(x, y, radius, maxCells?) -> [cellKey], rocks(cellKey) -> [{ x, y, z, r, node, rot, spin, keep }] }.
+    // rot is the yaw (about the vertical axis) in the 3D view, spin its rate in rad/s; use topAngle(rot) for the 2D picture.
+    // The rock lists are shared and cached (bounded, replaced when another system is asked for): callers must not change them.
+    function belt(system, seedInfo) {
+        const b = system && typeof system === 'object' ? system.belt : null;
+        const si = seedInfo && typeof seedInfo === 'object' ? seedInfo : null;
+        if (!b || !si || !finite(b.r0) || !finite(b.r1) || !(b.r1 > b.r0) || !ST.rng || typeof ST.rng.stream !== 'function') return null;
+        const cfg = { seed: String(si.seed), g: finite(si.g) ? si.g : 0, s: finite(si.s) ? si.s : 0, r0: b.r0, r1: b.r1 };
+        const key = [cfg.seed, cfg.g, cfg.s, cfg.r0, cfg.r1].join('|');
+        if (beltMemo && beltMemo.key === key) return beltMemo.api;
+        const cache = new Map();
+
+        function rocks(cellKey) {
+            const p = String(cellKey).split(',');
+            const cx = Math.floor(Number(p[0]));
+            const cy = Math.floor(Number(p[1]));
+            if (!Number.isFinite(cx) || !Number.isFinite(cy)) return [];
+            const norm = cx + ',' + cy;
+            const hit = cache.get(norm);
+            if (hit) return hit;
+            const list = beltCellRocks(cfg, cx, cy);
+            if (cache.size >= BELT_CACHE) cache.delete(cache.keys().next().value);
+            cache.set(norm, list);
+            return list;
+        }
+
+        // The cells of the belt within `radius` of (x, y). More than maxCells cells are thinned out on a fixed grid (every
+        // k-th cell in both directions, the same cells every time), so a far zoomed-out view stays cheap.
+        function cellsNear(x, y, radius, maxCells) {
+            const out = [];
+            if (!finite(x) || !finite(y) || !finite(radius) || radius < 0) return out;
+            const cap = finite(maxCells) && maxCells > 0 ? maxCells : BELT_MAX_CELLS;
+            const c0x = Math.floor((x - radius) / BELT_CELL);
+            const c1x = Math.floor((x + radius) / BELT_CELL);
+            const c0y = Math.floor((y - radius) / BELT_CELL);
+            const c1y = Math.floor((y + radius) / BELT_CELL);
+            const total = (c1x - c0x + 1) * (c1y - c0y + 1);
+            const step = total > cap ? Math.ceil(Math.sqrt(total / cap)) : 1;
+            for (let cx = Math.ceil(c0x / step) * step; cx <= c1x; cx += step) {
+                const x0 = cx * BELT_CELL;
+                const x1 = x0 + BELT_CELL;
+                for (let cy = Math.ceil(c0y / step) * step; cy <= c1y; cy += step) {
+                    const y0 = cy * BELT_CELL;
+                    const y1 = y0 + BELT_CELL;
+                    const nearO = Math.hypot(Math.max(x0, -x1, 0), Math.max(y0, -y1, 0));
+                    const farO = Math.hypot(Math.max(Math.abs(x0), Math.abs(x1)), Math.max(Math.abs(y0), Math.abs(y1)));
+                    if (nearO > cfg.r1 || farO < cfg.r0) continue;
+                    if (Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(y0 - y, y - y1, 0)) > radius) continue;
+                    out.push(cx + ',' + cy);
+                }
+            }
+            return out;
+        }
+
+        const api = { inner: cfg.r0, outer: cfg.r1, cell: BELT_CELL, cellsNear: cellsNear, rocks: rocks };
+        beltMemo = { key: key, api: api };
+        return api;
+    }
+
     function clear() {
         epoch++;
+        beltMemo = null;
         images.forEach(function (rec) {
             if (rec.img) {
                 rec.img.onload = null;
@@ -418,6 +531,6 @@
 
     ST.propArt = {
         stationProp: stationProp, info: info, sprite: sprite, draw: draw, buoys: buoys, rockNode: rockNode, onChange: onChange,
-        clear: clear
+        belt: belt, beltShare: beltShare, beltBudget: beltBudget, topAngle: topAngle, clear: clear
     };
 })(typeof window !== 'undefined' ? window : globalThis);
