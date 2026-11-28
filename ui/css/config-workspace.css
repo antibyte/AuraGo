@@ -718,6 +718,23 @@
     padding-inline: 1.1rem;
 }
 
+/* Action rows: buttons need a real gap. Whitespace between the tags collapses
+   to a single space (~4px) and leaves the row without breathing room. */
+.pw-page[data-workspace-page="config"] .speech-lab-section .speech-lab-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    margin: 0;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--pw-line);
+}
+
+.pw-page[data-workspace-page="config"][data-density="compact"] .speech-lab-section .speech-lab-actions {
+    padding: 12px 0;
+}
+
 .pw-page[data-workspace-page="config"] .speech-lab-section .speech-lab-external-card {
     border-color: color-mix(in srgb, var(--pw-warning) 48%, var(--pw-line));
 }
