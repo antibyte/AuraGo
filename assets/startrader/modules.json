@@ -1,0 +1,482 @@
+{
+  "version": 1,
+  "vendor": [
+    "/js/vendor/aura-drift/three-runtime.js"
+  ],
+  "base": "/js/desktop/apps/startrader/",
+  "modules": [
+    {
+      "file": "core.js",
+      "wp": "A",
+      "kind": "core"
+    },
+    {
+      "file": "rng.js",
+      "wp": "A",
+      "kind": "core"
+    },
+    {
+      "file": "names.js",
+      "wp": "A",
+      "kind": "core"
+    },
+    {
+      "file": "data-goods.js",
+      "wp": "A",
+      "kind": "core"
+    },
+    {
+      "file": "data-hulls.js",
+      "wp": "A",
+      "kind": "core"
+    },
+    {
+      "file": "data-equipment.js",
+      "wp": "A",
+      "kind": "core"
+    },
+    {
+      "file": "data-species.js",
+      "wp": "A",
+      "kind": "core"
+    },
+    {
+      "file": "galaxy.js",
+      "wp": "B",
+      "kind": "core"
+    },
+    {
+      "file": "galaxy-layout.js",
+      "wp": "B",
+      "kind": "core"
+    },
+    {
+      "file": "galaxy-attrs.js",
+      "wp": "B",
+      "kind": "core"
+    },
+    {
+      "file": "galaxy-routes.js",
+      "wp": "B",
+      "kind": "core"
+    },
+    {
+      "file": "factions.js",
+      "wp": "B",
+      "kind": "core"
+    },
+    {
+      "file": "diplomacy.js",
+      "wp": "B",
+      "kind": "core"
+    },
+    {
+      "file": "ships.js",
+      "wp": "C",
+      "kind": "core"
+    },
+    {
+      "file": "economy.js",
+      "wp": "C",
+      "kind": "core"
+    },
+    {
+      "file": "economy-trade.js",
+      "wp": "C",
+      "kind": "core"
+    },
+    {
+      "file": "events.js",
+      "wp": "C",
+      "kind": "core"
+    },
+    {
+      "file": "npc.js",
+      "wp": "C",
+      "kind": "core"
+    },
+    {
+      "file": "player.js",
+      "wp": "C",
+      "kind": "core"
+    },
+    {
+      "file": "player-services.js",
+      "wp": "C",
+      "kind": "core"
+    },
+    {
+      "file": "law.js",
+      "wp": "D",
+      "kind": "core"
+    },
+    {
+      "file": "missions-data.js",
+      "wp": "D",
+      "kind": "core"
+    },
+    {
+      "file": "missions-gen.js",
+      "wp": "D",
+      "kind": "core"
+    },
+    {
+      "file": "missions.js",
+      "wp": "D",
+      "kind": "core"
+    },
+    {
+      "file": "missions-spawn.js",
+      "wp": "D",
+      "kind": "core"
+    },
+    {
+      "file": "dialogue-data.js",
+      "wp": "D",
+      "kind": "core"
+    },
+    {
+      "file": "dialogue-data-port.js",
+      "wp": "D",
+      "kind": "core"
+    },
+    {
+      "file": "dialogue-vars.js",
+      "wp": "D",
+      "kind": "core"
+    },
+    {
+      "file": "dialogue.js",
+      "wp": "D",
+      "kind": "core"
+    },
+    {
+      "file": "sim.js",
+      "wp": "E",
+      "kind": "core"
+    },
+    {
+      "file": "sim-flight.js",
+      "wp": "E",
+      "kind": "core"
+    },
+    {
+      "file": "sim-weapons.js",
+      "wp": "E",
+      "kind": "core"
+    },
+    {
+      "file": "sim-weapons-hit.js",
+      "wp": "E",
+      "kind": "core"
+    },
+    {
+      "file": "sim-ai.js",
+      "wp": "E",
+      "kind": "core"
+    },
+    {
+      "file": "sim-ai-roles.js",
+      "wp": "E",
+      "kind": "core"
+    },
+    {
+      "file": "sim-traffic.js",
+      "wp": "E",
+      "kind": "core"
+    },
+    {
+      "file": "sim-hails.js",
+      "wp": "E",
+      "kind": "core"
+    },
+    {
+      "file": "world.js",
+      "wp": "C",
+      "kind": "core"
+    },
+    {
+      "file": "course.js",
+      "wp": "H",
+      "kind": "core"
+    },
+    {
+      "file": "save-clamp.js",
+      "wp": "C",
+      "kind": "core"
+    },
+    {
+      "file": "save.js",
+      "wp": "C",
+      "kind": "core"
+    },
+    {
+      "file": "art.js",
+      "wp": "I",
+      "kind": "dom"
+    },
+    {
+      "file": "portraits.js",
+      "wp": "I",
+      "kind": "dom"
+    },
+    {
+      "file": "planet-pixels.js",
+      "wp": "I",
+      "kind": "core"
+    },
+    {
+      "file": "planet-art.js",
+      "wp": "I",
+      "kind": "dom"
+    },
+    {
+      "file": "ship-art.js",
+      "wp": "I",
+      "kind": "dom"
+    },
+    {
+      "file": "sfx-recipes.js",
+      "wp": "L",
+      "kind": "dom"
+    },
+    {
+      "file": "sfx.js",
+      "wp": "L",
+      "kind": "dom"
+    },
+    {
+      "file": "music-tracks.js",
+      "wp": "L",
+      "kind": "core"
+    },
+    {
+      "file": "music.js",
+      "wp": "L",
+      "kind": "dom"
+    },
+    {
+      "file": "ui-kit-text.js",
+      "wp": "F",
+      "kind": "dom"
+    },
+    {
+      "file": "ui-kit.js",
+      "wp": "F",
+      "kind": "dom"
+    },
+    {
+      "file": "ui-kit-icons.js",
+      "wp": "F",
+      "kind": "dom"
+    },
+    {
+      "file": "input.js",
+      "wp": "J",
+      "kind": "dom"
+    },
+    {
+      "file": "hud-radar.js",
+      "wp": "J",
+      "kind": "dom"
+    },
+    {
+      "file": "hud.js",
+      "wp": "J",
+      "kind": "dom"
+    },
+    {
+      "file": "view2d-fx.js",
+      "wp": "J",
+      "kind": "dom"
+    },
+    {
+      "file": "view2d-scene.js",
+      "wp": "J",
+      "kind": "dom"
+    },
+    {
+      "file": "view2d-ships.js",
+      "wp": "J",
+      "kind": "dom"
+    },
+    {
+      "file": "view2d.js",
+      "wp": "J",
+      "kind": "dom"
+    },
+    {
+      "file": "models.js",
+      "wp": "K",
+      "kind": "dom"
+    },
+    {
+      "file": "view3d-sky.js",
+      "wp": "K",
+      "kind": "dom"
+    },
+    {
+      "file": "view3d-planets.js",
+      "wp": "K",
+      "kind": "dom"
+    },
+    {
+      "file": "view3d-ships.js",
+      "wp": "K",
+      "kind": "dom"
+    },
+    {
+      "file": "view3d-fx-shaders.js",
+      "wp": "K",
+      "kind": "dom"
+    },
+    {
+      "file": "view3d-fx-particles.js",
+      "wp": "K",
+      "kind": "dom"
+    },
+    {
+      "file": "view3d-fx.js",
+      "wp": "K",
+      "kind": "dom"
+    },
+    {
+      "file": "view3d-post.js",
+      "wp": "K",
+      "kind": "dom"
+    },
+    {
+      "file": "view3d-hyper.js",
+      "wp": "K",
+      "kind": "dom"
+    },
+    {
+      "file": "view3d-cameras.js",
+      "wp": "K",
+      "kind": "dom"
+    },
+    {
+      "file": "view3d.js",
+      "wp": "K",
+      "kind": "dom"
+    },
+    {
+      "file": "ship-viewer.js",
+      "wp": "K",
+      "kind": "dom"
+    },
+    {
+      "file": "map-math.js",
+      "wp": "H",
+      "kind": "dom"
+    },
+    {
+      "file": "map-view.js",
+      "wp": "H",
+      "kind": "dom"
+    },
+    {
+      "file": "map-view-galaxy.js",
+      "wp": "H",
+      "kind": "dom"
+    },
+    {
+      "file": "map-view-system.js",
+      "wp": "H",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-title.js",
+      "wp": "F",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-menus.js",
+      "wp": "F",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-hub.js",
+      "wp": "F",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-market.js",
+      "wp": "F",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-shared.js",
+      "wp": "G",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-shipyard.js",
+      "wp": "G",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-outfitter.js",
+      "wp": "G",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-cantina.js",
+      "wp": "G",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-admin.js",
+      "wp": "G",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-map-model.js",
+      "wp": "H",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-map-side.js",
+      "wp": "H",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-map.js",
+      "wp": "H",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-status.js",
+      "wp": "G",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-comm.js",
+      "wp": "G",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-end.js",
+      "wp": "G",
+      "kind": "dom"
+    },
+    {
+      "file": "flow-space.js",
+      "wp": "F",
+      "kind": "dom"
+    },
+    {
+      "file": "flow.js",
+      "wp": "F",
+      "kind": "dom"
+    },
+    {
+      "file": "app.js",
+      "wp": "F",
+      "kind": "dom"
+    }
+  ],
+  "frameOnly": [
+    "strudel-player.js"
+  ]
+}

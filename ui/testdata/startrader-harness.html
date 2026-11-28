@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StarTrader dev harness</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+    html, body { margin: 0; background: #05070f; color: #e9dcc0; font: 13px/1.4 ui-monospace, Consolas, monospace; }
+    body { padding: 12px; }
+    #host { position: relative; overflow: hidden; width: 1280px; height: 800px; background: #0b1230; outline: 1px solid #2a3768; }
+    #harness-out { margin: 12px 0 0; padding: 8px 10px; max-height: 240px; overflow: auto; background: #0a0e1e; border: 1px solid #2a3768; white-space: pre-wrap; }
+    #harness-out[data-state="pending"] { color: #9fb0d8; }
+    #harness-out[data-state="ok"] { color: #9be39b; }
+    #harness-out[data-state="error"] { color: #ff9a7a; }
+</style>
+</head>
+<body>
+<!-- Dev harness for StarTrader. Served by scripts/startrader-dev-server.mjs and never shipped.
+     Query: seed, scenario, screen, view (3d|2d), quality (auto|low|medium|high|ultra), lang, w, h, run=<js>. -->
+<div id="host"></div>
+<pre id="harness-out" data-state="pending">starting</pre>
+<script>
+(function () {
+    'use strict';
+    var params = new URLSearchParams(location.search);
+    var host = document.getElementById('host');
+    var out = document.getElementById('harness-out');
+    var SETTINGS_KEY = 'aurago.desktop.startrader.settings.v1';
+    var STYLES = [
+        '/css/desktop-app-common.css',
+        '/css/desktop-app-startrader.css',
+        '/css/desktop-app-startrader-hub.css',
+        '/css/desktop-app-startrader-screens.css',
+        '/css/desktop-app-startrader-talk.css',
+        '/css/desktop-app-startrader-map.css',
+        '/css/desktop-app-startrader-flight.css'
+    ];
+
+    function size(name, fallback) {
+        var n = parseInt(params.get(name), 10);
+        return n >= 200 && n <= 4096 ? n : fallback;
+    }
+    function oneOf(name, list, fallback) {
+        var v = params.get(name);
+        return list.indexOf(v) >= 0 ? v : fallback;
+    }
+    function esc(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    function show(state, value) {
+        out.setAttribute('data-state', state);
+        if (typeof value === 'string') { out.textContent = value; return; }
+        try { out.textContent = JSON.stringify(value === undefined ? null : value, null, 2); }
+        catch (err) { out.textContent = String(value); }
+    }
+
+    function loadStyle(href) {
+        return new Promise(function (resolve) {
+            var link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = href;
+            link.onload = function () { resolve(true); };
+            link.onerror = function () { link.remove(); console.warn('[harness] missing stylesheet', href); resolve(false); };
+            document.head.appendChild(link);
+        });
+    }
+    function loadScript(src) {
+        return new Promise(function (resolve, reject) {
+            var script = document.createElement('script');
+            script.src = src + '?t=' + Date.now();
+            script.async = false;
+            script.onload = function () { resolve(); };
+            script.onerror = function () { reject(new Error('failed to load ' + src)); };
+            document.head.appendChild(script);
+        });
+    }
+
+    function writeSettings() {
+        var current = {};
+        try { current = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch (err) { current = {}; }
+        var next = Object.assign({}, current, {
+            quality: oneOf('quality', ['auto', 'low', 'medium', 'high', 'ultra'], current.quality || 'auto'),
+            view: oneOf('view', ['3d', '2d'], current.view || '3d')
+        });
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch (err) { console.warn('[harness] settings not stored', err); }
+    }
+
+    async function start() {
+        host.style.width = size('w', 1280) + 'px';
+        host.style.height = size('h', 800) + 'px';
+        document.documentElement.lang = (params.get('lang') || 'en').slice(0, 2).toLowerCase();
+        window.SYSTEM_LANG = document.documentElement.lang;
+
+        await Promise.all(STYLES.map(loadStyle));
+        var list = await (await fetch('/harness/modules.json', { cache: 'no-store' })).json();
+        var loaded = 0;
+        for (var i = 0; i < list.modules.length; i++) {
+            var entry = list.modules[i];
+            if (!entry.exists) { console.warn('[harness] missing', entry.path); continue; }
+            await loadScript(entry.path);
+            loaded++;
+        }
+        console.log('[harness] loaded ' + loaded + ' of ' + list.modules.length + ' modules');
+        if (!window.StarTraderApp || typeof window.StarTraderApp.render !== 'function') {
+            throw new Error('StarTraderApp is not available (app.js is missing or failed): ' + loaded + ' of ' + list.modules.length + ' modules loaded');
+        }
+
+        writeSettings();
+        var app = window.StarTraderApp;
+        var debug = app.debug || {};
+        var lang = document.documentElement.lang;
+        await app.render(host, 'harness', {
+            esc: esc,
+            t: function (key) { return key; },
+            api: async function () { return {}; },
+            readonly: false,
+            isActive: function () { return true; },
+            notify: console.log,
+            lang: lang
+        });
+
+        var seed = params.get('seed');
+        if (seed) {
+            if (typeof debug.newGame !== 'function') throw new Error('debug.newGame is not available');
+            await debug.newGame({ seed: seed, scenario: params.get('scenario') || 'trader' });
+        }
+        var screen = params.get('screen');
+        if (screen) {
+            if (typeof debug.goto === 'function') await debug.goto(screen);
+            else console.log('[harness] no debug.goto');
+        }
+
+        var code = params.get('run');
+        var result = { loaded: loaded, modules: list.modules.length };
+        if (code) {
+            var fn = new Function('ST', 'app', 'debug', code);
+            result = await fn(window.StarTrader, app, debug);
+        }
+        show('ok', result);
+    }
+
+    window.addEventListener('error', function (event) { console.error('[harness] error', event.message); });
+    start().catch(function (err) {
+        console.error('[harness] failed', err);
+        show('error', String((err && err.message) || err));
+    });
+})();
+</script>
+</body>
+</html>

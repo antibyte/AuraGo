@@ -3877,6 +3877,7 @@
             pixel: 'Px',
             'galaxa-deluxe': 'Gx',
             'aura-drift': 'AD',
+            startrader: 'ST',
             runenpfad: 'Rp',
             nasscad: 'NC',
             people: 'Pp',
@@ -4113,6 +4114,7 @@
             'galaxa-deluxe': 'GalaxaDeluxe',
             'aura-drift': 'AuraDriftApp',
             runenpfad: 'RunenpfadApp',
+            startrader: 'StarTraderApp',
             'minigolf': 'MinigolfApp',
             'pinball': 'PinballApp',
             layerling: 'LayerlingApp',
@@ -11092,6 +11094,7 @@
             'galaxa-deluxe': { width: 600, height: 800 },
             'aura-drift': { width: 1120, height: 720 },
             runenpfad: { width: 1180, height: 740 },
+            startrader: { width: 1280, height: 800 },
             chess: { width: 980, height: 680 },
             layerling: { width: 1280, height: 850 },
             nasscad: { width: 1280, height: 850 },
@@ -14505,7 +14508,7 @@ function wireWindow(win, id) {
 
 ;
 /* ui/js/desktop/core/session-runtime.js */
-    const SESSION_SKIP_APP_IDS = new Set(['sip-phone', 'live-speech', 'quick-connect', 'galaxa-deluxe', 'aura-drift', 'music-player']);
+    const SESSION_SKIP_APP_IDS = new Set(['sip-phone', 'live-speech', 'quick-connect', 'galaxa-deluxe', 'aura-drift', 'music-player', 'startrader']);
     const SESSION_CONTEXT_KEYS = ['path', 'category', 'flowId', 'dashboard_id', 'page_id'];
     // Keys with a fixed id shape are only saved and restored when they match it.
     const SESSION_CONTEXT_PATTERNS = {
@@ -25641,6 +25644,17 @@ if (appId === 'pixel') {
                 promptDialog,
                 openApp,
                 fileOps: window.AuraDesktopFileOps
+            }));
+        }
+        if (appId === 'startrader') {
+            if (!window.StarTraderApp) {
+                window.AuraDesktopModules.loadAppScript('startrader').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.StarTraderApp.render(contentEl(id), id, Object.assign({}, context || {}, {
+                esc, t, api, readonly: desktopReadonly(), notify: showDesktopNotification,
+                lang: String(window.SYSTEM_LANG || document.documentElement.lang || 'en').slice(0, 2).toLowerCase(),
+                isActive: () => state.activeWindowId === id
             }));
         }
         if (appId === 'runenpfad') {
