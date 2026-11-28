@@ -473,7 +473,9 @@ func (m *Manager) AutoStart(ctx context.Context) error {
 		return err
 	}
 	if allRunning && state.State == "ready" && state.LastErrorCode == "" && state.LastError == "" {
-		return nil
+		if err := m.labRequest(ctx, installedOp.readinessBaseURL, http.MethodGet, "/ready", nil, min(20*time.Second, m.readinessTimeout), nil); err == nil {
+			return nil
+		}
 	}
 	m.setOperationState("starting")
 	return m.startLocked(ctx, op, state)
@@ -811,7 +813,9 @@ func (m *Manager) startLocked(ctx context.Context, op operationSnapshot, previou
 			return err
 		}
 	}
-	if err := m.waitReady(ctx, installedOp); err != nil {
+	if err := m.waitReadyWithRecovery(ctx, installedOp, func(ctx context.Context, base string) error {
+		return m.resumeActiveSpeechModules(ctx, installedOp, state, base)
+	}); err != nil {
 		m.fail(err)
 		return err
 	}
@@ -2111,7 +2115,8 @@ type containerInspect struct {
 	} `json:"State"`
 	NetworkSettings struct {
 		Networks map[string]struct {
-			Aliases []string `json:"Aliases"`
+			Aliases   []string `json:"Aliases"`
+			NetworkID string   `json:"NetworkID"`
 		} `json:"Networks"`
 	} `json:"NetworkSettings"`
 }
@@ -2709,6 +2714,10 @@ func (m *Manager) removeTransactionNetwork(ctx context.Context, op operationSnap
 }
 
 func (m *Manager) waitReady(ctx context.Context, op operationSnapshot) error {
+	return m.waitReadyWithRecovery(ctx, op, nil)
+}
+
+func (m *Manager) waitReadyWithRecovery(ctx context.Context, op operationSnapshot, recoverModules func(context.Context, string) error) error {
 	base := strings.TrimRight(strings.TrimSpace(op.readinessBaseURL), "/")
 	if base == "" {
 		base = deploymentReadinessBase(op.cfg, op.runningInDocker)
@@ -2727,6 +2736,13 @@ func (m *Manager) waitReady(ctx context.Context, op operationSnapshot) error {
 				m.state.LastCheck = time.Now()
 				m.mu.Unlock()
 				return nil
+			}
+			if resp.StatusCode == http.StatusServiceUnavailable && recoverModules != nil {
+				if err := recoverModules(probeCtx, base); err != nil {
+					return err
+				}
+				recoverModules = nil
+				continue
 			}
 		}
 		select {

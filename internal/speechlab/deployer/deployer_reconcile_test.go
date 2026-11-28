@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"aurago/internal/config"
 )
@@ -249,6 +250,64 @@ func TestAutoStartStatusRepairPreservesModuleSelection(t *testing.T) {
 			}
 			if state := manager.Status(); tc.ready && (state.State != "ready" || state.LastErrorCode != "") {
 				t.Fatalf("status was not repaired: %+v", state)
+			}
+		})
+	}
+}
+
+func TestAutoStartRecoversActiveSpeechModule(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		explicit   bool
+		transition string
+		detached   bool
+		wrongOwner bool
+	}{
+		{name: "automatic"},
+		{name: "explicit", explicit: true},
+		{name: "transition", transition: "starting"},
+		{name: "detached", detached: true},
+		{name: "unowned", wrongOwner: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			manifest := validV2Manifest()
+			fake := newFakeDocker(t, manifest)
+			manager := fake.manager(t, managedSpeechLabConfig(fake.server.URL), "")
+			manager.readinessTimeout = 400 * time.Millisecond
+			if err := manager.Install(ctx); err != nil {
+				t.Fatal(err)
+			}
+			active := &fakeContainer{ID: "active-tts", Name: "s2s-tts-qwen-vulkan", Image: manifest.Images.TTS,
+				Status: "exited", Attached: !tc.detached, Labels: map[string]string{
+					"aurago.managed": OwnerLabel, "aurago.component": "speech-lab", "aurago.role": "module",
+					"aurago.bundle": manifest.BundleVersion, "aurago.fingerprint": fake.find("aurago-speech-lab-gateway").Labels["aurago.fingerprint"],
+					"s2s.lab.managed": "true", "stage": "tts", "backend-id": "qwen3-tts-0.6b", "variant-id": "qwen3-tts-vulkan", "s2s.image": manifest.Images.TTS,
+				}}
+			if tc.wrongOwner {
+				delete(active.Labels, "aurago.managed")
+			}
+			inactive := &fakeContainer{ID: "inactive-tts", Name: "s2s-tts-qwen-cpu", Status: "exited", Attached: true}
+			fake.addContainer(active)
+			fake.addContainer(inactive)
+			fake.stack.TTSID = active.Labels["backend-id"]
+			fake.activeTTSContainer = active.Name
+			fake.stackTransition = tc.transition
+			selection, pulls, creates := fake.stack, fake.pulls, fake.creates
+
+			start := manager.AutoStart
+			if tc.explicit {
+				start = manager.Start
+			}
+			err := start(ctx)
+			wantReady := tc.transition == "" && !tc.detached && !tc.wrongOwner
+			state := manager.Status()
+			if wantReady && (err != nil || state.State != "ready") ||
+				!wantReady && (Code(err) != "speech_lab_not_ready" || state.State != "error") {
+				t.Fatalf("start returned %v with state %q", err, state.State)
+			}
+			if active.Running != wantReady || inactive.Running || fake.stack != selection || fake.pulls != pulls || fake.creates != creates {
+				t.Fatal("start did not preserve the selected stack and start only the matching owned module")
 			}
 		})
 	}

@@ -5,8 +5,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"aurago/internal/config"
 	"aurago/internal/dockerutil"
@@ -109,4 +111,65 @@ func (m *Manager) resolveInstalledContainerIDs(ctx context.Context, op operation
 		return failure("The installed Speech Lab services are missing")
 	}
 	return ids, nil
+}
+
+func (m *Manager) resumeActiveSpeechModules(ctx context.Context, op operationSnapshot, state State, base string) error {
+	if state.Digest == "" || state.NetworkID == "" {
+		return nil
+	}
+	type selectedModule struct {
+		Container string `json:"container"`
+		BackendID string `json:"backend_id"`
+		VariantID string `json:"variant_id"`
+	}
+	type transition struct {
+		Phase string `json:"phase"`
+	}
+	var stack struct {
+		ASR           selectedModule `json:"asr"`
+		TTS           selectedModule `json:"tts"`
+		ASRTransition transition     `json:"asr_transition"`
+		TTSTransition transition     `json:"tts_transition"`
+	}
+	if err := m.labRequest(ctx, base, http.MethodGet, "/api/v1/stack", nil, 20*time.Second, &stack); err != nil {
+		return nil
+	}
+	for _, slot := range []struct {
+		stage string
+		selectedModule
+		phase string
+	}{{"asr", stack.ASR, stack.ASRTransition.Phase}, {"tts", stack.TTS, stack.TTSTransition.Phase}} {
+		if slot.Container == "" || slot.phase != "" && slot.phase != "idle" && slot.phase != "ready" {
+			continue
+		}
+		container, found, err := m.inspectContainer(ctx, op, slot.Container)
+		if err != nil {
+			return err
+		}
+		if !found || container.State.Running || container.State.Status != "exited" ||
+			container.ID == "" || strings.TrimPrefix(container.Name, "/") != slot.Container {
+			continue
+		}
+		labels := container.Config.Labels
+		if !dockerutil.ManagedBy(labels, OwnerLabel) || labels["aurago.role"] != "module" ||
+			labels["stage"] != slot.stage || labels["backend-id"] != slot.BackendID || labels["variant-id"] != slot.VariantID ||
+			validateManagedModule(container.Config.Image, labels, state.Bundle) != nil {
+			continue
+		}
+		fingerprint := labels["aurago.fingerprint"]
+		if fingerprint != speechLabDeploymentFingerprint(state.Digest, state.GPUBackend) &&
+			(state.GPUBackend != config.SpeechLabGPUBackendCPU || fingerprint != speechLabDeploymentFingerprint(state.Digest, config.SpeechLabGPUBackendAuto)) {
+			continue
+		}
+		for _, network := range container.NetworkSettings.Networks {
+			if network.NetworkID != state.NetworkID {
+				continue
+			}
+			if err := m.containerAction(ctx, op, http.MethodPost, "/containers/"+url.PathEscape(container.ID)+"/start"); err != nil {
+				return err
+			}
+			break
+		}
+	}
+	return nil
 }

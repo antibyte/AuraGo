@@ -227,6 +227,7 @@ type fakeDocker struct {
 	rejectDuplicateConnect bool
 	networkConnects        int
 	stack                  StackSelection
+	activeTTSContainer     string
 	stackTransition        string
 	failModuleInstall      bool
 }
@@ -291,7 +292,8 @@ func (f *fakeDocker) serveHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.URL.Path == "/ready" {
-		if !f.ready {
+		activeTTS := f.find(f.activeTTSContainer)
+		if !f.ready || activeTTS != nil && !activeTTS.Running {
 			http.Error(w, "not ready", http.StatusServiceUnavailable)
 			return
 		}
@@ -313,9 +315,14 @@ func (f *fakeDocker) serveHTTP(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
+		tts := map[string]string{"backend_id": f.stack.TTSID}
+		if active := f.find(f.activeTTSContainer); active != nil {
+			tts["container"] = active.Name
+			tts["variant_id"] = active.Labels["variant-id"]
+		}
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"asr":            map[string]string{"backend_id": f.stack.ASRID},
-			"tts":            map[string]string{"backend_id": f.stack.TTSID},
+			"tts":            tts,
 			"llm":            map[string]string{"backend_id": f.stack.LLMID},
 			"runtime":        map[string]string{"asr": f.stack.ASRID, "tts": f.stack.TTSID, "llm": f.stack.LLMID, "voice": f.stack.Voice},
 			"tts_transition": map[string]string{"phase": f.stackTransition},
@@ -522,7 +529,11 @@ func (f *fakeDocker) serveContainer(w http.ResponseWriter, r *http.Request, path
 	case r.Method == http.MethodGet && strings.HasSuffix(path, "/json"):
 		networks := map[string]any{}
 		if container.Attached {
-			networks["aurago-speech-lab"] = map[string]any{"Aliases": container.Aliases}
+			endpoint := map[string]any{"Aliases": container.Aliases}
+			if network := f.networks["aurago-speech-lab"]; network != nil {
+				endpoint["NetworkID"] = network.ID
+			}
+			networks["aurago-speech-lab"] = endpoint
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"Id": container.ID, "Name": "/" + container.Name, "Config": map[string]any{"Image": container.Image, "Labels": container.Labels}, "State": map[string]any{"Running": container.Running, "Status": container.Status, "ExitCode": container.ExitCode}, "NetworkSettings": map[string]any{"Networks": networks}})
 	case r.Method == http.MethodPost && strings.HasSuffix(path, "/start"):
