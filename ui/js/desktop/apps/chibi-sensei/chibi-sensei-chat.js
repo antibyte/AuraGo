@@ -30,7 +30,7 @@
     };
     const INSTALL_FAIL_KEYS = {
         download_failed: 'chibi_sensei.runtime.failed_download_failed', checksum_mismatch: 'chibi_sensei.runtime.failed_checksum_mismatch',
-        disk_full: 'chibi_sensei.runtime.failed_disk_full', unknown: 'chibi_sensei.runtime.failed_unknown'
+        disk_full: 'chibi_sensei.runtime.failed_disk_full', install_cancelled: 'chibi_sensei.runtime.failed_install_cancelled', unknown: 'chibi_sensei.runtime.failed_unknown'
     };
 
     // A literal key map answers only for its own names, never for inherited ones such as constructor.
@@ -288,13 +288,16 @@
             el('div', { class: 'csn-grid2' }, sampling.temperature.label, sampling.top_p.label, sampling.top_k.label, sampling.max_tokens.label),
             samplingError, resetBtn);
 
+        // The dock (message field, buttons, reason) sticks to the bottom of the main area; the system prompt scrolls away above it.
         const composer = el('div', { class: 'csn-composer' },
             el('label', { class: 'csn-field' }, el('span', { class: 'csn-label', text: t('chibi_sensei.chat.system_label') }), systemInput, el('span', { class: 'csn-hint', text: t('chibi_sensei.chat.system_help') })),
-            el('label', { class: 'csn-field' }, el('span', { class: 'csn-label', text: t('chibi_sensei.chat.input_label') }), input),
-            el('div', { class: 'csn-composer-bar' },
-                el('label', { class: 'csn-check-option' }, compareBox, el('span', { text: t('chibi_sensei.chat.compare') })),
-                compareReason, el('span', { class: 'csn-spacer' }), charsHint, newBtn, stopBtn, sendBtn),
-            reasonLine, advanced,
+            el('div', { class: 'csn-composer-dock', dataset: { csn: 'chat-dock' } },
+                el('label', { class: 'csn-field' }, el('span', { class: 'csn-label', text: t('chibi_sensei.chat.input_label') }), input),
+                el('div', { class: 'csn-composer-bar' },
+                    el('label', { class: 'csn-check-option' }, compareBox, el('span', { text: t('chibi_sensei.chat.compare') })),
+                    compareReason, el('span', { class: 'csn-spacer' }), charsHint, newBtn, stopBtn, sendBtn),
+                reasonLine),
+            advanced,
             el('p', { class: 'csn-muted', text: t('chibi_sensei.chat.not_saved') }));
         const body = el('div', { class: 'csn-chat-body', dataset: { csn: 'chat-body' } }, scroller, composer);
         const live = el('div', { class: 'csn-sr-only', role: 'status', ariaLive: 'polite', ariaAtomic: 'true', dataset: { csn: 'chat-live' } });
@@ -358,6 +361,7 @@
             if (view.card === 'install') {
                 const b = rt.backend && (rt.backend.selected || rt.backend.requested);
                 text = t('chibi_sensei.runtime.install_text', { build: String(rt.build || ''), backend: backendName(b), size: P.format.bytes(dl.bytes), host: String(dl.host || '') });
+                if (dl.error_code === 'install_cancelled') text = t(INSTALL_FAIL_KEYS.install_cancelled) + ' ' + text;
             } else if (view.card === 'ask') text = t('chibi_sensei.runtime.install_ask');
             else if (view.card === 'failed') text = t(own(INSTALL_FAIL_KEYS, dl.error_code) || INSTALL_FAIL_KEYS.unknown);
             else if (view.card === 'disabled') text = t(admin ? 'chibi_sensei.runtime.disabled_admin' : 'chibi_sensei.runtime.disabled_user');

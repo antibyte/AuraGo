@@ -352,6 +352,7 @@
         P.clear(inst.parts.main);
         if (inst.parts.panelView) inst.parts.panelView.setExtra(null);
         inst.step = id;
+        inst.testView = '';
         let view = null;
         if (id === 'goal') { if (P.need(inst, 'projects')) view = P.projects.createGoal(inst); }
         else if (id === 'data') { if (P.need(inst, 'data')) view = P.data.create(inst); }
@@ -380,11 +381,19 @@
         return P.steps.goalComplete(inst.project);
     }
 
+    // What the goal still lacks: the draft of the open goal step, else the saved project.
+    function goalMissing(inst) {
+        const view = inst.parts.view;
+        if (inst.step === 'goal' && view && typeof view.missing === 'function') return view.missing();
+        return P.steps.goalMissing(inst.project);
+    }
+
     function recompute(inst) {
         if (inst.disposed || inst.view !== 'project' || !inst.parts.railView || !inst.parts.panelView) return;
         inst.derived = derive(inst);
         inst.primary = P.steps.primaryFor(inst.step, inst.derived, {
-            readonly: inst.readonly, goalValid: goalValid(inst), checksRunning: inst.checksRunning, rows: inst.project ? inst.project.rows : 0,
+            readonly: inst.readonly, goalValid: goalValid(inst), goalMissing: goalMissing(inst), checksRunning: inst.checksRunning, rows: inst.project ? inst.project.rows : 0,
+            hasProfile: !!(inst.project && inst.project.profile_id), chatOpen: inst.step === 'test' && inst.testView === 'chat',
             runActive: !!P.activeRun(inst.runs), preflight: inst.preflight, preflightFailed: inst.preflightFailed, starting: inst.trainingStarting,
             hasSucceeded: inst.runs.some(r => r && r.state === 'succeeded')
         });

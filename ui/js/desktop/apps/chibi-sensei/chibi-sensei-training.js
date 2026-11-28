@@ -71,7 +71,12 @@
 
     // ---- pure helpers (no DOM) ----------------------------------------------------------------------------------------------------
 
-    // groupPreflight orders the items by group (GROUPS order, unknown groups last as "other") and counts what blocks.
+    // The two Kaggle groups are shown closed while the Kaggle integration is off: one setup card covers them.
+    const KAGGLE_GROUPS = ['kaggle', 'account'];
+    function groupOpen(groupId, kaggleOff) { return !(kaggleOff && KAGGLE_GROUPS.indexOf(groupId) >= 0); }
+
+    // groupPreflight orders the items by group (GROUPS order, unknown groups last as "other") and counts what blocks: blocks of total
+    // requirements are still open, kaggleOff is true while the item kaggle_enabled is unmet.
     function groupPreflight(pf) {
         const items = pf && Array.isArray(pf.items) ? pf.items.filter(i => i && typeof i.id === 'string') : [];
         const byId = {}, groups = [];
@@ -83,9 +88,11 @@
         });
         const rank = id => (GROUPS.indexOf(id) >= 0 ? GROUPS.indexOf(id) : GROUPS.length);
         groups.sort((a, b) => rank(a.id) - rank(b.id));
-        const blocks = items.filter(i => !i.ok && i.level !== 'warn').length;
+        const required = items.filter(i => i.level !== 'warn');
+        const blocks = required.filter(i => !i.ok).length;
         const warns = items.filter(i => !i.ok && i.level === 'warn').length;
-        return { groups, blocks, warns, ready: !!(pf && pf.ready) && blocks === 0 };
+        const kaggleOff = items.some(i => i.id === 'kaggle_enabled' && !i.ok);
+        return { groups, blocks, total: required.length, warns, kaggleOff, ready: !!(pf && pf.ready) && blocks === 0 };
     }
 
     // The flags the enable dialog offers, from the server's fix list (deduped). Flags of blocking items are required and always
@@ -142,7 +149,7 @@
     function trainingShape(inst) { return (inst.meta && inst.meta.training && inst.meta.training.machine_shape) || 'NvidiaTeslaT4'; }
     // Placeholders of an item text. A missing arg shows a dash, so a text never carries a raw {name}.
     function itemVars(inst, item) {
-        const vars = { shape: shapeText(inst.t, trainingShape(inst)), minutes: '-', needed: '-', jobs: '-' };
+        const vars = { shape: shapeText(inst.t, trainingShape(inst)), minutes: '-', needed: '-', min_minutes: '-', jobs: '-' };
         const args = item && item.args && typeof item.args === 'object' ? item.args : {};
         Object.keys(args).forEach(k => {
             const v = args[k];
@@ -157,6 +164,8 @@
     }
     function fixText(t, item, vars, admin) {
         if (item.id === 'kaggle_quota' && item.level === 'warn') return t('chibi_sensei.preflight.kaggle_quota_warn_fix', vars);
+        // A blocking time limit carries the least number of minutes the plan needs (min_minutes) and says so.
+        if (item.id === 'kaggle_timeout' && item.level === 'block' && item.args && item.args.min_minutes != null) return t('chibi_sensei.preflight.kaggle_timeout_block_fix', vars);
         const keys = ITEM_KEYS[item.id];
         if (keys && keys.fix) return t(keys.fix, vars);
         if (item.flag) return t(admin ? 'chibi_sensei.preflight.flag_fix_admin' : 'chibi_sensei.preflight.flag_fix_ask');
@@ -186,10 +195,16 @@
         const groupsBox = el('div', { class: 'csn-pf-groups' });
         const fixBox = el('div', { class: 'csn-pf-fixbar', dataset: { csn: 'preflight-fix' } });
         fixBox.hidden = true;
+        // While Kaggle is off one card above the groups says so and holds the enable button (or the text for others).
+        const setupFix = el('div', { class: 'csn-pf-fixbar', dataset: { csn: 'preflight-setup-fix' } });
+        const setupBox = el('div', { class: 'csn-note csn-pf-setup', dataset: { csn: 'preflight-setup' } },
+            el('strong', { text: t('chibi_sensei.preflight.kaggle_setup_title') }), el('p', { text: t('chibi_sensei.preflight.kaggle_setup_text') }), setupFix);
+        setupBox.hidden = true;
         const node = el('section', { class: 'csn-training-section csn-preflight', dataset: { csn: 'preflight' }, ariaLabel: t('chibi_sensei.preflight.title') },
             el('div', { class: 'csn-section-head' }, el('h3', { text: t('chibi_sensei.preflight.title') }), checked, refresh),
-            el('p', { class: 'csn-muted', text: t('chibi_sensei.preflight.intro') }), summary, error, groupsBox, fixBox);
+            el('p', { class: 'csn-muted', text: t('chibi_sensei.preflight.intro') }), summary, error, setupBox, groupsBox, fixBox);
         let last = null;
+        const opened = new Set();
 
         function setLoading(on) {
             node.setAttribute('aria-busy', on ? 'true' : 'false');
@@ -212,21 +227,24 @@
             return li;
         }
 
-        function paintFix(pf, admin) {
+        function paintFix(pf, admin, kaggleOff) {
             P.clear(fixBox);
+            P.clear(setupFix);
+            setupBox.hidden = !kaggleOff;
             const flags = enableFlags(pf);
-            fixBox.hidden = !flags.length;
+            const box = kaggleOff ? setupFix : fixBox;
+            fixBox.hidden = kaggleOff || !flags.length;
             if (!flags.length) return;
             if (admin) {
                 const button = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'preflight-enable' }, onClick: () => hooks.enable(pf) },
                     icon('check'), el('span', { text: t('chibi_sensei.enable.button') }));
                 button.disabled = inst.readonly;
                 button.title = inst.readonly ? t('chibi_sensei.readonly_banner') : '';
-                fixBox.appendChild(el('p', { class: 'csn-hint', text: t('chibi_sensei.enable.lead_admin') }));
-                fixBox.appendChild(button);
+                box.appendChild(el('p', { class: 'csn-hint', text: t('chibi_sensei.enable.lead_admin') }));
+                box.appendChild(button);
                 return;
             }
-            fixBox.appendChild(el('div', { class: 'csn-note', dataset: { csn: 'preflight-ask' } },
+            box.appendChild(el('div', { class: 'csn-note', dataset: { csn: 'preflight-ask' } },
                 el('strong', { text: t('chibi_sensei.enable.ask_title') }), el('p', { text: t('chibi_sensei.enable.ask_text') }),
                 el('ul', { class: 'csn-flag-list' }, flags.map(f => el('li', { text: flagLabel(inst, f) })))));
         }
@@ -237,15 +255,21 @@
             const g = groupPreflight(pf);
             const admin = !!(pf && pf.admin);
             P.clear(groupsBox);
-            g.groups.forEach(group => groupsBox.appendChild(el('section', { class: 'csn-pf-group', dataset: { csn: 'preflight-group', group: group.id, failing: String(group.failing) } },
-                el('h4', { class: 'csn-pf-group-title', text: t(GROUP_KEYS[group.id] || GROUP_KEYS.other) }),
-                group.id === 'quota' ? el('p', { class: 'csn-hint', text: t('chibi_sensei.preflight.quota_help') }) : null,
-                el('ul', { class: 'csn-pf-list' }, group.items.map(it => itemNode(it, admin))))));
+            g.groups.forEach(group => {
+                const name = t(GROUP_KEYS[group.id] || GROUP_KEYS.other);
+                const attrs = { class: 'csn-pf-group', dataset: { csn: 'preflight-group', group: group.id, failing: String(group.failing) } };
+                const body = [group.id === 'quota' ? el('p', { class: 'csn-hint', text: t('chibi_sensei.preflight.quota_help') }) : null, el('ul', { class: 'csn-pf-list' }, group.items.map(it => itemNode(it, admin)))];
+                if (groupOpen(group.id, g.kaggleOff)) { groupsBox.appendChild(el('section', attrs, el('h4', { class: 'csn-pf-group-title', text: name }), body)); return; }
+                const details = el('details', attrs, el('summary', { class: 'csn-pf-group-title', text: t('chibi_sensei.preflight.group_open', { name, count: P.format.number(group.failing) }) }), body);
+                details.open = opened.has(group.id);
+                details.addEventListener('toggle', () => { if (details.open) opened.add(group.id); else opened.delete(group.id); });
+                groupsBox.appendChild(details);
+            });
             summary.dataset.state = g.blocks ? 'blocked' : (g.warns ? 'warn' : 'ready');
-            summary.textContent = g.blocks ? t('chibi_sensei.preflight.summary_blocked', { count: P.format.number(g.blocks) })
+            summary.textContent = g.blocks ? P.plural(t, 'chibi_sensei.preflight.summary_blocked', g.total, { count: P.format.number(g.blocks), total: P.format.number(g.total) })
                 : (g.warns ? t('chibi_sensei.preflight.summary_warn', { count: P.format.number(g.warns) }) : t('chibi_sensei.preflight.summary_ready'));
             checked.textContent = pf && pf.checked_at ? t('chibi_sensei.preflight.checked_at', { time: P.format.dateTime(pf.checked_at) }) : '';
-            paintFix(pf, admin);
+            paintFix(pf, admin, g.kaggleOff);
         }
 
         function fail(text) {
@@ -642,6 +666,7 @@
         let saving = false;
         let loadedRev = null;
         let mode = '';
+        const openDetails = new Set();
 
         const showError = (text, withReload) => { error.textContent = text || ''; error.hidden = !text; errorReload.hidden = !(text && withReload); };
         const currentPreset = () => (inst.project && PRESETS.indexOf(inst.project.preset) >= 0 ? inst.project.preset : 'balanced');
@@ -668,11 +693,12 @@
             el('p', { class: 'csn-hint', text: t('chibi_sensei.training.timeout_help') }),
             note);
 
-        function empty(key, withGoal) {
+        // target: the step the button leads to ('goal' or 'data'), or '' for none
+        function empty(key, target) {
             P.clear(body);
             mode = 'empty';
             const card = el('div', { class: 'csn-state csn-state-inline', role: 'status', dataset: { csn: 'training-empty' } }, el('p', { text: t(key) }));
-            if (withGoal) card.appendChild(el('button', { type: 'button', class: 'csn-btn csn-btn-primary', dataset: { csn: 'training-to-goal' }, text: t('chibi_sensei.training.to_goal'), onClick: () => inst.showStep('goal') }));
+            if (target) card.appendChild(el('button', { type: 'button', class: 'csn-btn csn-btn-primary', dataset: { csn: 'training-to-' + target }, text: t(target === 'data' ? 'chibi_sensei.training.to_data' : 'chibi_sensei.training.to_goal'), onClick: () => inst.showStep(target) }));
             body.appendChild(card);
         }
 
@@ -680,8 +706,8 @@
         function layout() {
             const p = inst.project;
             if (!p) return false;
-            if (!p.profile_id) { empty('chibi_sensei.training.no_profile', true); return false; }
-            if (!(Number(p.rows) > 0)) { empty('chibi_sensei.training.no_data', false); return false; }
+            if (!p.profile_id) { empty('chibi_sensei.training.no_profile', 'goal'); return false; }
+            if (!(Number(p.rows) > 0)) { empty('chibi_sensei.training.no_data', 'data'); return false; }
             if (mode !== 'full') {
                 P.clear(body);
                 body.appendChild(pf.el);
@@ -745,26 +771,18 @@
 
         function line(text, name) { return el('li', { class: 'csn-plan-line', dataset: { csn: name }, text }); }
 
+        // A card holds the pick button (name, description, GPU time, split, download size) and a closed "Details" box with the tuning
+        // values. Each card reads its own plan, so the estimate of one preset never shows on another.
         function card(preset, plan) {
             const h = plan.hyper || {};
             const selected = !!inst.project && inst.project.preset === preset;
             const names = PRESET_KEYS[preset];
-            const btn = el('button', { type: 'button', class: 'csn-preset-card', ariaPressed: selected ? 'true' : 'false', dataset: { csn: 'preset-card', preset }, onClick: () => choose(preset) });
+            const btn = el('button', { type: 'button', class: 'csn-preset-pick', ariaPressed: selected ? 'true' : 'false', dataset: { csn: 'preset-pick', preset }, onClick: () => choose(preset) });
             btn.disabled = inst.readonly;
             btn.title = inst.readonly ? t('chibi_sensei.readonly_banner') : '';
             const head = el('span', { class: 'csn-preset-head' }, el('strong', { text: t(names.name) }), selected ? el('span', { class: 'csn-badge', text: t('chibi_sensei.training.selected') }) : null);
             const list = el('ul', { class: 'csn-plan-list' });
             list.appendChild(line(t('chibi_sensei.training.estimate', { minutes: P.format.minutes(plan.estimate_minutes) }), 'plan-estimate'));
-            list.appendChild(line(t('chibi_sensei.training.timeout', { minutes: P.format.minutes(plan.session_timeout_minutes) }), 'plan-timeout'));
-            list.appendChild(line(t('chibi_sensei.training.epochs', { value: num(h.epochs) }), 'plan-epochs'));
-            list.appendChild(line(t('chibi_sensei.training.lr', { value: lrText(h.learning_rate) }), 'plan-lr'));
-            list.appendChild(line(t('chibi_sensei.training.batch', { batch: num(h.per_device_batch), accum: num(h.grad_accum) }), 'plan-batch'));
-            list.appendChild(line(t('chibi_sensei.training.seq', { value: num(h.max_seq_len) }), 'plan-seq'));
-            if (plan.method === 'full') list.appendChild(line(t('chibi_sensei.training.method_full'), 'plan-method'));
-            else {
-                list.appendChild(line(t('chibi_sensei.training.method_lora'), 'plan-method'));
-                if (h.lora) list.appendChild(line(t('chibi_sensei.training.lora', { r: num(h.lora.r), alpha: num(h.lora.alpha), dropout: lrText(h.lora.dropout) }), 'plan-lora'));
-            }
             const sp = plan.split || {};
             list.appendChild(line(t('chibi_sensei.training.split', { train: num(sp.train), val: num(sp.val), eval: num(sp.eval) }), 'plan-split'));
             if (Number(plan.eval_samples) > 0) list.appendChild(line(P.plural(t, 'chibi_sensei.training.eval_samples', plan.eval_samples, { count: num(plan.eval_samples) }), 'plan-eval'));
@@ -772,7 +790,21 @@
             btn.appendChild(head);
             btn.appendChild(el('span', { class: 'csn-muted', text: t(names.desc) }));
             btn.appendChild(list);
-            return btn;
+            const more = el('ul', { class: 'csn-plan-list' });
+            more.appendChild(line(t('chibi_sensei.training.timeout', { minutes: P.format.minutes(plan.session_timeout_minutes) }), 'plan-timeout'));
+            more.appendChild(line(t('chibi_sensei.training.epochs', { value: num(h.epochs) }), 'plan-epochs'));
+            more.appendChild(line(t('chibi_sensei.training.lr', { value: lrText(h.learning_rate) }), 'plan-lr'));
+            more.appendChild(line(t('chibi_sensei.training.batch', { batch: num(h.per_device_batch), accum: num(h.grad_accum) }), 'plan-batch'));
+            more.appendChild(line(t('chibi_sensei.training.seq', { value: num(h.max_seq_len) }), 'plan-seq'));
+            if (plan.method === 'full') more.appendChild(line(t('chibi_sensei.training.method_full'), 'plan-method'));
+            else {
+                more.appendChild(line(t('chibi_sensei.training.method_lora'), 'plan-method'));
+                if (h.lora) more.appendChild(line(t('chibi_sensei.training.lora', { r: num(h.lora.r), alpha: num(h.lora.alpha), dropout: lrText(h.lora.dropout) }), 'plan-lora'));
+            }
+            const details = el('details', { class: 'csn-preset-details', dataset: { csn: 'preset-details', preset } }, el('summary', { text: t('chibi_sensei.training.details') }), more);
+            details.open = openDetails.has(preset);
+            details.addEventListener('toggle', () => { if (details.open) openDetails.add(preset); else openDetails.delete(preset); });
+            return el('div', { class: 'csn-preset-card', dataset: { csn: 'preset-card', preset, selected: selected ? '1' : '0' } }, btn, details);
         }
 
         function paintPresets() {
@@ -964,9 +996,9 @@
         const t = inst.t;
         const art = P.mascot ? P.mascot.create({ size: 88, mood: 'idle' }).el : null;
         const node = el('section', { class: 'csn-later', role: 'status', dataset: { csn: 'later', step: step } },
-            art, el('h2', { text: t('chibi_sensei.later.title') }), el('p', { text: t(LATER_KEYS[step] || LATER_KEYS.use) }));
+            art, el('h2', { text: t('chibi_sensei.later.title') }), el('p', { text: t(LATER_KEYS[step] || LATER_KEYS.use) }), el('p', { class: 'csn-muted', dataset: { csn: 'later-planned' }, text: t('chibi_sensei.later.planned') }));
         return { el: node, dispose() {} };
     }
 
-    P.training = { create, createLater, patchWithRetry, isConflict, groupPreflight, enableFlags, validateOverrides, seqOptions, PRESETS };
+    P.training = { create, createLater, patchWithRetry, isConflict, groupPreflight, groupOpen, fixText, enableFlags, validateOverrides, seqOptions, PRESETS };
 })();

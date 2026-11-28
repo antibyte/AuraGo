@@ -354,10 +354,18 @@
         const showError = text => { error.textContent = text || ''; error.hidden = !text; };
         const fail = err => { if (!inst.disposed && !(err && err.aborted)) showError(inst.handleError(err)); };
 
+        // The desktop's confirm dialog, mounted inside this modal dialog: a body-level overlay would be inert behind it.
+        async function confirmRemove(doc) {
+            const title = t('chibi_sensei.documents.remove_title'), message = t('chibi_sensei.documents.remove_text', { name: doc.name });
+            if (typeof inst.ctx.modalDialog !== 'function') return inst.askConfirm(title, message);
+            try { return !!(await inst.ctx.modalDialog({ title, message, confirmOnly: true, host: dlg.node })); } catch (_) { return false; }
+        }
+
         function paint() {
             P.clear(list);
             inst.documents.forEach(doc => {
-                const remove = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'document-remove', id: doc.id }, ariaLabel: t('chibi_sensei.documents.remove', { name: doc.name }), text: t('chibi_sensei.bulk.delete'), onClick: async () => {
+                const remove = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'document-remove', id: doc.id }, ariaLabel: t('chibi_sensei.documents.remove', { name: doc.name }), text: t('chibi_sensei.review.action_drop'), onClick: async () => {
+                    if (!(await confirmRemove(doc)) || inst.disposed) return;
                     try {
                         await inst.api.removeDocument(pid, doc.id);
                         if (inst.disposed) return;
@@ -466,9 +474,11 @@
         error.hidden = true;
         const exportNote = el('p', { class: 'csn-export-note', role: 'status', dataset: { csn: 'export-done' } });
         exportNote.hidden = true;
+        const limitNote = el('p', { class: 'csn-note', role: 'status', dataset: { csn: 'import-limit', tone: 'warn' }, text: t('chibi_sensei.import.limit_reached') });
+        limitNote.hidden = true;
         const showError = text => { error.textContent = text || ''; error.hidden = !text; };
 
-        const ui = { expect: id => expected.add(id) };
+        const ui = { expect: id => { expected.add(id); limitNote.hidden = true; } };
         const button = (name, iconName, key, onClick) => el('button', { type: 'button', class: 'csn-btn', dataset: { csn: name }, onClick }, icon(iconName), el('span', { text: t(key) }));
         const newBtn = button('new-example', 'plus', 'chibi_sensei.data.new_example', () => table.newExample());
         const importBtn = button('import', 'upload', 'chibi_sensei.data.import', () => startImport());
@@ -476,8 +486,11 @@
         const genBtn = button('generate', 'sparkle', 'chibi_sensei.data.generate', () => { if (P.generate && P.generate.openGenerate) P.generate.openGenerate(inst); });
         const cleanBtn = button('clean', 'broom', 'chibi_sensei.data.clean', () => { if (P.generate && P.generate.openClean) P.generate.openClean(inst); });
         const exportBtn = button('export', 'export', 'chibi_sensei.data.export', () => openExport(inst, ui));
-        const hfBtn = el('button', { type: 'button', class: 'csn-btn', disabled: true, title: t('chibi_sensei.data.hf_later'), dataset: { csn: 'hf' } }, el('span', { text: t('chibi_sensei.data.hf') }), el('span', { class: 'csn-badge', text: t('chibi_sensei.data.later_badge') }));
-        const toolbar = el('div', { class: 'csn-toolbar', role: 'toolbar', ariaLabel: t('chibi_sensei.data.toolbar_label'), dataset: { csn: 'toolbar' } }, newBtn, importBtn, docsBtn, genBtn, cleanBtn, exportBtn, hfBtn);
+        const toolbar = el('div', { class: 'csn-toolbar', role: 'toolbar', ariaLabel: t('chibi_sensei.data.toolbar_label'), dataset: { csn: 'toolbar' } }, newBtn, importBtn, docsBtn, genBtn, cleanBtn, exportBtn);
+        // One line under the toolbar says why generating and cleaning are off; an administrator also gets the way to the settings.
+        const genSettings = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'generate-settings' }, text: t('chibi_sensei.runtime.open_settings'), onClick: () => P.openLink('/config#chibi_sensei') });
+        const genNote = el('p', { class: 'csn-hint csn-gen-off', role: 'status', dataset: { csn: 'generate-unavailable' } }, el('span', { text: t('chibi_sensei.generate.unavailable') }), genSettings);
+        genNote.hidden = true;
 
         function paintToolbar() {
             const ro = inst.readonly;
@@ -485,10 +498,13 @@
             [newBtn, importBtn, docsBtn, exportBtn].forEach(b => { b.disabled = ro; b.title = reason; });
             const hasGen = !!(P.generate && P.generate.openGenerate);
             const generatorOff = !!(inst.meta && inst.meta.generator && inst.meta.generator.available === false);
+            const offText = t('chibi_sensei.generate.unavailable');
             [genBtn, cleanBtn].forEach(b => {
                 b.disabled = ro || !hasGen || generatorOff;
-                b.title = ro ? reason : (!hasGen ? t('chibi_sensei.primary.later') : '');
+                b.title = ro ? reason : (!hasGen ? t('chibi_sensei.primary.later') : (generatorOff ? offText : ''));
             });
+            genNote.hidden = !generatorOff;
+            genSettings.hidden = !(generatorOff && inst.meta && inst.meta.admin === true);
         }
 
         async function startImport() {
@@ -524,6 +540,7 @@
             if (job.state !== 'succeeded') return;
             if (job.kind === 'import_file') {
                 inst.notify(t('chibi_sensei.import.done', { added: P.format.number(result.rows_added || 0), skipped: P.format.number(result.rows_skipped || 0) }), 'info');
+                limitNote.hidden = result.limit_reached !== true;
                 if (result.batch_id) { inst.lastBatch = { batch_id: result.batch_id, kind: 'import', count: result.rows_added || 0 }; inst.bus.emit('batch', inst.lastBatch); }
                 table.reload();
                 P.table.afterWrite(inst);
@@ -578,7 +595,7 @@
             inst.api.getSplit(inst.project.id).then(split => { if (!disposed && seq === inst.projectSeq) { inst.split = split; paintFooter(); } }).catch(() => {});
         }
 
-        const node = el('div', { class: 'csn-data', dataset: { csn: 'data' } }, toolbar, error, exportNote, strip.el, notes ? notes.el : null, table.el, footer);
+        const node = el('div', { class: 'csn-data', dataset: { csn: 'data' } }, toolbar, genNote, error, exportNote, limitNote, strip.el, notes ? notes.el : null, table.el, footer);
         return {
             el: node,
             focus() { table.focus(); },

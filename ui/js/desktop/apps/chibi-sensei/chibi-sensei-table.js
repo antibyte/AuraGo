@@ -104,10 +104,10 @@
     const SPLIT_KEYS = {
         auto: 'chibi_sensei.split.auto', train: 'chibi_sensei.split.train', eval: 'chibi_sensei.split.eval', exclude: 'chibi_sensei.split.exclude'
     };
-    const SOURCE_IDS = ['manual', 'file', 'generated', 'cleaned', 'hf', 'sensei'];
+    const SOURCE_IDS = ['manual', 'file', 'generated', 'cleaned', 'sensei'];
     const SOURCE_KEYS = {
         manual: 'chibi_sensei.source.manual', file: 'chibi_sensei.source.file', generated: 'chibi_sensei.source.generated',
-        cleaned: 'chibi_sensei.source.cleaned', hf: 'chibi_sensei.source.hf', sensei: 'chibi_sensei.source.sensei'
+        cleaned: 'chibi_sensei.source.cleaned', sensei: 'chibi_sensei.source.sensei'
     };
     const ROLE_IDS = ['system', 'user', 'assistant'];
     const ROLE_KEYS = { system: 'chibi_sensei.editor.role_system', user: 'chibi_sensei.editor.role_user', assistant: 'chibi_sensei.editor.role_assistant' };
@@ -207,16 +207,19 @@
         sourceFilter.addEventListener('change', () => dispatch({ type: 'filter', patch: { source: sourceFilter.value } }));
         flagFilter.addEventListener('change', () => dispatch({ type: 'filter', patch: { flag: flagFilter.value } }));
         sortSelect.addEventListener('change', () => dispatch({ type: 'sort', sort: sortSelect.value, dir: sortSelect.value === 'est_tokens' ? 'desc' : 'asc' }));
-        const head = el('div', { class: 'csn-table-head' }, search, splitFilter, sourceFilter, flagFilter, sortSelect);
+        // Each dropdown has a short visible label above it; the controls keep their accessible names.
+        const labeled = (key, control) => el('label', { class: 'csn-field csn-filter' }, el('span', { class: 'csn-label', text: t(key) }), control);
+        const head = el('div', { class: 'csn-table-head' }, search, labeled('chibi_sensei.table.filter_split', splitFilter), labeled('chibi_sensei.table.filter_source', sourceFilter),
+            labeled('chibi_sensei.table.filter_flag', flagFilter), labeled('chibi_sensei.table.sort_label', sortSelect));
         const batchChip = el('div', { class: 'csn-chip csn-batch-chip', role: 'status', dataset: { csn: 'batch-chip' } },
             el('span', { text: t('chibi_sensei.table.batch_filter') }),
-            el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'batch-clear' }, text: t('chibi_sensei.table.batch_clear'), onClick: () => dispatch({ type: 'filter', patch: { batch: '' } }) }));
+            el('button', { type: 'button', class: 'csn-btn csn-btn-quiet csn-btn-link', dataset: { csn: 'batch-clear' }, text: t('chibi_sensei.table.batch_clear'), onClick: () => dispatch({ type: 'filter', patch: { batch: '' } }) }));
         batchChip.hidden = true;
 
         // selection bar and undo bar
         const selCount = el('span', { class: 'csn-selcount', dataset: { csn: 'sel-count' } });
-        const selAll = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'select-filter' }, onClick: () => dispatch({ type: 'select_filter' }) });
-        const selClear = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'select-clear' }, text: t('chibi_sensei.table.clear_selection'), onClick: () => dispatch({ type: 'select_clear' }) });
+        const selAll = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet csn-btn-link', dataset: { csn: 'select-filter' }, onClick: () => dispatch({ type: 'select_filter' }) });
+        const selClear = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet csn-btn-link', dataset: { csn: 'select-clear' }, text: t('chibi_sensei.table.clear_selection'), onClick: () => dispatch({ type: 'select_clear' }) });
         const setSplit = selectEl([{ value: '', label: t('chibi_sensei.bulk.set_split') }].concat(SPLIT_IDS.map(id => ({ value: id, label: t(SPLIT_KEYS[id]) }))), '', { ariaLabel: t('chibi_sensei.bulk.set_split'), dataset: { csn: 'bulk-split' } });
         setSplit.addEventListener('change', () => { const v = setSplit.value; setSplit.value = ''; if (v) runBulk('set_split', v); });
         const addTag = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'bulk-add-tag' }, text: t('chibi_sensei.bulk.add_tag'), onClick: () => tagBulk('add_tag') });
@@ -338,7 +341,7 @@
                 el('td', { class: 'csn-col-index' }, editBtn),
                 el('td', { class: 'csn-cell', text: pv.prompt }),
                 el('td', { class: 'csn-cell csn-col-answer', text: pv.answer }),
-                el('td', { class: 'csn-col-source' }, el('span', { text: SOURCE_KEYS[row.source] ? t(SOURCE_KEYS[row.source]) : String(row.source || '') }), splitNote, flagChips(row)));
+                el('td', { class: 'csn-col-source' }, el('div', { class: 'csn-source-cell' }, el('span', { text: SOURCE_KEYS[row.source] ? t(SOURCE_KEYS[row.source]) : String(row.source || '') }), splitNote, flagChips(row))));
             tr.addEventListener('click', () => openEditor(row));
             rowViews.set(row.id, { tr, cb });
             return tr;

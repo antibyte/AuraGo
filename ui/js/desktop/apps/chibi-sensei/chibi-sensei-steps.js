@@ -32,6 +32,26 @@
         return p.task_kind !== 'classify' || (Array.isArray(p.labels) && p.labels.filter(l => String(l).trim()).length >= 2);
     }
 
+    // goalMissing(p) -> the parts of the goal that are still missing, in screen order: 'text' (the task text), 'labels' (a classifier
+    // needs two), 'model' (the base model). An empty list means nothing named is missing.
+    function goalMissing(p) {
+        const g = p || {};
+        const out = [];
+        if (!String(g.goal_text || '').trim()) out.push('text');
+        if (g.recipe === 'specialist' && g.task_kind === 'classify' && !(Array.isArray(g.labels) && g.labels.filter(l => String(l).trim()).length >= 2)) out.push('labels');
+        if (!g.profile_id) out.push('model');
+        return out;
+    }
+
+    // goalHintKey(missing) -> the text key that names what the goal still lacks: one key per part, one combined key for two or more,
+    // and the generic sentence when nothing named is missing (for example no recipe).
+    const GOAL_HINTS = { text: 'chibi_sensei.primary.goal_missing_text', labels: 'chibi_sensei.primary.goal_missing_labels', model: 'chibi_sensei.primary.goal_missing_model' };
+    function goalHintKey(missing) {
+        const list = Array.isArray(missing) ? missing.filter(m => Object.prototype.hasOwnProperty.call(GOAL_HINTS, m)) : [];
+        if (list.length > 1) return 'chibi_sensei.primary.goal_missing_several';
+        return list.length === 1 ? GOAL_HINTS[list[0]] : 'chibi_sensei.primary.goal_incomplete';
+    }
+
     // input: {project, goalDirty, checks (CheckResult|null), checksStale, jobs: [Job]}
     function derive(input) {
         const i = input || {}, p = i.project || {};
@@ -58,13 +78,13 @@
 
     function firstOpen(steps) { return steps && steps.goal === 'done' ? 'data' : 'goal'; }
 
-    // opts: {readonly, goalValid, checksRunning, rows, runActive, preflight, preflightFailed, starting, hasSucceeded}
+    // opts: {readonly, goalValid, goalMissing, checksRunning, rows, hasProfile, runActive, preflight, preflightFailed, starting, hasSucceeded, chatOpen}
     function primaryFor(step, steps, opts) {
         const o = opts || {}, s = steps || {};
         const later = key => ({ labelKey: key, action: '', disabled: true, reasonKey: 'chibi_sensei.primary.later' });
         if (step === 'goal') {
             const blocked = !o.readonly && !o.goalValid;
-            return { labelKey: 'chibi_sensei.primary.continue_data', action: 'goal_continue', disabled: blocked, reasonKey: blocked ? 'chibi_sensei.primary.goal_incomplete' : '' };
+            return { labelKey: 'chibi_sensei.primary.continue_data', action: 'goal_continue', disabled: blocked, reasonKey: blocked ? goalHintKey(o.goalMissing) : '' };
         }
         if (step === 'data') {
             if (s.data === 'ready') return { labelKey: 'chibi_sensei.primary.continue_training', action: 'goto_training', disabled: false, reasonKey: '' };
@@ -76,6 +96,7 @@
             if (o.runActive) return { labelKey: 'chibi_sensei.primary.show_run', action: 'show_run', disabled: false, reasonKey: '' };
             let reason = '';
             if (o.readonly) reason = 'chibi_sensei.readonly_banner';
+            else if (o.hasProfile === false) reason = 'chibi_sensei.training.no_profile';
             else if (o.rows != null && !(Number(o.rows) > 0)) reason = 'chibi_sensei.primary.no_rows';
             else if (!o.preflight) reason = o.preflightFailed ? 'chibi_sensei.primary.preflight_failed' : 'chibi_sensei.primary.preflight_loading';
             else if (!o.preflight.ready) reason = 'chibi_sensei.primary.preflight_blocked';
@@ -88,7 +109,8 @@
             let reason = '';
             if (!has) reason = 'chibi_sensei.primary.no_succeeded_run';
             else if (o.readonly) reason = 'chibi_sensei.readonly_banner';
-            return { labelKey: 'chibi_sensei.primary.chat_model', action: 'open_chat', disabled: !!reason, reasonKey: reason };
+            // With the chat already open the same action puts the cursor in the message field.
+            return { labelKey: o.chatOpen && !reason ? 'chibi_sensei.primary.write_message' : 'chibi_sensei.primary.chat_model', action: 'open_chat', disabled: !!reason, reasonKey: reason };
         }
         return later('chibi_sensei.primary.export_model');
     }
@@ -169,8 +191,7 @@
         const hint = el('p', { class: 'csn-hint', dataset: { csn: 'primary-hint' } });
         const node = el('aside', { class: 'csn-panel', dataset: { csn: 'panel' }, ariaLabel: t('chibi_sensei.panel.title') },
             mascot ? el('div', { class: 'csn-mascot-wrap' }, mascot.el) : null,
-            tip, extra, primaryButton, hint,
-            el('p', { class: 'csn-muted', text: t('chibi_sensei.panel.chat_later') }));
+            tip, extra, primaryButton, hint);
 
         function paint(view) {
             const v = view || {};
@@ -208,5 +229,5 @@
         return { el: node, paint, setExtra };
     }
 
-    P.steps = { derive, firstOpen, primaryFor, tipFor, goalComplete, createRail, createPanel, STEP_IDS, STATES };
+    P.steps = { derive, firstOpen, primaryFor, tipFor, goalComplete, goalMissing, goalHintKey, createRail, createPanel, STEP_IDS, STATES };
 })();

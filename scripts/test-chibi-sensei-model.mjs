@@ -565,4 +565,92 @@ eq(TS.promptOf({ prompt_messages: null, prompt_text: 'plain' }), { system: '', u
   eq(K.STREAM_ERROR_KEYS.readonly, 'chibi_sensei.chat.error_readonly', 'chat: the read-only stop has its text key');
 }
 
+// ---- F2: guidance, wording and the texts for backend changes ---------------------------------------------------------------------
+{
+  const S = P.steps, TR = P.training, RUN = P.run;
+
+  // E4: the goal hint names what is missing
+  eq(S.goalMissing({ recipe: 'assistant', goal_text: '', profile_id: '' }), ['text', 'model'], 'goalMissing: text and model');
+  eq(S.goalMissing({ recipe: 'assistant', goal_text: '  ', profile_id: 'm' }), ['text'], 'goalMissing: a blank task text is missing');
+  eq(S.goalMissing({ recipe: 'specialist', task_kind: 'classify', labels: ['a'], goal_text: 'x', profile_id: 'm' }), ['labels'], 'goalMissing: a classifier needs two labels');
+  eq(S.goalMissing({ recipe: 'specialist', task_kind: 'extract', labels: [], goal_text: 'x', profile_id: 'm' }), [], 'goalMissing: other tasks need no labels');
+  eq(S.goalMissing({ recipe: 'assistant', goal_text: 'x', profile_id: 'm' }), [], 'goalMissing: a complete goal lacks nothing');
+  eq(S.goalHintKey(['text']), 'chibi_sensei.primary.goal_missing_text', 'goalHintKey: the task text');
+  eq(S.goalHintKey(['labels']), 'chibi_sensei.primary.goal_missing_labels', 'goalHintKey: the labels');
+  eq(S.goalHintKey(['model']), 'chibi_sensei.primary.goal_missing_model', 'goalHintKey: the base model');
+  eq(S.goalHintKey(['text', 'labels']), 'chibi_sensei.primary.goal_missing_several', 'goalHintKey: two missing parts have one combined text');
+  eq(S.goalHintKey(['text', 'labels', 'model']), 'chibi_sensei.primary.goal_missing_several', 'goalHintKey: three missing parts too');
+  eq(S.goalHintKey([]), 'chibi_sensei.primary.goal_incomplete', 'goalHintKey: nothing named, the generic sentence');
+  eq(S.goalHintKey(undefined), 'chibi_sensei.primary.goal_incomplete', 'goalHintKey: no list, the generic sentence');
+  const goalP = missing => plain(S.primaryFor('goal', {}, { goalValid: false, goalMissing: missing }));
+  eq(goalP(['model']).reasonKey, 'chibi_sensei.primary.goal_missing_model', 'primaryFor: the goal step names the base model');
+  eq(goalP(['text', 'model']).reasonKey, 'chibi_sensei.primary.goal_missing_several', 'primaryFor: the goal step names several');
+  eq(plain(S.primaryFor('goal', {}, { goalValid: true, goalMissing: ['text'] })).reasonKey, '', 'primaryFor: a valid goal has no hint');
+
+  // left over from the first batch: Training without a base model
+  const tpF = opts => plain(S.primaryFor('training', { training: 'todo' }, opts));
+  eq(tpF({ hasProfile: false, rows: 5, preflight: null }).reasonKey, 'chibi_sensei.training.no_profile', 'primaryFor: no base model says choose one first');
+  eq(tpF({ hasProfile: false, rows: 0, preflight: null }).reasonKey, 'chibi_sensei.training.no_profile', 'primaryFor: no base model comes before no data');
+  eq(tpF({ hasProfile: false, rows: 5, readonly: true }).reasonKey, 'chibi_sensei.readonly_banner', 'primaryFor: read-only still comes first');
+  eq(tpF({ hasProfile: true, rows: 5, preflight: null }).reasonKey, 'chibi_sensei.primary.preflight_loading', 'primaryFor: with a base model the check is pending');
+  eq(tpF({ rows: 5, preflight: null }).reasonKey, 'chibi_sensei.primary.preflight_loading', 'primaryFor: an unknown profile state does not block');
+
+  // E9: the panel button while the chat is open
+  const testP = opts => plain(S.primaryFor('test', { test: 'ready' }, opts));
+  eq(testP({}).labelKey, 'chibi_sensei.primary.chat_model', 'primaryFor: the test step offers the chat');
+  eq(testP({ chatOpen: true }).labelKey, 'chibi_sensei.primary.write_message', 'primaryFor: with the chat open it says write a message');
+  eq(testP({ chatOpen: true }).action, 'open_chat', 'primaryFor: the action stays open_chat, which focuses the field');
+  eq(plain(S.primaryFor('test', { test: 'todo' }, { chatOpen: true })).labelKey, 'chibi_sensei.primary.chat_model', 'primaryFor: no succeeded run keeps the plain label');
+
+  // E1: the preflight view model with Kaggle off and on
+  const off = plain(TR.groupPreflight({ ready: false, items: [
+    { id: 'dataset_ready', group: 'data', ok: false, level: 'block' },
+    { id: 'run_active', group: 'data', ok: true, level: 'block' },
+    { id: 'kaggle_enabled', group: 'kaggle', ok: false, level: 'block', flag: 'kaggle.enabled' },
+    { id: 'kaggle_allow_gpu', group: 'kaggle', ok: false, level: 'block', flag: 'kaggle.allow_gpu' },
+    { id: 'kaggle_credentials', group: 'account', ok: false, level: 'block' },
+    { id: 'kaggle_allow_delete', group: 'kaggle', ok: false, level: 'warn', flag: 'kaggle.allow_delete' }] }));
+  eq([off.blocks, off.total, off.warns, off.kaggleOff], [4, 5, 1, true], 'preflight off: four of five requirements open, one note, Kaggle off');
+  eq(off.groups.map(x => [x.id, x.failing]), [['data', 1], ['kaggle', 3], ['account', 1]], 'preflight off: the open count of every group');
+  eq(['data', 'kaggle', 'account', 'quota', 'other'].map(id => TR.groupOpen(id, off.kaggleOff)), [true, false, false, true, true], 'preflight off: only the two Kaggle groups close');
+  const on = plain(TR.groupPreflight({ ready: false, items: [
+    { id: 'dataset_ready', group: 'data', ok: false, level: 'block' },
+    { id: 'kaggle_enabled', group: 'kaggle', ok: true, level: 'block' },
+    { id: 'kaggle_allow_gpu', group: 'kaggle', ok: false, level: 'block', flag: 'kaggle.allow_gpu' }] }));
+  eq([on.blocks, on.total, on.kaggleOff], [2, 3, false], 'preflight on: Kaggle is enabled, the setup card goes');
+  eq(['data', 'kaggle', 'account'].map(id => TR.groupOpen(id, on.kaggleOff)), [true, true, true], 'preflight on: every group is open');
+  eq(plain(TR.groupPreflight({ ready: true, items: [] })).kaggleOff, false, 'preflight: an empty list does not say Kaggle is off');
+  eq(plain(TR.groupPreflight(null)).total, 0, 'preflight: no answer, no requirements');
+
+  // a blocking time limit has its own fix text
+  const fix = (item, admin) => TR.fixText(tt, item, undefined, !!admin);
+  eq(fix({ id: 'kaggle_timeout', level: 'block', args: { minutes: 60, min_minutes: 90 } }), 'chibi_sensei.preflight.kaggle_timeout_block_fix', 'fixText: the time limit as a blocker names the least minutes');
+  eq(fix({ id: 'kaggle_timeout', level: 'block', args: { minutes: 60, needed: 90 } }), 'chibi_sensei.preflight.kaggle_timeout_fix', 'fixText: without min_minutes the old text stays');
+  eq(fix({ id: 'kaggle_timeout', level: 'warn', args: { min_minutes: 90 } }), 'chibi_sensei.preflight.kaggle_timeout_fix', 'fixText: as a note the old text stays');
+  eq(fix({ id: 'kaggle_connection', level: 'block' }), 'chibi_sensei.preflight.kaggle_connection_fix', 'fixText: other items keep their text');
+
+  // backend texts: warning codes, skipped files, the transfer note
+  eq(RUN.warningText(tt, 'eval_loss_partial', { rows_seen: 12, rows: 40 }), 'chibi_sensei.warning.eval_loss_partial{"rows_seen":"12","rows":"40"}', 'warningText: the partial evaluation carries both numbers');
+  eq(RUN.warningText(tt, 'eval_loss_partial', {}), 'chibi_sensei.warning.eval_loss_partial{"rows_seen":"-","rows":"-"}', 'warningText: a missing number shows a dash');
+  eq(RUN.warningText(tt, 'output_skipped', { file: 'model.gguf', reason: 'gguf_invalid' }), 'chibi_sensei.warning.output_skipped{"file":"model.gguf","reason":"chibi_sensei.skip.gguf_invalid"}', 'warningText: a skipped file names its reason');
+  eq(RUN.warningText(tt, 'output_skipped', { file: 'x', reason: 'weird' }), 'chibi_sensei.warning.output_skipped{"file":"x","reason":"chibi_sensei.skip.unknown"}', 'warningText: an unknown reason has a text');
+  for (const code of ['base_eval_skipped', 'tuned_eval_failed', 'adapter_rescue_failed']) eq(RUN.warningText(tt, code, {}), 'chibi_sensei.warning.' + code, 'warningText: ' + code);
+  eq(RUN.warningText(tt, 'constructor', {}), 'chibi_sensei.warning.unknown', 'warningText: an inherited name is an unknown code');
+  eq(RUN.eventText(tt, { kind: 'warn', data: { code: 'output_skipped', file: 'a.bin', reason: 'storage_full' } }),
+    'chibi_sensei.event.warn{"text":"chibi_sensei.warning.output_skipped{\\"file\\":\\"a.bin\\",\\"reason\\":\\"chibi_sensei.skip.storage_full\\"}"}', 'eventText: the skipped-file warning event');
+  eq(RUN.failText(tt, 'kaggle_transfer_refused'), { title: 'chibi_sensei.fail.kaggle_transfer_refused', fix: 'chibi_sensei.fail.kaggle_transfer_refused_fix' }, 'failText: the refused transfer has its own pair');
+  eq(RUN.transferNote({ state: 'uploading' }), { key: 'chibi_sensei.run.transfer_wait', vars: {} }, 'transferNote: without numbers, the waiting note');
+  eq(RUN.transferNote({ state: 'packaging', progress: { bytes_done: 5, bytes_total: 0 } }).key, 'chibi_sensei.run.transfer_wait', 'transferNote: a zero total is not a progress');
+  eq(RUN.transferNote({ state: 'creating_dataset', progress: { bytes_done: 2048, bytes_total: 4096 } }).key, 'chibi_sensei.run.transfer_bytes', 'transferNote: bytes done of total');
+  eq(RUN.transferNote({ state: 'running' }), null, 'transferNote: only while packing or uploading');
+  eq(RUN.transferNote(null), null, 'transferNote: no run, no note');
+
+  // error codes of this round
+  ok(P.ERROR_CODES.indexOf('too_many_projects') >= 0 && P.ERROR_CODES.indexOf('storage_failed') >= 0 && P.ERROR_CODES.indexOf('storage_full') >= 0 && P.ERROR_CODES.indexOf('admin_required') >= 0, 'error codes: the codes of this round have texts');
+  eq(P.errors.describe(tt, { status: 409, body: { code: 'too_many_projects' } }), 'chibi_sensei.error.too_many_projects', 'describe: too many projects');
+  eq(P.errors.describe(tt, { status: 500, body: { code: 'storage_failed' } }), 'chibi_sensei.error.storage_failed', 'describe: a failed delete says storage_failed');
+  eq(P.errors.describe(tt, { status: 403, body: { code: 'admin_required' } }), 'chibi_sensei.error.admin_required', 'describe: an API token without admin scope');
+  eq(P.errors.describe(tt, { status: 507, body: { code: 'storage_full' } }), 'chibi_sensei.error.storage_full', 'describe: the documents dialog shows storage_full');
+}
+
 console.log('chibi-sensei model: ok (' + checks + ' checks)');

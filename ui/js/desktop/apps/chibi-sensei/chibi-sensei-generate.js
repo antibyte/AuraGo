@@ -82,6 +82,12 @@
         return P.errors.describe(inst.t, P.errors.fromResponse(400, { code: job.error_code, message: job.error }));
     }
 
+    // The note on a finished job whose model answers were unusable (result.calls_failed, optional); '' when there were none.
+    function callsNote(t, result) {
+        const n = Number(result && result.calls_failed);
+        return n > 0 ? P.plural(t, 'chibi_sensei.job.calls_failed', n, { count: P.format.number(n) }) : '';
+    }
+
     function onJob(inst, job) {
         const s = inst.parts.generate;
         if (inst.disposed || !s || !job || !isTerminal(job) || s.handled.has(job.id)) return;
@@ -95,6 +101,7 @@
             const added = Number(result.rows_added) || 0;
             let text = t('chibi_sensei.generate.done', { added: P.format.number(added), skipped: P.format.number(result.rows_skipped || 0) });
             if (Number(result.withheld) > 0) text += ' ' + P.plural(t, 'chibi_sensei.generate.withheld', result.withheld, { count: P.format.number(result.withheld) });
+            if (callsNote(t, result)) text += ' ' + callsNote(t, result);
             inst.notify(t('chibi_sensei.generate.done', { added: P.format.number(added), skipped: P.format.number(result.rows_skipped || 0) }), 'info');
             addEntry(inst, job.id, { type: 'generated', text, batchId: result.batch_id || '', added });
             reportBatch(inst, result.batch_id, 'generate', added);
@@ -106,15 +113,15 @@
             if (!mine && job.state !== 'succeeded' && !partial) return;
             s.handled.add(job.id);
             if (partial) {
-                const note = mine ? (job.state === 'failed' ? failText(inst, job) : t('chibi_sensei.job.cancelled')) : '';
+                const note = [mine ? (job.state === 'failed' ? failText(inst, job) : t('chibi_sensei.job.cancelled')) : '', callsNote(t, result)].filter(Boolean).join(' ');
                 addEntry(inst, job.id, { type: 'review', job, count: saved, note });
                 return;
             }
             if (job.state === 'failed') { if (mine) addEntry(inst, job.id, { type: 'failed', text: failText(inst, job) }); return; }
             if (job.state !== 'succeeded') return;
             const count = Number(result.suggestions);
-            if (Number.isFinite(count) && count <= 0) { inst.notify(t('chibi_sensei.review.empty'), 'info'); return; }
-            addEntry(inst, job.id, { type: 'review', job, count: Number.isFinite(count) ? count : 0 });
+            if (Number.isFinite(count) && count <= 0) { inst.notify([t('chibi_sensei.review.empty'), callsNote(t, result)].filter(Boolean).join(' '), 'info'); return; }
+            addEntry(inst, job.id, { type: 'review', job, count: Number.isFinite(count) ? count : 0, note: callsNote(t, result) });
             if (mine && !s.reviewOpen) openReview(inst, job);
         }
     }

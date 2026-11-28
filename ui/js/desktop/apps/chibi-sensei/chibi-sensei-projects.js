@@ -139,6 +139,8 @@
         error.hidden = true;
         const newButton = el('button', { type: 'button', class: 'csn-btn csn-btn-primary', dataset: { csn: 'new-project' }, onClick: () => dialog.open() }, icon('plus'), el('span', { text: t('chibi_sensei.projects.new') }));
         const toggle = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'toggle-archived' }, ariaPressed: 'false', onClick: () => { archived = !archived; paintToggle(); refresh(); } });
+        const retry = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'list-retry' }, text: t('chibi_sensei.retry'), onClick: () => refresh() });
+        retry.hidden = true;
         const grid = el('ul', { class: 'csn-project-grid', dataset: { csn: 'project-grid' } });
         const empty = el('div', { class: 'csn-empty', dataset: { csn: 'empty' } },
             el('h3', { text: t('chibi_sensei.projects.empty_title') }),
@@ -148,7 +150,7 @@
             el('header', { class: 'csn-start-head' },
                 el('div', { class: 'csn-start-copy' }, el('h2', { text: t('chibi_sensei.projects.title') }), el('p', { class: 'csn-muted', text: t('chibi_sensei.projects.intro') })),
                 el('div', { class: 'csn-actions' }, toggle, newButton)),
-            error, grid, empty);
+            error, retry, grid, empty);
 
         function paintToggle() {
             toggle.textContent = t(archived ? 'chibi_sensei.projects.show_active' : 'chibi_sensei.projects.show_archived');
@@ -221,6 +223,7 @@
         async function refresh(keepError) {
             const mine = ++seq;
             if (keepError !== true) setError('');
+            retry.hidden = true;
             try {
                 const list = await inst.api.listProjects(archived);
                 if (inst.disposed || mine !== seq) return;
@@ -228,6 +231,7 @@
             } catch (err) {
                 if (inst.disposed || mine !== seq || (err && err.aborted)) return;
                 setError(inst.handleError(err));
+                retry.hidden = false;
             }
         }
 
@@ -314,6 +318,8 @@
         let issues = [];
         let errorText = '';
         let disposed = false;
+        // A required-field hint shows once the field was edited, or after a save attempt; never on an untouched field.
+        let textTouched = false, labelsTouched = false, attempted = false;
         // The project values and rev the draft started from (set at the first edit); the patch and If-Match use them, not the refreshed project.
         let base = null;
 
@@ -341,13 +347,13 @@
         kinds.forEach(kind => taskSelect.appendChild(el('option', { value: kind, text: t(TASK_KIND_KEYS[kind]) })));
         const taskField = el('label', { class: 'csn-field', dataset: { csn: 'goal-task-field' } }, el('span', { class: 'csn-label', text: t('chibi_sensei.goal.task_kind_label') }), taskSelect);
 
-        const labelsInput = el('input', { type: 'text', class: 'csn-input', dataset: { csn: 'goal-labels' }, autocomplete: 'off', onInput: () => { labelText = labelsInput.value; draft.labels = parseLabels(labelText); changed(); } });
+        const labelsInput = el('input', { type: 'text', class: 'csn-input', dataset: { csn: 'goal-labels' }, autocomplete: 'off', onInput: () => { labelText = labelsInput.value; draft.labels = parseLabels(labelText); labelsTouched = true; changed(); } });
         const labelsError = el('span', { class: 'csn-hint csn-error', text: t('chibi_sensei.goal.labels_required') });
         const labelsField = el('label', { class: 'csn-field', dataset: { csn: 'goal-labels-field' } },
             el('span', { class: 'csn-label', text: t('chibi_sensei.goal.labels_label') }), labelsInput,
             el('span', { class: 'csn-hint', text: t('chibi_sensei.goal.labels_hint') }), labelsError);
 
-        const textArea = el('textarea', { class: 'csn-textarea', maxlength: String(GOAL_MAX), placeholder: t('chibi_sensei.goal.text_placeholder'), dataset: { csn: 'goal-text' }, onInput: () => { draft.goal_text = textArea.value; changed(); } });
+        const textArea = el('textarea', { class: 'csn-textarea', maxlength: String(GOAL_MAX), placeholder: t('chibi_sensei.goal.text_placeholder'), dataset: { csn: 'goal-text' }, onInput: () => { draft.goal_text = textArea.value; textTouched = true; changed(); } });
         const textError = el('span', { class: 'csn-hint csn-error', text: t('chibi_sensei.goal.text_required') });
         const textField = el('label', { class: 'csn-field' }, el('span', { class: 'csn-label', text: t('chibi_sensei.goal.text_label') }), textArea, textError);
 
@@ -393,6 +399,7 @@
         const patchOf = () => goalPatch(base ? base.values : draftOf(inst.project), draft);
         const isDirty = () => !!inst.project && Object.keys(patchOf()).length > 0;
         const isValid = () => P.steps ? P.steps.goalComplete(draft) : false;
+        const missing = () => (P.steps ? P.steps.goalMissing(draft) : []);
 
         function setMessage(text, list) {
             errorText = text || '';
@@ -415,10 +422,10 @@
             labelsField.hidden = !classify;
             if (document.activeElement !== labelsInput) labelsInput.value = labelText;
             labelsInput.disabled = ro;
-            labelsError.hidden = draft.labels.length >= 2;
+            labelsError.hidden = draft.labels.length >= 2 || !(labelsTouched || attempted);
             if (document.activeElement !== textArea) textArea.value = draft.goal_text;
             textArea.disabled = ro;
-            textError.hidden = !!draft.goal_text.trim();
+            textError.hidden = !!draft.goal_text.trim() || !(textTouched || attempted);
             profileButtons.forEach((button, id) => { button.setAttribute('aria-pressed', id === draft.profile_id ? 'true' : 'false'); button.disabled = ro; });
             const dirty = isDirty();
             saveButton.disabled = ro || saving || !dirty;
@@ -483,8 +490,9 @@
         async function save() {
             if (inst.readonly || !inst.project) return true;
             if (saving) return false;
+            attempted = true;
             const patch = patchOf();
-            if (!Object.keys(patch).length) return true;
+            if (!Object.keys(patch).length) { paint(); return true; }
             const mine = inst.projectSeq;
             const rev = base ? base.rev : inst.project.rev;
             saving = true;
@@ -528,7 +536,7 @@
         paint();
 
         return {
-            el: node, paint, isDirty, isValid, save,
+            el: node, paint, isDirty, isValid, missing, save,
             focus() { const first = cards.first(); if (first && !first.disabled) first.focus(); },
             dispose() { disposed = true; offs.forEach(off => off()); }
         };

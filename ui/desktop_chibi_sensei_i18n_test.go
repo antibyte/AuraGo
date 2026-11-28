@@ -87,7 +87,7 @@ func TestChibiSenseiTranslationsAreTranslated(t *testing.T) {
 	t.Parallel()
 	english := storymakerLocale(t, "chibi_sensei", "en")
 	same := map[string]bool{
-		"chibi_sensei.title": true, "chibi_sensei.panel.title": true, "chibi_sensei.data.hf": true, "chibi_sensei.source.hf": true,
+		"chibi_sensei.title": true, "chibi_sensei.panel.title": true,
 		"chibi_sensei.import.format_jsonl": true, "chibi_sensei.import.format_csv": true,
 		"chibi_sensei.table.col_index": true, "chibi_sensei.training.method_lora": true,
 		// Tokens and symbols that read the same in every language.
@@ -100,7 +100,7 @@ func TestChibiSenseiTranslationsAreTranslated(t *testing.T) {
 	// the loan word Prompt stays Prompt in Polish, Portuguese and Swedish. The list is exact per language.
 	sameIn := map[string]map[string]bool{
 		"de": {
-			"chibi_sensei.review.role_text": true, "chibi_sensei.split.train": true, "chibi_sensei.table.filter_flag": true,
+			"chibi_sensei.review.role_text": true, "chibi_sensei.split.train": true, "chibi_sensei.training.details": true,
 			"chibi_sensei.editor.text_label": true, "chibi_sensei.import.format": true, "chibi_sensei.step.training": true,
 			"chibi_sensei.create.name_label": true, "chibi_sensei.goal.labels_label": true, "chibi_sensei.flag.other": true,
 			"chibi_sensei.training.batch": true, "chibi_sensei.footer.train": true, "chibi_sensei.step.test": true,
@@ -114,7 +114,7 @@ func TestChibiSenseiTranslationsAreTranslated(t *testing.T) {
 		"fr": {"chibi_sensei.test.prompt": true, "chibi_sensei.chat.history": true},
 		// "Preset" is the established word in Italian and Dutch; Dutch also says "epochs" and "Processor".
 		"it": {"chibi_sensei.training.preset_title": true, "chibi_sensei.test.prompt": true},
-		"nl": {"chibi_sensei.training.preset_title": true, "chibi_sensei.overrides.epochs": true, "chibi_sensei.test.prompt": true, "chibi_sensei.runtime.backend_cpu": true},
+		"nl": {"chibi_sensei.training.details": true, "chibi_sensei.training.preset_title": true, "chibi_sensei.overrides.epochs": true, "chibi_sensei.test.prompt": true, "chibi_sensei.runtime.backend_cpu": true},
 		// Norwegian shares Send and Prompt.
 		"no": {"chibi_sensei.test.prompt": true, "chibi_sensei.chat.send": true},
 		// Chinese keeps Kaggle's own product term.

@@ -79,6 +79,7 @@
         trainer_failed: { title: 'chibi_sensei.fail.trainer_failed', fix: 'chibi_sensei.fail.trainer_failed_fix' },
         kaggle_unavailable: { title: 'chibi_sensei.fail.kaggle_unavailable', fix: 'chibi_sensei.fail.kaggle_unavailable_fix' },
         kaggle_refused: { title: 'chibi_sensei.fail.kaggle_refused', fix: 'chibi_sensei.fail.kaggle_refused_fix' },
+        kaggle_transfer_refused: { title: 'chibi_sensei.fail.kaggle_transfer_refused', fix: 'chibi_sensei.fail.kaggle_transfer_refused_fix' },
         internal_error: { title: 'chibi_sensei.fail.internal', fix: 'chibi_sensei.fail.internal_fix' },
         unknown: { title: 'chibi_sensei.fail.unknown', fix: 'chibi_sensei.fail.unknown_fix' }
     };
@@ -90,7 +91,15 @@
         kaggle_refused: 'chibi_sensei.warning.kaggle_refused', staged_left: 'chibi_sensei.warning.staged_left',
         batch_reduced: 'chibi_sensei.warning.batch_reduced', eval_batch_reduced: 'chibi_sensei.warning.eval_batch_reduced',
         oom_step_skipped: 'chibi_sensei.warning.oom_step_skipped', rows_truncated: 'chibi_sensei.warning.rows_truncated',
+        base_eval_skipped: 'chibi_sensei.warning.base_eval_skipped', tuned_eval_failed: 'chibi_sensei.warning.tuned_eval_failed',
+        eval_loss_partial: 'chibi_sensei.warning.eval_loss_partial', adapter_rescue_failed: 'chibi_sensei.warning.adapter_rescue_failed',
+        output_skipped: 'chibi_sensei.warning.output_skipped',
         unknown: 'chibi_sensei.warning.unknown'
+    };
+    const SKIP_REASON_KEYS = {
+        download_failed: 'chibi_sensei.skip.download_failed', checksum_mismatch: 'chibi_sensei.skip.checksum_mismatch', artifact_too_large: 'chibi_sensei.skip.artifact_too_large',
+        storage_full: 'chibi_sensei.skip.storage_full', manifest_invalid: 'chibi_sensei.skip.manifest_invalid', gguf_invalid: 'chibi_sensei.skip.gguf_invalid',
+        unknown: 'chibi_sensei.skip.unknown'
     };
     const ARTIFACT_KEYS = {
         gguf_tuned: 'chibi_sensei.artifact.gguf_tuned', gguf_base: 'chibi_sensei.artifact.gguf_base', adapter: 'chibi_sensei.artifact.adapter',
@@ -180,6 +189,32 @@
 
     function stageName(t, id) { return t(STAGE_KEYS[id] || STAGE_KEYS.unknown); }
 
+    // warningText: the text of a run warning code, with the numbers or the file of its event (a missing field shows a dash). An
+    // unknown code gets the generic note.
+    function warningText(t, code, data) {
+        const d = data && typeof data === 'object' ? data : {};
+        const has = (map, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(map, k);
+        const dash = v => (v === null || v === undefined || v === '' ? '-' : String(v).slice(0, 120));
+        const count = v => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? P.format.number(v) : '-');
+        const reason = has(SKIP_REASON_KEYS, d.reason) ? SKIP_REASON_KEYS[d.reason] : SKIP_REASON_KEYS.unknown;
+        const key = has(WARNING_KEYS, code) ? WARNING_KEYS[code] : WARNING_KEYS.unknown;
+        if (code === 'eval_loss_partial') return t(key, { rows_seen: count(d.rows_seen), rows: count(d.rows) });
+        if (code === 'output_skipped') return t(key, { file: dash(d.file), reason: t(reason) });
+        return t(key);
+    }
+
+    // transferNote(run): while the run packs or uploads, the bytes done of the total when the run reports them (run.progress), else the
+    // plain waiting note. Returns {key, vars}, or null in every other state.
+    const TRANSFER_STATES = ['packaging', 'uploading', 'creating_dataset', 'waiting_dataset'];
+    function transferNote(run) {
+        const r = run || {};
+        if (TRANSFER_STATES.indexOf(r.state) < 0) return null;
+        const p = r.progress && typeof r.progress === 'object' ? r.progress : {};
+        const total = Number(p.bytes_total), done = Number(p.bytes_done);
+        if (Number.isFinite(total) && total > 0 && Number.isFinite(done) && done >= 0) return { key: 'chibi_sensei.run.transfer_bytes', vars: { done: P.format.bytes(Math.min(done, total)), total: P.format.bytes(total) } };
+        return { key: 'chibi_sensei.run.transfer_wait', vars: {} };
+    }
+
     // eventText: one log highlight in words, '' for a shape the UI does not know (never the raw payload).
     function eventText(t, ev) {
         const d = ev && ev.data && typeof ev.data === 'object' ? ev.data : {};
@@ -187,7 +222,7 @@
         switch (ev && ev.kind) {
         case 'state': { const s = str(d.to) || str(d.state); return RUN_STATE_KEYS[s] ? t('chibi_sensei.event.state', { state: t(RUN_STATE_KEYS[s]) }) : ''; }
         case 'stage': { const key = STAGE_EVENT_KEYS[str(d.state)]; return key ? t(key, { stage: stageName(t, str(d.stage)) }) : ''; }
-        case 'warn': return t('chibi_sensei.event.warn', { text: WARNING_KEYS[str(d.code)] ? t(WARNING_KEYS[str(d.code)]) : (str(d.message) || t(WARNING_KEYS.unknown)) });
+        case 'warn': return t('chibi_sensei.event.warn', { text: Object.prototype.hasOwnProperty.call(WARNING_KEYS, str(d.code)) ? warningText(t, str(d.code), d) : (str(d.message) || t(WARNING_KEYS.unknown)) });
         case 'error': return t('chibi_sensei.event.error', { text: FAIL_KEYS[str(d.code)] ? t(FAIL_KEYS[str(d.code)].title) : (str(d.message) || t(FAIL_KEYS.unknown.title)) });
         case 'kaggle': return str(d.step) ? t('chibi_sensei.event.kaggle', { step: str(d.step) }) : '';
         case 'log': return str(d.text);
@@ -247,8 +282,7 @@
         if (rep.small_sample) line(P.plural(t, 'chibi_sensei.run.small_sample', rep.samples, { n: P.format.number(rep.samples) }));
         if (res.gpu) line(t('chibi_sensei.run.gpu_used', { name: String(res.gpu).slice(0, 80) }));
         if (run.warning_code) {
-            const key = (Object.prototype.hasOwnProperty.call(WARNING_KEYS, run.warning_code) ? WARNING_KEYS[run.warning_code] : WARNING_KEYS.unknown);
-            box.appendChild(el('div', { class: 'csn-note', dataset: { csn: 'run-warning', tone: 'warn' } }, el('strong', { text: t('chibi_sensei.run.warning_title') }), el('p', { text: t(key) })));
+            box.appendChild(el('div', { class: 'csn-note', dataset: { csn: 'run-warning', tone: 'warn' } }, el('strong', { text: t('chibi_sensei.run.warning_title') }), el('p', { text: warningText(t, run.warning_code, run.warning_args) })));
         }
     }
 
@@ -561,6 +595,8 @@
                 prog = t('chibi_sensei.run.progress', { step: P.format.number(s.step), max: P.format.number(s.max_steps), epoch: P.format.decimal(s.epoch, 1) });
                 if (Number(s.eta_s) > 0) prog += ' · ' + t('chibi_sensei.run.eta', { time: P.format.duration(s.eta_s) });
             }
+            const transfer = transferNote(run);
+            if (transfer) prog = t(transfer.key, transfer.vars);
             setText(progress, prog);
             progress.hidden = !prog;
         }
@@ -612,13 +648,15 @@
             const note = pending ? (noNotebook ? t('chibi_sensei.run.stopped_local') : t('chibi_sensei.run.cancel_requested', { minutes: P.format.minutes(cancel.time_limit_minutes || run.session_timeout_minutes) })) : '';
             setText(cancelNote, note);
             cancelNote.hidden = !note;
-            const showStop = pending && cancel.remote_stopped === false && !!cancel.stop_url;
+            const unconfirmed = cancel.remote_stop_unconfirmed === true;
+            const link = cancel.stop_url || (run.remote && run.remote.notebook_url) || '';
+            const showStop = (pending && cancel.remote_stopped === false && !!cancel.stop_url) || unconfirmed;
             stopBox.hidden = !showStop;
-            rebuild('stop', stopBox, showStop ? String(cancel.stop_url) : '', box => {
+            rebuild('stop', stopBox, showStop ? JSON.stringify([link, unconfirmed]) : '', box => {
                 if (!showStop) return;
                 box.appendChild(el('h4', { text: t('chibi_sensei.run.stop_title') }));
-                box.appendChild(el('p', { text: t('chibi_sensei.run.stop_text') }));
-                box.appendChild(P.linkRow(t, cancel.stop_url, 'run-stop-link'));
+                box.appendChild(el('p', { dataset: { csn: unconfirmed ? 'run-stop-unconfirmed' : 'run-stop-text' }, text: t(unconfirmed ? 'chibi_sensei.run.stop_unconfirmed' : 'chibi_sensei.run.stop_text') }));
+                if (link) box.appendChild(P.linkRow(t, link, 'run-stop-link'));
             });
         }
 
@@ -653,10 +691,11 @@
             const run = detail.run;
             const show = P.runTerminal(run.state) && Array.isArray(detail.artifacts);
             files.hidden = !show;
-            rebuild('files', files, show ? run.id + JSON.stringify(detail.artifacts) : '', box => {
+            rebuild('files', files, show ? run.id + run.state + JSON.stringify(detail.artifacts) : '', box => {
                 if (!show) return;
                 box.appendChild(el('h4', { text: t('chibi_sensei.run.files_title') }));
                 if (!detail.artifacts.length) { box.appendChild(el('p', { class: 'csn-muted', text: t('chibi_sensei.run.files_empty') })); return; }
+                if (run.state === 'failed') box.appendChild(el('p', { class: 'csn-muted', dataset: { csn: 'run-files-failed' }, text: t('chibi_sensei.run.files_failed') }));
                 box.appendChild(el('ul', { class: 'csn-files' }, detail.artifacts.map(a => el('li', { class: 'csn-file', dataset: { csn: 'artifact', kind: a.kind } },
                     el('span', { class: 'csn-file-name', text: String(a.name || '') }),
                     el('span', { class: 'csn-muted', text: t(ARTIFACT_KEYS[a.kind] || ARTIFACT_KEYS.other) }),
@@ -673,7 +712,8 @@
                 box.appendChild(el('h4', { text: t('chibi_sensei.run.leftovers_title') }));
                 box.appendChild(el('p', { text: t('chibi_sensei.run.leftovers_text') }));
                 list.forEach((item, i) => box.appendChild(el('div', { class: 'csn-leftover', dataset: { csn: 'leftover', kind: item.kind } },
-                    el('strong', { text: t(LEFTOVER_KEYS[item.kind] || LEFTOVER_KEYS.other) }), ' ', el('code', { text: String(item.ref || '').slice(0, 200) }), P.linkRow(t, item.url, 'leftover-' + i))));
+                    el('strong', { text: t(LEFTOVER_KEYS[item.kind] || LEFTOVER_KEYS.other) }), ' ', el('code', { text: String(item.ref || '').slice(0, 200) }),
+                    item.note === 'still_running' ? el('p', { class: 'csn-hint', dataset: { csn: 'leftover-note' }, text: t('chibi_sensei.run.leftover_still_running') }) : null, P.linkRow(t, item.url, 'leftover-' + i))));
             });
         }
 
@@ -783,5 +823,5 @@
         };
     }
 
-    P.run = { createArea, fillReport, timeline, reachedPhase, mergeMetrics, elapsedSeconds, durationSeconds, liveNote, metricsReloadDue, eventText, failText, confusion, PHASES, STAGES };
+    P.run = { createArea, fillReport, timeline, reachedPhase, mergeMetrics, elapsedSeconds, durationSeconds, liveNote, metricsReloadDue, eventText, failText, warningText, transferNote, confusion, PHASES, STAGES };
 })();
