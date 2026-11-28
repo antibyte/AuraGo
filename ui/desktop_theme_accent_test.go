@@ -27,7 +27,8 @@ var desktopAccentPresets = map[string]string{
 // deep colour means the theme derives it from the accent.
 var desktopAccentThemes = []struct{ theme, mode, ownAccent, ownDeep string }{
 	{"standard", "light", "#e95420", "#c7431a"},
-	{"fruity", "light", "#0a84ff", "#0066cc"},
+	// Fruity light uses the deep system blue so white reads on it; Fruity dark keeps the bright one.
+	{"fruity", "light", "#0066cc", "#0066cc"},
 	{"fruity", "dark", "#0a84ff", "#0066cc"},
 	{"black_gloss", "light", "#27c7a6", ""},
 }
