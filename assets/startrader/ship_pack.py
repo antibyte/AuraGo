@@ -234,7 +234,10 @@ def check():
     models = sprites = 0
     for entry in manifest["files"]:
         path = os.path.join(PACK, entry["name"])
-        if not os.path.exists(path) or os.path.getsize(path) != entry["bytes"] or sha(path) != entry["sha256"]:
+        if entry["kind"] == "text":                       # line endings differ between checkouts
+            if not os.path.exists(path):
+                bad.append("missing " + entry["name"])
+        elif not os.path.exists(path) or os.path.getsize(path) != entry["bytes"] or sha(path) != entry["sha256"]:
             bad.append("stale " + entry["name"])
         models += entry["bytes"]
         if entry["name"].startswith("ship-") and entry["name"].endswith(".glb") and entry["bytes"] > BUDGET["ship_glb"]:

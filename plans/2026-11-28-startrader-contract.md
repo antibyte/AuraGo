@@ -10026,3 +10026,2983 @@ AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopStarTraderBrowser -timeo
 - Finding 6 (minor, sfx size and loadCore): resolved. Recipes move to `sfx-recipes.js` (ST.sfxRecipes) loaded before sfx.js, and the suite calls `loadCore(['music-tracks'], { need: ['core', 'rng', 'music-tracks'] })`. The name counts are also corrected (37 one-shots + 5 loops = 42 recipes).
 - Finding 7 (minor, early registration breaks repo tests): resolved. All shell edits, the exemptions (the materials test also fails on unused exemptions, line 705), `TestStarTraderRegistration` and the smoke land in one final-wave commit after every file exists. The harness reads modules.json, so it works before that.
 - Additional: the asset check now follows Part 0.9 (single `st_body` material with an embedded WebP texture, no `COLOR_0`; `paints` instead of livery fields; budgets for all props).
+
+## Part X1 — Interface registry: foundation, universe, economy, player, world, saves
+
+This section is binding for every work package. Where Parts A to M disagree with it, this section wins. Each subsection takes its owner's latest text as the base. Where a caller had a real need, the owner's version is extended (new field or optional parameter), never renamed. Every decision against another part's text is listed once under "Corrections".
+
+Conventions used in the blocks:
+- `cid` is a commodity id, `fk` is a factionKey (`'g<g>-f<i>'` for majors, `'g<g>-c<i>'` for clans), `dockId` is a bodyId (`'g<g>-s<s>-b<i>'`), `s` is a system index and `g` is a galaxy index.
+- `int` means an integer Number.
+- `gu` means galaxy units (the 1000×1000 map, y up). `su` means sim units inside a system.
+- Days are float days. Credits are ints.
+
+### ST.util (core.js, WP-A)
+
+```js
+ST.VERSION = 1;                                   // save format version
+ST.APP_ID = 'startrader';
+ST.STORAGE_PREFIX = 'aurago.desktop.startrader.';
+ST.util = {
+  clamp(v, lo, hi) → number,                      // lo > hi → lo
+  lerp(a, b, t) → number,                         // t not clamped
+  invLerp(a, b, v) → number,                      // a === b → 0; not clamped
+  smooth(t) → number,                             // t clamped to 0..1, then t·t·(3 − 2t)
+  dist(ax, ay, bx, by) → number,
+  dist2(ax, ay, bx, by) → number,                 // squared
+  angleTo(ax, ay, bx, by) → number,               // Math.atan2(by − ay, bx − ax), radians
+  wrapAngle(a) → number,                          // (−π, π]; non-finite → 0
+  angleDiff(a, b) → number,                       // wrapAngle(b − a)
+  turnToward(a, target, maxStep) → number,        // shortest way, clamped; maxStep < 0 → 0
+  round(v, digits = 0) → number,                  // always a Number
+  sum(arr, fn?) → number,                         // Σ fn(item, i), or Σ item
+  byId(arr) → { [id]: item },                     // throws Error('startrader: duplicate id <id>')
+  deepCopy(obj) → copy,                           // JSON round trip; undefined → undefined
+  text(key, params?) → TextRef,                   // { key, params: params || {} }; never translates
+  hex(r, g, b) → '#rrggbb',                       // channels clamped 0..255, lower case
+  rgb(hex) → [r, g, b],                           // accepts #rgb / #rrggbb; anything else → [0, 0, 0]
+  mixHex(a, b, t) → '#rrggbb',                    // t clamped 0..1, sRGB channel lerp
+  shadeHex(hex, amount) → '#rrggbb'               // amount −1..1: > 0 toward white, < 0 toward black
+};
+TextRef   = { key: string, params: { [name]: TextParam } };   // key matches KEY_RE
+KEY_RE    = /^startrader(\.[A-Za-z0-9_]+){2,}$/;               // camelCase segments allowed
+TextParam = string                      // shown verbatim (generated names are never keys)
+          | number | boolean | null
+          | TextRef                     // nested, depth ≤ 2 in saves, ≤ 4 when resolved
+          | TextParam[]                 // ≤ 8 entries, joined by the resolver
+          | TypedParam;
+TypedParam = { cr: int } | { day: number } | { days: number } | { ly: number } | { dist: number }
+           | { pct: number /* 0..1 */ } | { commodity: cid } | { hull: hullId } | { item: itemId }
+           | { species: speciesId } | { list: TextParam[] /* ≤ 8 */ } | { raw: string };
+           // exactly one key; the set is ST.save.K.TYPED_PARAMS
+```
+
+Notes:
+- Core modules never produce display strings, only TextRefs.
+- A TypedParam carries exactly one key. The only keys are those listed above. Anything else is dropped on save import.
+
+### ST.rng (rng.js, WP-A)
+
+```js
+ST.rng = {
+  hash32(str) → uint32,                           // xmur3, finalised once; non-strings via String(x)
+  mix(a, b) → uint32,
+  seedOf(seed: string | uint32, ...labels: (string | int)[]) → uint32,   // 3 and '3' differ
+  stream(seed, ...labels) → Rng,                  // = fromState(seedOf(seed, ...labels))
+  fromState(state: uint32) → Rng
+};
+Rng = {                                           // closure, never stored in state
+  next() → [0, 1),                                // 1 draw (mulberry32)
+  int(n) → 0..n−1,                                // 1 draw; n < 1 → 0
+  range(lo, hi) → float,                          // 1 draw
+  irange(lo, hi) → int,                           // inclusive, 1 draw
+  chance(p) → boolean,                            // 1 draw
+  pick(arr) → item | undefined,                   // 1 draw; empty array → undefined, 0 draws
+  weighted(arr, weightFn(item, i)) → item | undefined,   // 1 draw; all-zero weights → uniform
+  shuffle(arr) → new array,                       // max(0, len − 1) draws
+  sample(arr, n) → new array,                     // min(n, len) draws, distinct items
+  gauss() → number,                               // 2 draws (Box–Muller, no spare)
+  state() → uint32
+};
+```
+
+Notes:
+- Draw counts are part of the contract.
+- `sim.rng` is one uint32. It is read with `fromState` and written back with `state()` every tick.
+
+### ST.names (names.js, WP-A)
+
+```js
+ST.names = {
+  galaxy(rng) → string,                           // 5..14 chars
+  system(rng) → string,                           // ≤ 12
+  body(rng, systemName, i: 0..8) → string,        // ≤ 16; moons are named by WP-B: parent + ' ' + 'abcdefgh'[k]
+  station(rng, systemName) → string,              // ≤ 20
+  faction(rng, archetype) → { name, short, root },   // name ≤ 28, short 2..4 upper-case letters
+  clan(rng) → { name, short, root },              // name ≤ 24
+  person(rng, speciesId) → string,                // ≤ 22; unknown species → human rules
+  ship(rng, role: 'trader'|'police'|'pirate'|'navy'|'hunter'|'civ'|'player') → string,   // ≤ 20
+  specialty(rng, cid, placeName) → string,        // ≤ 24
+  unique(fn: () → string, used: Set<lowercase name>, maxTries = 8) → string,
+  roman(n) → string,                              // 1..3999, else String(n)
+  root(rng, culture = 'stellar') → string,
+  CULTURES: ['stellar','human','saurid','aveni','chitari','ossari','myrr','vitrae','synth','gorr','pell'],
+  MAX: { galaxy: 14, system: 12, body: 16, station: 20, faction: 28, short: 4, clan: 24, person: 22,
+         ship: 20, specialty: 24 }
+};
+```
+
+Notes:
+- Allowed characters are `/^[A-Za-z0-9' -]+$/`.
+- Each function reads only `rng`, so equal rng states give equal names.
+
+### ST.goods (data-goods.js, WP-A)
+
+```js
+ST.goods = {
+  LIST: Commodity[36],                            // canonical order for every list, save array and test
+  BY_ID: { [cid]: Commodity },
+  CATEGORIES: ['basics','raw','refined','manufactured','luxury','hightech','restricted','illegal'],
+  ECONOMIES:  ['agri','mining','industrial','refinery','hightech','tourism','military','research',
+               'trade_hub','frontier','pirate_haven'],               // frozen; ST.galaxy.ECONOMIES is this object
+  LEGAL: ['legal','restricted','illegal'],                           // Commodity.legal values
+  get(cid) → Commodity | null,
+  nameKey(cid) → 'startrader.goods.<cid>.name',
+  descKey(cid) → 'startrader.goods.<cid>.desc',
+  catKey(cat) → 'startrader.goods.cat.<cat>',
+  econKey(economy) → 'startrader.economy.<economy>',                 // the only economy label family
+  bias(cid, economy) → int −3..3,                                    // cons − prod; unknown → 0
+  byCategory(cat) → Commodity[]                                      // LIST order
+};
+Commodity = {
+  id: cid, cat: Category, base: int /* cr per unit */, vol: 0..1, techMin: 0..9 /* gates production only */,
+  legal: 'legal'|'restricted'|'illegal',
+  prod: { [economy]: 1..3 }, cons: { [economy]: 1..3 },             // absent economies = 0; disjoint, non-empty
+  icon: [sheetId: 'goods-1'..'goods-6', frame: 0..5]                // LIST[i].icon = ['goods-' + (1 + floor(i/6)), i % 6]
+};
+```
+
+Commodity ids in LIST order (index: id, category, legal):
+
+| # | id | cat | legal | # | id | cat | legal |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | water | basics | legal | 18 | consumer_goods | manufactured | legal |
+| 1 | grain | basics | legal | 19 | ship_parts | manufactured | legal |
+| 2 | protein | basics | legal | 20 | spices | luxury | legal |
+| 3 | textiles | basics | legal | 21 | spirits | luxury | legal |
+| 4 | ore | raw | legal | 22 | art | luxury | legal |
+| 5 | rare_metals | raw | legal | 23 | gems | luxury | legal |
+| 6 | crystals | raw | legal | 24 | exotic_fabrics | luxury | legal |
+| 7 | fuel_gas | raw | legal | 25 | exotic_creatures | luxury | legal |
+| 8 | biomass | raw | legal | 26 | ai_cores | hightech | legal |
+| 9 | alloys | refined | legal | 27 | quantum_chips | hightech | legal |
+| 10 | fuel_cells | refined | legal | 28 | antimatter | hightech | legal |
+| 11 | chemicals | refined | legal | 29 | nanites | hightech | legal |
+| 12 | polymers | refined | legal | 30 | small_arms | restricted | restricted |
+| 13 | machinery | manufactured | legal | 31 | munitions | restricted | restricted |
+| 14 | tools | manufactured | legal | 32 | combat_drones | restricted | restricted |
+| 15 | electronics | manufactured | legal | 33 | dreamdust | illegal | illegal |
+| 16 | robots | manufactured | legal | 34 | stolen_data | illegal | illegal |
+| 17 | medicine | manufactured | legal | 35 | forbidden_relics | illegal | illegal |
+
+Notes:
+- The numeric values (`base`, `vol`, `techMin`, `prod`, `cons`) are the Part A catalogue data. Callers read them only through `get`.
+- Legality is a different thing from `Commodity.legal`. A **legal state** (market and law) is `'legal'|'restricted'|'illegal'|'embargo'`; `'embargo'` exists only as a law result, never in the catalogue. A **room** is `'front'|'back'|'none'`.
+- Text keys `startrader.legal.{legal,restricted,illegal}` belong to WP-A. `startrader.legal.{embargo,front,back,none}` belong to WP-C. There are no other `startrader.legal.*` keys.
+
+### ST.hulls (data-hulls.js, WP-A)
+
+```js
+ST.hulls = {
+  LIST: Hull[14], BY_ID,
+  get(id) → Hull | null,
+  nameKey(id), descKey(id), roleKey(id) → 'startrader.hull.<id>.name' | '.desc' | '.role',
+  listPrice(id) → int,                            // hull.price + Σ price of fit0 items
+  saleOk(sale: 'any'|'shady'|'faction', dock: Dockable, ownerKey: fk | null) → boolean,   // ADDED by this registry
+  RULES: {
+    energyRegenFrac: 0.20,   // energy/s = 0.20 × max energy (+ stat energyRegen)
+    shieldRegenFrac: 0.08,   // shield/s = 0.08 × max shield (+ stat shieldRegen)
+    shieldDelay: 3.0,        // s after the last hit
+    cargoMass: 0.5,          // t of effective mass per cargo unit
+    sensor: 6000,            // base sensor range, su
+    massLock: 1500, cruiseMul: 8, jumpClear: 2500, jumpCharge: 3.0, landExtra: 400,
+    rangeMin: 60, rangeMax: 220, tankHops: 2
+  }
+};
+Hull = {
+  id, role: HullRole, size: 1|2|3|4, price: int /* bare hull */, techMin: 0..9,
+  hp, shield, energy,                             // points
+  speed /* su/s */, accel /* su/s² */, turn /* rad/s */,
+  cargo: int, hidden: int,                        // units; hidden is part of cargo
+  fuel /* t, bare tank */, fuelRate /* t per gu */, range /* gu, bare */,
+  slots: { primary: int, secondary: int, turret: int, utility: int },
+  mass /* t */, radius /* su; model length = 2·radius */, repMin: 0..100,
+  npcRoles: NpcShipRole[],
+  fit0: FitObject,                                // arrays sized to slots, null = empty
+  livery: { a, b, glow },                         // '#rrggbb'; catalogue colours (ShipState.livery null still means "painting")
+  sale: 'any'|'shady'|'faction', yardTier: 1|2|3
+};
+HullRole    = 'starter'|'freighter'|'smuggler'|'armed_merchant'|'bulk'|'flagship'|'yacht'|'fighter'|'raider'
+            | 'frigate'|'interceptor'|'corvette'|'cruiser';
+NpcShipRole = 'trader'|'police'|'pirate'|'navy'|'hunter'|'civ';
+```
+
+Hull ids, slots P/S/T/U, sale, repMin, npcRoles:
+
+| id | P | S | T | U | sale | repMin | npcRoles |
+| --- | ---: | ---: | ---: | ---: | --- | ---: | --- |
+| sparrow | 1 | 0 | 0 | 2 | any | 0 | civ, trader |
+| mule | 1 | 1 | 0 | 3 | any | 0 | trader, civ |
+| drifter | 2 | 0 | 0 | 3 | any | 0 | trader, pirate, hunter |
+| packhorse | 1 | 1 | 1 | 4 | any | 0 | trader |
+| caravel | 3 | 1 | 1 | 4 | any | 0 | trader, hunter |
+| leviathan | 1 | 1 | 2 | 5 | any | 0 | trader |
+| argosy | 2 | 2 | 3 | 7 | any | 0 | trader |
+| stiletto | 2 | 0 | 0 | 4 | any | 0 | civ, hunter |
+| wasp | 2 | 1 | 0 | 2 | any | 0 | hunter, pirate |
+| corsair | 2 | 1 | 0 | 2 | shady | 0 | pirate, hunter |
+| marauder | 3 | 2 | 1 | 4 | shady | 0 | pirate |
+| lancer | 2 | 1 | 0 | 2 | faction | 40 | police, **navy** |
+| warden | 3 | 2 | 1 | 4 | faction | 60 | police, navy |
+| bastion | 4 | 3 | 4 | 7 | faction | 85 | navy |
+
+Notes:
+- `saleOk` returns:
+  - `'any'` → true.
+  - `'shady'` → `dock.government ∈ {anarchy, pirate}` or `dock.services.blackMarket`.
+  - `'faction'` → `ownerKey !== null` and `dock.government ∉ {anarchy, pirate}`.
+  - `ownerKey` is `ST.diplomacy.ownerKey(seed, state, s)`, never a clan key.
+  - Tech and rep are not part of `saleOk`. They are row reasons in `ST.player.shipyardStock`.
+- Tank invariant (A rule 8): `fuel ≥ tankHops × range × fuelRate − 1e-6` and `rangeMin ≤ range ≤ rangeMax` for every hull and legal fitting. Planners rely on it.
+
+### ST.equipment (data-equipment.js, WP-A)
+
+```js
+ST.equipment = {
+  LIST: Item[39], BY_ID,
+  get(id) → Item | null,
+  nameKey(id) → 'startrader.equip.<id>.name', descKey(id) → 'startrader.equip.<id>.desc',
+  forSlot(slot) → Item[],                         // LIST order
+  SLOTS: ['primary','secondary','turret','utility'],
+  SERVICES: { gate_pass:  { id: 'gate_pass',  icon: ['equip-7', 3], nameKey: 'startrader.service.gate_pass.name' },
+              paint_job:  { id: 'paint_job',  icon: ['equip-7', 4], nameKey: 'startrader.service.paint_job.name' },
+              repair_kit: { id: 'repair_kit', icon: ['equip-7', 5], nameKey: 'startrader.service.repair_kit.name' } },
+  STAT_KEYS: {                                    // object form only
+    hp:'add', shield:'add', shieldRegen:'add', energy:'add', energyRegen:'add', range:'add', fuel:'add',
+    cargo:'add', hidden:'add', scan:'add', scoop:'add', repair:'add', boostEnergy:'add', cloakEnergy:'add',
+    hpMul:'mul', speedMul:'mul', accelMul:'mul', turnMul:'mul',
+    boost:'max', scanCargo:'max', scanHidden:'max', cargoScoop:'max', tractor:'max', trade:'max',
+    escape:'max', autodock:'max', cloak:'max', ecm:'max', pd:'max' },
+  RULES: { aimAssist: 0.105, turretTrack: 2.5, missileLifeMul: 1.25, mineArm: 1.5, mineLife: 60,
+           maxMinesPerOwner: 8, ionDisableFrac: 0.5, ionDecay: 8,
+           ecmRange: 400 }                        // ecmRange ADDED by this registry (su)
+};
+Item = { id, slot: Slot, tier: 1|2|3, price: int, techMin: 0..9, mass /* t */,
+         icon: [sheetId: 'equip-1'..'equip-7', frame: 0..5],
+         stats: { [statKey]: number },            // only STAT_KEYS keys
+         weapon: Weapon | null,                   // non-null exactly for primary, secondary and turret items
+         group: string | null,                    // at most ONE fitted item per non-null group
+         max: int };                              // at most this many copies of this id (default 99)
+Weapon = { kind: 'bolt'|'beam'|'missile'|'mine', dmg, ion, rate /* shots/s; beams 0 */, speed /* su/s */,
+           range /* su; mines: trigger radius 70 */, energy /* per shot; beams per s */, arc /* rad */,
+           ammo: int, ammoPrice: int, homing /* rad/s */, blast /* su, 0 = single target */, color: '#rrggbb',
+           pd: boolean };                         // ADDED: true only for point_defence
+```
+
+Item ids by slot, with group and max:
+- **primary** (group null, max 99): `pulse_laser, beam_laser, plasma_cannon, railgun, ion_disruptor, flak_cannon`.
+- **secondary** (group null, max 99): `seeker_missile, torpedo, emp_missile, mine`.
+- **turret** (group null, max 99): `gun_turret, point_defence`.
+- **utility**, `id(group)`: `shield_1, shield_2, shield_3 (shield)`; `armour_1, armour_2, armour_3 (armour)`; `engine_1, engine_2, engine_3 (engine)`; `afterburner (afterburner)`; `fuel_scoop (scoop)`; `jump_drive_1, jump_drive_2, jump_drive_3 (jump)`; `cargo_rack (null, max 4)`; `hidden_compartment (null, max 2)`; `cargo_scoop (cargoscoop)`; `tractor_beam (tractor)`; `scanner_1, scanner_2, scanner_3 (scanner)`; `trade_computer (trade)`; `repair_drone (repair)`; `escape_pod (escape)`; `docking_computer (dock)`; `cloak (cloak)`; `ecm (ecm)`.
+- `gate_pass`, `paint_job` and `repair_kit` are services, never Items.
+
+Notes:
+- Items have no `sale` and no `repMin`. Every item may be sold wherever the outfitter tier allows it.
+- Stat meanings (binding for C, E and J):
+  - `scoop`: fuel t/s within 3 × star radius.
+  - `tractor`: pull range in su; pods move at 120 su/s.
+  - `ecm`: chance per homing missile, rolled once within `RULES.ecmRange`.
+  - `repair`: hp/s after 5 s without a hit.
+  - `boost`: speed and accel multiplier while held; drains `boostEnergy`/s.
+  - `cloak`: untargetable beyond 600 su; drains `cloakEnergy`/s.
+  - `pd`: the turret prefers missiles and mines.
+- Only group `jump` carries the `range` and `fuel` stats. No stat changes `fuelRate`.
+
+### ST.species (data-species.js, WP-A)
+
+```js
+ST.species = {
+  LIST: Species[10], BY_ID,
+  TEMPERS: ['generous','greedy','shrewd','naive','hothead','jovial'],
+  TEMPER_INFO: { [temper]: { spread, haggleWin, haggleInsult, bluff, aggression: 0..1, mood0: −1..1 } },
+  ROLES: ['merchant','pirate','police','navy','bartender','shipwright','official','giver'],
+  ROLE_PREFIX: { merchant:'m', pirate:'p', police:'c', navy:'n', bartender:'b', shipwright:'w', official:'o', giver:'g' },
+  MOODS: ['neutral','talk','pleased','annoyed'],  // index = portrait frame 0..3
+  CHARACTERS: { [charId]: { species: speciesId, role: PortraitRole } },
+  sheetOf(charId) → 'char-' + charId,
+  pickChar(rng, role: PortraitRole, speciesId?: speciesId | null, economy?: economyId | null)
+    → { char: charId, species: speciesId },       // unknown role → 'merchant'; 1 or 2 draws
+  temperKey(t) → 'startrader.temper.<t>'
+};
+Species = { id, nameKey: 'startrader.species.<id>.name', culture: id, weight: number,
+            econBias: { [economy]: number }, voice: { pitch, rate },
+            portraitRoles: { [PortraitRole]: charId[] } };
+```
+
+- Species ids: `human, saurid, aveni, chitari, ossari, myrr, vitrae, synth, gorr, pell`.
+- Character ids (40):
+  - `m-human-1 m-human-2 p-human-1 c-human-1 n-human-1 b-human-1 w-human-1 o-human-1 g-human-1`
+  - `m-saurid-1 m-saurid-2 p-saurid-1 c-saurid-1`
+  - `m-aveni-1 m-aveni-2 p-aveni-1 c-aveni-1 g-aveni-1`
+  - `m-chitari-1 m-chitari-2 p-chitari-1 o-chitari-1`
+  - `m-ossari-1 m-ossari-2 b-ossari-1`
+  - `m-myrr-1 b-myrr-1`
+  - `m-vitrae-1 n-vitrae-1 g-vitrae-1`
+  - `m-synth-1 p-synth-1 c-synth-1 o-synth-1`
+  - `m-gorr-1 p-gorr-1 w-gorr-1`
+  - `m-pell-1 m-pell-2 w-pell-1`
+
+Notes:
+- `pickChar` returns an object. An NPC's species always equals `CHARACTERS[char].species`.
+
+### ST.galaxy (galaxy.js + galaxy-layout.js + galaxy-attrs.js, WP-B)
+
+```js
+ST.galaxy = {
+  START_G: 27,
+  SHAPES: ['spiral2','spiral4','barred','elliptical','ring','irregular','cluster'],
+  STAR_CLASSES: ['O','B','A','F','G','K','M','wd','ns'],
+  BODY_KINDS: ['terran','ocean','desert','jungle','ice','tundra','lava','barren','toxic','gasgiant','city','station','asteroid'],
+  GOVERNMENTS: ['democracy','corporate','monarchy','theocracy','military','commune','anarchy','pirate'],
+  ECONOMIES: ST.goods.ECONOMIES,                  // identity alias
+  universe(seed) → Universe,                      // cached, max 2 seeds
+  stub(seed, g) → GalaxyStub | null,
+  layout(seed, g) → Layout,
+  galaxy(seed, g) → Galaxy | null,                // LRU 3; shared object, never mutate
+  system(seed, g, s) → System | null,
+  dockables(system) → Dockable[],                 // body order
+  dock(seed, dockId) → Dockable | null,
+  body(seed, bodyId) → Body | null,
+  parseId(id) → { g, s, b: int | null } | null,   // 'g3-s17' → b null; 'g3-s17-b2' → b 2
+  systemsNear(galaxy, s, radius /* gu */) → s[],  // INDEXES, excluding s, nearest first, ties by s
+  startDock(seed, scenario: ScenarioId) → dockId, // in START_G; pirate → a dock with clan 'g27-c0'
+  clearCache() → void                             // also clears the routes and factions caches
+};
+Universe   = { seed: string, key: string /* 8 hex */, galaxies: GalaxyStub[64] };
+GalaxyStub = { g, name, shape, mx: 0..1000, my: 0..1000 /* universe map units */, size: int 60..110 /* = system count */,
+               palette: { a, b, c, sky } /* '#rrggbb' */, techBias: −1.5..1.5, dangerBias: 0.05..0.95, links: g[] /* sorted, 2..4 */ };
+Layout     = { g, shape, n: int, pts: [x, y][] /* gu, index = s */ };
+Galaxy     = { g, name, shape, palette, techBias, dangerBias, systems: System[], lanes: [sLo, sHi][],
+               gates: { s, toG, toS, angle /* rad */ }[], factions: Faction[] /* majors */, clans: Faction[],
+               owner0: int[] /* major index or −1 */ };
+System     = { id: 'g<g>-s<s>', g, s, name, x, y /* gu, y up */,
+               star: { cls: StarClass, color: '#rrggbb', radius /* su */, binary: boolean },
+               bodies: Body[], belt: { r0, r1 } /* su */ | null, security0: 0..5, traffic0: 0..5, gate: boolean };
+Body       = { id: bodyId, i: int, name, kind: BodyKind, orbit /* su */, angle /* rad */, radius /* su */,
+               seed: uint32, parent: int /* index in system.bodies, −1 = none; test parent >= 0 */,
+               rings: { r0, r1 /* su, absolute */, color: '#rrggbb' } | null, dock: Dockable | null };
+Dockable   = { id: bodyId, systemId, name /* unique per galaxy */, kind: DockKind, tech: 0..9,
+               government: GovernmentId, economy: EconomyId, pop: int 0..10 /* ≈ 10^(pop−1) million */,
+               clan: fk /* clan key */ | null,
+               services: { shipyard: 0..3, outfitter: 0..3, cantina: boolean, admin: boolean, blackMarket: boolean },
+               specialties: Specialty[] /* 0..2 */ };
+Specialty  = { commodity: cid, localName: string, bonus: 0.15..0.45 };
+DockKind   = BodyKind except 'gasgiant';
+```
+
+Notes:
+- `dock.clan !== null` ⇔ `economy === 'pirate_haven'` ⇔ `government === 'pirate'`.
+- The static owner of a system is `galaxy.owner0[s]`. The current owner is `ST.diplomacy.ownerKey`.
+- The galaxy exports no `ECONOMY_*` constants. Callers use the literal ids.
+- Gate position in a sim: the gate SimBody sits at polar `(min(19800, maxOrbit + 2000), gate.angle)`, where `maxOrbit` = the largest `|position|` of the non-gate bodies. The angle is always `gate.angle`.
+- `startDock` follows B rule 19 only. There is no extra route guarantee.
+- `ST.galaxyLayout` and `ST.galaxyAttrs` are WP-B internals. No other WP calls them.
+
+### ST.routes (galaxy-routes.js, WP-B)
+
+```js
+ST.routes = {
+  LANE_FUEL_DIST: 60, TERRITORY_RANGE: 120,
+  mst(galaxy) → [sLo, sHi][],                     // generation stage only
+  adjacency(galaxy) → s[][],                      // lanes ∪ pairs ≤ 120 gu, lists ascending
+  distance(galaxy, a, b) → number,                // gu, unrounded
+  jumpDays(distance) → number,                    // 1 + distance / 40
+  check(galaxy, a, b, shipStats, fuel) → JumpCheck,
+  neighbors(galaxy, s, shipStats) → Hop[],
+  plan(galaxy, from, to, shipStats, opts?: { avoid: s[] }) → Route,   // never null
+  gateOf(galaxy, s) → { s, toG, toS, angle } | null,
+  gateFee(seed, g, toG) → int                     // 400..900, multiple of 10
+};
+JumpCheck = { ok: boolean, reason: null|'same'|'range'|'fuel', distance: number, fuel: number /* ceil to .01 */,
+              days: number, lane: boolean };      // distance, fuel and days are always filled
+Hop       = { from: s, to: s, distance, fuel, days, lane: boolean };
+Route     = { ok: boolean, path: s[] /* path[0] = from */, hops: Hop[], jumps: int, fuel: number, days: number };
+// shipStats: reads only .range (gu) and .fuelRate (t/gu); null = lanes only
+```
+
+Notes:
+- A lane jump costs `fuelRate · min(distance, 60)` and is allowed at any range.
+- A free jump needs `distance ≤ range + 1e-9`.
+- A failed `plan` returns `ok: false` with empty arrays. Callers test `.ok`.
+
+### ST.factions (factions.js, WP-B)
+
+```js
+ST.factions = {
+  ARCHETYPES: ['league','empire','republic','technocracy','theocracy','syndicate','union','nomads','clans'],
+  ETHOS: { [archetype]: { law, war, open } },     // −1..1
+  list(seed, g) → Faction[],                      // majors in index order, then clans
+  get(seed, fk) → Faction | null,
+  livery(faction) → { a, b, glow },
+  emblem(faction) → { sheet: 'emblem-1'..'emblem-4', frame: 0..5, tint: '#rrggbb' },
+  contrast(hexA, hexB) → number,
+  build(seed, galaxy) → { depth: int[] }, buildClans(seed, galaxy) → void   // generation stages only
+};
+Faction = { key: fk, g, index: int, kind: 'major'|'clan', name, short /* 2..4 upper case */,
+            archetype: FactionArchetype, ethos: { law, war, open } /* each −1..1, 2 decimals */,
+            colors: { a, b, glow }, emblem: int /* majors 0..19, clans 20..23 */,
+            capital: s /* majors: capital system; clans: system of the first haven */,
+            havens: dockId[] /* clans: 1..3, first = first haven; majors: [] */ };
+FactionArchetype = one of ARCHETYPES | 'pirate' /* clans only */;
+```
+
+Notes:
+- Ethos runs on the −1..1 scale everywhere. A 0..1 threshold t becomes `2t − 1`.
+- Text keys are `startrader.archetype.<id>` (10 ids including `pirate`).
+
+### ST.diplomacy (diplomacy.js, WP-B)
+
+```js
+FactionRef = int /* major index */ | fk /* major or clan key */ | null;
+ST.diplomacy = {
+  EPOCH_DAYS: 10,
+  init(seed, g) → DiploState,
+  advance(seed, state, toDay) → NewsItem[],       // oldest first, ≤ 40; mutates only state
+  relation(state, a: FactionRef, b: FactionRef) → number,   // clan vs major −70; clan vs clan 0; unknown 0
+  stance(state, a, b) → 'war'|'hostile'|'neutral'|'friendly'|'allied',
+  ownerOf(state, s) → int /* major index */ | −1,
+  ownerKey(seed, state, s) → fk | null,           // current major owner; never a clan key
+  atWar(state, a, b) → boolean,                   // clans → false
+  enemiesOf(state, a) → int[],                    // major indexes, ascending
+  allies(state, a) → int[],
+  borders(seed, state) → { a: int, b: int, count: int }[],
+  security(seed, state, s) → int 0..5,
+  traffic(seed, state, s) → int 0..5,
+  nudge(state, a, b, delta) → number,             // new relation after clamps
+  deed(state, kind: DeedKind, a: FactionRef, b: FactionRef) → number,   // applied delta (cap |5| per pair per epoch)
+  frontline(seed, state, s) → { a: int /* owner of s */, b: int /* enemy */, since: epoch } | null
+};
+DiploState = { g, epoch: int, relations: number[m][m] /* −100..100, 1 decimal, diagonal 100 */,
+               owners: int[n] /* major index or −1 */, wars: { a: int, b: int, since: epoch, exhaustion: number }[],
+               lastNewsId: int, pacts: { a, b, kind: 'trade'|'alliance', since: epoch }[],
+               truces: { a, b, until: epoch }[], nudged: { ['lo-hi']: number } };
+DeedKind = 'marque_kill'|'privateer_done'|'envoy_done'|'rescue';
+```
+
+Notes:
+- Stance thresholds: allied ≥ 60, friendly ≥ 20, neutral > −20, hostile > −60, war ≤ −60.
+- Diplomacy news use `kind ∈ DiploNewsKind` (see ST.events), `id = 'g<g>-d<n>'`, `day = 10·epoch`, and `art` as in B rule 12.
+- The text params are `{ a, b, aKey, bKey, sys?, sysId?, days? }`.
+
+### ST.ships (ships.js, WP-C)
+
+```js
+ShipState = { hull: hullId, name: string /* ≤ 24 */, livery: { a, b, glow } | null /* null = default */,
+              hp: number, fuel: number /* t in the tank */, fit: FitObject, ammo: { [itemId]: int } };
+FitObject = { primary: (itemId|null)[], secondary: (itemId|null)[], turret: (itemId|null)[], utility: (itemId|null)[] };
+            // lengths = hull.slots
+ShipStats = {                                     // THE single stat vocabulary (sim, law, missions, HUD, screens, map)
+  hull: hullId, size: 1..4, radius /* su */, mass /* t = hull.mass + Σ fitted item.mass */,
+  hp, shield,                                     // maximum points
+  shieldRegen /* points/s */, shieldDelay /* s */, energy /* max */, energyRegen /* points/s */,
+  speed /* su/s */, accel /* su/s², includes fitted item mass */, turn /* rad/s */, cruise /* speed multiplier */,
+  cargo: int, hidden: int,                        // capacity units; hidden ⊆ cargo
+  fuel /* t, TANK CAPACITY */, fuelRate /* t per gu */, range /* gu, rangeMin..rangeMax */,
+  scan /* sensor range su */, scanTier: 0..3, scanCargo: 0|1, scanHidden: 0|1,
+  scoop /* fuel t/s, 0 = none */, repair /* hp/s, 0 = none */,
+  ecm /* 0..1 chance */, pd: 0|1, tractor /* su range, 0 = none */, cargoScoop: 0|1,
+  boost /* multiplier, 0 = no afterburner */, boostEnergy /* energy/s */, cloak: 0|1, cloakEnergy /* energy/s */,
+  autodock: 0|1, trade: 0|1, escape: 0|1,
+  ionDecay /* ion points/s */,
+  dps /* primary + turret sustained */,
+  mounts: { slot: 'primary'|'secondary'|'turret', index: int, item: itemId, weapon: Weapon /* copy */ }[],
+  ammoCap: { [itemId]: int }                      // only items with weapon.ammo > 0
+};
+FitCheck = { ok: boolean, reason: null|'index'|'item'|'slot'|'max' };
+ST.ships = {
+  K: { SPEED_CAP: 1.6,
+       SCENARIO_EXTRAS: { trader: [], smuggler: [], hunter: ['seeker_missile','scanner_1'], pirate: ['cargo_scoop'] },
+       LOADOUT /* frozen tier tables of C ships rule 10 */ },
+  create(hullId, opts?: { name = '', livery = null, fit = 'default'|'empty'|FitObject, scenario = null }) → ShipState,
+       // hp = stats.hp, fuel = stats.fuel, ammo = ammoCap (also for an explicit FitObject)
+  stats(shipState) → ShipStats,                   // pure; never reads world; cached (max 64)
+  canFit(shipState, slot, index, itemId | null) → FitCheck,   // null = removal → ok for a valid index
+  fit(shipState, slot, index, itemId | null) → { ok, reason, removed: itemId | null },   // mutates
+  value(shipState) → int,
+  repairCost(shipState) → int,                    // before dock modifiers
+  cargoUsed(player, world?) → int,                // + ST.missions.reserved(world) when world is given
+  cargoFree(player, world?) → int,                // stats.cargo − cargoUsed; may be negative
+  defaultLivery(hullId) → null,  // Part 0.9: the default livery is the untouched painting; Hull.livery colours only stand-ins and silhouettes (ST.models, ST.shipArt)
+  loadout(hullId, role: NpcShipRole, tier: 0..3, rng) → FitObject,
+  hiddenSplit(player, isContraband: (cid) → boolean) → { hidden: { [cid]: int }, visible: { [cid]: int } }
+};
+```
+
+Formulas for `stats`. A = the aggregates over the non-null fitted items, by STAT_KEYS (add → Σ, default 0; mul → Π, default 1; max → max, default 0). R = `ST.hulls.RULES`, Q = `ST.equipment.RULES`.
+- `hp = round((hull.hp + A.hp) × A.hpMul)`
+- `shield = round(hull.shield + A.shield)`
+- `shieldRegen = round1(R.shieldRegenFrac × shield + A.shieldRegen)`
+- `shieldDelay = R.shieldDelay`
+- `energy = round(hull.energy + A.energy)`
+- `energyRegen = round1(R.energyRegenFrac × energy + A.energyRegen)`
+- `speed = round(min(K.SPEED_CAP × hull.speed, hull.speed × A.speedMul))`
+- `accel = round1(hull.accel × A.accelMul × hull.mass / mass)`
+- `turn = round3(hull.turn × A.turnMul)`
+- `cruise = R.cruiseMul`
+- `cargo = hull.cargo + A.cargo`, `hidden = min(cargo, hull.hidden + A.hidden)`
+- `fuel = hull.fuel + A.fuel`, `fuelRate = hull.fuelRate`, `range = clamp(hull.range + A.range, R.rangeMin, R.rangeMax)`
+- `scan = R.sensor + A.scan`, `scanTier` = the highest `tier` of a fitted item with group `'scanner'`, or 0
+- `scoop, repair, boostEnergy, cloakEnergy` = their add aggregates. `scanCargo, scanHidden, cargoScoop, tractor, trade, escape, autodock, cloak, ecm, pd, boost` = their max aggregates.
+- `ionDecay = Q.ionDecay`
+- `dps = round1(Σ primary and turret mounts: bolt dmg × rate; beam dmg; missile and mine 0)`
+- `ammoCap[id] = weapon.ammo × (number of mounts of id)`
+- A future STAT_KEYS key that is not listed above passes through under its own name.
+
+Notes:
+- Cargo mass is not in `stats`. The sim applies `accelEff = stats.accel × stats.mass / (stats.mass + cargoUnits × R.cargoMass)`.
+- **canFit order:**
+  - `'index'`: not an int in `0..slots[slot]−1`.
+  - `'item'`: unknown id or a service.
+  - `'slot'`: `item.slot !== slot`.
+  - `'max'`: another fitted item (the replaced one excluded) shares a non-null `group`, or the fitted count of the same id (the replaced one excluded) is `≥ item.max`.
+- **fit** clamps `hp` and `fuel` to the new stats and `ammo` to the new caps (a key with cap 0 is deleted). A newly fitted ammo weapon starts at 0.
+- Every caller in WP-C, D, E, F and G passes `world` to `cargoUsed`/`cargoFree`.
+
+### ST.economy (economy.js + economy-trade.js, WP-C)
+
+```js
+LegalState = 'legal'|'restricted'|'illegal'|'embargo';
+Room       = 'front'|'back'|'none';
+MarketRow = { id: cid, stock: number /* ≥ 0, may be fractional; trades use floor */, s0: int, mid: number,
+              buy: int /* player pays, 1 unit */, sell: int /* player receives, 1 clean unit */,
+              trend: −1|0|1, level: number /* mid / refMid */, legal: LegalState, room: Room,
+              canBuy: boolean, canSell: boolean, available: boolean /* canBuy && stock ≥ 1 */,
+              reason: null|'illegal'|'embargo'|'tech'|'no_demand',
+              held: int /* player units, unmarked */, avgCost: int /* round(cost/qty), 0 if none */,
+              event: EventKind | null, specialty: Specialty | null, haggled: −1|0|1|null, liked: −1|0|1 };
+Market = { dockId, systemId, day, owner: fk /* major */ | null, government: GovernmentId, tax: 0..0.12,
+           spread: number /* base spread without haggle */, backRoom: boolean /* services.blackMarket */,
+           fuel: int /* = fuelPrice */, rows: MarketRow[36] /* LIST order */, goods: { [cid]: MarketRow } /* same objects */,
+           order: cid[] };
+Quote = { ok, reason: ReasonCode | null, side: 'buy'|'sell', qty: int, max: int /* largest feasible qty */,
+          total: int, unit: int /* round(total/qty) */, first: int, last: int, tax: int /* cr, buy only */,
+          hotQty: int, specQty: int, reportChance: 0..0.5 };
+TradeResult = { ok, reason: ReasonCode | null, side, qty: int, total: int, unit: int, profit: int /* sell only, else 0 */,
+                reported: boolean };
+Legality = { state: LegalState, room: Room, canBuy: boolean, canSell: boolean, black: boolean /* room === 'back' */,
+             reason: null|'illegal'|'embargo'|'tech'|'no_demand' };
+KnownEntry = { dockId, s, price: int, day, age: number, stale: boolean /* age > 20 */, distance /* gu */ };
+ST.economy = {
+  K: { VALUE_REF: 150, TAX: { democracy: .03, corporate: .02, monarchy: .05, theocracy: .04, military: .04, commune: .01,
+       anarchy: 0, pirate: 0 }, TAX_CAP: .12, SPREAD_MIN: .02, SPREAD_MAX: .18, BACK_ROOM: .04, QTY_MAX: 999,
+       STALE_DAYS: 20, KNOWN_PER_GALAXY: 40, KNOWN_GALAXIES: 4, MARKET_TTL: 60, MARKETS_SOFT: 80, MARKETS_HARD: 120,
+       MERCHANTS_CAP: 80 },
+  market(world, dock) → Market | null,                     // query
+  quote(world, dock, cid, qty, side) → Quote,              // query
+  trade(world, dock, cid, qty, side) → TradeResult,
+  haggle(world, dock, cid) → { ok, reason: ReasonCode | null, outcome: 'better'|'same'|'insult'|null, text: TextRef | null },
+  legality(world, dock, cid) → Legality,                   // query; an OBJECT, never a string
+  legalState(world, fk | null, government, cid) → LegalState,
+  remember(world, dock) → void,
+  bestKnown(world, cid, side: 'buy'|'sell') → KnownEntry[],   // ≤ 5, current galaxy, best first; [] when none
+  fuelPrice(world, dock) → int,                            // 2..75 cr per t
+  advance(world, fromDay, toDay) → void,
+  equilibrium(seed, dock) → { [cid]: int /* S0 */ },
+  priceLevel(world, dock, cid) → { mid: number, level: number }
+};
+// dock parameter everywhere: dockId | Dockable; unknown → { ok:false, reason:'no_market' } or null for queries
+```
+
+Notes:
+- Legality comes only from `ST.law.contraband(world, fk|null, gov)`. The government is `ST.law.jurisdiction(world, dock.systemId).government`, so ST.law.jurisdiction must accept the optional systemId. `Market.owner` is the jurisdiction's major owner, never `dock.clan`.
+- Quote reasons, checked in this order:
+  - `no_market`
+  - `qty`
+  - `illegal` | `embargo`
+  - `tech`
+  - `no_demand`
+  - `no_stock`
+  - `no_space`
+  - `no_credits`
+  - `mission_cargo` (sell more than the unmarked units)
+  - `no_cargo`
+  - `saturated`
+- `trade` first adds `not_docked` and then `legal` (fugitive with the owner). Markets sell only unmarked units.
+- `bestKnown` always returns an array. A single-best caller uses `[0] ?? null`.
+- `known[g].prices[dockId].buy` = what the player pays, and `.sell` = what the player receives.
+
+### ST.events (events.js, WP-C)
+
+```js
+EventKind = 'shortage'|'surplus'|'festival'|'plague'|'strike'|'boom'|'blockade'|'war_demand';
+ActiveEvent = { id: string /* 'e<g>-<s>-<slot>-<i>' or 'war:<g>:<a>-<b>' */, kind: EventKind, g, s,
+                dock: dockId | null /* null for blockade and war_demand */, faction: fk | null /* war_demand: owner */,
+                commodity: cid | null /* shortage, surplus */, start: day, end: day | null /* war_demand: null */,
+                source: 'seed'|'diplo' };
+NewsKind = DiploNewsKind | EventKind | 'law.fugitive' | 'law.bounty_paid' | 'mission.chain' | 'dlg.news';
+DiploNewsKind = 'diplo.incident'|'diplo.pact'|'diplo.pactEnd'|'diplo.alliance'|'diplo.allianceEnd'|'diplo.war'
+              | 'diplo.front'|'diplo.ceasefire'|'diplo.claim';
+NewsItem = { id: string, day: number, g: int, kind: NewsKind, text: TextRef, art: EventArt | null };
+EventArt = 'distress'|'derelict'|'ambush'|'police'|'convoy'|'battle'|'anomaly'|'gate'|'festival'|'plague'|'war'|'peace';
+           // the sheet is 'event-' + art
+Rumour = { text: TextRef, truth: boolean /* never shown */, kind: 'event'|'price'|'pirates', systemId,
+           dockId: dockId | null, commodity: cid | null };
+ST.events = {
+  K, KINDS: EventKind[8] /* order as above */,
+  roll(world, fromDay, toDay) → NewsItem[],                // rebuilds world.events (≤ 64); ≤ 6 news per call
+  active(world, systemId) → ActiveEvent[],                 // query
+  upcoming(world, systemId, days) → ActiveEvent[],         // query
+  factor(world, dock, cid) → 0.4..2.5,                     // query; pure in (seed, day, diplo)
+  pushNews(world, item: { id?, day?, g?, kind, text, art? }) → boolean,
+       // defaults: id 'n' + (++flags.newsSeq), day world.day, g loc.g, art null; false on a duplicate id; cap 60
+  rumour(world, dock) → Rumour[],                          // 1..3, stable per dock and day
+  onDiplomacy(world, items: NewsItem[]) → int              // ≤ 10 newest; id 'dip:<g>:<item.id>'; keeps item.art
+};
+```
+
+Notes:
+- News ids: seeded events use `'ev:' + eventId`. Event news `art` is festival→festival, plague→plague, blockade→battle, war_demand→war, surplus and boom→convoy, shortage and strike→null.
+- Only start news are emitted in v1. The `startrader.news.<kind>.end` keys are reserved.
+- D's news use the kinds `law.fugitive`, `law.bounty_paid`, `mission.chain` and `dlg.news` (dialogue `{news}` effects).
+
+### ST.npc (npc.js, WP-C)
+
+```js
+NpcRef   = { seed: uint32, role: PortraitRole /* ST.species.ROLES */, name: string, species: speciesId,
+             char: charId, temper: temperId };
+Merchant = NpcRef & { dockId, tastes: { likes: [cid, cid], dislikes: [cid] }, mood0: −0.5..0.5 };
+ST.npc = {
+  K: { MOOD_DECAY: 0.85, VARIANTS: { greet: 3, farewell: 3, other: 2 } },
+  SITUATIONS: ['greet','greet_friend','greet_cold','buy_ok','sell_ok','bulk','haggle_better','haggle_same',
+               'haggle_insult','no_credits','no_space','no_stock','illegal','hot_goods','like','dislike',
+               'black_market','war','farewell'],                                              // merchant
+  STAFF_SITUATIONS: { bartender: ['greet','rumour_intro','no_rumour','farewell'],
+                      shipwright: ['greet','buy_ship','cant_afford','farewell'],
+                      official: ['greet','fine_paid','wanted','loan_ok','loan_refused','farewell'] },
+  merchant(seed, dock) → Merchant,                 // deterministic, cached (256)
+  make(rng, role: PortraitRole | NpcShipRole, opts?: { species?, temper?, faction?: fk, economy? }) → NpcRef,
+       // ship roles map: trader, civ → merchant; hunter → pirate; police, navy, pirate → same
+  forEnt(seed, g, s, ent) → NpcRef,
+  staff(seed, dock, role: 'bartender'|'shipwright'|'official'|'giver') → NpcRef,   // deterministic per dock
+  line(npc, situation, params?) → TextRef | null,
+       // merchant: 'startrader.npc.merchant.<situation>.<temper>.<n>'; bartender/shipwright/official:
+       // 'startrader.npc.<role>.<situation>.<n>'; other roles or unknown situation → null
+  mood(world, dockId) → −1..1,                     // query, decays 0.85/day toward mood0
+  setMood(world, dockId, delta) → number
+};
+```
+
+Notes:
+- A pirate or anarchy bartender is `b-myrr-1` with p 0.6. The bartender's char is always a `b-*` id, and the official's always an `o-*` id.
+
+### ST.player (player.js + player-services.js, WP-C)
+
+```js
+Player = {
+  name: string /* ≤ 24, default 'Captain' */, scenario: ScenarioId, credits: int 0..2e9, debt: int 0..5e6,
+  insurance: number /* day the policy runs until; 0 = none */,
+  ship: ShipState,
+  cargo: { [cid]: CargoEntry },
+  rep: { [fk]: −100..100 },                        // majors and clans
+  legal: { [fk]: { fine: int, bounty: int, crimes: int, last: day } },   // written by WP-D
+  marque: { [fk]: { vs: fk, until: day } },        // written by WP-D
+  claims: { [fk | 'any']: int },                   // bounty claims, written by WP-D
+  stats: { profit: int, trades: int, jumps: int, kills: int, piracy: int, bounties: int, missions: int,
+           days: int, distance: int },
+  passes: { gate: boolean }
+};
+CargoEntry = { qty: int ≥ 1, cost: int /* total purchase cost of qty */, hot: int 0..qty,
+               spec?: { [originDockId]: int } /* Σ ≤ qty */, mission?: { [missionId]: int } /* Σ ≤ qty */ };
+ScenarioId = 'trader'|'smuggler'|'hunter'|'pirate';
+Rank       = { index: 0..9, key: 'startrader.rank.trade.<i>' | 'startrader.rank.combat.<i>',
+               next: number | null /* next threshold */, progress: 0..1 };
+StockRow   = { id: hullId | itemId, kind: 'hull'|'item', price: int, available: boolean, reason: null|'tech'|'rep'|'stock' };
+ShipOffer  = { ok, reason: ReasonCode | null, hullId, price: int, tradeIn: int, net: int /* price − tradeIn */,
+               moved: { slot, index, item }[], sold: { slot, index, item, refund: int }[], cargoOk: boolean };
+PriceList  = { paint: int, insurance: int, gatePass: int, charter: int, loanMax: int, interest: 0.4 /* % per day */,
+               repair: int /* full repair here */, fuel: int /* per t */ };
+OpResult   = { ok: boolean, reason: ReasonCode | null, ...extra };     // a failed op changes nothing
+ST.player = {
+  K: { RANKS: { trade: [0, 5e3, 2e4, 6e4, 1.5e5, 4e5, 1e6, 2.5e6, 6e6, 1.5e7], combat: [0, 3, 8, 16, 32, 64, 128, 256, 512, 1024] },
+       SCENARIOS, CHARTER: 25000000, GATE_PASS: 150000, PAINT_PER_SIZE: 1500, INTEREST: 0.004, LOAN_MIN: 100,
+       DEBT_CAP: 5e6, CREDIT_CAP: 2e9, OVERDRAFT_REASONS: ['fine','surrender','collateral','emergency_fuel'] },
+  SCENARIOS: { trader:   { hull: 'sparrow', credits: 2000, debt: 0 },
+               smuggler: { hull: 'drifter', credits: 1500, debt: 6000 },
+               hunter:   { hull: 'wasp',    credits: 1200, debt: 0 },
+               pirate:   { hull: 'corsair', credits: 800,  debt: 0 } },     // = K.SCENARIOS
+  create(opts: { name?, scenario, shipName?, seed? }) → Player,
+  addCredits(world, n: int, reason: string /* [a-z_]{1,32}, a log tag */, opts?: { overdraft?: 'debt' }) → boolean,
+  addCargo(world, cid, qty, cost, hot: boolean | int, opts?: { mission?: missionId }) → int,   // units added (clipped)
+  removeCargo(world, cid, qty, opts?: { prefer?: 'clean'|'hot'|'spec', mission?: missionId, unmarked?: boolean })
+    → { qty: int, cost: int, hot: int, spec: { [dockId]: int }, mission: { [missionId]: int } },
+  cargoQty(world, cid) → int,                      // UNMARKED units (qty − Σ mission)
+  addRep(world, fk, delta) → number, rep(world, fk | null) → number /* null → 0 */,
+  ranks(world) → { trade: Rank, combat: Rank, notoriety: int 0..100 },
+  netWorth(world) → int,
+  shipyardStock(world, dock) → StockRow[], outfitterStock(world, dock) → StockRow[],
+  shipOffer(world, dock, hullId) → ShipOffer,
+  buyShip(world, dock, hullId) → OpResult & { paid: int, tradeIn: int, moved, sold },
+  buyItem(world, dock, slot, index, itemId) → OpResult & { paid: int, refund: int },
+  sellItem(world, dock, slot, index) → OpResult & { refund: int },
+  itemSellPrice(world, dock, itemId) → int,        // ADDED: round(0.5 × item.price), ammo excluded
+  buyAmmo(world, dock, itemId, n) → OpResult & { n: int, paid: int },
+  repair(world, dock) → OpResult & { hp: number, paid: int },
+  refuel(world, dock, units?) → OpResult & { units: number, paid: int },
+  emergencyFuel(world, units) → OpResult & { units: number, paid: int },
+  paint(world, dock, livery | null) → OpResult & { paid: int },
+  loan(world, amount) → OpResult & { debt: int }, repay(world, amount) → OpResult & { paid: int },
+  insure(world, dock) → OpResult & { paid: int, until: day },
+  buyGatePass(world, dock) → OpResult & { paid: int },
+  buyCharter(world, dock) → OpResult & { paid: int },
+  prices(world, dock) → PriceList,                 // ADDED, query
+  loanLimit(world) → int, insuranceCost(world) → int,
+  log(world, textRef) → void,                      // LogEntry { day, text }, newest first, cap 120
+  record(world, stat: keyof Player.stats, delta: int) → void
+};
+```
+
+**ReasonCode** is the complete set returned by every WP-C mutator and query. Each code has the key `startrader.reason.<code>`, written by WP-C.
+- Codes:
+  - `no_credits, no_space, no_stock, no_cargo, no_market, no_demand, qty, illegal, embargo, tech, rep, legal`
+  - `service, stock, saturated, slot, index, item, max, empty, full, not_fitted, not_docked, not_ready, docked`
+  - `range, fuel, same, no_gate, refused, done, debt, limit, livery, partial, mission_cargo`
+  - `ironman, in_flight, quota, json, format, version, too_big, invalid`
+- That is 44 codes. `partial` comes with `ok: true`.
+- WP-D and WP-E reasons are their own (TextRefs and `startrader.sim.reason.*`). WP-C also writes the text-only fallback key `startrader.reason.generic` (not a ReasonCode, never returned), used by `ST.screensG.reasonText`. WP-G's row code `current` must not reuse a ReasonCode name and is shown with `startrader.yard.current`.
+
+Notes:
+- **addCargo `hot`:** `true` makes all added units hot; `false`/0 none; an int n makes `min(n, added)` units hot.
+- **removeCargo** without `mission` takes unmarked units first, in `prefer` order (`clean` (default): clean → spec → hot; `spec`: other-system spec → clean → hot; `hot`: hot first), then marked units. `unmarked: true` never takes marked units. `mission: id` takes only that mission's units.
+- **Overdraft:** only with `opts.overdraft === 'debt'` and a reason in `OVERDRAFT_REASONS`, within `DEBT_CAP`. It never adds credits.
+- **Stock lists:**
+  - A hull is listed iff `services.shipyard ≥ yardTier && ST.hulls.saleOk(hull.sale, dock, ownerKey)`. It is unavailable with reason `tech` (`hull.techMin > tech`), `rep` (`rep(owner) < repMin`) or `stock`.
+  - An item is listed iff `item.tier ≤ services.outfitter`. Its reasons are `tech` and `stock`.
+- **Per-operation reasons, in order:**
+  - **buyShip:** `not_docked, service, stock, tech, rep, legal, no_space, no_credits`.
+  - **buyItem:** `not_docked, service, stock, tech`, the canFit reasons, `no_space, no_credits`.
+  - **sellItem:** `not_docked, service, empty, no_space`.
+  - **buyAmmo:** `not_docked, service, not_fitted, full, no_credits`.
+  - **repair:** `not_docked, service, full, no_credits, partial`.
+  - **refuel:** `not_docked, full, no_credits, partial`.
+  - **emergencyFuel:** `full, debt`.
+  - **paint:** `not_docked, service, livery, no_credits`.
+  - **loan:** `not_docked, service, qty, limit`.
+  - **repay:** `debt, no_credits`.
+  - **insure:** `not_docked, service, no_credits`.
+  - **buyGatePass:** `not_docked, service, tech, done, no_credits`.
+  - **buyCharter:** `not_docked, service, tech, rep, legal, debt, no_credits, done`.
+
+### ST.world (world.js, WP-C)
+
+```js
+World = {
+  v: 1, seed: string /* 1..64 */, day: number /* starts 3200 */,
+  player: Player,
+  loc: { g: 0..63, s: int, dock: dockId | null, pos: null /* reserved, always null in v1 */ },
+  diplo: { [g]: DiploState },                     // ≤ 8 galaxies
+  markets: { [dockId]: { day, stock: { [cid]: number } } },          // touched markets only
+  merchants: { [dockId]: { mood: −1..1, day, haggled: { [cid]: −1|0|1 } } },
+  known: { [g]: { visited: s[], prices: { [dockId]: { day, buy: { [cid]: int }, sell: { [cid]: int } } } } },
+  missions: { active: Mission[], boards: { [dockId]: { day, offers: Mission[] } }, done: int,
+              taken: { [offerId]: day } },        // shapes of Mission are WP-D's
+  events: ActiveEvent[], news: NewsItem[] /* newest first, ≤ 60 */, log: LogEntry[] /* newest first, ≤ 120 */,
+  flags: { [key]: number | string | boolean },
+  settings: { difficulty: 'easy'|'normal'|'hard' },
+  course: Course | null                           // owned by ST.course (WP-H): { g, path: s[], toG: g | null, day }
+};
+LogEntry = { day, text: TextRef };
+Summary = { name, scenario: ScenarioId, difficulty, day, days: int /* = stats.days */, credits: int, debt: int,
+            netWorth: int, hull: hullId, shipName, systemName, dockName: string | null,
+            systems: int /* Σ visited */, galaxies: int /* keys of known */, trade: Rank, combat: Rank,
+            tradeRank: int, combatRank: int, notoriety: int, insurance: { until: number, value: int },
+            stats: Player.stats, victory: number | null };
+ST.world = {
+  K: { START_DAY: 3200, SECONDS_PER_DAY: 144, NEWS_DAYS: 45, REP_FLOOR: −20, REP_DRIFT_DAYS: 5, STRAIN_DMG: 0.3 },
+  create(opts: { seed, name?, scenario, difficulty = 'normal', shipName? }) → World,   // docked at ST.galaxy.startDock
+  galaxy(world) → Galaxy, system(world) → System, dock(world) → Dockable | null,
+  diplo(world, g = world.loc.g) → DiploState,     // init + store when missing (fresh state advanced to day, news
+                                                  // discarded); never advances an existing state
+  advance(world, days /* clamped 0..400 */) → { news: int, wholeDays: int },
+  launch(world) → OpResult & { from: dockId },                                   // reasons: not_docked
+  land(world, sim | null, dockId) → OpResult & { dock: dockId, deny?: TextRef }, // reasons: docked, not_ready, refused
+  jump(world, sim | null, toS, opts?: { strain?: boolean })
+    → OpResult & { days, fuel, distance, strained: boolean, damage: int },       // reasons: not_ready, docked, same, range, fuel
+  gateJump(world, sim | null) → OpResult & { fee: int, toG, toS },               // reasons: not_ready, docked, no_gate, no_credits
+  enter(world) → { systemId, firstVisit: boolean },                              // called ONLY by jump and gateJump
+  death(world, sim | null) → { outcome: 'rescued'|'pod'|'dead'|'gameover', dock: dockId | null, lostCargo: int, fee: int },
+  summary(world) → Summary                        // query
+};
+```
+
+Notes:
+- **Sim proof:** `sim === null`, or `sim.end` matches: `{kind:'dock', dockId}` for land, `{kind:'jump', toS}` for jump, `{kind:'gate'}` for gateJump. Anything else returns `not_ready`. A refusal leaves the world unchanged.
+- `land` re-checks `ST.law.canDock`. On refusal it returns `refused` with `deny` = canDock's TextRef. Callers show `deny ?? text('startrader.reason.' + reason)`.
+- **Mission events** (WP-C's world events), sent to `ST.missions.onEvent`:
+  - `{ type: 'launched', dockId }` (launch)
+  - `{ type: 'docked', dockId }` (land)
+  - `{ type: 'arrived', systemId, firstVisit }` (enter, once per arrival)
+  - `{ type: 'death', outcome }` (death)
+- **advance**, in this order: `ST.diplomacy.advance` → `ST.events.onDiplomacy` → `ST.events.roll` → `ST.economy.advance` → `ST.law.decay(world, days)` → `ST.missions.tick` → loan interest → rep drift → news pruning.
+- **death** clears all cargo:
+  - easy → `rescued` at `flags.lastDock` (fit kept, fee ≤ 10 % of value);
+  - normal or hard with `stats.escape > 0` → `pod` (the same hull with fit0 if `insurance ≥ day`, else a sparrow);
+  - normal without a pod → `dead`;
+  - hard without a pod → `gameover`.
+  - `death(world, null)` is the hard-mode checkpoint.
+- **Flag keys** (all JSON scalars):
+  - WP-C: `newsSeq` int, `lastDock` dockId, `startDay` day, `launchFrom` dockId, `arriveFrom` s int or `'gate'`, `victory` day, `charterDock` dockId, `dead` true.
+  - WP-F: `inFlight` true, `debug` true.
+  - WP-D: `lawDecayCarry` number, `bribe.<dockId>` int, `forged.<fk>` int, `forgedDay.<fk>` day, `rumour.<dockId>` `'day:count'`.
+  - WP-G: `cantina.<id>` day.
+  - WP-E: `stsim.pk.<systemId>` int (`floor(day)·100 + count`).
+  - `launchFrom` and `arriveFrom` are informational. Nobody clears them, and the sim does not read them.
+
+### ST.save (save.js + save-clamp.js, WP-C)
+
+```js
+Storage     = { get(key) → string | null, set(key, value) → boolean | void /* may throw */, remove(key) → void };
+SaveFile    = { format: 'startrader-save', v: 1, savedAt: number | null /* ms from opts.now */, summary: Summary,
+                world: EncodedWorld };
+EncodedWorld = World with markets[d].stock → int[36] (LIST order) and known[g].prices[d].buy / .sell → int[36] (−1 = absent);
+SlotIndex   = { v: 1, slots: { [slot]: SlotSummary } };   // key 'aurago.desktop.startrader.saves.v1'
+SlotSummary = (Summary & { slot: SlotId, exists: true, bytes: int, savedAt: number | null }) | { slot: SlotId, exists: false };
+SlotId      = 'auto'|'1'|'2'|'3';
+ST.save = {
+  K: { SLOTS: ['auto','1','2','3'], MAX_EXPORT: 400000, MAX_IMPORT: 1000000, FLAG_RE: /^[a-zA-Z0-9_.:-]{1,64}$/,
+       FLAG_MAX: 256, KEY_RE: /^startrader(\.[A-Za-z0-9_]+){2,}$/,
+       TYPED_PARAMS: ['cr','day','days','ly','dist','pct','commodity','hull','item','species','list','raw'] },
+  export(world, opts?: { now?: number }) → string,             // stable key order; trims to MAX_EXPORT (C save rule 2)
+  import(text) → { ok, reason: null|'too_big'|'json'|'format'|'version'|'invalid', world: World | null, warnings: string[] },
+  slots(storage) → SlotSummary[4],                             // order auto, 1, 2, 3; rebuilds a bad index
+  write(storage, slot, world, opts?: { now?: number }) → { ok, reason: null|'slot'|'ironman'|'in_flight'|'quota', bytes: int },
+  read(storage, slot) → { ok, reason: null|'slot'|'empty'|'too_big'|'json'|'format'|'version'|'invalid', world: World | null },
+  remove(storage, slot) → boolean,
+  clamp(raw, warnings: string[]) → World
+};
+```
+
+Notes:
+- Save key: `aurago.desktop.startrader.save.<slot>.v1`. A failed read copies the raw text once to `….v1.bak`.
+- `write` reasons:
+  - `ironman`: hard difficulty and a slot other than `auto`.
+  - `in_flight`: whenever `world.loc.dock === null`.
+  - `quota`: `storage.set` throws or returns `false`.
+- Import clamps, among the others in C save rule 4:
+  - TextRef keys must match `K.KEY_RE`.
+  - Typed params need exactly one key of `K.TYPED_PARAMS`, and `list` may hold an array ≤ 8.
+  - Missions go through `ST.missions.sanitize(missions, world)`, and `taken` is kept.
+  - `world.course` goes through `ST.course.sanitize` (null when invalid).
+  - `cargo[c].mission` entries are kept only for ids in `missions.active`.
+  - Boolean flags (`inFlight`) survive.
+
+### Corrections
+
+- A scripts/startrader-test-kit.mjs (test fuel.jump-invariant): uses `ST.ships.stats(...).fuelMax`, registry says the tank capacity is `ShipStats.fuel` (there is no `fuelMax` field).
+- A data-hulls.js: uses lancer `npcRoles: ['police']`, registry says `['police','navy']`.
+- A data-hulls.js: has no sale predicate, registry says `ST.hulls.saleOk(sale, dock, ownerKey)` is added.
+- A data-equipment.js: uses Weapon without `pd`, registry says `weapon.pd: boolean` (true only for point_defence).
+- A data-equipment.js: uses RULES without `ecmRange`, registry says `RULES.ecmRange = 400`.
+- A Part A requests (WP-B effRange): uses `shipStats.fuelMax` in `ST.routes`, registry says routes reads only `range` and `fuelRate`.
+- B galaxy.js: uses "gate sits at radius 9000", registry says the gate SimBody sits at `min(19800, maxOrbit + 2000)` at `gate.angle`.
+- C ships.js: uses RULES keys `shieldRegen, energyRegen, cruise, sensorBase, ionDecayHp, boostDrain, cloakDrain`, registry says `shieldRegenFrac, energyRegenFrac, cruiseMul, sensor`, `ST.equipment.RULES.ionDecay`, and the item stats `boostEnergy`/`cloakEnergy`.
+- C ships.js: uses the mul keys `shieldMul, energyMul, shieldRegenMul, energyRegenMul, fuelRateMul, scanMul`, registry says only `hpMul, speedMul, accelMul, turnMul` exist.
+- C ships.js: uses `accel = hull.accel × accelMul`, registry says `accel = hull.accel × accelMul × hull.mass / stats.mass`.
+- C ships.js: uses `K.RANGE_MIN/RANGE_MAX`, registry says `ST.hulls.RULES.rangeMin/rangeMax`.
+- C ships.js: uses the canFit rule `count(group || id) ≥ (max ?? 1 for utility)`, registry says one item per non-null group plus `≤ item.max` copies per id.
+- C ships.js: uses ShipStats without `scanHidden`, registry says `scanHidden: 0|1` is a field.
+- C npc.js: uses the `pickChar` result as a charId, registry says it returns `{ char, species }`.
+- C npc.js / events.js: uses `'tradehub'` (species and boom weights), registry says `'trade_hub'`.
+- C events.js: uses its own art mapping in onDiplomacy (incident→battle), registry says onDiplomacy keeps the item's B-assigned `art`.
+- C world.js: uses the mission events `'launch'`, `'dock'`, `'enter'`, registry says `'launched'`, `'docked'`, `'arrived'` (and `'death'`).
+- C world.js: uses `diplo(world)` to lazily advance, registry says it inits only and never advances an existing state.
+- C player-services.js: uses `ST.equipment.saleOk`, `item.sale` and `item.repMin`, registry says items have none and are listed by tier alone.
+- C player-services.js: uses `ST.hulls.saleOk(sale, dock, repOwner)`, registry says `saleOk(sale, dock, ownerKey)`, with rep as a row reason.
+- C player.js: uses a cargo entry without mission marks, registry says `cargo[c].mission`, `addCargo opts.mission`, `removeCargo opts.mission/unmarked`, `cargoQty` = unmarked units, and the reason `mission_cargo`.
+- C save.js / save-clamp.js: uses `flags.course { g, from, to, path, day }`, registry says `world.course` (H shape) via `ST.course.sanitize`.
+- C save-clamp.js: uses the TextRef key regex `/^startrader\.[a-z0-9_.]+$/`, registry says `KEY_RE`.
+- C save-clamp.js: uses `TYPED_PARAMS ['cr','commodity','hull','item','faction','system','dock','day','qty','dist','pct','rank']`, registry says `['cr','day','days','ly','dist','pct','commodity','hull','item','species','list','raw']`.
+- C save.js: uses `quota` only when `storage.set` throws, registry says it also applies when `set` returns false.
+- C save.js: uses `in_flight` only when `!flags.launchFrom`, registry says whenever `loc.dock === null`.
+- D law.js: uses `ethos.law ≥ 0.75` (0..1 scale), registry says the −1..1 scale with threshold `≥ 0.5`.
+- D law.js: uses `ST.diplomacy.deed(seed, state, kind, forKey, vsKey)`, registry says `deed(state, kind, a, b)`.
+- D law.js: uses `jurisdiction(world)`, registry says `jurisdiction(world, systemId?)` (default: the current system), as ST.economy needs it.
+- D law.js / missions.js / dialogue-vars.js: uses `addCredits(..., { allowDebt: true })` with `→ { ok, debt }` and reason `'settle'`, registry says `{ overdraft: 'debt' }` → boolean, with the reasons `fine|surrender|collateral|emergency_fuel`.
+- D missions-gen.js: uses `systemsNear` as `System[]`, registry says it returns system indexes.
+- D missions.js: uses `bestKnown(...)?.price` (a single object), registry says it returns an array, so use `[0]`.
+- D dialogue-vars.js: uses `ST.events.rumour` as a single `{ text, truth }`, registry says `Rumour[]`.
+- D dialogue-data.js / dialogue-vars.js: uses `addCargo(..., lawful ? 1 : 0)` for hot, registry says pass the boolean `lawful` (true = all units hot).
+- D missions.js / dialogue-vars.js: uses `cargoFree(world.player)`, registry says `cargoFree(world.player, world)`.
+- D Part D requests C3: uses `scannerTier` and hidden +6, registry says `ShipStats.scanTier` and +4 per hidden_compartment.
+- D missions.js (texts): uses the key `startrader.economy.deny.mission_cargo`, registry says the reason code `mission_cargo` → `startrader.reason.mission_cargo` (WP-C).
+- E sim.js / sim-flight.js / sim-weapons-hit.js: uses the ShipStats names `scanner, afterburner, fuelScoop, dockComputer, repairRate, escapePod`, registry says `scan, boost, scoop, autodock, repair, escape`.
+- E sim.js (shared constants): uses `RULES.sensorBase, mineTrigger, afterburnerMult, afterburnerEnergy, cloakDrain`, registry says `ST.hulls.RULES.sensor`, the mine's `weapon.range`, `ShipStats.boost/boostEnergy` and `ShipStats.cloakEnergy`.
+- E sim-weapons-hit.js: uses a fuel scoop of 0.5 t/s within 2.5 × star radius, tractor 150 su/s and hull repair after 10 s, registry says `stats.scoop` t/s within 3 × star radius, 120 su/s and 5 s.
+- E sim.js: uses cloaked contacts visible within 400, registry says cloak hides beyond 600 su.
+- E sim.js: uses a hash angle for the gate, registry says `gate.angle`.
+- E sim-weapons-hit.js: uses `cargoFree(world.player)`, registry says `cargoFree(world.player, world)`.
+- F screens-hub.js: uses `startrader.econ.<e>`, registry says `startrader.economy.<id>`.
+- F screens-hub.js / screens-market.js: uses `cargoUsed`/`cargoFree(world.player)`, registry says pass `world` as the second argument.
+- F screens-market.js: uses its own shape named `MarketRow`, registry says C's MarketRow is the only MarketRow, so F's view row is `MarketCardRow` (X3).
+- F flow.js: uses `world.flags.course` and `ST.mapView.course/nextHop`, registry says `world.course` and `ST.course.get/nextHop`.
+- F flow.js (T7): uses `hud.message(r.reason)` with a string code, registry says show `r.deny ?? text('startrader.reason.' + r.reason)`.
+- F Part F requests WP-C: uses `startrader.legal.back_room`, registry says `startrader.legal.back` (plus embargo, front, none).
+- G screens-shipyard.js / screens-outfitter.js: uses `StockRow.ok`, registry says `StockRow.available`.
+- G screens-shipyard.js: uses the reason `'same'` for the current hull row, registry says `'current'` (`same` is a WP-C code).
+- G screens-shipyard.js / screens-cantina.js: uses `ST.galaxy.ECONOMY_ROUGH/PIRATE/FRONTIER`, registry says no such constants: use `'pirate_haven'`, `'frontier'` and `ST.screensG.ROUGH_ECONOMIES` (`['frontier','pirate_haven']`).
+- G screens-shipyard.js / screens-status.js: uses `cargoUsed(player)`, registry says `cargoUsed(player, world)`.
+- G screens-cantina.js / screens-admin.js: uses `ST.npc.make(..., { dock })` for the bartender and official, registry says `ST.npc.staff(seed, dock, role)`.
+- G screens-admin.js: uses `player.insurance.until` and `prices.bribe`, registry says `player.insurance` is a day number and PriceList has no bribe.
+- G screens-admin.js: uses `startrader.legal.<level>` for law states, registry says `startrader.law.status.<state>`.
+- G screens-status.js: uses `ranks().notoriety` 0..4 and `bestKnown` as a single object, registry says 0..100 and an array (`[0]`).
+- G screens-end.js: uses the flat Summary fields `profit, trades, …, tradeRank: TextRef`, registry says `summary.stats.*`, with ranks as `summary.trade.key`/`summary.combat.key`.
+- H map-math.js: uses GalaxyStub `mx, my, size` in 0..1, registry says `mx, my` are 0..1000 and `size` is the system count 60..110.
+- H map-math.js: uses the STAR_PX keys `WD, NS, BIN`, registry says the star classes `'wd'`, `'ns'`, with binary read from `star.binary`.
+- H course.js / screens-map.js: uses `ST.routes.plan → Route | null`, registry says it always returns a Route, so test `.ok`.
+- H screens-map.js: uses `startrader.econ.<id>` and `startrader.shape.<shape>`, registry says `startrader.economy.<id>` and `startrader.galaxy.shape.<shape>`.
+- J hud.js: uses `p.stats.scanRange`, registry says `stats.scan`, with cargo lines only when `stats.scanCargo > 0`.
+- J hud.js: uses `ST.world.diplo(world)[sim.g]`, registry says `ST.world.diplo(world)` returns the DiploState itself.
+- K view3d-planets.js: uses `body.rings.inner/outer`, registry says `rings = { r0, r1, color }` in su, so inner = `r0/radius` and outer = `r1/radius`.
+- M ui/desktop_startrader_browser_test.go: uses `ST.economy.legality(...) === 'legal'`, registry says `.state === 'legal'`.
+- C ships.js (cross-check with Part 0.9 and X3): uses `defaultLivery(hullId) → hull.livery ?? null`, registry says `defaultLivery(hullId) → null`, since the default livery is the untouched painting and `Hull.livery` colours only stand-ins and silhouettes (ST.models, ST.shipArt).
+- C player.js (cross-check with X3, reason texts): has no owner for `startrader.reason.generic`, registry says WP-C writes it as a text-only fallback key (not a ReasonCode, never returned) for `ST.screensG.reasonText`, and WP-G's row code `current` uses `startrader.yard.current`.
+- G screens-shipyard.js / screens-cantina.js (cross-check with X3 and Part G): the rough-economy set with `'mining'` given in this registry earlier is withdrawn, registry says `ST.screensG.ROUGH_ECONOMIES = ['frontier','pirate_haven']`.
+- F screens-market.js (cross-check with X3): the view row name `MarketViewRow` given in this registry earlier is withdrawn, registry says F's view row is `MarketCardRow` (X3 owns screens-market).
+
+## Part X2 — Interface registry: law, missions, dialogue and the flight simulation
+
+This section is binding. Where Parts D, E, F, G, J, K, L or C disagree with it, this section wins. Notation:
+- `int` is an integer.
+- `u` is sim world units, `s` is sim seconds, `cr` is integer credits, `day` is a float game day.
+- `?` marks an optional field. An omitted optional field takes the default written next to it.
+- All objects are plain JSON. Every TextRef key is written in full (`startrader.…`).
+
+Part 0 shapes extended here (the shapes themselves stay; each extension is noted where it appears):
+- 0.8 `Hail.kind` gains `'derelict'` and `'smuggler'`.
+- `Sim.nav.kind` gains `'gate'`.
+- `Input` gains `boost`.
+- The SimEvent list is replaced by the complete table under ST.simEvents.
+- `Mission` is typed field by field under ST.missions.
+- Ent, Mount, Shot, Pod and Hail gain the fields listed under ST.sim.
+
+### ST.law (law.js, WP-D)
+
+```js
+// ── enumerations ─────────────────────────────────────────────────────────────
+CrimeType        = 'smuggling'|'scan_refusal'|'bribery'|'forgery'|'hot_goods'
+                 | 'assault'|'piracy'|'murder'|'attack_police'
+WitnessCrimeType = 'assault'|'piracy'|'murder'|'attack_police'          // count only if witnessed || victimSurvived
+PlainCrimeType   = 'smuggling'|'scan_refusal'|'bribery'|'forgery'|'hot_goods'   // always count
+LawState         = 'clean'|'offender'|'wanted'|'fugitive'
+GovernmentId     // = X1 GovernmentId (the same 8 ids); X2 defines no Government type of its own
+DeedKind         // = X1 ST.diplomacy DeedKind
+ContrabandClass  = 'restricted'|'illegal'|'embargo'
+
+// ── shapes ───────────────────────────────────────────────────────────────────
+CrimeDef     = { type: CrimeType, witness: boolean, rep: int /* ≤ 0; smuggling: −2 base, see table */ }
+LegalRecord  = { fine: int cr ≥ 0, bounty: int cr ≥ 0, crimes: int ≥ 0, last: day }   // state: world.player.legal[factionKey]
+LegalStatus  = { state: LawState, fine: int, bounty: int, crimes: int }              // no `.level` field exists
+CrimeOpts    = { witnessed?: boolean = false, victimSurvived?: boolean = false, value?: int cr = 0,
+                 victimHull?: hullId|null = null, victimFaction?: factionKey|null = null,
+                 paid?: boolean = false, mult?: number = 1, dockId?: dockId /* log only */ }
+CrimeResult  = { counted: boolean, factionKey: factionKey, type: CrimeType, fine: int, bounty: int,
+                 prev: LawState, state: LawState, text: TextRef }
+Jurisdiction = { factionKey: factionKey|null,   // major owner of the system; null = unclaimed
+                 government: GovernmentId,       // of the system's highest-pop dockable; 'anarchy' if none
+                 security: int 0..5 }
+ScanResult   = { outcome: 'clean'|'hidden'|'found'|'forged',
+                 found: { [commodityId]: int }, hot: { [commodityId]: int }, hiddenSafe: { [commodityId]: int },
+                 value: int cr, fine: int cr, bigBounty: int cr, forged: boolean }
+Marque       = { vs: factionKey, until: day }                      // state: world.player.marque[issuerKey]
+Claims       = { [factionKey | 'any']: int cr }                    // state: world.player.claims
+// forgery flags (state): world.flags['forged.' + key] = int (hidden bounty), world.flags['forgedDay.' + key] = day
+// bribe window (state):  world.flags['bribe.' + dockId] = floor(day / 5)
+
+ST.law = {
+  CRIMES: { [CrimeType]: CrimeDef },      // frozen, exactly the 9 types below
+  STATUSES: ['clean', 'offender', 'wanted', 'fugitive'],
+  DEEDS: ['marque_kill', 'privateer_done', 'envoy_done', 'rescue'],
+  PRIZE: [600, 1500, 3500, 8000],         // marque prize by victim size 1..4
+  status(world, factionKey|null) → LegalStatus,                  // query; clan/null/unknown → clean zeros
+  record(world, factionKey) → LegalRecord,                       // query; copy; zeros (last 0) when absent
+  crime(world, factionKey, type: CrimeType, opts?: CrimeOpts) → CrimeResult,
+  onSimEvent(world, ev: SimEvent) → CrimeResult[],               // reads ev.type 'crime' | 'kill'; others → []
+  jurisdiction(world, systemId?: systemId = current) → Jurisdiction,   // query
+  payFine(world, factionKey) → { ok: boolean, paid: int, reason: TextRef|null },
+  settle(world, factionKey, opts?: { mult?: number = 1, confiscate?: boolean = true, allowDebt?: boolean = false })
+        → { ok: boolean, paid: int, debt: int /* increase of player.debt */, confiscated: { [commodityId]: int } },
+  bribeChance(government: GovernmentId, state: LawState, security) → number 0.02..0.97,   // pure
+  bribe(world, dock: Dockable, opts?: { factionKey?: factionKey = dock owner })
+        → { ok: boolean, cost: int, chance: number, text: TextRef, reason: TextRef|null },
+  forge(world, dock: Dockable, factionKey?: factionKey = forgeKey)
+        → { ok: boolean, cost: int, text: TextRef, reason: TextRef|null },
+  forgeQuote(world, dock: Dockable, factionKey?: factionKey = forgeKey)
+        → { available: boolean, cost: int, factionKey: factionKey|null },      // query
+  canDock(world, dock: Dockable|dockId) → { ok: boolean, reason: TextRef|null, warn: TextRef|null },   // query
+  contraband(world, factionKey|null, government: GovernmentId) → { [commodityId]: ContrabandClass },   // query; null → no embargo
+  scanChance(world, factionKey, security) → number 0..1,         // query
+  scan(world, factionKey, government: GovernmentId, rng: Rng, opts?: { security?: int = jurisdiction.security }) → ScanResult,   // query
+  decay(world, days: number) → void,
+  hasMarque(world, issuerKey, victimKey) → boolean,              // query; live atWar check
+  marqueQuote(world, dock, vsKey) → { ok: boolean, price: int, reason: TextRef|null },   // query
+  buyMarque(world, dock, vsKey) → { ok: boolean, price: int, reason: TextRef|null },
+  claimBounties(world, dock) → { ok: boolean, paid: int, count: int /* claim entries paid, 0..2 */, reason: TextRef|null },
+  addBountyClaim(world, factionKey|'any', amount: int) → int,     // new total for that key
+  npcBounty(rng: Rng, role: EntRole, hullId) → int,              // 1 draw for pirates, 0 draws otherwise
+  deed(world, kind: DeedKind, forKey: factionKey, vsKey: factionKey|null) → void
+};
+```
+
+Crime table. `sz` = `ST.hulls.get(victimHull).size`, or 1 when unknown. `value` = `opts.value`. Repeat offenders multiply the bounty by `(1 + 0.1·min(crimes, 10))`, where `crimes` is the count before this crime. `mult` multiplies both fine and bounty.
+
+| type | witness | fine | bounty | rep |
+| --- | --- | --- | --- | --- |
+| smuggling | no | max(250, 2·value) | value ≥ 20 000 ? round10(0.5·value) : 0 | −min(10, 2 + floor(value/2500)) |
+| scan_refusal | no | 600 | 0 | −4 |
+| bribery | no | 1 000 | 0 | −3 |
+| forgery | no | 0 | round10(1.5·value) + 2 000 (value = the bounty the papers hid) | −10 |
+| hot_goods | no | max(100, round10(0.5·value)) | 0 | −3 |
+| assault | yes | 0 | 800·sz | −8 |
+| piracy | yes | 0 | 2 000 + round10(0.25·value) | −12 |
+| murder | yes | 0 | 4 000·sz | −20 |
+| attack_police | yes | 0 | 3 000 | −15 |
+
+Status thresholds:
+- `fugitive` when bounty ≥ 15 000;
+- `wanted` when 0 < bounty < 15 000;
+- `offender` when bounty = 0 and fine > 0;
+- `clean` otherwise.
+
+Reason TextRef keys. Every key is prefixed `startrader.law.`; the registry adds the keys marked +.
+- `deny.clan`, `deny.hostile`, `deny.fugitive`, `deny.wanted` (canDock).
+- `warn.wanted`, `warn.fine` (canDock `warn`).
+- `deny.fugitive_pay`, `deny.no_credits`, `deny.not_docked`+, `deny.no_admin`+, `deny.no_office`+, `deny.nothing`+ (payFine, claimBounties, settle).
+- `deny.not_eligible`+, `deny.once`+ (bribe).
+- `deny.unavailable`+ (forge).
+- `deny.not_at_war`+, `deny.rep`+, `deny.not_clean`+ (marque).
+
+Normative notes:
+1. **`onSimEvent` for `crime` events.**
+   - The charged factions are:
+     - `jurisdiction(world).factionKey`, when it is a major faction;
+     - `ev.victimFaction` with `mult 0.5`, when that is a different major faction;
+     - police and navy victims (`ev.victimRole ∈ {police, navy}`): their own faction only, with `mult 1`.
+   - Victims whose faction is a clan (`'g?-c?'`) are never charged.
+   - Marque exemption: `assault`, `piracy` and `murder` are not charged to F when `hasMarque(world, F, ev.victimFaction)`. `ev.marque` is informational only.
+   - For each charged F the law calls `crime(world, F, ev.crime, { witnessed: ev.witnessed, victimSurvived: ev.victimSurvived, value: ev.value, victimHull: ev.victimHull, victimFaction: ev.victimFaction, mult })`.
+   - A counted crime against a marque issuer A revokes `player.marque[A]` (log `startrader.law.log.marque_revoked`).
+2. **`onSimEvent` for `kill` events.** It acts only when `ev.byPlayer === true`. Kill handling never creates a crime; murder arrives as its own `crime` event. Each step below is applied exactly once:
+   1. `ST.player.record(world, 'kills', 1)`.
+   2. Rep: when `ev.faction` is a major, `ST.player.addRep(world, ev.faction, −2·ev.size)`; when it is a clan, `−3·ev.size`; when it is null, nothing.
+   3. When `ev.bounty > 0`: `addBountyClaim(world, jurisdiction(world).factionKey || 'any', ev.bounty)`, `ST.player.record(world, 'bounties', 1)`, log `startrader.law.log.bounty_earned`.
+   4. Marque prize: take the first issuer A in ascending key order of `player.marque` with `hasMarque(world, A, ev.faction)`. Then `addBountyClaim(world, A, PRIZE[ev.size − 1])`, `addRep(world, A, +1)` and `deed(world, 'marque_kill', A, ev.faction)`.
+3. Money that may go into debt goes through C's `ST.player.addCredits(world, −n, reason, { overdraft: 'debt' })`, which returns a boolean:
+   - the fine charged at once (`paid: true`) uses reason `'fine'`;
+   - `settle` with `allowDebt` uses reason `'surrender'`.
+   - `settle.debt` is the increase of `player.debt`, measured before and after the call.
+   - Without `allowDebt`, `settle` and `payFine` never go into debt.
+4. `forgeKey` is chosen among the major factions other than the dock owner whose state is not clean: the one with the highest bounty, else the highest fine, ties going to the lower key. When there is none, `forgeQuote.available` is false.
+5. `scanChance` decides the police scan hail. WP-E rolls it once per police ent per `ST.sim.C.SCAN_PERIOD` (120 s) while the scan trigger conditions of ST.simAi hold. The result is multiplied by `AiParams.scanMul` and capped at 0.95.
+6. `crime` is called only by:
+   - `ST.law` itself (`onSimEvent`, failed `bribe`);
+   - `ST.dialogueVars.apply` (plain types only);
+   - `ST.economy` (`hot_goods`).
+   The flow never calls `crime`.
+
+### ST.missionsData (missions-data.js, WP-D)
+
+```js
+MissionType = 'courier'|'cargo_supply'|'passenger'|'bounty_hunt'|'smuggling_run'|'escort'|'rescue'
+            | 'blockade_run'|'privateer'|'pirate_raid'|'recon'
+ChainId     = 'missing_freighter'|'defector'|'relic_hunt'
+PoolId      = 'pirate'|'navy'|'hunter'|'guard'
+MRole       = 'target'|'wing'|'escortee'|'survivor'|'blockade'|'prey'|'convoy_lead'|'convoy_guard'
+            | 'patrol'|'ambush'|'wreck'|'trap'
+
+ST.missionsData = {
+  TYPES: MissionType[11],                 // in the order above
+  TEMPLATES: { [MissionType]: Template },
+  CHAINS: { [ChainId]: Chain },
+  POOLS: { pirate: ['wasp','corsair','marauder'], navy: ['lancer','warden','bastion'],
+           hunter: ['wasp','lancer'], guard: ['lancer','warden'] },
+  MROLES: MRole[12]                       // addition: the list above
+};
+Template = { type: MissionType, source: 'cantina'|'admin', weight: number, minTech: int 0..9,
+             govs: GovernmentId[]|null, needs: null|'war'|'clan'|'shady', minRep: int, allow: LawState[],
+             hops: [int, int], sameSystem: boolean, qty: [int, int]|null, reserve: int,
+             reward: { base: int, perHop: int, perUnit: number, perFoe: int, perLeaderSize: int },
+             slack: [number, number]|null, minDays: number, rep: { ok: int, fail: int }, collateral: boolean,
+             giver: 'giver'|'official'|'pirate'|'merchant', art: string|null /* event id */,
+             threat: null | { pool: PoolId, min: int, max: int, maxRatio: number,
+                              when: 'always'|'vip'|'trap'|'ambush' } }
+Chain = { id: ChainId, source: 'cantina'|'admin', weight: number, minTech: int, needs: null|'war'|'shady'|'pair',
+          steps: [Step, Step, Step], bonus: int, rep: { [who: 'giver'|'A'|'clan']: int } }
+Step  = { type: MissionType, reward: int, overrides: { [templateField]: any } }
+```
+
+The values of the template and chain tables are those of Part D (ST.missionsData rules 1–3).
+
+### ST.missions (missions.js, missions-gen.js, missions-spawn.js, WP-D)
+
+```js
+MissionState = 'offered'|'active'|'ready'|'done'|'failed'
+Mission = {
+  id: string,          // offer '<dockId>:<window>:<index>' | grant 'grant:<floor(day*24)>:<n>' | chain '<chainKey>:<k>'
+  type: MissionType,
+  giver: NpcRef,
+  from: dockId,
+  to: dockId|null,     // delivery or turn-in dock; turn-in = from for bounty_hunt, rescue, recon, privateer, pirate_raid;
+                       // null only for an escort whose escortee leaves by jump
+  targetSystem: systemId|null,   // where mission ships spawn; null for courier, cargo_supply, privateer
+  cargo: commodityId|null, qty: int /* cargo units, 0 when none */, reward: int cr 100..250000,
+  deadline: day /* 1 decimal */, faction: factionKey /* major, or clan for smuggling_run and pirate_raid */,
+  state: MissionState,
+  progress: number 0..1,         // display only; recomputed by missions on every change
+  data: MissionData
+}
+MissionData = {                  // fields that do not apply are omitted, never undefined
+  tpl: MissionType, accepted: day|null, reserve: int, collateral: int cr, given: int, persons: int,
+  targets: int, kills: int, vs: factionKey /* privateer enemy, blockade_run blockader, defector faction A */,
+  waypoints: bodyId[3], seen: bodyId[], trap: boolean, vip: boolean, foes: hullId[] /* ≤ 4, leader first */,
+  foeStr: number, ratio: number, tier: int 0..2, ambushed: boolean, bounty: int cr, envoy: factionKey,
+  chain: { id: ChainId, key: string /* id of step 1 */, step: 1|2|3 } | null,
+  marqueGranted: boolean, danger: int 0..5, lock: TextRef|null
+}
+MissionView = { title: TextRef, brief: TextRef, objective: TextRef, giver: NpcRef, art: string|null,
+                reward: int, collateral: int, deadline: day, daysLeft: number, dest: { systemId, dockId, name: string }|null,
+                risk: int 0..5, foes: hullId[], state: MissionState, lock: TextRef|null,
+                cargo: { id: commodityId, qty: int }|null, chain: { id: ChainId, step: 1|2|3, of: 3 }|null }
+
+// events accepted by onEvent (exactly these; anything else is ignored, never throws)
+MissionEvent =
+    { type: 'docked',   dockId }                                         // from ST.world.land
+  | { type: 'launched', dockId }                                         // from ST.world.launch
+  | { type: 'arrived',  systemId, firstVisit: boolean }                  // from ST.world.enter
+  | { type: 'death',    outcome: 'rescued'|'pod'|'dead'|'gameover' }      // from ST.world.death
+  | SimEvent with type ∈ ST.missions.SIM_TYPES                           // forwarded by the flow router
+
+ST.missions = {
+  MAX_ACTIVE: 6,
+  SIM_TYPES: ['kill', 'explode', 'board', 'dock', 'jumpout', 'crime'],   // addition: the only sim types routed here
+  board(world, dock: Dockable) → Mission[],                     // = ST.missionsGen.board
+  accept(world, dock: Dockable, missionId) → { ok: boolean, reason: TextRef|null, mission: Mission|null },
+  abandon(world, missionId) → { ok: boolean, penalty: { rep: int, credits: int } },
+  tick(world) → Mission[],                                      // failed by deadline in this call
+  onEvent(world, event: MissionEvent) → { changed: Mission[], msgs: TextRef[] },
+  watch(world, sim) → { specs: ShipSpec[], msgs: TextRef[] },   // = ST.missionsSpawn.watch
+  active(world) → Mission[],                                    // query; state 'active' | 'ready'
+  describe(world, mission) → MissionView,                       // query
+  spawnFor(world, sim) → ShipSpec[],                            // = ST.missionsSpawn.spawnFor; query (no world write)
+  reserved(world) → int,
+  grant(world, mission) → { ok: boolean, reason: TextRef|null },
+  sanitize(missions, world) → { active: Mission[], boards: { [dockId]: { day, offers: Mission[] } },
+                                done: int, taken: { [offerId]: day } }      // pure, never throws
+};
+ST.missionsGen = { board, nextStep(world, m) → Mission|null, playerStrength(world) → number,
+                   npcStrength(hullId) → number, group(rng, pool: PoolId, P, opts) → { hulls, str, ratio, ok },
+                   travelDays(galaxy, aSystemId, bSystemId) → number };
+ST.missionsSpawn = { spawnFor, watch };
+```
+
+`accept` and `grant` reason keys are `startrader.mission.lock.cap`, `.status`, `.rep`, `.space` and `.gone` (`.gone` = the id is not on the board or is in `taken`; an addition). The same keys fill `MissionView.lock`.
+
+State machine:
+- `offered → active` (accept or grant);
+- `active → ready` (objective met, for types with a turn-in);
+- `active|ready → done`;
+- `active|ready → failed`.
+
+`done` and `failed` are terminal and are removed from `world.missions.active` in the same call.
+
+Completion and failure, written against the registry field names (`m` = the mission; a sim event matches `m` when `ev.flags.mission === m.id`):
+
+| type | progress / done | failure trigger (besides deadline and abandon) |
+| --- | --- | --- |
+| courier, passenger | `docked` with `dockId === m.to` → done | world `death` (passenger) |
+| cargo_supply | `docked` at `to` with unmarked `cargoQty ≥ qty` → done, removes qty units | — |
+| smuggling_run, blockade_run | `docked` at `to` with marked units ≥ `given` → done, removes them | marked units < `given` at any `docked`, `arrived`, `tick` or world `death` |
+| escort | sim `dock` or `jumpout` matching, `flags.mrole === 'escortee'` → done | matching `explode` with mrole `escortee`; world `death` |
+| bounty_hunt | `kill` matching, mrole `target`, `byPlayer` → ready | the same kill with `byPlayer === false` |
+| rescue | `board` matching, mrole `survivor` → ready | matching `explode` with mrole `survivor`; world `death` while ready |
+| recon | waypoints ⊆ seen (set by `watch`) → ready; chain step 1: `board` matching mrole `wreck` → ready | — |
+| privateer | `kill` with `byPlayer && ev.faction === data.vs` (any system) → kills+1; kills ≥ targets → ready | — |
+| pirate_raid | `kill` matching mrole `convoy_lead`, or `crime` with `ev.crime === 'piracy'` and `ev.flags.mrole === 'convoy_lead'` and matching → ready | — |
+
+Turn-in of a ready mission: `docked` at `to`. Bounty_hunt, recon and privateer can also turn in at any admin dock owned by `faction`.
+
+Payout (once, on `done`):
+- `ST.player.addCredits(world, reward, 'mission')`;
+- `ST.player.addRep(world, faction, rep.ok)`;
+- `ST.player.record(world, 'missions', 1)`;
+- log `startrader.mission.log.done`;
+- plus the type extras of Part D rule 6. Deeds go through `ST.law.deed`.
+
+Failure: `addRep(faction, rep.fail)`. Collateral goes through `ST.player.addCredits(world, −collateral, 'collateral', { overdraft: 'debt' })`. Remaining marked units are removed, a granted marque is deleted, and the log gets `startrader.mission.log.fail`.
+
+Normative notes:
+1. Given cargo is marked per mission:
+   - added with `ST.player.addCargo(world, cid, qty, 0, 0, { mission: m.id })`;
+   - removed with `ST.player.removeCargo(world, cid, n, { mission: m.id })`;
+   - marked units live in `player.cargo[cid].mission[missionId]`.
+   This optional `opts.mission` is an extension of C's signatures that this section relies on. Registry X1 fixes C's full signature.
+2. `spawnFor` is called exactly once per Sim, by `ST.simTraffic.init`. Neither the flow nor anyone else calls it. `watch` is called by the flow every 60 sim ticks (`sim.tick % 60 === 0` after a step). The flow spawns `watch().specs` with `ST.sim.spawn` and shows `msgs` with `hud.message`.
+3. Missions write their own log (`startrader.mission.log.*`) and news (`startrader.mission.news.*`). Nobody else logs mission results.
+4. `progress` per type:
+   - privateer: kills / targets;
+   - recon: |seen ∩ waypoints| / 3;
+   - everything else: 0 while active, 1 when ready.
+
+### ST.dialogueData, ST.dialogueVars, ST.dialogue (dialogue-data.js, dialogue-data-port.js, dialogue-vars.js, dialogue.js, WP-D)
+
+```js
+HailTreeId = 'pirate_demand'|'police_scan'|'trader_greet'|'distress'|'derelict'|'boarded'|'hunter'
+           | 'navy_warning'|'smuggler_offer'|'hail_police'|'hail_pirate'|'hail_generic'
+PortRole   = 'bartender'|'official'
+ST.dialogueData = {
+  TREES: { [HailTreeId]: Tree },
+  PORT: { bartender: Tree, official: Tree },
+  HAIL_TREE: { pirate: 'pirate_demand', police: 'police_scan', trader: 'trader_greet', distress: 'distress',
+               derelict: 'derelict', hunter: 'hunter', navy: 'navy_warning', smuggler: 'smuggler_offer',
+               player: { board: 'boarded', trader: 'trader_greet', police: 'hail_police', pirate: 'hail_pirate',
+                         '*': 'hail_generic' } }
+};
+// Tree / Node / Choice / Branch / Cond: as Part D (ST.dialogueData format), with this one change to Effect:
+Effect = { pay: v } | { gain: v } | { give: 'demandCargo' } | { buy: 'some'|'all' } | { take: 'all'|'some' }
+       | { fuel: n } | { remove: commodityId } | { rep: n, who: 'npc'|'owner'|'clan' }
+       | { lawCrime: PlainCrimeType, value?: v, paid?: boolean } | { settle: mult, debt?: boolean } | { scan: true }
+       | { forge: true } | { payFine: true } | { bribePort: true } | { rumour: true } | { grant: 'package' }
+       | { out: SimOutcome }            // CHANGED: pushes one SimOutcome row (ST.simHails) onto convo.outcome
+       | { deed: DeedKind } | { news: key } | { log: key } | { flag: name, value } | { stat: 'piracy' }
+
+ST.dialogueVars = {
+  build(world, sim, hail, tree, convoId) → vars,
+  apply(world, sim, convo, effect, rng) → void,     // the only world writer during a conversation
+  strengthOf(ent) → number,                         // ≡ ST.simWeapons.strength(ent) (delegates; current hp + shield)
+  trapChance(world, security) → number 0.1..0.6     // the only distress-trap formula in the game
+};
+
+ConvoKind   = HailKind | 'port'
+ConvoChoice = { id: string, text: TextRef, enabled: boolean, hint: TextRef|null,
+                cancel: boolean }                   // addition: id ∈ CANCEL_IDS
+Convo = {
+  id: string,                    // hail 'h<sim.tick>-<hail.from>'; port 'p<dockId>-<floor(day)>-<role>-<topic>'
+  kind: ConvoKind,               // addition
+  tree: HailTreeId | PortRole, node: nodeId, step: int,
+  npc: NpcRef|null,              // null for derelicts
+  art: string|null,              // atlas sheet id: 'char-<charId>' when npc, else 'event-<scene>' when scene, else null
+  scene: string|null,            // event illustration id (node.scene || tree.scene)
+  title: TextRef|null,           // addition; null → the UI shows npc.name (or ent name)
+  faction: factionKey|null,      // addition; ent faction (hail) or dock owner (port)
+  text: TextRef, mood: 0|1|2|3, choices: ConvoChoice[], done: boolean,
+  vars: { [name]: number|boolean|string|{ commodity, qty }[] },
+  from: entId|0, dock: dockId|null, log: TextRef[],
+  outcome: SimOutcome[]          // CHANGED: ordered rows; [] at open; port convos keep []
+}
+
+ST.dialogue = {
+  ACTIONS: ['release','leave','attack','flee','hold','despawn','loot','escort','rescue'],   // action row kinds
+  OUTCOME_KEYS: string[],        // = ST.simHails.KINDS (same content, same order)
+  CANCEL_IDS: ['bye','leave','decline','ignore','back'],                                    // addition
+  open(world, sim, hail: Hail) → Convo,
+  choose(world, sim|null, convo, choiceId) → Convo,   // mutates and returns the same object; throws on unknown id
+  close(world, sim|null, convo, opts?: { cancelled?: boolean = false }) → SimOutcome[] | null,
+  portTalk(world, dock: Dockable, role: PortRole, topic: nodeId) → Convo,
+  strength(sim, entId) → number,  // = ST.simWeapons.strength(ST.sim.ent(sim, entId)); 0 when missing
+  trapChance(world, security) → number,
+  validate() → string[], textKeys() → string[]
+};
+```
+
+Normative notes:
+1. **Tree selection.**
+   - `hail.kind === 'player'` with `hail.data.reason === 'board'`: `'derelict'` when `ent.flags.derelict`, otherwise `'boarded'`.
+   - `hail.kind === 'player'` with any other reason: `HAIL_TREE.player[ent.role] || HAIL_TREE.player['*']`.
+   - Every other kind: `HAIL_TREE[hail.kind]`.
+   - When the partner ent is missing, `open` returns a convo with `done: true` and `outcome: [{ kind: 'close' }]`.
+2. **`close` for hails.**
+   - It returns the outcome rows sorted stably into the canonical order: `cargo`, `credits`, `jettison`, `crime`, `damage`, `spawn`, `ambush`, `reinforce`, the action row, `stance`, `ultimatum`, `warn`, `close`.
+   - At most one action row is kept: a later action row replaces an earlier one.
+   - Exactly one `close` row comes last, built as `{ kind: 'close', cool: 20, quiet: action === 'leave' ? 300 : 0 }` unless the tree set it.
+   - When the convo is not done and `opts.cancelled` is false, `tree.abort` is applied first.
+   - With `opts.cancelled` (the sim already cancelled the hail), abort effects are not applied.
+   - Calling `close` twice returns the same array and applies nothing twice.
+   - Port convos return `null`.
+3. **Who calls `ST.simHails`.** Dialogue never does. Only the flow's `endComm(convo)` calls `ST.simHails.applyAll(sim, world, ST.dialogue.close(world, sim, convo))`, once per hail (see ST.simHails).
+4. **What the rows carry.** Rows never carry player credits, scans or player cargo. `ST.dialogueVars.apply` already changed the world (credits through `ST.player.addCredits`, cargo through `addCargo`/`removeCargo`, law through `ST.law.*`, rep through `addRep`, `{stat:'piracy'}` through `ST.player.record(world, 'piracy', 1)`).
+   - Boarding loot is added as `addCargo(world, cid, qty, 0, lawful ? true : 0)`.
+   - Plain crimes go through `ST.law.crime`. Witness crimes appear only as a `crime` row.
+5. **`hunter` tree.** The hunter always hails. `vars.bounty` = the highest bounty over all factions, 0 when the player is clean. `bounty < 500` starts at `mistaken`, which ends with a `leave` row. Mission ambushers (`flags.mrole === 'ambush'`) never hail.
+6. **`pirate_demand`.** The toll and the cargo-mode share come from the D.4.5 formulas only. `hail.data.credits` and `hail.data.share` are informational and are not used for pricing.
+7. **Outcome rows per tree choice** (binding for dialogue-data; every list then ends with `close`):
+
+| tree / node or choice | rows |
+| --- | --- |
+| pirate pay → paid | `{kind:'credits', n: toll}`, `{kind:'leave', calm:false}` |
+| pirate pay → double | (none; goes to node `double`) |
+| pirate surrender | `{kind:'jettison', from:'player', cargo, hot:false}` (+ a second row with `hot:true` for hot lots), `{kind:'loot'}` |
+| pirate bluff ok / fail | `{kind:'flee'}` / `{kind:'attack', delay:0}` |
+| pirate call_help ok | `{kind:'reinforce', role:'police', n: 1+floor(sec/2), faction: owner, delay: max(6, 25−3·sec), target:'partner'}`, `{kind:'attack', delay:0}` |
+| pirate call_help fail, fight | `{kind:'attack', delay:0}` |
+| pirate flee | `{kind:'attack', delay:3}` |
+| pirate abort; hunter abort | `{kind:'attack', delay:0}` |
+| police comply (scanning) | `{kind:'hold', seconds:4}` then (clean / hidden_ok / found paid) `{kind:'release'}` |
+| police bribe ok | `{kind:'leave', calm:false}` |
+| police run / fight | `{kind:'attack', delay:3}` / `{kind:'attack', delay:0}` |
+| police surrender | `{kind:'leave', calm:false}` |
+| police fugitive node | `{kind:'attack', delay:0}` |
+| police abort | (lawCrime scan_refusal) `{kind:'attack', delay:3}`; fugitive: `delay:0` |
+| trader buy (offer) | `{kind:'cargo', dir:'fromPartner', cargo:{[id]: n}}`, `{kind:'credits', n: paid}`, `{kind:'release'}` |
+| trader give | `{kind:'cargo', dir:'toPartner', cargo:{medicine:1}}` (fuel help: no row), `{kind:'release'}` |
+| trader demand → comply | `{kind:'jettison', from:'partner', cargo, hot:true}`, `{kind:'crime', crime:'piracy', value}`, `{kind:'flee'}` |
+| trader demand → flee / fight | `{kind:'flee'}` / `{kind:'attack', delay:0}` |
+| trader abort, bye | `{kind:'release'}` |
+| distress help (no trap) | `{kind:'rescue'}` |
+| distress help (trap) | `{kind:'ambush', specs}` (specs from `ST.missionsGen.group(pirate pool, …)`, `at:{kind:'near', dist:1500}`, hostile, mrole `trap`), `{kind:'release'}` |
+| distress ignore, abort | `{kind:'release'}` |
+| derelict salvage | `{kind:'jettison', from:'partner', cargo, hot:false}` |
+| derelict survivors / report | `{kind:'despawn'}` |
+| derelict booby | `{kind:'damage', target:'player', frac:0.25, ion:false}` |
+| boarded take_all / take_some | `{kind:'cargo', dir:'fromPartner', cargo:'all' / {[id]: qty}}`; lawful victim also `{kind:'crime', crime:'piracy', value: entCargoValue}` |
+| boarded rescue_crew | `{kind:'despawn'}` |
+| hunter payoff, mistaken | `{kind:'leave', calm:false}` |
+| hunter bluff / fight / flee | as pirate |
+| navy comply | `{kind:'ultimatum', seconds:90, radius:6000}`, `{kind:'leave', calm:false}` |
+| navy papers ok (cleared) | `{kind:'leave', calm:false}` |
+| navy refuse, hostile node | `{kind:'attack', delay:0}` |
+| navy ally node | `{kind:'stance', stance:'friendly', calm:true}`, `{kind:'release'}` |
+| navy abort | `{kind:'ultimatum', seconds:90, radius:6000}`, `{kind:'release'}` |
+| smuggler buy | `{kind:'cargo', dir:'fromPartner', cargo:{[id]: n}}`, `{kind:'release'}` |
+| smuggler report | `{kind:'flee'}` |
+| smuggler carry, decline, abort | `{kind:'release'}` |
+| hail_police surrender | `{kind:'leave', calm:false}` |
+| hail_pirate passage / paid | `{kind:'stance', stance:'neutral', calm:true}`, `{kind:'release'}` |
+| hail_pirate bluff_fail | `{kind:'attack', delay:0}` |
+| any other terminal node | `{kind:'release'}` |
+| warn texts (`Outcome.text` of Part D) | `{kind:'warn', text, level:'info'}` |
+
+### ST.sim (sim.js, sim-flight.js, WP-E)
+
+```js
+EntRole  = 'player'|'trader'|'police'|'pirate'|'navy'|'hunter'|'civ'
+Stance   = 'hostile'|'neutral'|'friendly'
+AiState  = 'idle'|'travel'|'dock'|'jumpout'|'patrol'|'scan'|'pursue'|'attack'|'flee'|'escort'|'loot'|'leave'|'wait'
+HailKind = 'pirate'|'police'|'trader'|'distress'|'derelict'|'smuggler'|'hunter'|'navy'|'player'
+Livery   = { a: '#rrggbb', b: '#rrggbb', glow: '#rrggbb' }
+
+ST.sim.C = Object.freeze({
+  DT: 1/60, AIM_ASSIST: 0.105, MASS_LOCK: 1500, CRUISE_MULT: 8, CRUISE_SPOOL: 1.0, WARP: 4, WARP_SAFE: 5000,
+  JUMP_CLEAR: 2500, JUMP_CHARGE: 3, LAND_PAD: 400, DOCK_SPEED: 80, DOCK_AUTO_RANGE: 3000, DOCK_TIME: 3,
+  COMM_RANGE: 5000, WITNESS_RANGE: 3000, SCAN_TRIGGER: 2000, SCAN_HAIL: 600, SCAN_PERIOD: 120,
+  GRIP: 3.0, DRAG: 0.35, SOFT_CAP: 4.0, REVERSE_MAX: 0.35, ION_LIMIT: 0.5, ION_DISABLE_MIN: 6, ION_DISABLE_MAX: 30,
+  MAX_SHIPS: 40, MAX_SHOTS: 300, MAX_PODS: 60, MAX_EVENTS: 400, POD_LIFE: 90, POD_LIFE_MISSION: 120,
+  DECIDE: 15, HAIL_COOL: 20, HAIL_INCOMING: 1.0, HAIL_CANCEL_RANGE: 6000,
+  SPAWN_EVERY: 4, SPAWN_MIN: 3000, SPAWN_MIN_HOSTILE: 4000, DESPAWN_FAR: 18000, LAUNCH_GRACE: 10,
+  STARTER_GRACE: 120, BOUNTY_SOFT_KILLS: 3, BOUNTY_SOFT_MUL: 0.25, PIRATE_PAUSE: 60, DAY_SECONDS: 144,
+  GATE_RANGE: 600, GATE_SPEED: 120, BOARD_GAP: 60, BOARD_SPEED: 30
+});   // units: u, s, u/s, rad; SCAN_PERIOD, POD_LIFE_MISSION, HAIL_CANCEL_RANGE, GATE_*, BOARD_* and the split
+      // BOUNTY_SOFT_* are registry additions (values already in Part E's rules)
+```
+
+MASS_LOCK, CRUISE_MULT, JUMP_CLEAR, JUMP_CHARGE, LAND_PAD, AIM_ASSIST, ION_LIMIT and DAY_SECONDS mirror ST.hulls.RULES.massLock/cruiseMul/jumpClear/jumpCharge/landExtra, ST.equipment.RULES.aimAssist/ionDisableFrac and ST.world.K.SECONDS_PER_DAY. The X1 values win, and test-startrader-sim asserts equality.
+
+```js
+Sim = {
+  g: int, s: int, t: s, tick: int, rng: uint32, speed: 1|4,
+  bodies: SimBody[], ents: Ent[], shots: Shot[], pods: Pod[],
+  playerId: 1, nextId: int, target: entId|0,
+  nav: Nav, cruise: boolean, autopilot: boolean,
+  jump: { charge: s 0..3, toS: int|null /* null = gate */, gate: boolean, rate: 1|0.5 } | null,
+  hail: Hail|null, events: SimEvent[],
+  traffic: { timer: s, counts: RoleCounts, targets: RoleCounts, queue: { spec: ShipSpec, at: s }[],
+             backup: { [factionKey]: s } },
+  alert: number 0..1,
+  info: SimInfo,
+  end: SimEnd|null,
+  flags: { hailCool: s, lastGreet: s, scanned: { [factionKey]: true }, scanRoll: { [entId]: s },
+           distressDone: boolean, derelictDone: boolean, pending: PendingCrime[], fire2Prev: boolean,
+           warnT: { [code]: s }, pirateKills: int, piratePauseUntil: s, starter: boolean,
+           ultimatums: { from: entId, group: entId[], at: s, radius: u }[] }   // scanRoll, derelictDone, ultimatums added
+}
+Nav     = { kind: 'body'|'jump'|'gate'|null, id: bodyId|int|null, x: u, y: u }   // 'gate' added to Part 0
+SimEnd  = { kind: 'dock', dockId: bodyId } | { kind: 'jump', toS: int } | { kind: 'gate', toS: null }
+        | { kind: 'death', killer: entId|0 }
+SimBody = { id: bodyId | systemId+'-star' | systemId+'-gate', kind: Body.kind|'star'|'gate',
+            x: u, y: u, r: u, land: u /* r + 400; gate 600; star 0 */, dock: boolean }
+SimInfo = { seed, systemId, owner: factionKey|null, government: GovernmentId, security: int 0..5, traffic: number,
+            war: boolean, frontline: boolean, danger: int 0..3, difficulty: 'easy'|'normal'|'hard', ring: u,
+            belt: { r0: u, r1: u }|null, wars: [factionKey, factionKey][], clans: factionKey[],
+            majors: factionKey[], docks: bodyId[], haven: boolean }
+RoleCounts   = { trader: int, police: int, pirate: int, navy: int, hunter: int, civ: int }
+PendingCrime = { crime: WitnessCrimeType, victimId: entId, victimFaction: factionKey|null, victimRole: EntRole,
+                 victimHull: hullId, value: int, x: u, y: u, t: s, flags: { mission, mrole } }
+Ent = {
+  id: entId (int ≥ 1), role: EntRole, hull: hullId, faction: factionKey|null, name: string, npc: NpcRef|null,
+  livery: Livery|null, x: u, y: u, vx: u/s, vy: u/s, heading: rad,
+  hp, maxHp, shield, maxShield, energy, maxEnergy: number,
+  stats: ShipStats /* plain copy of ST.ships.stats */, mounts: Mount[],
+  cargo: { [commodityId]: int } | null /* null for the player: world.player.cargo is authoritative */,
+  credits: int,
+  ai: { state: AiState, target: entId|0, timer: s, home: bodyId|null, dest: Dest|null, data: object },
+  stance: Stance, disabled: s /* 0 = active; 1e9 = until rescued */, cloaked: boolean,
+  bounty: int, bountyFaction: factionKey|null,
+  ctl: { thrust: −1..1, turn: −1..1, face: rad|null, fire: boolean, fire2: boolean, boost: boolean },
+  flags: { mission?: missionId|null, mrole?: MRole|null, hot?: boolean, lastHit?: s, ionLoad?: number,
+           cruiseT?: 0..1, docking?: { dockId, t: s }, jumpT?: s, hailed?: { [HailKind]: true },
+           attackedBy?: { [entId]: s }, firstHitBy?: { [entId]: s }, wanted?: boolean, group?: string|null,
+           leader?: entId|boolean, distress?: { trap: boolean }|null, derelict?: boolean, smuggler?: boolean,
+           calm?: boolean, lootUntil?: s, quietUntil?: s, mood?: number, autoDock?: boolean, strafe?: number,
+           strafeT?: s, prevAi?: AiState, assaultT?: s, tier?: int }    // derelict, smuggler, quietUntil added
+}
+Mount = { slot: 'primary'|'secondary'|'turret', item: itemId, cool: s, ammo: int, hp: [fwd: u, left: u],
+          aim: rad, beam: u /* 0 = off, else drawn length */, beamDir: rad /* world angle while beam > 0 */,
+          pd: boolean }                                             // beamDir added
+Shot  = { id, kind: 'bolt'|'missile'|'mine', owner: entId, faction: factionKey|null, x, y, vx, vy, heading,
+          life: s, dmg: number, ion: number, target: entId|0, r: u, color: '#rrggbb', item: itemId, age: s,
+          armed: boolean, hp: 0|1 }                                 // beams are not Shots
+Pod   = { id, x, y, vx, vy, commodity: commodityId, qty: int, hot: boolean, life: s, from: entId|0,
+          flags: { mission: missionId|null, mrole: MRole|null } }
+Input = { thrust: −1..1, turn: −1..1 /* + = left */, fire: boolean, fire2: boolean, aimX: u, aimY: u,
+          aim: boolean, boost: boolean }                            // boost added to Part 0
+Dest  = { kind: 'body'|'jump'|'point', id: bodyId|int|null, x?: u, y?: u }   // spawn fills x, y for body/jump
+Contact = { id: entId|bodyId|podId|shotId|'nav', kind: 'ship'|'body'|'pod'|'missile'|'mine'|'nav',
+            role: EntRole|null, hull: hullId|null, faction: factionKey|null, name: string|null,
+            x: u, y: u, dx: u, dy: u, dist: u, bearing: rad, r: u, stance: Stance|null, hostile: boolean,
+            target: entId|0, disabled: boolean, mission: boolean }
+
+ShipSpec = {                         // accepted by ST.sim.spawn; returned by spawnFor / watch / group-based outcomes
+  role: 'trader'|'police'|'pirate'|'navy'|'hunter'|'civ',
+  at: { kind: 'body'|'belt'|'jump'|'near'|'dock'|'point',
+        id?: bodyId /* body, dock */ | int /* jump: target system index */ | entId /* near; default player */,
+        dist?: u /* body 800, near 2500 */, x?: u, y?: u /* point */ },
+  hull?: hullId,                     // omitted → ST.simTraffic.hullFor
+  faction?: factionKey|null,         // omitted → role default; null → no faction
+  tier?: int 0..3, fit?: ShipState.fit, livery?: Livery|null, name?: string, npc?: NpcRef, credits?: int,
+  cargo?: { [commodityId]: int }, hot?: boolean, stance?: Stance,
+  disabled?: s = 0,                  // 1e9 for wrecks, survivors, distress and derelict hulks
+  ai?: { state: AiState, dest?: Dest|null, target?: entId|0 },
+  bounty?: int = 0, bountyFaction?: factionKey|null, wanted?: boolean = false,
+  flags?: { mission?: missionId, mrole?: MRole, group?: string, leader?: entId|boolean,
+            distress?: { trap: boolean }, derelict?: boolean, smuggler?: boolean },
+  delay?: s = 0,                     // honoured only by traffic queues
+  heading?: rad
+}
+
+ST.sim = {
+  C,
+  create(world, opts: { from: 'dock', dockId: bodyId } | { from: 'jump'|'gate', fromS: int },
+         /* plus */ opts.hardpoints?: { [hullId]: { length, primary: [x,y,z][], secondary: [x,y,z][], turret: [x,y,z][] } })
+        → Sim,
+  step(sim, world, input: Input) → void,
+  drain(sim) → SimEvent[],
+  player(sim) → Ent,
+  ent(sim, id) → Ent|null,
+  contacts(sim) → Contact[],
+  setTarget(sim, id) → boolean,
+  cycleTarget(sim, mode: 'next'|'prev'|'hostile'|'nearest'|'clear') → entId|0,
+  setNav(sim, nav: { kind: 'body', id: bodyId } | { kind: 'jump', id: int } | { kind: 'gate' } | null) → Nav|null,
+  toggleCruise(sim) → { ok, on: boolean, reason: SimReason|null },
+  setAutopilot(sim, on: boolean) → { ok, reason: SimReason|null },
+  setSpeed(sim, speed: 1|4) → { ok, speed: 1|4, reason: SimReason|null },
+  canJump(sim, world) → { ok, reason: SimReason|null, need: u },
+  requestJump(sim, world, toS: int|null) → JumpRequest,
+  requestDock(sim, world) → DockRequest,
+  hail(sim, world) → { ok, reason: SimReason|null },
+  board(sim, world) → { ok, reason: SimReason|null },
+  spawn(sim, world, spec: ShipSpec) → Ent|null,
+  massLocked(sim) → boolean,
+  toggleCloak(sim) → { ok, on: boolean, reason: SimReason|null },
+  jumpPoint(sim, toS: int) → { x: u, y: u },
+  hostile(sim, a: Ent, b: Ent) → boolean,
+  resume(sim, reason: string) → void          // addition: clears a refused sim.end (dock/jump/gate)
+};
+JumpRequest = { ok: boolean, reason: SimReason|null, fuel: number /* display only */, days: number, cancelled: boolean }
+DockRequest = { ok: boolean, reason: SimReason|null, dockId: bodyId|null, auto: boolean,
+                deny: TextRef|null }           // deny addition: ST.law.canDock reason when reason === 'refused'
+SimReason = 'mass_lock'|'near_body'|'too_far'|'too_fast'|'hostiles'|'refused'|'disabled'|'charging'|'range'
+          | 'fuel'|'no_gate'|'gate_far'|'gate_fee'|'no_dock'|'no_target'|'not_disabled'|'busy'|'unsafe'
+          | 'no_nav'|'docking'|'ended'|'fire'|'hit'|'gravity'|'ion'|'manual'|'auto'|'no_cloak'|'no_energy'
+          // 29 codes; text key startrader.sim.reason.<code> ('auto' is the one registry addition)
+```
+
+**How a flight ends** (binding for WP-E, WP-F and WP-C):
+
+1. **Dock.**
+   - `requestDock` returns a DockRequest; with `ok:false` the flow shows `ST.hud.refusal('dock', r)`.
+   - When the 3 s sequence completes (or the docking computer arrives), the sim emits `dock { id:1, dockId, x, y, flags }` and sets `sim.end = { kind:'dock', dockId }`.
+   - The flow handles `sim.end` once (it is set in the same tick as the player's `dock`/`jumpout` event): `{kind:'dock'}` → `flushClock()`, `r = ST.world.land(world, sim, sim.end.dockId)`; `{kind:'jump'}` → `ST.world.jump(world, sim, sim.end.toS)`; `{kind:'gate'}` → `ST.world.gateJump(world, sim)`. The player's `dock` and `jumpout` events themselves trigger nothing in the flow.
+   - When `r.ok === false`: `ST.sim.resume(sim, r.reason)` and `hud.message`. Otherwise the flow leaves space.
+2. **Hyperspace jump.**
+   - `requestJump(sim, world, toS)` with a number returns a JumpRequest. A second call while charging cancels (`ok:true, cancelled:true`).
+   - At charge ≥ 3 s the sim emits `charge { id:1, state:'done' }` and `jumpout { id:1, toS, gate:false, … }`, and sets `sim.end = { kind:'jump', toS }`.
+   - The flow, handling `sim.end` `{kind:'jump'}` once (item 1), runs `flushClock()` and then `ST.world.jump(world, sim, sim.end.toS)`. On `ok:false`: `ST.sim.resume`.
+3. **Gate jump.** The same as a hyperspace jump, with `requestJump(sim, world, null)`. The events carry `gate:true, toS:null`, `sim.end = { kind:'gate', toS:null }`, and the flow, handling `sim.end` `{kind:'gate'}` once (item 1), calls `ST.world.gateJump(world, sim)`.
+4. **After a jump.**
+   - `ST.world.jump` and `gateJump` call `ST.world.enter` themselves.
+   - The flow then calls `ST.sim.create(world, { from: sim.end.kind === 'gate' ? 'gate' : 'jump', fromS })` and never calls `spawnFor`.
+5. **Death.**
+   - When the player's hp ≤ 0, the sim emits `explode { id:1, … }` and `death { id:1, killer, pod, x, y }` (no `kill` event for the player), and sets `sim.end = { kind:'death', killer }`.
+   - The flow waits `DEATH_DELAY` real seconds, rendering the frozen sim, then runs `flushClock()` and `ST.world.death(world, sim)`.
+6. **After `sim.end` is set.**
+   - `step` is a no-op.
+   - `resume` clears `end` only for `dock`, `jump` and `gate`:
+     - dock: it clears `flags.docking` and places the player at `land + 60` outward with v = 0;
+     - jump and gate: it clears `sim.jump`.
+     - It emits no event.
+   - `resume` on a `death` end does nothing.
+7. **World writes.** The sim never calls `ST.world.*`. Its world writes are exactly:
+   - `world.player.ship.hp`, `.ammo[item]` and `.fuel`;
+   - scooping through `ST.player.addCargo`;
+   - `world.flags['stsim.pk.' + systemId]`.
+
+Normative notes:
+1. `step` returns at once when `sim.end` is set or `sim.hail?.state === 'open'`. During `'incoming'` (1 s) the sim keeps running.
+2. **Stance toward the player** reads `ST.law.status(world, f).state`, never `.level`:
+   - police and navy: hostile when `fugitive`; when `wanted`, neutral until the surrender hail closes with `attack`, or 120 s after the first sighting, then hostile.
+   - navy is also hostile at `rep ≤ −20`.
+   - An open ultimatum turns the group hostile when `t ≥ at` and the player is within `radius` of `from`.
+3. `ST.missions.spawnFor` is called only by `ST.simTraffic.init`, once per `create`. Its specs are queued at `t + (spec.delay || 0)`.
+4. `Hail.data.group` is filled by the sim at `request`/`open`: `[hail.from]` followed by the ids of the live, non-disabled ents sharing `hail.from`'s `flags.group`, in id order.
+
+### ST.simWeapons (sim-weapons.js, sim-weapons-hit.js, WP-E)
+
+```js
+ST.simWeapons = {
+  mounts(hullId, fit, shipState, hardpoints?) → Mount[],
+  fire(sim, world, r: Rng) → void,      // phase 5
+  shots(sim, world, r) → void,          // phase 6
+  threatDps(ent) → number,              // Σ bolt dmg·rate + beam dmg + (missile|mine dmg/6 while ammo > 0); differs from ShipStats.dps on purpose, used only by strength
+  strength(ent) → number                // (hp + shield)·(1 + threatDps(ent)/20): the strength of every live Ent
+};
+ST.simHit = {                           // internal to WP-E (cross-file)
+  damage(sim, world, target: Ent, amount, ion, attackerId, kind) → { shield, hull, disabled: boolean },
+  regen(sim, ent, dt) → void, resolveDeaths(sim, world, r) → void, pods(sim, world, r) → void,
+  collide(sim, world, r) → void,
+  jettison(sim, ent, cargoMap: { [commodityId]: int }, hot: boolean, r) → Pod[],   // pods only
+  reportCrime(sim, world, crime: 'assault'|'attack_police'|'murder'|'scan_refusal'|'piracy', victimId,
+              opts?: { value?: int, x?: u, y?: u }) → 'now'|'pending'|'none',
+  flushPending(sim, world) → void,
+  legalKill(sim, world, victim: Ent) → boolean
+};
+```
+
+Normative notes:
+1. Two strength formulas exist and each has its own scope:
+   - Ent strength is `ST.simWeapons.strength`. It is used by the sim AI and, through `ST.dialogueVars.strengthOf`, by dialogue odds.
+   - Catalogue strength (no ent) is `ST.missionsGen.npcStrength` / `playerStrength`. It is used only for board generation.
+2. **The witness rule (E1).**
+   - A witness is an ent that:
+     - is not the victim and not the player;
+     - is not disabled;
+     - is within `WITNESS_RANGE` of the crime position;
+     - has role ∈ {police, navy, trader, civ};
+     - belongs to a major faction.
+   - A police or navy victim witnesses its own assault.
+   - With a witness, the sim emits `crime` at once with `witnessed:true`.
+   - With no witness and the victim alive, it stores a PendingCrime. The pending crime is emitted with `witnessed:false, victimSurvived:true` when the victim docks, jumps out, despawns `'far'`, or 30 s pass.
+   - When the victim dies unwitnessed, the pending crime is dropped and nothing is emitted.
+   - Pirate victims, `flags.wanted` victims and clan victims never produce a crime.
+3. **Crime `value`.**
+   - `assault`, `attack_police`, `murder`: `hull.price` of the victim;
+   - `scan_refusal`: 0;
+   - `piracy`: the `value` of the `crime` outcome row.
+
+### ST.simAi (sim-ai.js, sim-ai-roles.js, WP-E)
+
+```js
+AiParams = { dmgMul: number, aimSigma: rad, fleeMul: number, pirateNerve: number, scanMul: number, piratePop: number }
+//  easy   { 0.7, 4.0°, 1.2, 1.3, 0.7, 0.7 }   normal { 1.0, 2.5°, 1.0, 1.1, 1.0, 1.0 }   hard { 1.25, 1.2°, 0.85, 0.95, 1.5, 1.3 }
+ST.simAi = {
+  STATES: AiState[13],                  // the list above, in that order
+  step(sim, world, r) → void,           // phase 3
+  setState(sim, ent, state: AiState, opts?: { target?: entId, dest?: Dest, timer?: s }) → void,
+  threatOf(sim, ent) → entId|0,
+  params(difficulty) → AiParams
+};
+```
+
+Normative notes:
+1. **Police scan.** The trigger conditions are:
+   - the police ship is not in combat;
+   - the player is within `SCAN_TRIGGER`;
+   - `!sim.flags.scanned[f]`;
+   - the player's state with f is `clean` or `offender`;
+   - `sim.hail` is null;
+   - `t ≥ (sim.flags.scanRoll[id] || 0)`.
+   When they hold, the ship rolls `r.chance(min(0.95, ST.law.scanChance(world, f, info.security)·P.scanMul))` once and sets `scanRoll[id] = t + SCAN_PERIOD`. On success it approaches to `SCAN_HAIL` and calls `ST.simHails.request(sim, world, ent, 'police', { faction: f, reason: 'scan' })`. The refusal rule (player beyond 3 000) emits `reportCrime('scan_refusal', policeId)`.
+2. **Navy warning.** It is the hail `navy { faction, reason:'warning' }`. Any follow-up aggression comes only from an `ultimatum` row, not from a hard-coded 60 s / 5 000 timer.
+3. **Wait and hold.** While `sim.hail.from === id`, the partner is in `wait`. A `hold` row is `wait` with `timer = seconds`, followed by `hail.prev`.
+
+### ST.simTraffic (sim-traffic.js, WP-E)
+
+```js
+ST.simTraffic = {
+  targets(sim, world) → RoleCounts,
+  init(sim, world, r) → void,                 // once per create; the only caller of ST.missions.spawnFor
+  step(sim, world, r) → void,                 // phase 10
+  hullFor(sim, role, tier, r) → hullId,
+  cargoFor(sim, role, hullId, r) → { [commodityId]: int },
+  backup(sim, world, caller: Ent, r) → Ent[], // 0–2 police
+  HULL_WEIGHTS: { [role]: { [hullId]: number|string } }   // frozen; Part E rule 12
+};
+```
+
+Normative notes:
+1. **Pirate bounty.**
+   - `bounty = round(ST.law.npcBounty(r, 'pirate', hullId) × soft)` with `soft = BOUNTY_SOFT_MUL` when today's counter shows ≥ `BOUNTY_SOFT_KILLS` player pirate kills, else 1.
+   - `bountyFaction = info.owner || r.pick(info.majors)`.
+   - Mission specs keep their own `bounty`.
+2. **Distress.**
+   - Once per system, with p 0.06 at init: a disabled (1e9) civ, or trader (50 %).
+   - Its `flags.distress = { trap: r.chance(ST.dialogue.trapChance(world, info.security)) }`.
+   - Hail `distress { trap, group }` fires when the player first comes within 3 000.
+   - When the player gets within 900 before the hail opens, the trap springs as an `ambush` row with default specs (2 pirates, `near` 1 200, hostile).
+3. **Derelict** (added; request E5).
+   - On system entry, once per visit (`flags.derelictDone`), with p 0.05 from `r`.
+   - A hulk: role `civ`, faction null, npc null, `disabled: 1e9`, `flags.derelict: true`. Hull weights: mule 3, packhorse 2, caravel 1.
+   - Placed at a lane point ≥ 4 000 from the player.
+   - It hails `derelict { group }` when the player first comes within 1 500.
+4. **Smuggler** (added; request E5). Every trader spawned at `security ≤ 2` gets `flags.smuggler = r.chance(0.2)`. Such a trader hails `smuggler { group }` once when the player comes within 2 500.
+5. **Hunters.** They are spawned per Part E rule 7, using `ST.law.status(..).state`. Each requests hail `hunter { bounty: max bounty, group }` at 1 500, except mission ambushers.
+
+### ST.simHails (sim-hails.js, WP-E)
+
+```js
+Hail = { from: entId, kind: HailKind, state: 'incoming'|'open', data: HailData, t: s, prev: AiState|null }
+HailData =                                               // every variant also carries group: entId[] (partner first)
+    { reason: 'demand', credits: int, share: number }   // pirate (credits/share informational, see dialogue)
+  | { faction: factionKey, reason: 'scan'|'surrender' } // police
+  | { reason: 'greet' }                                 // trader
+  | { trap: boolean }                                   // distress
+  | {}                                                  // derelict, smuggler
+  | { bounty: int }                                     // hunter
+  | { faction: factionKey, reason: 'warning' }          // navy
+  | { reason: 'open'|'board', role: EntRole }           // player (role of the target)
+// Hail state machine:
+//   (none) --request ok--> incoming --t ≥ HAIL_INCOMING--> open --apply 'close'--> (none) + event hail 'closed'
+//   (none) --open (player hail/board)--> open
+//   incoming|open --partner dead/despawned/> HAIL_CANCEL_RANGE away--> (none) + event hail 'cancel' + cooldown
+
+SimOutcome =                                            // the ONE canonical list (dialogue-data and sim)
+    { kind: 'release',   group?: boolean = true }                      // resume hail.prev
+  | { kind: 'leave',     group?: boolean = true, calm?: boolean = false } // stance neutral 120 s (calm: visit), travel/jump out
+  | { kind: 'attack',    group?: boolean = true, delay?: s 0..5 = 0 }  // stance hostile, attack the player after delay
+  | { kind: 'flee',      group?: boolean = true }                      // flee, then dock or jump out
+  | { kind: 'hold',      group?: boolean = false, seconds: s 0..10 }   // wait in place, then resume hail.prev
+  | { kind: 'despawn',   group?: boolean = false }                     // remove quietly; despawn reason 'hail'
+  | { kind: 'loot' }                                                   // scoop pods within 2 000, then leave
+  | { kind: 'escort' }                                                 // escort with leader = player
+  | { kind: 'rescue' }                                                 // disabled = 0, ionLoad = 0, distress = null, leave
+  | { kind: 'stance',    stance: Stance, group?: boolean = true, calm?: boolean = false }
+  | { kind: 'jettison',  from: 'player'|'partner', cargo: { [commodityId]: int }, hot: boolean }
+        // pods via ST.simHit.jettison (player: 60 u behind the player; world cargo already removed by dialogue);
+        // 'partner' also subtracts from partner.cargo (floor 0; pods spawn even if the hold is short)
+  | { kind: 'cargo',     dir: 'toPartner'|'fromPartner', cargo: { [commodityId]: int } | 'all' }  // partner.cargo only
+  | { kind: 'credits',   n: int }                                      // partner.credits += n, floor 0
+  | { kind: 'crime',     crime: 'assault'|'piracy'|'murder'|'attack_police', value: int }
+        // ST.simHit.reportCrime(sim, world, crime, hail.from, { value }) → SimEvent 'crime' now or pending
+  | { kind: 'damage',    target: 'player'|'partner', amount?: number = 0, frac?: 0..1 = 0, ion?: boolean = false }
+        // total = amount + frac·target.maxHp; ion → applied as ion load instead of hull/shield damage
+  | { kind: 'spawn',     specs: ShipSpec[] }                           // ST.sim.spawn each, SPAWN_MIN ignored
+  | { kind: 'ambush',    specs?: ShipSpec[] }                          // specs, or 2 hostile pirates near 1 200; trap sprung
+  | { kind: 'reinforce', role: 'police'|'navy'|'pirate', n: int 1..3, faction?: factionKey|null,
+                         delay?: s = 0, target?: 'player'|'partner' = 'player' }
+        // redirect existing ents of role+faction within 8 000 to attack `target`; the rest spawn
+        // at:{kind:'near', id: player, dist: 3000} after `delay` (traffic queue), state pursue/attack on target
+  | { kind: 'ultimatum', seconds: s, radius: u }                       // pushed to sim.flags.ultimatums with group
+  | { kind: 'warn',      text: TextRef, level?: 'info'|'warn'|'alert' = 'info' }   // msg event after close
+  | { kind: 'close',     cool?: s = HAIL_COOL, quiet?: s 0..600 = 0 }
+        // sim.hail = null; flags.hailCool = t + cool; partner + group flags.quietUntil = t + quiet;
+        // event hail 'closed'; queued warn msgs; stance recompute; a partner still in wait resumes hail.prev
+
+ST.simHails = {
+  KINDS: ['release','leave','attack','flee','hold','despawn','loot','escort','rescue','stance','jettison','cargo',
+          'credits','crime','damage','spawn','ambush','reinforce','ultimatum','warn','close'],   // frozen, 21
+  request(sim, world, ent, kind: HailKind, data) → boolean,
+  open(sim, world, ent, kind: 'player', data: { reason: 'open'|'board', role }) → boolean,
+  tick(sim, world, r) → void,                                      // phase 11
+  apply(sim, world, outcome: SimOutcome) → { ok: boolean, closed: boolean },
+  applyAll(sim, world, outcomes: SimOutcome[]|null) → { ok: boolean, closed: boolean, rejected: int }   // addition
+};
+```
+
+Normative notes:
+1. **`request`** is admitted only when all of these hold:
+   - `sim.hail` is null, `t ≥ flags.hailCool` and `sim.end` is null;
+   - the player is not docking and not charging a jump;
+   - the ent is not disabled (except `distress` and `derelict`);
+   - the distance is ≤ `COMM_RANGE`;
+   - `!ent.flags.hailed[kind]`;
+   - `t ≥ (ent.flags.quietUntil || 0)`.
+2. **`apply`.**
+   - It acts only while `sim.hail` is set; otherwise it returns `{ok:false}`.
+   - An unknown kind or a bad payload returns `{ok:false}` with no change.
+   - Only `close` clears `sim.hail`.
+   - `group: true` applies the row to every live ent in `hail.data.group`.
+   - `apply` never calls `ST.player.*`, `ST.law.*` or `ST.missions.*`.
+3. **`applyAll`** applies the rows in array order. When the list holds no `close`, it appends `{kind:'close'}`, so the sim can never stay frozen. When `sim.hail` is already null (cancelled), it returns `{ok:false, closed:false, rejected:n}` and changes nothing.
+4. **Single caller.** The flow is the only caller of `applyAll`/`apply`. Its procedure:
+   - On `hail { state:'open' }` (or `sim.hail?.state === 'open'` with no comm overlay), it runs `convo = ST.dialogue.open(world, sim, sim.hail)` and `openOverlay('comm', { convo, sim })`.
+   - `FlowActions.endComm(convo)` runs `ST.simHails.applyAll(sim, world, ST.dialogue.close(world, sim, convo))` when `convo.kind !== 'port'`, then `closeOverlay()` and `changed('comm')`.
+   - The comm screen calls `ctx.actions.endComm(convo)`:
+     - when `convo.done` becomes true;
+     - when the player presses Escape with no enabled `cancel` choice (the always-present "end transmission").
+   - On `hail { state:'cancel' }` with the comm open, the flow calls `ST.dialogue.close(world, sim, convo, { cancelled: true })`, discards the result, and closes the overlay without `applyAll`.
+   - Port convos (`sim: null`) never reach `ST.simHails`.
+
+### ST.simEvents (SimEvent table, sim.js, WP-E; router obligations of WP-F)
+
+```js
+// every SimEvent: { type, …payload }. `flags` = { mission: missionId|null, mrole: MRole|null } of the ent named in the row
+fire     { id: entId, mount: int, kind: 'bolt'|'beam'|'missile'|'mine', item: itemId, x, y, heading, color }
+hit      { target: entId, by: entId|0, x, y, dmg: number, shield: boolean /* fully absorbed */,
+           kind: 'bolt'|'beam'|'missile'|'mine'|'blast' }
+shield   { id: entId, state: 'down'|'up', x, y }
+disabled { id: entId, by: entId|0, time: s, x, y }
+blast    { x, y, r: u, owner: entId, item: itemId }
+collide  { a: entId, b: entId|bodyId, x, y, impact: number }
+explode  { id: entId, x, y, size: 1..4 /* hull size class */, hull, role: EntRole, killer: entId|0, flags }
+kill     { id: entId, killer: entId|0, byPlayer: boolean, role: EntRole, hull, faction: factionKey|null, name,
+           size: 1..4, bounty: int, bountyFaction: factionKey|null, legal: boolean, flags, x, y }   // never for id 1
+crime    { by: 1, crime: 'assault'|'attack_police'|'murder'|'scan_refusal'|'piracy', victimId: entId,
+           victimFaction: factionKey|null, victimRole: EntRole, victimHull: hullId, value: int,
+           witnessed: boolean, victimSurvived: boolean, witnesses: factionKey[], marque: factionKey|null,
+           x, y, flags /* victim's */ }
+death    { id: 1, killer: entId|0, pod: boolean, x, y }
+spawn    { id, role, hull, how: 'jump'|'dock'|'appear', x, y, flags }
+despawn  { id, reason: 'dock'|'jump'|'far'|'destroyed'|'surplus'|'hail', x, y, flags }
+jumpin   { id, x, y, heading, gate: boolean }
+jumpout  { id, x, y, heading, toS: int|null /* player hyperspace only */, gate: boolean, flags }
+dock     { id, dockId: bodyId, x, y, flags }
+launch   { id, dockId: bodyId, x, y, flags }
+pod      { id: podId, x, y, commodity, qty: int, hot: boolean, from: entId|0, flags /* pod's */ }
+scoop    { id: podId, by: entId, commodity, qty: int, hot: boolean, x, y, flags /* pod's */ }
+board    { id: 1, target: entId, ok: true, flags /* target's */ }        // emitted only on a successful board
+hail     { from: entId, kind: HailKind, state: 'incoming'|'open'|'closed'|'cancel' }
+msg      { text: TextRef, level: 'info'|'warn'|'alert' }
+alarm    { level: 'warn'|'danger', reason: 'hostile'|'missile'|'hull'|'mass_lock'|'police' }
+           // hostile warn, missile danger, hull danger, mass_lock warn, police danger
+charge   { id: 1, state: 'start'|'cancel'|'done', need: s|null, reason: 'manual'|'near_body'|'ion'|'docking'|null }
+cruise   { id: 1, on: boolean, reason: 'manual'|'auto'|'mass_lock'|'fire'|'hit'|'gravity'|'charging'|'docking'|'disabled' }
+warp     { speed: 1|4, reason: 'manual'|'unsafe' }
+```
+
+**Router** (WP-F, `flow-space.js`). For every drained event, in array order, each step happens exactly once:
+1. if `ev.type ∈ {'crime', 'kill'}`: `ST.law.onSimEvent(world, ev)`;
+2. if `ev.type ∈ ST.missions.SIM_TYPES`: `res = ST.missions.onEvent(world, ev)`, then `res.msgs` go to `hud.message`;
+3. flow handling (table);
+4. presentation (`frame.events` for the views, `ST.sfx.eventSound` for audio, the HUD mapping).
+
+The sim `death` event never reaches missions; the world `death` event from `ST.world.death` does.
+
+| event | effect applied by (the only one) | listeners (presentation only) |
+| --- | --- | --- |
+| fire | none | view, sfx |
+| hit | none (the sim already applied the damage) | view, sfx |
+| shield | none | view, sfx, hud (player down) |
+| disabled | none | view |
+| blast | none | view |
+| collide | none | view |
+| explode | `ST.missions.onEvent` (escortee/survivor failure) | view, sfx |
+| kill | `ST.law.onSimEvent` (stats.kills, rep, bounty claim, stats.bounties, marque prize, deed); `ST.missions.onEvent` (mission progress only) | hud, view |
+| crime | `ST.law.onSimEvent` (fines, bounties, rep, crime log, fugitive news, marque revocation); `ST.missions.onEvent` (pirate_raid only) | hud, sfx |
+| death | flow → `ST.world.death(world, sim)` after DEATH_DELAY | flow, view |
+| spawn | none | view, hud (cache) |
+| despawn | none | view |
+| jumpin | none | view, sfx |
+| jumpout | player: flow via `sim.end` (X3 T7/T10); the event itself triggers nothing; NPC: `ST.missions.onEvent` (escort) | view, sfx |
+| dock | player: flow via `sim.end` (X3 T7/T10); the event itself triggers nothing; NPC: `ST.missions.onEvent` (escort) | sfx (player) |
+| launch | none (`ST.world.launch` ran before `create`) | view, sfx |
+| pod | none | view |
+| scoop | `ST.simHit.pods` already added the cargo through `ST.player.addCargo`; no router adds cargo | hud, view, sfx |
+| board | `ST.missions.onEvent` (survivor/wreck → ready) | — (the hail `open` event drives the comm) |
+| hail | flow: `open` → `ST.dialogue.open` + comm overlay; `cancel` → close the comm without apply | sfx, hud |
+| msg | none | hud, sfx |
+| alarm | none | hud, sfx, music (through `sim.alert`) |
+| charge | none | hud, sfx |
+| cruise | none | hud, sfx |
+| warp | none | hud |
+
+**Log and news ownership:**
+- `ST.law`: crimes, fines, bounties earned, marques, the fugitive and bounty-paid news.
+- `ST.missions`: mission log and news.
+- `ST.dialogue`: `startrader.dlg.log.*` and `dlg.news.*`.
+- `ST.world`: docked, arrived, jumped and death logs.
+
+The sim, the flow and the presentation modules never write `world.log` or `world.news`.
+
+**Cargo-write ownership:**
+- the sim: scooping only;
+- `ST.dialogueVars.apply`: trade, boarding and surrender;
+- `ST.missions`: given and delivered cargo;
+- `ST.law`: confiscation through scan and settle;
+- `ST.economy`: markets.
+
+### Corrections
+
+- 0 (0.8): `Hail.kind` lacks derelict and smuggler, `Sim.nav.kind` lacks gate, `Input` lacks boost, and the SimEvent list is incomplete. Registry says: add them as typed above.
+- D law.js rule 16: uses `killer === sim.playerId`. Registry says `ev.byPlayer === true`.
+- D law.js rule 17: uses `ev.victimFaction` and `sz` from victimHull on kill. Registry says `ev.faction` and `ev.size`.
+- D law.js rule 16: writes `stats.bounties += 1` directly. Registry says `ST.player.record(world, 'bounties', 1)`, plus `record(world, 'kills', 1)` in onSimEvent.
+- D law.js rules 5 and 14: use `addCredits(..., { allowDebt: true })` with reason 'settle'. Registry says `{ overdraft: 'debt' }` with reasons 'fine' and 'surrender', and a boolean result.
+- D missions.js rule 8: uses `{ allowDebt: true }` for collateral. Registry says `{ overdraft: 'debt' }` with reason 'collateral'.
+- D law.js: uses `jurisdiction(world)`. Registry says `jurisdiction(world, systemId?)`.
+- D law.js: canDock takes a Dockable. Registry says a Dockable or a dockId.
+- D law.js: claimBounties has no count, and bribe and forge have no reason. Registry says add `count` and `reason`; the `forge` and `forgeQuote` factionKey becomes optional (forgeKey).
+- D missions.js rule 7: forwards scoop, and F forwards every type. Registry says only `ST.missions.SIM_TYPES` = kill, explode, board, dock, jumpout, crime.
+- D missions.js rule 5: privateer reads `ev.victimFaction` and raid reads `victimId`. Registry says `ev.faction` and `ev.flags.mrole`/`ev.flags.mission`.
+- D missions.js ShipSpec: uses `disabled: bool`, top-level `group`, `ai.dest {kind,id}` and a jump `at.id` bodyId. Registry says `disabled` in seconds (1e9), `flags.group`, `Dest`, and a jump `at.id` = system index.
+- D dialogue.js D.4.4: returns one Outcome object. Registry says `close()` returns `SimOutcome[]` (canonical order, one `close` last) and the flow calls `ST.simHails.applyAll` once.
+- D dialogue.js Convo: lacks kind, title, faction and choice.cancel, and `outcome` is an object. Registry says add those fields and make `outcome: SimOutcome[]`.
+- D dialogue-data.js: `{ out: Partial<Outcome> }`. Registry says `{ out: SimOutcome }` with the per-choice rows table.
+- D dialogue-data.js: distress help → despawn, and the trap is `stance hostile + attack`. Registry says `rescue`, and the trap is `ambush {specs}` + `release`.
+- D dialogue-data.js: call_help reinforce attacks the player. Registry says `target: 'partner'`.
+- D dialogue-vars.js: strengthOf uses maxHp/maxShield. Registry says it delegates to `ST.simWeapons.strength` (current hp + shield).
+- D dialogue-vars.js: boarded `addCargo(..., lawful ? 1 : 0)`. Registry says `lawful ? true : 0`.
+- D dialogue-vars.js: "a hunter only hails at bounty ≥ 2 000". Registry says the hunter always hails, `bounty < 500` → mistaken, and mission ambushers never hail.
+- D missions.js: `addCargo(..., { mission })` and `removeCargo(..., { mission })` are not in C's signatures. Registry says C extends both with optional `opts.mission` (signature owned by registry X1).
+- E sim.js rule 6: reads `ST.law.status(..).level`. Registry says `.state`.
+- E sim-traffic.js rule 13: uses `ST.law.npcBounty(hullId, tier, r)`. Registry says `ST.law.npcBounty(r, 'pirate', hullId)`.
+- E sim-ai.js rule 7: uses the scan chance `0.01·(1 + susp)·scanMul` per decision. Registry says `ST.law.scanChance × scanMul`, rolled once per police ent per `SCAN_PERIOD`.
+- E sim-ai.js rule 9: navy uses a hard-coded 60 s / 5 000 hostility. Registry says the `ultimatum` row (90 s / 6 000 from dialogue).
+- E sim-traffic.js rule 8: rolls its own distress trap formula. Registry says `ST.dialogue.trapChance`, with the springing trap as an `ambush` row.
+- E sim-traffic.js: has no derelict and smuggler rules. Registry says add them (derelict p 0.05 per visit; smuggler flag p 0.2 at security ≤ 2).
+- E sim-hails.js: SimOutcome lacks hold, despawn, crime and ultimatum, plus group, delay, the reinforce faction/delay/target fields, cargo 'all', damage frac and close quiet. Registry says use the canonical 21-kind list and add `applyAll`.
+- E sim-hails.js: has pirate reason 'boarded' and trader reason 'help'. Registry says pirate 'demand' only and trader 'greet' only.
+- E sim-hails.js rule 7: "dialogue.choose forwards close". Registry says the flow's `endComm(convo)` calls `applyAll(close(...))`.
+- E sim-weapons-hit.js rule 6: emits only four crime ids. Registry says `piracy` is also emitted, from `crime` outcome rows.
+- E SimEvent table: shield, scoop, dock, launch, despawn, disabled and death lack x,y; jumpout lacks heading; charge and cruise lack id; despawn lacks reason 'hail'; hit kind lacks 'blast'. Registry says add them as listed.
+- E sim.js API: has no `resume`, requestDock has no `deny`, and setNav has no gate. Registry says add `ST.sim.resume`, `DockRequest.deny` and `{ kind: 'gate' }`.
+- E sim.js: has `Mount.beam` only. Registry says add `Mount.beamDir`.
+- E ST.sim.C: has `BOUNTY_SOFT` as "3 kills / 0.25". Registry says `BOUNTY_SOFT_KILLS: 3, BOUNTY_SOFT_MUL: 0.25` plus the added keys.
+- E routing: "missions.onEvent (all types)". Registry says only `ST.missions.SIM_TYPES`.
+- C world.js rules 3, 4, 7 and 8: emit mission events `launch`, `dock`, `enter` and `{type:'death'}`. Registry says `launched`, `docked`, `arrived {systemId, firstVisit}` and `death {outcome}`.
+- F flow.js rule 10: calls `ST.law.crime(world, ev.faction, ev.crime, {witnessed, victim})`. Registry says route crime and kill to `ST.law.onSimEvent`; the flow never calls `ST.law.crime`.
+- F flow.js rule 10: sends kill, scoop, dock, jumpin, jumpout, crime, hail, explode, spawn and death to missions. Registry says only `ST.missions.SIM_TYPES`.
+- F flow.js T6 and rule 17: call `ST.missions.spawnFor`. Registry says remove the calls; `ST.simTraffic.init` is the only caller.
+- F flow.js T8: opens the comm when `sim.hail` is non-null and passes `{hail, sim, world}`. Registry says open on hail state 'open' with `{ convo: ST.dialogue.open(...), sim }`.
+- F flow.js T9: `endComm(outcome)` → `apply(sim, world, outcome)`. Registry says `endComm(convo)` → `applyAll(sim, world, ST.dialogue.close(world, sim, convo))`, and on hail 'cancel' `close(..., {cancelled:true})` without apply.
+- F flow.js rule 10 hud: tests `crime` with `ev.id === playerId`. Registry says `ev.by === playerId`.
+- F flow.js rule 18: runs DEATH_DELAY in sim seconds while stepping. Registry says real seconds; `step` is a no-op after `sim.end`.
+- F flow.js: has no `ST.missions.watch` call and no refusal handling after land/jump. Registry says call `watch` every 60 ticks and spawn its specs, and call `ST.sim.resume(sim, r.reason)` when land, jump or gateJump returns `ok:false`.
+- F requests to E: requestDock and requestJump return a TextRef reason, and crime carries `{id, faction, victim}`. Registry says reason is a `SimReason` code and the crime payload is as in ST.simEvents.
+- G screens-admin.js: reads `ST.law.status(..).level` and the label `startrader.legal.<level>`. Registry says `.state` and `startrader.law.status.<state>`.
+- G screens-comm.js: uses Convo `node: {id, text, mood, choices}` and `onDone` → `ST.simHails.apply`. Registry says the flat Convo (`text`, `mood`, `choices`) and `ctx.actions.endComm(convo)`. The image is `scene` → `'event-' + scene`, else `npc` → portrait.
+- G screens-cantina.js and screens-admin.js: use `actions.goto('comm', {convo, sim:null})`. Registry says `actions.openOverlay('comm', { convo, sim: null })`.
+- J hud.js rule 11: maps the refusal codes range, speed, none, masslock and clearance. Registry says map `result.reason` (a SimReason) to `startrader.sim.reason.<code>`, and `DockRequest.deny` when present.
+- J hud.js rule 10: reads `msg.tone` and `cruise.blocked`. Registry says `ev.level`, and the cruise-blocked line follows the X3 HUD table (`ev.reason === 'mass_lock'`).
+- J view2d-fx.js: reads beams from `m.beam.{x,y,heading,len}` and uses a numeric `explode.size` as a radius. Registry says `mount.beam` is a length with direction `mount.beamDir`, and `size` is the hull class 1..4 (radius from `ST.hulls.get(ev.hull).radius`).
+- K view3d requests: ask for shield `target`, launch/dock `body`, scoop `pod`, `Ent.thr`/`Ent.boost` and beam shots with `len`. Registry says `ev.id`, `ev.dockId`, `ev.id`, `ent.ctl.thrust`/`ent.ctl.boost`, and beams from `mount.beam` / `mount.beamDir`.
+- L sfx.js request: asks for fire `owner` and crime `kind`. Registry says `ev.id` (shooter) and `ev.crime`.
+- X2/X3 end-of-flight trigger: X2 ran `ST.world.land` / `ST.world.jump` on the player's `dock`/`jumpout` event with `ev.dockId` / `ev.toS`, while X3 (WP-F2) uses `sim.end`. Registry says the flow handles `sim.end` once: dock → `flushClock()`, `ST.world.land(world, sim, sim.end.dockId)`; jump → `ST.world.jump(world, sim, sim.end.toS)`; gate → `ST.world.gateJump(world, sim)`. The router rows for dock and jumpout read "player: flow via `sim.end` (X3 T7/T10); the event itself triggers nothing", and `create` after a jump picks `from` by `sim.end.kind`.
+- X1/X2 type names: X2 used `LegalState` for law status (X1 uses it for market legality), redefined `Government` and redefined `DeedKind`. Registry says law status is `LawState = 'clean'|'offender'|'wanted'|'fugitive'` (in LegalStatus, CrimeResult, bribeChance and Template.allow), `GovernmentId` (X1) replaces `Government` everywhere, and `DeedKind` = X1 ST.diplomacy DeedKind.
+- X2/X3 HUD cruise-blocked: X2's J correction said blocked ≡ `!ev.on && ev.reason ∉ {'manual','auto'}`. Registry says the X3 HUD table wins: blocked only when `ev.reason === 'mass_lock'` (correction J hud.js rule 10 updated).
+- X1/X2 ST.sim.C: X2 repeated catalogue rules and set `AIM_ASSIST: 0.10472`. Registry says `AIM_ASSIST: 0.105`; MASS_LOCK, CRUISE_MULT, JUMP_CLEAR, JUMP_CHARGE, LAND_PAD, AIM_ASSIST, ION_LIMIT and DAY_SECONDS mirror the X1 ST.hulls.RULES / ST.equipment.RULES / ST.world.K values, which win, and test-startrader-sim asserts equality.
+- X1/X2 dps name clash: `ST.simWeapons.dps` clashed with X1 `ShipStats.dps`. Registry says rename it to `ST.simWeapons.threatDps` (includes missiles and mines while ammo > 0, differs from ShipStats.dps on purpose, used only by strength), and `strength(ent) = (hp + shield)·(1 + threatDps(ent)/20)`.
+
+## Part X3 — Interface registry: flow, screens, kit, art, views, HUD, input, audio, registration
+
+**Precedence.** This section is binding for WP-F1, F2, G1, G2, H, I, J, K1, K2, L and M. Where Parts F to M or Part 0 say something different, this section wins. Owners keep their names. Additions are marked `// +X3`. Shapes are JSON unless they are marked as DOM objects. Units: sim units and seconds; CSS px for screen values; days for `day`; credits are integers.
+
+### Settings, storage and keys (flow.js + app.js, WP-F2)
+
+```js
+Settings = {                       // ST.flow.settings.DEFAULTS; Part 0.11 shape, unchanged
+  music: 0.7,                      // 0..1, rounded to 0.05
+  sfx: 0.8,                        // 0..1, rounded to 0.05
+  muted: false,
+  quality: 'auto',                 // 'auto'|'low'|'medium'|'high'|'ultra'
+  view: '3d',                      // '3d'|'2d'
+  reducedMotion: false,
+  grain: true,
+  controls: 'keys',                // 'keys'|'mouse'
+  lastSlot: 'auto'                 // 'auto'|'1'|'2'|'3'
+};
+ST.flow.settings = { KEY: 'aurago.desktop.startrader.settings.v1', DEFAULTS: Settings, sanitize(raw) → Settings };
+ST.flow.storage(localStorageLike | null) → Storage;
+Storage = { get(key) → string|null, set(key, value) → boolean /* false = refused or quota */, remove(key) → void };
+// localStorage keys (prefix ST.STORAGE_PREFIX = 'aurago.desktop.startrader.'):
+//   'aurago.desktop.startrader.settings.v1'      JSON Settings, ≤ 4096 chars, written by app.js (300 ms debounce)
+//   'aurago.desktop.startrader.saves.v1'         { v: 1, slots: { [slot]: SlotSummary } }, written only by ST.save
+//   'aurago.desktop.startrader.save.<slot>.v1'   save file, slot ∈ 'auto'|'1'|'2'|'3', written only by ST.save
+//   'aurago.desktop.startrader.save.<slot>.v1.bak'  written once by ST.save.read on a corrupt slot
+// sessionStorage: 'aurago.startrader.version-reload' (ST.models, HTTP 409 reload counter, max 3)
+```
+
+Notes. `Storage.set` never throws. It returns `false` when it refuses a key outside the prefix, refuses a value longer than 1 048 576 chars, or hits the quota. `ST.save.write` treats `false` the same way as a throw and returns reason `'quota'` (see Core calls). Settings change only through `setSetting`, which applies the live effects: `music` → `music.setVolume`, `sfx` → `sfx.setVolume`, `muted` → both `setMuted`, `quality` → `view.setQuality`, `view` → view switch, and `grain`/`reducedMotion` → root classes plus `view.setOptions`. `ScreenCtx.settings` is the same live object, and screens treat it as read-only.
+
+### StarTraderApp (app.js, WP-F2)
+
+```js
+window.StarTraderApp = {
+  render(host: HTMLElement, windowId: string, ctx: ShellCtx) → void,
+  dispose(windowId: string) → void,
+  debug: {
+    session(windowId?) → string|null,
+    newGame(opts?: { seed = 'debug-seed', scenario = 'trader', difficulty = 'normal', name = 'Debug' }) → Promise<object>,
+    goto(state, params?) → boolean, launch() → boolean, dock(dockId?) → boolean,
+    give(spec: { credits?: int, cargo?: { [cid]: int }, item?: { slot, index, id }, rep?: { [factionKey]: number }, fuel?: number }) → World|null,
+    spawn(spec: ShipSpec) → entId|0,
+    step(n = 1, input?: Input) → SimEvent[],          // n calls of ST.sim.step (each = 1/60 s × sim.speed ticks)
+    snapshot() → DebugSnapshot,
+    setView(kind: '2d'|'3d') → '2d'|'3d'|null, freeze(on: boolean) → boolean,
+    sim() → Sim|null, world() → World|null
+  }
+};
+ShellCtx = { esc, t(key) → string, api, isActive() → boolean, lang?: string, readonly?: boolean, notify?(msg) };
+DebugSnapshot = { ready: boolean, state, sub, overlay, paused, view: '2d'|'3d'|null, fps: number, dictKeys: int, locale,
+                  day, credits, loc: World.loc, hull, cargoUsed: int, course: Course|null, autosaves: string[],
+                  sim: { tick, ents: int, shots: int, pods: int, alert, speed, cruise, autopilot, hail: Hail|null } | null,
+                  music: string /* = music.state().state */, errors: string[] };
+```
+
+Boot order (normative): settings; module check (`ST.kit.create`, `ST.kit.makeText`, `ST.flow`, `ST.world`, `ST.sim`, `ST.save`, `ST.screens`); `ST.art.load(signal)` (not awaited, once per session); `ST.models.acquire()` + `ST.models.load(signal)` (not awaited, once per session) // +X3; `sfx = ST.sfx.create(settings)`; dictionary; `music = ST.music.create({ host: layers.music, volume: settings.music, muted: settings.muted, label: t('startrader.music.enable'), title: t('startrader.music.frame_title'), onChange: st => flow.musicChanged(st) })`; `kit = ST.kit.create(...)` + `ST.kitIcons.attach(kit, kitOpts)`; `flow = ST.flow.create(appCtx)`; `flow.start()`. There is no `ST.portraits.create` call at boot: `AppCtx.portraits` is the module `ST.portraits`. Cleanup order is as in Part F rule 12. After `flow.dispose()` it calls `music.dispose()`, `sfx.dispose()`, `ST.models.release()` // +X3 and `ST.art.dispose()`. Root DOM and layer classes are as in Part F rule 3: `.stt-app > .stt-stage, .stt-hud-layer, .stt-screen-layer, .stt-overlay-layer, .stt-music-host, .stt-modal-layer, .stt-toast-layer, .stt-boot`.
+
+### ST.flow (flow.js + flow-space.js, WP-F2)
+
+```js
+ST.flow = {
+  create(appCtx: AppCtx) → Flow,
+  STATES: ['boot','title','newgame','hub','space','hyper','end'],
+  OVERLAYS: ['pause','map','load','save','settings','help','comm','status'],
+  TRANSITIONS: { boot:['title'], title:['newgame','hub','end'], newgame:['title','hub'], hub:['hub','space','end','title'],
+                 space:['hub','hyper','end','title'], hyper:['space'], end:['hub','title'] },
+  OVERLAYS_IN: { boot:[], title:['load','settings','help'], newgame:['help'],
+                 hub:['pause','load','save','settings','help','comm'],
+                 space:['pause','map','load','settings','help','comm','status'], hyper:[], end:['load'] },   // max 2 stacked
+  ACTION_MAP: { pause:'openPause', map:'openMap', status:'openStatus', help:'openHelp', view:'toggleView', hail:'hail',
+                dock:'dock', jump:'jump', autopilot:'autopilot', cruise:'cruise', board:'board', target_next:'targetHostile',
+                target_nearest:'targetNearest', target_cycle:'targetNext', warp:'warp', zoom_in:'zoomIn', zoom_out:'zoomOut',
+                cloak:'cloak' },                               // keys = ST.input.ACTIONS exactly
+  DT: 1/60, MAX_FRAME: 0.1, MAX_STEPS: 30, CLOCK_FLUSH_MS: 1000,
+      // days per sim second = 1 / ST.world.K.SECONDS_PER_DAY (looked up at call time)
+  HYPER_SECONDS: 3, HYPER_SECONDS_REDUCED: 1.2, HYPER_GRACE_MS: 2000, DEATH_DELAY: 1.5,
+  AUTOSAVE_MIN_GAP_MS: 2000, SETSYSTEM_TIMEOUT_MS: 8000,
+      // gate docking range/speed: ST.sim.C.GATE_RANGE / ST.sim.C.GATE_SPEED (X2); flow defines no copies
+  IDLE_INPUT: { thrust: 0, turn: 0, fire: false, fire2: false, aimX: 0, aimY: 0, aim: false, boost: false },
+  stepCount(acc: number, dtReal: number, speed: number) → { steps: int, acc: number },   // pure; flow passes speed = 1
+  routeEvent(ev: SimEvent, playerId: int) → ('view'|'sfx'|'hud'|'law'|'missions')[],    // pure
+  musicFor(state, overlay, world, sim, dock) → { id: SituationId, params: MusicParams } | null,   // pure
+  archetypeFor(world, dock: Dockable|null) → ArchetypeId,                                // pure
+  deathPlan(res: DeathResult, autoExists: boolean, cause: TextRef) → DeathPlan,           // pure
+  settings, storage
+};
+AppCtx = { root: HTMLElement, layers: { stage, hud, screen, overlay, music, modal, toast } /* HTMLElements */,
+           shell: ShellCtx, texts: { t, fill, text }, kit: Kit, fmt: Fmt, locale: string, settings: Settings,
+           saveSettings(): void, storage: Storage, signal: AbortSignal, isActive(): boolean, reduced(): boolean,
+           sfx: Sfx|null, music: Music, portraits: typeof ST.portraits, onError(err, where: string): void };
+Flow = { start(): void, goto(state, params?) → boolean, state() → FlowState, actions: FlowActions,
+         resize(w, h, dpr): void, setActive(active: boolean): void, musicChanged(st: MusicState): void,
+         dispose(): void, debug: object };
+FlowState = { state, sub: TabId|null, overlay: string|null, paused: boolean, view: '2d'|'3d'|null,
+              world: World|null, sim: Sim|null, dirty: boolean, errors: string[] };
+FlowActions = {
+  goto(state, params?) → boolean, back(): void,
+  newGame({ name: string, scenario: 'trader'|'smuggler'|'hunter'|'pirate', difficulty: 'easy'|'normal'|'hard', seed: string }) → Promise<boolean>,
+  continueGame() → boolean, loadSlot(slot: 'auto'|'1'|'2'|'3') → boolean, saveSlot(slot: '1'|'2'|'3') → boolean,
+  deleteSlot(slot) → Promise<boolean>, slots() → SlotSummary[4], canSave() → boolean, canLoad() → boolean,
+  openOverlay(name, params?) → boolean, overlay(name, params?) → boolean /* alias */, closeOverlay(): void,
+  tab(id: TabId, params?): void, launch(): void,
+  setNav(nav: { kind: 'body', id: bodyId } | { kind: 'jump', id: s } | { kind: 'gate' } | null) → Promise<boolean>,
+  course() → Course|null /* = ST.course.get(world) */, nextHop() → CourseHop|null /* = ST.course.nextHop(world) */,
+  endComm(convo: Convo): void,                     // was endComm(outcome)
+  continueAfterDeath(): void, victory(): void, quitToTitle() → Promise<void>,
+  setSetting(key: keyof Settings, value): void,
+  changed(reason: string): void, commit(reason: string): void /* alias */,
+  toast(textOrRef: string|TextRef, tone?: 'info'|'good'|'warn'|'bad'): void,
+  music() → MusicState,
+  isActive() → boolean                             // +X3 (G/H rAF gating)
+};
+ScreenCtx = {
+  el: typeof ST.kit.el, kit: Kit, t(key) → string, fill(key, params) → string, text(ref) → string, fmt: Fmt,
+  world() → World|null, dock() → Dockable|null, sim() → Sim|null,
+  actions: FlowActions, screen(name) → Screen /* session cache */,
+  art: typeof ST.art, portraits: typeof ST.portraits, shipArt: typeof ST.shipArt, planetArt: typeof ST.planetArt,
+  sfx: Sfx|null, settings: Settings /* live, read-only */, setSetting(key, value): void,
+  onRefresh(fn: (reason) => void) → unsubscribe, signal: AbortSignal, reduced() → boolean,
+  isActive() → boolean /* +X3 */, layers: { modal: HTMLElement, toast: HTMLElement }
+};
+Screen = { root: HTMLElement, show(params): void, hide(): void, refresh(): void, dispose(): void,
+           key?(ev: KeyboardEvent) → boolean, frame?(dtReal: number): void, resize?(w, h): void };
+DeathResult = { outcome: 'rescued'|'pod'|'dead'|'gameover', dock: dockId|null, lostCargo: int, fee: int };
+DeathPlan = { to: 'hub'|'end', removeAuto: boolean, toast: TextRef|null,
+              end: { kind: 'gameover', cause: TextRef, canLoad: boolean } | null };
+```
+
+State → screen: `title` → `screen('title')`, `newgame` → `newgame`, `hub` → `hub`, `space` and `hyper` → none (stage + HUD), `end` → `screen('gameover')` or `screen('victory')`. Overlay → screen: `pause` → `pause`, `load` → `load` with `{ mode:'load' }`, `save` → `load` with `{ mode:'save' }`, `settings`, `help`, `comm`, `map`, `status`. Screens mounted in the overlay layer get class `stt-overlay` while shown there.
+
+**Main loop in `space`** (normative order per rAF frame, while active, not paused, not loading):
+1. `{steps, acc} = stepCount(acc, dtReal, 1)`. Each step calls `ST.sim.step(sim, world, dying ? IDLE_INPUT : input.read())`, which itself runs `sim.speed` ticks.
+2. `pendingDays += steps × sim.speed × DT / ST.world.K.SECONDS_PER_DAY` (days per sim second = `1 / ST.world.K.SECONDS_PER_DAY`, looked up at call time). `flushClock()` runs at most once per `CLOCK_FLUSH_MS` and before every `ST.world.land/jump/gateJump/death`, save and quit.
+3. `events = ST.sim.drain(sim)`. For each event in order: if `type ∈ {crime, kill}`, `ST.law.onSimEvent(world, ev)`; then, if `ST.missions.SIM_TYPES.includes(ev.type)`, `res = ST.missions.onEvent(world, ev)` and `res.msgs` → `hud.message`. Then the sfx cue (L section). On a drained `hail` event with `state === 'cancel'` while the comm overlay is open: `ST.dialogue.close(world, sim, convo, { cancelled: true })`, discard the result, `closeOverlay()`, `changed('comm')`. Do not call `applyAll`. The flow itself makes no other law or mission calls and never calls `ST.missions.spawnFor`.
+4. Each time `sim.tick` crosses a multiple of 60: `w = ST.missions.watch(world, sim)`, then `ST.sim.spawn(sim, world, spec)` for each `w.specs`, and `hud.message` for each `w.msgs`.
+5. `sim.end` is the only trigger, handled once:
+   - `'dock'` → T7: `r = ST.world.land(world, sim, sim.end.dockId)`.
+   - `'jump'|'gate'` → T10: `ST.world.jump(world, sim, sim.end.toS)` / `ST.world.gateJump(world, sim)`.
+   - `'death'` → T12 after `DEATH_DELAY`.
+   - Any `r.ok === false` → `hud.message(r.deny ?? { key: 'startrader.reason.' + r.reason, params: {} }, { tone: 'warn' })` and `ST.sim.resume(sim, r.reason)`.
+   - After every ok jump or gateJump: `ST.course.step(world)`.
+6. `sim.hail && sim.hail.state === 'open' && no comm overlay` → T8: `convo = ST.dialogue.open(world, sim, sim.hail)`, then `openOverlay('comm', { convo, sim })`.
+7. Audio loops (L section). Then `frame = { sim, world, alpha: sim.speed === 1 ? acc / DT : 1, dt: dtReal, now, events, paused: false, viewKind: view.kind, view: { state, overlay, hyper: false } }`, then `view.render(frame)` and `hud.update(sim, world, frame)`. Paused frames carry `events: []` and `paused: true`.
+
+**endComm(convo)**:
+- With a sim (hail): `ST.simHails.applyAll(sim, world, ST.dialogue.close(world, sim, convo))`, exactly once per hail.
+- Port talk (`sim: null`): `ST.dialogue.close(world, null, convo)` (returns null), and nothing touches a sim.
+- Then `closeOverlay()` and `changed('comm')`.
+
+**Sim creation**: T6 is `ST.world.launch(world)`, then `sim = ST.sim.create(world, { from: 'dock', dockId })`. T10 is `ST.sim.create(world, { from: gate ? 'gate' : 'jump', fromS })`. After each create, the flow presets the nav from `hop = ST.course.nextHop(world)`: `{ kind:'jump', id: hop.s }`, or `{ kind:'gate' }` for a gate hop. After `setSystem` resolves, the flow calls `view.camera('launch')` (T6) or `view.camera('jumpin')` (T11). The 2D view ignores both.
+
+**Input wiring**: `input.setMode('flight', view.kind === '2d' ? { canvas: view.canvas, toWorld: (px, py) => view.screenToWorld(px, py), origin: () => playerPos } : null)` runs on every entry into space. Every other state uses `input.setMode('off')`. A sim call that returns `ok === false` from an input action → `hud.message(ST.hud.refusal(kind, r), { tone: 'warn' })`. The jump action uses `hop = ST.course.nextHop(world)`: `hop.kind === 'gate'` or `sim.nav.kind === 'gate'` → `gateAction()` (Part F rule 13 steps 1–4; gateAction reads `ST.sim.C.GATE_RANGE` / `ST.sim.C.GATE_SPEED`); otherwise `toS = hop?.kind === 'jump' ? hop.s : (sim.nav.kind === 'jump' ? sim.nav.id : null)`.
+
+### ST.kit (ui-kit-text.js, ui-kit.js, ui-kit-icons.js, WP-F1)
+
+```js
+ST.kit.format = { create(locale: string, fill) → Fmt, STARDATE_EPOCH: 3127 };
+ST.kit.makeText(opts: TextOpts) → { t(key) → string, fill(key, params) → string, text(ref) → string };
+ST.kit.maxAffordable(totalFor: (q: int) => number, limit: int, credits: int) → int;
+ST.kit.el(tag: string, props?: ElProps, children?: Child|Child[]) → HTMLElement;
+ST.kit.create(opts: KitOpts) → Kit;
+ST.kit.SHARED_CLASSES: string[];                       // list below
+ST.kitIcons = { attach(kit: Kit, opts: KitOpts) → void };   // adds goodsIcon, equipIcon, emblem, icon
+TextOpts = { dict: object, fallback: object /* en */, extT?: (key) => string, fmt?: Fmt, depth = 4,
+             world?: () => World|null /* +X3: resolves faction/system/dock params */ };
+ElProps = { className?: string|(string|false|null)[], text?: string|number,
+            attrs?: { [name]: string|number|boolean|null }, data?: { [camelName]: string|number },
+            style?: { [cssProp]: string }, on?: { [event]: (ev) => void }, signal?: AbortSignal, ref?: (node) => void };
+Child = Node | string | number | null | false | undefined;
+KitOpts = { t, fill, text, fmt: Fmt, locale, signal: AbortSignal, sfx: Sfx|null, layers: { modal, toast }, reduced: () => boolean };
+Kit = {
+  el, t, fill, text, fmt,
+  button(o: { label?: string, labelKey?: string, kind?: 'primary'|'secondary'|'ghost'|'danger', size?: 'sm'|'md'|'lg',
+              icon?: IconSpec, hotkey?: string, title?: string|TextRef, disabled?: boolean, silent?: boolean,
+              onClick(ev) }) → HTMLButtonElement,
+  iconButton(o: { icon: IconSpec, labelKey: string /* required */, size?, onClick, disabled? }) → HTMLButtonElement,
+  panel(o: { title?: string, titleKey?: string, tone?: 'dark'|'cream'|'amber', className?, children?, stripe = true })
+        → { root, head, body, setTitle(textOrRef) },
+  tabs(o: { items: { id, labelKey, hotkey?, badge?: int, disabled?: boolean }[], value, onChange(id) })
+        → { root, set(id), get() → id, setBadge(id, n|null), setDisabled(id, bool) },
+  stepper(o: { value, min, max, step = 1, bigStep = 10, onChange(v), labelKey? }) → { root, get(), set(v), setMax(max), setMin(min) },
+  slider(o: { value, min = 0, max = 1, step = 0.05, labelKey, format?(v) → string, onChange(v) }) → { root, get(), set(v) },
+  toggle(o: { value: boolean, labelKey, onChange(b) }) → { root, get(), set(b) },
+  select(o: { value, labelKey, options: { value, labelKey }[], onChange(v) }) → { root, get(), set(v) },
+  segmented(o: { value, labelKey, options: { value, labelKey }[], onChange(v) }) → { root, get(), set(v) },
+  bar(o: { value, max, tone?: 'hull'|'shield'|'energy'|'fuel'|'cargo'|'stock'|'amber'|'good'|'bad', labelKey?,
+           showText?: boolean, format?(value, max) → string }) → { root, set(value, max) },
+  badge(textOrRef: string|TextRef, tone?: 'info'|'good'|'warn'|'bad'|'amber'|'neutral') → HTMLSpanElement,
+  list(o: ListOpts) → { root, set(items), select(key), selected() → item|null },
+  grid(o: ListOpts) → { root, set(items), select(key), selected(), columns() → int },
+  modal(o: { title?: string, titleKey?: string, body: Node, actions: { labelKey, kind?, value }[], dismissible = true }) → Promise<value|null>,
+  confirm(o: { titleKey: string, message: string|TextRef, okKey = 'startrader.ui.ok', cancelKey = 'startrader.ui.cancel',
+               danger?: boolean }) → Promise<boolean>,        // a non-object argument throws TypeError
+  toast(textOrRef: string|TextRef, o?: 'info'|'good'|'warn'|'bad' | { tone = 'info', ms = 3200, action?: { labelKey, onClick } }) → void,  // +X3: string = tone
+  tooltip(target: HTMLElement, content: string|TextRef|(() => Node)) → void,
+  hotkey(label: string) → HTMLElement, creditsEl(n: int) → HTMLSpanElement, modalOpen() → boolean,
+  goodsIcon(cid, px = 64) → HTMLCanvasElement, equipIcon(itemId|'gate_pass'|'paint_job'|'repair_kit', px = 64) → HTMLCanvasElement,
+  emblem(faction: Faction|null, px = 48) → HTMLCanvasElement, icon(spec: IconSpec, px: number) → HTMLCanvasElement
+};
+ListOpts = { items: any[], keyOf(item) → string, render(item, i) → Node, empty?: string|TextRef, selectable?: boolean,
+             onSelect?(item), onActivate?(item) };
+IconSpec = { sheet: string, frame: int } | { glyph: string };
+Fmt = { num(n, digits = 0) → string, credits(n), creditsShort(n), date(day), days(d), ago(day, today), pct(p /* 0..1 */),
+        signed(n), ly(u), dist(u), pop(m), qty(n) };
+```
+
+**TextParam resolution** (`fill`), in order:
+- object with a string `key` → nested TextRef (depth ≤ 4);
+- array → items resolved and joined with `t('startrader.ui.listSep')`;
+- number → `fmt.num(n, Number.isInteger(n) ? 0 : 1)`;
+- string → verbatim;
+- boolean → `startrader.ui.yes|no`;
+- null or undefined → `''`;
+- typed one-key objects:
+  - `{cr}` → `credits`, `{day}` → `date`, `{days}` → `days`, `{ly}` → `ly`, `{dist}` → `dist`, `{pct}` → `pct`, `{qty}` → `fmt.qty`;
+  - `{commodity}` → `t(ST.goods.nameKey)`, `{hull}` → `t(ST.hulls.nameKey)`, `{item}` → `t(ST.equipment.nameKey)`, `{species}` → `t(BY_ID[id].nameKey)`;
+  - `{faction}` → `ST.factions.get(world.seed, key).name`, `{system}` → system name via `ST.galaxy.parseId` + `ST.galaxy.system`, `{dock}` → `ST.galaxy.dock(seed, id).name` (all three fall back to the raw id when `opts.world` is missing);
+  - `{rank}` → `t(key)`, `{list}` → joined, `{raw}` → verbatim.
+
+Core TextRefs use only `ST.save.K.TYPED_PARAMS` (X1). `{qty}`, `{faction}`, `{system}`, `{dock}` and `{rank}` are presentation-only extras that screens may build for live text. They are never stored in World state, and save import drops them.
+
+**SHARED_CLASSES** (defined only in `desktop-app-startrader.css`; other sheets use them and never redefine them at top level):
+- layout: `stt-app stt-screen stt-overlay`
+- panel: `stt-panel stt-panel__head stt-panel__title stt-panel__body stt-panel--cream stt-panel--amber stt-stripe-top`
+- buttons: `stt-btn stt-btn--primary stt-btn--secondary stt-btn--ghost stt-btn--danger stt-btn--sm stt-btn--lg stt-icon-btn`
+- card: `stt-card stt-card__media stt-card__title stt-card__meta stt-card__body stt-card__foot`
+- widgets: `stt-tabs stt-tab stt-seg stt-stepper stt-slider stt-toggle stt-select stt-bar stt-bar__fill stt-badge stt-list stt-grid stt-modal stt-modal__box stt-toast stt-tooltip stt-hotkey`
+- text and decoration: `stt-cr stt-num stt-h1 stt-h2 stt-label stt-kv stt-bubble stt-trend stt-backdrop stt-backdrop__img stt-scroll stt-empty stt-sep stt-stripe stt-checker stt-icon stt-emblem`
+- state: `is-selected is-disabled is-hidden is-open`
+- root: `stt-reduced stt-grain stt-w-narrow stt-w-compact stt-h-short`
+
+`stt-portrait` is not shared; it belongs to WP-J. The custom properties of Part F stylesheet rule 2 (`--stt-space-0..3`, `--stt-ink*`, `--stt-cream*`, `--stt-amber*`, `--stt-orange`, `--stt-red`, `--stt-teal`, `--stt-sky`, `--stt-good`, `--stt-bad`, `--stt-warn`, `--stt-line`, `--stt-shadow`, `--stt-radius*`, `--stt-font-display`, `--stt-font-mono`, `--stt-font-ui`, `--stt-stripe`, `--stt-checker`, `--stt-glow`) are the only `--stt-*` names declared on `.stt-app`.
+
+### ST.screens.title / newgame (screens-title.js, WP-F1) and load / settings / help / pause (screens-menus.js, WP-F1)
+
+```js
+ST.screens.title.create(ctx) → Screen;     // show({})
+ST.screens.newgame.create(ctx) → Screen;   // show({})
+ST.screens.newgame.SCENARIOS = ['trader','smuggler','hunter','pirate'];
+ST.screens.newgame.FALLBACK_HULLS = { trader:'sparrow', smuggler:'drifter', hunter:'wasp', pirate:'corsair' };
+ST.screens.newgame.diceSeed(entropy: string) → string;                          // pure, /^[a-z]{1,8}(-[a-z]{1,8}){2}$/
+ST.screens.newgame.validate({ name, seed }) → { name, seed, errors: string[] }; // pure
+ST.screens.load.create(ctx) → Screen;      // show({ mode: 'load'|'save' })
+ST.screens.settings.create(ctx) → Screen;  // show({})
+ST.screens.help.create(ctx) → Screen;      // show({ topic?: 'controls'|'trading'|'flight'|'law'|'careers' })
+ST.screens.help.keyLabel(code: string) → string;   // pure
+ST.screens.pause.create(ctx) → Screen;     // show({})
+```
+
+Notes:
+- The scenario card hull is `ST.player.K.SCENARIOS[id].hull ?? FALLBACK_HULLS[id]`, drawn with `ST.shipArt.draw(c2d, hull, 'side', null, cx, cy, { length: 180 })`.
+- The galaxy preview is `ST.galaxy.universe(seed).galaxies[ST.galaxy.START_G].name`.
+- The help key table iterates `ST.input.ACTIONS` with `ST.input.BINDINGS` and then the `ST.input.CONTINUOUS` rows.
+- The settings music line uses `ST.music.STATES`.
+
+### ST.screens.hub (screens-hub.js, WP-F2)
+
+```js
+ST.screens.hub.create(ctx) → Screen;      // show({ tab?: TabId, params?: object }), refresh(), key(ev), resize(w, h)
+ST.screens.hub.TABS = ['market','shipyard','outfitter','cantina','admin','map','status'];   // TabId
+ST.screens.hub.available(dock: Dockable) → { [TabId]: boolean };    // pure; outfitter is always true when docked (tier 0 = services only)
+ST.screens.hub.securityDots(security: 0..5) → boolean[5];           // pure
+```
+
+Notes:
+- `ownerKey = dock.clan || ST.diplomacy.ownerKey(world.seed, ST.world.diplo(world), world.loc.s)`.
+- The law badge reads `ST.law.status(world, ownerKey).state` and shows key `startrader.law.status.<state>`.
+- The economy label is `startrader.economy.<economy>`.
+- Tab show params: map `{ from:'hub', sim:null, mode:'galaxy' }`, status `{ from:'hub', section: params?.section ?? 'ship', sim:null }`, the others `params || {}`.
+
+### ST.screens.market (screens-market.js, WP-F2)
+
+```js
+ST.screens.market.create(ctx) → Screen;   // show({ commodity?: cid, room?: 'front'|'back' })
+ST.screens.market.roomOf(legality: Legality) → legality.room;   // pure; Room is computed only by ST.economy
+ST.screens.market.rowsFor(world, dock, room, filter: 'all'|Category) → MarketCardRow[];   // pure
+ST.screens.market.portraitMood(baseMood, event: 'deal'|'win'|'fail'|'insult'|'none'|null, msSinceEvent, talking) → 0|1|2|3;
+ST.screens.market.supplyDir(stock, s0, trend?) → 'up'|'down'|'flat';
+ST.screens.market.SITUATIONS = ['greet','greet_cold','buy_ok','sell_ok','haggle_better','haggle_same','haggle_insult',
+                                'no_credits','no_space','no_stock','illegal','black_market','hot_goods'];   // ⊆ ST.npc.SITUATIONS
+MarketCardRow = { id: cid, cat, buy: int, sell: int, stock: number, eq: number /* MarketRow.s0 */, dir, legality: Legality,
+                  room: 'front'|'back'|'none', qty: int, cost: int, hot: int, specialty: Specialty|null };
+```
+
+Notes:
+- The trade computer hint shows only when `ST.ships.stats(world.player.ship).trade > 0`.
+- `maxBuy` uses `ST.ships.cargoFree(world.player, world)`.
+- Every sound cue is from `ST.sfx.NAMES`: `click`, `error`, `buy`, `sell`.
+
+### ST.screensG (screens-shared.js, WP-G1)
+
+```js
+ST.screensG = {
+  result(ctx, res: OpResult, okKey: string, okParams: object, okSfx: SfxName, tag: string) → boolean,
+  //  failure text = reasonText(ctx, res.reason ?? res.text ?? null, res.params); failure sfx 'error'
+  reasonText(ctx, reason: string|TextRef|null, params?) → string,   // string → 'startrader.reason.<code>'; generic 'startrader.reason.generic'
+  canvas(ctx, cssW, cssH, cls: string) → { el, c2d, w, h, dpr, resize(cssW, cssH) },
+  SPEC: ['hp','shield','speed','accel','turn','cargo','range','fuel'],
+  specMax() → { [stat]: number }, specs(stats: ShipStats, refStats: ShipStats|null) → Spec[],
+  repBand(v: number) → 'hated'|'hostile'|'neutral'|'friendly'|'allied',
+  drawEmblem(c2d, faction: Faction, x, y, size) → void, drawIcon(c2d, iconRef: [sheetId, frame], x, y, size) → void,
+  ageDays(world, day) → int, token(root: HTMLElement, name: string) → string,
+  ROUGH_ECONOMIES: ['frontier','pirate_haven']                      // +X3 (replaces ST.galaxy.ECONOMY_ROUGH)
+};
+Spec = { stat, value: number, frac: 0..1, delta: number, better: -1|0|1 };
+```
+
+G sound names (normative mapping onto `ST.sfx.NAMES`): ui.click→`click`, ui.tab→`tab`, ui.error→`error`, yard.buy→`buy`, yard.paint→`buy`, outfit.install→`buy`, outfit.remove→`sell`, outfit.repair→`click`, outfit.refuel→`click`, mission.accept→`mission_accept`, admin.pay→`buy`, comm.open→`hail_chime`, comm.type→`hover`, comm.choice→`click`, map.select→`tab`, map.course→`message`.
+
+### ST.screens.shipyard / outfitter / status (screens-shipyard.js, screens-outfitter.js, screens-status.js, WP-G1)
+
+```js
+ST.screens.shipyard = { create(ctx) → Screen /* show({ hull?: hullId }) */, model(world, dock) → YardModel,
+                        previewLivery(world, hullId) → Livery|null, SWATCHES: string[20], GLOWS: string[8],
+                        PRESETS: { id: 'sunset'|'checker'|'navy'|'desert', a, b, glow }[4] };
+Livery = { a: '#rrggbb', b: '#rrggbb', glow: '#rrggbb' };
+YardModel = { credits: int, current: { hull, stats: ShipStats, specs: Spec[] }, rows: YardRow[] };
+YardRow = { hull, price: int, tradeIn: int, net: int /* ShipOffer */, ok: boolean /* StockRow.available, false for current */,
+            reason: string|null /* StockRow.reason, or 'current' for the current hull */, current: boolean, affordable: boolean,
+            stats: ShipStats, specs: Spec[], length: number /* metres */ };
+ST.screens.outfitter = { create(ctx) → Screen /* show({ slot?: Slot, index?: int }) */, model(world, dock, sel) → OutfitModel,
+                         category(itemId) → 'primary'|'secondary'|'turret'|'defence'|'drive'|'cargo'|'systems',
+                         markers(hullId, info: SpriteInfo|null) → Marker[], delta(ship, slot, index, itemId|null) → Delta[],
+                         ammoCap(ship, itemId) → int, fillUnits(fuel, cap, credits, price) → number };
+OutfitModel = { tier: 0..3, slots: { slot, index, item: itemId|null, ammo: int|null, ammoCap: int|null }[],
+                items: { id, cat, price: int, sell: int, ok: boolean, reason: string|null, fits: boolean, fitReason: string|null }[],
+                services: { hp, maxHp, repairCost: int, fuel, fuelCap, fuelPrice: int, fillUnits: number } };
+Marker = { slot: 'primary'|'secondary'|'turret', index: int, x: number, y: number };   // 'top' sprite px
+Delta = { stat, from: number, to: number, better: -1|0|1 };
+ST.screens.status = { create(ctx) → Screen, manifest(world, dock|null) → CargoRow[],
+                      SECTIONS: ['ship','cargo','missions','news','log','ranks'] };
+// status.show({ from: 'hub'|'space', section?: Section = 'ship', sim: Sim|null })
+CargoRow = { id: cid, qty: int, avg: int, hot: int, legality: 'legal'|'restricted'|'illegal'|'embargo'|null,
+             best: { dockId, price: int, day: number } | null };
+```
+
+Notes:
+- Shipyard: `stock = ST.player.shipyardStock(world, dock)` and `offer = ST.player.shipOffer(world, dock, hull)` give `tradeIn` and `net`. The buy confirm shows `offer.moved` and `offer.sold`. The paint price is `ST.player.prices(world, dock).paint`.
+- The current row shows `startrader.yard.current` (g1.json) and never passes `current` to `reasonText`.
+- Turntable: `ST.shipViewer.create({ parent: heroBox, settings: ctx.settings, hull, livery, view: 'hero', signal })`, then `viewer.set({ hull, livery })`.
+- Outfitter markers use `info = ST.shipArt.info(hull, 'top')`. With `info.hardpoints`, each marker is `x = info.cx + u / info.mpp`, `y = info.cy − f / info.mpp`; otherwise the generated layout of Part G rule 5.
+- The outfitter refund is `ST.player.itemSellPrice(world, dock, itemId)`.
+- Status: `best = (ST.economy.bestKnown(world, id, 'sell') || [])[0] || null`, `legality = dock ? ST.economy.legality(world, dock, id).state : null`, and ranks come from `ST.player.ranks(world)` with notoriety 0..100.
+
+### ST.screens.cantina / admin / comm / gameover / victory (screens-cantina.js, screens-admin.js, screens-comm.js, screens-end.js, WP-G2)
+
+```js
+ST.screens.cantina = { create(ctx) → Screen /* show({ tab?: 'board'|'active' }) */,
+                       room(dock) → 'cantina-core'|'cantina-frontier'|'cantina-pirate',
+                       bartender(world, dock) → NpcRef /* = ST.npc.staff(world.seed, dock, 'bartender') */,
+                       TOPICS: [{ id: 'greet', key: 'startrader.cantina.talk' }, { id: 'rumour', key: 'startrader.cantina.rumours' }],
+                       card(world, mission) → Card, cards(world, dock) → Card[], activeCards(world) → Card[] };
+Card = { id, mission: Mission, view: MissionView, portrait: charId, reward: int, daysLeft: number|null, riskPips: 0..5 };
+ST.screens.admin = { create(ctx) → Screen /* show({}) */, model(world, dock) → AdminModel };
+AdminModel = { owner: Faction|null, official: NpcRef /* ST.npc.staff(seed, dock, 'official') */, shady: boolean, refused: boolean,
+  legal: { faction: Faction, state: 'clean'|'offender'|'wanted'|'fugitive', fine: int, bounty: int, payable: boolean }[],
+  rep: { faction: Faction, value: number, band, elsewhere: boolean }[],
+  bank: { debt: int, loanLimit: int /* ST.player.loanLimit */, credits: int, interest: number /* % per day */ },
+  insurance: { active: boolean /* player.insurance ≥ world.day */, until: number|null, price: int },
+  marque: { vs: Faction, vsKey, price: int, ok: boolean, reason: TextRef|null, held: boolean }[],
+  gate: { owned: boolean, price: int }, charter: { price: int, affordable: boolean }, prices: PriceList,
+  forgeKey: factionKey|null /* = ST.law.forgeQuote(world, dock).factionKey */ };
+ST.screens.comm = { create(ctx) → Screen /* show({ convo: Convo, sim: Sim|null }) */,
+                    revealCount(len, ms, cps) → int, choiceForKey(choices: ConvoChoice[], key: string) → ConvoChoice|null };
+ST.screens.gameover = { create(ctx) → Screen /* show({ cause: TextRef|null, canLoad: boolean }) */, model(world) → EndModel };
+ST.screens.victory  = { create(ctx) → Screen /* show({}) */, model(world) → EndModel };
+ST.screens.endModel(world, kind: 'gameover'|'victory') → EndModel;
+EndModel = { kind, art: 'key-gameover'|'key-victory', titleKey: 'startrader.end.<kind>',
+             stats: { key: string, value: number|TextRef, fmt: 'num'|'credits'|'date'|'text' }[] };
+// stats order from Summary: days, netWorth, stats.profit, stats.trades, stats.jumps, systems, galaxies, stats.kills,
+//   stats.bounties, stats.missions, trade (TextRef { key: summary.trade.key }), combat (TextRef { key: summary.combat.key })
+```
+
+Notes:
+- `cantina.room`: pirate when `dock.government ∈ {pirate, anarchy}` or `dock.economy === 'pirate_haven'`; frontier when `dock.tech ≤ 3` or `dock.economy === 'frontier'`; otherwise core.
+- Port talk opens with `ctx.actions.openOverlay('comm', { convo: ST.dialogue.portTalk(world, dock, role, topic), sim: null })`.
+- `Card.dest` shows `view.dest?.name`.
+- The comm screen reads D's `Convo` directly: `convo.text`, `convo.mood`, `convo.choices`, `convo.npc`, `convo.art`, `convo.done`.
+  - The title is `convo.title ? text(convo.title) : convo.npc?.name`.
+  - The emblem is `convo.faction`.
+  - Keys `1`..`6` pick the n-th enabled choice. Escape picks the first enabled choice with `cancel: true`. When there is none, Escape and the End transmission button call `ctx.actions.endComm(convo)`.
+  - After `ST.dialogue.choose(...)` returns `done: true`, the screen calls `ctx.actions.endComm(convo)`. The comm screen never calls `ST.simHails.applyAll` or `ST.simHails.apply` itself.
+- The charter calls `ST.player.buyCharter(world, dock)`, then `ctx.actions.changed('charter')` and `ctx.actions.victory()`.
+- The forge button calls `ST.law.forge(world, dock)` (the factionKey defaults to forgeKey) and is enabled only when `forgeQuote(world, dock).available`. The bribe button calls `ST.law.bribe(world, dock)` (no price shown).
+- No bounty claims (`r.ok && r.paid === 0`) shows `startrader.admin.no_claims`.
+
+### ST.course (course.js, core, WP-H)
+
+```js
+ST.course = {
+  get(world) → Course|null,                                   // world.course ?? null
+  set(world, c: { g: int, path: int[], toG?: int|null }) → void, // throws Error('course') unless g === loc.g, path non-empty ints, path[0] === loc.s, path.length ≤ 64
+  clear(world) → void,                                        // world.course = null
+  nextHop(world) → CourseHop|null,
+  step(world) → 'none'|'onroute'|'arrived'|'replanned'|'lost', // flow calls it after every ok world.jump/gateJump and after loadSlot
+  galaxyPath(universe: Universe, fromG, toG) → int[]|null,
+  gatePlan(world, g, fromS, toG) → { gate: { s, toG, toS, angle }, path: int[], jumps: int } | null,
+  sanitize(value) → Course|null
+};
+Course = { g: 0..63, path: int[] /* system indexes, path[0] = start, ≤ 64 */, toG: 0..63|null, day: number };
+CourseHop = { kind: 'jump', s: int } | { kind: 'gate', s: int, toG: int };
+```
+
+Notes. Storage is `world.course` (a World field owned by WP-C, X1). `ST.save.clamp` validates it with `ST.course.sanitize`. Plans use `ST.routes.plan`, and a plan counts only when `route.ok`.
+
+### ST.mapMath, ST.mapView, ST.mapViewModes, ST.screens.map (map-math.js, map-view.js, map-view-system.js, screens-map.js, WP-H)
+
+```js
+ST.mapMath = {
+  fit(mode: MapMode, w, h, bounds: { x0, y0, x1, y1 }) → Cam, toScreen(cam, mode, w, h, x, y) → [sx, sy],
+  toWorld(cam, mode, w, h, sx, sy) → [x, y], zoomAt(cam, mode, w, h, sx, sy, factor) → Cam,
+  pick(points: [sx, sy][], sx, sy, radiusPx) → int /* −1 none */,
+  ZOOM: { galaxy: [0.8, 10], system: [0.8, 40], universe: [0.8, 4] },
+  STAR_PX: { O: 4.5, B: 4, A: 3.5, F: 3.2, G: 3, K: 2.8, M: 2.4, wd: 2, ns: 2, binary: 3.4 },   // binary used when star.binary
+  STANCE: { hostile: '#e04a3a', neutral: '#d8d4c8', friendly: '#6cc56a' },
+  securityColor(level: 0..5) → '#rrggbb', economyColor(economyId) → '#rrggbb',
+  priceCell(world, g, s, cid, side: 'buy'|'sell') → { price, day, dockId, ratio, color, alpha } | null,
+  reach(stats: ShipStats, fuel) → { range, fuelReach }, nextHop(world) → CourseHop|null   /* = ST.course.nextHop */
+};
+MapMode = 'galaxy'|'system'|'universe';  Cam = { cx, cy, zoom, z0 };
+ST.mapView = { create(opts: MapOpts) → MapView };
+MapOpts = { canvas: HTMLCanvasElement, world: () => World, sim: Sim|null, art: typeof ST.art, planetArt: typeof ST.planetArt,
+            accent: '#rrggbb', reducedMotion: () => boolean, onHover(pick: Pick|null, sx, sy), onSelect(pick: Pick|null, dbl: boolean),
+            signal: AbortSignal };
+MapView = { setMode(mode: MapMode, target?: { g?, s? }), setOverlay(name: 'none'|'political'|'economy'|'security'|'price',
+            opts?: { commodity: cid, side: 'buy'|'sell' }), setRoute(route: { g, path: int[] } | null),
+            focus(target: { g?, s?, x?, y?, zoom? }, animate: boolean), render(), resize(), dispose(),
+            key(ev) → boolean, setActive(on: boolean), setSim(sim: Sim|null),
+            state() → { mode, g, s, overlay, commodity, side, cam: Cam } };
+Pick = { kind: 'system'|'gate'|'body'|'ship'|'galaxy', g: int, s?: int, bodyId?: string, entId?: int };
+ST.mapViewModes = { system: { bounds(data), data(world, target, sim), draw(c2d, cam, w, h, data, look), points(data, cam, w, h) → (Pick & { sx, sy })[] },
+                    universe: { bounds(data), data(world), draw(c2d, cam, w, h, data, look), points(data, cam, w, h) } };
+ST.screens.map = { create(ctx) → Screen /* show({ from: 'hub'|'space', sim: Sim|null, mode?: MapMode, g?, s? }) */,
+                   panel(world, g, s) → SystemPanel, tooltip(world, g, s) → TipModel, search(world, g, query) → { s, name, dockId: string|null }[] };
+SystemPanel = { system: System, owner: Faction|null, security: 0..5, traffic: 0..5, visited: boolean,
+                bodies: { body: Body, kindKey: string, dock: Dockable|null }[],
+                docks: { dock: Dockable, prices: { day, age, rows: { id: cid, buy: int|null, sell: int|null }[] } | null }[],
+                gate: { toG, toName, fee: int|null } | null };
+TipModel = { name, dist: number|null, days: number|null, fuel: number|null, check: { ok, lane, reason } | null };
+```
+
+Notes:
+- System-mode body positions are E's fixed positions: `(orbit·cos angle, orbit·sin angle)`, plus the parent position for moons. With a live sim in the current system, `sim.bodies` is used.
+- Spheres use `ST.planetArt.sphere(c2d, body, sx, sy, r, { light: radians })`.
+- From space, nav is set with `ctx.actions.setNav({ kind:'body', id })` or `{ kind:'jump', id: s }` (the flow runs the gate confirm). After a course edit the screen calls `ctx.actions.changed('course')`.
+- Labels use `startrader.economy.<id>` and `startrader.galaxy.shape.<shape>`.
+
+### ST.art (art.js, WP-I)
+
+```js
+ST.art = {
+  load(signal) → Promise<boolean>, ready() → boolean, sheet(id) → SheetInfo|null /* metadata, no load */,
+  frame(sheetId, index) → Frame|null, draw(ctx2d, sheetId, index, x, y, w, h, opts?: ArtDrawOpts) → boolean,
+  image(id) → HTMLImageElement|null /* starts lazy load */, url(id) → string|null, onChange(fn: (id: string) => void) → unsubscribe,
+  dispose() → void /* ref-counted per load */, prefetch(ids: string[]) → void,
+  stats() → { sheets, ready, loading, errors, decodedBytes, evictions },
+  FX: { particles: 'fx-particles', debris: 'fx-debris', small: 'fx-explosion-a', large: 'fx-explosion-b',
+        spark: 0, streak: 1, glow: 2, shieldArc: 3, impact: 4, smokeA: 5, smokeB: 6, warp: 7, flare: 8,
+        explosionFrames: 16, debrisFrames: 9 }          // frozen; binding for J and K
+};
+SheetInfo = { id, file, w, h, cols, rows, cw, ch, kind: 'char'|'icon'|'emblem'|'fx'|'port'|'room'|'event'|'key'|'logo', frames: Frame[],
+              state: 'idle'|'queued'|'loading'|'ready'|'error' };
+Frame = [sx, sy, sw, sh, ox, oy];
+ArtDrawOpts = { fit: 'cell'|'contain'|'cover' = 'cell', alpha = 1, flipX = false, rot = 0, tint: '#rrggbb'|null = null,
+                tintMode: 'multiply', fallback: 'auto'|'none' = 'auto', smoothing = true };
+// Sheet ids (99): 'char-<charId>' ×40 (frames 0..3 = ST.species.MOODS), 'goods-1'..'goods-6', 'equip-1'..'equip-7', 'emblem-1'..'emblem-4',
+//   'fx-explosion-a', 'fx-explosion-b', 'fx-particles', 'fx-debris',
+//   'port-<kind>' for terran ocean desert jungle ice tundra lava barren toxic gasgiant city station asteroid,
+//   'room-<id>' for cantina-core cantina-frontier cantina-pirate shipyard-core shipyard-frontier outfitter admin,
+//   'event-<id>' for distress derelict ambush police convoy battle anomaly gate festival plague war peace,
+//   'key-title', 'key-gameover', 'key-victory', 'map-galaxy', 'map-universe', 'logo'.
+// onChange ids: a sheet id, or '*atlas' once when the atlas becomes ready.
+```
+
+Note. 3D code gets image data through `ST.art.image(id)` and checks `ST.art.sheet(id).state === 'ready'`. `sheet()` has no `img` field.
+
+### ST.portraits, ST.planetPixels, ST.planetArt (portraits.js, planet-pixels.js (core), planet-art.js, WP-I)
+
+```js
+ST.portraits = {
+  MOODS: ['neutral','talk','pleased','annoyed'],
+  create(opts: { charId, mood: 0..3|MoodName = 0, framing: 'bust'|'head'|'thumb'|'card' = 'bust', size = 280, mirror = false,
+                 species: speciesId|null, role: role|null, reducedMotion: () => boolean, label: string|null }) → Portrait,
+  draw(ctx2d, charId, mood: 0..3, x /* centre */, y /* baseline */, h) → boolean
+};
+Portrait = { root: HTMLElement /* div.stt-portrait */, setChar(charId, species?), setMood(mood), talk(arg: number|boolean),
+             resize(px), dispose() };
+ST.planetPixels = { KINDS: string[13], SIZES: [256, 512, 1024], ATMO: { [kind]: '#rrggbb'|null }, snap(size) → 256|512|1024,
+                    key(body, size) → string, pixels(body, size) → Pixels|null, job(body, size) → PixelJob|null, starColor(cls) → '#rrggbb' };
+Pixels = { w, h /* w/2 */, map: Uint8Array, emissive: Uint8Array|null, clouds: Uint8Array|null,
+           ring: { inner, outer, color } | null /* multiples of body radius */, tilt: radians, atmo: '#rrggbb'|null, mean: '#rrggbb' };
+PixelJob = { key, w, h, done: int, step(maxRows) → boolean, result() → Pixels|null };
+ST.planetArt = {
+  texture(body, size) → Texture|null, sphere(ctx2d, body, x, y, r, opts?: SphereOpts) → boolean,
+  thumb(body, px) → HTMLCanvasElement, starColor(cls) → '#rrggbb', pixels(body, size) → Pixels|null,
+  request(body, size, signal?) → Promise<Texture|null>, onChange(fn: (bodyId) => void) → unsubscribe, clear() → void
+};
+Texture = { map: Canvas /* size×size/2, sRGB */, emissive: Canvas|null, clouds: Canvas|null, ring: { inner, outer, color } | null,
+            tilt: radians, atmo: '#rrggbb'|null, mean: '#rrggbb' };     // Canvas = OffscreenCanvas | HTMLCanvasElement
+SphereOpts = { light: radians /* screen direction planet→light */, rot = 0, night = true, atmosphere = true, ring = true, sync = false };
+```
+
+### ST.shipArt (ship-art.js, WP-I)
+
+```js
+ST.shipArt = {
+  sprite(hullId, view: 'top'|'side'|'hero', livery: Livery|null) → HTMLCanvasElement,
+  draw(ctx2d, hullId, view, livery: Livery|null, x, y, opts?: ShipDrawOpts) → boolean,
+  info(hullId, view) → SpriteInfo, onChange(fn: (hullId|'*manifest') => void) → unsubscribe,
+  recolour(pixels: Uint8Array|Uint8ClampedArray, mask: same length, paints: { hsv: [h, s, v], rgb }[], livery: Livery|null) → new array,
+  clear() → void
+};
+ShipDrawOpts = { rot = 0 /* canvas radians; top view: π/2 − heading */, length: px|null, scale: px per metre|null,
+                 fit: [wPx, hPx] | null /* +X3: contain the sprite in w×h, keep aspect */, alpha = 1, flash = 0..1, smoothing = true };
+//  precedence: scale, then length, then fit, else 1/mpp (hero: native px)
+SpriteInfo = { w, h, mpp: number|null, cx, cy, length, width, fallback: boolean, pending: boolean,
+               hardpoints: { primary: [u, f][], secondary: [u, f][], turret: [u, f][] } | null,   // metres; top u = −x, f = z; side u = −z, f = y
+               engines: [u, f, r][] | null };
+```
+
+Livery (Part 0.9, unchanged):
+- `livery === null` draws the untouched painting. No module substitutes a default for null.
+- `recolour` is the single HSV rule of 0.9: zone A = mask.r with `paints[0]`/`livery.a`, zone B = mask.g with `paints[1]`/`livery.b`. Alpha is copied. `glow` never changes pixels.
+- `ST.models` calls `recolour` to build the 3D textures.
+- The silhouette fallback takes its stripe colours from `livery`, else from `ST.hulls.get(id).livery`.
+
+### ST.input (input.js, WP-J)
+
+```js
+ST.input = {
+  create(opts: InputOpts) → InputCtl,
+  ACTIONS: ['target_next','target_nearest','target_cycle','hail','dock','jump','autopilot','cruise','map','view','board','pause',
+            'warp','zoom_in','zoom_out','status','help','cloak'],            // status, help, cloak +X3
+  BINDINGS: { target_next:['KeyR'], target_nearest:['KeyT'], target_cycle:['Tab'], hail:['KeyH'], dock:['KeyL'], jump:['KeyJ'],
+              autopilot:['KeyP'], cruise:['KeyC'], map:['KeyM'], view:['KeyV'], board:['KeyB'], pause:['Escape'], warp:['KeyX'],
+              zoom_in:['Equal','NumpadAdd'], zoom_out:['Minus','NumpadSubtract'], status:['KeyI'], help:['F1'], cloak:['KeyK'] },
+  CONTINUOUS: { thrust_up:['KeyW','ArrowUp'], thrust_down:['KeyS','ArrowDown'], turn_left:['KeyA','ArrowLeft'],
+                turn_right:['KeyD','ArrowRight'], fire:['Space'], fire2:['KeyF'], boost:['ShiftLeft','ShiftRight'] }   // +X3
+};
+InputOpts = { isActive: () => boolean, settings: () => Settings, touchHost: HTMLElement|null, t: (key) => string, signal: AbortSignal|null };
+InputCtl = {
+  read() → Input,                    // fresh object: { thrust: −1..1, turn: −1..1 (+ = left), fire, fire2, aimX, aimY, aim: boolean, boost: boolean }
+  on(action: Action|'*', fn: (ev: { action, source: 'key'|'pad'|'touch'|'mouse', shift: boolean }) => void) → unsubscribe,
+  setMode(mode: 'flight'|'menu'|'off', surface?: AimSurface|null) → void,
+  dispose() → void
+};
+AimSurface = { canvas: HTMLCanvasElement, toWorld(px, py) → { x, y } | null, origin() → { x, y } };
+```
+
+Gamepad and keys are as in Part J rule 1. `status`, `help` and `cloak` have no pad or touch binding. Boost on a pad is not bound.
+
+**Touch layout contract**:
+- `div.stt-touch` sits in `touchHost`. It is visible on the first coarse touch or when `(any-pointer: coarse)` matches, and only in `flight` mode. It uses `touch-action: none` and pads with `env(safe-area-inset-*)`.
+- Stick: `div.stt-touch-stick` with knob `div.stt-touch-knob` (28 px). It appears where the thumb lands in the left 40 %. R = 60 CSS px, radial dead zone 0.12. `thrust = −dy/R`, `turn = −dx/R`.
+- Buttons: `button.stt-touch-btn[data-action]` with `data-action` ∈ `fire` (held, 84 px), `fire2` (held), `target` (tap = target_nearest, long-press 500 ms = target_cycle), `hail`, `dock`, `jump`, `autopilot`, `cruise`, `map`, `view`, `board`, `pause`, `warp`. Each is at least 44×44 px with `aria-label = t('startrader.input.<data-action>')`.
+
+### ST.hud (hud.js, WP-J)
+
+```js
+ST.hud = { create(opts: HudOpts) → Hud, refusal(kind: 'dock'|'jump'|'cruise'|'autopilot'|'warp'|'hail'|'board'|'cloak', result) → TextRef|null };
+HudOpts = { host: HTMLElement /* layers.hud; hud appends div.stt-hud */, el, t, fill, text, settings: () => Settings, lang: string,
+            fmt: Fmt, signal: AbortSignal };
+Hud = { root: HTMLElement, update(sim: Sim|null, world: World, frame: RenderFrame) → void,
+        message(textOrRef: string|TextRef, opts?: { tone: 'info'|'good'|'warn'|'bad'|'alert' = 'info', ttl = 4000 }) → void,   // bad ≡ alert
+        dispose() → void };
+```
+
+`refusal(kind, result)`:
+- returns null when `result === true` or `result.ok === true`;
+- `result.deny` when it is a TextRef;
+- a TextRef `reason` is returned as is;
+- a string `reason` among E's 29 SimReason codes returns `{ key: 'startrader.sim.reason.' + reason, params: {} }`;
+- otherwise the kind fallback: `startrader.hud.msg_dock_denied` (dock), `startrader.hud.msg_jump_blocked` (jump) or `startrader.hud.msg_refused` (others).
+
+HUD reads E's published fields only. It consumes `frame.events` once per `update`:
+
+| SimEvent | fields read | HUD effect |
+| --- | --- | --- |
+| `msg` | `text, level` | line; tone = level (`info`/`warn`/`alert`) |
+| `crime` | `by, crime` | `by === sim.playerId` → `hud.msg_crime {crime: t('startrader.law.crime.'+crime)}`, alert; wanted badge recomputed |
+| `kill` | `id, killer, byPlayer` | `byPlayer` → `hud.msg_kill {name}` (last-seen cache), good |
+| `scoop` | `by, commodity, qty` | `by === playerId` → `hud.msg_scoop`, good |
+| `alarm` | `level ('warn'|'danger'), reason ('hostile'|'missile'|'hull'|'mass_lock'|'police')` | `hud.msg_alarm_missile` / `_hull` / generic `hud.msg_alarm`, alert |
+| `cruise` | `on, reason` | `reason === 'mass_lock'` → `hud.msg_cruise_blocked` warn; else `_on`/`_off` info |
+| `charge` | `state` | `start` → `hud.msg_jump_start`; `cancel` → `hud.msg_jump_abort` warn |
+| `shield` | `id, state` | own `down` → `hud.msg_shield_down`, alert |
+| `warp` | `speed, reason` | `startrader.sim.warp.on`/`off` |
+
+Other values used:
+- target cargo scan: shown when `ST.ships.stats(world.player.ship).scanCargo > 0 && dist ≤ stats.scan`;
+- wanted badge: `ST.law.status(world, ST.law.jurisdiction(world).factionKey)`;
+- jump %: `sim.jump.charge / ST.sim.C.JUMP_CHARGE`;
+- radar: north-up when `frame.viewKind === '2d'`, heading-up when `'3d'`.
+
+The flow sends the HUD only: refusals, `startrader.reason.<code>` texts from world calls, mission `msgs` and `startrader.flow.*` texts.
+
+### View interface (implemented by ST.view2d, view2d.js, WP-J, and ST.view3d, view3d.js, WP-K1)
+
+```js
+ST.view2d.create(opts: ViewOpts) → View;
+ST.view3d.create(opts: ViewOpts) → View | null;   // null: no three, no WebGL, software GL under 'auto', missing part factory
+ViewOpts = { host: HTMLElement /* layers.stage; view appends its canvas */, settings: () => Settings, signal: AbortSignal,
+             reduced: () => boolean, onFallback(reason: 'software'|'lost'|'error'): void, seed: string,
+             onTier?(tier: 'low'|'medium'|'high'|'ultra'): void };
+View = {
+  kind: '2d'|'3d', canvas: HTMLCanvasElement,            // 2D class 'stt-view-canvas stt-view2d', 3D 'stt-view-canvas stt-view3d'
+  setSystem(spec: { world: World, sim: Sim }) → Promise<void>,   // galaxy/system derived via ST.world; rejects on fatal error
+  render(frame: RenderFrame) → void,                     // never mutates sim/world
+  resize(w, h, dpr) → void,                              // CSS px
+  setQuality(q: 'auto'|'low'|'medium'|'high'|'ultra') → void,
+  setOptions(o: { grain?: boolean, reducedMotion?: boolean }) → void,
+  hyper(o: { duration: s, palette: { a, b, c, sky }, mid: () => Promise<void>|void }) → Promise<void>,
+      // calls mid once at duration/2; resolves after `duration` AND after mid's promise; dispose/context loss resolve at once
+  camera(cmd: 'zoom_in'|'zoom_out'|'reset'|'chase'|'free'|'orbit'|'launch'|'dock'|'jumpout'|'jumpin',
+         opts?: { target?: entId|bodyId, duration?: s }) → Promise<void>,   // 2D: zoom/reset only, other cmds resolve at once
+  pick(x, y) → { kind: 'ent'|'body'|'pod', id } | null,  // canvas-relative CSS px
+  project(x, y) → ScreenPoint,                           // sim point → canvas CSS px
+  projectEnt(id) → ScreenPoint | null,                   // interpolated ent
+  screenToWorld(px, py) → { x, y } | null,               // 3D: intersection with the flight plane or null
+  stats() → object,                                      // 2D { kind, ms, dpr, zoom, drawn, spheres, sprites }; 3D ViewStats
+  dispose() → void                                       // idempotent; later calls no-ops, promises resolve
+};
+RenderFrame = { sim: Sim|null, world: World, alpha: 0..1, dt: real s (≤ 0.1), now: ms (performance.now),
+                events: SimEvent[] /* drained once; [] while paused */, paused: boolean, viewKind: '2d'|'3d' /* +X3 */,
+                view: { state: string, overlay: string|null, hyper: boolean } };
+ScreenPoint = { x, y, visible: boolean, onScreen: boolean, dirX, dirY /* unit vector from centre */, scale /* CSS px per sim unit */ };
+```
+
+Notes. There is no separate event sink: views get events only through `frame.events`. Interpolation for both views is `drawn = cur − v·(1/60)·(1 − alpha)` (`ST.view3d.math.interp`). Beams are not Shots: a beam is drawn for every mount with `mount.beam > 0`. It starts at `ent + rot(heading)·mount.hp` (sim units, `hp = [fwd, left]`), points along `mount.beamDir` (world angle) and is `mount.beam` long. Engine thrust is `ent.ctl.thrust`. Scoop fx sit at `ev.x, ev.y`. `ST.view2dFx` (`view2d-fx.js`, WP-J) is internal: `create({ reduced }) → { events(events, sim, cam), shots(ctx, sim, cam, frame) → int, draw(ctx, cam, frame) → int, hyper(mode, opts), drawHyper(ctx, cam, frame) → boolean, counts(), clear() }`. View2d's `hyper(o)` drives it as `start`/`stop` and returns the Promise above.
+
+### ST.models (models.js, WP-K1)
+
+```js
+ST.models = {
+  ROOT: '/3d/startrader/v1/',
+  manifest() → Manifest|null, load(signal?) → Promise<Manifest|null>,
+  ship(hullId) → ShipTemplate, prop(id: PropId) → PropTemplate, standIn(hullId) → ShipTemplate|null,
+  acquire() → int, release() → int, stats() → { refs, gen, manifest: boolean, asked, loaded, failed, pending, standIns, liveries, names: string[] },
+  shipInfo(hullId) → ShipInfo, preload(ids: ('ship:' + hullId | PropId)[]) → Promise<void>,
+  instance(hullId, livery: Livery|null) → ShipInstance|null, propInstance(id: PropId, node?: string) → PropInstance|null,
+  onChange(fn: (name: 'ship:<hullId>'|PropId) => void) → unsubscribe
+};
+PropId = 'station-ring'|'station-dock'|'station-haven'|'gate'|'pod'|'asteroids';
+// Manifest = Part 0.9 JSON, plus optional per-ship  "lights": [[x, y, z, 'red'|'green'|'white'|'amber']]  (+X3; runtime default:
+//   red (+0.5W, 0, −0.1L), green (−0.5W, 0, −0.1L), white (0, 0.5H, −0.45L)) and optional per-file "source": 'blender'|'varco' (+X3, ignored at run time)
+ShipInfo = { hullId, file: string|null, mask: string|null, length, width, height /* metres */, paints: { hsv: [h,s,v], rgb }[],
+             hardpoints: { primary: [x,y,z][], secondary: [x,y,z][], turret: [x,y,z][] }, engines: [x,y,z,r][],
+             lights: [x,y,z,color][], livery: Livery /* ST.hulls.get(id).livery, stand-in colouring only */,
+             radius /* hull catalogue */, scale /* 2·radius/length */ };
+ShipTemplate = { hullId, real: boolean, gen: int, root: THREE.Object3D, info: ShipInfo };
+PropTemplate = { id, real, gen, root, radius, nodes: { [name]: { geometry, material, radius } } };
+ShipInstance = { hullId, real, gen, root: THREE.Group, pivot: THREE.Group, model: THREE.Object3D, scale, radius,
+                 engines: { pos: THREE.Vector3, r: number }[], lights: { pos: THREE.Vector3, color: string }[],
+                 setLivery(livery: Livery|null) → void, dispose() → void };
+PropInstance = { id, root: THREE.Object3D, radius, real, dispose() → void };
+```
+
+Notes:
+- Ship GLBs follow Part 0.9: one material `st_body` with an embedded WebP base-colour texture, no vertex colours, empties `engine_<n>` and `hp_<slot>_<n>`.
+- A livery builds a per-hull CanvasTexture: the base texture plus the `mask` image (`ROOT + ships[id].mask`) through `ST.shipArt.recolour`. It is cached by `hullId|gen|a|b` and ref-counted. `null` uses the template material untouched. `glow` colours plumes, flares and lamp sprites only.
+- Prop choice: a haven dock (`dock.clan`) → `station-haven`; kind `station` → `station-ring`; kind `asteroid` → an asteroid rock + `station-dock`; `gate` → `gate`; pods → `pod`.
+- Model source: the coordinator builds GLBs with the Blender kit. For the most detailed models (capital hulls `bastion`/`argosy`/`leviathan`, the three stations, the gate) it may author them with VARCO image-to-3D (about 20 generations available). Every VARCO result is post-processed into the same Part 0.9 format (single `st_body`, baked texture, mask, empties, metres, +Z forward) and listed with `"source": "varco"`. The runtime never contacts VARCO.
+
+### ST.view3d (view3d.js, WP-K1) and ST.view3dParts.* (view3d-*.js, WP-K1/K2)
+
+```js
+ST.view3d = { create(opts: ViewOpts) → View|null, QUALITY /* frozen table of Part K.0-11 */, supported() → boolean,
+              math: { toScene(x, y, ox, oy) → [X, Y, Z] /* [x−ox, 0, −(y−oy)] */, rotY(heading) → heading + π/2,
+                      hullScale(radius, modelLength) → number, chase(radius, speed, cruise) → { dist, height, ahead },
+                      interp(x, vx, alpha) → number } };
+// Internal context (created by view3d.js, passed to every part):
+K = { T, renderer, canvas, far: { scene, camera }, near: { scene, camera }, q /* QUALITY row */, tier,
+      opts: { grain, reducedMotion }, seed, system: System, galaxy: Galaxy, palette: { a, b, c, sky },
+      origin: { x, y }, time, dt, size: { w, h, dpr }, own(obj) → obj, toScene(x, y, out?, h = 0) → Vector3,
+      entPos(id) → { x, y, heading, r } | null, spawn(kind: 'smoke'|'sparks'|'warp'|'impact'|'blast', params: { x, y, r?, h?, color? }),
+      shake(amount) };
+PartBase = { setSystem(spec: { world, sim }) → void|Promise<void>, update(frame: RenderFrame), setTier(q), restore(), dispose(), stats() → object };
+ST.view3dParts = {
+  sky:       { create(K) → PartBase & { starScreen() → { x, y, visible } | null, flashLights() → THREE.PointLight[] } },       // view3d-sky.js, K2
+  planets:   { create(K) → PartBase & { bodies() → { id, x, y, r, kind }[] } },                                               // view3d-planets.js, K2
+  ships:     { create(K) → PartBase & { onEvent(ev), entPos(id), list() → { id, x, y, r, role }[] } },                         // view3d-ships.js, K1
+  fxShaders: { NOISE: string, axial, flipbook, shell, ring, points /* { vertex, fragment } */,
+               fallbackParticles() → HTMLCanvasElement|null, fallbackFlipbook(sheetId, palette) → HTMLCanvasElement|null },   // view3d-fx-shaders.js, K2 (data)
+  particles: { create(K) → { emit(p: { x, y, h?, vx?, vy?, vh?, life, size, grow?, color, frame, add: boolean, drag? }),
+               burst(kind: 'sparks'|'smoke'|'debris'|'glow', x, y, count, opts?), setAtlas(sheet|null), update(frame), setTier(q),
+               restore(), dispose(), stats() → { live, cap } } },                                                              // view3d-fx-particles.js, K2
+  fx:        { create(K) → PartBase & { onEvent(ev), spawn(kind, params) } },                                                  // view3d-fx.js, K2
+  post:      { create(K) → { enabled, render(), resize(w, h, dpr), setTier(q), setGrade(palette, opts),
+               uniforms() → { uFlash, uFlashColor, uWarp, uDamage }, swapScene(scene|null, camera|null), restore(), dispose(),
+               stats() → { passes: string[], bloom, aa } } },                                                                  // view3d-post.js, K2
+  hyper:     { create(K, post) → { start(o: { duration?: s, palette?, mid?: () => void }) → Promise<void>, update(dt),
+               active: boolean, phase: string, restore(), dispose() } },                                                       // view3d-hyper.js, K2
+  cameras:   { create(K) → { set(mode, opts) → Promise<void>, update(frame), attach(canvas), detach(), setTier(q), dispose(),
+               state() → { mode, fov, shot: string|null } } }                                                                  // view3d-cameras.js, K1
+};
+```
+
+Notes:
+- `View.hyper` calls `hyper.start({ duration, palette, mid })` and resolves only after both the sequence and `mid`'s promise.
+- Particle and debris frames use `ST.art.FX` indices only. `fallbackParticles()` follows the FX order 0..8.
+- Ship thrust comes from `ent.ctl.thrust` and boost from `ent.ctl.boost`. Beams come from `mount.beam` (View notes).
+- `onFallback('lost'|'error'|'software')` replaces `onContextLost`. The flow switches to 2D and stays there for the session.
+
+### ST.shipViewer (ship-viewer.js, WP-K1)
+
+```js
+ST.shipViewer = { create(opts: ViewerOpts) → ShipViewer|null };
+ViewerOpts = { parent: HTMLElement, settings: Settings, hull?: hullId, livery?: Livery|null, view?: 'hero'|'top'|'side' = 'hero',
+               onLost?: () => void, signal?: AbortSignal /* +X3: abort = dispose */ };
+ShipViewer = { canvas: HTMLCanvasElement /* .stt-ship-viewer */, set(spec: { hull?, livery?, view?, autoRotate? }) → void,
+               resize(w, h, dpr) → void, dispose() → void };
+```
+
+At most one viewer is alive. It shows only when `settings.view !== '2d' && settings.quality !== 'low'`. With `null` from `create` or an `onLost` call, the shipyard shows `ST.shipArt` hero sprites instead.
+
+### ST.sfxRecipes, ST.sfx (sfx-recipes.js, sfx.js, WP-L)
+
+```js
+ST.sfxRecipes = { RECIPES };   // frozen { [name]: { bus: 'weapons'|'impacts'|'engine'|'ui'|'alerts', dur, loop, build(v), update?(v, p) } }, 42 rows
+ST.sfx = {
+  NAMES: ['laser_pulse','laser_beam','plasma','railgun','ion','flak','point_defence','missile_launch','mine_drop','explosion_small',
+          'explosion_large','shield_hit','hull_hit','pod_scoop','cruise_engage','cruise_disengage','jump','jump_in','dock_clamp','launch',
+          'afterburner','alarm_once','siren','missile_lock','hail_chime','scan_sweep','message','buy','sell','error','click','hover',
+          'tab','level_up','mission_accept','mission_complete','mission_fail'],          // SfxName, 37 one-shots
+  LOOPS: ['engine','jump_charge','alarm','scan','beam'],
+  create(settings: { sfx: 0..1, muted: boolean }) → Sfx,
+  eventSound(ev: SimEvent, view: { playerId, x, y }) → SoundCue | SoundCue[] | null
+};
+Sfx = { unlock() → Promise<boolean>, play(name: SfxName, opts?: { gain = 1, pitch = 1, pan = 0, when = 0 }) → int /* 0 = dropped */,
+        loop(name: LoopName, opts?) → LoopHandle|null, setVolume(v), setMuted(b), suspend(), resume(), dispose(),
+        stats() → { state, voices, dropped, loops } };
+LoopHandle = { set(o: { gain?, pitch?, pan?, throttle?: 0..1, boost?: 0|1 }), stop(fadeSec = 0.15) };
+SoundCue = { name: SfxName|LoopName, opts?: { gain, pitch, pan }, loop?: true, stop?: true };
+```
+
+SimEvent → effect (`eventSound`):
+
+| event | effect |
+| --- | --- |
+| `fire` | by `item`: pulse_laser→laser_pulse, beam_laser→laser_beam, plasma_cannon→plasma, railgun→railgun, ion_disruptor→ion, flak_cannon→flak, seeker_missile→missile_launch, torpedo→missile_launch (pitch .7), emp_missile→missile_launch (pitch 1.2), mine→mine_drop, gun_turret→laser_pulse (pitch .8), point_defence→point_defence; others fall back to `weapon.kind`; own fire gain .7 |
+| `hit` | hull_hit |
+| `shield` | shield_hit |
+| `explode` | explosion_large when the hull size ≥ 3, else explosion_small |
+| `jumpout` | jump; for the player also `{ name:'jump_charge', stop:true }` |
+| `jumpin` | jump_in |
+| `dock` | dock_clamp (player) |
+| `launch` | launch (player) |
+| `scoop` | pod_scoop (player) |
+| `hail` | hail_chime |
+| `crime` | siren (player is `by`) |
+| `msg` | message |
+| `alarm` | alarm_once |
+| `charge` | `{ name:'jump_charge', loop:true }` (player) |
+| `cruise` | cruise_engage when `on`, else cruise_disengage (player) |
+| others | null |
+
+Attenuation is as in Part L rule 10.
+
+Flow drives the loops (normative):
+- `engine` while in space and not paused, with `set({ throttle: max(0, player.ctl.thrust), boost: player.ctl.boost ? 1 : 0 })` per frame;
+- `beam` while any player mount has `beam > 0`;
+- `jump_charge` from cues, stopped whenever `sim.jump === null`;
+- every loop stops on leaving space.
+
+UI code uses only names from `NAMES`.
+
+### ST.musicTracks, ST.music, frame protocol, route (music-tracks.js (core), music.js, strudel-player.js, WP-L)
+
+```js
+ST.musicTracks = {
+  SITUATIONS: ['title','port_core','port_frontier','port_pirate','cruise','tension','combat','hyper','win','loss'],   // SituationId
+  ARCHETYPES,          // keys: league empire republic technocracy theocracy syndicate union nomads clans pirate frontier (ArchetypeId)
+  paramsFor(seed: string, g: int, archetype: ArchetypeId) → MusicParams, build(situation, params) → string,
+  portSituation(dock: Dockable) → 'port_core'|'port_frontier'|'port_pirate', flightSituation(sim: Sim) → 'cruise'|'tension'|'combat'|'hyper'
+};
+MusicParams = { archetype, root: 'c'|'db'|'d'|'eb'|'e'|'f'|'gb'|'g'|'ab'|'a'|'bb'|'b', mode, cpm: number, prog: int[4], motif: int[8],
+                arp: int[8], lead, pad, lpfLo: int, lpfHi: int, room: number, master: 0..1 };
+ST.music = {
+  create(opts: { host: HTMLElement, src = '/api/desktop/startrader/strudel', volume = 0.6, muted = false, label: string, title: string,
+                 onChange(st: MusicState), timers?: { setTimeout, clearTimeout, now } }) → Music,
+  PROTOCOL: 1,
+  STATES: ['off','loading','playing','blocked','suspended','error','unavailable']    // +X3 (F settings, title chip)
+};
+Music = { setSituation(name: SituationId, params: MusicParams, o?: { immediate = false }) → boolean, setVolume(v), setMuted(b),
+          suspend(), resume(), unlock(), state() → MusicState, dispose() };
+MusicState = { state: MusicStateId, situation: SituationId|null, target: string|null, request: int, gainMode: 'native'|'code'|null,
+               frame: boolean, volume: number, muted: boolean, failures: int };
+// Host → frame (postMessage(msg, '*')):
+//   { startrader: 1, type: 'play', request: int, code: string /* ≤ 65 536 UTF-8 bytes */, label?: string /* ≤ 160 */ }
+//   { startrader: 1, type: 'volume', request: int, value: 0..1 }      { startrader: 1, type: 'stop', request: int }
+// Frame → host (accepted only when source === frame.contentWindow, origin === 'null', data.startrader === 1):
+//   { startrader: 1, type: 'ready', request: 0, message: 'gain:native'|'gain:code' }
+//   { startrader: 1, type: 'playing'|'sound', request: int }    { startrader: 1, type: 'error', request: int, message: string /* ≤ 500 */ }
+// Route: GET/HEAD '/api/desktop/startrader/strudel' (internal/server/startrader_strudel.go, startraderStrudelPath)
+```
+
+`musicFor` (flow):
+- title and newgame → `{ id:'title', params: paramsFor('title', 0, 'league') }`;
+- hub → `portSituation(dock)`;
+- space and its overlays → `flightSituation(sim)`;
+- hyper → `'hyper'`;
+- end → `'win'`/`'loss'`.
+
+Outside the title, params are `paramsFor(world.seed, world.loc.g, archetypeFor(world, dock))`. `archetypeFor` gives a clan dock or clan owner `'pirate'`, an owned system the owner's `archetype`, and an unowned system `'frontier'`. Screens never call `ST.music`. The frame slot is `.stt-music-host` (F1 CSS rule 13). The iframe carries class `stt-music-frame`, plus `stt-music-unlock` while blocked.
+
+### Registration and module manifest (WP-M; loader order, binding)
+
+`assets/startrader/modules.json` holds exactly these 88 rows in this order. `"vendor": ["/js/vendor/aura-drift/three-runtime.js"]`, `"base": "/js/desktop/apps/startrader/"`, `"frameOnly": ["strudel-player.js"]`, and `wp` is the letter. Rows marked **core** are `kind: "core"` (43 files); all others are `dom`.
+
+| # | file | WP | kind | # | file | WP | kind |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | core.js | A | core | 45 | planet-art.js | I | dom |
+| 2 | rng.js | A | core | 46 | ship-art.js | I | dom |
+| 3 | names.js | A | core | 47 | sfx-recipes.js | L | dom |
+| 4 | data-goods.js | A | core | 48 | sfx.js | L | dom |
+| 5 | data-hulls.js | A | core | 49 | music-tracks.js | L | core |
+| 6 | data-equipment.js | A | core | 50 | music.js | L | dom |
+| 7 | data-species.js | A | core | 51 | ui-kit-text.js | F1 | dom |
+| 8 | galaxy.js | B | core | 52 | ui-kit.js | F1 | dom |
+| 9 | galaxy-layout.js | B | core | 53 | ui-kit-icons.js | F1 | dom |
+| 10 | galaxy-attrs.js | B | core | 54 | input.js | J | dom |
+| 11 | galaxy-routes.js | B | core | 55 | hud.js | J | dom |
+| 12 | factions.js | B | core | 56 | view2d-fx.js | J | dom |
+| 13 | diplomacy.js | B | core | 57 | view2d.js | J | dom |
+| 14 | ships.js | C | core | 58 | models.js | K1 | dom |
+| 15 | economy.js | C | core | 59 | view3d-sky.js | K2 | dom |
+| 16 | economy-trade.js | C | core | 60 | view3d-planets.js | K2 | dom |
+| 17 | events.js | C | core | 61 | view3d-ships.js | K1 | dom |
+| 18 | npc.js | C | core | 62 | view3d-fx-shaders.js | K2 | dom |
+| 19 | player.js | C | core | 63 | view3d-fx-particles.js | K2 | dom |
+| 20 | player-services.js | C | core | 64 | view3d-fx.js | K2 | dom |
+| 21 | law.js | D | core | 65 | view3d-post.js | K2 | dom |
+| 22 | missions-data.js | D | core | 66 | view3d-hyper.js | K2 | dom |
+| 23 | missions-gen.js | D | core | 67 | view3d-cameras.js | K1 | dom |
+| 24 | missions.js | D | core | 68 | view3d.js | K1 | dom |
+| 25 | missions-spawn.js | D | core | 69 | ship-viewer.js | K1 | dom |
+| 26 | dialogue-data.js | D | core | 70 | map-math.js | H | dom |
+| 27 | dialogue-data-port.js | D | core | 71 | map-view.js | H | dom |
+| 28 | dialogue-vars.js | D | core | 72 | map-view-system.js | H | dom |
+| 29 | dialogue.js | D | core | 73 | screens-title.js | F1 | dom |
+| 30 | sim.js | E | core | 74 | screens-menus.js | F1 | dom |
+| 31 | sim-flight.js | E | core | 75 | screens-hub.js | F2 | dom |
+| 32 | sim-weapons.js | E | core | 76 | screens-market.js | F2 | dom |
+| 33 | sim-weapons-hit.js | E | core | 77 | screens-shared.js | G1 | dom |
+| 34 | sim-ai.js | E | core | 78 | screens-shipyard.js | G1 | dom |
+| 35 | sim-ai-roles.js | E | core | 79 | screens-outfitter.js | G1 | dom |
+| 36 | sim-traffic.js | E | core | 80 | screens-cantina.js | G2 | dom |
+| 37 | sim-hails.js | E | core | 81 | screens-admin.js | G2 | dom |
+| 38 | world.js | C | core | 82 | screens-map.js | H | dom |
+| 39 | course.js | H | core | 83 | screens-status.js | G1 | dom |
+| 40 | save-clamp.js | C | core | 84 | screens-comm.js | G2 | dom |
+| 41 | save.js | C | core | 85 | screens-end.js | G2 | dom |
+| 42 | art.js | I | dom | 86 | flow-space.js | F2 | dom |
+| 43 | portraits.js | I | dom | 87 | flow.js | F2 | dom |
+| 44 | planet-pixels.js | I | core | 88 | app.js | F2 | dom |
+
+Rules:
+- Additions beyond Part 0.4: 9, 10, 16, 20, 23, 25, 27, 28, 31, 33, 35, 39, 40, 44, 47, 51, 53, 56, 62, 63, 67, 70, 72, 74, 77, 86.
+- The kit `CORE` list is rows 1–41 in order. `CORE_EXTRA` is `planet-pixels`, `music-tracks`.
+- The module-loader block is the vendor file plus these 88 paths. Its `styles` are the six sheets below.
+- `desktopAppMaterialsExempt` lists all six sheets.
+- The Go guard expects 88 rows and 43 core files.
+- WP-M registration edits otherwise follow Part L+M: types.go row, menus-and-routing, desktop-foundation, window size 1280×800, session-runtime, icon, `desktop.app_startrader`.
+
+### Stylesheets (all scoped under `.stt-app`; motion only inside `@media (prefers-reduced-motion: no-preference)` and not under `.stt-reduced`)
+
+| sheet | WP | contents |
+| --- | --- | --- |
+| `ui/css/desktop-app-startrader.css` | F1 | `@font-face` (StarTrader Display, StarTrader Mono), custom properties, base, layers, grain, every SHARED_CLASSES rule, title, newgame, load/settings/help/pause overlays, music slot `.stt-music-host`/`.stt-music-frame`/`.stt-music-unlock`, the single `[hidden]` `!important` |
+| `ui/css/desktop-app-startrader-hub.css` | F2 | hub frame (`.stt-hub*`), backdrop layout, market (`.stt-market*`, `.stt-good`) |
+| `ui/css/desktop-app-startrader-screens.css` | G1 | the single `.stt-app .stt-g { --stt-g-* }` palette rule, shipyard, outfitter, status, screens-shared canvases |
+| `ui/css/desktop-app-startrader-talk.css` | G2 | cantina, admin, comm, gameover/victory (uses `--stt-g-*`, declares none) |
+| `ui/css/desktop-app-startrader-map.css` | H | the single `.stt-app .stt-h { --stt-h-* }` palette rule, map screen and legend |
+| `ui/css/desktop-app-startrader-flight.css` | J | `.stt-view-canvas`, `.stt-view2d`, `.stt-view3d`, `.stt-ship-viewer`, `.stt-hud*` (tokens `--stt-hud-*` on `.stt-app .stt-hud`), `.stt-touch*`, `.stt-portrait`, `.stt-portrait-canvas`, `@keyframes stt-breathe` |
+
+### Texts: fragments and key areas (`assets/startrader/i18n/en/<file>`; one owner per family)
+
+| file | WP | families (`startrader.` + …) |
+| --- | --- | --- |
+| a.json | A | `goods.*` (incl. `goods.cat.*`), `economy.<id>`, `legal.{legal,restricted,illegal}`, `hull.*`, `equip.*`, `service.*`, `slot.*`, `stat.*` (every STAT_KEYS key plus `speed, accel, turn, mass, dps, slots, tech`), `species.*`, `temper.*`, `role.*`, `mood.*` |
+| b.json | B | `galaxy.*` (incl. `galaxy.shape.*`, `galaxy.pop.*`), `star.*`, `body.*`, `gov.*`, `archetype.*`, `security.*`, `traffic.*`, `stance.*`, `route.*`, `news.diplo.*` |
+| c.json | C | `reason.*` (incl. `reason.same`, `reason.generic`), `npc.*`, `news.<EventKind>[.end]`, `rumour.*`, `event.*`, `legal.{embargo,front,back,none}`, `rank.*`, `scenario.<id>.{name,desc}`, `log.*`, `haggle.*` |
+| d.json | D | `dlg.*`, `port.*`, `mission.*`, `law.*` (incl. `law.status.<state>`, `law.crime.<type>`) |
+| e.json | E | `sim.*` (incl. `sim.reason.<code>` ×29) |
+| f1.json | F1 | `ui.*`, `fmt.*`, `title.*`, `newgame.*`, `scenario.<id>.perk`, `difficulty.*`, `slots.*`, `settings.*`, `help.*`, `pause.*` |
+| f2.json | F2 | `boot.*`, `error.*`, `hub.*`, `market.*`, `flow.*` |
+| g1.json | G1 | `yard.*`, `outfit.*`, `status.*` |
+| g2.json | G2 | `cantina.*`, `admin.*`, `comm.*`, `end.*` |
+| h.json | H | `map.*` |
+| i.json | I | `portrait.*` |
+| j.json | J | `hud.*` (incl. `hud.msg_refused`), `input.*`, `view.*` |
+| k1.json | K1 | `view3d.*` |
+| k2.json | K2 | none (file may be absent) |
+| l.json | L | `music.{enable,frame_title,blocked,unavailable,error}`, `sfx.test` |
+| m.json | M | none (M owns only `desktop.app_startrader` in `ui/lang/desktop/*.json`) |
+
+Merge order follows `scripts/startrader-i18n.mjs`: a, b, c, d, e, f1, f2, g1, g2, h, i, j, k1, k2, l, m. Keys match `^startrader(\.[A-Za-z0-9_]+){2,}$`.
+
+### Core calls the presentation depends on (owner signatures; presentation never redefines them)
+
+```js
+// WP-A
+ST.util.text(key, params?) → TextRef; clamp(v, lo, hi); round(v, d = 0); smooth(t); invLerp(a, b, v); mixHex(a, b, t); shadeHex(hex, x);
+  rgb(hex) → [r, g, b]; hex(r, g, b); deepCopy(o); dist(ax, ay, bx, by)
+ST.rng.stream(seed, ...labels) → Rng; ST.rng.hash32(str) → uint32;  ST.names.system(rng) → string
+ST.goods: LIST: Commodity[36], BY_ID, CATEGORIES: string[8], ECONOMIES: string[11], get(id) → Commodity|null, nameKey(id), descKey(id), catKey(cat), econKey(e)
+  // Commodity = { id, cat, base, vol, techMin, legal: 'legal'|'restricted'|'illegal', prod: {[economy]: 1..3}, cons, icon: [sheetId, frame] }
+ST.hulls: LIST: Hull[14], get(id) → Hull|null, nameKey, descKey, roleKey, listPrice(id) → int, RULES
+  // Hull = { id, role, size: 1..4, price, techMin, hp, shield, energy, speed, accel, turn, cargo, hidden, fuel, fuelRate, range,
+  //          slots: { primary, secondary, turret, utility }, mass, radius, repMin, npcRoles, fit0, livery: Livery, sale, yardTier }
+ST.equipment: LIST: Item[39], get(id) → Item|null, nameKey, descKey, forSlot(slot) → Item[], SERVICES, SLOTS
+  // Item = { id, slot, tier, price, techMin, mass, icon: [sheetId, frame], stats, group, max,
+  //          weapon: { kind: 'bolt'|'beam'|'missile'|'mine', dmg, ion, rate, speed, range, energy, arc, ammo, ammoPrice, homing, blast, color } | null }
+ST.species: BY_ID: { [id]: { id, nameKey, culture, weight } }, CHARACTERS: { [charId]: { species, role } }, MOODS, temperKey(t), sheetOf(charId)
+// WP-B
+ST.galaxy: START_G: 27, universe(seed) → Universe, stub(seed, g) → GalaxyStub, galaxy(seed, g) → Galaxy|null, system(seed, g, s) → System|null,
+  dockables(system) → Dockable[], dock(seed, dockId) → Dockable|null, body(seed, bodyId) → Body|null, parseId(id) → { g, s, b }|null,
+  SHAPES, STAR_CLASSES: ['O','B','A','F','G','K','M','wd','ns'], BODY_KINDS, GOVERNMENTS, ECONOMIES
+  // GalaxyStub = { g, name, shape, mx, my, size, palette: { a, b, c, sky }, techBias, dangerBias, links: int[] }
+  // Galaxy = { g, name, shape, palette, systems: System[], lanes: [s, s][], gates: { s, toG, toS, angle }[], factions: Faction[], clans: Faction[], owner0: int[] }
+  // System = { id, g, s, name, x, y, star: { cls, color, radius, binary }, bodies: Body[], belt: { r0, r1 }|null, security0, traffic0, gate }
+  // Body = { id, i, name, kind, orbit, angle, radius, seed, parent: int /* −1 none */, rings: { r0, r1, color }|null, dock: Dockable|null }
+  // Dockable = { id, systemId, name, kind, tech: 0..9, government, economy, pop: 0..10, clan: factionKey|null,
+  //              services: { shipyard: 0..3, outfitter: 0..3, cantina: bool, admin: bool, blackMarket: bool }, specialties: { commodity, localName, bonus }[] }
+ST.routes: distance(galaxy, a, b) → number; jumpDays(d) → 1 + d/40;
+  check(galaxy, a, b, shipStats, fuel) → { ok, reason: null|'same'|'range'|'fuel', distance, fuel, days, lane: boolean };
+  plan(galaxy, from, to, shipStats, opts?: { avoid: int[] }) → { ok, path: int[], hops: { from, to, distance, fuel, days, lane }[], jumps, fuel, days };
+  gateOf(galaxy, s) → { s, toG, toS, angle }|null; gateFee(seed, g, toG) → int
+ST.factions: list(seed, g) → Faction[], get(seed, key) → Faction|null, livery(faction) → Livery, emblem(faction) → { sheet, frame, tint }
+  // Faction = { key, g, index, kind: 'major'|'clan', name, short, archetype, ethos: { law, war, open }, colors: { a, b, glow }, emblem: int, capital, havens: dockId[] }
+ST.diplomacy: ownerOf(state, s) → int; ownerKey(seed, state, s) → factionKey|null; security(seed, state, s) → 0..5; traffic(seed, state, s) → 0..5;
+  frontline(seed, state, s) → { a, b, since }|null; enemiesOf(state, a) → int[]; atWar(state, a, b) → boolean; relation(state, a, b) → number;
+  stance(state, a, b) → 'war'|'hostile'|'neutral'|'friendly'|'allied'   // DiploState.wars = { a, b, since, exhaustion }[]
+// WP-C
+ST.ships: stats(shipState) → ShipStats; create(hullId, opts?) → ShipState; canFit(ship, slot, index, itemId|null) → { ok, reason: 'index'|'item'|'slot'|'max'|null };
+  fit(ship, slot, index, itemId|null) → { ok, reason, removed }; value(ship) → int; repairCost(ship) → int;
+  cargoUsed(player, world) → int; cargoFree(player, world) → int; defaultLivery(hullId) → Livery|null
+  // ShipStats = { hull, size, radius, mass, hp, shield, shieldRegen, shieldDelay, energy, energyRegen, speed, accel, turn, cruise, cargo, hidden,
+  //   fuel /* capacity */, fuelRate, range, scan, scanTier, scoop, repair, ecm, pd, tractor, cargoScoop, scanCargo, boost, boostEnergy, cloak,
+  //   cloakEnergy, autodock, trade, escape, ionDecay, dps, mounts: { slot, index, item, weapon }[], ammoCap: { [itemId]: int } }
+ST.economy: market(world, dock) → Market|null; quote(world, dock, cid, qty, side: 'buy'|'sell') → Quote; trade(world, dock, cid, qty, side) → TradeResult;
+  haggle(world, dock, cid) → { ok, reason, outcome: 'better'|'same'|'insult'|null, text: TextRef|null }; legality(world, dock, cid) → Legality;
+  remember(world, dock) → void; bestKnown(world, cid, side) → { dockId, s, price, day, age, stale, distance }[] /* ≤ 5 */; fuelPrice(world, dock) → int
+  // Market = { dockId, systemId, day, owner, government, tax, spread, backRoom, fuel, rows: MarketRow[36], goods: { [cid]: MarketRow }, order: cid[] }
+  // MarketRow = { id, stock, s0, mid, buy, sell, trend: -1|0|1, level, legal: 'legal'|'restricted'|'illegal'|'embargo', room: 'front'|'back'|'none',
+  //   canBuy, canSell, available, reason: null|'illegal'|'embargo'|'tech'|'no_demand', held, avgCost, event, specialty, haggled, liked }
+  // Quote = { ok, reason, side, qty, max, total, unit, first, last, tax, hotQty, specQty, reportChance }
+  // TradeResult = { ok, reason, side, qty, total, unit, profit, reported }
+  // Legality = { state: 'legal'|'restricted'|'illegal'|'embargo', room, canBuy, canSell, black: boolean, reason }
+ST.npc: merchant(seed, dock) → Merchant /* NpcRef & { dockId, tastes, mood0 } */; line(npc, situation, params?) → TextRef|null; mood(world, dockId) → −1..1;
+  staff(seed, dock, role: 'bartender'|'shipwright'|'official'|'giver') → NpcRef;
+  SITUATIONS /* +X3: the 19 merchant situation ids of Part C npc rule 6 */
+  // NpcRef = { seed, role, name, species, char, temper }
+ST.player: K: { SCENARIOS: { [id]: { hull, credits, debt } }, CHARTER: 25000000, … }; rep(world, key) → number; cargoQty(world, cid) → int;
+  ranks(world) → { trade: Rank, combat: Rank, notoriety: 0..100 } /* Rank = { index, key, next: number|null, progress: 0..1 } */; netWorth(world) → int;
+  shipyardStock(world, dock) → StockRow[]; outfitterStock(world, dock) → StockRow[]   // StockRow = { id, kind: 'hull'|'item', price, available, reason: null|'tech'|'rep'|'stock' }
+  shipOffer(world, dock, hullId) → { ok, reason, hullId, price, tradeIn, net, moved: { slot, index, item }[], sold: { slot, index, item, refund }[], cargoOk };
+  buyShip(world, dock, hullId) → { ok, reason, paid, tradeIn, moved, sold }; buyItem(world, dock, slot, index, itemId) → { ok, reason, paid, refund };
+  sellItem(world, dock, slot, index) → { ok, reason, refund }; buyAmmo(world, dock, itemId, n) → { ok, reason, n, paid };
+  repair(world, dock) → { ok, reason /* 'partial' with ok */, hp, paid }; refuel(world, dock, units?) → { ok, reason, units, paid };
+  paint(world, dock, livery|null) → { ok, reason, paid }; loan(world, amount) → { ok, reason, debt }; repay(world, amount) → { ok, reason, paid };
+  insure(world, dock) → { ok, reason, paid, until }; buyGatePass(world, dock) → { ok, reason, paid }; buyCharter(world, dock) → { ok, reason, paid };
+  loanLimit(world) → int /* remaining headroom */; insuranceCost(world) → int;
+  itemSellPrice(world, dock, itemId) → int /* +X3: round(0.5 × item.price) */;
+  prices(world, dock) → PriceList /* +X3 */  // PriceList = { paint: 1500×hull.size, insurance: insuranceCost(world), gatePass: 150000, charter: 25000000, loanMax: loanLimit(world), interest: 0.4 }
+  // debug only: addCredits(world, n, reason, opts?) → boolean; addCargo(world, cid, qty, cost, hot) → int; addRep(world, key, delta) → number
+ST.world: create({ seed, name, scenario, difficulty, shipName? }) → World; galaxy(world) → Galaxy; system(world) → System; dock(world) → Dockable|null;
+  diplo(world, g?) → DiploState; advance(world, days) → { news, wholeDays }; launch(world) → { ok, reason, from };
+  land(world, sim, dockId) → { ok, reason, dock, deny?: TextRef }; jump(world, sim, toS, opts?) → { ok, reason, days, fuel, distance, strained, damage };
+  gateJump(world, sim) → { ok, reason, fee, toG, toS }; death(world, sim|null) → DeathResult /* must accept null (hard checkpoint) */;
+  summary(world) → Summary
+  // Summary = { name, scenario, difficulty, day, days, credits, debt, netWorth, hull, shipName, systemName, dockName, systems, galaxies,
+  //   trade: Rank, combat: Rank, tradeRank, combatRank, notoriety, insurance: { until, value }, stats: Player.stats, victory: number|null }
+ST.save: slots(storage) → SlotSummary[4] /* Summary & { slot, exists: true, bytes, savedAt } | { slot, exists: false } */;
+  write(storage, slot, world, { now }) → { ok, reason: null|'slot'|'ironman'|'in_flight'|'quota', bytes }  /* 'quota' also when storage.set returns false */;
+  read(storage, slot) → { ok, reason, world }; remove(storage, slot) → boolean
+// WP-D
+ST.law: STATUSES; status(world, key|null) → { state: 'clean'|'offender'|'wanted'|'fugitive', fine, bounty, crimes };
+  jurisdiction(world, systemId?) → { factionKey: key|null, government, security: 0..5 }; onSimEvent(world, ev) → CrimeResult[];
+  payFine(world, key) → { ok, paid, reason: TextRef|null }; bribe(world, dock, opts?) → { ok, cost, chance, text, reason };
+  forge(world, dock, key?) → { ok, cost, text, reason }; forgeQuote(world, dock, key?) → { available, cost, factionKey };
+  marqueQuote(world, dock, vsKey) → { ok, price, reason: TextRef|null }; buyMarque(world, dock, vsKey) → { ok, price, reason };
+  hasMarque(world, key, victimKey) → boolean; claimBounties(world, dock) → { ok, paid, count, reason }
+  // CrimeResult = { counted, factionKey, type, fine, bounty, prev, state, text }
+ST.missions: MAX_ACTIVE: 6; board(world, dock) → Mission[]; accept(world, dock, id) → { ok, reason: TextRef|null, mission };
+  abandon(world, id) → { ok, penalty: { rep, credits } }; active(world) → Mission[]; describe(world, m) → MissionView;
+  onEvent(world, ev) → { changed: Mission[], msgs: TextRef[] }; watch(world, sim) → { specs: ShipSpec[], msgs: TextRef[] }
+  // Mission = { id, type, giver: NpcRef, from, to, targetSystem, cargo, qty, reward, deadline, faction, state, progress, data }
+  // MissionView = { title, brief, objective: TextRef, giver: NpcRef, art: string|null, reward, collateral, deadline, daysLeft,
+  //   dest: { systemId, dockId, name }|null, risk: 0..5, foes: hullId[], state, lock: TextRef|null, cargo: { id, qty }|null, chain: { id, step, of: 3 }|null }
+ST.dialogue: open(world, sim, hail) → Convo; choose(world, sim|null, convo, choiceId) → Convo;
+  close(world, sim|null, convo, opts?: { cancelled?: boolean }) → SimOutcome[]|null; portTalk(world, dock, role, topic) → Convo
+  // Convo, ConvoChoice: as X2 ST.dialogue (kind, title, faction, outcome: SimOutcome[], choice.cancel)
+// WP-E
+ST.sim: C (DT, JUMP_CHARGE 3, JUMP_CLEAR 2500, …); create(world, { from: 'dock', dockId } | { from: 'jump'|'gate', fromS }) → Sim;
+  step(sim, world, input) → void /* sim.speed ticks */; drain(sim) → SimEvent[]; player(sim) → Ent; ent(sim, id) → Ent|null; contacts(sim) → Contact[];
+  setTarget(sim, id) → boolean; cycleTarget(sim, 'next'|'prev'|'hostile'|'nearest'|'clear') → entId|0;
+  setNav(sim, { kind: 'body', id } | { kind: 'jump', id: s } | { kind: 'gate' } | null) → Nav|null; toggleCruise(sim) → { ok, on, reason };
+  setAutopilot(sim, on) → { ok, reason }; setSpeed(sim, 1|4) → { ok, speed, reason }; canJump(sim, world) → { ok, reason, need };
+  requestJump(sim, world, toS|null) → { ok, reason, fuel, days, cancelled }; requestDock(sim, world) → { ok, reason, dockId, auto, deny: TextRef|null };
+  hail(sim, world) → { ok, reason }; board(sim, world) → { ok, reason }; spawn(sim, world, spec) → Ent|null; massLocked(sim) → boolean;
+  toggleCloak(sim) → { ok, on, reason }; jumpPoint(sim, toS) → { x, y };
+  resume(sim, reason) → void /* requested by C, owner E adds: clears sim.end, cancels jump charge and docking */
+  // Sim fields read: g, s, t, tick, speed, playerId, bodies: SimBody[], ents: Ent[], shots: Shot[], pods: Pod[], target, nav, cruise, autopilot,
+  //   jump: { charge, toS, gate, rate }|null, hail: { from, kind, state: 'incoming'|'open', data, t, prev }|null, alert: 0..1,
+  //   end: { kind: 'dock'|'jump'|'gate'|'death', dockId?, toS?, killer? }|null, info: SimInfo
+  // SimBody = { id, kind /* Body.kind | 'star' | 'gate' */, x, y, r, land, dock }
+  // Ent = { id, role, hull, faction, name, npc, livery: Livery|null, x, y, vx, vy, heading, hp, maxHp, shield, maxShield, energy, maxEnergy,
+  //   stats: ShipStats, mounts: { slot, item, cool, ammo, hp: [fwd, left], aim, beam: number, beamDir: rad, pd }[], cargo, stance, disabled, cloaked, bounty, flags,
+  //   ctl: { thrust, turn, face, fire, fire2, boost } }
+  // Shot = { id, kind: 'bolt'|'missile'|'mine', owner, x, y, vx, vy, heading, life, color, item, target }   Pod = { id, x, y, vx, vy, commodity, qty, hot, life }
+  // Contact = { id, kind: 'ship'|'body'|'pod'|'missile'|'mine'|'nav', role, hull, faction, name, x, y, dx, dy, dist, bearing, r, stance, hostile, target, disabled, mission }
+  // SimEvent payloads: the ST.simEvents table of X2 (field names binding)
+ST.simHails.applyAll(sim, world, outcomes: SimOutcome[]|null) → { ok, closed, rejected: int };
+ST.simHails.apply(sim, world, outcome: SimOutcome) → { ok, closed }   // SimOutcome = X2's 21-kind list
+```
+
+### Corrections
+
+- 0 contract §0.4/§0.12: module table and `View` line are superseded; the registry gives 88 modules and the View interface above.
+- A test kit (startrader-test-kit.mjs): uses hard-coded CORE (rows 1–28), registry says rows 1–41 of the X3 table plus CORE_EXTRA `planet-pixels`, `music-tracks`.
+- C ships.js: uses `defaultLivery(id) = hull.livery`, registry says it returns `null` (Part 0.9 default = untouched painting); `Hull.livery` only colours stand-ins and silhouettes.
+- C npc.js: has no exported situation list, registry says `ST.npc.SITUATIONS` (19 ids).
+- C player-services.js: has no `itemSellPrice`/`prices`, registry says add `itemSellPrice(world, dock, itemId)` and `prices(world, dock) → PriceList`.
+- C save.js: uses `'quota'` only when `storage.set` throws, registry says also when it returns `false`.
+- C save-clamp.js/world.js: uses `flags.course = { g, from, to, path, day }`, registry says `world.course = Course { g, path, toG, day }` validated by `ST.course.sanitize`.
+- C world.js: uses `death(world, sim)`, registry says it must also accept `sim === null`.
+- E sim.js: has no `ST.sim.resume`, registry says add `resume(sim, reason)`.
+- F flow.js: uses `stepCount(acc, dt, sim.speed)`, registry says `stepCount(acc, dt, 1)` and days `× sim.speed` (ST.sim.step already runs `sim.speed` ticks).
+- F flow.js: calls `ST.missions.spawnFor` in T6/T17, registry says never (only ST.simTraffic.init).
+- F flow.js: uses `ST.law.crime(world, ev.faction, ev.crime, …)`, registry says `ST.law.onSimEvent(world, ev)` for `crime` and `kill`, then `ST.missions.onEvent` for events in `ST.missions.SIM_TYPES` only.
+- F flow.js: uses hud.message for msg/alarm/crime/kill/scoop, registry says the HUD maps these from `frame.events`.
+- F flow.js: uses player `dock`/`jumpout`/`death` events as triggers, registry says `sim.end` triggers T7/T10/T12.
+- F flow.js: uses only hud.message on a refused land/jump, registry says message `startrader.reason.<code>` plus `ST.sim.resume(sim, reason)`.
+- F flow.js: uses `endComm(outcome)` and comm params `{ hail, sim, world }`, registry says `endComm(convo)` and comm params `{ convo: ST.dialogue.open(...), sim }`.
+- F flow.js: uses `ST.mapView.nextHop/course` and `hop.kind === 'system'`, registry says `ST.course.nextHop/get` and `hop.kind === 'jump'`.
+- F flow.js: never calls `ST.course.step`, registry says after every ok jump/gateJump and after loadSlot.
+- F flow.js: uses `input.setMode('flight', { surface: canvas })`, registry says `setMode('flight', AimSurface|null)`.
+- F flow.js: uses state `end` → `screen('end')`, registry says `screen('gameover')` / `screen('victory')`.
+- F flow.js: uses one sfx cue per event, registry says `SoundCue | SoundCue[] | null` with `stop` cues and flow-driven engine/beam/jump_charge loops.
+- F flow.js: uses `routeEvent` targets incl. `flow`, registry says `view, sfx, hud, missions` plus `law` for crime/kill.
+- F app.js: uses `ST.portraits.create({ signal })` instance, registry says `AppCtx.portraits = ST.portraits`.
+- F app.js: uses music label/title keys `startrader.music.label`/`.title`, registry says `startrader.music.enable`/`.frame_title`.
+- F app.js: never loads models, registry says `ST.models.acquire()` + `load(signal)` at boot and `release()` in cleanup.
+- F screens-title.js: uses `ST.player.SCENARIOS`, `galaxies[0]`, `shipArt.draw(…, { width: 180 })`, registry says `ST.player.K.SCENARIOS`, `galaxies[ST.galaxy.START_G]`, `{ length: 180 }`.
+- F screens-hub.js: uses `startrader.econ.<e>` and `ST.law.status()` as a string, registry says `startrader.economy.<e>` and `.state`.
+- F screens-market.js: uses `fit.utility.includes('trade_computer')`, `cargoFree(world.player)` and type name `MarketRow`, registry says `stats.trade > 0`, `cargoFree(world.player, world)` and `MarketCardRow`.
+- F ui-kit.js: uses `stt-portrait` in SHARED_CLASSES, registry says J owns it.
+- F ui-kit-text.js: uses typed params `{cr,day,days,ly,dist,pct,commodity,hull,item,species,list,raw}`, registry says that set (= `ST.save.K.TYPED_PARAMS`) plus arrays; `{qty,faction,system,dock,rank}` are presentation-only extras for live text, never stored in World state and dropped by save import.
+- F (texts): uses fragment `f.json`, registry says `f1.json` and `f2.json`.
+- F test-startrader-ui.mjs: expects ×4 step counts from stepCount, registry says flow passes speed 1.
+- G screens-shared.js: uses sound ids `ui.*`, `yard.*`, `outfit.*`, `comm.*`, `map.*`, registry says the mapping onto `ST.sfx.NAMES`.
+- G screens-shared.js: uses `res.reason` only, registry says `res.reason ?? res.text`.
+- G (all screens): uses `kit.confirm(title, body)`, registry says `kit.confirm({ titleKey, message })`.
+- G (all screens): uses `actions.goto('comm'|'status'|'map', …)` and `goto('victory')`, registry says `actions.openOverlay(…)` and `actions.victory()`.
+- G screens-shipyard.js: uses `StockRow.ok` and `tradeIn = ST.ships.value(ship)`, registry says `StockRow.available` and `ST.player.shipOffer().tradeIn/net`.
+- G screens-shipyard.js: uses `ST.galaxy.ECONOMY_ROUGH`, registry says `ST.screensG.ROUGH_ECONOMIES`.
+- G screens-shipyard.js: uses `ST.shipViewer.create({ host, hullId, livery, reducedMotion, signal })` and `set(hullId, livery)`, registry says `create({ parent, settings, hull, livery, view: 'hero', signal })` and `set({ hull, livery })`.
+- G screens-outfitter.js: uses `ST.shipArt.hardpoints(hull, 'top')`, registry says `info(hull, 'top').hardpoints` with `x = cx + u/mpp`, `y = cy − f/mpp`.
+- G screens-cantina.js: uses `ST.npc.make(…, 'bartender')` and `ST.galaxy.ECONOMY_PIRATE/FRONTIER`, registry says `ST.npc.staff(seed, dock, 'bartender')` and `'pirate_haven'`/`'frontier'`.
+- G screens-cantina.js: uses `view.dest` as TextRef/string, registry says `view.dest.name`.
+- G screens-admin.js: uses `status().level` and `startrader.legal.<level>`, registry says `.state` and `startrader.law.status.<state>`.
+- G screens-admin.js: uses `player.insurance.until` and `debt + amount > loanMax`, registry says `player.insurance` (day) and `amount > ST.player.loanLimit(world)`.
+- G screens-admin.js: uses `claimBounties` `{ count, amount }` and `prices.bribe`, registry says `claimBounties` → `{ ok, paid, count, reason }`, `forge(world, dock)` and no bribe price.
+- G screens-admin.js: uses `ST.npc.make(…, 'official')`, registry says `ST.npc.staff(seed, dock, 'official')`.
+- G screens-status.js: uses notoriety 0..4, single `bestKnown` result and string legality, registry says 0..100, `bestKnown(...)[0] || null` and `legality(...).state`.
+- G screens-end.js: uses flat Summary fields (`profit`, `kills`, `tradeRank: TextRef`), registry says `summary.stats.*` and `{ key: summary.trade.key }`.
+- G screens-comm.js: uses `node: {…}` and `onDone`, registry says D's flat Convo and `actions.endComm(convo)`.
+- G (texts): uses `g.json`, `reason.same/generic` and `stat.*` in G, registry says `g1.json`/`g2.json`, `reason.*` in c.json and `stat.*` in a.json.
+- G Part G.0.10: uses situations `port`/`tension` per screen, registry says the flow's `musicFor` with L's SituationIds.
+- H screens-map.js: uses `ST.routes.plan(...)` as nullable, registry says `Route.ok`.
+- H screens-map.js: uses `startrader.econ.<id>` and `startrader.shape.<shape>`, registry says `startrader.economy.<id>` and `startrader.galaxy.shape.<shape>`.
+- H screens-map.js: uses `ST.sim.setNav(sim, …)` directly from the map, registry says `ctx.actions.setNav(nav)`.
+- H map-math.js: uses STAR_PX keys `WD`, `NS`, `BIN`, registry says `wd`, `ns`, `binary`.
+- H map-view-system.js: uses `ST.sim.bodyAt` and `sphere({ light: [0, 0] })`, registry says fixed orbit positions and `light` in radians.
+- I ship-art.js: has no `fit` draw option and falls back to `defaultLivery` for null, registry says `fit: [w, h]` and `null` = untouched painting.
+- J hud.js: uses `cruise.blocked`, `crime.byPlayer`, `msg.tone`, `scoop.x/y`, `alarm.level === 0`, registry says E's `cruise.reason`, `crime.by`, `msg.level`, player position, `alarm.level ∈ {warn, danger}`.
+- J hud.js: uses refusal codes `range/speed/none/masslock/clearance`, registry says E codes → `startrader.sim.reason.<code>`.
+- J hud.js: uses `p.stats.scanRange` and `ST.world.diplo(world)[sim.g]`, registry says `stats.scan` with `stats.scanCargo > 0` and `ST.law.jurisdiction(world).factionKey`.
+- J hud.js: uses `HudCtx { el, t, fill, settings, lang }` with the root mounted by the flow, registry says `HudOpts` with the root appended to `opts.host`.
+- J view2d.js: uses `setSystem(sim, world)`, `render(sim, world, frame)`, `resize(w, h)`, `hyper(mode, opts)`, `camera() → state`, pick kind `'ship'`, `worldToScreen`, registry says the View interface (`project`, kind `'ent'`).
+- J view2d.js: uses `x + vx·alpha/60`, registry says `cur − v·(1/60)·(1 − alpha)`.
+- J view2d.js / hud.js: uses `Frame.view: '2d'|'3d'`, registry says `RenderFrame.viewKind`.
+- J view2d-fx.js: uses `mount.beam = { len, x, y, heading }`, registry says `mount.beam` is a length with direction `mount.beamDir`.
+- J input.js: has no `status`, `help`, `cloak`, `boost` or CONTINUOUS table, registry says they are added.
+- K view3d.js: uses `View3dOpts { parent, settings: object, onContextLost, onContextRestored }`, registry says `ViewOpts` (`host`, `settings()`, `signal`, `reduced`, `onFallback`, `seed`, `onTier`).
+- K view3d.js: uses `setSystem({ world, sim, galaxy, system })`, `camera(mode)` and RenderFrame without `now`/`view`, registry says `setSystem({ world, sim })`, `camera(cmd, opts)` and the registry RenderFrame.
+- K models.js: uses eight `st_*` materials, vertex colours and colour-set liveries, registry says the single `st_body` texture recoloured with the mask through `ST.shipArt.recolour` (Part 0.9).
+- K models.js: uses prop `station-base` and `livery == null → info.livery`, registry says `station-dock`/`station-haven` and `null` = untouched painting.
+- K view3d-ships.js: uses `ent.thr` and `inst.glow`, registry says `ent.ctl.thrust`/`ent.ctl.boost` and plume colours.
+- K view3d-fx-particles.js / view3d-fx-shaders.js: uses frame order spark, glow, smoke a, smoke b, …, registry says `ST.art.FX`.
+- K view3d-fx.js: uses `shot.kind === 'beam'`, registry says `mount.beam`.
+- K view3d-*.js: uses `ST.art.sheet(id).img/ready`, registry says `ST.art.image(id)` and `sheet(id).state === 'ready'`.
+- K ship-viewer.js: has no `signal`, registry says optional `signal`.
+- L music.js: has no exported state list, registry says `ST.music.STATES`.
+- L modules.json: uses 69 rows (31 core), registry says 88 rows (43 core).
+- M module-loader.js: uses four stylesheets and 69 scripts, registry says six stylesheets and the 88 scripts.
+- M desktop_app_materials_test.go: uses four exemptions, registry says six.
+- M desktop_startrader_browser_test.go: uses `ST.economy.legality(…) === 'legal'` and `snapshot().music.state`, registry says `.state === 'legal'` and `snapshot().music` (a string).
+- M desktop_startrader_test.go: expects 69 rows and 31 core files, registry says 88 and 43.
+- X3 cross-check 1 (course storage): `ST.course.get/clear` use `world.course` (World field owned by WP-C, X1, clamped by `ST.course.sanitize`), not `world.flags.course`; the H course.js correction is withdrawn.
+- X3 cross-check 2 (hail outcome): endComm calls `ST.simHails.applyAll(sim, world, ST.dialogue.close(...))` once per hail; `apply` takes one X2 `SimOutcome`; the D.4.4 Outcome and the E sim-hails.js correction are withdrawn.
+- X3 cross-check 3 (Convo): `ST.dialogue.close(world, sim|null, convo, opts?: { cancelled })` → `SimOutcome[]|null`; Convo/ConvoChoice are X2's (kind, title, faction, outcome, choice.cancel); the comm title is `convo.title` else `convo.npc?.name`, the emblem `convo.faction`, and Escape picks the first enabled `cancel` choice before falling back to endComm.
+- X3 cross-check 4 (hail cancel): main loop step 3 closes the comm on a drained `hail { state:'cancel' }` with `close(..., { cancelled: true })`, discards the result and never calls `applyAll`.
+- X3 cross-check 5 (mission routing): only events in `ST.missions.SIM_TYPES` reach `ST.missions.onEvent`; the sim `death` event never does.
+- X3 cross-check 6 (refused land): step 5 shows `r.deny ?? startrader.reason.<code>`; `ST.world.land` returns `deny?: TextRef`.
+- X3 cross-check 7 (dock refusal): `ST.hud.refusal` returns `result.deny` first and recognises E's 29 SimReason codes; `requestDock` returns `deny: TextRef|null`; e.json has `sim.reason.<code>` ×29.
+- X3 cross-check 8 (beam direction): beams point along `mount.beamDir` (world angle); `Ent.mounts` gains `beamDir`.
+- X3 cross-check 9 (scoop fx): scoop fx sit at `ev.x, ev.y`; the K view3d-fx correction no longer rejects `scoop.x/y`.
+- X3 cross-check 10 (core shapes): SimEvent payloads follow X2's ST.simEvents table; `ST.npc.line` → `TextRef|null`; law signatures take X2's additions (`jurisdiction(world, systemId?)`, `bribe.reason`, `forge(…, key?)` with `reason`, `forgeQuote.factionKey`, `claimBounties.count`, `CrimeResult.factionKey`).
+- X3 cross-check 11 (type name): the course hop type is renamed `CourseHop` (in ST.course, FlowActions and ST.mapMath), so it no longer clashes with X1's `Hop`.
+- X3 cross-check 12 (TextParams): core TextRefs use only `ST.save.K.TYPED_PARAMS`; `{qty,faction,system,dock,rank}` are presentation-only extras that are never stored.
+- X3 cross-check 13 (forgeKey): `AdminModel.forgeKey = ST.law.forgeQuote(world, dock).factionKey`; the forge button calls `ST.law.forge(world, dock)` and is enabled only when `forgeQuote(...).available`.
+- X3 cross-check 14 (current hull): `YardRow.reason` uses `'current'` for the current hull, shown as `startrader.yard.current` and never passed to `reasonText`.
+- X3 cross-check 15 (c.json families): drops `legal.back_room` and `economy.deny.*`, and uses `news.<EventKind>[.end]`.
+- X3 cross-check 16 (flow constants): `GATE_DOCK_DIST`, `GATE_DOCK_SPEED` and `DAYS_PER_SIM_SECOND` are removed; the flow reads `ST.sim.C.GATE_RANGE`/`GATE_SPEED` and `1 / ST.world.K.SECONDS_PER_DAY` at call time.
+- X3 cross-check 17 (market room): `ST.screens.market.roomOf(legality)` returns `legality.room`; Room is computed only by ST.economy.
