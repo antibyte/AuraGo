@@ -184,8 +184,8 @@ func TestHomepageStudioSanitizesPreviewURLBeforeDisplay(t *testing.T) {
 	for _, marker := range []string{
 		"const safeURL = safeExternalURL(state.previewUrl);",
 		"const hasUrl = !!safeURL;",
-		"previewUrl.textContent = safeURL;",
-		"previewUrl.title = safeURL;",
+		"previewUrl.textContent = state.projectPreview ? t('homepage_studio.project_preview') : safeURL;",
+		"previewUrl.title = previewUrl.textContent;",
 		"showPreview(safeURL);",
 	} {
 		if !strings.Contains(updatePreview, marker) {

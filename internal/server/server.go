@@ -2563,6 +2563,9 @@ func accessLogMiddleware(logger *slog.Logger, next http.Handler, behindProxy boo
 		start := time.Now()
 		next.ServeHTTP(rec, r)
 		elapsed := time.Since(start).Milliseconds()
+		if strings.HasPrefix(path, homepageStudioPreviewPrefix) {
+			path = homepageStudioPreviewPrefix
+		}
 
 		// Classify log level: 4xx/5xx responses and mutating auth-related
 		// requests (login, logout, totp) are logged at Warn level so they can

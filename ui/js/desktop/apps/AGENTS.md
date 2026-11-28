@@ -6148,9 +6148,11 @@ registration lives in `internal/desktop/types.go`.
   Preview targets belong only to the selected website and provider; inactive
   targets and failed deployments cannot be revived through history fallbacks.
   A stored cloud URL has unknown reachability. Local `local_preview` failure or
-  a different saved project hides the iframe and shows the empty-state guidance;
-  an empty viewport frame must not cover that guidance. Refresh rechecks status,
-  and stale requests cannot repaint a newer selection. Verify
+  a different saved project falls back to the selected site's static project
+  preview when available. Label it separately from publication and disable live
+  annotations on that preview. An empty viewport frame must not cover the
+  empty-state guidance. Refresh rechecks status, and stale requests cannot repaint
+  a newer selection. Site actions and inspector tabs wrap within narrow panes. Verify
   `TestHomepageStudioFailedLocalPreviewBrowser` and Homepage Studio target tests.
   The `not_deployed` badge means publication of the current version is unconfirmed
   in the ledger; it must not claim that no external website exists.
@@ -7390,7 +7392,7 @@ registration lives in `internal/desktop/types.go`.
 ### Homepage Studio managed website evidence
 
 - Render locations, provenance, check timestamps and grouped automatic reasons from the shared managed-site model. Escape all ledger strings and retain the safe URL filter.
-- Stored URLs do not prove liveness; render explicit target state. Keep Homepage labels translated in all sixteen Desktop locales.
+- Stored URLs do not prove liveness; render explicit target state. Stopped targets, server-loopback URLs and remote filesystem paths are display text. Keep Homepage labels translated in all sixteen Desktop locales.
 - Verify Homepage source/locale tests and the deterministic browser timeline fixture.
 - Notifications: a published revision, `no_changes`, a question and a failed run arrive as
   a Desktop notification with `appId: "detective"` and `context.case_id`. The shell's

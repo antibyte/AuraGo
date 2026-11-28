@@ -314,10 +314,14 @@
 
         function renderRow(provider, url, time, status) {
             const statusClass = status === 'ok' ? ' vd-hp-site-row-status-ok' : status === 'error' ? ' vd-hp-site-row-status-error' : '';
+            const webURL = /^https?:\/\//i.test(url || '') ? safeURL(url) : '';
+            const host = webURL ? new URL(webURL).hostname : '';
+            const loopback = host === 'localhost' || host === '[::1]' || host.startsWith('127.');
+            const link = status === 'inactive' || loopback ? '' : webURL;
             return `
                 <div class="vd-hp-site-row${statusClass}">
                     <span class="vd-hp-site-row-provider">${esc(provider || '—')}</span>
-                    <span class="vd-hp-site-row-url-wrap">${renderLink(url, url)}</span>
+                    <span class="vd-hp-site-row-url-wrap">${renderLink(link, url)}</span>
                     ${time ? `<span class="vd-hp-site-row-time">${esc(time)}</span>` : ''}
                 </div>`;
         }
@@ -532,6 +536,16 @@
             return state.details.get(key) || null;
         }
 
+        async function projectPreviewURL(id) {
+            try {
+                const preview = await deps.api('/api/desktop/integrations/homepage/studio-preview?site_id=' + encodeURIComponent(String(id)));
+                if (preview && preview.available && typeof preview.url === 'string' && preview.url.startsWith('/homepage-preview/')) {
+                    return safeURL(preview.url);
+                }
+            } catch (_) {}
+            return '';
+        }
+
         function setSelected(id, detail) {
             state.selectedId = Number(id) || 0;
             if (detail) state.details.set(state.selectedId, detail);
@@ -551,7 +565,7 @@
             return state.selectedId ? { managed_site_id: state.selectedId } : {};
         }
 
-        return { load, select, reconcile, render, getSelected, getSites, getDetail, setSelected, chatContext, dispose };
+        return { load, select, reconcile, render, getSelected, getSites, getDetail, projectPreviewURL, setSelected, chatContext, dispose };
     }
 
     window.HomepageStudioSites = {

@@ -42,6 +42,7 @@
             lastRole: null,
             target: 'local',
             previewUrl: '',
+            projectPreview: false,
             statusLoaded: false,
             statusRequest: 0,
             lastStatus: null,
@@ -522,6 +523,7 @@
                 if (!state.homepageEnabled) {
                     setStatus('offline', t('homepage_studio.status_disabled'));
                     state.previewUrl = '';
+                    state.projectPreview = false;
                     updatePreviewUrl();
                     if (state.modules.history) state.modules.history.setEnabled(false);
                     return false;
@@ -536,7 +538,12 @@
                     ? t('homepage_studio.status_online')
                     : t('homepage_studio.status_offline');
                 const target = String(state.target || 'local');
-                state.previewUrl = homepageStatusPreviewURL(data, state.target);
+                const url = homepageStatusPreviewURL(data, state.target);
+                const draftUrl = !url && target === 'local' && state.selectedSiteId && state.modules.sites
+                    ? await state.modules.sites.projectPreviewURL(state.selectedSiteId) : '';
+                if (state.disposed || request !== state.statusRequest) return false;
+                state.previewUrl = url || draftUrl;
+                state.projectPreview = !!draftUrl;
                 if (target !== 'local') {
                     const targetLabel = t('homepage_studio.target_' + target);
                     if (state.previewUrl) {
@@ -555,7 +562,10 @@
                         extras.push(t('homepage_studio.status_tunnel'));
                     }
                     if (extras.length) text += ' · ' + extras.join(' · ');
-                    if (data.local_preview && !state.previewUrl) {
+                    if (state.projectPreview) {
+                        kind = 'online';
+                        text = t('homepage_studio.project_preview');
+                    } else if (data.local_preview && !state.previewUrl) {
                         kind = 'offline';
                         text = t('homepage_studio.target_unreachable');
                         if (!data.local_preview.available && data.local_preview.http_status) text += ' (HTTP ' + data.local_preview.http_status + ')';
@@ -569,6 +579,7 @@
                 if (state.disposed || request !== state.statusRequest) return false;
                 setStatus('offline', t('homepage_studio.status_error'));
                 state.previewUrl = '';
+                state.projectPreview = false;
                 updatePreviewUrl();
                 return false;
             }
@@ -710,10 +721,10 @@
             const hasUrl = !!safeURL;
             externalBtn.disabled = !hasUrl;
             externalBtn.classList.toggle('is-disabled', !hasUrl);
-            if (state.modules.annotate) state.modules.annotate.setAvailable(hasUrl);
+            if (state.modules.annotate) state.modules.annotate.setAvailable(hasUrl && !state.projectPreview);
             if (hasUrl) {
-                previewUrl.textContent = safeURL;
-                previewUrl.title = safeURL;
+                previewUrl.textContent = state.projectPreview ? t('homepage_studio.project_preview') : safeURL;
+                previewUrl.title = previewUrl.textContent;
                 showPreview(safeURL);
             } else {
                 previewUrl.textContent = '—';

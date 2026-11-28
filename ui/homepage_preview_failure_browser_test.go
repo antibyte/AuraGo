@@ -15,6 +15,10 @@ func TestHomepageStudioFailedLocalPreviewBrowser(t *testing.T) {
 			_, _ = w.Write([]byte("<!doctype html><html><body><h1>Published website</h1></body></html>"))
 			return
 		}
+		if r.URL.Path == "/homepage-preview/project/" {
+			_, _ = w.Write([]byte("<!doctype html><html><body><h1>Selected project</h1></body></html>"))
+			return
+		}
 		_, _ = w.Write([]byte(`<!doctype html><html><body><div id="hp-host" style="width:1200px;height:700px"></div></body></html>`))
 	}))
 	defer origin.Close()
@@ -35,7 +39,18 @@ func TestHomepageStudioFailedLocalPreviewBrowser(t *testing.T) {
 	}
 	mount := strings.Replace(homepageStudioSmokeMount, "preview_url: window.location.origin + '/previewed',", "preview_url: window.location.origin + '/previewed', local_preview: { available: !!window.__hpLocalAvailable, http_status: window.__hpLocalAvailable ? 200 : 404 },", 1)
 	mount = strings.Replace(mount, "web_container: { running: false }", "web_container: { running: true }", 1)
-	page.MustEval(mount, homepageStudioSmokeSites)
+	mount = strings.Replace(mount, "window.__hpCalls.push(url);", `window.__hpCalls.push(url);
+		if (url.endsWith('/homepage/studio-preview?site_id=1')) return { available: true, url: '/homepage-preview/project/' };
+		if (url.endsWith('/homepage/studio-preview?site_id=2')) return { available: false };
+	`, 1)
+	mount = strings.Replace(mount, "t: key => key,", `t: key => ({
+		'homepage_studio.sites_reconcile': 'Abgleichen',
+		'homepage_studio.sites_archive': 'Archivieren',
+		'homepage_studio.sites_delete': 'Löschen',
+		'homepage_studio.project_preview': 'Projektvorschau'
+	}[key] || key),`, 1)
+	sites := strings.Replace(homepageStudioSmokeSites, `"provider": "vercel"`, `"provider": "caddy", "url": "http://localhost:8080/", "status": "active" }, { "provider": "vercel"`, 1)
+	page.MustEval(mount, sites)
 	assertUnavailable := func() {
 		t.Helper()
 		page.MustWait(`() => document.querySelector('.vd-hp-status-dot.offline') !== null`)
@@ -63,5 +78,27 @@ func TestHomepageStudioFailedLocalPreviewBrowser(t *testing.T) {
 		t.Fatalf("recovered preview rendered %q", text)
 	}
 	page.MustEval(`() => { window.__hpLocalAvailable = false; document.querySelector('[id^="hp-refresh-"]').click(); }`)
+	assertUnavailable()
+	page.MustEval(`() => {
+		document.querySelector('.vd-hp-studio').style.setProperty('--hp-inspector-w', '248px');
+		document.querySelector('[data-site-id="1"]').click();
+	}`)
+	page.MustWait(`() => document.querySelector('.vd-hp-preview-iframe')?.src.endsWith('/homepage-preview/project/')`)
+	if text := page.MustElement(".vd-hp-preview-iframe").MustFrame().MustElement("h1").MustText(); text != "Selected project" {
+		t.Fatalf("project preview rendered %q", text)
+	}
+	if state := page.MustEval(`() => {
+		const card = document.querySelector('[data-site-id="1"]');
+		const buttons = [...card.querySelectorAll('.vd-hp-site-actions button')];
+		const cardRect = card.getBoundingClientRect();
+		const paneRect = card.closest('.vd-hp-sites-list').getBoundingClientRect();
+		return {count: buttons.length, loopbackLink: !!card.querySelector('a[href*="localhost"]'), fits: buttons.every(button => {
+			const rect = button.getBoundingClientRect();
+			return rect.width > 0 && rect.left >= cardRect.left && rect.right <= Math.min(cardRect.right, paneRect.right);
+		})};
+	}`); state.Get("count").Int() != 3 || state.Get("loopbackLink").Bool() || !state.Get("fits").Bool() {
+		t.Fatalf("unexpected narrow inspector state: %s", state.JSON("", ""))
+	}
+	page.MustEval(`() => document.querySelector('[data-site-id="2"]').click()`)
 	assertUnavailable()
 }

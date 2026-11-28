@@ -80,7 +80,8 @@ func TestHomepageStudioUsesStatusPreviewURL(t *testing.T) {
 
 	for _, want := range []string{
 		"function homepageStatusPreviewURL(data, target)",
-		"state.previewUrl = homepageStatusPreviewURL(data, state.target);",
+		"const url = homepageStatusPreviewURL(data, state.target);",
+		"state.previewUrl = url || draftUrl;",
 		"id=\"hp-url-${windowId}\"",
 		"class=\"vd-hp-preview-url\"",
 		"previewPanel.insertBefore(iframe, previewLoading);",
@@ -1030,7 +1031,7 @@ func TestHomepageStudioAnnotateWiring(t *testing.T) {
 		"state.modules.annotate.takeForSend(message)",
 		"state.modules.annotate.attachThumbnail(chatLog, marks)",
 		"...(marks ? marks.context : {})",
-		"state.modules.annotate.setAvailable(hasUrl)",
+		"state.modules.annotate.setAvailable(hasUrl && !state.projectPreview)",
 		"state.modules.annotate.contextChanged()",
 		"state.modules.annotate.count()",
 	} {

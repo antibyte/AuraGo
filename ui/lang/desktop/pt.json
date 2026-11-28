@@ -5770,6 +5770,7 @@
   "homepage_studio.preview_empty_title": "Ainda sem pré-visualização ao vivo",
   "homepage_studio.preview_loading": "Carregando pré-visualização...",
   "homepage_studio.preview_tab": "Visualização",
+  "homepage_studio.project_preview": "Pré-visualização do projeto",
   "homepage_studio.preview_unavailable": "Seleciona um site e um destino e verifica se existe uma página publicada e acessível.",
   "homepage_studio.readonly_hint": "Modo somente leitura — a edição está desativada",
   "homepage_studio.readonly_placeholder": "Descreva as alterações do seu site…",

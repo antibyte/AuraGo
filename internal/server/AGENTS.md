@@ -859,6 +859,7 @@ Server-owned HTTP and cross-component integration contracts.
 - Homepage status forwards the HTTP request context to tool diagnostics. Its
   additive `local_preview` observation is independent of container `running` and
   query `status`; preserve both distinctions in Desktop aliases and UI consumers.
+- `GET /api/homepage/studio-preview` and its Desktop alias issue a one-hour, site/output-bound capability to a Desktop administrator. `/homepage-preview/` serves only GET/HEAD with that capability and rechecks the enabled workspace and site. Keep capabilities out of access logs. Use a sandboxed opaque origin, no referrer or cache, and CORS for module assets. Rewrite root-relative HTML asset references inside the capability path. Preview reads never start a server or alter deployments. Verify `TestHomepageStudioStaticProjectPreview`.
 - With the Homepage runtime enabled, startup retires legacy Caddy containers
   that bind configuration from the dev workspace. Restore protected publication
   state through `HomepageManagedWebServerStart`.
