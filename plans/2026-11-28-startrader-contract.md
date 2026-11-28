@@ -13006,3 +13006,64 @@ ST.simHails.apply(sim, world, outcome: SimOutcome) → { ok, closed }   // SimOu
 - X3 cross-check 15 (c.json families): drops `legal.back_room` and `economy.deny.*`, and uses `news.<EventKind>[.end]`.
 - X3 cross-check 16 (flow constants): `GATE_DOCK_DIST`, `GATE_DOCK_SPEED` and `DAYS_PER_SIM_SECOND` are removed; the flow reads `ST.sim.C.GATE_RANGE`/`GATE_SPEED` and `1 / ST.world.K.SECONDS_PER_DAY` at call time.
 - X3 cross-check 17 (market room): `ST.screens.market.roomOf(legality)` returns `legality.room`; Room is computed only by ST.economy.
+
+## Part X4 — Coordinator decisions after the first implementation round (wins over everything above)
+
+Taken on 2026-11-28 from the reports of the presentation packages and from the extended model pack.
+
+1. **State classes.** Every class token starts with `stt-`, state classes included: `stt-is-selected`,
+   `stt-is-disabled`, `stt-is-hidden`, `stt-is-open`, `stt-is-on`, `stt-is-off`, `stt-is-held`, `stt-is-none`,
+   `stt-is-filled`, `stt-is-empty`. Bare `is-*` tokens are not allowed in JavaScript or CSS. `ST.kit.SHARED_CLASSES`,
+   Part F rules 12 and 13 and the guard test use the `stt-is-*` names.
+2. **Shell class.** `app.js` may read (never write) the desktop shell's class `vd-space-hidden`.
+3. **Texts.** The dictionary is the merge of all fragments, so a module may use any key. A fragment defines only
+   keys of its own families; a check of "keys used by this package" looks them up in the merged English dictionary
+   and, with `--allow-missing`, reports keys of a fragment that is not on disk yet as pending. Owners that were
+   unclear:
+   - `startrader.law.status.{clean,offender,wanted,fugitive}` and `startrader.law.crime.<crime>` (at least
+     `assault`, `attack_police`, `murder`, `scan_refusal`, plus every crime id the law module emits): `d.json`.
+   - `startrader.sim.warp.on`, `startrader.sim.warp.off` and `startrader.sim.reason.<code>` for all 29 SimReason
+     codes (`mass_lock, near_body, too_far, too_fast, hostiles, refused, disabled, charging, range, fuel, no_gate,
+     gate_far, gate_fee, no_dock, no_target, not_disabled, busy, unsafe, no_nav, docking, ended, fire, hit, gravity,
+     ion, manual, auto, no_cloak, no_energy`): `e.json`.
+   - `startrader.scenario.<id>.{name,desc,perk}`: `c.json`; the copies in `f1.json` go when `c.json` has them.
+   - `startrader.stat.*`: `a.json` only. `startrader.reason.generic`: `g1.json`.
+   - `startrader.log.*` and `startrader.rumour.*` used by the core: the fragment of the package whose file uses them.
+4. **Module list.** Files split off by a package are regular modules: `hud-radar`, `view2d-scene`, `view2d-ships`,
+   `map-view-galaxy`, `screens-map-model`, `screens-map-side`, and any later split. A split file loads before the
+   file it was split from. `assets/startrader/modules.json`, the loader entry, the test kit lists and the guard's
+   module count follow the files on disk.
+5. **Model pack** (replaces the conflicting sentences of 0.9 and Part K):
+   - Hardpoints and engine points live in `manifest.json` only; GLBs carry no `hp_*` nodes.
+   - `files[].triangles` is counted from the GLB.
+   - Budgets: ship GLB 2 MiB, all models 30 MiB, ship pictures 5 MiB, whole game below 58 MiB.
+   - Views take a ship's `width` and `height` from the manifest (VARCO models keep their own proportions).
+   - Props: `station-ring`, `station-dock`, `station-haven`, `station-military`, `station-research`,
+     `station-mining`, `station-agri`, `gate`, `derelict` (own GLB, mask, `sprites.top`; the derelict also
+     `sprites.side`; it is 60 m long with its nose at +Z and is scaled to the wreck's hull length), and the nodes of
+     `props.glb`: `pod`, `mine`, `missile`, `buoy`, `escape-pod` (node `escape_pod`), each
+     `{file, node, length, width, height, sprites:{top:{file,w,h,mpp}}}`, and
+     `asteroids = {file, nodes:['rock_0','rock_1','rock_2'], rocks:{<node>:{length,width,height,top:{file,w,h,mpp}}}}`
+     (three rocks of unit radius, not four). Prop pictures without a livery have no mask.
+   - `manifest.stations = {clan, economy:{<economy id>: <prop id>}, asteroid, default}` says which station model a
+     dock gets, read in this order: a clan's dock → `clan`; `economy[dock.economy]` when present; a dock on a body
+     of kind `asteroid` → `asteroid`; else `default`. One helper applies it for every view (3D scene, 2D scene,
+     system map, hub picture). The mining rig brings its own rock: no extra rock under it.
+   - Missiles, mines, escape capsules and wrecks (`ent.flags.derelict`) are drawn with these models in 3D and with
+     their top pictures in 2D.
+6. **Beams and shields.** The registry stands: a beam is `mount.beam` (its length) along `mount.beamDir`; the shield
+   event is `{id, state, x, y}`. Part K rule 2 and K.fx rule 5 are stale. The hyperspace tunnel keeps the swapped
+   noise axes of the implementation.
+7. **Flow.** `TRANSITIONS.end` includes `'newgame'`. The T6 launch order is the implemented one (a refused
+   hard-career launch clears the in-flight flag and autosaves with reason `launch`).
+8. **Sounds.** A screen plays only ids that are in `ST.sfx.NAMES`.
+9. **Law.** `ST.law.forgeQuote(world, dock, forgeKey?)` and `ST.law.forge(world, dock, forgeKey?)` accept the
+   optional third argument the admin screen passes.
+10. **Port talk.** `ST.dialogue.portTalk` accepts the topics `greet` and `rumour` for the bartender and `greet` for
+    the official.
+11. **Moons.** Every body, moons included, sits at `(orbit·cos angle, orbit·sin angle)` from the star. B gives a
+    moon its parent's orbit and an angle 2 600 units further along it, so the parent's position is never added
+    (this replaces Part E rule at "A moon sits at its parent's position" and the X3 note on system-mode positions).
+12. **Galaxy stubs.** `GalaxyStub.mx/my` are 0..1000 as B delivers them; `ST.mapMath.universeScale` handles it.
+13. **desktop-foundation.js** opens the shell's shared function scope and does not parse on its own; it is not part
+    of any `node --check` list.
