@@ -1,0 +1,411 @@
+/* StarTrader view2d-scene: ground tiles, star, orbits, belt, bodies and jump rings of the tactical view. */
+(function (root) {
+    'use strict';
+    const ST = root.StarTrader = root.StarTrader || {};
+
+    const ROCKS = { low: 200, medium: 400, high: 600, ultra: 600 };
+    const DOT = {
+        terran: '#4f7f3a', ocean: '#1b6bb0', desert: '#c98a4b', jungle: '#2f7a33', ice: '#c4d8e8', tundra: '#8a8670',
+        lava: '#d0501e', barren: '#77716a', toxic: '#8fa21e', gasgiant: '#c99a5b', city: '#5d5870', station: '#b9b2a3',
+        asteroid: '#7a756e'
+    };
+    const NO_TEXTURE = { star: true, gate: true, station: true, asteroid: true };
+    const TILE = 1024;
+
+    function mod(v, m) {
+        return ((v % m) + m) % m;
+    }
+
+    function mkCanvas(w, h) {
+        const c = root.document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        return c;
+    }
+
+    // env = { ctx, cam, R, signal }: cam carries x, y, zoom, W, H, quality for the current frame, R the sim of the frame.
+    function create(env) {
+        const ctx = env.ctx;
+        const cam = env.cam;
+        const R = env.R;
+        const glowCache = new Map();
+        const stat = { bodies: 0, spheres: 0 };
+        let sys = null;
+        let W = 1;
+        let H = 1;
+        let camX = 0;
+        let camY = 0;
+
+        function nebula(c, x, y, r, color, alpha) {
+            for (let ox = -1; ox <= 1; ox++) {
+                for (let oy = -1; oy <= 1; oy++) {
+                    const cx = x + ox * TILE;
+                    const cy = y + oy * TILE;
+                    if (cx + r < 0 || cx - r > TILE || cy + r < 0 || cy - r > TILE) continue;
+                    const g = c.createRadialGradient(cx, cy, 0, cx, cy, r);
+                    g.addColorStop(0, color);
+                    g.addColorStop(1, 'rgba(0,0,0,0)');
+                    c.globalAlpha = alpha;
+                    c.fillStyle = g;
+                    c.fillRect(cx - r, cy - r, r * 2, r * 2);
+                }
+            }
+            c.globalAlpha = 1;
+        }
+
+        function buildGround(rng, pal) {
+            const far = mkCanvas(TILE, TILE);
+            const fc = far.getContext('2d');
+            const cols = [pal.a, pal.b, pal.c];
+            for (let i = 0; i < 8; i++) nebula(fc, rng.range(0, TILE), rng.range(0, TILE), rng.range(160, 420), cols[i % 3], rng.range(0.06, 0.14));
+            for (let i = 0; i < 700; i++) {
+                fc.globalAlpha = rng.range(0.35, 0.9);
+                fc.fillStyle = '#ffffff';
+                const s = rng.range(0.5, 1.2);
+                fc.fillRect(rng.range(0, TILE), rng.range(0, TILE), s, s);
+            }
+            fc.globalAlpha = 1;
+            const near = mkCanvas(TILE, TILE);
+            const nc = near.getContext('2d');
+            const sc = ['#fff4ea', '#cad7ff', '#ffd2a1'];
+            for (let i = 0; i < 220; i++) {
+                nc.fillStyle = sc[rng.int(3)];
+                nc.globalAlpha = rng.range(0.55, 1);
+                const s = rng.range(1, 2);
+                nc.fillRect(rng.range(0, TILE), rng.range(0, TILE), s, s);
+            }
+            nc.globalAlpha = 1;
+            return { far, near };
+        }
+
+        function build(world, sim) {
+            const g = sim.g;
+            const s = sim.s;
+            const key = g + '-' + s;
+            if (sys && sys.key === key) return false;
+            const seed = world.seed;
+            const systemId = 'g' + g + '-s' + s;
+            let pal = { a: '#3a5fa8', b: '#a8542a', c: '#6a3a8a', sky: '#05060d' };
+            let system = null;
+            try {
+                const gal = ST.galaxy.galaxy(seed, g);
+                if (gal && gal.palette) pal = Object.assign({}, pal, gal.palette);
+                system = ST.galaxy.system(seed, g, s);
+            } catch (e) { /* the sky falls back to the default palette */ }
+            const rng = ST.rng.stream(seed, 'v2d-sky', systemId);
+            const ground = buildGround(rng, pal);
+            const info = sim.info || {};
+            const belt = info.belt || (system && system.belt) || null;
+            const brng = ST.rng.stream(seed, 'v2d-belt', systemId);
+            const rocks = { x: new Float32Array(600), y: new Float32Array(600), s: new Float32Array(600) };
+            if (belt) {
+                for (let i = 0; i < 600; i++) {
+                    const a = brng.range(0, Math.PI * 2);
+                    const r = brng.range(belt.r0, belt.r1);
+                    rocks.x[i] = Math.cos(a) * r;
+                    rocks.y[i] = Math.sin(a) * r;
+                    rocks.s[i] = brng.range(1, 3);
+                }
+            }
+            const bodies = [];
+            const byId = {};
+            for (let i = 0; i < sim.bodies.length; i++) byId[sim.bodies[i].id] = sim.bodies[i];
+            for (let i = 0; i < sim.bodies.length; i++) {
+                const sb = sim.bodies[i];
+                let body = null;
+                if (sb.kind !== 'star' && sb.kind !== 'gate') {
+                    try {
+                        body = ST.galaxy.body(seed, sb.id);
+                    } catch (e) { /* stub body below */ }
+                    if (!body) body = { id: sb.id, kind: sb.kind, seed: ST.rng.hash32(String(sb.id)), name: '', rings: false, dock: null };
+                }
+                let shape = null;
+                if (sb.kind === 'asteroid') {
+                    const sr = ST.rng.stream(body.seed, 'v2d-rock');
+                    shape = [];
+                    for (let k = 0; k < 9; k++) shape.push(sr.range(0.78, 1.12));
+                }
+                let center = { x: 0, y: 0 };
+                if (body && body.parent !== null && body.parent !== undefined && body.parent !== -1) {
+                    const pid = typeof body.parent === 'number' ? systemId + '-b' + body.parent : body.parent;
+                    if (byId[pid]) center = byId[pid];
+                }
+                bodies.push({ sb, body, shape, ox: center.x, oy: center.y });
+                if (body && !NO_TEXTURE[sb.kind] && ST.planetArt && ST.planetArt.request) {
+                    ST.planetArt.request(body, 512, env.signal).catch(() => {});
+                }
+            }
+            sys = {
+                key, systemId, pal, ground, belt, rocks, bodies, system,
+                starClass: (system && system.star && system.star.cls) || 'G', starR: (system && system.star && system.star.radius) || 400
+            };
+            return true;
+        }
+
+
+        function colorGlow(map, color, size) {
+            let g = map.get(color);
+            if (!g) {
+                g = mkCanvas(size, size);
+                const c = g.getContext('2d');
+                const gr = c.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+                gr.addColorStop(0, '#ffffff');
+                gr.addColorStop(0.18, color);
+                gr.addColorStop(1, 'rgba(0,0,0,0)');
+                c.fillStyle = gr;
+                c.fillRect(0, 0, size, size);
+                if (map.size > 24) map.delete(map.keys().next().value);
+                map.set(color, g);
+            }
+            return g;
+        }
+
+        function drawTile(tile, par) {
+            const S = Math.max(TILE, Math.ceil(Math.max(W, H)));
+            const ox = -mod(camX * cam.zoom * par, S);
+            const oy = -mod(-camY * cam.zoom * par, S);
+            for (let x = ox; x < W; x += S) for (let y = oy; y < H; y += S) ctx.drawImage(tile, x, y, S, S);
+        }
+
+        function layerGround() {
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = (sys && sys.pal.sky) || '#05060d';
+            ctx.fillRect(0, 0, W, H);
+            if (!sys) return;
+            drawTile(sys.ground.far, 0.02);
+            if (cam.quality !== 'low') drawTile(sys.ground.near, 0.06);
+        }
+
+        function layerStar() {
+            if (!sys) return;
+            const sim = R.sim;
+            let sb = null;
+            for (let i = 0; i < sim.bodies.length; i++) if (sim.bodies[i].kind === 'star') sb = sim.bodies[i];
+            const x = sb ? sb.x : 0;
+            const y = sb ? sb.y : 0;
+            const r = sb && sb.r > 0 ? sb.r : sys.starR;
+            const color = ST.planetArt && ST.planetArt.starColor ? ST.planetArt.starColor(sys.starClass) : '#fff4ea';
+            const s = cam.toScreen(x, y);
+            const size = Math.min(2048, 6 * r * cam.zoom);
+            if (size < 4 || s[0] + size < 0 || s[0] - size > W || s[1] + size < 0 || s[1] - size > H) return;
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.9;
+            ctx.drawImage(colorGlow(glowCache, color, 256), s[0] - size / 2, s[1] - size / 2, size, size);
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(s[0], s[1], Math.max(2, r * cam.zoom), 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function ringVisible(sx, sy, rpx) {
+            const dx = Math.max(0, -sx, sx - W);
+            const dy = Math.max(0, -sy, sy - H);
+            const dmin = Math.hypot(dx, dy);
+            const dmax = Math.hypot(Math.max(sx, W - sx), Math.max(sy, H - sy));
+            return rpx >= dmin - 1 && rpx <= dmax + 1;
+        }
+
+        function layerOrbits() {
+            if (!sys) return;
+            ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            sys.bodies.forEach((b) => {
+                if (!b.body || b.sb.kind === 'gate') return;
+                const r = Math.hypot(b.sb.x - b.ox, b.sb.y - b.oy);
+                const s = cam.toScreen(b.ox, b.oy);
+                const rpx = r * cam.zoom;
+                if (rpx < 2 || !ringVisible(s[0], s[1], rpx)) return;
+                ctx.moveTo(s[0] + rpx, s[1]);
+                ctx.arc(s[0], s[1], rpx, 0, Math.PI * 2);
+            });
+            ctx.stroke();
+            if (!sys.belt) return;
+            const c0 = cam.toScreen(0, 0);
+            ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+            ctx.beginPath();
+            [sys.belt.r0, sys.belt.r1].forEach((r) => {
+                const rpx = r * cam.zoom;
+                if (rpx < 2 || !ringVisible(c0[0], c0[1], rpx)) return;
+                ctx.moveTo(c0[0] + rpx, c0[1]);
+                ctx.arc(c0[0], c0[1], rpx, 0, Math.PI * 2);
+            });
+            ctx.stroke();
+            const n = ROCKS[cam.quality] || 600;
+            ctx.beginPath();
+            for (let i = 0; i < n; i++) {
+                const sx = c0[0] + sys.rocks.x[i] * cam.zoom;
+                const sy = c0[1] - sys.rocks.y[i] * cam.zoom;
+                if (sx < -3 || sx > W + 3 || sy < -3 || sy > H + 3) continue;
+                const sz = sys.rocks.s[i];
+                ctx.rect(sx, sy, sz, sz);
+            }
+            ctx.fillStyle = 'rgba(176,166,148,0.75)';
+            ctx.fill();
+        }
+
+        function drawStation(b, s, r) {
+            ctx.strokeStyle = '#b9b2a3';
+            ctx.lineWidth = Math.max(1, r * 0.12);
+            ctx.beginPath();
+            ctx.arc(s[0], s[1], r, 0, Math.PI * 2);
+            ctx.moveTo(s[0] + r * 0.55, s[1]);
+            ctx.arc(s[0], s[1], r * 0.55, 0, Math.PI * 2);
+            for (let k = 0; k < 6; k++) {
+                const a = k * Math.PI / 3 + 0.3;
+                ctx.moveTo(s[0] + Math.cos(a) * r * 0.55, s[1] + Math.sin(a) * r * 0.55);
+                ctx.lineTo(s[0] + Math.cos(a) * r, s[1] + Math.sin(a) * r);
+            }
+            ctx.stroke();
+            ctx.fillStyle = '#ffcf7a';
+            for (let k = 0; k < 6; k++) {
+                const a = k * Math.PI / 3 + 0.3;
+                ctx.fillRect(s[0] + Math.cos(a) * r - 1, s[1] + Math.sin(a) * r - 1, 2, 2);
+            }
+        }
+
+        function drawRock(b, s, r) {
+            ctx.beginPath();
+            for (let k = 0; k < 9; k++) {
+                const a = k * Math.PI * 2 / 9;
+                const rr = r * (b.shape ? b.shape[k] : 1);
+                const x = s[0] + Math.cos(a) * rr;
+                const y = s[1] + Math.sin(a) * rr;
+                if (k === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            ctx.fillStyle = '#b9b2a3';
+            ctx.fill();
+            ctx.fillStyle = '#ffcf7a';
+            ctx.fillRect(s[0] - 1, s[1] - 1, 2, 2);
+        }
+
+        function layerBodies() {
+            if (!sys) return;
+            const sim = R.sim;
+            let n = 0;
+            let spheres = 0;
+            const nav = sim.nav;
+            ctx.font = '11px "Share Tech Mono", monospace';
+            ctx.textAlign = 'center';
+            for (let i = 0; i < sys.bodies.length; i++) {
+                const b = sys.bodies[i];
+                const sb = b.sb;
+                if (sb.kind === 'star') continue;
+                const s = cam.toScreen(sb.x, sb.y);
+                const r = Math.max(sb.r || 0, sb.kind === 'gate' ? 60 : 0) * cam.zoom;
+                if (s[0] + r < -40 || s[0] - r > W + 40 || s[1] + r < -40 || s[1] - r > H + 40) continue;
+                n++;
+                if (sb.kind === 'gate') {
+                    ctx.strokeStyle = '#6fe3ff';
+                    ctx.lineWidth = Math.max(1.5, r * 0.08);
+                    ctx.beginPath();
+                    ctx.arc(s[0], s[1], Math.max(3, r), 0, Math.PI * 2);
+                    ctx.stroke();
+                    continue;
+                }
+                const kind = (b.body && b.body.kind) || sb.kind;
+                if (r < 2) {
+                    ctx.fillStyle = DOT[kind] || '#8a97b8';
+                    ctx.beginPath();
+                    ctx.arc(s[0], s[1], 1.6, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (kind === 'station') {
+                    drawStation(b, s, r);
+                } else if (kind === 'asteroid') {
+                    drawRock(b, s, r);
+                } else if (ST.planetArt && ST.planetArt.sphere) {
+                    const light = Math.atan2(sb.y, -sb.x);
+                    if (ST.planetArt.sphere(ctx, b.body, s[0], s[1], r, { light }) === true) spheres++;
+                }
+                if (nav && nav.kind === 'body' && nav.id === sb.id && sb.land > 0) {
+                    ctx.setLineDash([6, 6]);
+                    ctx.globalAlpha = 0.35;
+                    ctx.strokeStyle = '#ffcf7a';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.arc(s[0], s[1], sb.land * cam.zoom, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.globalAlpha = 1;
+                }
+                if (b.body && b.body.name && cam.zoom >= 0.125 && r >= 5) {
+                    ctx.globalAlpha = 0.6;
+                    ctx.fillStyle = '#e8dcc0';
+                    ctx.fillText(b.body.name, s[0], s[1] + r + 14);
+                    ctx.globalAlpha = 1;
+                }
+            }
+            ctx.textAlign = 'start';
+            stat.bodies = n;
+            stat.spheres = spheres;
+        }
+
+        function layerJumpRings() {
+            if (!sys) return;
+            const sim = R.sim;
+            if (!(cam.zoom <= 0.25 || sim.jump || (sim.nav && sim.nav.kind === 'jump'))) return;
+            const C = ST.sim && ST.sim.C;
+            const clear = C && Number.isFinite(C.JUMP_CLEAR) ? C.JUMP_CLEAR : 2500;
+            ctx.setLineDash([10, 10]);
+            ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let i = 0; i < sim.bodies.length; i++) {
+                const b = sim.bodies[i];
+                if (b.kind === 'gate') continue;
+                const s = cam.toScreen(b.x, b.y);
+                const rpx = ((b.r || 0) + clear) * cam.zoom;
+                if (!ringVisible(s[0], s[1], rpx)) continue;
+                ctx.moveTo(s[0] + rpx, s[1]);
+                ctx.arc(s[0], s[1], rpx, 0, Math.PI * 2);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+            if (sim.nav && sim.nav.kind === 'jump' && Number.isFinite(sim.nav.x)) {
+                const s = cam.toScreen(sim.nav.x, sim.nav.y);
+                ctx.strokeStyle = '#6fe3ff';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(s[0], s[1] - 9);
+                ctx.lineTo(s[0] + 9, s[1]);
+                ctx.lineTo(s[0], s[1] + 9);
+                ctx.lineTo(s[0] - 9, s[1]);
+                ctx.closePath();
+                ctx.stroke();
+            }
+        }
+
+        function sync() {
+            W = cam.W;
+            H = cam.H;
+            camX = cam.x;
+            camY = cam.y;
+        }
+
+        function wrap(fn) {
+            return () => {
+                sync();
+                fn();
+            };
+        }
+
+        return {
+            build: (world, sim) => build(world, sim),
+            ground: wrap(layerGround),
+            star: wrap(layerStar),
+            orbits: wrap(layerOrbits),
+            bodies: wrap(layerBodies),
+            jumpRings: wrap(layerJumpRings),
+            stats: () => stat,
+            reset() {
+                sys = null;
+            }
+        };
+    }
+
+    ST.view2dScene = { create };
+})(typeof window !== 'undefined' ? window : globalThis);

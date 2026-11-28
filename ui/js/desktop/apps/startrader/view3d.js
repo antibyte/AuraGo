@@ -1,0 +1,561 @@
+/* StarTrader view3d: the public 3D View: renderer, quality tiers and governor, resize, context loss, floating origin, pick and project. */
+(function (root) {
+    'use strict';
+    const ST = root.StarTrader = root.StarTrader || {};
+
+    const TIER_NAMES = ['low', 'medium', 'high', 'ultra'];
+    const STEP = 1 / 60;
+    const PART_NAMES = ['sky', 'planets', 'ships', 'particles', 'fx', 'post', 'hyper', 'cameras'];
+    const DEFAULT_PALETTE = { a: '#3a5a8a', b: '#c8742e', c: '#ffd9a0', sky: '#050814' };
+
+    /* K.0 rule 11: one row per key, one column per tier (low, medium, high, ultra). */
+    const ROWS = {
+        dpr: [1, 1.25, 1.5, 2], post: [false, true, true, true], bloom: ['off', 'half', 'full', 'full'],
+        aa: ['none', 'fxaa', 'smaa', 'smaa'], msaa: [0, 0, 0, 4], skyFace: [256, 512, 1024, 1024],
+        env: [false, true, true, true], stars: [1500, 3000, 5000, 8000], twinkle: [false, false, true, true],
+        planetTex: [512, 1024, 2048, 2048], planetSeg: [32, 48, 64, 96], clouds: ['nearest', 'all', 'all', 'all'], atmosphere: ['nearest', 'all', 'all', 'all'],
+        shellsAll: [false, true, true, true],
+        flare: [false, true, true, true], particles: [600, 1500, 3000, 5000], fxScale: [0.4, 0.7, 1.0, 1.3],
+        bolts: [128, 256, 512, 512], trailPoints: [0, 16, 24, 32], beltRocks: [150, 400, 800, 1200],
+        beltDust: [1500, 3000, 5000, 8000], rockSpin: [false, true, true, true], flashLights: [0, 1, 2, 2],
+        shipsFull: [8, 14, 24, 40], shields: [4, 8, 12, 16], calls: [120, 180, 260, 350],
+        triangles: [250000, 500000, 900000, 1500000]
+    };
+    const QUALITY = (function () {
+        const table = {};
+        TIER_NAMES.forEach((name, i) => {
+            const row = {};
+            Object.keys(ROWS).forEach((k) => { row[k] = ROWS[k][i]; });
+            table[name] = Object.freeze(row);
+        });
+        return Object.freeze(table);
+    })();
+
+    const math = {
+        toScene(x, y, ox, oy) { return [x - ox, 0, -(y - oy)]; },
+        rotY(heading) { return heading + Math.PI / 2; },
+        hullScale(radius, modelLength) { return modelLength > 0 ? (2 * radius) / modelLength : 1; },
+        chase(radius, speed, cruise) {
+            const dist = (6 * radius + 45) * (cruise ? 1.25 : 1);
+            return { dist, height: 0.32 * dist + 6, ahead: 2 * radius + Math.min(220, 0.35 * speed) };
+        },
+        interp(x, vx, alpha) { return x - vx * STEP * (1 - alpha); }
+    };
+
+    function T3() { return root.AuraDriftThree || null; }
+
+    function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+    function validTier(q) { return TIER_NAMES.indexOf(q) >= 0; }
+    function nowMs() { return root.performance && root.performance.now ? root.performance.now() : 0; }
+    function readSettings(s) {
+        try { return (typeof s === 'function' ? s() : s) || {}; } catch (_) { return {}; }
+    }
+
+    let supportedCache = null;
+    function supported() {
+        if (supportedCache !== null) return supportedCache;
+        let ok = false;
+        try {
+            if (T3() && root.document && typeof T3().WebGLRenderer === 'function') {
+                const c = root.document.createElement('canvas');
+                const gl = c.getContext('webgl2') || c.getContext('webgl');
+                ok = !!gl;
+                const lose = gl && gl.getExtension ? gl.getExtension('WEBGL_lose_context') : null;
+                if (lose) lose.loseContext();
+            }
+        } catch (_) { ok = false; }
+        supportedCache = ok;
+        return ok;
+    }
+
+    function fail(reason) { api.lastFailure = reason; return null; }
+
+    function create(opts) {
+        opts = opts || {};
+        const T = T3();
+        api.lastFailure = '';
+        if (!T || typeof T.WebGLRenderer !== 'function' || !root.document) return fail('unsupported');
+        const P = ST.view3dParts || {};
+        for (const n of PART_NAMES) if (!P[n] || typeof P[n].create !== 'function') return fail('parts');
+        if (!P.fxShaders) return fail('parts');
+        const host = opts.host || opts.parent || null;
+        const settings = () => readSettings(opts.settings);
+        const quality0 = settings().quality || 'auto';
+
+        const canvas = root.document.createElement('canvas');
+        canvas.className = 'stt-view-canvas stt-view3d';
+        let renderer = null;
+        try {
+            renderer = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
+        } catch (_) { return fail('renderer'); }
+        const gl = renderer.getContext ? renderer.getContext() : null;
+        if (!gl) { try { renderer.dispose(); } catch (_) { /* nothing to free */ } return fail('renderer'); }
+        if (quality0 === 'auto') {
+            let name = '';
+            try {
+                const ext = gl.getExtension('WEBGL_debug_renderer_info');
+                name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : '';
+            } catch (_) { name = ''; }
+            if (/swiftshader|llvmpipe|software/i.test(name)) {
+                try { renderer.dispose(); renderer.forceContextLoss(); } catch (_) { /* already gone */ }
+                return fail('software');
+            }
+        }
+        renderer.outputColorSpace = T.SRGBColorSpace;
+        renderer.toneMapping = T.NeutralToneMapping;
+        renderer.toneMappingExposure = 1.0;
+        renderer.shadowMap.enabled = false;
+        renderer.info.autoReset = false;
+        renderer.autoClear = false;
+        renderer.setClearColor('#05060a', 1);
+
+        /* ---- state ---- */
+        const owned = [];
+        let tier = quality0 === 'auto' || !validTier(quality0) ? 'high' : quality0;
+        let auto = quality0 === 'auto' || !validTier(quality0);
+        let disposed = false;
+        let lost = false;
+        let sizeDirty = true;
+        let token = 0;
+        let spec = null;
+        let sim = null;
+        let alphaLast = 0;
+        let damage = 0;
+        let hyperActive = false;
+        let hyperCancel = null;
+        let sinceSet = 0;
+        let fps = 60;
+        let frameMs = 0;
+        let calls = 0, triangles = 0, points = 0;
+        const req = { w: 0, h: 0, dpr: 1 };
+        const applied = { dpr: 1 };
+        const gov = { acc: 0, samples: [], slow: 0, fast: 0, clock: 0, cool: 0, blocked: {}, back: {} };
+
+        const far = { scene: new T.Scene(), camera: new T.PerspectiveCamera(55, 16 / 9, 50, 150000) };
+        const near = { scene: new T.Scene(), camera: new T.PerspectiveCamera(55, 16 / 9, 0.3, 12000) };
+        near.camera.position.set(0, 40, 90);
+        far.camera.position.copy(near.camera.position);
+
+        const parts = {};
+        const K = {
+            T, renderer, canvas, far, near, q: QUALITY[tier], tier,
+            opts: { grain: !!settings().grain, reducedMotion: false },
+            seed: String(opts.seed || ''), system: null, galaxy: null, palette: Object.assign({}, DEFAULT_PALETTE),
+            origin: { x: 0, y: 0 }, time: 0, dt: 0, size: { w: 0, h: 0, dpr: 1 }, sim: null, parts,
+            own(obj) { owned.push(obj); return obj; },
+            toScene(x, y, out, h) { return (out || new T.Vector3()).set(x - K.origin.x, h || 0, -(y - K.origin.y)); },
+            entPos(id) { return parts.ships ? parts.ships.entPos(id) : null; },
+            bodyPos(id) {
+                const bodies = K.sim && K.sim.bodies ? K.sim.bodies : [];
+                for (const b of bodies) if (b.id === id) return { x: b.x, y: b.y, r: b.r, kind: b.kind };
+                return null;
+            },
+            spawn(kind, params) { if (parts.fx && parts.fx.spawn) parts.fx.spawn(kind, params); },
+            shake(amount) { if (!K.opts.reducedMotion && parts.cameras && parts.cameras.shake) parts.cameras.shake(amount); }
+        };
+        function reducedNow() {
+            let r = false;
+            try { r = typeof opts.reduced === 'function' ? !!opts.reduced() : !!settings().reducedMotion; } catch (_) { r = false; }
+            return r;
+        }
+        K.opts.reducedMotion = reducedNow();
+
+        function teardown() {
+            for (let i = PART_NAMES.length - 1; i >= 0; i--) {
+                const part = parts[PART_NAMES[i]];
+                if (part && part.dispose) { try { part.dispose(); } catch (_) { /* keep disposing */ } }
+            }
+            for (const o of owned) { try { if (o && o.dispose) o.dispose(); } catch (_) { /* keep disposing */ } }
+            owned.length = 0;
+            try { renderer.dispose(); renderer.forceContextLoss(); } catch (_) { /* context already lost */ }
+            if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+        }
+
+        if (host && host.appendChild) host.appendChild(canvas);
+        if (ST.models && ST.models.acquire) { ST.models.acquire(); if (ST.models.load) ST.models.load(opts.signal); }
+        try {
+            for (const n of PART_NAMES) {
+                parts[n] = n === 'hyper' ? P.hyper.create(K, parts.post) : P[n].create(K);
+            }
+        } catch (err) {
+            if (root.console) root.console.warn('StarTrader view3d: part failed', err);
+            teardown();
+            if (ST.models && ST.models.release) ST.models.release();
+            return fail('parts');
+        }
+        const post = parts.post;
+        parts.cameras.attach(canvas);
+
+        /* ---- size ---- */
+        function effectiveDpr() { return Math.max(0.5, Math.min(req.dpr, K.q.dpr, 2)); }
+        function resize(w, h, dpr) {
+            if (disposed) return;
+            req.w = Math.max(320, Math.floor(w) || 0);
+            req.h = Math.max(240, Math.floor(h) || 0);
+            if (!(w > 0) || !(h > 0)) { req.w = 0; req.h = 0; K.size.w = 0; K.size.h = 0; sizeDirty = true; return; }
+            req.dpr = dpr > 0 ? dpr : 1;
+            const eff = effectiveDpr();
+            if (req.w !== K.size.w || req.h !== K.size.h || eff !== applied.dpr) sizeDirty = true;
+            near.camera.aspect = far.camera.aspect = req.w / req.h;
+            near.camera.updateProjectionMatrix();
+            far.camera.updateProjectionMatrix();
+            K.size.w = req.w; K.size.h = req.h;
+        }
+        function commitSize() {
+            if (!sizeDirty) return;
+            sizeDirty = false;
+            applied.dpr = effectiveDpr();
+            K.size.dpr = applied.dpr;
+            post.resize(K.size.w, K.size.h, applied.dpr);
+            renderer.setPixelRatio(applied.dpr);
+            renderer.setSize(K.size.w, K.size.h, false);
+        }
+
+        /* ---- tiers ---- */
+        function applyTier(name, explicit) {
+            if (!validTier(name) || (name === tier && !explicit)) return;
+            tier = name;
+            K.tier = name;
+            K.q = QUALITY[name];
+            for (const n of PART_NAMES) {
+                const part = parts[n];
+                if (part && part.setTier) { try { part.setTier(K.q); } catch (err) { if (root.console) root.console.warn('StarTrader view3d: setTier', n, err); } }
+            }
+            if (K.size.w > 0 && !lost) { try { post.render(); } catch (_) { /* the real frame follows */ } }
+            applied.dpr = effectiveDpr();
+            sizeDirty = true;
+            if (typeof opts.onTier === 'function') { try { opts.onTier(name); } catch (_) { /* callback only */ } }
+        }
+        function setQuality(q) {
+            if (disposed) return;
+            if (q === 'auto') {
+                auto = true;
+                gov.slow = 0; gov.fast = 0; gov.cool = 12;
+                applyTier('high', true);
+            } else if (validTier(q)) {
+                auto = false;
+                applyTier(q, true);
+            } else return;
+            if (spec) {
+                const s = spec;
+                const run = (part) => { try { return part && part.setSystem ? Promise.resolve(part.setSystem(s)) : null; } catch (_) { return null; } };
+                run(parts.sky); run(parts.planets);
+            }
+        }
+        function governor(dt) {
+            if (!auto || dt <= 0) return;
+            gov.clock += dt;
+            gov.cool = Math.max(0, gov.cool - dt);
+            gov.samples.push(dt);
+            gov.acc += dt;
+            if (gov.acc < 2) return;
+            const list = gov.samples.slice().sort((a, b) => a - b);
+            const avg = gov.acc / gov.samples.length;
+            const p95 = list[Math.min(list.length - 1, Math.floor(list.length * 0.95))];
+            gov.samples.length = 0; gov.acc = 0;
+            const slow = avg > 0.022;
+            const fast = avg < 0.0176 && p95 < 0.020;
+            gov.slow = slow ? gov.slow + 1 : 0;
+            gov.fast = fast ? gov.fast + 1 : 0;
+            if (gov.cool > 0) return;
+            const i = TIER_NAMES.indexOf(tier);
+            if (gov.slow >= 2 && i > 0) {
+                const left = tier;
+                gov.back[left] = Math.min(960, (gov.back[left] || 30) * 2);
+                gov.blocked[left] = gov.clock + gov.back[left];
+                gov.slow = 0; gov.cool = 12;
+                applyTier(TIER_NAMES[i - 1]);
+            } else if (gov.fast >= 3 && i < TIER_NAMES.length - 1) {
+                const up = TIER_NAMES[i + 1];
+                gov.fast = 0;
+                if ((gov.blocked[up] || 0) > gov.clock) return;
+                gov.cool = 12;
+                applyTier(up);
+            }
+        }
+
+        /* ---- system ---- */
+        function resolveGalaxy(world, s) {
+            try {
+                if (ST.world && ST.world.galaxy) return ST.world.galaxy(world);
+                if (ST.galaxy && ST.galaxy.galaxy) return ST.galaxy.galaxy(world.seed, s.g);
+            } catch (_) { /* palette falls back */ }
+            return null;
+        }
+        function resolveSystem(world, s) {
+            try {
+                if (ST.galaxy && ST.galaxy.system) return ST.galaxy.system(world.seed, s.g, s.s);
+                if (ST.world && ST.world.system) return ST.world.system(world);
+            } catch (_) { /* systemless */ }
+            return null;
+        }
+        function propIds(s) {
+            const ids = ['pod'];
+            for (const b of s && s.bodies ? s.bodies : []) {
+                if (b.kind === 'gate') ids.push('gate');
+                else if (b.kind === 'station') ids.push('station-ring');
+                else if (b.kind === 'asteroid') ids.push('station-dock', 'asteroids');
+            }
+            if (s && s.info && s.info.haven) ids.push('station-haven');
+            return ids.filter((id, i) => ids.indexOf(id) === i);
+        }
+        function setSystem(next) {
+            if (disposed || !next || !next.sim) return Promise.resolve();
+            const my = ++token;
+            const world = next.world || null;
+            const s = next.sim;
+            const galaxy = next.galaxy || (world ? resolveGalaxy(world, s) : null);
+            const system = next.system || (world ? resolveSystem(world, s) : null);
+            spec = { world, sim: s, galaxy, system, seed: world ? world.seed : K.seed };
+            sim = s;
+            K.sim = s;
+            K.seed = String(opts.seed || (world && world.seed) || K.seed);
+            K.system = system;
+            K.galaxy = galaxy;
+            K.palette = galaxy && galaxy.palette ? galaxy.palette : Object.assign({}, DEFAULT_PALETTE);
+            sinceSet = 0;
+            { const pe = (s.ents || []).find((e) => e.id === s.playerId); K.origin.x = pe ? pe.x : 0; K.origin.y = pe ? pe.y : 0; }
+            parts.cameras.snap();
+            const ids = [];
+            for (const e of s.ents || []) { const k = 'ship:' + e.hull; if (ids.indexOf(k) < 0) ids.push(k); }
+            propIds(s).forEach((id) => ids.push(id));
+            if (ST.models && ST.models.preload) ST.models.preload(ids);
+            const jobs = [];
+            const fatal = { ships: 1, sky: 1, planets: 1 };
+            for (const n of ['ships', 'fx', 'particles', 'sky', 'planets']) {
+                const part = parts[n];
+                if (!part || !part.setSystem) continue;
+                const warn = (err) => { if (root.console) root.console.warn('StarTrader view3d: setSystem', n, err); if (fatal[n]) throw err; };
+                try { jobs.push(Promise.resolve(part.setSystem(spec)).catch(warn)); } catch (err) {
+                    if (fatal[n]) return Promise.reject(err);
+                    if (root.console) root.console.warn('StarTrader view3d: setSystem', n, err);
+                }
+            }
+            post.setGrade(K.palette, K.opts);
+            return Promise.all(jobs).then(() => {
+                if (my === token && !disposed) post.setGrade(K.palette, K.opts);
+            });
+        }
+
+        /* ---- projection ---- */
+        const pv = new T.Vector3();
+        const pc = new T.Vector4();
+        function project(x, y) {
+            const cam = near.camera;
+            const w = K.size.w || 1, h = K.size.h || 1;
+            pv.set(x - K.origin.x, 0, -(y - K.origin.y)).applyMatrix4(cam.matrixWorldInverse);
+            const depth = -pv.z;
+            pc.set(pv.x, pv.y, pv.z, 1).applyMatrix4(cam.projectionMatrix);
+            const visible = pc.w > 0;
+            let nx = pc.x / (pc.w || 1e-6), ny = pc.y / (pc.w || 1e-6);
+            if (!visible) { nx = -nx; ny = -ny; }
+            let px = (nx * 0.5 + 0.5) * w, py = (0.5 - ny * 0.5) * h;
+            const onScreen = visible && Math.abs(nx) <= 1 && Math.abs(ny) <= 1;
+            let dx = px - w / 2, dy = py - h / 2;
+            const len = Math.hypot(dx, dy);
+            if (len > 1e-3) { dx /= len; dy /= len; } else { dx = 0; dy = -1; }
+            if (!visible) {
+                const m = Math.max(Math.abs(nx), Math.abs(ny), 1e-3);
+                px = (nx / m * 0.5 + 0.5) * w; py = (0.5 - ny / m * 0.5) * h;
+            }
+            const scale = (h / 2) / (Math.tan(cam.fov * Math.PI / 360) * Math.max(1, Math.abs(depth)));
+            return { x: px, y: py, visible, onScreen, dirX: dx, dirY: dy, scale };
+        }
+        function projectEnt(id) {
+            const p = parts.ships.entPos(id);
+            return p ? project(p.x, p.y) : null;
+        }
+        function pick(x, y) {
+            if (disposed || K.size.w === 0) return null;
+            const playerId = sim ? sim.playerId : 0;
+            let best = null, bestD = Infinity;
+            for (const e of parts.ships.list()) {
+                if (e.id === playerId) continue;
+                const sp = project(e.x, e.y);
+                if (!sp.visible) continue;
+                const d = Math.hypot(sp.x - x, sp.y - y);
+                if (d <= Math.max(16, e.r * sp.scale + 6) && d < bestD) { bestD = d; best = { kind: 'ent', id: e.id }; }
+            }
+            if (best) return best;
+            const a = alphaLast;
+            for (const pod of sim && sim.pods ? sim.pods : []) {
+                const sp = project(pod.x - (pod.vx || 0) * STEP * (1 - a), pod.y - (pod.vy || 0) * STEP * (1 - a));
+                if (!sp.visible) continue;
+                const d = Math.hypot(sp.x - x, sp.y - y);
+                if (d <= 12 && d < bestD) { bestD = d; best = { kind: 'pod', id: pod.id }; }
+            }
+            if (best) return best;
+            const bodies = parts.planets.bodies().slice();
+            for (const b of sim && sim.bodies ? sim.bodies : []) if (b.kind === 'star') bodies.push({ id: b.id, x: b.x, y: b.y, r: b.r || (K.system && K.system.star ? K.system.star.radius : 200), kind: 'star' });
+            let bestR = Infinity;
+            for (const b of bodies) {
+                const sp = project(b.x, b.y);
+                if (!sp.visible) continue;
+                const rad = Math.max(8, b.r * sp.scale);
+                const d = Math.hypot(sp.x - x, sp.y - y);
+                if (d <= rad && rad < bestR) { bestR = rad; best = { kind: 'body', id: b.id }; }
+            }
+            return best;
+        }
+
+        /* ---- hyper and camera ---- */
+        function hyper(o) {
+            if (disposed || lost) return Promise.resolve();
+            o = o || {};
+            let midP = Promise.resolve();
+            const wrapped = () => {
+                try { midP = Promise.resolve(typeof o.mid === 'function' ? o.mid() : undefined); } catch (err) { midP = Promise.reject(err); }
+            };
+            hyperActive = true;
+            return new Promise((resolve, reject) => {
+                let done = false;
+                const finish = (fn, v) => { if (done) return; done = true; hyperActive = false; hyperCancel = null; fn(v); };
+                hyperCancel = () => finish(resolve);
+                let p;
+                try {
+                    p = parts.hyper.start({ duration: o.duration, palette: o.palette || K.palette, mid: wrapped });
+                } catch (err) { finish(reject, err); return; }
+                Promise.resolve(p).then(() => midP).then(() => finish(resolve), (err) => finish(reject, err));
+            });
+        }
+        function camera(cmd, o) {
+            if (disposed) return Promise.resolve();
+            const c = parts.cameras;
+            if (cmd === 'zoom_in') { c.zoomBy(1 / 1.1); return Promise.resolve(); }
+            if (cmd === 'zoom_out') { c.zoomBy(1.1); return Promise.resolve(); }
+            if (cmd === 'reset') { c.resetOffsets(); return Promise.resolve(); }
+            return c.set(cmd, o);
+        }
+        function setUniform(name, value) {
+            let u = null;
+            try { u = post.uniforms ? post.uniforms() : null; } catch (_) { u = null; }
+            const slot = u ? u[name] : null;
+            if (slot && typeof slot === 'object' && 'value' in slot) slot.value = value;
+        }
+        function setOptions(o) {
+            if (disposed || !o) return;
+            if (o.grain !== undefined) K.opts.grain = !!o.grain;
+            if (o.reducedMotion !== undefined) K.opts.reducedMotion = !!o.reducedMotion;
+            post.setGrade(K.palette, K.opts);
+        }
+
+        /* ---- frame ---- */
+        function dispatch(events, playerEnt) {
+            for (const ev of events) {
+                if (!ev || !ev.type) continue;
+                try {
+                    parts.ships.onEvent(ev);
+                    if (parts.fx.onEvent) parts.fx.onEvent(ev);
+                } catch (err) { if (root.console) root.console.warn('StarTrader view3d: event', ev.type, err); }
+                if (ev.type === 'hit' && playerEnt && ev.target === playerEnt.id && !ev.shield) {
+                    const add = 4 * (Number(ev.dmg) || 0) / Math.max(1, playerEnt.maxHp || 100);
+                    damage = Math.min(1, damage + (K.opts.reducedMotion ? add / 2 : add));
+                }
+            }
+        }
+        function render(frame) {
+            if (disposed || lost || K.size.w === 0 || !frame) return;
+            const t0 = nowMs();
+            const rawDt = clamp(Number(frame.dt) || 0, 0, 0.1);
+            const reduced = reducedNow();
+            if (reduced !== K.opts.reducedMotion) { K.opts.reducedMotion = reduced; post.setGrade(K.palette, K.opts); }
+            K.dt = frame.paused ? 0 : rawDt;
+            K.time += K.dt;
+            sim = frame.sim || null;
+            K.sim = sim;
+            alphaLast = clamp(Number(frame.alpha) || 0, 0, 1);
+            let playerEnt = null;
+            if (sim && sim.ents) { for (const e of sim.ents) if (e.id === sim.playerId) { playerEnt = e; break; } }
+            if (playerEnt) {
+                K.origin.x = math.interp(playerEnt.x, playerEnt.vx || 0, alphaLast);
+                K.origin.y = math.interp(playerEnt.y, playerEnt.vy || 0, alphaLast);
+            } /* no player: the origin stays the camera focus (cameras read it as focus) */
+            const fr = { sim, world: frame.world, alpha: alphaLast, dt: K.dt, rawDt, time: K.time, paused: !!frame.paused, events: frame.events || [] };
+            dispatch(fr.events, playerEnt);
+            parts.ships.update(fr);
+            parts.planets.update(fr);
+            parts.cameras.update(fr);
+            parts.sky.update(fr);
+            parts.fx.update(fr);
+            parts.particles.update(fr);
+            parts.hyper.update(rawDt);
+            hyperActive = !!parts.hyper.active;
+            damage = Math.max(0, damage - 1.5 * rawDt);
+            setUniform('uDamage', damage);
+            sinceSet += rawDt;
+            if (!frame.paused && !hyperActive && sinceSet > 1) governor(rawDt);
+            commitSize();
+            renderer.info.reset();
+            post.render();
+            const info = renderer.info.render;
+            let fullscreen = 0;
+            if (post.enabled) { try { fullscreen = Math.max(0, (post.stats().passes || []).length - 2); } catch (_) { fullscreen = 0; } }
+            calls = Math.max(0, info.calls - fullscreen);
+            triangles = Math.max(0, info.triangles - 2 * fullscreen);
+            points = info.points;
+            if (rawDt > 0) fps += (1 / rawDt - fps) * 0.1;
+            frameMs = nowMs() - t0;
+        }
+
+        function stats() {
+            let ships = 0, particles = 0, standIns = 0;
+            try { const s = parts.ships.stats(); ships = s.ships; standIns = s.standIns; } catch (_) { /* part has no stats */ }
+            try { particles = parts.particles.stats().live; } catch (_) { /* part has no stats */ }
+            return {
+                kind: '3d', calls, triangles, points, tier, fps, frameMs, lost, camera: parts.cameras.state().mode,
+                ships, particles, standIns, hyper: hyperActive
+            };
+        }
+
+        /* ---- context loss ---- */
+        const ac = typeof AbortController === 'function' ? new AbortController() : null;
+        const lopt = ac ? { signal: ac.signal } : undefined;
+        canvas.addEventListener('webglcontextlost', (ev) => {
+            ev.preventDefault();
+            if (disposed) return;
+            lost = true;
+            if (hyperCancel) hyperCancel();
+            try {
+                parts.hyper.dispose();
+                parts.hyper = P.hyper.create(K, post);
+                post.swapScene(null, null);
+            } catch (_) { /* hyper is rebuilt on restore */ }
+            if (typeof opts.onFallback === 'function') { try { opts.onFallback('lost'); } catch (_) { /* callback only */ } }
+            if (typeof opts.onContextLost === 'function') { try { opts.onContextLost(); } catch (_) { /* callback only */ } }
+        }, lopt);
+        canvas.addEventListener('webglcontextrestored', () => {
+            if (disposed) return;
+            try {
+                post.restore();
+                for (const n of ['sky', 'planets', 'ships', 'particles', 'fx', 'hyper']) { if (parts[n] && parts[n].restore) parts[n].restore(); }
+                sizeDirty = true;
+            } catch (err) { if (root.console) root.console.warn('StarTrader view3d: restore', err); }
+            lost = false;
+            if (typeof opts.onContextRestored === 'function') { try { opts.onContextRestored(); } catch (_) { /* callback only */ } }
+        }, lopt);
+        const onSignalAbort = () => dispose();
+        if (opts.signal && typeof opts.signal.addEventListener === 'function') {
+            if (opts.signal.aborted) Promise.resolve().then(dispose);
+            else opts.signal.addEventListener('abort', onSignalAbort, { once: true });
+        }
+
+        function dispose() {
+            if (disposed) return;
+            disposed = true;
+            token++;
+            if (opts.signal && typeof opts.signal.removeEventListener === 'function') opts.signal.removeEventListener('abort', onSignalAbort);
+            if (ac) ac.abort();
+            if (hyperCancel) hyperCancel();
+            try { parts.cameras.detach(); } catch (_) { /* nothing attached */ }
+            teardown();
+            if (ST.models && ST.models.release) ST.models.release();
+        }
+
+        return {
+            kind: '3d', canvas, setSystem, render, resize, setQuality, hyper, camera, pick, project, projectEnt, setOptions, stats, dispose
+        };
+    }
+
+    const api = { create, QUALITY, supported, math, lastFailure: '' };
+    ST.view3d = api;
+})(typeof window !== 'undefined' ? window : globalThis);

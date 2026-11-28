@@ -1,0 +1,487 @@
+/* StarTrader view2d: the tactical top-down canvas view of the running Sim (camera, layers, picking, hyperspace, governor). */
+(function (root) {
+    'use strict';
+    const ST = root.StarTrader = root.StarTrader || {};
+
+    const Z = [0.0625, 0.125, 0.25, 0.5, 1, 2];
+    const Z_DEFAULT = 4;
+    const CAPS = { low: 1, medium: 1.5, high: 2, ultra: 2, auto: 2 };
+    const CACHE_MS = 5000;
+
+    function clamp(v, lo, hi) {
+        return v < lo ? lo : v > hi ? hi : v;
+    }
+
+    function nowMs() {
+        const p = root.performance;
+        return p && typeof p.now === 'function' ? p.now() : 0;
+    }
+
+    function hullOf(id) {
+        return ST.hulls && typeof ST.hulls.get === 'function' ? ST.hulls.get(id) : null;
+    }
+
+    function findEnt(sim, id) {
+        const ents = sim.ents;
+        for (let i = 0; i < ents.length; i++) if (ents[i].id === id) return ents[i];
+        return null;
+    }
+
+    // Interpolated position: cur - v * (1/60) * (1 - alpha), the same rule as the 3D view.
+    function drawnPos(e, alpha) {
+        const b = (1 - alpha) / 60;
+        return [e.x - (e.vx || 0) * b, e.y - (e.vy || 0) * b];
+    }
+
+    function create(opts) {
+        const o = opts || {};
+        const host = o.host;
+        const ac = new AbortController();
+        const kitEl = ST.kit && typeof ST.kit.el === 'function' ? ST.kit.el : null;
+        const canvas = kitEl ? kitEl('canvas', { className: 'stt-view-canvas stt-view2d' }) : root.document.createElement('canvas');
+        if (!kitEl) canvas.className = 'stt-view-canvas stt-view2d';
+        if (typeof o.t === 'function') {
+            canvas.setAttribute('role', 'img');
+            canvas.setAttribute('aria-label', o.t('startrader.view.canvas'));
+        }
+        const ctx = canvas.getContext('2d');
+        const fx = ST.view2dFx && ST.view2dFx.create ? ST.view2dFx.create({ reduced: isReduced }) : null;
+        const last = new Map();
+        const failed = {};
+        const ptr = { x: 0, y: 0, t: -1e9 };
+        const R = { sim: null, now: 0, alpha: 1 };
+        const shown = { shots: 0, fx: 0 };
+
+        let W = 1;
+        let H = 1;
+        let devDpr = Number(root.devicePixelRatio) || 1;
+        let gov = 2;
+        let dpr = 1;
+        let quality = 'auto';
+        let optReduced = false;
+        let zi = Z_DEFAULT;
+        let lz = Math.log(Z[Z_DEFAULT]);
+        let camX = 0;
+        let camY = 0;
+        let snap = true;
+        let lastSim = null;
+        let lastAlpha = 1;
+        let ema = 0;
+        let slow = 0;
+        let fast = 0;
+        let hyperRec = null;
+        let disposed = false;
+
+        function isReduced() {
+            try {
+                return optReduced || !!(o.reduced && o.reduced());
+            } catch (e) {
+                return optReduced;
+            }
+        }
+
+        function setting(name) {
+            try {
+                const s = o.settings && o.settings();
+                return s ? s[name] : undefined;
+            } catch (e) {
+                return undefined;
+            }
+        }
+
+        function q() {
+            return quality === 'auto' ? 'high' : quality;
+        }
+
+        function warnOnce(name, e) {
+            if (failed[name]) return;
+            failed[name] = true;
+            if (root.console && root.console.warn) root.console.warn('StarTrader view2d: ' + name + ' failed', e);
+        }
+
+        function layer(name, fn) {
+            try {
+                fn();
+            } catch (e) {
+                warnOnce(name, e);
+            }
+        }
+
+        // ---- canvas size and quality ----------------------------------------------------------------------------
+        function applySize() {
+            const d = Math.max(0.5, Math.min(devDpr, CAPS[quality] || 2, gov));
+            const bw = Math.max(1, Math.round(W * d));
+            const bh = Math.max(1, Math.round(H * d));
+            dpr = d;
+            if (canvas.width !== bw) canvas.width = bw;
+            if (canvas.height !== bh) canvas.height = bh;
+            canvas.style.width = W + 'px';
+            canvas.style.height = H + 'px';
+        }
+
+        function resize(w, h, d) {
+            W = Math.max(1, Number(w) || 1);
+            H = Math.max(1, Number(h) || 1);
+            if (Number.isFinite(d) && d > 0) devDpr = d;
+            applySize();
+        }
+
+        function setQuality(v) {
+            quality = CAPS[v] ? v : 'auto';
+            gov = CAPS[quality];
+            applySize();
+        }
+
+        // ---- camera -----------------------------------------------------------------------------------------------
+        const cam = {
+            x: 0, y: 0, zoom: Z[Z_DEFAULT], W: 1, H: 1, dpr: 1, quality: 'high', reduced: false, now: 0,
+            toScreen(x, y) {
+                return [W / 2 + (x - camX) * cam.zoom, H / 2 - (y - camY) * cam.zoom];
+            },
+            last(id) {
+                return last.get(id) || null;
+            }
+        };
+        // The scene and ship layers live in their own files; without them the view still shows the bare ground.
+        const noop = () => {};
+        const scene = ST.view2dScene ? ST.view2dScene.create({ ctx, cam, R, signal: ac.signal }) : {
+            build: () => false, ground: noop, star: noop, orbits: noop, bodies: noop, jumpRings: noop, stats: () => ({ bodies: 0, spheres: 0 }), reset: noop
+        };
+        const ships = ST.view2dShips ? ST.view2dShips.create({ ctx, cam, R, ptr, t: o.t, setting }) : {
+            ships: noop, brackets: noop, noteHits: noop, radiusOf: () => 20, stats: () => ({ ships: 0, sprites: 0 }), reset: noop
+        };
+
+        function screenToWorld(px, py) {
+            return { x: camX + (px - W / 2) / cam.zoom, y: camY - (py - H / 2) / cam.zoom };
+        }
+
+        function worldToScreen(x, y) {
+            const s = cam.toScreen(x, y);
+            return { x: s[0], y: s[1] };
+        }
+
+        function project(x, y) {
+            const s = cam.toScreen(x, y);
+            const dx = s[0] - W / 2;
+            const dy = s[1] - H / 2;
+            const l = Math.hypot(dx, dy) || 1;
+            return {
+                x: s[0], y: s[1], visible: true, onScreen: s[0] >= 0 && s[0] <= W && s[1] >= 0 && s[1] <= H,
+                dirX: dx / l, dirY: dy / l, scale: cam.zoom
+            };
+        }
+
+        function updateCamera(sim, dt, alpha) {
+            const reduced = isReduced();
+            const p = findEnt(sim, sim.playerId);
+            let target = Z[zi];
+            if (sim.cruise) target = Math.min(target, 0.25);
+            const lt = Math.log(target);
+            lz = reduced || snap ? lt : lz + (lt - lz) * (1 - Math.exp(-dt / 0.18));
+            cam.zoom = Math.abs(lz - lt) < 1e-6 ? target : Math.exp(lz);
+            if (!p) return;
+            const pos = drawnPos(p, alpha);
+            let tx = pos[0];
+            let ty = pos[1];
+            if (!reduced) {
+                const reach = 0.25 * Math.min(W, H) / cam.zoom;
+                let lx = (p.vx || 0) * 0.35;
+                let ly = (p.vy || 0) * 0.35;
+                const l = Math.hypot(lx, ly);
+                if (l > reach) {
+                    lx *= reach / l;
+                    ly *= reach / l;
+                }
+                tx += lx;
+                ty += ly;
+            }
+            if (reduced || snap) {
+                camX = tx;
+                camY = ty;
+                snap = false;
+            } else {
+                const k = 1 - Math.exp(-dt / 0.12);
+                camX += (tx - camX) * k;
+                camY += (ty - camY) * k;
+            }
+        }
+
+        function camera(cmd) {
+            if (cmd === 'zoom_in') zi = Math.min(Z.length - 1, zi + 1);
+            else if (cmd === 'zoom_out') zi = Math.max(0, zi - 1);
+            else if (cmd === 'reset') zi = Z_DEFAULT;
+            else if (typeof cmd === 'number' && cmd >= 0 && cmd < Z.length) zi = Math.floor(cmd);
+            return Promise.resolve();
+        }
+
+        // ---- system ---------------------------------------------------------------------------------------------
+        function enter(world, sim) {
+            if (!scene.build(world, sim)) return;
+            snap = true;
+            last.clear();
+            ships.reset();
+            if (fx) fx.clear();
+        }
+
+        function setSystem(spec) {
+            try {
+                if (spec && spec.sim && spec.world) enter(spec.world, spec.sim);
+            } catch (e) {
+                warnOnce('setSystem', e);
+            }
+            return Promise.resolve();
+        }
+
+        function refreshCache(sim, now) {
+            for (let i = 0; i < sim.ents.length; i++) {
+                const e = sim.ents[i];
+                const h = hullOf(e.hull);
+                let rec = last.get(e.id);
+                if (!rec) {
+                    rec = {};
+                    last.set(e.id, rec);
+                }
+                rec.hull = e.hull;
+                rec.name = e.name || '';
+                rec.radius = h && h.radius ? h.radius : 0;
+                rec.x = e.x;
+                rec.y = e.y;
+                rec.seen = now;
+            }
+            last.forEach((rec, id) => { if (now - rec.seen > CACHE_MS) last.delete(id); });
+        }
+
+        // ---- budget governor ------------------------------------------------------------------------------------
+        function govern(ms) {
+            ema = ema === 0 ? ms : ema + (ms - ema) * 0.1;
+            if (quality !== 'auto') return;
+            if (ema > 4) {
+                slow++;
+                fast = 0;
+            } else if (ema < 2.5) {
+                fast++;
+                slow = 0;
+            } else {
+                slow = 0;
+                fast = 0;
+            }
+            if (slow >= 120 && gov > 1) {
+                gov = Math.max(1, gov - 0.25);
+                slow = 0;
+                applySize();
+            } else if (fast >= 600 && gov < CAPS.auto) {
+                gov = Math.min(CAPS.auto, gov + 0.25);
+                fast = 0;
+                applySize();
+            }
+        }
+
+        // ---- frame ----------------------------------------------------------------------------------------------
+        function render(frame) {
+            if (disposed || !frame) return;
+            const t0 = nowMs();
+            try {
+                const sim = frame.sim || null;
+                const now = Number.isFinite(frame.now) ? frame.now : t0;
+                const dt = clamp(Number(frame.dt) || 0, 0, 0.25);
+                const alpha = Number.isFinite(frame.alpha) ? clamp(frame.alpha, 0, 1) : 1;
+                R.sim = sim;
+                R.now = now;
+                R.alpha = alpha;
+                if (sim && frame.world) {
+                    layer('system', () => enter(frame.world, sim));
+                    refreshCache(sim, now);
+                    updateCamera(sim, dt, alpha);
+                    lastSim = sim;
+                    lastAlpha = alpha;
+                }
+                cam.x = camX;
+                cam.y = camY;
+                cam.W = W;
+                cam.H = H;
+                cam.dpr = dpr;
+                cam.quality = q();
+                cam.reduced = isReduced();
+                cam.now = now;
+                const events = frame.events || [];
+                if (sim) {
+                    layer('events', () => {
+                        ships.noteHits(events, sim, now);
+                        if (fx) fx.events(events, sim, cam);
+                    });
+                }
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.globalAlpha = 1;
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.setLineDash([]);
+                layer('ground', scene.ground);
+                shown.shots = 0;
+                shown.fx = 0;
+                if (sim) {
+                    layer('star', scene.star);
+                    layer('orbits', scene.orbits);
+                    layer('bodies', scene.bodies);
+                    layer('jumpRings', scene.jumpRings);
+                    if (fx) layer('shots', () => { shown.shots = fx.shots(ctx, sim, cam, frame); });
+                    layer('ships', ships.ships);
+                    if (fx) layer('fx', () => { shown.fx = fx.draw(ctx, cam, frame); });
+                    layer('brackets', ships.brackets);
+                }
+                if (fx) layer('hyper', () => { fx.drawHyper(ctx, cam, frame); });
+                ctx.globalAlpha = 1;
+            } catch (e) {
+                warnOnce('render', e);
+            }
+            govern(nowMs() - t0);
+        }
+
+        // ---- picking and projection -----------------------------------------------------------------------------
+        function pick(px, py) {
+            const sim = lastSim;
+            if (!sim) return null;
+            let best = null;
+            let bestD = 1e18;
+            for (let i = 0; i < sim.ents.length; i++) {
+                const e = sim.ents[i];
+                if (e.cloaked && e.id !== sim.playerId) continue;
+                const r = ships.radiusOf(e);
+                const p = drawnPos(e, lastAlpha);
+                const s = cam.toScreen(p[0], p[1]);
+                const d = Math.hypot(s[0] - px, s[1] - py);
+                if (d <= Math.max(12, r * cam.zoom) && d < bestD) {
+                    bestD = d;
+                    best = { kind: 'ent', id: e.id };
+                }
+            }
+            if (best) return best;
+            const pods = sim.pods || [];
+            for (let i = 0; i < pods.length; i++) {
+                const s = cam.toScreen(pods[i].x, pods[i].y);
+                const d = Math.hypot(s[0] - px, s[1] - py);
+                if (d <= Math.max(10, 6 * cam.zoom) && d < bestD) {
+                    bestD = d;
+                    best = { kind: 'pod', id: pods[i].id };
+                }
+            }
+            if (best) return best;
+            for (let i = 0; i < sim.bodies.length; i++) {
+                const b = sim.bodies[i];
+                if (b.kind === 'star') continue;
+                const s = cam.toScreen(b.x, b.y);
+                const d = Math.hypot(s[0] - px, s[1] - py);
+                if (d <= Math.max(6, (b.r || 0) * cam.zoom) && d < bestD) {
+                    bestD = d;
+                    best = { kind: 'body', id: b.id };
+                }
+            }
+            return best;
+        }
+
+        function projectEnt(id) {
+            if (!lastSim) return null;
+            const e = findEnt(lastSim, id);
+            if (!e) return null;
+            const p = drawnPos(e, lastAlpha);
+            return project(p[0], p[1]);
+        }
+
+        // ---- hyperspace -------------------------------------------------------------------------------------------
+        function endHyper(rec) {
+            if (!rec || rec.done) return;
+            rec.done = true;
+            if (rec.t1) root.clearTimeout(rec.t1);
+            if (rec.t2) root.clearTimeout(rec.t2);
+            if (hyperRec === rec) hyperRec = null;
+            if (fx) fx.hyper('stop');
+            if (typeof o.t === 'function') canvas.setAttribute('aria-label', o.t('startrader.view.canvas'));
+            rec.resolve();
+        }
+
+        function hyper(h) {
+            const spec = h || {};
+            if (hyperRec) endHyper(hyperRec);
+            const secs = Number.isFinite(spec.duration) && spec.duration > 0 ? spec.duration : 3;
+            return new Promise((resolve) => {
+                if (disposed) {
+                    resolve();
+                    return;
+                }
+                const rec = { resolve, done: false, t1: 0, t2: 0 };
+                hyperRec = rec;
+                if (fx) fx.hyper('start', { palette: spec.palette, duration: secs * 1000 });
+                if (typeof o.t === 'function') canvas.setAttribute('aria-label', o.t('startrader.view.hyper'));
+                let midDone = null;
+                let timeUp = false;
+                const finish = () => {
+                    if (timeUp && midDone) midDone.then(() => endHyper(rec));
+                };
+                rec.t1 = root.setTimeout(() => {
+                    let r;
+                    try {
+                        r = typeof spec.mid === 'function' ? spec.mid() : null;
+                    } catch (e) {
+                        warnOnce('hyperMid', e);
+                    }
+                    midDone = Promise.resolve(r).catch((e) => { warnOnce('hyperMid', e); });
+                    finish();
+                }, secs * 500);
+                rec.t2 = root.setTimeout(() => {
+                    timeUp = true;
+                    if (!midDone) midDone = Promise.resolve();
+                    finish();
+                }, secs * 1000);
+            });
+        }
+
+        function stats() {
+            const a = scene.stats();
+            const b = ships.stats();
+            return {
+                kind: '2d', ms: ema, dpr, zoom: cam.zoom, drawn: { ships: b.ships, shots: shown.shots, bodies: a.bodies, fx: shown.fx },
+                spheres: a.spheres, sprites: b.sprites
+            };
+        }
+
+        function dispose() {
+            if (disposed) return;
+            disposed = true;
+            ac.abort();
+            if (hyperRec) endHyper(hyperRec);
+            if (fx) fx.clear();
+            if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+            last.clear();
+            ships.reset();
+            scene.reset();
+            lastSim = null;
+        }
+
+        // ---- setup ------------------------------------------------------------------------------------------------
+        const initial = setting('quality');
+        if (CAPS[initial]) quality = initial;
+        gov = CAPS[quality];
+        if (host && typeof host.appendChild === 'function') host.appendChild(canvas);
+        if (typeof canvas.addEventListener === 'function') {
+            canvas.addEventListener('pointermove', (ev) => {
+                const r = typeof canvas.getBoundingClientRect === 'function' ? canvas.getBoundingClientRect() : { left: 0, top: 0 };
+                ptr.x = ev.clientX - r.left;
+                ptr.y = ev.clientY - r.top;
+                ptr.t = nowMs();
+            }, { signal: ac.signal });
+        }
+        if (o.signal) {
+            if (o.signal.aborted) dispose();
+            else o.signal.addEventListener('abort', dispose, { once: true, signal: ac.signal });
+        }
+        applySize();
+
+        return {
+            kind: '2d', canvas, setSystem, render, resize, setQuality,
+            setOptions(opt) {
+                if (opt && typeof opt.reducedMotion === 'boolean') optReduced = opt.reducedMotion;
+            },
+            hyper, camera, pick, project, projectEnt, screenToWorld, stats, dispose, worldToScreen
+        };
+    }
+
+    ST.view2d = { create };
+})(typeof window !== 'undefined' ? window : globalThis);

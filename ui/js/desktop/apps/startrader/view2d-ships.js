@@ -1,0 +1,342 @@
+/* StarTrader view2d-ships: ships with engine glows, hit flashes and the target, navigation and aim brackets of the tactical view. */
+(function (root) {
+    'use strict';
+    const ST = root.StarTrader = root.StarTrader || {};
+
+    const STANCE = { hostile: '#ff5b45', neutral: '#ffcf6e', friendly: '#64e0a0' };
+    const GLOW_BUDGET = 60;
+    const FLASH_MS = 120;
+    const AIM_SHOW_MS = 3000;
+
+    function clamp(v, lo, hi) {
+        return v < lo ? lo : v > hi ? hi : v;
+    }
+
+    function mkCanvas(w, h) {
+        const c = root.document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        return c;
+    }
+
+    function hullOf(id) {
+        return ST.hulls && typeof ST.hulls.get === 'function' ? ST.hulls.get(id) : null;
+    }
+
+    function findEnt(sim, id) {
+        const ents = sim.ents;
+        for (let i = 0; i < ents.length; i++) if (ents[i].id === id) return ents[i];
+        return null;
+    }
+
+    function drawnPos(e, alpha) {
+        const b = (1 - alpha) / 60;
+        return [e.x - (e.vx || 0) * b, e.y - (e.vy || 0) * b];
+    }
+
+    // env = { ctx, cam, R, ptr, t, setting(name) }: cam carries x, y, zoom, W, H, quality of the frame, R the sim of the frame.
+    function create(env) {
+        const ctx = env.ctx;
+        const cam = env.cam;
+        const R = env.R;
+        const glowCache = new Map();
+        const flashAt = new Map();
+        const order = [];
+        const radii = new Map();
+        const stat = { ships: 0, sprites: 0 };
+        let W = 1;
+        let H = 1;
+        let camX = 0;
+        let camY = 0;
+
+        function colorGlow(map, color, size) {
+            let g = map.get(color);
+            if (!g) {
+                g = mkCanvas(size, size);
+                const c = g.getContext('2d');
+                const gr = c.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+                gr.addColorStop(0, '#ffffff');
+                gr.addColorStop(0.18, color);
+                gr.addColorStop(1, 'rgba(0,0,0,0)');
+                c.fillStyle = gr;
+                c.fillRect(0, 0, size, size);
+                if (map.size > 24) map.delete(map.keys().next().value);
+                map.set(color, g);
+            }
+            return g;
+        }
+
+
+        function drawGlows(e, radius, lenPx, ghost, budget) {
+            const info = ST.shipArt && ST.shipArt.info ? ST.shipArt.info(e.hull, 'top') : null;
+            const color = (e.livery && e.livery.glow) || '#ffb060';
+            const glow = colorGlow(glowCache, color, 64);
+            const thr = e.ctl && Number.isFinite(e.ctl.thrust) ? e.ctl.thrust : 0;
+            const boost = e.ctl && e.ctl.boost ? 0.4 : 0;
+            const f = 0.6 + 0.8 * Math.max(0, thr) + boost;
+            const p = drawnPos(e, R.alpha);
+            const h = e.heading || 0;
+            const fx0 = Math.cos(h);
+            const fy0 = Math.sin(h);
+            let list;
+            let k;
+            if (info && info.engines && info.engines.length && info.length > 0) {
+                list = info.engines;
+                k = 2 * radius / info.length;
+            } else {
+                list = [[0, -radius, radius * 0.28]];
+                k = 1;
+            }
+            let used = 0;
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = ghost ? 0.35 : 0.9;
+            for (let i = 0; i < list.length && i < 3 && budget.n > 0; i++) {
+                const u = list[i][0];
+                const fw = list[i][1];
+                const er = list[i][2] * k;
+                const wx = p[0] + fx0 * fw * k + Math.sin(h) * u * k;
+                const wy = p[1] + fy0 * fw * k - Math.cos(h) * u * k;
+                const s = cam.toScreen(wx, wy);
+                const size = Math.max(2, er * cam.zoom * f * 3);
+                if (s[0] + size < 0 || s[0] - size > W || s[1] + size < 0 || s[1] - size > H) continue;
+                ctx.drawImage(glow, s[0] - size / 2, s[1] - size / 2, size, size);
+                budget.n--;
+                used++;
+            }
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1;
+            return used;
+        }
+
+        function radiusOf(e) {
+            const h = hullOf(e.hull);
+            return h && h.radius ? h.radius : (e.stats && e.stats.radius) || 20;
+        }
+
+        function sortShips(sim) {
+            order.length = 0;
+            radii.clear();
+            for (let i = 0; i < sim.ents.length; i++) {
+                const e = sim.ents[i];
+                if (e.cloaked && e.id !== sim.playerId) continue;
+                radii.set(e.id, radiusOf(e));
+                order.push(e);
+            }
+            order.sort((a, b) => {
+                if (a.id === sim.playerId) return 1;
+                if (b.id === sim.playerId) return -1;
+                return radii.get(b.id) - radii.get(a.id);
+            });
+        }
+
+        function layerShips() {
+            const sim = R.sim;
+            const now = R.now;
+            sortShips(sim);
+            const budget = { n: GLOW_BUDGET };
+            const glows = cam.quality !== 'low';
+            let drawn = 0;
+            let sprites = 0;
+            for (let i = 0; i < order.length; i++) {
+                const e = order[i];
+                const isP = e.id === sim.playerId;
+                const radius = radii.get(e.id);
+                const p = drawnPos(e, R.alpha);
+                const s = cam.toScreen(p[0], p[1]);
+                let lenPx = 2 * radius * cam.zoom;
+                if (isP && lenPx < 10) lenPx = 10;
+                const margin = Math.max(lenPx, 24);
+                if (s[0] + margin < 0 || s[0] - margin > W || s[1] + margin < 0 || s[1] - margin > H) continue;
+                drawn++;
+                if (lenPx < 6 && !isP) {
+                    ctx.fillStyle = STANCE[e.stance] || '#ffcf6e';
+                    ctx.beginPath();
+                    ctx.arc(s[0], s[1], 1.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    continue;
+                }
+                const ghost = e.cloaked && isP;
+                let flash = 0;
+                const fa = flashAt.get(e.id);
+                if (fa !== undefined) {
+                    flash = clamp(1 - (now - fa) / FLASH_MS, 0, 1);
+                    if (flash <= 0) flashAt.delete(e.id);
+                }
+                if (ghost) ctx.globalAlpha = 0.35;
+                let real = false;
+                if (ST.shipArt && ST.shipArt.draw) {
+                    real = ST.shipArt.draw(ctx, e.hull, 'top', e.livery || null, s[0], s[1],
+                        { rot: Math.PI / 2 - (e.heading || 0), length: lenPx, flash }) === true;
+                }
+                if (real) sprites++;
+                else {
+                    ctx.fillStyle = STANCE[e.stance] || '#ffcf6e';
+                    ctx.beginPath();
+                    ctx.arc(s[0], s[1], Math.max(2, lenPx * 0.22), 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+                if (glows && lenPx >= 12 && !e.disabled) drawGlows(e, radius, lenPx, ghost, budget);
+            }
+            stat.ships = drawn;
+            stat.sprites = sprites;
+        }
+
+        function edgeMarker(wx, wy, color, label, shape) {
+            const s = cam.toScreen(wx, wy);
+            if (s[0] >= 8 && s[0] <= W - 8 && s[1] >= 8 && s[1] <= H - 8) return false;
+            const dx = s[0] - W / 2;
+            const dy = s[1] - H / 2;
+            const t = Math.min((W / 2 - 24) / (Math.abs(dx) || 1e-6), (H / 2 - 24) / (Math.abs(dy) || 1e-6));
+            const px = W / 2 + dx * t;
+            const py = H / 2 + dy * t;
+            const a = Math.atan2(dy, dx);
+            ctx.fillStyle = color;
+            ctx.strokeStyle = color;
+            ctx.beginPath();
+            if (shape === 'diamond') {
+                ctx.moveTo(px, py - 8);
+                ctx.lineTo(px + 8, py);
+                ctx.lineTo(px, py + 8);
+                ctx.lineTo(px - 8, py);
+                ctx.closePath();
+                ctx.stroke();
+            } else {
+                ctx.moveTo(px + Math.cos(a) * 9, py + Math.sin(a) * 9);
+                ctx.lineTo(px + Math.cos(a + 2.5) * 8, py + Math.sin(a + 2.5) * 8);
+                ctx.lineTo(px + Math.cos(a - 2.5) * 8, py + Math.sin(a - 2.5) * 8);
+                ctx.closePath();
+                ctx.fill();
+            }
+            if (label) {
+                ctx.textAlign = px > W / 2 ? 'right' : 'left';
+                ctx.fillText(label, px + (px > W / 2 ? -12 : 12), py + 4);
+                ctx.textAlign = 'start';
+            }
+            return true;
+        }
+
+        function distLabel(d) {
+            const t = typeof env.t === 'function' ? env.t : null;
+            if (d < 10000) return Math.round(d) + (t ? ' ' + t('startrader.view.unit_u') : '');
+            return (d / 1000).toFixed(1) + (t ? ' ' + t('startrader.view.unit_ku') : '');
+        }
+
+        function layerBrackets() {
+            const sim = R.sim;
+            const p = findEnt(sim, sim.playerId);
+            ctx.lineWidth = 1.5;
+            ctx.font = '12px "Share Tech Mono", monospace';
+            const pos = p ? drawnPos(p, R.alpha) : [camX, camY];
+            const tg = sim.target ? findEnt(sim, sim.target) : null;
+            if (tg) {
+                const tp = drawnPos(tg, R.alpha);
+                const color = STANCE[tg.stance] || '#ffcf6e';
+                const dist = Math.hypot(tp[0] - pos[0], tp[1] - pos[1]);
+                if (!edgeMarker(tp[0], tp[1], color, distLabel(dist), 'arrow')) {
+                    const s = cam.toScreen(tp[0], tp[1]);
+                    const rr = Math.max(radiusOf(tg) * cam.zoom * 1.4, 10) + 6;
+                    const L = Math.min(10, rr * 0.5);
+                    ctx.strokeStyle = color;
+                    ctx.beginPath();
+                    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach((c) => {
+                        ctx.moveTo(s[0] + c[0] * rr, s[1] + c[1] * (rr - L));
+                        ctx.lineTo(s[0] + c[0] * rr, s[1] + c[1] * rr);
+                        ctx.lineTo(s[0] + c[0] * (rr - L), s[1] + c[1] * rr);
+                    });
+                    ctx.stroke();
+                }
+            }
+            const nav = sim.nav;
+            if (nav && nav.kind && Number.isFinite(nav.x) && Number.isFinite(nav.y)) {
+                const dist = Math.hypot(nav.x - pos[0], nav.y - pos[1]);
+                edgeMarker(nav.x, nav.y, '#6fe3ff', distLabel(dist), 'diamond');
+            }
+            if (p && env.setting('controls') === 'mouse') {
+                const s = cam.toScreen(pos[0], pos[1]);
+                const ranges = { primary: 0, secondary: 0 };
+                (p.mounts || []).forEach((m) => {
+                    const it = ST.equipment && ST.equipment.get ? ST.equipment.get(m.item) : null;
+                    if (it && it.weapon && ranges[m.slot] !== undefined && it.weapon.kind !== 'mine') {
+                        ranges[m.slot] = Math.max(ranges[m.slot], it.weapon.range || 0);
+                    }
+                });
+                ctx.setLineDash([4, 8]);
+                ctx.strokeStyle = 'rgba(255,179,71,0.35)';
+                ctx.beginPath();
+                ['primary', 'secondary'].forEach((k) => {
+                    if (ranges[k] > 0) {
+                        const rpx = ranges[k] * cam.zoom;
+                        ctx.moveTo(s[0] + rpx, s[1]);
+                        ctx.arc(s[0], s[1], rpx, 0, Math.PI * 2);
+                    }
+                });
+                ctx.stroke();
+                ctx.setLineDash([]);
+                if (R.now - env.ptr.t <= AIM_SHOW_MS) {
+                    ctx.strokeStyle = '#ffe9c4';
+                    ctx.beginPath();
+                    ctx.arc(env.ptr.x, env.ptr.y, 8, 0, Math.PI * 2);
+                    ctx.moveTo(env.ptr.x - 14, env.ptr.y);
+                    ctx.lineTo(env.ptr.x - 4, env.ptr.y);
+                    ctx.moveTo(env.ptr.x + 4, env.ptr.y);
+                    ctx.lineTo(env.ptr.x + 14, env.ptr.y);
+                    ctx.moveTo(env.ptr.x, env.ptr.y - 14);
+                    ctx.lineTo(env.ptr.x, env.ptr.y - 4);
+                    ctx.moveTo(env.ptr.x, env.ptr.y + 4);
+                    ctx.lineTo(env.ptr.x, env.ptr.y + 14);
+                    ctx.stroke();
+                }
+            }
+        }
+
+
+        function noteHits(events, sim, now) {
+            for (let i = 0; i < events.length; i++) {
+                const ev = events[i];
+                if (!ev || ev.type !== 'hit' || !Number.isFinite(ev.x)) continue;
+                let id = Number.isFinite(ev.target) && findEnt(sim, ev.target) ? ev.target : 0;
+                if (!id) {
+                    let best = 1e18;
+                    for (let k = 0; k < sim.ents.length; k++) {
+                        const e = sim.ents[k];
+                        const h = hullOf(e.hull);
+                        const r = h && h.radius ? h.radius : 20;
+                        const d = Math.hypot(e.x - ev.x, e.y - ev.y);
+                        if (d <= 2 * r && d < best) {
+                            best = d;
+                            id = e.id;
+                        }
+                    }
+                }
+                if (id) flashAt.set(id, now);
+            }
+        }
+
+        function sync() {
+            W = cam.W;
+            H = cam.H;
+            camX = cam.x;
+            camY = cam.y;
+        }
+
+        return {
+            ships() {
+                sync();
+                layerShips();
+            },
+            brackets() {
+                sync();
+                layerBrackets();
+            },
+            noteHits,
+            radiusOf,
+            stats: () => stat,
+            reset() {
+                flashAt.clear();
+            }
+        };
+    }
+
+    ST.view2dShips = { create };
+})(typeof window !== 'undefined' ? window : globalThis);

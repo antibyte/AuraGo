@@ -1,0 +1,239 @@
+// StarTrader WP-K static checks: files, syntax, limits, forbidden strings, shape of the modules and the pure helpers.
+// Usage: node scripts/test-startrader-view3d.mjs [--allow-missing]
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { APP_DIR, ROOT_DIR, createSandbox, loadInto, CORE } from './startrader-test-kit.mjs';
+
+const allowMissing = process.argv.includes('--allow-missing');
+
+// K.0-13 order: the 12 files of WP-K.
+const FILES = ['models', 'view3d-sky', 'view3d-planets', 'view3d-ships', 'view3d-fx-shaders', 'view3d-fx-particles', 'view3d-fx',
+    'view3d-post', 'view3d-hyper', 'view3d-cameras', 'view3d', 'ship-viewer'];
+const full = (n) => path.join(ROOT_DIR, APP_DIR, n + '.js');
+const present = FILES.filter((n) => fs.existsSync(full(n)));
+const missing = FILES.filter((n) => !present.includes(n));
+const src = {};
+for (const n of present) src[n] = fs.readFileSync(full(n), 'utf8');
+const pendingNotes = [];
+
+function pass(name) { console.log('PASS ' + name); }
+function pending(name, why) { pendingNotes.push(name); console.log('PENDING ' + name + ' (' + why + ')'); }
+function check(name, fn) {
+    try {
+        fn();
+        pass(name);
+    } catch (err) {
+        console.log('FAIL ' + name + ': ' + (err && err.message ? err.message : err));
+        process.exit(1);
+    }
+}
+function needs(name, files, fn) {
+    const absent = files.filter((n) => !present.includes(n));
+    if (absent.length) {
+        if (allowMissing) { pending(name, 'missing ' + absent.join(', ')); return; }
+        console.log('FAIL ' + name + ': missing ' + absent.join(', '));
+        process.exit(1);
+    }
+    check(name, fn);
+}
+function each(fn) { for (const n of present) fn(n, src[n]); }
+
+// 1
+if (missing.length && !allowMissing) {
+    console.log('FAIL files-exist: missing ' + missing.join(', '));
+    process.exit(1);
+}
+if (missing.length) pending('files-exist', 'missing ' + missing.join(', ')); else pass('files-exist');
+
+// 2
+check('syntax', () => each((n, s) => { new vm.Script(s, { filename: full(n) }); }));
+
+// 3
+check('line-limit', () => each((n, s) => {
+    const lines = s.split('\n').length;
+    assert.ok(lines < 1000, n + ' has ' + lines + ' lines');
+    if (n === 'view3d-fx-shaders') assert.ok(lines < 450, n + ' has ' + lines + ' lines');
+}));
+
+// 4
+check('header-iife', () => each((n, s) => {
+    assert.match(s.split('\n')[0], /^\/\* StarTrader [\w-]+: /, n + ' header');
+    assert.ok(s.includes('const ST = root.StarTrader = root.StarTrader || {};'), n + ' namespace line');
+    assert.ok(s.includes("})(typeof window !== 'undefined' ? window : globalThis);"), n + ' IIFE closer');
+    assert.ok(s.includes("'use strict';"), n + ' strict');
+}));
+
+// 5
+check('fetch-only-models', () => each((n, s) => {
+    if (n === 'models') return;
+    assert.ok(!/\bfetch\(/.test(s), n + ' calls fetch(');
+}));
+
+// 6
+check('forbidden-strings', () => each((n, s) => {
+    for (const bad of ['http://', 'https://', '.innerHTML', 'new Function', 'insertAdjacentHTML']) {
+        assert.ok(!s.includes(bad), n + ' contains ' + bad);
+    }
+    assert.ok(!/\beval\(/.test(s), n + ' contains eval(');
+    assert.ok(!/\bimport\(/.test(s), n + ' contains import(');
+    assert.ok(!/^\s*(import|export)\s/m.test(s), n + ' has module syntax');
+    assert.ok(!/document\.write/.test(s), n + ' contains document.write');
+}));
+
+// 7
+check('three-source', () => each((n, s) => {
+    assert.ok(!/window\.THREE/.test(s), n + ' uses window.THREE');
+    assert.ok(!/\bTHREE\./.test(s), n + ' uses THREE.');
+    const count = (s.match(/AuraDriftThree/g) || []).length;
+    assert.equal(count, n === 'view3d-fx-shaders' ? 0 : 1, n + ' AuraDriftThree count');
+}));
+
+// 8
+check('missing-addons', () => each((n, s) => {
+    for (const bad of ['OrbitControls', 'DRACOLoader', 'MeshoptDecoder', 'RoomEnvironment', 'KTX2Loader', 'setDRACOLoader', 'setMeshoptDecoder']) {
+        assert.ok(!s.includes(bad), n + ' mentions ' + bad);
+    }
+}));
+
+// 9
+check('no-shadows', () => each((n, s) => {
+    assert.ok(!/shadowMap\.enabled\s*=\s*true/.test(s), n + ' enables shadows');
+    assert.ok(!/castShadow\s*=\s*true/.test(s), n + ' sets castShadow');
+}));
+
+// 10
+check('class-prefix', () => each((n, s) => {
+    const re = /className\s*=\s*(['"`])([^'"`]*)\1/g;
+    let m;
+    while ((m = re.exec(s))) assert.ok(m[2].startsWith('stt-'), n + ' className ' + m[2]);
+}));
+
+// 11
+needs('material-names', ['models'], () => {
+    const s = src.models;
+    for (const name of ['st_body', 'st_hull', 'st_paint_a', 'st_paint_b', 'st_dark', 'st_metal', 'st_glass', 'st_glow_engine', 'st_glow_light',
+        '/3d/startrader/v1/', 'manifest.json', 'versionedURL', 'BUILD_VERSION', '20000']) {
+        assert.ok(s.includes(name), 'models.js lacks ' + name);
+    }
+});
+
+// 12, 13
+needs('software-probe', ['view3d', 'ship-viewer'], () => {
+    for (const n of ['view3d', 'ship-viewer']) {
+        assert.ok(src[n].includes('/swiftshader|llvmpipe|software/'), n + ' regex');
+        assert.ok(src[n].includes('WEBGL_debug_renderer_info'), n + ' probe');
+    }
+});
+needs('context-loss', ['view3d', 'ship-viewer'], () => {
+    for (const n of ['view3d', 'ship-viewer']) {
+        for (const w of ['webglcontextlost', 'webglcontextrestored', 'preventDefault', 'forceContextLoss']) assert.ok(src[n].includes(w), n + ' lacks ' + w);
+    }
+});
+
+// Sandbox with the core modules and the WP-K files that exist, in K.0-13 order.
+const sandbox = createSandbox();
+loadInto(sandbox, CORE, { need: [] });
+let loadError = null;
+try { loadInto(sandbox, present, { need: [] }); } catch (err) { loadError = err; }
+const ST = sandbox.StarTrader;
+
+// 14
+needs('exports-load', ['models'], () => {
+    assert.equal(loadError, null, 'load threw: ' + (loadError && loadError.message));
+    for (const k of ['manifest', 'load', 'ship', 'prop', 'standIn', 'acquire', 'release', 'stats', 'shipInfo', 'preload', 'instance', 'propInstance', 'onChange']) {
+        assert.equal(typeof ST.models[k], 'function', 'ST.models.' + k);
+    }
+    const parts = ST.view3dParts || {};
+    const wanted = { sky: 'view3d-sky', planets: 'view3d-planets', ships: 'view3d-ships', particles: 'view3d-fx-particles', fx: 'view3d-fx',
+        post: 'view3d-post', hyper: 'view3d-hyper', cameras: 'view3d-cameras' };
+    for (const k of Object.keys(wanted)) {
+        if (!present.includes(wanted[k])) { pendingNotes.push('part ' + k); continue; }
+        assert.equal(typeof (parts[k] && parts[k].create), 'function', 'ST.view3dParts.' + k + '.create');
+    }
+    if (present.includes('view3d-fx-shaders')) assert.ok(parts.fxShaders, 'fxShaders');
+    if (present.includes('view3d')) { assert.equal(typeof ST.view3d.create, 'function'); assert.equal(typeof ST.view3d.supported, 'function'); }
+    if (present.includes('ship-viewer')) assert.equal(typeof ST.shipViewer.create, 'function');
+});
+
+// 15
+needs('fx-shaders-shape', ['view3d-fx-shaders'], () => {
+    const fx = ST.view3dParts.fxShaders;
+    assert.ok(typeof fx.NOISE === 'string' && fx.NOISE.length > 0, 'NOISE');
+    const attrs = { axial: ['iPos', 'iDir'], flipbook: ['iFrame'], shell: ['uHitDir'], ring: ['iRad'], points: ['aFrame'] };
+    for (const k of Object.keys(attrs)) {
+        for (const side of ['vertex', 'fragment']) {
+            const s = fx[k][side];
+            assert.equal(typeof s, 'string', k + '.' + side);
+            assert.ok(s.includes('void main'), k + '.' + side + ' main');
+            assert.ok(!s.includes('#version') && !s.includes('#include'), k + '.' + side + ' directives');
+        }
+        const both = fx[k].vertex + fx[k].fragment;
+        for (const a of attrs[k]) assert.ok(both.includes(a), k + ' names ' + a);
+    }
+    assert.equal(fx.fallbackParticles(), null);
+    assert.equal(fx.fallbackFlipbook('fx-explosion-a', { a: '#000000', b: '#000000', c: '#ffffff', sky: '#000000' }), null);
+});
+
+// 16
+needs('null-without-three', ['models', 'view3d', 'ship-viewer'], () => {
+    assert.equal(ST.view3d.create({}), null);
+    assert.equal(ST.shipViewer.create({}), null);
+    assert.equal(ST.models.standIn('sparrow'), null);
+    assert.equal(ST.models.instance('sparrow'), null);
+    assert.equal(ST.models.stats().refs, 0);
+});
+
+// 17
+needs('ship-info-derived', ['models'], () => {
+    assert.ok(ST.hulls, 'ST.hulls is not loaded');
+    assert.equal(ST.models.shipInfo('bastion').length, 120);
+    assert.equal(ST.models.shipInfo('sparrow').engines.length, 1);
+    assert.equal(ST.models.shipInfo('leviathan').engines.length, 3);
+    const i = ST.models.shipInfo('sparrow');
+    assert.equal(i.scale, 1);
+    assert.equal(i.lights.length, 3);
+    assert.ok(i.livery && i.livery.a, 'livery');
+    assert.equal(ST.models.shipInfo('no-such-hull').radius, 12);
+});
+
+// 18
+needs('quality-table', ['view3d'], () => {
+    const Q = ST.view3d.QUALITY;
+    const keys = ['dpr', 'post', 'bloom', 'aa', 'msaa', 'skyFace', 'env', 'stars', 'twinkle', 'planetTex', 'planetSeg', 'clouds', 'atmosphere',
+        'flare', 'particles', 'fxScale', 'bolts', 'trailPoints', 'beltRocks', 'beltDust', 'rockSpin', 'flashLights', 'shipsFull', 'shields', 'calls', 'triangles'];
+    const tiers = ['low', 'medium', 'high', 'ultra'];
+    for (const t of tiers) {
+        assert.ok(Q[t] && Object.isFrozen(Q[t]), t + ' row');
+        for (const k of keys) assert.ok(k in Q[t], t + ' lacks ' + k);
+    }
+    for (const k of ['dpr', 'calls', 'triangles', 'particles', 'bolts']) {
+        for (let i = 1; i < tiers.length; i++) assert.ok(Q[tiers[i]][k] >= Q[tiers[i - 1]][k], k + ' decreases at ' + tiers[i]);
+    }
+    assert.ok(Object.isFrozen(Q));
+});
+
+// 19
+needs('math-mapping', ['view3d'], () => {
+    const m = ST.view3d.math;
+    assert.deepEqual(Array.from(m.toScene(10, 20, 0, 0)), [10, 0, -20]);
+    assert.equal(m.rotY(0), Math.PI / 2);
+    assert.equal(m.hullScale(9, 12), 1.5);
+    assert.equal(m.hullScale(9, 0), 1);
+    assert.equal(m.interp(0, 60, 0), -1);
+    assert.equal(m.chase(9, 0, false).dist, 99);
+    const c = m.chase(9, 1000, true);
+    assert.equal(c.dist, 99 * 1.25);
+    assert.equal(c.ahead, 18 + 220);
+    assert.equal(Number(c.height.toFixed(6)), Number((0.32 * 99 * 1.25 + 6).toFixed(6)));
+});
+
+// 20
+check('timers-paired', () => each((n, s) => {
+    if (/requestAnimationFrame/.test(s)) assert.ok(/cancelAnimationFrame/.test(s), n + ' lacks cancelAnimationFrame');
+    if (/setTimeout/.test(s)) assert.ok(/clearTimeout/.test(s), n + ' lacks clearTimeout');
+}));
+
+if (pendingNotes.length) console.log('NOTE pending: ' + pendingNotes.join(', '));
+console.log('DONE view3d static checks' + (missing.length ? ' (missing files: ' + missing.join(', ') + ')' : ''));

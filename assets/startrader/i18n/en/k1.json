@@ -1,0 +1,12 @@
+{
+ "startrader.view3d.fallback.software": "No hardware 3D found: tactical view.",
+ "startrader.view3d.fallback.lost": "3D context lost: switched to tactical view.",
+ "startrader.view3d.fallback.error": "3D view failed: switched to tactical view.",
+ "startrader.view3d.restored": "3D view restored.",
+ "startrader.view3d.tier.auto": "Auto",
+ "startrader.view3d.tier.low": "Low",
+ "startrader.view3d.tier.medium": "Medium",
+ "startrader.view3d.tier.high": "High",
+ "startrader.view3d.tier.ultra": "Ultra",
+ "startrader.view3d.tierChanged": "Graphics quality: {tier}"
+}

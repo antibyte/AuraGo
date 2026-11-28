@@ -1,0 +1,739 @@
+/* StarTrader flight sheet (WP-J): view canvases, flight HUD, touch controls, portraits and the ship viewer shell.
+   Theme-independent skin: deep space blues, warm amber, orange and cream, bold stripes and checkers. */
+
+/* ---- view canvases ---------------------------------------------------------------------------------------- */
+.stt-app .stt-view-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #05060d;
+    touch-action: none;
+    outline: none;
+}
+
+.stt-app .stt-view2d {
+    cursor: crosshair;
+}
+
+.stt-app .stt-ship-viewer {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 160px;
+}
+
+.stt-app .stt-ship-viewer canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* ---- HUD frame ---------------------------------------------------------------------------------------------- */
+.stt-app .stt-hud {
+    --stt-hud-amber: #ffb347;
+    --stt-hud-cyan: #6fe3ff;
+    --stt-hud-red: #ff5b45;
+    --stt-hud-green: #64e0a0;
+    --stt-hud-panel: rgba(10, 8, 20, 0.55);
+    --stt-hud-edge: rgba(255, 179, 71, 0.4);
+    --stt-hud-cream: #f4e6c8;
+    --stt-hud-orange: #ff7a3a;
+    --stt-hud-font: var(--stt-font-mono, "Share Tech Mono", monospace);
+    --stt-hud-head: var(--stt-font-head, "Barlow Condensed", sans-serif);
+    position: absolute;
+    inset: 0;
+    container-type: size;
+    pointer-events: none;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: clamp(6px, 1.2cqmin, 14px);
+    padding: clamp(8px, 1.8cqmin, 22px);
+    box-sizing: border-box;
+    color: var(--stt-hud-cream);
+    font-family: var(--stt-hud-font);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.stt-app .stt-hud > * {
+    font-size: clamp(10px, 1.5cqmin, 14px);
+    min-width: 0;
+}
+
+.stt-app .stt-hud-panel {
+    position: relative;
+    background: linear-gradient(180deg, rgba(14, 12, 30, 0.66), var(--stt-hud-panel));
+    border: 1px solid var(--stt-hud-edge);
+    border-radius: 2px 10px 2px 10px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.35);
+    padding: 0.55em 0.8em;
+}
+
+.stt-app .stt-hud-panel::before {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: -1px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--stt-hud-amber) 0 38%, var(--stt-hud-orange) 38% 62%, var(--stt-hud-cream) 62% 100%);
+    opacity: 0.85;
+}
+
+/* ---- top row: navigation, flags, wanted badge ------------------------------------------------------------ */
+.stt-app .stt-hud-top {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1em;
+}
+
+.stt-app .stt-hud-nav {
+    display: flex;
+    align-items: baseline;
+    gap: 0.9em;
+    white-space: nowrap;
+}
+
+.stt-app .stt-hud-nav-tag {
+    font-family: var(--stt-hud-head);
+    font-weight: 700;
+    font-size: 1.15em;
+    letter-spacing: 0.18em;
+    color: var(--stt-hud-amber);
+}
+
+.stt-app .stt-hud-nav-name {
+    font-family: var(--stt-hud-head);
+    font-weight: 600;
+    font-size: 1.35em;
+    letter-spacing: 0.04em;
+    color: var(--stt-hud-cream);
+}
+
+.stt-app .stt-hud-nav-dist {
+    color: var(--stt-hud-cyan);
+}
+
+.stt-app .stt-hud-nav-eta {
+    color: rgba(244, 230, 200, 0.75);
+}
+
+.stt-app .stt-hud-top-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5em;
+}
+
+.stt-app .stt-hud-flags {
+    display: flex;
+    gap: 0.35em;
+    padding: 0.4em 0.5em;
+}
+
+.stt-app .stt-hud-flag {
+    padding: 0.12em 0.55em;
+    border: 1px solid rgba(255, 179, 71, 0.22);
+    border-radius: 2px;
+    font-size: 0.95em;
+    letter-spacing: 0.1em;
+    color: rgba(244, 230, 200, 0.3);
+    background: rgba(0, 0, 0, 0.25);
+    white-space: nowrap;
+}
+
+.stt-app .stt-hud-flag[data-on="1"] {
+    color: #1b1226;
+    background: var(--stt-hud-amber);
+    border-color: var(--stt-hud-amber);
+    box-shadow: 0 0 0.9em rgba(255, 179, 71, 0.55);
+    text-shadow: none;
+}
+
+.stt-app .stt-hud-flag[data-flag="mass"][data-on="1"] {
+    background: var(--stt-hud-red);
+    border-color: var(--stt-hud-red);
+    box-shadow: 0 0 0.9em rgba(255, 91, 69, 0.6);
+    color: #fff4ea;
+}
+
+.stt-app .stt-hud-flag[data-flag="jump"][data-on="1"],
+.stt-app .stt-hud-flag[data-flag="cloak"][data-on="1"] {
+    background: var(--stt-hud-cyan);
+    border-color: var(--stt-hud-cyan);
+    box-shadow: 0 0 0.9em rgba(111, 227, 255, 0.55);
+}
+
+.stt-app .stt-hud-flag[data-flag="warp"][data-on="1"] {
+    background: var(--stt-hud-green);
+    border-color: var(--stt-hud-green);
+    box-shadow: 0 0 0.9em rgba(100, 224, 160, 0.5);
+}
+
+.stt-app .stt-hud-law {
+    padding: 0.3em 0.9em;
+    font-family: var(--stt-hud-head);
+    font-weight: 700;
+    font-size: 1.2em;
+    letter-spacing: 0.14em;
+    color: var(--stt-hud-amber);
+    border-color: var(--stt-hud-amber);
+}
+
+.stt-app .stt-hud-law[data-state="wanted"] {
+    color: var(--stt-hud-red);
+    border-color: var(--stt-hud-red);
+}
+
+.stt-app .stt-hud-law[data-state="fugitive"] {
+    color: #fff4ea;
+    background: linear-gradient(180deg, #a8281c, #7a1c14);
+    border-color: var(--stt-hud-red);
+}
+
+/* ---- message ticker -------------------------------------------------------------------------------------- */
+.stt-app .stt-hud-ticker {
+    grid-column: 1 / 3;
+    grid-row: 2;
+    align-self: end;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25em;
+    max-width: 52ch;
+}
+
+.stt-app .stt-hud-line {
+    position: relative;
+    padding: 0.2em 0.8em 0.2em 1.5em;
+    border-left: 3px solid var(--stt-hud-cream);
+    background: linear-gradient(90deg, rgba(10, 8, 20, 0.6), rgba(10, 8, 20, 0));
+    font-size: 1.05em;
+    line-height: 1.25;
+}
+
+.stt-app .stt-hud-line::before {
+    content: "\203A";
+    position: absolute;
+    left: 0.55em;
+    color: var(--stt-hud-amber);
+}
+
+.stt-app .stt-hud-line[data-tone="good"] {
+    border-left-color: var(--stt-hud-green);
+    color: #c9f5de;
+}
+
+.stt-app .stt-hud-line[data-tone="warn"] {
+    border-left-color: var(--stt-hud-amber);
+    color: #ffe2b0;
+}
+
+.stt-app .stt-hud-line[data-tone="alert"] {
+    border-left-color: var(--stt-hud-red);
+    color: #ffc9c0;
+}
+
+/* ---- dash: radar, bars, weapons ---------------------------------------------------------------------------- */
+.stt-app .stt-hud-dash {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    display: flex;
+    align-items: flex-end;
+    gap: clamp(6px, 1.2cqmin, 14px);
+}
+
+.stt-app .stt-hud-radar {
+    flex: none;
+    width: clamp(104px, 21cqmin, 168px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4), 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+
+.stt-app .stt-hud-radar-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.stt-app .stt-hud-gauges {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35em;
+    width: clamp(150px, 26cqmin, 230px);
+}
+
+.stt-app .stt-hud-gauge {
+    display: grid;
+    grid-template-columns: 3.4em minmax(0, 1fr) 3.6em;
+    align-items: center;
+    gap: 0.6em;
+}
+
+.stt-app .stt-hud-label {
+    font-family: var(--stt-hud-head);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--stt-hud-amber);
+}
+
+.stt-app .stt-hud-value {
+    text-align: right;
+    color: var(--stt-hud-cream);
+    white-space: nowrap;
+}
+
+.stt-app .stt-hud-speed {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.6em;
+    padding-top: 0.25em;
+    border-top: 1px dashed rgba(255, 179, 71, 0.3);
+}
+
+.stt-app .stt-hud-bar {
+    position: relative;
+    height: 0.75em;
+    border: 1px solid rgba(255, 179, 71, 0.35);
+    background: rgba(255, 255, 255, 0.07);
+    overflow: hidden;
+}
+
+.stt-app .stt-hud-bar > i {
+    position: absolute;
+    inset: 0;
+    display: block;
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    background: var(--stt-hud-amber);
+}
+
+.stt-app .stt-hud-bar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(10, 8, 20, 0.75) calc(10% - 1px) 10%);
+}
+
+.stt-app .stt-hud-bar[data-kind="hull"] > i {
+    background: linear-gradient(90deg, var(--stt-hud-orange), var(--stt-hud-amber));
+}
+
+.stt-app .stt-hud-bar[data-kind="shield"] > i {
+    background: linear-gradient(90deg, #3a9ad8, var(--stt-hud-cyan));
+}
+
+.stt-app .stt-hud-bar[data-kind="energy"] > i {
+    background: linear-gradient(90deg, #d8c27a, var(--stt-hud-cream));
+}
+
+.stt-app .stt-hud-bar[data-kind="fuel"] > i {
+    background: linear-gradient(90deg, #c9582a, #ff9a4a);
+}
+
+.stt-app .stt-hud-bar[data-kind="cool"] > i {
+    background: var(--stt-hud-cream);
+}
+
+.stt-app .stt-hud-bar[data-low="1"] > i {
+    background: var(--stt-hud-red);
+}
+
+.stt-app .stt-hud-weapons {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3em;
+    min-width: clamp(140px, 24cqmin, 210px);
+}
+
+.stt-app .stt-hud-weapons:empty {
+    display: none;
+}
+
+.stt-app .stt-hud-weapon {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 3.8em auto;
+    align-items: center;
+    gap: 0.5em;
+}
+
+.stt-app .stt-hud-weapon-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    letter-spacing: 0.05em;
+}
+
+.stt-app .stt-hud-weapon-count,
+.stt-app .stt-hud-weapon-ammo {
+    color: var(--stt-hud-amber);
+    white-space: nowrap;
+}
+
+.stt-app .stt-hud-weapon[data-low="1"] .stt-hud-weapon-name,
+.stt-app .stt-hud-weapon[data-low="1"] .stt-hud-weapon-ammo {
+    color: var(--stt-hud-red);
+}
+
+.stt-app .stt-hud-weapon[data-beam="1"] .stt-hud-bar > i {
+    background: var(--stt-hud-cyan);
+}
+
+/* ---- target panel -------------------------------------------------------------------------------------------- */
+.stt-app .stt-hud-target {
+    grid-column: 3;
+    grid-row: 2 / 4;
+    align-self: end;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35em;
+    width: clamp(150px, 25cqmin, 220px);
+    padding-bottom: 1.1em;
+}
+
+.stt-app .stt-hud-target::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    height: 6px;
+    background: repeating-conic-gradient(var(--stt-hud-cream) 0 25%, rgba(10, 8, 20, 0.9) 0 50%) 0 0 / 6px 6px;
+    opacity: 0.55;
+}
+
+.stt-app .stt-hud-target-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.6em;
+}
+
+.stt-app .stt-hud-target-title {
+    font-family: var(--stt-hud-head);
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--stt-hud-amber);
+}
+
+.stt-app .stt-hud-target-dist {
+    color: var(--stt-hud-cyan);
+    white-space: nowrap;
+}
+
+.stt-app .stt-hud-sprite {
+    align-self: center;
+    width: clamp(72px, 14cqmin, 112px);
+    height: clamp(72px, 14cqmin, 112px);
+    background:
+        radial-gradient(circle at 50% 42%, rgba(111, 227, 255, 0.2), rgba(111, 227, 255, 0) 68%),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 4px);
+    border: 1px solid rgba(255, 179, 71, 0.25);
+}
+
+.stt-app .stt-hud-target-name {
+    font-family: var(--stt-hud-head);
+    font-weight: 700;
+    font-size: 1.35em;
+    letter-spacing: 0.04em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stt-app .stt-hud-target-sub {
+    color: rgba(244, 230, 200, 0.8);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stt-app .stt-hud-target-tag {
+    font-size: 0.95em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--stt-hud-amber);
+}
+
+.stt-app .stt-hud-target-tag[data-stance="hostile"] {
+    color: var(--stt-hud-red);
+}
+
+.stt-app .stt-hud-target-tag[data-stance="friendly"] {
+    color: var(--stt-hud-green);
+}
+
+.stt-app .stt-hud-target .stt-hud-gauge {
+    grid-template-columns: 3.4em minmax(0, 1fr);
+}
+
+.stt-app .stt-hud-target .stt-hud-gauge .stt-hud-value {
+    display: none;
+}
+
+.stt-app .stt-hud-cargo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15em;
+    padding-top: 0.3em;
+    border-top: 1px dashed rgba(255, 179, 71, 0.3);
+    color: rgba(244, 230, 200, 0.85);
+}
+
+.stt-app .stt-hud-bounty {
+    color: var(--stt-hud-red);
+    letter-spacing: 0.06em;
+}
+
+/* ---- idle (hyperspace): only the ticker stays ---------------------------------------------------------------- */
+.stt-app .stt-hud[data-idle="1"] .stt-hud-ticker {
+    grid-row: 2;
+}
+
+/* ---- touch controls ------------------------------------------------------------------------------------------ */
+.stt-app .stt-touch {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: 40% minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    box-sizing: border-box;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    pointer-events: none;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: var(--stt-font-head, "Barlow Condensed", sans-serif);
+}
+
+.stt-app .stt-touch-zone {
+    position: relative;
+    grid-column: 1;
+    grid-row: 2 / 4;
+    pointer-events: auto;
+    touch-action: none;
+}
+
+.stt-app .stt-touch-stick {
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    margin: -60px 0 0 -60px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 179, 71, 0.55);
+    background: radial-gradient(circle, rgba(255, 179, 71, 0.16), rgba(10, 8, 20, 0.3) 70%);
+    pointer-events: none;
+}
+
+.stt-app .stt-touch-knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 28px;
+    height: 28px;
+    margin: -14px 0 0 -14px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffe2b0, #ffb347 60%, #c9582a);
+    box-shadow: 0 0 12px rgba(255, 179, 71, 0.6);
+}
+
+.stt-app .stt-touch-group {
+    grid-column: 2;
+    display: flex;
+    gap: 8px;
+    justify-self: end;
+    pointer-events: none;
+}
+
+.stt-app .stt-touch-group[data-group="top"] {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+    padding: 8px;
+}
+
+.stt-app .stt-touch-group[data-group="side"] {
+    grid-row: 2;
+    align-self: center;
+    flex-wrap: wrap;
+    width: 120px;
+    justify-content: flex-end;
+    padding: 8px;
+}
+
+.stt-app .stt-touch-group[data-group="fire"] {
+    grid-row: 3;
+    align-items: flex-end;
+    padding: 12px;
+}
+
+.stt-app .stt-touch-btn {
+    pointer-events: auto;
+    touch-action: none;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--stt-hud-edge, rgba(255, 179, 71, 0.4));
+    border-radius: 6px 14px 6px 14px;
+    background: linear-gradient(180deg, rgba(40, 30, 60, 0.82), rgba(10, 8, 20, 0.78));
+    color: #f4e6c8;
+    font: 700 12px/1 var(--stt-font-head, "Barlow Condensed", sans-serif);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.stt-app .stt-touch-btn:active {
+    background: linear-gradient(180deg, #ffb347, #c9582a);
+    color: #1b1226;
+}
+
+.stt-app .stt-touch-btn[data-action="fire"] {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    font-size: 16px;
+    border-width: 2px;
+}
+
+.stt-app .stt-touch-btn[data-action="fire2"] {
+    min-width: 76px;
+    height: 56px;
+    border-radius: 28px;
+}
+
+.stt-app .stt-touch[hidden],
+.stt-app .stt-touch [hidden] {
+    display: none;
+}
+
+/* ---- portraits ------------------------------------------------------------------------------------------------ */
+.stt-app .stt-portrait {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    line-height: 0;
+    overflow: hidden;
+}
+
+.stt-app .stt-portrait-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 100%;
+}
+
+.stt-app .stt-portrait[data-framing="thumb"] {
+    border-radius: 50%;
+}
+
+.stt-app .stt-portrait[data-fallback="1"] .stt-portrait-canvas {
+    opacity: 0.92;
+}
+
+/* ---- late [hidden] rules so display declarations above never win over the attribute -------------------------- */
+.stt-app .stt-hud [hidden] {
+    display: none;
+}
+
+/* ---- touch mode: the target card moves out of the way of the thumbs ---------------------------------------- */
+.stt-app:has(.stt-touch:not([hidden])) .stt-hud-target {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    width: clamp(140px, 24cqmin, 190px);
+}
+
+.stt-app:has(.stt-touch:not([hidden])) .stt-hud-target .stt-hud-sprite,
+.stt-app:has(.stt-touch:not([hidden])) .stt-hud-target .stt-hud-cargo,
+.stt-app:has(.stt-touch:not([hidden])) .stt-hud-weapons {
+    display: none;
+}
+
+/* ---- small windows ---------------------------------------------------------------------------------------- */
+@container (max-width: 760px) {
+    .stt-app .stt-hud-weapons {
+        display: none;
+    }
+
+    .stt-app .stt-hud-nav-eta {
+        display: none;
+    }
+}
+
+@container (max-height: 520px) {
+    .stt-app .stt-hud-target .stt-hud-sprite,
+    .stt-app .stt-hud-target .stt-hud-cargo {
+        display: none;
+    }
+}
+
+/* ---- motion ---------------------------------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+    .stt-app:not(.stt-reduced) .stt-hud-bar > i {
+        transition: transform 0.12s linear;
+    }
+
+    .stt-app:not(.stt-reduced) .stt-hud-line {
+        animation: stt-hud-line-in 0.22s ease-out;
+    }
+
+    .stt-app:not(.stt-reduced) .stt-hud-law[data-state="wanted"],
+    .stt-app:not(.stt-reduced) .stt-hud-law[data-state="fugitive"] {
+        animation: stt-hud-pulse 1.2s ease-in-out infinite;
+    }
+
+    .stt-app:not(.stt-reduced) .stt-hud-flag {
+        transition: background-color 0.15s linear, color 0.15s linear, box-shadow 0.15s linear;
+    }
+
+    .stt-app:not(.stt-reduced) .stt-portrait:not([data-framing="thumb"]) .stt-portrait-canvas {
+        animation: stt-breathe 3.6s ease-in-out infinite;
+    }
+
+    @keyframes stt-hud-line-in {
+        0% {
+            opacity: 0;
+            transform: translateX(-10px);
+        }
+
+        100% {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    @keyframes stt-hud-pulse {
+        0%,
+        100% {
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 0 rgba(255, 91, 69, 0);
+        }
+
+        50% {
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 16px rgba(255, 91, 69, 0.7);
+        }
+    }
+
+    @keyframes stt-breathe {
+        0%,
+        100% {
+            transform: translateY(0) scaleY(1);
+        }
+
+        50% {
+            transform: translateY(-0.6%) scaleY(1.006);
+        }
+    }
+}
