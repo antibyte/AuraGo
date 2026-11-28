@@ -4,22 +4,22 @@
     "postToolUse": [
       {
         "matcher": "Read|Grep|Glob|Search|Shell",
-        "command": "node \".cursor/hooks/graft-hooks.cjs\" cursor-post-tool"
+        "command": "node \"C:\\Users\\Andi\\Documents\\repo\\AuraGo\\.cursor\\hooks\\graft-hooks.cjs\" cursor-post-tool || exit 0"
       }
     ],
     "afterMCPExecution": [
       {
-        "command": "node \".cursor/hooks/graft-hooks.cjs\" cursor-mcp"
+        "command": "node \"C:\\Users\\Andi\\Documents\\repo\\AuraGo\\.cursor\\hooks\\graft-hooks.cjs\" cursor-mcp || exit 0"
       }
     ],
     "sessionEnd": [
       {
-        "command": "node \".cursor/hooks/graft-hooks.cjs\" cursor-session-end"
+        "command": "node \"C:\\Users\\Andi\\Documents\\repo\\AuraGo\\.cursor\\hooks\\graft-hooks.cjs\" cursor-session-end || exit 0"
       }
     ],
     "sessionStart": [
       {
-        "command": "node \".cursor/hooks/graft-hooks.cjs\" cursor-session-start"
+        "command": "node \"C:\\Users\\Andi\\Documents\\repo\\AuraGo\\.cursor\\hooks\\graft-hooks.cjs\" cursor-session-start || exit 0"
       }
     ]
   }
