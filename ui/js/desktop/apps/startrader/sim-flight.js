@@ -1,0 +1,476 @@
+/* StarTrader sim-flight: input mapping, flight model, cruise, autopilot with body avoidance, jump charge and docking. DOM-free. */
+(function (root) {
+    'use strict';
+    const ST = root.StarTrader = root.StarTrader || {};
+
+    const H = function () { return ST.sim.H; };
+    const C = function () { return ST.sim.C; };
+
+    function zeroCtl(ctl) {
+        ctl.thrust = 0; ctl.turn = 0; ctl.face = null; ctl.fire = false; ctl.fire2 = false; ctl.boost = false; ctl.cruise = false;
+    }
+
+    // ---- cruise ---------------------------------------------------------------------------------------------
+
+    function dropCruise(sim, reason) {
+        if (!sim.cruise) return;
+        sim.cruise = false;
+        H().emit(sim, { type: 'cruise', id: 1, on: false, reason: reason });
+        if (reason !== 'manual' && reason !== 'auto') H().msg(sim, 'startrader.sim.cruise.off');
+    }
+
+    function cruiseAllowed(sim, ent) {
+        if (ent.disabled > 0) return { ok: false, reason: 'disabled' };
+        if (ent.id === 1) {
+            if (ent.flags.docking) return { ok: false, reason: 'docking' };
+            if (sim.jump) return { ok: false, reason: 'charging' };
+            if (ST.sim.massLocked(sim)) return { ok: false, reason: 'mass_lock' };
+            return { ok: true, reason: null };
+        }
+        const lock = C().MASS_LOCK;
+        for (let i = 0; i < sim.ents.length; i++) {
+            const o = sim.ents[i];
+            if (o === ent || o.disabled > 0 || o.cloaked) continue;
+            if (Math.hypot(o.x - ent.x, o.y - ent.y) <= lock && ST.sim.hostile(sim, ent, o)) return { ok: false, reason: 'mass_lock' };
+        }
+        return { ok: true, reason: null };
+    }
+
+    // ---- input and autopilot ------------------------------------------------------------------------------------
+
+    function input(sim, world, inp) {
+        const p = sim.ents[0];
+        const ctl = p.ctl;
+        const prev = sim.flags.fire2Prev;
+        sim.flags.fire2Prev = !!inp.fire2;
+        if (sim.end || p.disabled > 0 || p.flags.docking) {
+            zeroCtl(ctl);
+            return;
+        }
+        ctl.thrust = ST.util.clamp(Number(inp.thrust) || 0, -1, 1);
+        ctl.turn = ST.util.clamp(Number(inp.turn) || 0, -1, 1);
+        ctl.face = inp.aim ? ST.util.angleTo(p.x, p.y, Number(inp.aimX) || 0, Number(inp.aimY) || 0) : null;
+        ctl.fire = !!inp.fire;
+        ctl.fire2 = !!inp.fire2 && !prev;
+        ctl.boost = !!inp.boost && p.stats.boost > 1 && p.energy > 0;
+        if (sim.autopilot && (Math.abs(ctl.thrust) > 0.1 || Math.abs(ctl.turn) > 0.1)) {
+            sim.autopilot = false;
+            H().msg(sim, 'startrader.sim.ap.off');
+        }
+        if (sim.cruise && (ctl.fire || ctl.fire2)) dropCruise(sim, 'fire');
+    }
+
+    function targetOf(sim, dest) {
+        if (dest.kind === 'body') {
+            const b = H().body(sim, dest.id);
+            if (b) return { x: b.x, y: b.y };
+        }
+        return { x: Number(dest.x) || 0, y: Number(dest.y) || 0 };
+    }
+
+    function avoid(sim, ent, tx, ty, exceptId) {
+        const dx = tx - ent.x;
+        const dy = ty - ent.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 1) return { x: tx, y: ty };
+        const ux = dx / len;
+        const uy = dy / len;
+        let best = null;
+        let bestAlong = Infinity;
+        for (let i = 0; i < sim.bodies.length; i++) {
+            const b = sim.bodies[i];
+            if (b.kind === 'gate' || b.id === exceptId || (Math.abs(b.x - tx) < 1 && Math.abs(b.y - ty) < 1)) continue;
+            const wx = b.x - ent.x;
+            const wy = b.y - ent.y;
+            const along = wx * ux + wy * uy;
+            const cross = ux * wy - uy * wx;
+            const reach = b.r + 250;
+            if (Math.hypot(wx, wy) < reach || along < 0 || along > len + reach) continue;
+            if (Math.abs(cross) < reach && along < bestAlong) {
+                bestAlong = along;
+                best = { b: b, cross: cross };
+            }
+        }
+        if (!best) return { x: tx, y: ty };
+        const side = best.cross > 0 ? -1 : 1;
+        const nx = -uy * side;
+        const ny = ux * side;
+        const rad = best.b.r + 400;
+        return { x: best.b.x + nx * rad, y: best.b.y + ny * rad };
+    }
+
+    function steer(sim, ent, dest, stop) {
+        const t = targetOf(sim, dest);
+        const wp = avoid(sim, ent, t.x, t.y, dest.kind === 'body' ? dest.id : undefined);
+        const d = Math.hypot(t.x - ent.x, t.y - ent.y);
+        const face = Math.atan2(wp.y - ent.y, wp.x - ent.x);
+        const A = ent.stats.accel;
+        const km = 1 + (C().CRUISE_MULT - 1) * (ent.flags.cruiseT || 0);
+        const cap = ent.stats.speed * km;
+        const vd = Math.min(cap, Math.sqrt(2 * A * Math.max(0, d - (stop || 0))));
+        const vf = ent.vx * Math.cos(ent.heading) + ent.vy * Math.sin(ent.heading);
+        let thrust = vf < vd ? 1 : (vf > vd + 5 ? -1 : 0);
+        if (thrust > 0 && Math.abs(ST.util.wrapAngle(face - ent.heading)) > 0.6) thrust = 0.2;
+        ent.ctl.face = face;
+        ent.ctl.turn = 0;
+        ent.ctl.thrust = thrust;
+        return d;
+    }
+
+    function setCruiseAuto(sim, p, d) {
+        const V = p.stats.speed;
+        if (!sim.cruise && d > 2500 + 12 * V && cruiseAllowed(sim, p).ok) {
+            sim.cruise = true;
+            H().emit(sim, { type: 'cruise', id: 1, on: true, reason: 'auto' });
+        } else if (sim.cruise && d < 12 * V) {
+            dropCruise(sim, 'auto');
+        }
+    }
+
+    function autopilot(sim, world) {
+        if (!sim.autopilot) return;
+        const p = sim.ents[0];
+        const nav = sim.nav;
+        if (sim.end || p.disabled > 0 || p.flags.docking || !nav.kind) {
+            sim.autopilot = false;
+            return;
+        }
+        let dest;
+        let stop = 0;
+        let body = null;
+        if (nav.kind === 'jump') {
+            dest = { kind: 'jump', id: nav.id, x: nav.x, y: nav.y };
+        } else {
+            body = H().body(sim, nav.id);
+            if (!body) {
+                sim.autopilot = false;
+                return;
+            }
+            dest = { kind: 'body', id: body.id, x: body.x, y: body.y };
+            stop = body.kind === 'gate' ? 0 : body.land - 50;
+        }
+        const d = steer(sim, p, dest, stop);
+        setCruiseAuto(sim, p, d);
+        const speed = Math.hypot(p.vx, p.vy);
+        if (nav.kind === 'jump') {
+            if (!canJump(sim, world).ok) return;
+            sim.autopilot = false;
+            H().msg(sim, 'startrader.sim.ap.arrived');
+            const res = requestJump(sim, world, nav.id);
+            if (!res.ok) H().msg(sim, 'startrader.sim.reason.' + res.reason, {}, 'warn');
+        } else if (nav.kind === 'gate') {
+            if (d > C().GATE_RANGE || speed > C().GATE_SPEED) return;
+            sim.autopilot = false;
+            H().msg(sim, 'startrader.sim.ap.arrived');
+            const res = requestJump(sim, world, null);
+            if (!res.ok) H().msg(sim, 'startrader.sim.reason.' + res.reason, {}, 'warn');
+        } else if (d <= stop && speed <= 40) {
+            sim.autopilot = false;
+            H().msg(sim, 'startrader.sim.ap.arrived');
+            if (p.stats.autodock && body.dock) {
+                const res = requestDock(sim, world);
+                if (!res.ok) H().msg(sim, 'startrader.sim.reason.' + res.reason, {}, 'warn');
+            }
+        }
+    }
+
+    // ---- jump rules -------------------------------------------------------------------------------------------------
+
+    function canJumpAt(sim, x, y) {
+        let need = 0;
+        for (let i = 0; i < sim.bodies.length; i++) {
+            const b = sim.bodies[i];
+            if (b.kind === 'gate') continue;
+            need = Math.max(need, b.r + C().JUMP_CLEAR - Math.hypot(b.x - x, b.y - y));
+        }
+        return { ok: need <= 0, need: Math.max(0, need) };
+    }
+
+    function stateBlock(sim, p) {
+        if (sim.end) return 'ended';
+        if (p.flags.docking) return 'docking';
+        if (p.disabled > 0) return 'disabled';
+        return null;
+    }
+
+    function canJump(sim) {
+        const p = sim.ents[0];
+        const why = stateBlock(sim, p);
+        if (why) return { ok: false, reason: why, need: 0 };
+        if (sim.jump) return { ok: false, reason: 'charging', need: 0 };
+        const at = canJumpAt(sim, p.x, p.y);
+        return at.ok ? { ok: true, reason: null, need: 0 } : { ok: false, reason: 'near_body', need: at.need };
+    }
+
+    function fail(reason, fuel, days) {
+        return { ok: false, reason: reason, fuel: fuel || 0, days: days || 0, cancelled: false };
+    }
+
+    function gateCheck(sim, world, p) {
+        const galaxy = ST.world.galaxy(world);
+        const gate = ST.routes.gateOf(galaxy, sim.s);
+        const body = H().gateBody(sim);
+        if (!gate || !body) return 'no_gate';
+        if (Math.hypot(p.x - body.x, p.y - body.y) > C().GATE_RANGE || Math.hypot(p.vx, p.vy) > C().GATE_SPEED) return 'gate_far';
+        if (!world.player.passes.gate && world.player.credits < ST.routes.gateFee(world.seed, sim.g, gate.toG)) return 'gate_fee';
+        return null;
+    }
+
+    function requestJump(sim, world, toS) {
+        const p = sim.ents[0];
+        if (sim.jump) {
+            H().emit(sim, { type: 'charge', id: 1, state: 'cancel', need: null, reason: 'manual' });
+            H().msg(sim, 'startrader.sim.jump.cancelled');
+            sim.jump = null;
+            return { ok: true, reason: null, fuel: 0, days: 0, cancelled: true };
+        }
+        const gate = toS === null;
+        let info = { fuel: 0, days: 0 };
+        const why = stateBlock(sim, p);
+        if (!gate) {
+            if (typeof toS !== 'number' || toS === sim.s || !ST.galaxy.system(sim.info.seed, sim.g, toS)) return fail('range');
+            const check = ST.routes.check(ST.world.galaxy(world), sim.s, toS, p.stats, world.player.ship.fuel);
+            info = check;
+            if (!check.ok) return fail(check.reason === 'fuel' ? 'fuel' : 'range', check.fuel, check.days);
+            const cj = canJump(sim, world);
+            if (!cj.ok) return fail(cj.reason, check.fuel, check.days);
+        } else {
+            if (why) return fail(why);
+            const bad = gateCheck(sim, world, p);
+            if (bad) return fail(bad);
+        }
+        if (why) return fail(why, info.fuel, info.days);
+        dropCruise(sim, 'charging');
+        sim.autopilot = false;
+        const rate = ST.sim.massLocked(sim) ? 0.5 : 1;
+        sim.jump = { charge: 0, toS: gate ? null : toS, gate: gate, rate: rate };
+        H().emit(sim, { type: 'charge', id: 1, state: 'start', need: C().JUMP_CHARGE / rate, reason: null });
+        H().msg(sim, 'startrader.sim.jump.charging');
+        return { ok: true, reason: null, fuel: info.fuel, days: info.days, cancelled: false };
+    }
+
+    function cancelJump(sim, reason) {
+        if (!sim.jump) return;
+        sim.jump = null;
+        H().emit(sim, { type: 'charge', id: 1, state: 'cancel', need: null, reason: reason });
+        H().msg(sim, 'startrader.sim.jump.cancelled');
+    }
+
+    function jumpTick(sim) {
+        const j = sim.jump;
+        const p = sim.ents[0];
+        if (!j) return;
+        if (p.disabled > 0) return cancelJump(sim, 'ion');
+        if (!j.gate && !canJumpAt(sim, p.x, p.y).ok) return cancelJump(sim, 'near_body');
+        j.charge += C().DT * j.rate;
+        if (j.charge < C().JUMP_CHARGE - 1e-9) return;
+        H().emit(sim, { type: 'charge', id: 1, state: 'done', need: C().JUMP_CHARGE / j.rate, reason: null });
+        H().emit(sim, { type: 'jumpout', id: 1, x: p.x, y: p.y, heading: p.heading, toS: j.gate ? null : j.toS, gate: j.gate, flags: H().flagsOf(p) });
+        H().msg(sim, 'startrader.sim.jump.ready');
+        sim.end = { kind: j.gate ? 'gate' : 'jump', toS: j.gate ? null : j.toS };
+    }
+
+    // ---- docking ----------------------------------------------------------------------------------------------------
+
+    function requestDock(sim, world) {
+        const p = sim.ents[0];
+        let body = sim.nav.kind === 'body' ? H().body(sim, sim.nav.id) : null;
+        if (!body || !body.dock) body = H().nearestDock(sim, p.x, p.y);
+        const res = function (ok, reason, auto, deny) {
+            return { ok: ok, reason: reason, dockId: body ? body.id : null, auto: !!auto, deny: deny || null };
+        };
+        if (!body) return res(false, 'no_dock');
+        if (p.disabled > 0) return res(false, 'disabled');
+        if (sim.jump) return res(false, 'charging');
+        if (p.flags.docking) return res(false, 'docking');
+        if (sim.end) return res(false, 'ended');
+        const comp = p.stats.autodock > 0;
+        const d = Math.hypot(p.x - body.x, p.y - body.y);
+        if (d > (comp ? body.r + C().DOCK_AUTO_RANGE : body.land)) return res(false, 'too_far');
+        if (!comp && Math.hypot(p.vx, p.vy) > C().DOCK_SPEED) return res(false, 'too_fast');
+        if (ST.sim.massLocked(sim)) return res(false, 'hostiles');
+        if (ST.law && typeof ST.law.canDock === 'function') {
+            const ok = ST.law.canDock(world, body.id);
+            if (ok && ok.ok === false) return res(false, 'refused', false, ok.reason || null);
+        }
+        if (d > body.land) {
+            ST.sim.setNav(sim, { kind: 'body', id: body.id });
+            ST.sim.setAutopilot(sim, true);
+            H().msg(sim, 'startrader.sim.dock.auto');
+            return res(true, null, true);
+        }
+        dropCruise(sim, 'docking');
+        sim.autopilot = false;
+        p.flags.docking = { dockId: body.id, t: 0, d0: Math.max(0, d - body.r) };
+        H().msg(sim, 'startrader.sim.dock.granted');
+        return res(true, null, false);
+    }
+
+    function dockTick(sim, p) {
+        const dk = p.flags.docking;
+        const b = H().body(sim, dk.dockId);
+        dk.t += C().DT;
+        if (b) {
+            const d = Math.hypot(b.x - p.x, b.y - p.y);
+            const speed = dk.t < C().DOCK_TIME ? (2 * dk.d0 / C().DOCK_TIME) * (1 - dk.t / C().DOCK_TIME) : 0;
+            const ux = d > 1 ? (b.x - p.x) / d : 0;
+            const uy = d > 1 ? (b.y - p.y) / d : 0;
+            p.vx = ux * speed;
+            p.vy = uy * speed;
+            p.x += p.vx * C().DT;
+            p.y += p.vy * C().DT;
+        }
+        p.ctl.thrust = 0;
+        if (dk.t < C().DOCK_TIME - 1e-9) return;
+        H().emit(sim, { type: 'dock', id: 1, dockId: dk.dockId, x: p.x, y: p.y, flags: H().flagsOf(p) });
+        sim.end = { kind: 'dock', dockId: dk.dockId };
+    }
+
+    // ---- flight model -------------------------------------------------------------------------------------------------
+
+    function approach(v, target, up, down) {
+        if (v < target) return Math.min(target, v + up);
+        return Math.max(target, v - down);
+    }
+
+    function integrate(sim, e) {
+        const K = C();
+        const DT = K.DT;
+        const st = e.stats;
+        const ctl = e.ctl;
+        const flags = e.flags;
+        const cruiseT = flags.cruiseT || 0;
+        let B = 1;
+        if (ctl.boost && st.boost > 1 && e.energy > 0) {
+            B = st.boost;
+            e.energy = Math.max(0, e.energy - (st.boostEnergy || 22) * DT);
+        }
+        const km = 1 + (K.CRUISE_MULT - 1) * cruiseT;
+        const W = st.turn * DT * (cruiseT > 0.5 ? 0.5 : 1);
+        e.heading = typeof ctl.face === 'number' ? ST.util.turnToward(e.heading, ctl.face, W) : ST.util.wrapAngle(e.heading + ctl.turn * W);
+        const fx = Math.cos(e.heading);
+        const fy = Math.sin(e.heading);
+        const sp0 = Math.hypot(e.vx, e.vy);
+        let vf = e.vx * fx + e.vy * fy;
+        const lx = (e.vx - fx * vf) * Math.exp(-K.GRIP * DT);
+        const ly = (e.vy - fy * vf) * Math.exp(-K.GRIP * DT);
+        if (ctl.thrust > 0) {
+            vf += st.accel * B * km * ctl.thrust * DT; // km: contract test sim.flight.cruise needs 7.9V in 3 s, impossible without the cruise factor
+        } else if (ctl.thrust < 0) {
+            vf = vf > 0 ? vf + st.accel * ctl.thrust * DT : Math.max(vf + 0.5 * st.accel * ctl.thrust * DT, -K.REVERSE_MAX * st.speed);
+        } else {
+            vf *= Math.exp(-K.DRAG * DT);
+        }
+        e.vx = fx * vf + lx;
+        e.vy = fy * vf + ly;
+        const cap = st.speed * km * B;
+        const sp = Math.hypot(e.vx, e.vy);
+        if (sp > cap) {
+            // Thrust may not push the speed past max(cap, previous speed) (contract test sim.flight.cap: never above 1.001 cap);
+            // any excess that already existed decays with the exponential soft cap.
+            let goal = ctl.thrust > 0 && sp > sp0 ? Math.max(cap, sp0) : sp;
+            if (goal > cap) goal = cap + (goal - cap) * Math.exp(-K.SOFT_CAP * DT);
+            const k = goal / sp;
+            e.vx *= k;
+            e.vy *= k;
+        }
+        e.x += e.vx * DT;
+        e.y += e.vy * DT;
+    }
+
+    function cruiseRamp(sim, e) {
+        const on = e.id === 1 ? sim.cruise : e.ctl.cruise;
+        const t = e.flags.cruiseT || 0;
+        const next = approach(t, on && e.disabled <= 0 ? 1 : 0, C().DT / C().CRUISE_SPOOL, 4 * C().DT / C().CRUISE_SPOOL) /* fast ramp-down: contract test sim.flight.cruise needs <= 1.05V within 1.5 s of a lock */;
+        if (next > 0 || t > 0) e.flags.cruiseT = next;
+    }
+
+    function playerGuards(sim, p) {
+        if (!sim.cruise) return;
+        if (p.disabled > 0) return dropCruise(sim, 'disabled');
+        if (ST.sim.massLocked(sim)) return dropCruise(sim, 'mass_lock');
+        for (let i = 0; i < sim.bodies.length; i++) {
+            const b = sim.bodies[i];
+            if (b.land > 0 && Math.hypot(b.x - p.x, b.y - p.y) < b.land) return dropCruise(sim, 'gravity');
+        }
+    }
+
+    function npcTimers(sim, e) {
+        const f = e.flags;
+        if (f.remove || e.disabled > 0) {
+            f.jumpT = 0;
+            f.dockT = 0;
+            return;
+        }
+        const st = e.ai.state;
+        if ((st === 'jumpout' || st === 'flee' || st === 'leave') && canJumpAt(sim, e.x, e.y).ok) {
+            f.jumpT = (f.jumpT || 0) + C().DT;
+            if (f.jumpT >= 3 - 1e-9) {
+                H().emit(sim, { type: 'jumpout', id: e.id, x: e.x, y: e.y, heading: e.heading, toS: null, gate: false, flags: H().flagsOf(e) });
+                f.remove = 'jump';
+            }
+        } else {
+            f.jumpT = 0;
+        }
+        const b = st === 'dock' && e.ai.dest ? H().body(sim, e.ai.dest.id) : null;
+        if (b && Math.hypot(b.x - e.x, b.y - e.y) <= b.land - 100 && Math.hypot(e.vx, e.vy) <= C().DOCK_SPEED) {
+            f.dockT = (f.dockT || 0) + C().DT;
+            if (f.dockT >= 2 - 1e-9) {
+                H().emit(sim, { type: 'dock', id: e.id, dockId: b.id, x: e.x, y: e.y, flags: H().flagsOf(e) });
+                f.remove = 'dock';
+            }
+        } else {
+            f.dockT = 0;
+        }
+    }
+
+    function move(sim, world) {
+        const ents = sim.ents;
+        for (let i = 0; i < ents.length; i++) {
+            const e = ents[i];
+            if (e.hp <= 0) continue;
+            const wasDisabled = e.disabled > 0;
+            ST.simHit.regen(sim, e, C().DT);
+            if (e.disabled > 0 || wasDisabled) {
+                zeroCtl(e.ctl);
+                if (e.flags.jumpT) e.flags.jumpT = 0;
+            }
+            if (e.id === 1) {
+                playerGuards(sim, e);
+                if (e.flags.docking && !sim.end) {
+                    cruiseRamp(sim, e);
+                    dockTick(sim, e);
+                    continue;
+                }
+            }
+            cruiseRamp(sim, e);
+            if (e.cloaked) {
+                e.energy = Math.max(0, e.energy - (e.stats.cloakEnergy || 30) * C().DT);
+                if (e.energy <= 0) {
+                    e.cloaked = false;
+                    if (e.id === 1) H().msg(sim, 'startrader.sim.cloak.off');
+                }
+            }
+            if (sim.end && e.id === 1) continue;
+            integrate(sim, e);
+            if (e.id === 1) jumpTick(sim);
+            else npcTimers(sim, e);
+        }
+    }
+
+    ST.simFlight = {
+        input: input,
+        autopilot: autopilot,
+        move: move,
+        steer: steer,
+        avoid: avoid,
+        cruiseAllowed: cruiseAllowed,
+        canJumpAt: canJumpAt,
+        canJump: canJump,
+        requestJump: requestJump,
+        requestDock: requestDock,
+        dropCruise: dropCruise,
+        cancelJump: cancelJump,
+        zeroCtl: zeroCtl
+    };
+})(typeof window !== 'undefined' ? window : globalThis);

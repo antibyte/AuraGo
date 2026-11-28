@@ -1,0 +1,534 @@
+/* StarTrader sim-traffic: population targets, initial traffic, spawning and despawning, hulls, cargo, hunters, distress and backup. DOM-free. */
+(function (root) {
+    'use strict';
+    const ST = root.StarTrader = root.StarTrader || {};
+
+    const H = function () { return ST.sim.H; };
+    const K = function () { return ST.sim.C; };
+    const TWO_PI = Math.PI * 2;
+    const ROLE_ORDER = ['trader', 'police', 'pirate', 'civ', 'navy'];
+    const DANGER_MOD = { easy: -1, normal: 0, hard: 1 };
+
+    const HULL_WEIGHTS = Object.freeze({
+        trader: Object.freeze({ sparrow: 3, mule: 4, packhorse: 3, caravel: 2, drifter: 1, leviathan: '1+0.3d', argosy: 0.3 }),
+        civ: Object.freeze({ sparrow: 3, stiletto: 1, mule: 1 }),
+        police: Object.freeze({ lancer: 3, warden: '1+d' }),
+        pirate: Object.freeze({ corsair: 4, wasp: 2, drifter: 1, marauder: '0.5+d' }),
+        navy: Object.freeze({ warden: 2, lancer: 2, bastion: 1 }),
+        hunter: Object.freeze({ wasp: 2, corsair: 2, stiletto: 1 })
+    });
+    const DERELICT_WEIGHTS = { mule: 3, packhorse: 2, caravel: 1 };
+
+    function dist(a, b) {
+        return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    function weightOf(w, d) {
+        if (typeof w === 'number') return w;
+        const m = /^([0-9.]+)\+([0-9.]*)d$/.exec(w);
+        return m ? Number(m[1]) + (m[2] === '' ? 1 : Number(m[2])) * d : 0;
+    }
+
+    function hullFor(sim, role, tier, r) {
+        const table = HULL_WEIGHTS[role] || HULL_WEIGHTS.trader;
+        const protect = H().starterProtected(sim);
+        const list = [];
+        Object.keys(table).forEach(function (id) {
+            const hull = ST.hulls.get(id);
+            if (!hull || hull.npcRoles.indexOf(role) < 0) return;
+            let w = weightOf(table[id], tier);
+            if (id === 'marauder' && protect) w = 0;
+            if (w > 0) list.push([id, w]);
+        });
+        const pick = r.weighted(list, function (row) { return row[1]; });
+        return pick ? pick[0] : list.length ? list[0][0] : 'sparrow';
+    }
+
+    function danger(security, dangerBias, difficulty) {
+        const base = Math.round((5 - security) / 1.7 + dangerBias * 0.8) + (DANGER_MOD[difficulty] || 0);
+        return ST.util.clamp(base, 0, 3);
+    }
+
+    function dayFactor(sim, world) {
+        return 0.85 + 0.3 * (ST.rng.seedOf(sim.info.seed, 'traffic', sim.info.systemId, Math.floor(world.day)) / 4294967296);
+    }
+
+    function wantedOwner(sim, world) {
+        const st = H().lawState(world, sim.info.owner);
+        return st === 'wanted' || st === 'fugitive';
+    }
+
+    function targets(sim, world) {
+        const info = sim.info;
+        const P = ST.simAi.params(info.difficulty);
+        const dayF = dayFactor(sim, world);
+        const clamp = ST.util.clamp;
+        const out = { trader: 0, police: 0, pirate: 0, navy: 0, hunter: 0, civ: 0 };
+        out.trader = clamp(Math.round((1 + 1.4 * info.traffic) * dayF * (info.war ? 0.7 : 1)), 1, 9);
+        out.civ = clamp(Math.round(0.5 * info.traffic * dayF), 0, 3);
+        out.police = info.owner ? clamp(Math.round(0.4 + info.security), 0, 6) + (wantedOwner(sim, world) ? 1 : 0) : 0;
+        out.pirate = clamp(Math.round((5 - info.security) * 0.8 * P.piratePop), 0, 6) + (info.haven ? 1 : 0);
+        out.navy = info.war ? (info.frontline ? 6 : 3) : 0;
+        if (H().starterProtected(sim)) out.pirate = Math.max(0, out.pirate - 1);
+        let over = out.trader + out.civ + out.police + out.pirate + out.navy - 32;
+        ['trader', 'civ', 'pirate'].forEach(function (role) {
+            const cut = Math.min(Math.max(0, over), role === 'trader' ? out.trader - 1 : out[role]);
+            out[role] -= cut;
+            over -= cut;
+        });
+        return out;
+    }
+
+    function recount(sim) {
+        const c = { trader: 0, police: 0, pirate: 0, navy: 0, hunter: 0, civ: 0 };
+        sim.ents.forEach(function (e) {
+            if (e.id === 1 || e.flags.mission || e.flags.distress || e.flags.derelict || e.flags.remove) return;
+            if (c[e.role] !== undefined) c[e.role] += 1;
+        });
+        sim.traffic.counts = c;
+        return c;
+    }
+
+    // ---- cargo (rule 14) ---------------------------------------------------------------------------------------------------
+
+    function originEconomy(sim, r) {
+        const id = r.pick(sim.info.docks);
+        const dock = id ? ST.galaxy.dock(sim.info.seed, id) : null;
+        return dock ? dock.economy : 'trade_hub';
+    }
+
+    function packCargo(chosen, capacity) {
+        const out = {};
+        if (!chosen.length || capacity < 1) return out;
+        const each = Math.max(1, Math.floor(capacity / chosen.length));
+        ST.goods.LIST.forEach(function (c) { if (chosen.indexOf(c.id) >= 0) out[c.id] = each; });
+        return out;
+    }
+
+    function cargoFor(sim, role, hullId, r) {
+        const hull = ST.hulls.get(hullId);
+        if (!hull) return {};
+        if (role === 'pirate') {
+            const goods = ST.goods.LIST;
+            const chosen = [r.pick(goods).id];
+            if (r.chance(0.4)) chosen.push(r.pick(goods).id);
+            return packCargo(chosen, Math.floor(hull.cargo * r.range(0, 0.3)));
+        }
+        if (role !== 'trader' && role !== 'civ') return {};
+        const eco = originEconomy(sim, r);
+        const legal = ST.goods.LIST.filter(function (c) { return c.legal === 'legal' || c.legal === 'restricted'; });
+        const count = r.irange(1, 3);
+        const chosen = [];
+        for (let i = 0; i < count; i++) {
+            const pick = r.weighted(legal.filter(function (c) { return chosen.indexOf(c.id) < 0; }), function (c) { return (c.prod[eco] || 0) + 0.1; });
+            if (pick) chosen.push(pick.id);
+        }
+        const cargo = packCargo(chosen, Math.floor(hull.cargo * r.range(0.4, 0.9)));
+        if (role === 'trader' && hullId === 'drifter' && r.chance(0.5)) {
+            const illegal = ST.goods.LIST.filter(function (c) { return c.legal === 'illegal'; });
+            const bad = r.pick(illegal);
+            if (bad) cargo[bad.id] = Math.max(1, Math.floor(hull.cargo * 0.1));
+        }
+        return cargo;
+    }
+
+    // ---- bounty (rule 13) ------------------------------------------------------------------------------------------------------
+
+    function softBounty(sim, world) {
+        const v = Number(world.flags['stsim.pk.' + sim.info.systemId]) || 0;
+        return Math.floor(v / 100) === Math.floor(world.day) && v % 100 >= K().BOUNTY_SOFT_KILLS ? K().BOUNTY_SOFT_MUL : 1;
+    }
+
+    function pirateBounty(sim, world, hullId, r) {
+        const base = ST.law && typeof ST.law.npcBounty === 'function' ? ST.law.npcBounty(r, 'pirate', hullId) : 0;
+        return Math.round(base * softBounty(sim, world));
+    }
+
+    function bountyFaction(sim, r) {
+        return sim.info.owner || r.pick(sim.info.majors) || null;
+    }
+
+    // ---- placement helpers --------------------------------------------------------------------------------------------------------
+
+    function laneSpot(sim, r) {
+        const docks = sim.bodies.filter(function (b) { return b.dock; });
+        for (let n = 0; n < 8; n++) {
+            const d = docks.length ? r.pick(docks) : null;
+            const rp = H().ringPoint(sim, r.range(0, TWO_PI));
+            const t = r.range(0.3, 0.7);
+            const p = d ? { x: d.x + (rp.x - d.x) * t, y: d.y + (rp.y - d.y) * t } : rp;
+            if (docks.every(function (b) { return Math.hypot(b.x - p.x, b.y - p.y) >= 2000; })) return p;
+        }
+        return H().ringPoint(sim, r.range(0, TWO_PI));
+    }
+
+    function farSpot(sim, r, minD, make) {
+        const p = sim.ents[0];
+        for (let n = 0; n < 10; n++) {
+            const s = make();
+            if (Math.hypot(s.x - p.x, s.y - p.y) >= minD) return s;
+        }
+        return null;
+    }
+
+    function ringNear(sim) {
+        const p = sim.ents[0];
+        const base = Math.atan2(p.y, p.x);
+        for (let k = 0; k < 130; k++) {
+            const a = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.05;
+            const s = H().ringPoint(sim, a);
+            if (Math.hypot(s.x - p.x, s.y - p.y) >= 4000) return s;
+        }
+        return H().ringPoint(sim, base + Math.PI);
+    }
+
+    function dockOrRing(sim, r) {
+        const docks = sim.bodies.filter(function (b) { return b.dock; });
+        if (docks.length && r.chance(0.5)) {
+            const b = r.pick(docks);
+            return { kind: 'body', id: b.id, x: b.x, y: b.y };
+        }
+        const p = H().ringPoint(sim, r.range(0, TWO_PI));
+        return { kind: 'jump', id: null, x: p.x, y: p.y };
+    }
+
+    function spawnSpec(sim, world, spec, r, free) {
+        return ST.sim.spawnWith(sim, world, spec, r, !!free);
+    }
+
+    // ---- initial population (rule 4) ----------------------------------------------------------------------------------------------
+
+    function tierFor(sim, role) {
+        const t = sim.info.danger;
+        return H().starterProtected(sim) && (role === 'pirate' || role === 'hunter') ? Math.min(t, 1) : t;
+    }
+
+    function pirateSpec(sim, world, r, at) {
+        const tier = tierFor(sim, 'pirate');
+        const hull = hullFor(sim, 'pirate', tier, r);
+        return { role: 'pirate', hull: hull, tier: tier, at: at, bounty: pirateBounty(sim, world, hull, r), bountyFaction: bountyFaction(sim, r) };
+    }
+
+    function placeTravellers(sim, world, r, role, n) {
+        for (let i = 0; i < n; i++) {
+            const a = dockOrRing(sim, r);
+            const b = dockOrRing(sim, r);
+            const t = r.next();
+            const pos = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+            const p = sim.ents[0];
+            if (Math.hypot(pos.x - p.x, pos.y - p.y) < 3000) continue;
+            const spec = { role: role, tier: tierFor(sim, role), at: { kind: 'point', x: pos.x, y: pos.y }, ai: { state: 'travel', dest: b } };
+            if (role === 'trader' && sim.info.security <= 2 && r.chance(0.2)) spec.flags = { smuggler: true };
+            spawnSpec(sim, world, spec, r, false);
+        }
+    }
+
+    function placePolice(sim, world, r, n) {
+        for (let i = 0; i < n; i++) {
+            const spot = farSpot(sim, r, 3000, function () { return roleWaypoint(sim, r); });
+            if (spot) spawnSpec(sim, world, { role: 'police', tier: tierFor(sim, 'police'), at: { kind: 'point', x: spot.x, y: spot.y }, ai: { state: 'patrol' } }, r, false);
+        }
+    }
+
+    function roleWaypoint(sim, r) {
+        const docks = sim.bodies.filter(function (b) { return b.dock; });
+        if (docks.length && r.chance(0.6)) {
+            const b = r.pick(docks);
+            const a = r.range(0, TWO_PI);
+            return { x: b.x + Math.cos(a) * (b.land + 800), y: b.y + Math.sin(a) * (b.land + 800) };
+        }
+        return H().ringPoint(sim, r.range(0, TWO_PI));
+    }
+
+    function placePirates(sim, world, r, n) {
+        let left = n;
+        let group = 0;
+        while (left > 0) {
+            const spot = farSpot(sim, r, 5000, function () { return laneSpot(sim, r); });
+            if (!spot) break;
+            const lead = pirateSpec(sim, world, r, { kind: 'point', x: spot.x, y: spot.y });
+            const pair = left >= 2 && sim.info.danger >= 2;
+            group += 1;
+            if (pair) lead.flags = { group: 'pg' + group + '-' + sim.nextId, leader: true };
+            const leader = spawnSpec(sim, world, lead, r, false);
+            left -= 1;
+            if (pair && leader) {
+                const wing = pirateSpec(sim, world, r, { kind: 'point', x: spot.x + 120, y: spot.y + 60 });
+                wing.flags = { group: lead.flags.group };
+                wing.ai = { state: 'escort', target: leader.id };
+                spawnSpec(sim, world, wing, r, false);
+                left -= 1;
+            }
+        }
+    }
+
+    function navyGroup(sim, world, r, faction, angle) {
+        const ring = H().ringPoint(sim, angle);
+        const p = sim.ents[0];
+        if (Math.hypot(ring.x - p.x, ring.y - p.y) < 5000) return 0;
+        const tier = tierFor(sim, 'navy');
+        const hulls = ['bastion', 'warden'].filter(function (h) { return ST.hulls.get(h); });
+        const leadHull = tier >= 2 && r.chance(0.3) ? hulls[0] : hulls[1];
+        const group = 'ng' + sim.nextId;
+        const lead = spawnSpec(sim, world, { role: 'navy', hull: leadHull, tier: tier, faction: faction, at: { kind: 'point', x: ring.x, y: ring.y },
+            flags: { group: group, leader: true }, ai: { state: 'patrol' } }, r, false);
+        if (!lead) return 0;
+        for (let k = 0; k < 2; k++) {
+            spawnSpec(sim, world, { role: 'navy', hull: 'lancer', tier: tier, faction: faction,
+                at: { kind: 'point', x: ring.x - Math.cos(angle) * 80, y: ring.y - Math.sin(angle) * 80 + (k ? 90 : -90) },
+                flags: { group: group }, ai: { state: 'escort', target: lead.id } }, r, false);
+        }
+        return 3;
+    }
+
+    function placeNavy(sim, world, r, n) {
+        const info = sim.info;
+        const groups = Math.max(1, Math.ceil(n / 3));
+        let enemy = null;
+        info.wars.forEach(function (w) {
+            if (w[0] === info.owner) enemy = w[1];
+            else if (w[1] === info.owner) enemy = w[0];
+        });
+        for (let g = 0; g < groups; g++) {
+            const faction = info.frontline && enemy && g % 2 === 1 ? enemy : info.owner;
+            navyGroup(sim, world, r, faction, r.range(0, TWO_PI));
+        }
+    }
+
+    function scheduleHunters(sim, world, r) {
+        const info = sim.info;
+        let p = 0;
+        let fugitive = false;
+        ST.factions.list(info.seed, sim.g).forEach(function (f) {
+            const st = H().lawState(world, f.key);
+            if (st !== 'wanted' && st !== 'fugitive') return;
+            const rec = (world.player.legal && world.player.legal[f.key]) || {};
+            p += (st === 'fugitive' ? 2 : 1) * 0.15 + (rec.bounty || 0) / 20000;
+            if (st === 'fugitive') fugitive = true;
+        });
+        p = Math.min(0.6, p);
+        if (!(p > 0) || !r.chance(p)) return;
+        const n = fugitive && info.danger >= 2 ? 2 : 1;
+        for (let i = 0; i < n; i++) {
+            sim.traffic.queue.push({ spec: { role: 'hunter', at: { kind: 'ringNear' }, minDist: 0, ai: { state: 'pursue', target: 1 } }, at: sim.t + r.range(20, 60) });
+        }
+    }
+
+    function trapChance(world, security) {
+        if (ST.dialogue && typeof ST.dialogue.trapChance === 'function') return ST.dialogue.trapChance(world, security);
+        return 0.15 + 0.07 * (5 - security);
+    }
+
+    function placeDistress(sim, world, r) {
+        if (sim.flags.distressDone || !r.chance(0.06)) return;
+        const spot = farSpot(sim, r, 4000, function () { return laneSpot(sim, r); });
+        if (!spot) return;
+        sim.flags.distressDone = true;
+        const role = r.chance(0.5) ? 'trader' : 'civ';
+        spawnSpec(sim, world, {
+            role: role, at: { kind: 'point', x: spot.x, y: spot.y }, disabled: 1e9, flags: { distress: { trap: r.chance(trapChance(world, sim.info.security)) } },
+            ai: { state: 'idle' }
+        }, r, true);
+    }
+
+    function placeDerelict(sim, world, r) {
+        if (sim.flags.derelictDone) return;
+        sim.flags.derelictDone = true;
+        if (!r.chance(0.05)) return;
+        const spot = farSpot(sim, r, 4000, function () { return laneSpot(sim, r); });
+        if (!spot) return;
+        const list = Object.keys(DERELICT_WEIGHTS);
+        const hull = r.weighted(list, function (id) { return DERELICT_WEIGHTS[id]; });
+        const ent = spawnSpec(sim, world, {
+            role: 'civ', hull: hull, faction: null, at: { kind: 'point', x: spot.x, y: spot.y }, disabled: 1e9,
+            cargo: cargoFor(sim, 'trader', hull, r), flags: { derelict: true }, ai: { state: 'idle' }
+        }, r, true);
+        if (ent) ent.npc = null;
+    }
+
+    function queueMissions(sim, world) {
+        if (!ST.missions || typeof ST.missions.spawnFor !== 'function') return;
+        const specs = ST.missions.spawnFor(world, sim);
+        if (!Array.isArray(specs)) return;
+        specs.forEach(function (spec) { sim.traffic.queue.push({ spec: spec, at: sim.t + (spec.delay || 0), free: true }); });
+    }
+
+    function init(sim, world, r) {
+        const t = targets(sim, world);
+        sim.traffic.targets = t;
+        const pop = function (n) { return Math.round(0.6 * n); };
+        placeTravellers(sim, world, r, 'trader', pop(t.trader));
+        placeTravellers(sim, world, r, 'civ', pop(t.civ));
+        placePolice(sim, world, r, pop(t.police));
+        placePirates(sim, world, r, Math.round(0.5 * t.pirate));
+        if (t.navy > 0) placeNavy(sim, world, r, t.navy);
+        scheduleHunters(sim, world, r);
+        placeDistress(sim, world, r);
+        placeDerelict(sim, world, r);
+        queueMissions(sim, world);
+        recount(sim);
+        drainQueue(sim, world, r);
+    }
+
+    // ---- queue, spawning and despawning ------------------------------------------------------------------------------------------
+
+    function resolveAt(sim, spec) {
+        if (spec.at && spec.at.kind === 'ringNear') {
+            const s = ringNear(sim);
+            spec.at = { kind: 'point', x: s.x, y: s.y };
+        }
+    }
+
+    function drainQueue(sim, world, r) {
+        const q = sim.traffic.queue;
+        if (!q.length) return;
+        const keep = [];
+        for (let i = 0; i < q.length; i++) {
+            const entry = q[i];
+            if (entry.at > sim.t) {
+                keep.push(entry);
+                continue;
+            }
+            resolveAt(sim, entry.spec);
+            const ent = sim.ents.length >= K().MAX_SHIPS ? null : spawnSpec(sim, world, entry.spec, r, entry.free);
+            if (!ent && (entry.tries || 0) < 60) {
+                entry.tries = (entry.tries || 0) + 1;
+                entry.at = sim.t + 1;
+                // a periodic spec that cannot be placed (for example a dock next to the player) gets a new roll for its place
+                if (entry.reroll && sim.ents.length < K().MAX_SHIPS) entry.spec = trafficSpec(sim, world, r, entry.reroll);
+                keep.push(entry);
+            }
+        }
+        sim.traffic.queue = keep;
+    }
+
+    function chooseRole(sim, counts, tg) {
+        let best = null;
+        let gap = 0;
+        for (let i = 0; i < ROLE_ORDER.length; i++) {
+            const role = ROLE_ORDER[i];
+            const g = tg[role] - counts[role];
+            if (g > gap) { gap = g; best = role; }
+        }
+        return best;
+    }
+
+    function hostileNow(sim, role) {
+        return role === 'pirate' || role === 'hunter';
+    }
+
+    function trafficSpec(sim, world, r, role) {
+        const info = sim.info;
+        const tier = tierFor(sim, role);
+        const grace = sim.t < K().LAUNCH_GRACE;
+        const docks = info.docks;
+        let spec;
+        if (role === 'pirate') {
+            const lurk = r.chance(0.5) ? farSpot(sim, r, 6000, function () { return laneSpot(sim, r); }) : null;
+            spec = pirateSpec(sim, world, r, lurk ? { kind: 'point', x: lurk.x, y: lurk.y } : { kind: 'jump' });
+        } else if (role === 'police') {
+            spec = { role: role, tier: tier, at: docks.length ? { kind: 'dock', id: r.pick(docks) } : { kind: 'jump' } };
+        } else if (role === 'navy') {
+            spec = { role: role, tier: tier, at: { kind: 'jump' } };
+        } else {
+            spec = { role: role, tier: tier, at: docks.length && r.chance(0.5) ? { kind: 'dock', id: r.pick(docks) } : { kind: 'jump' } };
+            if (role === 'trader' && info.security <= 2 && r.chance(0.2)) spec.flags = { smuggler: true };
+        }
+        if (grace && hostileNow(sim, role)) spec.minDist = 5000;
+        return spec;
+    }
+
+    function spawnNavyGroup(sim, world, r) {
+        const info = sim.info;
+        const tier = tierFor(sim, 'navy');
+        const lead = spawnSpec(sim, world, { role: 'navy', hull: tier >= 2 ? 'bastion' : 'warden', tier: tier, at: { kind: 'jump' },
+            flags: { group: 'ng' + sim.nextId, leader: true }, ai: { state: 'patrol' } }, r, false);
+        if (!lead) return;
+        for (let k = 0; k < 2; k++) {
+            spawnSpec(sim, world, { role: 'navy', hull: 'lancer', tier: tier, faction: info.owner, at: { kind: 'near', id: lead.id, dist: 200 },
+                flags: { group: lead.flags.group }, ai: { state: 'escort', target: lead.id } }, r, true);
+        }
+    }
+
+    function spawnPeriod(sim, world, r) {
+        const counts = recount(sim);
+        const tg = sim.traffic.targets;
+        const role = chooseRole(sim, counts, tg);
+        if (!role || !r.chance(0.6)) return;
+        if (role === 'pirate' && sim.t < sim.flags.piratePauseUntil) return;
+        if (role === 'navy') {
+            spawnNavyGroup(sim, world, r);
+            return;
+        }
+        const spec = trafficSpec(sim, world, r, role);
+        if (!spawnSpec(sim, world, spec, r, false) && sim.traffic.queue.length < 12) sim.traffic.queue.push({ spec: spec, at: sim.t + 1, reroll: role });
+    }
+
+    function quietEnt(sim, e) {
+        const st = e.ai.state;
+        return st !== 'attack' && st !== 'pursue' && st !== 'flee' && (e.flags.lastHit === undefined || sim.t - e.flags.lastHit >= 30);
+    }
+
+    function despawnPeriod(sim, world) {
+        const p = sim.ents[0];
+        const counts = sim.traffic.counts;
+        let worst = null;
+        let wd = 8000;
+        for (let i = 1; i < sim.ents.length; i++) {
+            const e = sim.ents[i];
+            if (e.flags.remove || e.flags.mission || e.flags.distress || e.flags.derelict || e.disabled > 0 && e.disabled >= 1e8) continue;
+            const d = dist(e, p);
+            if (d > K().DESPAWN_FAR && sim.t - (e.flags.bornT || 0) >= 90 && quietEnt(sim, e)) {
+                e.flags.remove = 'far';
+                continue;
+            }
+            const over = counts[e.role] > sim.traffic.targets[e.role] + 1 && sim.traffic.targets[e.role] !== undefined;
+            if (over && d > wd && quietEnt(sim, e)) { wd = d; worst = e; }
+        }
+        if (worst && !worst.flags.remove) worst.flags.remove = 'surplus';
+        ST.simHit.sweepRemoved(sim, world);
+    }
+
+    function step(sim, world, r) {
+        const tr = sim.traffic;
+        drainQueue(sim, world, r);
+        if (sim.tick % 1800 === 0) tr.targets = targets(sim, world);
+        if (sim.tick % 240 === 0) spawnPeriod(sim, world, r);
+        if (sim.tick % 60 === 30) despawnPeriod(sim, world);
+    }
+
+    // ---- backup (rule 10) -------------------------------------------------------------------------------------------------------------
+
+    function backup(sim, world, caller, r) {
+        const f = caller.faction;
+        const out = [];
+        if (!f || (sim.traffic.backup[f] || 0) > sim.t) return out;
+        sim.traffic.backup[f] = sim.t + 60;
+        const n = sim.info.security <= 2 ? 1 : 2;
+        const target = caller.ai.target || 0;
+        const owner = sim.bodies.filter(function (b) { return b.dock; });
+        const dock = H().nearestDock(sim, caller.x, caller.y);
+        for (let i = 0; i < n; i++) {
+            const at = owner.length && dock ? { kind: 'dock', id: dock.id } : { kind: 'point', x: H().ringPoint(sim, Math.atan2(caller.y, caller.x)).x, y: H().ringPoint(sim, Math.atan2(caller.y, caller.x)).y };
+            const ent = spawnSpec(sim, world, { role: 'police', faction: f, tier: tierFor(sim, 'police'), at: at, ai: { state: 'pursue', target: target } }, r, true);
+            if (ent) {
+                ent.flags.chaseUntil = sim.t + 60;
+                out.push(ent);
+            }
+        }
+        if (out.length && target === 1) H().emit(sim, { type: 'alarm', level: 'danger', reason: 'police' });
+        if (out.length) H().msg(sim, 'startrader.sim.backup_called', {}, 'warn');
+        return out;
+    }
+
+    ST.simTraffic = {
+        targets: targets,
+        init: init,
+        step: step,
+        hullFor: hullFor,
+        cargoFor: cargoFor,
+        backup: backup,
+        danger: danger,
+        HULL_WEIGHTS: HULL_WEIGHTS
+    };
+})(typeof window !== 'undefined' ? window : globalThis);

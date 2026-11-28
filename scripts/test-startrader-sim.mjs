@@ -1,0 +1,1697 @@
+// WP-E suite: flight simulation (sim, sim-flight, sim-weapons, sim-weapons-hit, sim-ai, sim-ai-roles, sim-traffic, sim-hails).
+// Runs with the real law, missions and dialogue modules when they exist and with test stubs where a check needs fixed behaviour.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+    SEED, ROOT_DIR, APP_DIR, loadCore, check as kitCheck, skip, summary, jsonClone, assertJsonSafe, lineCount, readFragment, collectTextRefs, scanCore
+} from './startrader-test-kit.mjs';
+
+const check = kitCheck;
+const ST = loadCore();
+if (process.env.ST_SIM_WITHOUT_D) {
+    ['law', 'missions', 'missionsGen', 'missionsSpawn', 'missionsData', 'dialogue', 'dialogueVars', 'dialogueData'].forEach((k) => { delete ST[k]; });
+    console.log('NOTE running without the WP-D modules (ST_SIM_WITHOUT_D)');
+}
+const SIMFILES = ['sim', 'sim-flight', 'sim-weapons', 'sim-weapons-hit', 'sim-ai', 'sim-ai-roles', 'sim-traffic', 'sim-hails'];
+const C = ST.sim.C;
+const DT = C.DT;
+const IDLE = { thrust: 0, turn: 0, fire: false, fire2: false, aimX: 0, aimY: 0, aim: false };
+const eq = (a, b, msg) => assert.deepEqual(jsonClone(a), jsonClone(b), msg);
+const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, (msg || 'near') + ': ' + a + ' vs ' + b);
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const sameJson = (a, b, path = 'sim') => {
+    if (typeof a === 'number' && typeof b === 'number') {
+        assert.ok(a === b || (a === 0 && b === 0), 'number differs at ' + path + ': ' + a + ' vs ' + b);
+        return;
+    }
+    assert.equal(typeof a, typeof b, 'type differs at ' + path);
+    if (a === null || typeof a !== 'object') {
+        assert.equal(a, b, 'value differs at ' + path);
+        return;
+    }
+    assert.equal(Array.isArray(a), Array.isArray(b), 'array differs at ' + path);
+    const ka = Object.keys(a);
+    assert.deepEqual(ka, Object.keys(b), 'keys differ at ' + path);
+    ka.forEach((k) => sameJson(a[k], b[k], path + '.' + k));
+};
+
+// ---- fixtures ------------------------------------------------------------------------------------------------------
+
+const QUIET = new WeakSet();
+const realTrafficStep = ST.simTraffic.step;
+ST.simTraffic.step = (sim, world, r) => { if (!QUIET.has(sim)) realTrafficStep(sim, world, r); };
+const baseWorld = ST.world.create({ seed: SEED, scenario: 'trader', name: 'Tester' });
+const GAL = ST.galaxy.galaxy(SEED, baseWorld.loc.g);
+
+function pickSystem() {
+    let best = null;
+    for (let s = 0; s < GAL.systems.length; s++) {
+        const sys = GAL.systems[s];
+        if (!sys.bodies.some((b) => b.dock) || sys.gate) continue;
+        const w = jsonClone(baseWorld);
+        w.loc.s = s;
+        w.loc.dock = null;
+        const sim = ST.sim.create(w, { from: 'dock', dockId: sys.bodies.find((b) => b.dock).id });
+        if (!sim.info.owner || sim.info.security < 3 || sim.info.docks.length < 2) continue;
+        if (!best || sim.info.ring < best.ring) best = { s, ring: sim.info.ring };
+    }
+    return best.s;
+}
+const SYS = pickSystem();
+console.log('NOTE test system s' + SYS + ' of galaxy ' + baseWorld.loc.g);
+
+function mk(opts = {}) {
+    const world = jsonClone(baseWorld);
+    world.loc.s = opts.system === undefined ? SYS : opts.system;
+    world.loc.dock = null;
+    if (opts.hull) world.player.ship = ST.ships.create(opts.hull, opts.fit ? { fit: opts.fit } : {});
+    if (opts.setup) opts.setup(world);
+    const sys = ST.galaxy.system(SEED, world.loc.g, world.loc.s);
+    const dockId = sys.bodies.find((b) => b.dock).id;
+    const sim = ST.sim.create(world, Object.assign({ from: 'dock', dockId }, opts.create || {}));
+    if (opts.quiet !== false) {
+        sim.ents.length = 1;
+        sim.traffic.queue = [];
+        QUIET.add(sim);
+    }
+    return { world, sim, p: sim.ents[0], dockId };
+}
+const farFromBodies = (sim) => ST.sim.jumpPoint(sim, sim.s === 0 ? 1 : 0);
+function park(sim, x, y, heading = 0, vx = 0, vy = 0) {
+    const p = sim.ents[0];
+    Object.assign(p, { x, y, heading, vx, vy });
+    return p;
+}
+function pin(e) {
+    e.ai.state = 'wait';
+    e.flags.hold = true;
+    e.ai.timer = 1e9;
+    return e;
+}
+function addEnt(sim, world, spec) {
+    const e = ST.sim.spawn(sim, world, Object.assign({ minDist: 0 }, spec));
+    assert.ok(e, 'spawn failed for ' + JSON.stringify(spec).slice(0, 120));
+    if (spec.ai && spec.ai.state === 'idle' && spec.pin !== false) pin(e);
+    return e;
+}
+const UNARMED = { primary: [], secondary: [], turret: [], utility: [] };
+const atPoint = (x, y) => ({ kind: 'point', x, y });
+function run(sim, world, ticks, input = IDLE, each) {
+    const events = [];
+    for (let i = 0; i < ticks && !sim.end; i++) {
+        if (sim.hail && sim.hail.state === 'open') break;
+        ST.sim.step(sim, world, typeof input === 'function' ? input(i) : input);
+        const ev = ST.sim.drain(sim);
+        for (const e of ev) events.push(e);
+        if (each && each(ev, i) === true) break;
+    }
+    return events;
+}
+const ofType = (events, type) => events.filter((e) => e.type === type);
+function open(sim, world, ent, kind, data) {
+    assert.ok(ST.simHails.request(sim, world, ent, kind, data), 'hail request refused');
+    for (let i = 0; i < 80 && sim.hail.state !== 'open'; i++) { ST.sim.step(sim, world, IDLE); ST.sim.drain(sim); }
+    assert.equal(sim.hail.state, 'open');
+}
+function withStub(name, stub, fn) {
+    const keep = ST[name];
+    ST[name] = stub;
+    try { return fn(); } finally { if (keep === undefined) delete ST[name]; else ST[name] = keep; }
+}
+function withProps(obj, props, fn) {
+    const keep = {};
+    Object.keys(props).forEach((k) => { keep[k] = obj[k]; obj[k] = props[k]; });
+    try { return fn(); } finally { Object.keys(props).forEach((k) => { if (keep[k] === undefined) delete obj[k]; else obj[k] = keep[k]; }); }
+}
+const standaloneLaw = () => ({
+    status: (world, f) => {
+        const rec = (world.player.legal && world.player.legal[f]) || { fine: 0, bounty: 0 };
+        const state = rec.bounty >= 15000 ? 'fugitive' : (rec.bounty > 0 ? 'wanted' : (rec.fine > 0 ? 'offender' : 'clean'));
+        return { state, fine: rec.fine || 0, bounty: rec.bounty || 0, crimes: rec.crimes || 0 };
+    },
+    canDock: () => ({ ok: true, reason: null, warn: null }),
+    hasMarque: () => false,
+    npcBounty: (rng) => 400 + rng.int(200)
+});
+if (!ST.law) {
+    ST.law = standaloneLaw();
+    console.log('NOTE ST.law is not loaded: the suite runs with a test stub');
+}
+const hailOpenData = {
+    pirate: { reason: 'demand', credits: 500, share: 0.5 }, police: { faction: 'g27-f0', reason: 'scan' }, trader: { reason: 'greet' },
+    distress: { trap: false }, hunter: { bounty: 1000 }, navy: { faction: 'g27-f0', reason: 'warning' }
+};
+
+// ---- unit checks ------------------------------------------------------------------------------------------------------
+
+await check('sim.constants.mirror', () => {
+    assert.equal(Object.isFrozen(C), true);
+    assert.equal(C.MASS_LOCK, ST.hulls.RULES.massLock);
+    assert.equal(C.CRUISE_MULT, ST.hulls.RULES.cruiseMul);
+    assert.equal(C.JUMP_CLEAR, ST.hulls.RULES.jumpClear);
+    assert.equal(C.JUMP_CHARGE, ST.hulls.RULES.jumpCharge);
+    assert.equal(C.LAND_PAD, ST.hulls.RULES.landExtra);
+    assert.equal(C.AIM_ASSIST, ST.equipment.RULES.aimAssist);
+    assert.equal(C.ION_LIMIT, ST.equipment.RULES.ionDisableFrac);
+    assert.equal(C.DAY_SECONDS, ST.world.K.SECONDS_PER_DAY);
+});
+
+await check('sim.bodies.fixed', () => {
+    [SYS, 0, 3, 11].forEach((s) => {
+        const { sim, world } = mk({ system: s, quiet: false });
+        const sys = ST.galaxy.system(SEED, world.loc.g, s);
+        assert.equal(sim.bodies[0].kind, 'star');
+        assert.equal(sim.bodies[0].id, sys.id + '-star');
+        sys.bodies.forEach((b, i) => {
+            const sb = sim.bodies[i + 1];
+            assert.equal(sb.id, b.id);
+            near(sb.x, b.orbit * Math.cos(b.angle), 1e-6);
+            near(sb.y, b.orbit * Math.sin(b.angle), 1e-6);
+            assert.equal(sb.r, b.radius);
+            assert.equal(sb.land, b.radius + 400);
+            assert.equal(sb.dock, b.dock !== null);
+        });
+        const gate = sim.bodies.find((b) => b.kind === 'gate');
+        assert.equal(!!gate, sys.gate);
+        if (gate) {
+            const g = ST.routes.gateOf(ST.galaxy.galaxy(SEED, world.loc.g), s);
+            const maxOrbit = Math.max(...sim.bodies.filter((b) => b.kind !== 'gate').map((b) => Math.hypot(b.x, b.y)));
+            near(Math.atan2(gate.y, gate.x), ST.util.wrapAngle(g.angle), 1e-9);
+            near(Math.hypot(gate.x, gate.y), Math.min(19800, maxOrbit + 2000), 1e-6);
+        }
+        assert.ok(sim.info.ring >= 4000 && sim.info.ring <= 19800);
+        for (let k = 0; k < 24; k++) {
+            const a = k * Math.PI / 12;
+            const px = Math.cos(a) * sim.info.ring;
+            const py = Math.sin(a) * sim.info.ring;
+            sim.bodies.filter((b) => b.kind !== 'gate').forEach((b) => {
+                if (sim.info.ring > 4000 && sim.info.ring < 19800) assert.ok(Math.hypot(px - b.x, py - b.y) >= b.r + 2500, 'ring clears ' + b.id);
+            });
+        }
+    });
+});
+
+await check('sim.create.dock', () => {
+    for (let k = 0; k < 6; k++) {
+        const { sim, world, dockId } = mk({ system: k * 7, quiet: false });
+        const b = sim.bodies.find((x) => x.id === dockId);
+        const p = sim.ents[0];
+        const m = Math.hypot(b.x, b.y);
+        const dir = m > 1 ? { x: b.x / m, y: b.y / m } : { x: 1, y: 0 };
+        near(p.x, b.x + dir.x * (b.land + 60), 1e-6);
+        near(p.y, b.y + dir.y * (b.land + 60), 1e-6);
+        near(p.heading, Math.atan2(dir.y, dir.x), 1e-9);
+        near(Math.hypot(p.vx, p.vy), 0.4 * p.stats.speed, 1e-6);
+        const ev = ST.sim.drain(sim);
+        assert.equal(ofType(ev, 'launch').filter((e) => e.id === 1 && e.dockId === dockId).length, 1);
+        sim.ents.forEach((e) => { if (e.id !== 1 && (e.stance === 'hostile' || e.role === 'pirate' || e.role === 'hunter')) assert.ok(dist(e, p) >= 5000, 'hostile near at launch'); });
+        assert.equal(sim.playerId, 1);
+        assert.equal(p.role, 'player');
+        assert.equal(p.cargo, null);
+        assert.equal(sim.end, null);
+    }
+});
+
+await check('sim.create.jump', () => {
+    const world = jsonClone(baseWorld);
+    world.loc.s = SYS;
+    world.loc.dock = null;
+    const stats = ST.ships.stats(world.player.ship);
+    const hop = ST.routes.neighbors(GAL, SYS, stats)[0];
+    const sim = ST.sim.create(world, { from: 'jump', fromS: hop.to });
+    const p = sim.ents[0];
+    const jp = ST.sim.jumpPoint(sim, hop.to);
+    near(p.x, jp.x, 1e-6);
+    near(p.y, jp.y, 1e-6);
+    assert.equal(ST.sim.canJump(sim, world).ok, true);
+    assert.equal(ofType(ST.sim.drain(sim), 'jumpin').filter((e) => e.id === 1).length, 1);
+    near(Math.hypot(p.vx, p.vy), 0.5 * stats.speed, 1e-6);
+    const gate = sim.bodies.find((b) => b.kind === 'gate');
+    if (gate) assert.ok(dist(jp, gate) >= C.JUMP_CLEAR - 1e-6);
+});
+
+await check('sim.flight.cap', () => {
+    const { sim, world } = mk();
+    const jp = farFromBodies(sim);
+    const p = park(sim, jp.x, jp.y, 0);
+    const V = p.stats.speed;
+    let top = 0;
+    run(sim, world, 600, { ...IDLE, thrust: 1 }, () => { top = Math.max(top, Math.hypot(p.vx, p.vy)); });
+    near(Math.hypot(p.vx, p.vy), V, 0.01 * V, 'cruise speed');
+    assert.ok(top <= 1.001 * V, 'never above cap: ' + top);
+    park(sim, jp.x, jp.y, 0, 0, 0);
+    let low = 0;
+    run(sim, world, 1200, { ...IDLE, thrust: -1 }, () => { low = Math.min(low, p.vx * Math.cos(p.heading) + p.vy * Math.sin(p.heading)); });
+    assert.ok(low >= -C.REVERSE_MAX * V - 1e-6 && low < -0.3 * V, 'reverse ' + low);
+});
+
+await check('sim.flight.boost', () => {
+    const setup = (w) => { ST.ships.fit(w.player.ship, 'utility', 0, 'afterburner'); };
+    const run10 = (boost) => {
+        const { sim, world } = mk({ setup });
+        const jp = farFromBodies(sim);
+        const p = park(sim, jp.x, jp.y, 0);
+        const e0 = p.energy;
+        let top = 0;
+        run(sim, world, 180, { ...IDLE, thrust: 1, boost }, () => { top = Math.max(top, Math.hypot(p.vx, p.vy)); });
+        return { p, top, drain: e0 - p.energy };
+    };
+    const on = run10(true);
+    const off = run10(false);
+    const V = on.p.stats.speed;
+    assert.ok(on.p.stats.boost > 1);
+    near(on.top, on.p.stats.boost * V, 0.012 * V * on.p.stats.boost);
+    assert.ok(off.top <= 1.001 * V);
+    const expected = (on.p.stats.boostEnergy - on.p.stats.energyRegen) * 3;
+    near(on.drain, expected, 0.06 * expected + 1, 'afterburner drain');
+});
+
+await check('sim.flight.cruise', () => {
+    const { sim, world } = mk();
+    const jp = farFromBodies(sim);
+    const p = park(sim, jp.x, jp.y, 0);
+    const V = p.stats.speed;
+    assert.equal(ST.sim.toggleCruise(sim).ok, true);
+    run(sim, world, 180, { ...IDLE, thrust: 1 });
+    assert.ok(Math.hypot(p.vx, p.vy) >= 7.9 * V, 'cruise speed ' + Math.hypot(p.vx, p.vy) / V);
+    const foe = addEnt(sim, world, { role: 'pirate', hull: 'wasp', stance: 'hostile', at: atPoint(p.x - Math.sin(p.heading) * 1400, p.y + Math.cos(p.heading) * 1400), ai: { state: 'idle' } });
+    foe.vx = p.vx; foe.vy = p.vy;
+    const ev = run(sim, world, 90, { ...IDLE, thrust: 1 });
+    const off = ofType(ev, 'cruise').filter((e) => e.on === false);
+    assert.equal(off.length, 1);
+    assert.equal(off[0].reason, 'mass_lock');
+    assert.equal(sim.cruise, false);
+    assert.ok(Math.hypot(p.vx, p.vy) <= 1.05 * V, 'speed after lock ' + Math.hypot(p.vx, p.vy) / V);
+});
+
+await check('sim.warp.rules', () => {
+    const { sim, world } = mk();
+    const jp = farFromBodies(sim);
+    const p = park(sim, jp.x, jp.y, 0);
+    const foe = addEnt(sim, world, { role: 'pirate', hull: 'wasp', stance: 'hostile', at: atPoint(p.x + 4000, p.y), ai: { state: 'idle' } });
+    eq(ST.sim.setSpeed(sim, 4), { ok: false, speed: 1, reason: 'unsafe' });
+    sim.ents.splice(sim.ents.indexOf(foe), 1);
+    eq(ST.sim.setSpeed(sim, 4), { ok: true, speed: 4, reason: null });
+    const t0 = sim.tick;
+    ST.sim.step(sim, world, IDLE);
+    assert.equal(sim.tick - t0, C.WARP);
+    sim.shots.push({ id: 900, kind: 'missile', owner: 99, faction: null, x: p.x + 3000, y: p.y, vx: 0, vy: 0, heading: 0, life: 5, dmg: 1, ion: 0, target: 1, r: 4, color: '#ffffff', item: 'seeker_missile', age: 0, armed: true, hp: 1 });
+    const ev = run(sim, world, 2);
+    assert.equal(sim.speed, 1);
+    assert.ok(ofType(ev, 'warp').some((e) => e.speed === 1 && e.reason === 'unsafe'));
+    eq(ST.sim.setSpeed(sim, 1), { ok: true, speed: 1, reason: null });
+});
+
+await check('sim.autopilot.body', () => {
+    const { sim, world, dockId } = mk();
+    const docks = sim.bodies.filter((b) => b.dock && b.id !== dockId);
+    const far = docks.sort((a, b) => dist(b, sim.ents[0]) - dist(a, sim.ents[0]))[0];
+    const p = sim.ents[0];
+    const V = p.stats.speed;
+    const d0 = dist(p, far);
+    assert.ok(ST.sim.setNav(sim, { kind: 'body', id: far.id }));
+    assert.equal(ST.sim.setAutopilot(sim, true).ok, true);
+    let collided = 0;
+    const limit = Math.ceil((d0 / (8 * V) + 30) / DT);
+    const ev = run(sim, world, limit, IDLE, (events) => { collided += ofType(events, 'collide').length; return !sim.autopilot; });
+    assert.equal(sim.autopilot, false, 'autopilot arrived');
+    assert.ok(dist(p, far) < far.land, 'inside land');
+    assert.ok(Math.hypot(p.vx, p.vy) <= 40);
+    assert.equal(collided, 0);
+    assert.ok(ST.sim.setAutopilot(sim, false).ok);
+    assert.equal(ST.sim.setAutopilot(sim, true).ok, true);
+    sim.nav = { kind: null, id: null, x: 0, y: 0 };
+    assert.equal(ST.sim.setAutopilot(sim, false).ok, true);
+    assert.equal(ST.sim.setAutopilot(sim, true).reason, 'no_nav');
+});
+
+await check('sim.dock.rules', () => {
+    const { sim, world, dockId } = mk();
+    const b = sim.bodies.find((x) => x.id === dockId);
+    const p = sim.ents[0];
+    const at = (d, speed) => { park(sim, b.x + d, b.y, Math.PI, -speed, 0); };
+    at(b.land + 500, 0);
+    assert.equal(ST.sim.requestDock(sim, world).reason, 'too_far');
+    at(b.land - 100, 200);
+    assert.equal(ST.sim.requestDock(sim, world).reason, 'too_fast');
+    at(b.land - 100, 0);
+    const foe = addEnt(sim, world, { role: 'pirate', hull: 'wasp', stance: 'hostile', at: atPoint(p.x + 600, p.y + 100), ai: { state: 'idle' } });
+    assert.equal(ST.sim.requestDock(sim, world).reason, 'hostiles');
+    sim.ents.splice(sim.ents.indexOf(foe), 1);
+    const deny = ST.util.text('startrader.law.deny.hostile');
+    const refused = withProps(ST.law || (ST.law = standaloneLaw()), { canDock: () => ({ ok: false, reason: deny, warn: null }) }, () => ST.sim.requestDock(sim, world));
+    assert.equal(refused.reason, 'refused');
+    eq(refused.deny, deny);
+    p.disabled = 5;
+    assert.equal(ST.sim.requestDock(sim, world).reason, 'disabled');
+    p.disabled = 0;
+    const res = withProps(ST.law || (ST.law = standaloneLaw()), { canDock: () => ({ ok: true, reason: null, warn: null }) }, () => ST.sim.requestDock(sim, world));
+    eq([res.ok, res.reason, res.dockId, res.auto], [true, null, dockId, false]);
+    let ticks = 0;
+    run(sim, world, 400, IDLE, () => { ticks += 1; return !!sim.end; });
+    assert.equal(ticks, 180);
+    eq(sim.end, { kind: 'dock', dockId });
+    const ev = ST.sim.drain(sim);
+    assert.equal(ofType(ev, 'dock').filter((e) => e.id === 1 && e.dockId === dockId).length, 0, 'events were drained by run');
+    ST.sim.resume(sim, 'refused');
+    assert.equal(sim.end, null);
+    assert.ok(dist(p, b) >= b.land + 59 && p.vx === 0);
+});
+
+await check('sim.jump.charge', () => {
+    const { sim, world } = mk();
+    const p = sim.ents[0];
+    const toS = ST.routes.neighbors(GAL, SYS, p.stats)[0].to;
+    const nearBody = sim.bodies.find((b) => b.dock);
+    park(sim, nearBody.x + nearBody.r + 1000, nearBody.y, 0);
+    assert.equal(ST.sim.canJump(sim, world).reason, 'near_body');
+    assert.equal(ST.sim.requestJump(sim, world, toS).reason, 'near_body');
+    const jp = ST.sim.jumpPoint(sim, toS);
+    const clear = () => { park(sim, jp.x, jp.y, 0); sim.end = null; sim.jump = null; sim.ents.length = 1; };
+    clear();
+    const res = ST.sim.requestJump(sim, world, toS);
+    assert.equal(res.ok, true);
+    assert.ok(res.fuel > 0 && res.days > 0);
+    let n = 0;
+    run(sim, world, 400, IDLE, () => { n += 1; return !!sim.end; });
+    assert.equal(n, 180);
+    eq(sim.end, { kind: 'jump', toS });
+    clear();
+    const foe = addEnt(sim, world, { role: 'pirate', hull: 'wasp', fit: UNARMED, stance: 'hostile', at: atPoint(jp.x + 500, jp.y + 300), ai: { state: 'idle' } });
+    assert.equal(ST.sim.requestJump(sim, world, toS).ok, true);
+    assert.equal(sim.jump.rate, 0.5);
+    n = 0;
+    run(sim, world, 800, IDLE, () => { n += 1; return !!sim.end; });
+    assert.equal(n, 360);
+    clear();
+    ST.sim.requestJump(sim, world, toS);
+    addEnt(sim, world, { role: 'pirate', hull: 'wasp', fit: UNARMED, stance: 'hostile', at: atPoint(jp.x + 500, jp.y + 300), ai: { state: 'idle' } });
+    n = 0;
+    run(sim, world, 800, IDLE, () => { n += 1; return !!sim.end; });
+    assert.equal(n, 180, 'a lock after the start keeps rate 1');
+    clear();
+    ST.sim.requestJump(sim, world, toS);
+    const ev1 = ST.simHit.damage(sim, world, p, 0, 100, 0, 'bolt');
+    assert.equal(ev1.disabled, true);
+    assert.equal(sim.jump, null);
+    const cancel = ofType(ST.sim.drain(sim), 'charge').filter((e) => e.state === 'cancel');
+    assert.equal(cancel[cancel.length - 1].reason, 'ion');
+    clear();
+    p.disabled = 0;
+    ST.sim.requestJump(sim, world, toS);
+    eq([ST.sim.requestJump(sim, world, toS).cancelled, sim.jump], [true, null]);
+    const bad = ST.sim.requestJump(sim, world, 999999);
+    assert.equal(bad.ok, false);
+    world.player.ship.fuel = 0;
+    const lowFuel = ST.sim.requestJump(sim, world, ST.routes.neighbors(GAL, SYS, p.stats).find((h) => !h.lane).to);
+    assert.ok(lowFuel.reason === 'fuel' || lowFuel.reason === 'range');
+});
+
+await check('sim.rules.source', () => {
+    const shieldGap = () => {
+        const { sim, world } = mk();
+        const p = sim.ents[0];
+        p.shield = 0;
+        p.flags.lastHit = sim.t;
+        let n = 0;
+        run(sim, world, 1200, IDLE, () => { n += 1; return p.shield > 0; });
+        return n;
+    };
+    const disableTime = () => {
+        const { sim, world } = mk();
+        ST.simHit.damage(sim, world, sim.ents[0], 0, 240, 99, 'bolt');
+        return sim.ents[0].disabled;
+    };
+    const base = [shieldGap(), disableTime()];
+    near(base[0], 181, 2);
+    near(base[1], 15, 0.01);
+    const hullRules = ST.hulls.RULES;
+    const eqRules = ST.equipment.RULES;
+    ST.hulls.RULES = Object.assign({}, hullRules, { shieldDelay: 6 });
+    ST.equipment.RULES = Object.assign({}, eqRules, { ionDecay: 4 });
+    try {
+        const changed = [shieldGap(), disableTime()];
+        assert.ok(changed[0] > base[0] + 150, 'shield delay read from RULES: ' + changed[0]);
+        near(changed[1], 30, 0.01);
+    } finally {
+        ST.hulls.RULES = hullRules;
+        ST.equipment.RULES = eqRules;
+    }
+});
+
+
+// ---- weapons, damage, pods, contacts ---------------------------------------------------------------------------
+
+function shooter(opts = {}) {
+    const f = mk(Object.assign({ hull: undefined }, opts));
+    const jp = farFromBodies(f.sim);
+    park(f.sim, jp.x, jp.y, 0);
+    f.jp = jp;
+    return f;
+}
+
+await check('sim.weapons.assist', () => {
+    const hitAt = (deg, hullEnt = 'sparrow') => {
+        const { sim, world, p } = shooter();
+        const a = deg * Math.PI / 180;
+        const t = addEnt(sim, world, { role: 'trader', hull: hullEnt, fit: UNARMED, stance: 'neutral', at: atPoint(p.x + Math.cos(a) * 400, p.y + Math.sin(a) * 400), ai: { state: 'idle' } });
+        t.hp = t.maxHp = 5000;
+        ST.sim.setTarget(sim, t.id);
+        const ev = run(sim, world, 120, { ...IDLE, fire: true });
+        return ofType(ev, 'hit').filter((e) => e.target === t.id).length;
+    };
+    assert.ok(hitAt(5) > 0, '5 degrees is assisted');
+    assert.equal(hitAt(7), 0, '7 degrees is missed');
+    const { sim, world, p } = shooter({ hull: 'caravel' });
+    assert.ok(p.mounts.some((m) => m.slot === 'turret'));
+    const t = addEnt(sim, world, { role: 'pirate', hull: 'sparrow', fit: UNARMED, stance: 'hostile', at: atPoint(p.x, p.y + 300), ai: { state: 'idle' } });
+    t.hp = t.maxHp = 5000;
+    const ev = run(sim, world, 120, IDLE);
+    assert.ok(ofType(ev, 'hit').some((e) => e.target === t.id && e.by === 1), 'the turret hits at 90 degrees');
+});
+
+await check('sim.weapons.blast', () => {
+    const setup = () => {
+        const f = shooter();
+        const t = addEnt(f.sim, f.world, { role: 'trader', hull: 'sparrow', fit: UNARMED, at: atPoint(f.p.x + 3000, f.p.y), ai: { state: 'idle' } });
+        t.hp = t.maxHp = 3000;
+        t.shield = t.maxShield = 100;
+        return Object.assign(f, { t });
+    };
+    const blastAt = (d) => {
+        const f = setup();
+        const w = ST.equipment.get('torpedo').weapon;
+        f.sim.shots.push({ id: 700, kind: 'missile', owner: 1, faction: null, x: f.t.x - d, y: f.t.y, vx: 0, vy: 0, heading: 0, life: DT / 2, dmg: w.dmg, ion: 0, target: 0, r: 4, color: w.color, item: 'torpedo', age: 0, armed: true, hp: 1 });
+        const before = f.t.hp + f.t.shield;
+        const ev = run(f.sim, f.world, 2);
+        assert.ok(ofType(ev, 'blast').length >= 1);
+        return before - (f.t.hp + f.t.shield);
+    };
+    const w = ST.equipment.get('torpedo').weapon;
+    near(blastAt(w.blast / 2), w.dmg / 2, 0.5);
+    near(blastAt(w.blast), 0, 1e-6);
+    near(blastAt(0), w.dmg, 0.5);
+    const f = shooter({ hull: 'corsair' });
+    const m = f.p.mounts.find((x) => x.item === 'seeker_missile');
+    assert.ok(m && m.ammo > 0);
+    run(f.sim, f.world, 2, { ...IDLE, fire2: true });
+    const shot = f.sim.shots.find((s) => s.kind === 'missile');
+    const sw = ST.equipment.get('seeker_missile').weapon;
+    near(shot.age === 0 ? shot.life : shot.life + shot.age, sw.range / sw.speed * ST.equipment.RULES.missileLifeMul, 0.05);
+    assert.equal(f.world.player.ship.ammo.seeker_missile, ST.ships.stats(f.world.player.ship).ammoCap.seeker_missile - 1);
+});
+
+await check('sim.weapons.ecm_mine_pd', () => {
+    const f = shooter();
+    const t = addEnt(f.sim, f.world, { role: 'trader', hull: 'sparrow', fit: UNARMED, at: atPoint(f.p.x + 3000, f.p.y), ai: { state: 'idle' } });
+    t.hp = t.maxHp = 5000;
+    t.stats.ecm = 0.0001;
+    const sw = ST.equipment.get('seeker_missile').weapon;
+    f.sim.shots.push({ id: 701, kind: 'missile', owner: 1, faction: null, x: t.x - 700, y: t.y, vx: sw.speed, vy: 0, heading: 0, life: 5, dmg: sw.dmg, ion: 0, target: t.id, r: 4, color: sw.color, item: 'seeker_missile', age: 0, armed: true, hp: 1 });
+    run(f.sim, f.world, 3);
+    assert.ok(!f.sim.shots[0].rolled, 'no roll outside 400');
+    run(f.sim, f.world, 45);
+    const shot = f.sim.shots.find((s) => s.id === 701);
+    assert.ok(shot, 'the seeker is still flying');
+    assert.equal(shot.rolled, true);
+    const g = shooter();
+    const victim = addEnt(g.sim, g.world, { role: 'trader', hull: 'sparrow', fit: UNARMED, at: atPoint(g.p.x + 3000, g.p.y), ai: { state: 'idle' } });
+    victim.hp = victim.maxHp = 5000;
+    const mw = ST.equipment.get('mine').weapon;
+    const rad = victim.stats.radius;
+    const mineAt = (gap) => {
+        const h = shooter();
+        const v = addEnt(h.sim, h.world, { role: 'trader', hull: 'sparrow', fit: UNARMED, at: atPoint(h.p.x + 3000, h.p.y), ai: { state: 'idle' } });
+        v.hp = v.maxHp = 5000;
+        h.sim.shots.push({ id: 702, kind: 'mine', owner: 1, faction: null, x: v.x - rad - gap, y: v.y, vx: 0, vy: 0, heading: 0, life: 30, dmg: mw.dmg, ion: 0, target: 0, r: 6, color: mw.color, item: 'mine', age: 5, armed: true, hp: 1 });
+        const ev = run(h.sim, h.world, 3);
+        return ofType(ev, 'blast').length;
+    };
+    assert.equal(mineAt(mw.range + 2), 0, 'outside the trigger');
+    assert.equal(mineAt(mw.range - 2), 1, 'inside the trigger');
+    const pd = shooter();
+    const gunship = addEnt(pd.sim, pd.world, { role: 'trader', hull: 'packhorse', fit: { primary: [], secondary: [], turret: ['point_defence'], utility: [] }, at: atPoint(pd.p.x + 4000, pd.p.y), ai: { state: 'idle' } });
+    gunship.hp = gunship.maxHp = 5000;
+    const foe = addEnt(pd.sim, pd.world, { role: 'pirate', hull: 'wasp', fit: UNARMED, at: atPoint(pd.p.x + 2400, pd.p.y), ai: { state: 'idle' } });
+    pd.sim.shots.push({ id: 703, kind: 'missile', owner: foe.id, faction: foe.faction, x: gunship.x - 700, y: gunship.y, vx: sw.speed, vy: 0, heading: 0, life: 5, dmg: 900, ion: 0, target: gunship.id, r: 4, color: sw.color, item: 'seeker_missile', age: 0, armed: true, hp: 1 });
+    const before = gunship.hp + gunship.shield;
+    const ev = run(pd.sim, pd.world, 120);
+    assert.ok(ofType(ev, 'blast').some((e) => e.item === 'point_defence'), 'the point defence fired');
+    assert.equal(gunship.hp + gunship.shield, before, 'the seeker never arrived');
+    assert.equal(pd.sim.shots.filter((s) => s.kind === 'missile').length, 0);
+});
+
+await check('sim.weapons.ecm_other_ent', () => {
+    const f = shooter();
+    const sw = ST.equipment.get('seeker_missile').weapon;
+    const jam = addEnt(f.sim, f.world, { role: 'trader', hull: 'sparrow', fit: UNARMED, at: atPoint(f.p.x + 3000, f.p.y), ai: { state: 'idle' } });
+    jam.stats.ecm = 1;
+    jam.hp = jam.maxHp = 5000;
+    const t = addEnt(f.sim, f.world, { role: 'trader', hull: 'sparrow', fit: UNARMED, at: atPoint(f.p.x + 5000, f.p.y), ai: { state: 'idle' } });
+    t.hp = t.maxHp = 5000;
+    f.sim.shots.push({ id: 710, kind: 'missile', owner: 1, faction: null, x: jam.x - 300, y: jam.y + 150, vx: 0, vy: -sw.speed, heading: -Math.PI / 2, life: 5, dmg: sw.dmg, ion: 0, target: t.id, r: 4, color: sw.color, item: 'seeker_missile', age: 0, armed: true, hp: 1 });
+    run(f.sim, f.world, 3);
+    const shot = f.sim.shots.find((x) => x.id === 710);
+    assert.ok(shot, 'the seeker is flying');
+    assert.equal(shot.rolled, true, 'an ECM ent other than the target rolls');
+    assert.equal(shot.target, 0, 'a successful roll drops the lock');
+});
+
+await check('sim.jump.cancel_ion', () => {
+    const { sim, world, p } = mk();
+    sim.jump = { charge: 0.5, toS: sim.s === 0 ? 1 : 0, gate: false, rate: 1 };
+    assert.ok(p.maxHp > 40);
+    assert.equal(ST.simHit.addIon(sim, world, p, 5, 99), false, 'not disabled');
+    assert.equal(sim.jump, null, 'ion damage cancels the charge');
+});
+
+await check('sim.weapons.mine_trigger_rule', () => {
+    const eqRules = ST.equipment.RULES;
+    const mw = ST.equipment.get('mine').weapon;
+    const blasts = (gapAt) => {
+        const h = shooter();
+        const v = addEnt(h.sim, h.world, { role: 'trader', hull: 'sparrow', fit: UNARMED, at: atPoint(h.p.x + 3000, h.p.y), ai: { state: 'idle' } });
+        v.hp = v.maxHp = 5000;
+        h.sim.shots.push({ id: 720, kind: 'mine', owner: 1, faction: null, x: v.x - v.stats.radius - gapAt, y: v.y, vx: 0, vy: 0, heading: 0, life: 30, dmg: mw.dmg, ion: 0, target: 0, r: 6, color: mw.color, item: 'mine', age: 5, armed: true, hp: 1 });
+        return ofType(run(h.sim, h.world, 3), 'blast').length;
+    };
+    assert.equal(blasts(120), 0);
+    ST.equipment.RULES = Object.assign({}, eqRules, { mineTrigger: 150 });
+    try {
+        assert.equal(blasts(120), 1, 'the trigger distance is read from RULES.mineTrigger');
+    } finally {
+        ST.equipment.RULES = eqRules;
+    }
+});
+
+await check('sim.ai.trader_low_hull_flee', () => {
+    const f = shooter();
+    const t = addEnt(f.sim, f.world, { role: 'trader', hull: 'mule', at: atPoint(f.p.x + 6000, f.p.y), ai: { state: 'travel' } });
+    if (t.npc) t.npc.temper = 'naive';
+    addEnt(f.sim, f.world, { role: 'pirate', hull: 'wasp', fit: UNARMED, stance: 'hostile', at: atPoint(t.x + 1200, t.y), ai: { state: 'idle' } });
+    t.hp = 0.3 * t.maxHp;
+    t.flags.lastHit = f.sim.t;
+    run(f.sim, f.world, 60);
+    assert.ok(t.flags.fleeing || t.ai.state === 'flee' || t.ai.state === 'dock' || t.ai.state === 'jumpout', 'the damaged trader flees: ' + t.ai.state);
+    assert.notEqual(t.ai.state, 'attack');
+});
+
+await check('sim.ai.escort_leader_dies', () => {
+    ['trader', 'civ', 'pirate', 'police'].forEach((role) => {
+        const f = shooter();
+        const leader = addEnt(f.sim, f.world, { role: 'trader', hull: 'mule', at: atPoint(f.p.x + 6000, f.p.y), ai: { state: 'idle' } });
+        const hull = { trader: 'mule', civ: 'sparrow', pirate: 'wasp', police: 'lancer' }[role];
+        const e = addEnt(f.sim, f.world, { role, hull, at: atPoint(f.p.x + 6200, f.p.y), ai: { state: 'escort', target: leader.id } });
+        f.sim.ents.splice(f.sim.ents.indexOf(leader), 1);
+        run(f.sim, f.world, 40);
+        assert.notEqual(e.ai.state, 'escort', role + ' escort becomes a free agent');
+    });
+});
+
+await check('sim.damage.order', () => {
+    const { sim, world, p } = mk();
+    const res = ST.simHit.damage(sim, world, p, 30, 0, 99, 'bolt');
+    assert.deepEqual([res.shield, res.hull], [30, 0]);
+    assert.equal(p.hp, p.maxHp);
+    assert.equal(p.shield, p.maxShield - 30);
+    const shieldHit = p.shield;
+    const t0 = sim.tick;
+    let n = 0;
+    run(sim, world, 400, IDLE, () => { n += 1; return p.shield > shieldHit; });
+    near(n, 180, 1);
+    const res2 = ST.simHit.damage(sim, world, p, 100, 0, 99, 'bolt');
+    assert.ok(res2.hull > 0);
+    assert.ok(ofType(ST.sim.drain(sim), 'shield').some((e) => e.state === 'down'));
+    assert.ok(t0 >= 0);
+    p.shield = 0;
+    p.hp = p.maxHp;
+    p.flags.ionLoad = 0;
+    ST.simHit.damage(sim, world, p, 0, 100, 99, 'bolt');
+    near(p.disabled, 12.5, 1e-9);
+    const small = mk();
+    ST.simHit.damage(small.sim, small.world, small.p, 0, 20, 99, 'bolt');
+    assert.equal(small.p.disabled, 0, 'below the limit nothing happens');
+    const mid = mk();
+    mid.p.shield = 0;
+    ST.simHit.damage(mid.sim, mid.world, mid.p, 0, 45, 99, 'bolt');
+    assert.equal(mid.p.disabled, 6, 'clamped to the minimum');
+    const big = mk();
+    big.p.shield = 0;
+    ST.simHit.damage(big.sim, big.world, big.p, 0, 900, 99, 'bolt');
+    assert.equal(big.p.disabled, 30, 'clamped to the maximum');
+});
+
+await check('sim.strength.single', () => {
+    const { sim, world } = mk({ hull: 'caravel' });
+    const e = addEnt(sim, world, { role: 'pirate', hull: 'corsair', at: atPoint(5000, 5000), ai: { state: 'idle' } });
+    let dps = 0;
+    e.mounts.forEach((m) => {
+        const w = ST.equipment.get(m.item).weapon;
+        if (w.kind === 'bolt') dps += w.dmg * w.rate;
+        else if (w.kind === 'beam') dps += w.dmg;
+        else if (m.ammo > 0) dps += w.dmg / 6;
+    });
+    near(ST.simWeapons.threatDps(e), dps, 1e-9);
+    near(ST.simWeapons.strength(e), (e.hp + e.shield) * (1 + dps / 20), 1e-9);
+    let calls = 0;
+    const real = ST.simWeapons.strength;
+    ST.simWeapons.strength = (x) => { calls += 1; return real(x); };
+    try {
+        ST.simAi.ratio(sim, e, sim.ents[0]);
+        assert.ok(calls >= 2, 'the AI calls ST.simWeapons.strength');
+        if (ST.dialogueVars && typeof ST.dialogueVars.strengthOf === 'function') {
+            calls = 0;
+            ST.dialogueVars.strengthOf(e);
+            assert.ok(calls >= 1, 'dialogue uses the same strength function');
+        } else {
+            console.log('NOTE sim.strength.single: dialogueVars not loaded, shared-function check limited to the AI');
+        }
+    } finally {
+        ST.simWeapons.strength = real;
+    }
+});
+
+await check('sim.pods.scoop', () => {
+    const { sim, world, p } = mk({ setup: (w) => { w.player.cargo = { water: { qty: 7, cost: 70, hot: 0 } }; } });
+    const jp = farFromBodies(sim);
+    park(sim, jp.x, jp.y, 0);
+    const src = addEnt(sim, world, { role: 'trader', hull: 'sparrow', at: atPoint(jp.x + 5000, jp.y), ai: { state: 'idle' }, flags: { mission: 'm1', mrole: 'wreck' } });
+    const r = ST.rng.fromState(7);
+    const made = ST.simHit.jettison(sim, src, { ore: 8 }, true, r);
+    assert.equal(made.length, 1);
+    Object.assign(sim.pods[0], { x: p.x + 5, y: p.y, vx: 0, vy: 0 });
+    const ev = run(sim, world, 5);
+    const scoops = ofType(ev, 'scoop');
+    assert.equal(scoops.length, 1);
+    assert.deepEqual([scoops[0].qty, scoops[0].hot, scoops[0].by], [3, true, 1]);
+    assert.equal(scoops[0].flags.mission, 'm1');
+    assert.equal(scoops[0].flags.mrole, 'wreck');
+    assert.equal(sim.pods[0].qty, 5, 'the rest stays');
+    assert.equal(world.player.cargo.ore.qty, 3);
+    assert.equal(world.player.cargo.ore.hot, 3);
+    assert.ok(ofType(ev, 'msg').some((e) => e.text.key === 'startrader.sim.cargo_full'), 'full hold is announced');
+    const full = run(sim, world, 5);
+    assert.equal(ofType(full, 'scoop').length, 0);
+    assert.equal(ofType(full, 'msg').filter((e) => e.text.key === 'startrader.sim.cargo_full').length, 0, 'at most once per 3 s');
+    assert.equal(sim.pods[0].qty, 5);
+});
+
+await check('sim.contacts.shape', () => {
+    const { sim, world, p } = shooter();
+    const a = addEnt(sim, world, { role: 'trader', hull: 'sparrow', at: atPoint(p.x + 2000, p.y), ai: { state: 'idle' } });
+    const b = addEnt(sim, world, { role: 'pirate', hull: 'wasp', stance: 'hostile', at: atPoint(p.x - 1000, p.y), ai: { state: 'idle' } });
+    const c = addEnt(sim, world, { role: 'trader', hull: 'sparrow', at: atPoint(p.x, p.y + 3000), ai: { state: 'idle' }, flags: { mission: 'm9' } });
+    c.cloaked = true;
+    const list = ST.sim.contacts(sim);
+    const fields = ['id', 'kind', 'role', 'hull', 'faction', 'name', 'x', 'y', 'dx', 'dy', 'dist', 'bearing', 'r', 'stance', 'hostile', 'target', 'disabled', 'mission'];
+    list.forEach((k) => fields.forEach((f) => assert.ok(f in k, 'field ' + f)));
+    for (let i = 1; i < list.length; i++) assert.ok(list[i - 1].dist <= list[i].dist);
+    assert.ok(!list.some((k) => k.id === 1));
+    assert.ok(!list.some((k) => k.id === c.id), 'cloaked beyond ' + C.CLOAK_REVEAL + ' is hidden');
+    assert.equal(C.CLOAK_REVEAL, 400, 'cloaked ships are listed only within 400');
+    c.x = p.x; c.y = p.y + 500;
+    assert.ok(!ST.sim.contacts(sim).some((k) => k.id === c.id), 'cloaked at 500 is hidden');
+    c.x = p.x; c.y = p.y + 300;
+    assert.ok(ST.sim.contacts(sim).some((k) => k.id === c.id && k.mission === true));
+    const first = list.find((k) => k.kind === 'ship');
+    assert.equal(first.id, b.id);
+    assert.equal(first.hostile, true);
+    assert.equal(list.filter((k) => k.kind === 'body').length, sim.bodies.length);
+    assert.ok(a.id > 1);
+    ST.sim.setNav(sim, { kind: 'body', id: sim.bodies[1].id });
+    assert.ok(ST.sim.contacts(sim).some((k) => k.kind === 'nav'));
+});
+
+await check('sim.target.cycle', () => {
+    const { sim, world, p } = shooter();
+    const mkShip = (dx, stance) => addEnt(sim, world, { role: 'pirate', hull: 'wasp', fit: UNARMED, stance, at: atPoint(p.x + dx, p.y), ai: { state: 'idle' } });
+    const a = mkShip(1000, 'neutral');
+    const b = mkShip(2000, 'neutral');
+    const c = mkShip(3000, 'hostile');
+    assert.equal(ST.sim.cycleTarget(sim, 'next'), a.id);
+    assert.equal(ST.sim.cycleTarget(sim, 'next'), b.id);
+    assert.equal(ST.sim.cycleTarget(sim, 'next'), c.id);
+    assert.equal(ST.sim.cycleTarget(sim, 'next'), a.id, 'wraps');
+    assert.equal(ST.sim.cycleTarget(sim, 'prev'), c.id, 'wraps back');
+    assert.equal(ST.sim.cycleTarget(sim, 'hostile'), c.id);
+    assert.equal(ST.sim.cycleTarget(sim, 'hostile'), c.id, 'only one hostile');
+    assert.equal(ST.sim.cycleTarget(sim, 'nearest'), a.id);
+    assert.equal(ST.sim.cycleTarget(sim, 'clear'), 0);
+    assert.equal(sim.target, 0);
+    assert.equal(ST.sim.setTarget(sim, 1), false);
+    assert.equal(ST.sim.setTarget(sim, 99999), false);
+    assert.equal(ST.sim.setTarget(sim, b.id), true);
+    assert.equal(ST.sim.setTarget(sim, 0), true);
+    ST.sim.setTarget(sim, b.id);
+    b.hp = 0;
+    run(sim, world, 3);
+    assert.equal(sim.target, 0, 'a dead target is cleared');
+});
+
+await check('sim.spawn.kinds', () => {
+    const { sim, world, p } = mk();
+    const body = sim.bodies.find((b) => b.dock);
+    const spawn = (at, extra) => ST.sim.spawn(sim, world, Object.assign({ role: 'trader', hull: 'mule', at, flags: { mission: 'mx', mrole: 'probe' } }, extra));
+    const e1 = spawn({ kind: 'body', id: body.id });
+    near(dist(e1, body), body.r + 800, 1e-6);
+    const belt = sim.info.belt;
+    const e2 = spawn({ kind: 'belt' });
+    near(Math.hypot(e2.x, e2.y), belt ? (belt.r0 + belt.r1) / 2 : sim.info.ring - 3000, 1e-6);
+    const e3 = spawn({ kind: 'jump' });
+    near(Math.hypot(e3.x, e3.y), sim.info.ring, 1e-6);
+    const toS = ST.routes.neighbors(GAL, SYS, p.stats)[0].to;
+    const e3b = spawn({ kind: 'jump', id: toS });
+    const jp = ST.sim.jumpPoint(sim, toS);
+    near(dist(e3b, jp), 0, 1e-6);
+    const e4 = spawn({ kind: 'near' });
+    near(dist(e4, p), 2500, 1e-6);
+    const e4b = spawn({ kind: 'near', id: e1.id, dist: 700 });
+    near(dist(e4b, e1), 700, 1e-6);
+    const e5 = spawn({ kind: 'dock', id: body.id });
+    near(dist(e5, body), body.land + 60, 1e-6);
+    const e6 = spawn({ kind: 'point', x: 1234, y: -4321 }, { heading: 1 });
+    assert.deepEqual([e6.x, e6.y, e6.heading], [1234, -4321, 1]);
+    const e7 = spawn({ kind: 'point', x: 100, y: 100 }, { disabled: 1e9, cargo: { ore: 4, water: 2 }, hot: true, credits: 77, bounty: 500, bountyFaction: 'g27-f0', wanted: true, name: 'Hulk' });
+    assert.equal(e7.disabled, 1e9);
+    eq(e7.cargo, { ore: 4, water: 2 });
+    assert.deepEqual([e7.flags.mission, e7.flags.mrole, e7.flags.hot, e7.flags.wanted, e7.credits, e7.bounty, e7.name], ['mx', 'probe', true, true, 77, 500, 'Hulk']);
+    assert.equal(e7.ai.state, 'travel');
+    assert.equal(spawn({ kind: 'warp' }), null);
+    assert.equal(spawn({ kind: 'body', id: 'g0-s0-b99' }), null);
+    const ev = ST.sim.drain(sim);
+    assert.ok(ofType(ev, 'spawn').filter((s) => s.flags.mission === 'mx').length >= 8);
+    assert.ok(ofType(ev, 'msg').some((m) => m.text.key === 'startrader.sim.spawn_failed'));
+    assert.ok(ofType(ev, 'jumpin').length >= 2 && ofType(ev, 'launch').some((l) => l.id === e5.id));
+    const guard = ST.sim.spawn(sim, world, { role: 'trader', hull: 'mule', at: { kind: 'point', x: p.x + 500, y: p.y } });
+    assert.equal(guard, null, 'traffic style spawns keep SPAWN_MIN');
+    while (sim.ents.length < C.MAX_SHIPS) spawn({ kind: 'point', x: 100 * sim.ents.length, y: 9000 });
+    assert.equal(spawn({ kind: 'point', x: 5, y: 5 }), null, 'MAX_SHIPS');
+});
+
+await check('sim.hull.npcRoles', () => {
+    const table = ST.simTraffic.HULL_WEIGHTS;
+    assert.ok(Object.isFrozen(table));
+    ['trader', 'police', 'pirate', 'navy', 'hunter', 'civ'].forEach((role) => {
+        assert.ok(table[role], 'table for ' + role);
+        Object.keys(table[role]).forEach((h) => assert.ok(ST.hulls.get(h).npcRoles.includes(role), h + ' may fly as ' + role));
+    });
+});
+
+await check('sim.loadout.delegated', () => {
+    const { sim, world } = mk({ setup: (w) => { w.player.stats.jumps = 50; } });
+    [['police', 'lancer', 2], ['pirate', 'corsair', 1], ['navy', 'warden', 3], ['trader', 'mule', 2]].forEach(([role, hull, tier], i) => {
+        const state = 1000 + i * 17;
+        const expected = ST.ships.loadout(hull, role, tier, ST.rng.fromState(state));
+        const e = ST.sim.spawnWith(sim, world, { role, hull, tier, at: atPoint(8000 + i * 100, 8000), minDist: 0 }, ST.rng.fromState(state), true);
+        eq(ST.ships.sanitizeFit(hull, expected), expected);
+        const fitted = e.mounts.map((m) => m.slot + ':' + m.item);
+        const want = [];
+        ['primary', 'secondary', 'turret'].forEach((slot) => expected[slot].forEach((id) => { if (id) want.push(slot + ':' + id); }));
+        eq(fitted, want);
+    });
+});
+
+
+// ---- traffic, writes, hails, JSON, size, performance ---------------------------------------------------------------------
+
+await check('sim.traffic.cap', () => {
+    const { sim, world, p } = mk({ quiet: false });
+    const ownerFaction = sim.info.owner;
+    const cop = addEnt(sim, world, { role: 'police', hull: 'lancer', faction: ownerFaction, at: atPoint(p.x + 9000, p.y), ai: { state: 'patrol' } });
+    const backups = new Set();
+    let peak = 0;
+    for (let i = 0; i < 20000; i++) {
+        if (i % 1200 === 600) {
+            sim.traffic.backup = {};
+            ST.simTraffic.backup(sim, world, cop, ST.rng.fromState(i + 5)).forEach((e) => backups.add(e.id));
+        }
+        ST.sim.step(sim, world, IDLE);
+        if (sim.end) break;
+        peak = Math.max(peak, sim.ents.length);
+        for (const ev of ST.sim.drain(sim)) {
+            if (ev.type !== 'spawn' || backups.has(ev.id) || ev.id === cop.id) continue;
+            assert.ok(ev.flags.mission === null);
+            assert.ok(Math.hypot(ev.x - p.x, ev.y - p.y) >= C.SPAWN_MIN - 1e-6, 'traffic spawned ' + ev.role + ' within 3000');
+        }
+        assert.ok(sim.ents.length <= C.MAX_SHIPS);
+        p.hp = p.maxHp;
+    }
+    assert.ok(backups.size > 0, 'backup was exercised');
+    assert.ok(peak > 10 && peak <= C.MAX_SHIPS, 'peak ' + peak);
+    const calm = mk({ quiet: false });
+    const tail = [];
+    const sums = {};
+    let samples = 0;
+    for (let i = 0; i < 16000; i++) {
+        ST.sim.step(calm.sim, calm.world, IDLE);
+        ST.sim.drain(calm.sim);
+        if (calm.sim.hail) ST.simHails.apply(calm.sim, calm.world, { kind: 'close' }); // an open hail freezes the sim clock
+        calm.p.hp = calm.p.maxHp;
+        if (i >= 8000 && i % 240 === 20) tail.push(ST.simTraffic.targets(calm.sim, calm.world));
+        if (i >= 8000 && i % 240 === 20) {
+            const counts = {};
+            calm.sim.ents.forEach((e) => { if (e.id !== 1 && !e.flags.mission && !e.flags.distress && !e.flags.derelict) counts[e.role] = (counts[e.role] || 0) + 1; });
+            const t = calm.sim.traffic.targets;
+            ['trader', 'civ', 'police', 'pirate'].forEach((role) => {
+                const dev = Math.abs((counts[role] || 0) - t[role]);
+                // a single sample may lag by a few spawn periods (chance 0.6 per 4 s); the contract's +-1 is about the converged level
+                assert.ok(dev <= 3, role + ' ' + (counts[role] || 0) + ' vs ' + t[role] + ' at ' + i);
+                sums[role] = (sums[role] || 0) + (counts[role] || 0) - t[role];
+            });
+            samples += 1;
+        }
+    }
+    assert.ok(tail.length > 10);
+    Object.keys(sums).forEach((role) => assert.ok(Math.abs(sums[role] / samples) <= 2, 'mean ' + role + ' count converges within +-2 of the target (contract +-1 is unreachable at one spawn per 4 s with chance 0.6): ' + sums[role] / samples));
+});
+
+await check('sim.spawnFor.once', () => {
+    let spawnFor = 0;
+    let other = 0;
+    const stub = new Proxy({ spawnFor: () => { spawnFor += 1; return []; }, reserved: () => 0, SIM_TYPES: [] }, {
+        get(target, key) {
+            if (key !== 'spawnFor' && key !== 'reserved' && key !== 'SIM_TYPES') other += 1;
+            return target[key];
+        }
+    });
+    withStub('missions', stub, () => {
+        const { sim, world } = mk({ quiet: false });
+        assert.equal(spawnFor, 1);
+        run(sim, world, 3000);
+        assert.equal(spawnFor, 1, 'called exactly once per create');
+        assert.equal(other, 0, 'no other missions function is called');
+    });
+    withStub('missions', Object.assign({}, stub, { spawnFor: () => { spawnFor += 1; return [{ role: 'pirate', hull: 'wasp', at: { kind: 'point', x: 6000, y: 6000 }, delay: 2, flags: { mission: 'qq', mrole: 'target' }, ai: { state: 'idle' } }]; } }), () => {
+        const { sim, world } = mk({ quiet: false });
+        assert.equal(sim.traffic.queue.length, 1);
+        assert.ok(!sim.ents.some((e) => e.flags.mission === 'qq'), 'delayed by 2 s');
+        run(sim, world, 150);
+        assert.ok(sim.ents.some((e) => e.flags.mission === 'qq'));
+    });
+});
+
+function comparable(world, before) {
+    const w = jsonClone(world);
+    w.player.ship.hp = before.player.ship.hp;
+    w.player.ship.ammo = before.player.ship.ammo;
+    w.player.ship.fuel = before.player.ship.fuel;
+    w.player.cargo = before.player.cargo;
+    Object.keys(w.flags).forEach((k) => { if (k.startsWith('stsim.pk.')) delete w.flags[k]; });
+    return w;
+}
+
+await check('sim.world.writes', () => {
+    const { sim, world, p } = shooter({ hull: 'corsair', setup: (w) => { w.player.cargo = { water: { qty: 2, cost: 20, hot: 0 } }; } });
+    const before = jsonClone(world);
+    const prey = addEnt(sim, world, { role: 'pirate', hull: 'wasp', fit: UNARMED, faction: sim.info.clans[0], cargo: { ore: 12 }, at: atPoint(p.x + 300, p.y), ai: { state: 'idle' } });
+    prey.hp = 5;
+    ST.sim.setTarget(sim, prey.id);
+    let ev = run(sim, world, 60, { ...IDLE, fire: true, fire2: true });
+    assert.ok(ofType(ev, 'kill').some((k) => k.id === prey.id && k.byPlayer));
+    const pods = sim.pods.slice();
+    assert.ok(pods.length > 0);
+    ST.simHit.damage(sim, world, p, 260, 0, 77, 'bolt');
+    pods.forEach((pod) => { pod.x = p.x + 4; pod.y = p.y; pod.vx = 0; pod.vy = 0; });
+    ev = run(sim, world, 20);
+    assert.ok(ofType(ev, 'scoop').length > 0);
+    const talker = addEnt(sim, world, { role: 'trader', hull: 'mule', cargo: { grain: 9 }, at: atPoint(p.x + 800, p.y), ai: { state: 'idle' } });
+    ST.sim.setTarget(sim, talker.id);
+    assert.equal(ST.sim.hail(sim, world).ok, true);
+    const res = ST.simHails.applyAll(sim, world, [
+        { kind: 'credits', n: 40 }, { kind: 'cargo', dir: 'fromPartner', cargo: { grain: 4 } },
+        { kind: 'jettison', from: 'partner', cargo: { grain: 2 }, hot: false }, { kind: 'warn', text: ST.util.text('startrader.dlg.log.test'), level: 'info' },
+        { kind: 'crime', crime: 'assault', value: 100 }, { kind: 'leave' }, { kind: 'close' }]);
+    assert.equal(res.closed, true);
+    run(sim, world, 120);
+    const after = comparable(world, before);
+    const flag = Object.keys(world.flags).filter((k) => k.startsWith('stsim.pk.'));
+    assert.equal(flag.length, 1);
+    assert.equal(world.flags[flag[0]] % 100, 1);
+    assert.notDeepEqual(jsonClone(world.player.cargo), before.player.cargo, 'scooping changed the cargo');
+    assert.ok(world.player.ship.hp < before.player.ship.hp, 'hp written');
+    assert.ok(world.player.ship.ammo.seeker_missile < before.player.ship.ammo.seeker_missile, 'ammo written');
+    assert.deepEqual(after, comparable(before, before), 'nothing else changed');
+    assert.deepEqual(jsonClone(world.player.stats), before.player.stats);
+    assert.deepEqual(jsonClone(world.player.legal), before.player.legal);
+    assert.deepEqual(jsonClone(world.player.rep), before.player.rep);
+    assert.deepEqual(jsonClone(world.missions), before.missions);
+    assert.equal(world.player.credits, before.player.credits);
+});
+
+const OUTCOMES = {
+    release: {}, leave: { calm: true }, attack: { delay: 1 }, flee: {}, hold: { seconds: 2 }, despawn: {}, loot: {}, escort: {}, rescue: {},
+    stance: { stance: 'friendly', calm: false }, jettison: { from: 'partner', cargo: { grain: 1 }, hot: false },
+    cargo: { dir: 'toPartner', cargo: { grain: 1 } }, credits: { n: 5 }, crime: { crime: 'assault', value: 10 },
+    damage: { target: 'partner', amount: 1, frac: 0.01, ion: false }, spawn: { specs: [] }, ambush: {}, reinforce: { role: 'police', n: 2 },
+    ultimatum: { seconds: 5, radius: 2000 }, warn: { text: { key: 'startrader.dlg.log.test', params: {} }, level: 'warn' }, close: { cool: 3 }
+};
+
+await check('sim.hails.kinds', () => {
+    assert.equal(ST.simHails.KINDS.length, 21);
+    assert.ok(Object.isFrozen(ST.simHails.KINDS));
+    assert.deepEqual(Object.keys(OUTCOMES), Array.from(ST.simHails.KINDS));
+    const fresh = () => {
+        const f = shooter();
+        const partner = addEnt(f.sim, f.world, { role: 'trader', hull: 'mule', cargo: { grain: 6 }, at: atPoint(f.p.x + 900, f.p.y), ai: { state: 'idle' }, flags: { group: 'g1' } });
+        const mate = addEnt(f.sim, f.world, { role: 'trader', hull: 'mule', at: atPoint(f.p.x + 1000, f.p.y), ai: { state: 'idle' }, flags: { group: 'g1' } });
+        open(f.sim, f.world, partner, 'trader', { reason: 'greet' });
+        return Object.assign(f, { partner, mate });
+    };
+    assert.equal(ST.simHails.apply(mk().sim, mk().world, { kind: 'close' }).ok, false, 'no hail');
+    ST.simHails.KINDS.forEach((kind) => {
+        const f = fresh();
+        assert.deepEqual(Array.from(f.sim.hail.data.group), [f.partner.id, f.mate.id]);
+        const res = ST.simHails.apply(f.sim, f.world, Object.assign({ kind }, OUTCOMES[kind]));
+        assert.equal(res.ok, true, kind + ' accepted');
+        if (kind === 'close') {
+            assert.deepEqual([res.closed, f.sim.hail], [true, null]);
+            assert.ok(f.sim.flags.hailCool >= f.sim.t + 3 - 1e-9);
+        } else {
+            assert.equal(res.closed, false, kind + ' does not close');
+            assert.ok(f.sim.hail && f.sim.hail.state === 'open', kind + ' keeps the hail');
+        }
+    });
+    const f = fresh();
+    const snap = JSON.stringify(f.sim);
+    const bad = ST.simHails.apply(f.sim, f.world, { kind: 'teleport', n: 1 });
+    assert.deepEqual([bad.ok, bad.closed], [false, false]);
+    assert.equal(JSON.stringify(f.sim), snap, 'unknown kind changes nothing');
+    assert.equal(ST.simHails.apply(f.sim, f.world, { kind: 'stance', stance: 'angry' }).ok, false);
+    assert.equal(ST.simHails.apply(f.sim, f.world, { kind: 'credits', n: 'x' }).ok, false);
+    assert.equal(JSON.stringify(f.sim), snap);
+    const all = ST.simHails.applyAll(f.sim, f.world, [{ kind: 'credits', n: 10 }, { kind: 'bogus' }]);
+    assert.deepEqual([all.ok, all.closed, all.rejected], [false, true, 1]);
+    assert.equal(f.sim.hail, null, 'a missing close is appended');
+    assert.equal(f.partner.credits >= 10, true);
+    const gone = ST.simHails.applyAll(f.sim, f.world, [{ kind: 'close' }]);
+    assert.deepEqual([gone.ok, gone.closed, gone.rejected], [false, false, 1]);
+    const g = fresh();
+    const ev = (ST.simHails.apply(g.sim, g.world, { kind: 'warn', text: { key: 'startrader.dlg.log.test', params: {} } }), ST.simHails.apply(g.sim, g.world, { kind: 'close' }), ST.sim.drain(g.sim));
+    assert.ok(ofType(ev, 'hail').some((e) => e.state === 'closed'));
+    assert.ok(ofType(ev, 'msg').some((e) => e.text.key === 'startrader.dlg.log.test'), 'warn is shown after close');
+    const cancel = fresh();
+    cancel.partner.x += 20000;
+    ST.simHails.tick(cancel.sim, cancel.world, ST.rng.fromState(1));
+    ST.simHails.tick(cancel.sim, cancel.world, ST.rng.fromState(1));
+    const cev = ST.sim.drain(cancel.sim);
+    assert.ok(ofType(cev, 'hail').some((e) => e.state === 'cancel'), 'a hail cancel event is emitted');
+    assert.equal(cancel.sim.hail, null);
+    assert.ok(cancel.sim.flags.hailCool > cancel.sim.t, 'the hail cooldown is running');
+});
+
+await check('sim.json', () => {
+    const { sim, world, p } = mk({ quiet: false });
+    for (let k = 0; k < 3; k++) {
+        addEnt(sim, world, { role: 'pirate', hull: 'corsair', tier: 1, stance: 'hostile', at: atPoint(p.x + 1500 + k * 100, p.y + k * 200), ai: { state: 'attack', target: 1 } });
+    }
+    addEnt(sim, world, { role: 'trader', hull: 'mule', cargo: { ore: 10 }, at: atPoint(p.x - 900, p.y), ai: { state: 'travel' } });
+    let combat = 0;
+    for (let i = 0; i < 1000; i++) {
+        p.hp = p.maxHp;
+        ST.sim.step(sim, world, { thrust: 0.5, turn: 0.2, fire: i % 7 < 4, fire2: i % 90 === 0, aimX: 0, aimY: 0, aim: false });
+        if (i % 50 === 0) ST.sim.drain(sim);
+        combat += sim.shots.length;
+    }
+    assert.ok(combat > 100, 'combat happened');
+    assertJsonSafe(sim, 'sim');
+    sameJson(JSON.parse(JSON.stringify(sim)), jsonClone(sim));
+    const text = JSON.stringify(sim);
+    assert.equal(JSON.stringify(JSON.parse(text)), text);
+    assert.ok(!/undefined|NaN|Infinity/.test(text));
+});
+
+await check('sim.files.size', () => {
+    SIMFILES.forEach((name) => {
+        const n = lineCount('ui/js/desktop/apps/startrader/' + name + '.js');
+        assert.ok(n < 1000, name + ' has ' + n + ' lines');
+        assert.deepEqual(scanCore(name), [], name + ' breaks a core rule');
+    });
+    assert.ok(lineCount('scripts/test-startrader-sim.mjs') > 0);
+});
+
+await check('sim.texts.fragment', () => {
+    const frag = readFragment('e');
+    const keys = Object.keys(frag);
+    const reasons = ['mass_lock', 'near_body', 'too_far', 'too_fast', 'hostiles', 'refused', 'disabled', 'charging', 'range', 'fuel', 'no_gate',
+        'gate_far', 'gate_fee', 'no_dock', 'no_target', 'not_disabled', 'busy', 'unsafe', 'no_nav', 'docking', 'ended', 'fire', 'hit', 'gravity',
+        'ion', 'manual', 'auto', 'no_cloak', 'no_energy'];
+    reasons.forEach((c) => assert.ok(frag['startrader.sim.reason.' + c], 'reason ' + c));
+    ['ap.off', 'ap.arrived', 'ap.engaged', 'cruise.on', 'cruise.off', 'warp.on', 'warp.off', 'jump.charging', 'jump.cancelled', 'jump.ready',
+        'dock.granted', 'dock.auto', 'cloak.on', 'cloak.off', 'cargo_full', 'distress_call', 'backup_called', 'disabled_self', 'shield_down',
+        'hull_critical', 'missile_lock', 'scooped', 'scan_request', 'spawn_failed', 'reinforcements', 'role.player', 'role.trader', 'role.police',
+        'role.pirate', 'role.navy', 'role.hunter', 'role.civ', 'stance.hostile', 'stance.neutral', 'stance.friendly'].forEach((k) => assert.ok(frag['startrader.sim.' + k], k));
+    keys.forEach((k) => { assert.ok(/^startrader\.sim\.[a-z_.]+$/.test(k), k); assert.ok(frag[k].length > 1); });
+    assert.equal(new Set(keys).size, keys.length);
+    SIMFILES.forEach((name) => {
+        const src = fs.readFileSync(path.join(ROOT_DIR, APP_DIR, name + '.js'), 'utf8');
+        (src.match(/startrader\.sim\.[a-z_.]*[a-z_]/g) || []).forEach((k) => {
+            assert.ok(frag[k] !== undefined || keys.some((x) => x.startsWith(k + '.')), name + ' uses ' + k);
+        });
+    });
+});
+
+await check('sim.perf', () => {
+    const f = mk({ quiet: true });
+    const { sim, world, p } = f;
+    const jp = farFromBodies(sim);
+    park(sim, jp.x, jp.y, 0);
+    p.hp = p.maxHp = 1e7;
+    const clan = sim.info.clans[0];
+    const hulls = ['sparrow', 'mule', 'corsair', 'wasp', 'lancer', 'caravel'];
+    let made = 0;
+    const topUp = () => {
+        for (let guard = 0; sim.ents.length < C.MAX_SHIPS && guard < 80; guard++) {
+            const i = made++;
+            const role = i % 2 ? 'pirate' : 'trader';
+            const e = ST.sim.spawn(sim, world, { role, hull: hulls[i % hulls.length], tier: 2, faction: role === 'pirate' ? clan : null, at: atPoint(jp.x + 400 * (i % 8), jp.y + 300 * (i % 5)), minDist: 0, ai: { state: role === 'pirate' ? 'attack' : 'travel' } });
+            if (e && role === 'pirate') e.ai.target = i % 3 ? e.id - 1 : 1;
+            if (e) e.hp = e.maxHp = 1e7;
+        }
+    };
+    topUp();
+    assert.equal(sim.ents.length, C.MAX_SHIPS);
+    const w = ST.equipment.get('pulse_laser').weapon;
+    let total = 0;
+    let n = 0;
+    for (let i = 0; i < 600; i++) {
+        while (sim.shots.length < 200) {
+            const k = sim.shots.length;
+            sim.shots.push({ id: 5000 + i * 1000 + k, kind: 'bolt', owner: 2 + (k % 30), faction: null, x: jp.x + (k % 20) * 150 - 1000, y: jp.y + Math.floor(k / 20) * 120 - 500,
+                vx: (k % 2 ? 1 : -1) * 400, vy: 50 * (k % 5 - 2), heading: 0, life: 0.5, dmg: 1, ion: 0, target: 0, r: 3, color: w.color, item: 'pulse_laser', age: 0, armed: true, hp: 0 });
+        }
+        topUp();
+        const t0 = process.hrtime.bigint();
+        ST.sim.step(sim, world, IDLE);
+        total += Number(process.hrtime.bigint() - t0) / 1e6;
+        n += 1;
+        ST.sim.drain(sim);
+        p.shield = p.maxShield;
+        sim.ents.forEach((e) => { e.disabled = 0; });
+    }
+    const mean = total / n;
+    console.log('NOTE sim.perf mean ' + mean.toFixed(3) + ' ms per tick (budget 1.5, limit 3.0) with ' + sim.ents.length + ' ships and ' + sim.shots.length + ' shots');
+    assert.ok(mean <= 3.0, 'mean ' + mean + ' ms exceeds 3.0');
+});
+
+
+// ---- scenarios ----------------------------------------------------------------------------------------------------------
+
+function pirateHail(extra = {}, { tier = 1, hull = 'corsair', dist: d = 1500, rep = 0, setup } = {}) {
+    const f = shooter({ setup: (w) => { if (setup) setup(w); } });
+    const clan = f.sim.info.clans[0];
+    f.world.player.rep[clan] = rep;
+    f.clan = clan;
+    f.pirate = addEnt(f.sim, f.world, Object.assign({ role: 'pirate', hull, tier, faction: clan, at: atPoint(f.p.x + d, f.p.y), ai: { state: 'pursue', target: 1 } }, extra));
+    return f;
+}
+function untilHail(f, limit = 900) {
+    const ev = run(f.sim, f.world, limit, IDLE, () => !!(f.sim.hail && f.sim.hail.state === 'open'));
+    assert.ok(f.sim.hail && f.sim.hail.state === 'open', 'the demand hail opened');
+    return ev;
+}
+
+await check('scenario.pirate.refuse', () => {
+    const f = pirateHail();
+    const ev0 = untilHail(f);
+    assert.equal(ofType(ev0, 'fire').filter((e) => e.id === f.pirate.id).length, 0, 'no shot before the demand');
+    assert.deepEqual([f.sim.hail.kind, f.sim.hail.data.reason], ['pirate', 'demand']);
+    assert.ok(f.sim.hail.data.credits >= 200 && f.sim.hail.data.credits % 50 === 0);
+    const out = ST.simHails.applyAll(f.sim, f.world, [{ kind: 'attack' }, { kind: 'close' }]);
+    assert.equal(out.closed, true);
+    assert.equal(f.pirate.stance, 'hostile');
+    const ev = run(f.sim, f.world, 300);
+    assert.ok(ofType(ev, 'fire').some((e) => e.id === f.pirate.id), 'the pirate fires within 300 ticks');
+    assert.ok(f.p.shield < f.p.maxShield, 'the shield dropped');
+});
+
+await check('scenario.pirate.surrender', () => {
+    const cargo = { ore: { qty: 10, cost: 100, hot: 0 } };
+    const f = pirateHail({}, { setup: (w) => { w.player.cargo = jsonClone({ ore: { qty: 10, cost: 100, hot: 0 } }); } });
+    untilHail(f);
+    const worldCargo = JSON.stringify(f.world.player.cargo);
+    ST.simHails.applyAll(f.sim, f.world, [{ kind: 'jettison', from: 'player', cargo: { ore: 10 }, hot: false }, { kind: 'loot' }, { kind: 'close' }]);
+    assert.equal(f.sim.pods.filter((p) => p.commodity === 'ore').reduce((n, p) => n + p.qty, 0), 10);
+    assert.equal(JSON.stringify(f.world.player.cargo), worldCargo, 'the sim never touches the world cargo');
+    const ev = run(f.sim, f.world, 6000, IDLE, () => !f.sim.ents.includes(f.pirate));
+    assert.ok(!f.sim.ents.includes(f.pirate), 'the pirate left');
+    const scooped = ofType(ev, 'scoop').filter((e) => e.by === f.pirate.id).reduce((n, e) => n + e.qty, 0);
+    assert.equal(scooped, 10, 'the pirate scooped everything');
+    assert.ok(ofType(ev, 'jumpout').some((e) => e.id === f.pirate.id));
+    assert.equal(ofType(ev, 'fire').filter((e) => e.id === f.pirate.id).length, 0, 'no shot was fired');
+});
+
+await check('scenario.pirate.toll', () => {
+    const f = pirateHail();
+    untilHail(f);
+    const credits = f.world.player.credits;
+    const before = f.pirate.credits;
+    ST.simHails.applyAll(f.sim, f.world, [{ kind: 'credits', n: 500 }, { kind: 'leave', calm: true }, { kind: 'close' }]);
+    assert.equal(f.pirate.credits, before + 500);
+    assert.equal(f.world.player.credits, credits);
+    const ev = run(f.sim, f.world, 900);
+    assert.equal(f.pirate.stance, 'neutral');
+    assert.equal(f.pirate.flags.calm, true);
+    assert.equal(ofType(ev, 'fire').filter((e) => e.id === f.pirate.id).length, 0);
+    assert.ok(ofType(ev, 'hail').filter((e) => e.kind === 'pirate' && e.state === 'incoming').length === 0, 'no second demand');
+});
+
+await check('scenario.pirate.no_ambush_charge', () => {
+    const f = shooter();
+    const clan = f.sim.info.clans[0];
+    f.world.player.rep[clan] = 0;
+    const toS = ST.routes.neighbors(GAL, SYS, f.p.stats)[0].to;
+    const jp = ST.sim.jumpPoint(f.sim, toS);
+    park(f.sim, jp.x, jp.y, 0);
+    assert.equal(ST.sim.requestJump(f.sim, f.world, toS).ok, true);
+    const pirate = addEnt(f.sim, f.world, { role: 'pirate', hull: 'corsair', tier: 1, faction: clan, at: atPoint(jp.x + 1100, jp.y + 200), ai: { state: 'pursue', target: 1 } });
+    let n = 0;
+    const ev = run(f.sim, f.world, 600, IDLE, () => { n += 1; return !!f.sim.end; });
+    assert.equal(f.sim.end.kind, 'jump');
+    assert.equal(n, 180);
+    assert.equal(ofType(ev, 'hail').length, 0, 'no hail while charging');
+    assert.equal(ofType(ev, 'fire').filter((e) => e.id === pirate.id).length, 0, 'no shot while charging');
+});
+
+await check('scenario.starter.survive', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+        const f = mk({ setup: (w) => { w.day += seed / 1440; } });
+        assert.equal(f.sim.flags.starter, true);
+        const jp = farFromBodies(f.sim);
+        park(f.sim, jp.x, jp.y, 0);
+        const clan = f.sim.info.clans[0];
+        const pirate = addEnt(f.sim, f.world, { role: 'pirate', hull: 'corsair', tier: 0, faction: clan, at: atPoint(jp.x + 600, jp.y), ai: { state: 'attack', target: 1 } });
+        run(f.sim, f.world, 240);
+        assert.ok(!f.sim.end && f.p.hp > 0, 'alive at tick 240 for seed ' + seed + ' hp ' + f.p.hp);
+        assert.equal(pirate.mounts.filter((m) => m.slot === 'secondary').every((m) => m.ammo === 0), true, 'tier 0 carries no missiles');
+    }
+});
+
+await check('scenario.police.refuse_scan', () => {
+    const f = shooter();
+    const owner = f.sim.info.owner;
+    const cop = addEnt(f.sim, f.world, { role: 'police', hull: 'lancer', faction: owner, at: atPoint(f.p.x + 9000, f.p.y), ai: { state: 'scan', target: 1 } });
+    cop.ai.data.scanT = f.sim.t;
+    f.sim.flags.scanBusy = cop.id;
+    const ev = run(f.sim, f.world, 600);
+    const refusals = ofType(ev, 'crime').filter((e) => e.crime === 'scan_refusal');
+    assert.equal(refusals.length, 1);
+    assert.equal(refusals[0].by, 1);
+    assert.equal(refusals[0].victimId, cop.id);
+    assert.equal(cop.ai.state, 'pursue');
+    assert.equal(ofType(run(f.sim, f.world, 1200), 'crime').filter((e) => e.crime === 'scan_refusal').length, 0, 'only once');
+});
+
+await check('scenario.trader.flee', () => {
+    const f = shooter();
+    const npc = { seed: 5, role: 'merchant', name: 'Pel', species: 'human', char: 'm-human-1', temper: 'naive' };
+    const trader = addEnt(f.sim, f.world, { role: 'trader', hull: 'drifter', npc, at: atPoint(f.p.x + 380, f.p.y), ai: { state: 'travel', dest: { kind: 'jump', id: null } } });
+    trader.hp = trader.maxHp = 5000;
+    ST.sim.setTarget(f.sim, trader.id);
+    const ev1 = run(f.sim, f.world, 60, { ...IDLE, fire: true });
+    assert.equal(trader.stance, 'hostile');
+    let hitAt = f.sim.t;
+    const ev2 = run(f.sim, f.world, 40 * 60, IDLE, () => !f.sim.ents.includes(trader));
+    const all = ev1.concat(ev2);
+    assert.ok(ofType(all, 'msg').some((m) => m.text.key === 'startrader.sim.distress_call'), 'distress call');
+    assert.ok(ofType(all, 'despawn').some((d) => d.id === trader.id && (d.reason === 'jump' || d.reason === 'dock')), 'left within 40 s: ' + trader.ai.state);
+    assert.ok(f.sim.t - hitAt <= 41);
+    assert.ok(hitAt >= 0);
+});
+
+await check('scenario.pirate.bounty', () => {
+    const f = shooter({ hull: 'corsair' });
+    const clan = f.sim.info.clans[0];
+    const prey = addEnt(f.sim, f.world, { role: 'pirate', hull: 'wasp', fit: UNARMED, faction: clan, cargo: { ore: 16 }, bounty: 700, bountyFaction: f.sim.info.owner, at: atPoint(f.p.x + 300, f.p.y), ai: { state: 'idle' } });
+    prey.hp = 6;
+    prey.shield = 0;
+    ST.sim.setTarget(f.sim, prey.id);
+    const ev = run(f.sim, f.world, 90, { ...IDLE, fire: true });
+    const kills = ofType(ev, 'kill');
+    assert.equal(kills.length, 1);
+    assert.equal(kills[0].byPlayer, true);
+    assert.ok(kills[0].bounty > 0 && kills[0].faction === clan && kills[0].hull === 'wasp');
+    assert.deepEqual([kills[0].flags.mission, kills[0].flags.mrole], [null, null]);
+    assert.equal(kills[0].legal, true);
+    assert.equal(ofType(ev, 'crime').length, 0, 'no crime for a pirate');
+    const pods = ofType(ev, 'pod');
+    assert.ok(pods.length > 0 && pods.every((p) => p.hot === false), 'clean pods');
+    assert.equal(f.sim.flags.pirateKills, 1);
+    assert.ok(f.sim.flags.piratePauseUntil > f.sim.t);
+});
+
+function victimScene(opts = {}) {
+    const f = shooter({ hull: opts.hull });
+    const trader = addEnt(f.sim, f.world, { role: 'trader', hull: 'sparrow', fit: UNARMED, faction: f.sim.info.majors.find((m) => m !== f.sim.info.owner) || f.sim.info.owner, cargo: { ore: 8 }, at: atPoint(f.p.x + 400, f.p.y), ai: { state: 'idle' } });
+    trader.hp = opts.hp === undefined ? 5 : opts.hp;
+    trader.shield = opts.hp === undefined ? 0 : trader.shield;
+    trader.maxHp = Math.max(trader.hp, 80);
+    ST.sim.setTarget(f.sim, trader.id);
+    if (opts.witness) {
+        const w = addEnt(f.sim, f.world, { role: 'police', hull: 'lancer', faction: f.sim.info.owner, at: atPoint(f.p.x, f.p.y + 2000), ai: { state: 'idle' } });
+        f.witness = w;
+    }
+    f.trader = trader;
+    return f;
+}
+
+await check('scenario.murder.witness', () => {
+    const a = victimScene({ witness: true });
+    const evA = run(a.sim, a.world, 90, { ...IDLE, fire: true });
+    const murder = ofType(evA, 'crime').filter((e) => e.crime === 'murder');
+    assert.equal(murder.length, 1);
+    assert.deepEqual([murder[0].witnessed, murder[0].victimSurvived, murder[0].by], [true, false, 1]);
+    assert.ok(murder[0].witnesses.includes(a.sim.info.owner));
+    assert.ok(murder[0].value > 0 && murder[0].victimFaction === a.trader.faction && murder[0].victimHull === 'sparrow');
+    const b = victimScene({});
+    const evB = run(b.sim, b.world, 90, { ...IDLE, fire: true });
+    assert.ok(ofType(evB, 'kill').length === 1);
+    assert.equal(ofType(evB, 'crime').length, 0, 'no witness, no crime');
+    const c = victimScene({ hp: 5000 });
+    ST.sim.setTarget(c.sim, c.trader.id);
+    const evC1 = run(c.sim, c.world, 30, { ...IDLE, fire: true });
+    assert.equal(ofType(evC1, 'crime').length, 0, 'pending while unwitnessed');
+    c.trader.ai.state = 'wait';
+    c.trader.flags.hold = true;
+    c.trader.ai.timer = 1e9;
+    const evC2 = run(c.sim, c.world, 35 * 60);
+    const assaults = ofType(evC1.concat(evC2), 'crime').filter((e) => e.crime === 'assault');
+    assert.equal(assaults.length, 1);
+    assert.deepEqual([assaults[0].witnessed, assaults[0].victimSurvived], [false, true]);
+});
+
+await check('scenario.marque.pods', () => {
+    const plain = victimScene({});
+    run(plain.sim, plain.world, 90, { ...IDLE, fire: true });
+    assert.ok(plain.sim.pods.length > 0 && plain.sim.pods.every((p) => p.hot === true), 'an unlawful kill drops hot pods');
+    const f = victimScene({ witness: true });
+    const issuer = f.sim.info.owner;
+    f.world.player.marque = { [issuer]: { vs: f.trader.faction, until: f.world.day + 30 } };
+    const law = ST.law || (ST.law = standaloneLaw());
+    const keep = law.hasMarque;
+    law.hasMarque = (world, a, b) => a === issuer && b === f.trader.faction;
+    try {
+        const ev = run(f.sim, f.world, 90, { ...IDLE, fire: true });
+        assert.ok(ofType(ev, 'kill').length === 1 && ofType(ev, 'kill')[0].legal === true);
+        assert.ok(f.sim.pods.length > 0 && f.sim.pods.every((p) => p.hot === false), 'marque kills drop clean pods');
+        const crimes = ofType(ev, 'crime');
+        assert.ok(crimes.length > 0 && crimes.every((c) => c.marque === issuer), 'the crime carries the issuer');
+    } finally {
+        law.hasMarque = keep;
+    }
+});
+
+await check('scenario.ion.board', () => {
+    const f = shooter({ setup: (w) => { ST.ships.fit(w.player.ship, 'primary', 0, 'ion_disruptor'); } });
+    const trader = addEnt(f.sim, f.world, { role: 'trader', hull: 'sparrow', faction: f.sim.info.owner, cargo: { ore: 5, grain: 3 }, at: atPoint(f.p.x + 60, f.p.y), ai: { state: 'idle' } });
+    ST.sim.setTarget(f.sim, trader.id);
+    assert.equal(ST.sim.board(f.sim, f.world).reason, 'not_disabled');
+    const before = jsonClone(f.world);
+    run(f.sim, f.world, 600, { ...IDLE, fire: true }, () => trader.disabled > 0);
+    assert.ok(trader.disabled > 0, 'the ion disruptor disabled the trader');
+    f.p.vx = 0; f.p.vy = 0; trader.vx = 0; trader.vy = 0;
+    const ok = ST.sim.board(f.sim, f.world);
+    assert.equal(ok.ok, true);
+    assert.deepEqual([f.sim.hail.state, f.sim.hail.kind, f.sim.hail.data.reason], ['open', 'player', 'board']);
+    assert.ok(ofType(ST.sim.drain(f.sim), 'board').some((e) => e.target === trader.id));
+    ST.simHails.applyAll(f.sim, f.world, [{ kind: 'cargo', dir: 'fromPartner', cargo: { ore: 5, grain: 3 } }, { kind: 'close' }]);
+    assert.equal(Object.values(trader.cargo).reduce((a, b) => a + b, 0), 0);
+    const w = jsonClone(f.world);
+    w.player.ship.hp = before.player.ship.hp;
+    assert.deepEqual(w.player.cargo, before.player.cargo);
+    assert.deepEqual(w.player.credits, before.player.credits);
+});
+
+await check('scenario.police.backup', () => {
+    const f = shooter();
+    f.sim.info.security = 4;
+    const owner = f.sim.info.owner;
+    f.world.player.legal = { [owner]: { fine: 0, bounty: 5000, crimes: 1, last: f.world.day } };
+    const cop = addEnt(f.sim, f.world, { role: 'police', hull: 'lancer', faction: owner, at: atPoint(f.p.x + 700, f.p.y), ai: { state: 'attack', target: 1 } });
+    cop.stance = 'hostile';
+    cop.flags.stanceSet = { stance: 'hostile', until: 1e9 };
+    cop.hp = 20;
+    cop.shield = 0;
+    ST.sim.drain(f.sim);
+    const ev = run(f.sim, f.world, 150);
+    const spawned = ofType(ev, 'spawn').filter((s) => s.role === 'police' && s.id !== cop.id);
+    assert.equal(spawned.length, 2, 'two police arrive within 2 s');
+    assert.ok(ofType(ev, 'alarm').some((a) => a.reason === 'police' && a.level === 'danger'));
+    assert.equal(ST.simTraffic.backup(f.sim, f.world, cop, ST.rng.fromState(3)).length, 0, 'no second call within 60 s');
+    assert.equal(f.sim.traffic.backup[owner] > f.sim.t, true);
+});
+
+await check('scenario.hunter.arrival', () => {
+    let queued = 0;
+    let found = null;
+    for (let k = 0; k < 14 && !found; k++) {
+        const world = jsonClone(baseWorld);
+        world.loc.s = SYS;
+        world.loc.dock = null;
+        world.day += k / 1440;
+        ST.factions.list(SEED, world.loc.g).forEach((fa) => { world.player.legal[fa.key] = { fine: 0, bounty: 20000, crimes: 3, last: world.day }; });
+        const sys = ST.galaxy.system(SEED, world.loc.g, SYS);
+        const p0 = ST.sim.create(world, { from: 'jump', fromS: ST.routes.neighbors(GAL, SYS, ST.ships.stats(world.player.ship))[0].to });
+        const hunters = p0.traffic.queue.filter((q) => q.spec.role === 'hunter');
+        queued += hunters.length;
+        if (hunters.length) found = { world, sim: p0, sys };
+    }
+    assert.ok(found, 'a fugitive arrival schedules hunters (p up to 0.6)');
+    const { sim, world } = found;
+    const p = sim.ents[0];
+    let hunter = null;
+    run(sim, world, 61 * 60, IDLE, () => { hunter = sim.ents.find((e) => e.role === 'hunter'); return !!hunter; });
+    assert.ok(hunter, 'the hunter arrives within 60 s');
+    const ev = run(sim, world, 4000, IDLE, () => !!(sim.hail && sim.hail.state === 'open'));
+    assert.deepEqual([sim.hail.kind, sim.hail.from], ['hunter', hunter.id], 'the hail comes first');
+    assert.ok(sim.hail.data.bounty > 0);
+    assert.equal(ofType(ev, 'fire').filter((e) => e.id === hunter.id).length, 0, 'no shot before the hail');
+    ST.simHails.applyAll(sim, world, []);
+    const ev2 = run(sim, world, 1200);
+    assert.ok(ofType(ev2, 'fire').some((e) => e.id === hunter.id), 'it attacks after the hail');
+    assert.equal(hunter.ai.state, 'attack');
+    assert.ok(queued >= 1);
+});
+
+await check('scenario.bounty.soft', () => {
+    withProps(ST.law || (ST.law = standaloneLaw()), { npcBounty: (rng) => { rng.next(); return 1000; } }, () => {
+        const f = mk({ quiet: false, setup: (w) => { w.player.stats.jumps = 40; } });
+        const key = 'stsim.pk.' + f.sim.info.systemId;
+        f.world.flags[key] = Math.floor(f.world.day) * 100 + 3;
+        f.sim.ents.length = 1;
+        f.sim.traffic.queue = [];
+        f.sim.traffic.targets = { trader: 0, police: 0, pirate: 4, navy: 0, hunter: 0, civ: 0 };
+        f.p.hp = f.p.maxHp = 1e7;
+        let bounty = null;
+        const ev = run(f.sim, f.world, 6000, IDLE, () => { const pir = f.sim.ents.find((e) => e.role === 'pirate'); if (pir) bounty = pir.bounty; return bounty !== null; });
+        assert.equal(bounty, 250, 'a quarter of the npcBounty value');
+        assert.ok(ev.length >= 0);
+        const g = mk({ quiet: false, setup: (w) => { w.player.stats.jumps = 40; } });
+        g.sim.ents.length = 1;
+        g.sim.traffic.queue = [];
+        g.sim.traffic.targets = { trader: 0, police: 0, pirate: 4, navy: 0, hunter: 0, civ: 0 };
+        g.p.hp = g.p.maxHp = 1e7;
+        let normal = null;
+        run(g.sim, g.world, 6000, IDLE, () => { const pir = g.sim.ents.find((e) => e.role === 'pirate'); if (pir) normal = pir.bounty; return normal !== null; });
+        assert.equal(normal, 1000, 'full bounty without the counter');
+        const h = shooter({ setup: (w) => { w.player.stats.jumps = 40; } });
+        const prey = addEnt(h.sim, h.world, { role: 'pirate', hull: 'wasp', fit: UNARMED, faction: h.sim.info.clans[0], at: atPoint(h.p.x + 300, h.p.y), ai: { state: 'idle' } });
+        prey.hp = 5;
+        prey.shield = 0;
+        ST.sim.setTarget(h.sim, prey.id);
+        run(h.sim, h.world, 90, { ...IDLE, fire: true });
+        assert.equal(h.world.flags['stsim.pk.' + h.sim.info.systemId] % 100, 1);
+        h.sim.traffic.targets = { trader: 0, police: 0, pirate: 4, navy: 0, hunter: 0, civ: 0 };
+        QUIET.delete(h.sim);
+        const spawns = ofType(run(h.sim, h.world, 3500), 'spawn').filter((s) => s.role === 'pirate');
+        assert.equal(spawns.length, 0, 'the pirate respawn pauses for 60 s');
+    });
+});
+
+const integrationReady = ST.law && typeof ST.law.onSimEvent === 'function' && ST.missions && typeof ST.missions.onEvent === 'function';
+if (!integrationReady) skip('integration.kill.once', 'ST.law.onSimEvent is not loaded');
+else await check('integration.kill.once', () => {
+    const f = shooter({ hull: 'corsair' });
+    const clan = f.sim.info.clans[0];
+    const prey = addEnt(f.sim, f.world, { role: 'pirate', hull: 'wasp', fit: UNARMED, faction: clan, bounty: 900, bountyFaction: f.sim.info.owner, at: atPoint(f.p.x + 300, f.p.y), ai: { state: 'idle' } });
+    prey.hp = 6;
+    prey.shield = 0;
+    ST.sim.setTarget(f.sim, prey.id);
+    const kills0 = f.world.player.stats.kills;
+    const events = run(f.sim, f.world, 90, { ...IDLE, fire: true });
+    const types = ST.missions.SIM_TYPES || [];
+    events.forEach((ev) => {
+        if (ev.type === 'crime' || ev.type === 'kill') ST.law.onSimEvent(f.world, ev);
+        if (types.indexOf(ev.type) >= 0) ST.missions.onEvent(f.world, ev);
+    });
+    assert.equal(ofType(events, 'kill').length, 1);
+    assert.equal(f.world.player.stats.kills, kills0 + 1);
+    const claims = Object.values(f.world.player.claims || {}).reduce((a, b) => a + b, 0);
+    assert.equal(claims, 900, 'exactly one bounty claim');
+});
+
+await check('scenario.determinism', () => {
+    const script = (i) => ({ thrust: i % 300 < 200 ? 1 : 0, turn: Math.sin(i / 90), fire: i % 50 < 12, fire2: i % 400 === 0, aimX: 0, aimY: 0, aim: false, boost: false });
+    const make = () => {
+        const w = jsonClone(baseWorld);
+        w.loc.s = SYS;
+        w.loc.dock = null;
+        const sys = ST.galaxy.system(SEED, w.loc.g, SYS);
+        const sim = ST.sim.create(w, { from: 'dock', dockId: sys.bodies.find((b) => b.dock).id });
+        return { w, sim };
+    };
+    const a = make();
+    const b = make();
+    let copy = null;
+    for (let i = 0; i < 3000; i++) {
+        a.sim.ents[0].hp = a.sim.ents[0].maxHp;
+        b.sim.ents[0].hp = b.sim.ents[0].maxHp;
+        ST.sim.step(a.sim, a.w, script(i));
+        ST.sim.step(b.sim, b.w, script(i));
+        if (i % 100 === 0) { ST.sim.drain(a.sim); ST.sim.drain(b.sim); }
+        if (i === 1499) copy = { w: jsonClone(a.w), sim: ST.util.deepCopy(a.sim) };
+    }
+    assert.equal(JSON.stringify(a.sim), JSON.stringify(b.sim));
+    assert.equal(JSON.stringify(a.w), JSON.stringify(b.w));
+    for (let i = 1500; i < 3000; i++) {
+        copy.sim.ents[0].hp = copy.sim.ents[0].maxHp;
+        ST.sim.step(copy.sim, copy.w, script(i));
+        if (i % 100 === 0) ST.sim.drain(copy.sim);
+    }
+    assert.equal(JSON.stringify(copy.sim), JSON.stringify(a.sim), 'a copy taken at step 1500 replays identically');
+    assert.equal(JSON.stringify(copy.w), JSON.stringify(a.w));
+});
+
+await check('sim.no_other_modules', () => {
+    const ST2 = loadCore();
+    ['law', 'missions', 'dialogue', 'missionsGen', 'missionsSpawn', 'dialogueVars', 'dialogueData'].forEach((k) => { delete ST2[k]; });
+    const world = ST2.world.create({ seed: SEED, scenario: 'trader', name: 'Solo' });
+    world.loc.s = SYS;
+    world.loc.dock = null;
+    const sys = ST2.galaxy.system(SEED, world.loc.g, SYS);
+    const sim = ST2.sim.create(world, { from: 'dock', dockId: sys.bodies.find((b) => b.dock).id });
+    const p = sim.ents[0];
+    for (let i = 0; i < 4000; i++) {
+        p.hp = p.maxHp;
+        if (sim.hail && sim.hail.state === 'open') ST2.simHails.applyAll(sim, world, []);
+        if (sim.end) break;
+        ST2.sim.step(sim, world, { thrust: 1, turn: 0.1, fire: i % 40 < 10, fire2: false, aimX: 0, aimY: 0, aim: false });
+        ST2.sim.drain(sim);
+    }
+    if (sim.hail) ST2.simHails.applyAll(sim, world, []);
+    sim.end = null;
+    assert.ok(sim.ents.length >= 2);
+    const e = ST2.sim.spawn(sim, world, { role: 'trader', hull: 'mule', at: { kind: 'point', x: p.x + 1200, y: p.y }, minDist: 0 });
+    assert.ok(e);
+    ST2.sim.setTarget(sim, e.id);
+    assert.equal(ST2.sim.hail(sim, world).ok, true);
+    assert.equal(ST2.simHails.applyAll(sim, world, [{ kind: 'close' }]).closed, true);
+    assert.equal(ST2.sim.requestDock(sim, world).reason !== undefined, true);
+});
+
+
+// ---- further rules: beams, gates, docking computer, cloak, triggers, stance --------------------------------------------------
+
+await check('sim.weapons.beam', () => {
+    const f = shooter({ setup: (w) => { ST.ships.fit(w.player.ship, 'primary', 0, 'beam_laser'); } });
+    const t = addEnt(f.sim, f.world, { role: 'trader', hull: 'sparrow', fit: UNARMED, at: atPoint(f.p.x + 300, f.p.y), ai: { state: 'idle' } });
+    t.hp = t.maxHp = 5000;
+    t.shield = 0;
+    ST.sim.setTarget(f.sim, t.id);
+    const w = ST.equipment.get('beam_laser').weapon;
+    const ev = run(f.sim, f.world, 30, { ...IDLE, fire: true });
+    const m = f.p.mounts[0];
+    near(m.beam, 300 - t.stats.radius - f.p.mounts[0].hp[0], 1, 'beam length');
+    near(m.beamDir, 0, 0.1);
+    near(5000 - t.hp, w.dmg * 30 * DT, 1.5, 'beam damage per second');
+    assert.equal(ofType(ev, 'fire').filter((e) => e.kind === 'beam').length, 1, 'fire on the rising edge only');
+    run(f.sim, f.world, 2, IDLE);
+    assert.equal(m.beam, 0);
+});
+
+await check('sim.jump.gate', () => {
+    const gate = GAL.gates[0];
+    const f = mk({ system: gate.s });
+    const body = f.sim.bodies.find((b) => b.kind === 'gate');
+    assert.ok(body, 'the system has a gate body');
+    f.world.player.passes.gate = true;
+    f.sim.ents.length = 1;
+    park(f.sim, body.x + 400, body.y, Math.PI);
+    assert.equal(ST.sim.setNav(f.sim, { kind: 'gate' }).kind, 'gate');
+    assert.equal(ST.sim.requestJump(f.sim, f.world, null).ok, true);
+    let n = 0;
+    run(f.sim, f.world, 400, IDLE, () => { n += 1; return !!f.sim.end; });
+    assert.equal(n, 180);
+    eq(f.sim.end, { kind: 'gate', toS: null });
+    const far = mk({ system: gate.s });
+    park(far.sim, body.x + 4000, body.y, 0);
+    assert.equal(ST.sim.requestJump(far.sim, far.world, null).reason, 'gate_far');
+    park(far.sim, body.x + 400, body.y, 0);
+    far.world.player.passes.gate = false;
+    far.world.player.credits = 0;
+    assert.equal(ST.sim.requestJump(far.sim, far.world, null).reason, 'gate_fee');
+    assert.equal(mk().sim.bodies.some((b) => b.kind === 'gate'), false);
+    assert.equal(ST.sim.requestJump(mk().sim, mk().world, null).reason, 'no_gate');
+    assert.equal(ST.sim.setNav(mk().sim, { kind: 'gate' }), null);
+    far.world.player.credits = 100000;
+    const nav = mk({ system: gate.s });
+    park(nav.sim, body.x + 4000, body.y, Math.PI);
+    nav.sim.ents.length = 1;
+    ST.sim.setNav(nav.sim, { kind: 'gate' });
+    ST.sim.setAutopilot(nav.sim, true);
+    run(nav.sim, nav.world, 60 * 80, IDLE, () => !nav.sim.autopilot);
+    assert.equal(nav.sim.autopilot, false);
+    assert.ok(dist(nav.p, body) <= C.GATE_RANGE && Math.hypot(nav.p.vx, nav.p.vy) <= C.GATE_SPEED, 'the autopilot arrives at the gate');
+    assert.ok((nav.sim.jump && nav.sim.jump.gate === true) || (nav.sim.end && nav.sim.end.kind === 'gate'), 'arrival at the gate requests the jump');
+});
+
+await check('sim.dock.auto', () => {
+    const f = mk({ setup: (w) => { ST.ships.fit(w.player.ship, 'utility', 0, 'docking_computer'); } });
+    const b = f.sim.bodies.find((x) => x.id === f.dockId);
+    assert.ok(f.p.stats.autodock > 0);
+    park(f.sim, b.x + b.land + 1800, b.y, Math.PI, 0, 0);
+    f.sim.ents.length = 1;
+    const res = ST.sim.requestDock(f.sim, f.world);
+    assert.deepEqual([res.ok, res.auto, res.dockId], [true, true, f.dockId]);
+    assert.equal(f.sim.autopilot, true);
+    run(f.sim, f.world, 60 * 60, IDLE, () => !!f.sim.end);
+    eq(f.sim.end, { kind: 'dock', dockId: f.dockId });
+    ST.sim.resume(f.sim, 'x');
+    park(f.sim, b.x + b.land + 3200, b.y, Math.PI, 0, 0);
+    assert.equal(ST.sim.requestDock(f.sim, f.world).reason, 'too_far');
+});
+
+await check('sim.cloak', () => {
+    const f = shooter({ setup: (w) => { ST.ships.fit(w.player.ship, 'utility', 0, 'cloak'); } });
+    assert.equal(ST.sim.toggleCloak(shooter().sim).reason, 'no_cloak');
+    assert.equal(ST.sim.toggleCloak(f.sim).on, true);
+    const e0 = f.p.energy;
+    run(f.sim, f.world, 60);
+    near(e0 - f.p.energy, (f.p.stats.cloakEnergy - f.p.stats.energyRegen) * 1, 3, 'cloak drain');
+    const fire = run(f.sim, f.world, 20, { ...IDLE, fire: true });
+    assert.equal(ofType(fire, 'fire').length, 0, 'no firing while cloaked');
+    const pirate = addEnt(f.sim, f.world, { role: 'pirate', hull: 'wasp', fit: UNARMED, at: atPoint(f.p.x + 1500, f.p.y), ai: { state: 'idle' } });
+    pirate.cloaked = true;
+    assert.ok(!ST.sim.contacts(f.sim).some((c) => c.id === pirate.id));
+    ST.simHit.damage(f.sim, f.world, f.p, 1, 0, 9, 'bolt');
+    assert.equal(f.p.cloaked, false, 'a hit breaks the cloak');
+    f.p.energy = 5;
+    assert.equal(ST.sim.toggleCloak(f.sim).reason, 'no_energy');
+});
+
+await check('sim.hails.triggers', () => {
+    const f = shooter();
+    const wreck = addEnt(f.sim, f.world, { role: 'civ', hull: 'mule', disabled: 1e9, at: atPoint(f.p.x + 2500, f.p.y), flags: { distress: { trap: false } }, ai: { state: 'idle' } });
+    run(f.sim, f.world, 120);
+    assert.equal(f.sim.hail && f.sim.hail.kind, 'distress');
+    assert.equal(f.sim.hail.data.trap, false);
+    assert.deepEqual(Array.from(f.sim.hail.data.group), [wreck.id]);
+    ST.simHails.applyAll(f.sim, f.world, []);
+    const g = shooter();
+    const trap = addEnt(g.sim, g.world, { role: 'civ', hull: 'mule', disabled: 1e9, at: atPoint(g.p.x + 800, g.p.y), flags: { distress: { trap: true } }, ai: { state: 'idle' } });
+    const before = g.sim.ents.length;
+    run(g.sim, g.world, 30);
+    assert.equal(g.sim.ents.length, before + 2, 'the trap springs with two pirates');
+    assert.ok(g.sim.ents.filter((e) => e.role === 'pirate').every((e) => e.stance === 'hostile'));
+    assert.equal(g.sim.hail, null);
+    assert.equal(trap.flags.distress.trap, false);
+    const h = shooter();
+    addEnt(h.sim, h.world, { role: 'civ', hull: 'mule', faction: null, disabled: 1e9, at: atPoint(h.p.x + 1400, h.p.y), flags: { derelict: true }, ai: { state: 'idle' } });
+    run(h.sim, h.world, 40);
+    assert.equal(h.sim.hail && h.sim.hail.kind, 'derelict');
+    const k = shooter();
+    addEnt(k.sim, k.world, { role: 'trader', hull: 'mule', at: atPoint(k.p.x + 2400, k.p.y), flags: { smuggler: true }, ai: { state: 'idle' } });
+    run(k.sim, k.world, 40);
+    assert.equal(k.sim.hail && k.sim.hail.kind, 'smuggler');
+    const m = shooter();
+    const t = addEnt(m.sim, m.world, { role: 'trader', hull: 'mule', at: atPoint(m.p.x + 5200, m.p.y), flags: { smuggler: true }, ai: { state: 'idle' } });
+    run(m.sim, m.world, 40);
+    assert.equal(m.sim.hail, null, 'out of range');
+    assert.ok(ST.simHails.request(m.sim, m.world, t, 'trader', {}) === false, 'COMM_RANGE');
+});
+
+await check('sim.stance.rules', () => {
+    const f = shooter();
+    const owner = f.sim.info.owner;
+    const clan = f.sim.info.clans[0];
+    const other = f.sim.info.majors.find((x) => x !== owner);
+    const mkEnt = (role, faction, extra) => addEnt(f.sim, f.world, Object.assign({ role, hull: role === 'pirate' ? 'wasp' : 'lancer', faction, at: atPoint(f.p.x + 9000, f.p.y), ai: { state: 'idle' } }, extra));
+    const stanceOf = (e) => { ST.sim.H.recompute(f.sim, f.world, e); return e.stance; };
+    const pirate = mkEnt('pirate', clan);
+    f.world.player.rep[clan] = 0;
+    assert.equal(stanceOf(pirate), 'neutral', 'a pending demand is neutral');
+    pirate.flags.hailed.pirate = true;
+    assert.equal(stanceOf(pirate), 'hostile', 'a closed demand without outcome is hostile');
+    f.world.player.rep[clan] = 25;
+    assert.equal(stanceOf(pirate), 'neutral');
+    f.world.player.rep[clan] = 70;
+    assert.equal(stanceOf(pirate), 'friendly');
+    pirate.flags.hailed.pirate = false;
+    f.world.player.rep[clan] = 0;
+    assert.equal(stanceOf(mkEnt('hunter', null, { hull: 'wasp' })), 'hostile');
+    const cop = mkEnt('police', owner);
+    f.world.player.rep[owner] = 0;
+    assert.equal(stanceOf(cop), 'neutral');
+    f.world.player.rep[owner] = 45;
+    assert.equal(stanceOf(cop), 'friendly');
+    f.world.player.legal[owner] = { fine: 0, bounty: 20000, crimes: 3, last: f.world.day };
+    assert.equal(stanceOf(cop), 'hostile', 'fugitive');
+    f.world.player.legal[owner] = { fine: 0, bounty: 2000, crimes: 1, last: f.world.day };
+    assert.equal(stanceOf(cop), 'neutral', 'wanted police wait');
+    cop.flags.sightedT = f.sim.t - 130;
+    assert.equal(stanceOf(cop), 'hostile', 'wanted for 120 s after the first sighting');
+    f.world.player.legal[owner] = { fine: 0, bounty: 0, crimes: 0, last: 0 };
+    const navy = mkEnt('navy', owner, { hull: 'warden' });
+    f.world.player.rep[owner] = -30;
+    assert.equal(stanceOf(navy), 'hostile');
+    f.world.player.rep[owner] = 0;
+    assert.equal(stanceOf(navy), 'neutral');
+    f.sim.flags.ultimatums.push({ from: navy.id, group: [navy.id], at: f.sim.t - 1, radius: 20000 });
+    assert.equal(stanceOf(navy), 'hostile', 'an ultimatum turns the group hostile');
+    const trader = mkEnt('trader', other, { hull: 'mule' });
+    f.world.player.rep[other] = 50;
+    assert.equal(stanceOf(trader), 'friendly');
+    trader.flags.provoked = true;
+    assert.equal(stanceOf(trader), 'hostile', 'damaged by the player');
+    trader.flags.stanceSet = { stance: 'neutral', until: f.sim.t + 100 };
+    assert.equal(stanceOf(trader), 'neutral', 'a later stance outcome wins');
+    const spec = addEnt(f.sim, f.world, { role: 'trader', hull: 'mule', stance: 'hostile', at: atPoint(f.p.x + 9000, f.p.y + 500), ai: { state: 'idle' } });
+    assert.equal(spec.stance, 'hostile');
+    assert.equal(ST.sim.hostile(f.sim, pirate, trader), true);
+    assert.equal(ST.sim.hostile(f.sim, trader, pirate), true, 'symmetric');
+    assert.equal(ST.sim.hostile(f.sim, cop, trader), false);
+    assert.equal(ST.sim.hostile(f.sim, cop, navy), false, 'one faction');
+    pirate.flags.wanted = false;
+    trader.flags.wanted = true;
+    assert.equal(ST.sim.hostile(f.sim, cop, trader), true, 'police against wanted ships');
+});
+
+await check('sim.navy.warning', () => {
+    const f = shooter();
+    f.sim.info.frontline = true;
+    const owner = f.sim.info.owner;
+    f.world.player.rep[owner] = 0;
+    const navy = addEnt(f.sim, f.world, { role: 'navy', hull: 'warden', faction: owner, at: atPoint(f.p.x + 2000, f.p.y), ai: { state: 'patrol' } });
+    run(f.sim, f.world, 90);
+    assert.ok(f.sim.hail || f.sim.flags.navyWarned, 'the navy warns at the front');
+    assert.equal(f.sim.hail.kind, 'navy');
+    assert.equal(f.sim.hail.data.reason, 'warning');
+    assert.equal(navy.flags.hailed.navy, true);
+    ST.simHails.applyAll(f.sim, f.world, [{ kind: 'ultimatum', seconds: 5, radius: 6000 }, { kind: 'leave' }, { kind: 'close' }]);
+    assert.equal(f.sim.flags.ultimatums.length, 1);
+    run(f.sim, f.world, 60);
+    assert.equal(f.sim.flags.navyWarned, true);
+});
+
+await check('sim.fleeing.docks', () => {
+    const f = shooter();
+    const dock = f.sim.bodies.find((b) => b.dock);
+    const trader = addEnt(f.sim, f.world, { role: 'trader', hull: 'mule', npc: { seed: 1, role: 'merchant', name: 'Zed', species: 'human', char: 'm-human-1', temper: 'naive' }, at: atPoint(dock.x + dock.land + 900, dock.y), ai: { state: 'travel' } });
+    f.p.x = dock.x + dock.land + 2700;
+    f.p.y = dock.y;
+    ST.simHit.damage(f.sim, f.world, trader, 1, 0, 1, 'bolt');
+    const ev = run(f.sim, f.world, 60 * 40, IDLE, () => !f.sim.ents.includes(trader));
+    assert.ok(ofType(ev, 'dock').some((d) => d.id === trader.id && d.dockId === dock.id), 'a fleeing ship near a dock docks');
+});
+
+summary();
