@@ -1361,6 +1361,31 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   Glyphs are decorative (`aria-hidden`) and every control keeps its text label; a
   live poll rewrites a label span, never the button that carries the glyph. The
   sidebar lists the cases with a status dot and never grows a second column.
+- The header band shows the spent budget as two meters — elapsed time and tool
+  calls against the accepted profile — beside the status chip, the phase badge and
+  the token counts. `v.progressMeters` renders them and stamps a `data-sig` of the
+  four numbers; the poll replaces the meters only when that signature changes.
+  The phase badge carries `data-phase` and hides itself while the phase is the
+  research phase, because the status chip already says it.
+- A clarification question gets its own panel inside the header band, above the
+  action row: a heading, the `.dt-answer` field and a `data-do="answer"` button
+  that posts the same `continue` action with the reply. An empty answer keeps the
+  run waiting, marks the field with `aria-invalid` and focuses it instead of
+  failing. The generic Continue action in the action row stays available.
+- Without a report the report tab shows the live research state
+  (`v.livePanel`): the newest activity entries and the number of recorded
+  sources. It replaces the empty page, not the tabs.
+- One primary action per state — Start, Continue or Finish — carries
+  `.dt-btn-primary`; Deepen and Change model stay neutral, Delete is a
+  `.dt-btn-danger` and is separated from the rest. The effort control keeps its
+  label next to the select.
+- The research form keeps **Start research** reachable: the action row is sticky
+  at the bottom of the form. The automatic update settings appear only after its
+  switch is on, and the form reveals the tools of the server as chips. Without a
+  case the sidebar is empty and the form takes the whole width.
+- The sidebar rows are reconciled in place. A poll must not replace the list
+  markup, because that would drop a click that is on its way to the mouse. A
+  running case carries its budget as a thin bar.
 - `DetectiveApp` owns a per-window instance with cancellable polling. Disposal
   aborts that window's UI controller only; it does not stop the run. Research
   remains owned by the server. While a case is open, one refresh chain reads

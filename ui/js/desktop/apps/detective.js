@@ -90,7 +90,9 @@
             if (pause) pause.disabled = !state.current?.auto_update?.enabled || state.busy || !state.caps?.ready;
         }
         function autoPanel(c, ro) {
-            return `<details class="dt-auto-panel"><summary>${v.icon('refresh')}<span>${e(tr('auto_title'))}</span></summary><div class="dt-auto-state" aria-live="polite">${v.autoStatus(c.auto_update, tr, c.run?.usage)}</div>${v.autoSettings(c.auto_update, tr, ro)}<div class="dt-auto-actions"><button data-do="auto-save"${ro ? ' disabled' : ''}>${v.icon('check')}<span class="dt-btn-label">${e(tr('auto_save'))}</span></button><button data-do="auto-pause"${!c.auto_update?.enabled ? ' disabled' : ''}>${v.icon('stop')}<span class="dt-btn-label">${e(tr('auto_pause'))}</span></button></div></details>`;
+            const a = c.auto_update || {};
+            const outcome = a.enabled ? (a.outcome || 'scheduled') : 'paused';
+            return `<details class="dt-auto-panel"><summary>${v.icon('refresh')}<span class="dt-auto-title">${e(tr('auto_title'))}</span><span class="dt-auto-badge" data-outcome="${e(outcome)}">${e(tr('auto_' + outcome))}</span></summary><div class="dt-auto-state" aria-live="polite">${v.autoStatus(c.auto_update, tr, c.run?.usage)}</div>${v.autoSettings(c.auto_update, tr, ro)}<div class="dt-auto-actions"><button data-do="auto-save"${ro ? ' disabled' : ''}>${v.icon('check')}<span class="dt-btn-label">${e(tr('auto_save'))}</span></button><button data-do="auto-pause"${!c.auto_update?.enabled ? ' disabled' : ''}>${v.icon('stop')}<span class="dt-btn-label">${e(tr('auto_pause'))}</span></button></div></details>`;
         }
         const knownReports = () => v.knownReports(state.current, history, selectedReport);
         function caseTokens(item) {
@@ -99,22 +101,36 @@
             return total ? ` · ${total.toLocaleString()} ${tr('tokens')}` : '';
         }
         const TAB_ICON = {report: 'report', sources: 'sources', activity: 'activity', history: 'archive'};
-        function casesHTML() {
+        // A running case shows how much of its time budget it has used, so the
+        // sidebar answers "how far along is it" without opening the case.
+        function caseProgress(item) {
+            const r = (item && item.run) || {}, u = r.usage || {}, p = r.profile || {};
+            const live = ['running', 'queued', 'waiting_for_user'].includes(r.status);
+            const max = Math.ceil((p.seconds || 0) / 60) || 1;
+            const minutes = Math.floor((u.active_ms || 0) / 60000);
+            return { pct: live ? Math.min(100, Math.round((minutes / max) * 100)) : 0, live };
+        }
+        function caseHTML(item) {
             const c = state.current;
-            return state.cases.map(item => `<button class="dt-case ${item.id === c?.id ? 'is-selected' : ''}" data-case="${e(item.id)}" aria-pressed="${item.id === c?.id}"><span class="dt-dot" data-status="${e(item.run?.status || '')}" aria-hidden="true"></span><span class="dt-case-body"><b>${e(item.request.topic)}</b><small>${e(tr(item.run.status))} · ${e(tr(item.request.effort))}${e(caseTokens(item))}</small></span></button>`).join('') || `<p class="dt-none">${e(tr('no_cases'))}</p>`;
+            const bar = caseProgress(item);
+            return `<button class="dt-case ${item.id === c?.id ? 'is-selected' : ''}" data-case="${e(item.id)}" aria-pressed="${item.id === c?.id}"><span class="dt-dot" data-status="${e(item.run?.status || '')}" aria-hidden="true"></span><span class="dt-case-body"><b>${e(item.request.topic)}</b><small>${e(tr(item.run.status))} · ${e(tr(item.request.effort))}${e(caseTokens(item))}</small><span class="dt-case-bar${bar.live ? ' is-live' : ''}" data-pct="${bar.pct}"><span style="width:${bar.pct}%"></span></span></span></button>`;
+        }
+        function casesHTML() {
+            return state.cases.map(item => caseHTML(item)).join('') || `<p class="dt-none">${e(tr('no_cases'))}</p>`;
         }
         // Every action button carries a glyph and a label span. The live poll rewrites
-        // the label span only, so a redraw never strips the icon.
-        const actionButton = (do_, glyph, label, disabled) => `<button data-do="${do_}"${disabled ? ' disabled' : ''}>${v.icon(glyph)}<span class="dt-btn-label">${e(label)}</span></button>`;
+        // the label span only, so a redraw never strips the icon. The variant marks the
+        // one primary action and keeps the destructive one away from it.
+        const actionButton = (do_, glyph, label, disabled, variant) => `<button data-do="${do_}" class="dt-btn ${variant || 'dt-btn-secondary'}"${disabled ? ' disabled' : ''}>${v.icon(glyph)}<span class="dt-btn-label">${e(label)}</span></button>`;
         function actionsHTML(c, ro) {
             const r = c.run || {};
             const caps = state.caps || {};
             const canStop = v.canStop(caps);
-            if (active(c)) return actionButton('finish', 'check', tr('finish'), ro) + actionButton('stop', 'stop', tr('stop'), !canStop);
-            const lead = r.status === 'draft' ? actionButton('start', 'play', tr('start'), ro) : r.status !== 'completed' ? actionButton('continue', 'play', tr('continue'), ro) : '';
-            const effort = `<select class="dt-effort" aria-label="${e(tr('effort'))}" title="${e(tr('effort'))}">${['quick', 'normal', 'maximum'].map(x => `<option value="${x}" ${c.request.effort === x ? 'selected' : ''}>${e(tr(x))}</option>`).join('')}</select>`;
+            if (active(c)) return actionButton('finish', 'check', tr('finish'), ro, 'dt-btn-primary') + actionButton('stop', 'stop', tr('stop'), !canStop);
+            const lead = r.status === 'draft' ? actionButton('start', 'play', tr('start'), ro, 'dt-btn-primary') : r.status !== 'completed' ? actionButton('continue', 'play', tr('continue'), ro, 'dt-btn-primary') : '';
+            const effort = `<label class="dt-effort-field"><span>${e(tr('effort'))}</span><select class="dt-effort" aria-label="${e(tr('effort'))}" title="${e(tr('effort'))}">${['quick', 'normal', 'maximum'].map(x => `<option value="${x}" ${c.request.effort === x ? 'selected' : ''}>${e(tr(x))}</option>`).join('')}</select></label>`;
             const deepen = r.status === 'draft' ? '' : actionButton('deepen', 'deepen', tr('deepen'), ro);
-            return `${lead}${effort}${deepen}${actionButton('change-model', 'pen', tr('change_model'), ro)}${actionButton('delete', 'trash', tr('delete'), ro)}<span class="dt-model-feedback" role="status"></span>`;
+            return `${lead}${effort}${deepen}${actionButton('change-model', 'pen', tr('change_model'), ro)}<span class="dt-actions-sep" aria-hidden="true"></span>${actionButton('delete', 'trash', tr('delete'), ro, 'dt-btn-danger')}<span class="dt-model-feedback" role="status"></span>`;
         }
         async function openModelDialog() {
             const id = state.current.id, path = '/cases/' + encodeURIComponent(id);
@@ -183,14 +199,18 @@
             const translated = tr(reason);
             return translated === 'desktop.detective_' + reason ? reason : translated;
         }
+        // The agent asked a question: the answer is the one thing the user must do now,
+        // so it gets its own panel with its own primary action instead of a small
+        // field at the end of the status row.
         function answerFieldHTML() {
-            return `<label>${e(tr('answer'))}<textarea class="dt-answer" maxlength="8000"></textarea></label>`;
+            return `<div class="dt-answer-panel"><div class="dt-answer-head">${v.icon('question')}<span>${e(tr('answer'))}</span></div><textarea class="dt-answer" aria-label="${e(tr('answer'))}" maxlength="8000" rows="3"></textarea><div class="dt-answer-actions"><button type="button" data-do="answer">${v.icon('check')}<span class="dt-btn-label">${e(tr('answer_send'))}</span></button></div></div>`;
         }
-        // The case header is the only chrome above the report, so it stays two tight lines: the topic, then status, reason and actions on one shared row.
+        // The case header is the only chrome above the report: topic on its own line, then
+        // status, phase and the research budget on one shared row, then the actions.
         function statusInner(c, ro) {
             const r = c.run || {}, usage = r.usage || {}, p = r.profile || {};
             const reason = reasonText(r.reason);
-            return `<h1>${e(c.request.topic)}</h1><div aria-live="polite"><span class="dt-chip" data-status="${e(r.status || '')}"><span class="dt-dot" aria-hidden="true"></span><strong>${e(tr(r.status))}</strong></span><span class="dt-phase">${e(tr(r.phase || 'research'))}</span><span class="dt-usage">${Math.floor((usage.active_ms || 0) / 60000)} / ${Math.ceil((p.seconds || 0) / 60)} ${e(tr('minutes'))} · ${usage.tools || 0}/${p.tools || 0} ${e(tr('tools'))} · ${usage.pages || 0} ${e(tr('sources'))}</span>${v.tokenText(usage, tr)}</div>${reason ? `<p>${e(reason)}</p>` : ''}<div class="dt-actions"${blockText() ? ` title="${e(blockText())}"` : ''}>${actionsHTML(c, ro)}</div>${r.status === 'waiting_for_user' ? answerFieldHTML() : ''}`;
+            return `<h1>${e(c.request.topic)}</h1><div aria-live="polite"><span class="dt-chip" data-status="${e(r.status || '')}"><span class="dt-dot" aria-hidden="true"></span><strong>${e(tr(r.status))}</strong></span><span class="dt-phase" data-phase="${e(r.phase || 'research')}">${e(tr(r.phase || 'research'))}</span>${v.progressMeters(usage, p, tr)}${v.tokenText(usage, tr)}</div>${reason ? `<p class="dt-reason">${e(reason)}</p>` : ''}${r.status === 'waiting_for_user' ? answerFieldHTML() : ''}<div class="dt-actions"${blockText() ? ` title="${e(blockText())}"` : ''}>${actionsHTML(c, ro)}</div>`;
         }
         function provisionalNotice() {
             const report = chosenReport();
@@ -224,7 +244,7 @@
             const formats = v.formats(state.caps), hintID = `dt-pdf-hint-${state.id}`;
             const links = formats.map(f => `<a class="dt-download" href="${base}/cases/${encodeURIComponent(c.id)}/export?revision=${chosen.revision}&format=${f.id}"${f.hint ? ` aria-describedby="${hintID}"` : ''}>${v.icon('download')}<span>${f.label}</span></a>`).join('');
             const hint = formats.some(f => f.hint) ? `<span class="dt-hint" id="${hintID}">${e(tr('pdf_hint'))}</span>` : '';
-            return `<label class="dt-revision-field">${v.icon('clock')}<span>${e(tr('revision'))}</span><select class="dt-revision">${revisions.map(x => `<option value="${x.revision}" ${x === chosen ? 'selected' : ''}>${x.revision}${x.partial ? ' · ' + e(tr('partial')) : ''}${x.provisional ? ' · ' + e(tr('provisional')) : ''}</option>`).join('')}</select></label>${links}${hint}<button data-do="autor" ${ro ? 'disabled' : ''}>${v.icon('pen')}<span class="dt-btn-label">${e(tr('autor'))}</span></button>`;
+            return `<label class="dt-revision-field">${v.icon('clock')}<span>${e(tr('revision'))}</span><select class="dt-revision">${revisions.map(x => `<option value="${x.revision}" ${x === chosen ? 'selected' : ''}>${x.revision}${x.partial ? ' · ' + e(tr('partial')) : ''}${x.provisional ? ' · ' + e(tr('provisional')) : ''}</option>`).join('')}</select></label><span class="dt-export-links">${links}</span>${hint}<button class="dt-btn dt-btn-secondary" data-do="autor" ${ro ? 'disabled' : ''}>${v.icon('pen')}<span class="dt-btn-label">${e(tr('autor'))}</span></button>`;
         }
         function linkedExportRevision() {
             const link = host.querySelector('.dt-export a.dt-download');
@@ -257,7 +277,12 @@
             if (state.tab === 'history') return `<div class="dt-history">${history.map(r => `<button data-revision="${r.revision}"><b>${e(tr('revision'))} ${r.revision}</b><span>${e(new Date(r.created_at).toLocaleString())}</span><span>${e(r.title)}</span></button>`).join('')}${!historyLoaded || historyNext ? `<button class="dt-more" data-do="history-more">${e(tr('archive_more'))}</button>` : ''}</div>`;
             const parts = reportParts.length ? reportParts : [chosenReport()];
             const baseRevision = parts[0]?.base_revision || 0;
-            return `<div class="dt-doc">${provisionalNotice()}${baseRevision ? `<button class="dt-more" data-base-revision="${baseRevision}">${e(tr('archive_previous'))}</button>` : ''}${parts.map(r => v.report(r, tr)).join('')}</div>`;
+            // While the case runs there is no report yet. The tab then shows the live
+            // research state instead of an empty page.
+            const status = state.current?.run?.status;
+            const live = !parts[0] && (status === 'running' || status === 'queued' || status === 'waiting_for_user');
+            const body = live ? v.livePanel(state.current, state.events, tr) : parts.map(r => v.report(r, tr)).join('');
+            return `<div class="dt-doc">${provisionalNotice()}${baseRevision ? `<button class="dt-more" data-base-revision="${baseRevision}">${e(tr('archive_previous'))}</button>` : ''}${body}</div>`;
         }
         function caseMainHTML(c, ro) {
             const tabs = ['report', 'sources', 'activity', 'history'].map(tab => `<button data-tab="${tab}" role="tab" id="dt-tab-${state.id}-${tab}" aria-controls="dt-panel-${state.id}" aria-selected="${state.tab === tab}">${v.icon(TAB_ICON[tab])}<span class="dt-tab-label">${e(tr(tab))}${tab === 'sources' ? ` (${c.source_count || (c.sources || []).length})` : ''}</span></button>`).join('');
@@ -266,7 +291,7 @@
         }
         function appHTML(main) {
             const ro = readOnly();
-            return `<div class="dt-app"><header class="dt-header"><div class="dt-brand">${v.icon('mark', 'dt-mark')}<div class="dt-brand-text"><b>Detective</b><span>${e(tr('subtitle'))}</span></div></div><button data-do="new" ${ro ? 'disabled' : ''}>${v.icon('plus')}<span class="dt-btn-label">${e(tr('new'))}</span></button></header><div class="dt-error" role="alert"${state.notice ? '' : ' hidden'}>${e(state.notice || '')}</div><div class="dt-layout"><aside aria-label="${e(tr('cases'))}"><div class="dt-cases-head"><span>${e(tr('cases'))}</span><b>${state.cases.length}</b></div><div class="dt-cases">${casesHTML()}</div></aside><main class="dt-main">${main}</main></div></div>`;
+            return `<div class="dt-app${state.cases.length ? '' : ' is-empty'}"><header class="dt-header"><div class="dt-brand">${v.icon('mark', 'dt-mark')}<div class="dt-brand-text"><b>Detective</b><span>${e(tr('subtitle'))}</span></div></div><button data-do="new" ${ro ? 'disabled' : ''}>${v.icon('plus')}<span class="dt-btn-label">${e(tr('new'))}</span></button></header><div class="dt-error" role="alert"${state.notice ? '' : ' hidden'}>${e(state.notice || '')}</div><div class="dt-layout"><aside aria-label="${e(tr('cases'))}"><div class="dt-cases-head"><span>${e(tr('cases'))}</span><b>${state.cases.length}</b></div><div class="dt-cases">${casesHTML()}</div></aside><main class="dt-main">${main}</main></div></div>`;
         }
         function draw() {
             if (state.disposed) return;
@@ -281,8 +306,11 @@
             const missingProvider = selectedProvider && !eligibleProviders.some(provider => String(provider.id) === selectedProvider)
                 ? `<option value="${e(selectedProvider)}" selected disabled>${e(selectedProvider)} — ${e(tr('provider_unavailable'))}</option>` : '';
             const providerOptions = missingProvider + eligibleProviders.map(p => `<option value="${e(p.id)}" ${p.id === caps.provider_id ? 'selected' : ''}>${e(p.name || p.id)} · ${e(p.model)}</option>`).join('');
-            main.innerHTML = `<form class="dt-form"><h1>${e(tr('new'))}</h1><p>${e(tr('intro'))}</p><label>${e(tr('topic'))}<textarea name="topic" required maxlength="8000" rows="3"></textarea></label><fieldset><legend>${e(tr('effort'))}</legend><div class="dt-profiles">${['quick', 'normal', 'maximum'].map(level => { const p = caps.profiles?.[level] || {}; return `<label><input type="radio" name="effort" value="${level}" ${level === 'normal' ? 'checked' : ''}><b>${e(tr(level))}</b><small>${Math.ceil((p.seconds || 0) / 60)} ${e(tr('minutes'))} · ${p.tools || 0} ${e(tr('tools'))}</small></label>`; }).join('')}</div></fieldset><details><summary>${e(tr('advanced'))}</summary><label>${e(tr('scope'))}<textarea name="scope" maxlength="8000"></textarea></label><label>${e(tr('language'))}<input name="language" value="${e(document.documentElement.lang || 'de')}" maxlength="30"></label><label>${e(tr('source_urls'))}<textarea name="source_urls" rows="2"></textarea></label><label>${e(tr('provider'))}<select name="provider_id">${providerOptions}</select></label><label>${e(tr('model'))}<input name="model" placeholder="${e(caps.model || '')}" maxlength="200"></label>${(caps.private_sources || []).length ? `<fieldset><legend>${e(tr('private_sources'))}</legend>${caps.private_sources.map(name => `<label><input type="checkbox" name="private_sources" value="${e(name)}">${e(name)}</label>`).join('')}</fieldset>` : ''}</details><p class="dt-capabilities">${e(tr('available'))}: ${e((caps.tools || []).filter(x => !['detective_report', 'invoke_tool', 'discover_tools', 'execute_skill', 'list_skills'].includes(x)).join(', '))}</p>${ro ? `<p role="status">${e(tr('unavailable'))}${blockText() ? ' ' + e(blockText()) : ''}</p>` : ''}<button type="submit" ${ro || state.busy ? 'disabled' : ''}>${e(tr('start'))}</button></form>`;
-            main.querySelector('.dt-profiles')?.closest('fieldset')?.insertAdjacentHTML('afterend', v.autoSettings(null, tr, ro));
+            // The form is a column of sections, and the primary action stays pinned to
+            // the bottom, so a long form never hides the button that starts it.
+            const field = (label, control) => `<label class="dt-field"><span class="dt-field-label">${e(label)}</span>${control}</label>`;
+            main.innerHTML = `<form class="dt-form"><header class="dt-form-head"><h1>${e(tr('new'))}</h1><p>${e(tr('intro'))}</p></header><section class="dt-form-section">${field(tr('topic'), `<textarea name="topic" required maxlength="8000" rows="3"></textarea>`)}</section><fieldset class="dt-form-section"><legend>${e(tr('effort'))}</legend><div class="dt-profiles">${['quick', 'normal', 'maximum'].map(level => { const p = caps.profiles?.[level] || {}; return `<label><input type="radio" name="effort" value="${level}" ${level === 'normal' ? 'checked' : ''}><b>${e(tr(level))}</b><small>${Math.ceil((p.seconds || 0) / 60)} ${e(tr('minutes'))} · ${p.tools || 0} ${e(tr('tools'))}</small></label>`; }).join('')}</div></fieldset><details class="dt-form-section dt-form-advanced"><summary>${e(tr('advanced'))}</summary>${field(tr('scope'), `<textarea name="scope" maxlength="8000"></textarea>`)}${field(tr('language'), `<input name="language" value="${e(document.documentElement.lang || 'de')}" maxlength="30">`)}${field(tr('source_urls'), `<textarea name="source_urls" rows="2"></textarea>`)}${field(tr('provider'), `<select name="provider_id">${providerOptions}</select>`)}${field(tr('model'), `<input name="model" placeholder="${e(caps.model || '')}" maxlength="200">`)}${(caps.private_sources || []).length ? `<fieldset class="dt-form-sources"><legend>${e(tr('private_sources'))}</legend>${caps.private_sources.map(name => `<label><input type="checkbox" name="private_sources" value="${e(name)}">${e(name)}</label>`).join('')}</fieldset>` : ''}</details><p class="dt-capabilities">${e(tr('available'))}: <span class="dt-tool-list">${(caps.tools || []).filter(x => !['detective_report', 'invoke_tool', 'discover_tools', 'execute_skill', 'list_skills'].includes(x)).map(x => `<code>${e(x)}</code>`).join('')}</span></p>${ro ? `<p class="dt-form-blocked" role="status">${e(tr('unavailable'))}${blockText() ? ' ' + e(blockText()) : ''}</p>` : ''}<footer class="dt-form-actions"><button type="submit" ${ro || state.busy ? 'disabled' : ''}>${v.icon('play')}<span class="dt-btn-label">${e(tr('start'))}</span></button></footer></form>`;
+            main.querySelector('.dt-profiles')?.closest('fieldset')?.insertAdjacentHTML('afterend', `<section class="dt-form-section dt-form-auto"><h2 class="dt-form-section-title">${e(tr('auto_title'))}</h2>${v.autoSettings(null, tr, ro)}</section>`);
         }
         function rewriteList() {
             const aside = host.querySelector('.dt-layout aside');
@@ -291,10 +319,35 @@
             const count = aside.querySelector('.dt-cases-head b');
             if (count && count.textContent !== String(state.cases.length)) count.textContent = String(state.cases.length);
             const buttons = [...list.querySelectorAll('.dt-case')];
-            const same = buttons.length === state.cases.length && buttons.every((btn, i) => btn.dataset.case === state.cases[i].id);
-            if (!same) { list.innerHTML = casesHTML(); return; }
-            buttons.forEach((btn, i) => {
-                const item = state.cases[i];
+            const cases = state.cases;
+            const same = buttons.length === cases.length && buttons.every((btn, i) => btn.dataset.case === cases[i].id);
+            if (!same) {
+                // The rows are reconciled in place. Replacing the whole list would
+                // drop a click that is on its way to the mouse, because the live
+                // poll lands every few seconds while the user picks a case.
+                const wanted = new Set(cases.map(item => item.id));
+                buttons.forEach(btn => { if (!wanted.has(btn.dataset.case)) btn.remove(); });
+                const holder = document.createElement('div');
+                holder.innerHTML = cases.map(item => caseHTML(item)).join('');
+                [...holder.children].forEach(node => {
+                    const old = buttons.find(btn => btn.dataset.case === node.dataset.case);
+                    if (old) old.replaceWith(node);
+                    else list.appendChild(node);
+                });
+                list.querySelector('.dt-none')?.remove();
+                if (!cases.length) list.innerHTML = `<p class="dt-none">${e(tr('no_cases'))}</p>`;
+                else {
+                    // appendChild moves an existing row, so this restores the order
+                    // the server sent without touching the rows that stayed.
+                    cases.forEach(item => {
+                        const row = [...list.querySelectorAll('.dt-case')].find(btn => btn.dataset.case === item.id);
+                        if (row) list.appendChild(row);
+                    });
+                }
+            }
+            [...list.querySelectorAll('.dt-case')].forEach(btn => {
+                const item = cases.find(c => c.id === btn.dataset.case);
+                if (!item) return;
                 const shown = item.id === state.current?.id ? state.current : item;
                 const title = btn.querySelector('b');
                 if (title) title.textContent = shown.request?.topic || '';
@@ -302,6 +355,15 @@
                 if (small) small.textContent = `${tr(shown.run?.status)} · ${tr(shown.request?.effort)}${caseTokens(shown)}`;
                 const dot = btn.querySelector('.dt-dot');
                 if (dot && dot.dataset.status !== (shown.run?.status || '')) dot.dataset.status = shown.run?.status || '';
+                const bar = btn.querySelector('.dt-case-bar');
+                if (bar) {
+                    const progress = caseProgress(shown);
+                    if (bar.dataset.pct !== String(progress.pct)) {
+                        bar.dataset.pct = String(progress.pct);
+                        bar.firstElementChild.style.width = progress.pct + '%';
+                    }
+                    bar.classList.toggle('is-live', progress.live);
+                }
                 const selected = item.id === state.current?.id;
                 btn.classList.toggle('is-selected', selected);
                 btn.setAttribute('aria-pressed', String(selected));
@@ -336,11 +398,15 @@
             syncAuto();
             const sourcesTabChanged = state.tab === 'sources' && sourcesChanged;
             const reportTabChanged = state.tab === 'report' && reportChanged && !state.revision;
+            // The live panel lists the newest activity, so new events refresh it.
+            const liveTabChanged = state.tab === 'report' && !chosenReport() && !!(freshEvents && freshEvents.length);
             if (sourcesTabChanged && content) {
                 content.innerHTML = contentHTML();
                 content.querySelectorAll('.dt-source').forEach(node => { if (openIDs.includes(node.dataset.id)) node.open = true; });
             } else if (reportTabChanged && content) {
                 reportParts = [];
+                content.innerHTML = contentHTML();
+            } else if (liveTabChanged && content) {
                 content.innerHTML = contentHTML();
             }
             if (content) content.scrollTop = scroll;
@@ -372,12 +438,25 @@
                 const strong = chip.querySelector('strong');
                 if (strong && strong.textContent !== statusText) strong.textContent = statusText;
             }
-            const phaseText = tr(r.phase || 'research');
-            const usageText = `${Math.floor((usage.active_ms || 0) / 60000)} / ${Math.ceil((p.seconds || 0) / 60)} ${tr('minutes')} · ${usage.tools || 0}/${p.tools || 0} ${tr('tools')} · ${usage.pages || 0} ${tr('sources')}`;
+            const phaseKey = r.phase || 'research';
+            const phaseText = tr(phaseKey);
             const phase = section.querySelector('.dt-phase');
-            if (phase && phase.textContent !== phaseText) phase.textContent = phaseText;
-            const usageNode = section.querySelector('.dt-usage');
-            if (usageNode && usageNode.textContent !== usageText) usageNode.textContent = usageText;
+            if (phase) {
+                if (phase.dataset.phase !== phaseKey) phase.dataset.phase = phaseKey;
+                if (phase.textContent !== phaseText) phase.textContent = phaseText;
+            }
+            // The budget is a pair of meters. The poll rewrites them only when one of
+            // the numbers moved, so the bars do not flicker on every tick.
+            const meters = section.querySelector('.dt-meters');
+            if (meters) {
+                const next = v.progressMeters(usage, p, tr);
+                const sig = /data-sig="([^"]*)"/.exec(next)?.[1] || '';
+                if (meters.dataset.sig !== sig) {
+                    const holder = document.createElement('div');
+                    holder.innerHTML = next;
+                    meters.replaceWith(holder.firstElementChild);
+                }
+            }
             // The token line is a separate node so the usage text stays comparable.
             const row = section.querySelector('div[aria-live]');
             if (row) {
@@ -407,7 +486,10 @@
             }
             if (!para) {
                 para = document.createElement('p');
-                section.insertBefore(para, section.querySelector('.dt-actions'));
+                para.className = 'dt-reason';
+                // The reason sits above the answer panel and above the actions.
+                const anchor = section.querySelector('.dt-answer-panel') || section.querySelector('.dt-actions');
+                section.insertBefore(para, anchor);
             }
             if (para.textContent !== text) para.textContent = text;
         }
@@ -415,7 +497,10 @@
             let box = section.querySelector('.dt-answer');
             if (status === 'waiting_for_user') {
                 if (!box) {
-                    section.insertAdjacentHTML('beforeend', answerFieldHTML());
+                    const holder = document.createElement('div');
+                    holder.innerHTML = answerFieldHTML();
+                    const panel = holder.firstElementChild;
+                    section.insertBefore(panel, section.querySelector('.dt-actions'));
                     box = section.querySelector('.dt-answer');
                     if (box && answerValue) box.value = answerValue;
                     if (box && answerFocused) box.focus();
@@ -424,7 +509,7 @@
                 }
                 return;
             }
-            if (box) (box.closest('label') || box).remove();
+            if (box) (box.closest('.dt-answer-panel') || box.closest('label') || box).remove();
         }
         function rewriteActions(actions, c, ro) {
             const desired = actionsHTML(c, ro);
@@ -676,9 +761,21 @@
                     await refresh();
                     return;
                 }
-                const action = el.dataset.do;
+                let action = el.dataset.do;
                 if (action === 'new') { state.notice = ''; state.current = null; resetArchive(); state.fresh = true; draw(); host.querySelector('[name=topic]')?.focus(); return; }
                 if (!action || !state.current) return;
+                // The answer panel sends the clarification the agent asked for. It
+                // continues the run, so it posts the same action as "Fortsetzen".
+                if (action === 'answer') {
+                    const box = host.querySelector('.dt-answer');
+                    if (!(box?.value || '').trim()) {
+                        if (box) { box.setAttribute('aria-invalid', 'true'); box.focus(); }
+                        return;
+                    }
+                    box.removeAttribute('aria-invalid');
+                    el.dataset.do = 'continue';
+                    action = 'continue';
+                }
                 state.busy = true;
                 if (action === 'change-model') { await openModelDialog(); return; }
                 if (action === 'history-more' || action === 'sources-more') {
