@@ -307,7 +307,7 @@
                 zone: previewZone,
                 stage,
                 state,
-                t,
+                t, readonly, onPreviewAction: prompt => { if (!readonly && !state.chatBusy && prompt) sendMessage(prompt); },
                 onDeviceChange: device => {
                     state.device = device;
                     schedulePersist();
@@ -511,6 +511,7 @@
             statusDot.className = 'vd-hp-status-dot loading';
             statusText.textContent = t('homepage_studio.checking_status');
             statusPill.title = t('homepage_studio.checking_status');
+            if (state.modules.preview) state.modules.preview.explainLocal(null);
             try {
                 const data = await api('/api/desktop/integrations/homepage/status');
                 if (state.disposed || request !== state.statusRequest) return false;
@@ -567,8 +568,7 @@
                         text = t('homepage_studio.project_preview');
                     } else if (data.local_preview && !state.previewUrl) {
                         kind = 'offline';
-                        text = t('homepage_studio.target_unreachable');
-                        if (!data.local_preview.available && data.local_preview.http_status) text += ' (HTTP ' + data.local_preview.http_status + ')';
+                        text = state.modules.preview ? state.modules.preview.explainLocal(data, state.modules.sites && state.modules.sites.getDetail(state.selectedSiteId)) : t('homepage_studio.target_unreachable') + (data.local_preview.http_status ? ' (HTTP ' + data.local_preview.http_status + ')' : '');
                     }
                 }
                 setStatus(kind, text);
