@@ -80,7 +80,8 @@ func (m *Manager) Installed() bool {
 	if ctx.Err() != nil { // the check was cut short: unknown for this call, not cached, tried again next time
 		return false
 	}
-	if m.inst == nil && m.installed == nil && m.life.Err() == nil {
+	// The result belongs to the backend it was computed for: a backend change meanwhile makes it unknown.
+	if m.inst == nil && m.installed == nil && m.life.Err() == nil && normalizeBackend(m.cfg().Backend) == res.requested {
 		m.installed = &ok
 	}
 	return ok

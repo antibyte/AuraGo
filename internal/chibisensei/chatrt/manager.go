@@ -38,7 +38,8 @@ type Manager struct {
 	gpuFailed     bool
 	failedFor     string // backend the sticky fallback belongs to
 	instances     map[string]*instance
-	draining      int // instances taken out of the map whose process is not yet stopped; guarded by mu, counted against MaxInstances
+	retiring      map[*instance]struct{} // retired instances (replaced or evicted) whose process is not yet gone; counted in draining
+	draining      int                    // instances taken out of the map whose process is not yet stopped; guarded by mu, counted against MaxInstances
 	closed        bool
 	reaperStarted bool
 	reaperDone    chan struct{}
@@ -51,6 +52,10 @@ type instance struct {
 	selected    string          // backend the start was resolved for (backend differs after a CPU fallback)
 	ctxSize     int             // --ctx-size the child was started with
 	predecessor <-chan struct{} // closed when the replaced instance's process is gone; the start waits for it
+	gone        chan struct{}   // closed when this instance was retired and its process is gone
+	kill        chan struct{}   // closed by StopAll or Close: a retiring instance stops without waiting for its request
+	killed      bool
+	retired     chan struct{} // closed when retire marked the instance stopping: waiters for its slot retry on the new instance
 	gpuVerified bool
 	proc        Process
 	started     time.Time
@@ -74,6 +79,7 @@ func NewManager(cfg func() Config, launcher Launcher, log *slog.Logger) *Manager
 		cfg: cfg, launcher: launcher, log: log, now: time.Now,
 		reapEvery: 30 * time.Second, busyWait: 30 * time.Second, freeDisk: fileutil.FreeDiskBytes,
 		life: life, lifeCancel: cancel, instances: map[string]*instance{},
+		retiring: map[*instance]struct{}{},
 	}
 }
 
@@ -179,18 +185,54 @@ func stopAndWait(ctx context.Context, p Process) {
 	}
 }
 
-// retire stops an instance that a new configuration replaced once its running request has ended, then closes done.
-// It is not in the instance map any more, so Close ends it through m.life.
-func (m *Manager) retire(old *instance, done chan struct{}) {
+// retireLocked takes an instance that is already out of the map into the retiring set and counts it as draining
+// until its process is gone. It returns the channel that closes then; the replacement's start waits for it.
+// Called with m.mu held.
+func (m *Manager) retireLocked(old *instance) <-chan struct{} {
+	m.draining++
+	m.retiring[old] = struct{}{}
+	m.wg.Add(1)
+	go m.retire(old)
+	return old.gone
+}
+
+// retire ends a retired instance: it waits for the start to end, then for the running request (the slot; StopAll
+// and Close skip that wait and end the request with ErrStopped), stops the process and ends the drain.
+func (m *Manager) retire(old *instance) {
 	defer m.wg.Done()
-	defer close(done)
-	select {
-	case old.slot <- struct{}{}: // never released: the instance is dead afterwards
-	case <-m.life.Done():
+	<-old.ready
+	m.mu.Lock()
+	old.stopping = true // waiters that attach later or still wait for the slot retry on the new instance
+	close(old.retired)
+	proc := old.proc
+	m.mu.Unlock()
+	if proc != nil {
+		select {
+		case old.slot <- struct{}{}: // never released: the instance is dead afterwards
+		case <-old.kill:
+		}
+		stopAndWait(context.Background(), proc)
 	}
-	if old.proc != nil {
-		stopAndWait(context.Background(), old.proc)
+	m.mu.Lock()
+	delete(m.retiring, old)
+	m.draining--
+	m.mu.Unlock()
+	close(old.gone)
+}
+
+// killRetiringLocked tells every retiring instance to stop now and returns their gone channels. Called with m.mu
+// held.
+func (m *Manager) killRetiringLocked() []chan struct{} {
+	var gone []chan struct{}
+	for old := range m.retiring {
+		if !old.killed {
+			old.killed = true
+			close(old.kill)
+			old.cancelStart()
+		}
+		gone = append(gone, old.gone)
 	}
+	return gone
 }
 
 // isReady reports a finished, successful start. Guarded by Manager.mu for startErr and proc.
@@ -285,8 +327,17 @@ func (m *Manager) StopAll(ctx context.Context) {
 			stop = append(stop, p)
 		}
 	}
+	gone := m.killRetiringLocked()
 	m.mu.Unlock()
 	m.stopDraining(stop)
+	deadline := time.After(stopWait + 5*time.Second) // a child that ignores its kill does not hold Close forever
+	for _, g := range gone {
+		select {
+		case <-g:
+		case <-deadline:
+			return
+		}
+	}
 }
 
 // Close ends installs, starts and children and waits for the reaper. Afterwards every call answers ErrClosed.

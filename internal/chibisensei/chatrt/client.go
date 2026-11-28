@@ -58,7 +58,7 @@ func newLoopbackClient() *http.Client {
 		Transport: &http.Transport{
 			Proxy:                 nil,
 			DialContext:           (&net.Dialer{Timeout: 5 * time.Second}).DialContext,
-			ResponseHeaderTimeout: 5 * time.Minute,
+			ResponseHeaderTimeout: firstTokenTimeout, // llama-server may send headers together with the first token
 			DisableKeepAlives:     true,
 		},
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },

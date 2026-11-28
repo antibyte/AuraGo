@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
@@ -202,5 +203,240 @@ func TestWaitHealthyRefusesAnswerOfDeadChild(t *testing.T) {
 	err := waitHealthy(context.Background(), done, srv.URL, nil)
 	if !errors.Is(err, errProcessExited) {
 		t.Fatalf("waitHealthy = %v, want errProcessExited", err)
+	}
+}
+
+// countedProc counts itself out of live when it stops (liveProc shares its sync.Once with fakeProc and never
+// closes done).
+type countedProc struct {
+	*fakeProc
+	live *liveCount
+	once sync.Once
+}
+
+func (p *countedProc) Stop() error {
+	p.once.Do(func() { p.live.add(-1) })
+	return p.fakeProc.Stop()
+}
+
+func (c *liveCount) current() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
+}
+
+// liveFixture counts live children; a started child's chat blocks until the child is stopped.
+func liveFixture(t *testing.T, gate chan struct{}) (*fixture, *fakeLauncher, *liveCount) {
+	t.Helper()
+	l := newFakeLauncher(true)
+	live := &liveCount{}
+	l.launchFn = func(ctx context.Context, spec LaunchSpec) (Process, error) {
+		if gate != nil && len(l.launchSpecs()) == 1 {
+			select {
+			case <-gate:
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			}
+		}
+		live.add(1)
+		p := l.newProc(false)
+		p.chatFn = func(ctx context.Context, _ ChatRequest, _ func(string)) (ChatStats, error) {
+			select {
+			case <-p.done:
+				return ChatStats{}, errors.New("process stopped")
+			case <-ctx.Done():
+				return ChatStats{}, ctx.Err()
+			}
+		}
+		return &countedProc{fakeProc: p, live: live}, nil
+	}
+	return newFixture(t, l), l, live
+}
+
+func waitFor(t *testing.T, what string, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for !cond() {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s", what)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+// TestStopAllDuringRetirementEndsBusyChatAndKeepsCap covers R-1.
+func TestStopAllDuringRetirementEndsBusyChatAndKeepsCap(t *testing.T) {
+	fx, _, live := liveFixture(t, nil)
+	a := fx.acquire("a")
+	b := fx.acquire("b")
+	defer b.Release()
+	chatErr := make(chan error, 1)
+	go func() {
+		_, err := a.Chat(context.Background(), ChatRequest{}, func(string) {})
+		chatErr <- err
+	}()
+	fx.setConfig(func(c *Config) { c.ContextSize = 8192 })
+	replaced := make(chan error, 1)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		lease, err := fx.m.Acquire(ctx, fx.model("a"))
+		if err == nil {
+			lease.Release()
+		}
+		replaced <- err
+	}()
+	waitFor(t, "the retirement", func() bool {
+		fx.m.mu.Lock()
+		defer fx.m.mu.Unlock()
+		return len(fx.m.retiring) == 1
+	})
+	fx.m.StopAll(context.Background())
+	select {
+	case err := <-chatErr:
+		if !errors.Is(err, ErrStopped) {
+			t.Fatalf("busy chat ended with %v, want ErrStopped", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the busy chat of the retiring instance did not end")
+	}
+	if n := live.current(); n != 0 {
+		t.Fatalf("%d children alive after StopAll", n)
+	}
+	<-replaced // the replacement never launched (error) or ended
+	fx.m.mu.Lock()
+	d := fx.m.draining
+	fx.m.mu.Unlock()
+	if d != 0 {
+		t.Fatalf("draining = %d after StopAll", d)
+	}
+	fx.acquire("c").Release()
+	fx.acquire("d").Release()
+	if p := live.peak(); p > MaxInstances {
+		t.Fatalf("%d children alive at once", p)
+	}
+}
+
+// TestChangedSettingsWhileStartingReplaceTheStartingInstance covers R-4.
+func TestChangedSettingsWhileStartingReplaceTheStartingInstance(t *testing.T) {
+	gate := make(chan struct{})
+	fx, l, live := liveFixture(t, gate)
+	first := make(chan error, 1)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		lease, err := fx.m.Acquire(ctx, fx.model("a"))
+		if err == nil {
+			lease.Release()
+		}
+		first <- err
+	}()
+	waitFor(t, "the first launch", func() bool { return len(l.launchSpecs()) == 1 })
+	fx.setConfig(func(c *Config) { c.ContextSize = 8192 })
+	second := make(chan *Instance, 1)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		lease, err := fx.m.Acquire(ctx, fx.model("a"))
+		if err != nil {
+			t.Errorf("second Acquire: %v", err)
+		}
+		// Release at once: the first acquirer may retry onto this instance and then needs its slot.
+		if lease != nil {
+			lease.Release()
+		}
+		second <- lease
+	}()
+	waitFor(t, "the retirement", func() bool {
+		fx.m.mu.Lock()
+		defer fx.m.mu.Unlock()
+		return len(fx.m.retiring) == 1
+	})
+	close(gate)
+	var lease *Instance
+	select {
+	case lease = <-second:
+	case <-time.After(8 * time.Second):
+		t.Fatal("no instance with the new settings")
+	}
+	if err := <-first; err != nil {
+		t.Fatalf("first Acquire: %v", err)
+	}
+	_ = lease
+	specs := l.launchSpecs()
+	if len(specs) != 2 || specs[1].ContextSize != 8192 {
+		t.Fatalf("launches %+v, want a second one with context size 8192", specs)
+	}
+	if p := live.peak(); p > MaxInstances {
+		t.Fatalf("%d children alive at once", p)
+	}
+	waitFor(t, "the old child to stop", func() bool { return live.current() == 1 })
+}
+
+// TestInstalledIgnoresCheckOfAnotherBackend covers R-3.
+func TestInstalledIgnoresCheckOfAnotherBackend(t *testing.T) {
+	l := newFakeLauncher(true)
+	entered, release := make(chan struct{}), make(chan struct{})
+	var calls int
+	var mu sync.Mutex
+	l.verifyFn = func(context.Context) bool {
+		mu.Lock()
+		calls++
+		n := calls
+		mu.Unlock()
+		if n == 1 {
+			close(entered)
+			<-release
+			return true
+		}
+		return false
+	}
+	fx := newFixture(t, l)
+	first := make(chan bool, 1)
+	go func() { first <- fx.m.Installed() }()
+	<-entered
+	fx.setConfig(func(c *Config) { c.Backend = "vulkan" })
+	fx.m.resolve(context.Background())
+	close(release)
+	<-first
+	if fx.m.Installed() {
+		t.Fatal("the check of the cpu set made vulkan look installed")
+	}
+}
+
+// TestWaiterForSlotLeavesWhenInstanceIsRetired covers the R-4 race: when retire keeps the slot for good, a waiter
+// queued for it must not wait for it (it used to wait out its whole timeout); it retries.
+func TestWaiterForSlotLeavesWhenInstanceIsRetired(t *testing.T) {
+	fx, _, _ := liveFixture(t, nil)
+	holder := fx.acquire("a")
+	defer holder.Release()
+	waiter := make(chan error, 1)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		lease, err := fx.m.Acquire(ctx, fx.model("a"))
+		if err == nil {
+			lease.Release()
+		}
+		waiter <- err
+	}()
+	var in *instance
+	waitFor(t, "the waiter", func() bool {
+		fx.m.mu.Lock()
+		defer fx.m.mu.Unlock()
+		in = fx.m.instances["a"]
+		return in.waiters == 1
+	})
+	fx.m.mu.Lock() // what retire does when it marks the instance
+	in.stopping = true
+	close(in.retired)
+	fx.m.mu.Unlock()
+	select {
+	case err := <-waiter:
+		if !errors.Is(err, ErrStopped) { // the retry finds only the stopping instance: a clean error, not a hang
+			t.Fatalf("waiter got %v, want ErrStopped", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("the waiter kept waiting for the slot of a retired instance")
 	}
 }

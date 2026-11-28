@@ -78,10 +78,10 @@ func evictable(in *instance) bool {
 	return !in.stopping && isReady(in) && len(in.slot) == 0 && in.waiters == 0
 }
 
-// staleInstance is a started instance whose child runs with another context size or backend than the current
-// configuration asks for. An instance that still starts is reused. Called with m.mu held.
+// staleInstance is an instance whose child runs (or starts) with another context size or backend than the
+// current configuration asks for. Called with m.mu held.
 func staleInstance(in *instance, cfg Config, res resolution) bool {
-	return !in.stopping && isReady(in) && (in.ctxSize != cfg.ContextSize || in.selected != res.selected)
+	return !in.stopping && (in.ctxSize != cfg.ContextSize || in.selected != res.selected)
 }
 
 // Acquire returns a lease on the model of ref, starting it when needed. It waits up to 30 s for a busy
@@ -136,27 +136,20 @@ func (m *Manager) attach(ref ModelRef) (*instance, error) {
 		m.mu.Unlock()
 		return nil, ErrClosed
 	}
-	var evict *instance
-	var after chan struct{}
+	var after <-chan struct{} // closed when the instance this start replaces (or evicts) is gone
 	if in, ok := m.instances[ref.Key]; ok {
 		if !staleInstance(in, cfg, res) {
 			in.waiters++
 			m.mu.Unlock()
 			return in, nil
 		}
-		// A changed context size or backend does not reach a running child: replace it one for one, so the cap
-		// holds. An idle one is stopped before the new start; a busy one ends its request first.
-		idle := evictable(in)
-		in.stopping = true
+		// A changed context size or backend does not reach a running child: replace it. The old instance is
+		// retired (counted as draining until its process is gone) and the new start waits for it, so the cap
+		// holds; a busy one ends its request first, a starting one ends its start first.
 		delete(m.instances, ref.Key)
-		if idle {
-			evict = in
-		} else {
-			after = make(chan struct{})
-			m.wg.Add(1)
-			go m.retire(in, after)
-		}
+		after = m.retireLocked(in)
 	} else if len(m.instances)+m.draining >= MaxInstances { // instances being stopped still hold a process
+		var evict *instance
 		for _, in := range m.instances {
 			if evictable(in) && (evict == nil || in.lastUsed.Before(evict.lastUsed)) {
 				evict = in
@@ -166,32 +159,27 @@ func (m *Manager) attach(ref ModelRef) (*instance, error) {
 			m.mu.Unlock()
 			return nil, ErrBusy
 		}
-		evict.stopping = true
 		delete(m.instances, evict.key)
+		after = m.retireLocked(evict)
 	}
 	startCtx, cancel := context.WithTimeout(m.life, startTimeout)
 	now := m.now()
 	in := &instance{
 		key: ref.Key, started: now, lastUsed: now, ready: make(chan struct{}), slot: make(chan struct{}, 1),
 		waiters: 1, cancelStart: cancel, selected: res.selected, ctxSize: cfg.ContextSize,
-	}
-	if after != nil {
-		in.predecessor = after
+		gone: make(chan struct{}), kill: make(chan struct{}), retired: make(chan struct{}), predecessor: after,
 	}
 	m.instances[ref.Key] = in
 	m.wg.Add(1)
 	m.mu.Unlock()
-	go m.startInstance(startCtx, in, ref, evict, cfg, res)
+	go m.startInstance(startCtx, in, ref, cfg, res)
 	return in, nil
 }
 
 // startInstance runs in its own goroutine, bounded by startCtx (6 minutes, Close and StopAll cancel it).
-func (m *Manager) startInstance(ctx context.Context, in *instance, ref ModelRef, evict *instance, cfg Config, res resolution) {
+func (m *Manager) startInstance(ctx context.Context, in *instance, ref ModelRef, cfg Config, res resolution) {
 	defer m.wg.Done()
 	defer in.cancelStart()
-	if evict != nil && evict.proc != nil {
-		stopAndWait(ctx, evict.proc)
-	}
 	if in.predecessor != nil {
 		select {
 		case <-in.predecessor:
@@ -295,6 +283,9 @@ func (m *Manager) lease(ctx context.Context, in *instance) (*Instance, error) {
 	defer timer.Stop()
 	select {
 	case in.slot <- struct{}{}:
+	case <-in.retired: // retire takes the slot for good and never gives it back: do not wait for it
+		done()
+		return nil, errRetry
 	case <-timer.C:
 		done()
 		return nil, ErrBusy
