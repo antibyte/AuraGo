@@ -48,7 +48,7 @@ type UndoResult struct {
 // Label, the local flags and the token estimate are derived data: they are recomputed from the restored content under
 // the project's current recipe and task kind (the same deriveFields as AddRows and UpdateRow), never taken from the
 // snapshot, which may predate a recipe change. The cross-row flags are cleared; the next check run sets them again.
-func restoreSnapshot(ctx context.Context, tx *sql.Tx, p Project, projectID string, snap rowSnapshot) error {
+func restoreSnapshot(ctx context.Context, tx *sql.Tx, p Project, projectID, undoBatchID string, snap rowSnapshot) error {
 	in := RowInput{Text: snap.Text}
 	if snap.Kind != rowKindText {
 		in.Text = nil
@@ -58,10 +58,25 @@ func restoreSnapshot(ctx context.Context, tx *sql.Tx, p Project, projectID strin
 	}
 	f := deriveFields(in, p)
 	snap.Label, snap.EstTokens, snap.Flags = f.label, f.est, int64(f.flags)
-	var exists int
-	err := tx.QueryRowContext(ctx, `SELECT 1 FROM dataset_rows WHERE id=? AND project_id=?`, snap.ID, projectID).Scan(&exists)
+	// The restored row gets a revision higher than every one it had: the current one when the row still exists,
+	// the snapshot's own plus one when it was deleted (a deleted row never had more than its snapshot's rev). A stale
+	// If-Match or suggestion row_rev can then never match again. Older live history entries that recorded the
+	// snapshot's revision as their after_rev follow, so that undoing the earlier batch still passes checkUndoable.
+	oldRev := snap.Rev
+	var curRev int64
+	err := tx.QueryRowContext(ctx, `SELECT rev FROM dataset_rows WHERE id=? AND project_id=?`, snap.ID, projectID).Scan(&curRev)
 	found := err == nil
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if found {
+		snap.Rev = curRev + 1
+	} else {
+		snap.Rev = oldRev + 1
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE row_history SET after_rev=? WHERE row_id=? AND project_id=? AND after_rev=? AND op!='delete'
+		AND batch_id!=? AND batch_id IN (SELECT batch_id FROM batches WHERE project_id=? AND undone=0)`,
+		snap.Rev, snap.ID, projectID, oldRev, undoBatchID, projectID); err != nil {
 		return err
 	}
 	var taken int
@@ -217,7 +232,7 @@ func (s *Store) Undo(ctx context.Context, projectID, batchID string) (UndoResult
 			if err := json.Unmarshal([]byte(o.before.String), &snap); err != nil {
 				return UndoResult{}, err
 			}
-			if err := restoreSnapshot(ctx, tx, p, projectID, snap); err != nil {
+			if err := restoreSnapshot(ctx, tx, p, projectID, batchID, snap); err != nil {
 				return UndoResult{}, err
 			}
 			restored++

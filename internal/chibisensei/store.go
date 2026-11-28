@@ -50,13 +50,17 @@ func (s *Store) Path() string { return s.path }
 // SetNotifier installs the data-change callback (the event hub in the server). It is never called inside a transaction.
 func (s *Store) SetNotifier(fn func(projectID string, dataRev int64)) { s.notify = fn }
 
-// SizeBytes is the size of the database file plus its WAL, for chibi_sensei.storage.max_gb.
+// SizeBytes is the used size of the database in bytes, (page_count - freelist_count) * page_size, for
+// chibi_sensei.storage.max_gb. Free pages of deleted rows do not count, so the cap lifts again after a delete (the
+// file itself never shrinks). It is 0 when the pragmas cannot be read.
 func (s *Store) SizeBytes() int64 {
-	var total int64
-	for _, p := range []string{s.path, s.path + "-wal"} {
-		if info, err := os.Stat(p); err == nil {
-			total += info.Size()
-		}
+	var pages, free, size int64
+	if s.db.QueryRow(`PRAGMA page_count`).Scan(&pages) != nil || s.db.QueryRow(`PRAGMA freelist_count`).Scan(&free) != nil ||
+		s.db.QueryRow(`PRAGMA page_size`).Scan(&size) != nil {
+		return 0
 	}
-	return total
+	if free > pages {
+		free = pages
+	}
+	return (pages - free) * size
 }

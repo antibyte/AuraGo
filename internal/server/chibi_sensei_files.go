@@ -85,21 +85,18 @@ func (w chibiWorkspace) WriteFile(ctx context.Context, p string, r io.Reader, ma
 	return err
 }
 
-// chibiPreloaded hands a file the handler already read to the job once, so a job does not read a big
-// file twice.
-type chibiPreloaded struct {
-	chibisensei.Workspace
-	path string
-	data []byte
-}
+// chibiSlottedWorkspace reads files through the shared read slots, so a job that starts later never holds a file
+// the handler read earlier: a queued import holds no data, and the files in memory are bounded by the read slots
+// (handlers) plus the import slots (jobs). The job therefore reads the file itself, once more than the handler did.
+type chibiSlottedWorkspace struct{ chibiWorkspace }
 
-func (p *chibiPreloaded) ReadFile(ctx context.Context, path string, maxBytes int64) ([]byte, error) {
-	if p.data != nil && path == p.path {
-		data := p.data
-		p.data = nil
-		return data, nil
+func (w chibiSlottedWorkspace) ReadFile(ctx context.Context, p string, maxBytes int64) ([]byte, error) {
+	release, ok := chibiAcquireRead(ctx)
+	if !ok {
+		return nil, ctx.Err()
 	}
-	return p.Workspace.ReadFile(ctx, path, maxBytes)
+	defer release()
+	return w.chibiWorkspace.ReadFile(ctx, p, maxBytes)
 }
 
 // chibiWorkspaceError answers a failed workspace read: 404 for a missing file, 413 for a big one, and
@@ -244,7 +241,8 @@ func handleChibiImport(s *Server, w http.ResponseWriter, r *http.Request, id str
 	store := acc.rt.store
 	params := chibisensei.ImportParams{WorkspacePath: strings.TrimSpace(req.WorkspacePath), Format: format, Mapping: req.Mapping,
 		Full: func() bool { return chibiStoreFull(acc) }}
-	ws := &chibiPreloaded{Workspace: chibiWorkspace{acc.svc}, path: params.WorkspacePath, data: data}
+	data = nil // the job reads the file itself, under a read slot, when it gets an import slot
+	ws := chibiSlottedWorkspace{chibiWorkspace{acc.svc}}
 	maxFile := int64(acc.cfg.ChibiSensei.Import.MaxFileMB) << 20
 	importMax, datasetMax := acc.cfg.ChibiSensei.Import.MaxRows, acc.cfg.ChibiSensei.Dataset.MaxRows
 	ctx, release, err := s.beginDesktopBackgroundRun(chibiJobTimeout)

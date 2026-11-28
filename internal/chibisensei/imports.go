@@ -805,6 +805,7 @@ func RunImport(ctx context.Context, st *Store, ws Workspace, projectID string, p
 		}
 		if ar.LimitReached {
 			stop = true
+			res.LimitReached = true // the dataset maximum cut rows of this file
 		}
 		submitted += len(chunk)
 		chunk, lines = chunk[:0], lines[:0]
@@ -812,8 +813,18 @@ func RunImport(ctx context.Context, st *Store, ws Workspace, projectID string, p
 		return nil
 	}
 
-	stats, _, _, perr := ParseImport(data, format, m, proj.Recipe, importMaxRows, func(r ImportRow) bool {
+	// One row beyond the limit is asked for: when it shows up, rows of the file were left out (limit_reached); a file
+	// with exactly the limit's number of rows is imported whole and reports nothing.
+	parseLimit := importMaxRows
+	if parseLimit > 0 {
+		parseLimit++
+	}
+	stats, _, _, perr := ParseImport(data, format, m, proj.Recipe, parseLimit, func(r ImportRow) bool {
 		if ctx.Err() != nil {
+			return false
+		}
+		if importMaxRows > 0 && seen >= importMaxRows {
+			res.LimitReached = true
 			return false
 		}
 		in := r.Input

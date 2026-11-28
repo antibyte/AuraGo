@@ -22,13 +22,14 @@ type chibiFakeLLM struct {
 	requests []openai.ChatCompletionRequest
 	respond  func(call int, req openai.ChatCompletionRequest) string
 	block    bool
+	cut      func(call int) bool // the answer of this call ends at the token limit
 }
 
 func (f *chibiFakeLLM) CreateChatCompletion(ctx context.Context, req openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error) {
 	f.mu.Lock()
 	f.requests = append(f.requests, req)
 	call := len(f.requests)
-	block, respond := f.block, f.respond
+	block, respond, cut := f.block, f.respond, f.cut
 	f.mu.Unlock()
 	if block {
 		<-ctx.Done()
@@ -38,8 +39,12 @@ func (f *chibiFakeLLM) CreateChatCompletion(ctx context.Context, req openai.Chat
 	if respond != nil {
 		content = respond(call, req)
 	}
+	finish := openai.FinishReasonStop
+	if cut != nil && cut(call) {
+		finish = openai.FinishReasonLength
+	}
 	return openai.ChatCompletionResponse{Model: req.Model,
-		Choices: []openai.ChatCompletionChoice{{Message: openai.ChatCompletionMessage{Content: content}, FinishReason: openai.FinishReasonStop}},
+		Choices: []openai.ChatCompletionChoice{{Message: openai.ChatCompletionMessage{Content: content}, FinishReason: finish}},
 		Usage:   openai.Usage{PromptTokens: 10, CompletionTokens: 10}}, nil
 }
 

@@ -34,6 +34,17 @@ var cancelWait = 10 * time.Second
 // change it before it creates a runner). Further ones stay queued until a slot frees.
 var llmJobSlots = 2
 
+// ioJobSlots is how many import or export jobs run at once in the whole process (a variable so a test can change it
+// before it creates a runner). Further ones stay queued until a slot frees.
+var ioJobSlots = 2
+
+// finalWriteBackoff are the waits before the retries of the final job write (a variable so a test can shorten them);
+// together with the attempts themselves they stay within about one minute.
+var finalWriteBackoff = []time.Duration{200 * time.Millisecond, time.Second, 3 * time.Second, 10 * time.Second}
+
+// usesIOSlot says whether a job kind is a file import or export.
+func usesIOSlot(kind string) bool { return kind == "import_file" || kind == "export" }
+
 // usesLLMSlot says whether a job kind calls a model and so needs one of the slots.
 func usesLLMSlot(kind string) bool { return kind == "generate" || kind == "clean" }
 
@@ -54,6 +65,10 @@ type JobResult struct {
 	Withheld    int     `json:"withheld,omitempty"`
 	Rows        int     `json:"rows,omitempty"`
 	Path        string  `json:"path,omitempty"`
+	// CallsFailed counts model calls whose answer was unusable (cut or unparsable) while the job went on.
+	CallsFailed int `json:"calls_failed,omitempty"`
+	// LimitReached is true when rows of an imported file were left out because a row limit was reached.
+	LimitReached bool `json:"limit_reached,omitempty"`
 }
 
 // Job is one background job of a project.
@@ -95,6 +110,10 @@ type Runner struct {
 	st    *Store
 	hub   *Hub
 	slots chan struct{} // generation and cleaning jobs hold one while they run
+	io    chan struct{} // import and export jobs hold one while they run
+
+	// finalWrite stores the final state of a job; nil means the store (a test can inject failures).
+	finalWrite func(ctx context.Context, query string, args ...any) error
 
 	mu     sync.Mutex
 	active map[string]*activeJob
@@ -105,7 +124,7 @@ type Runner struct {
 
 // NewRunner returns a runner; hub may be nil.
 func NewRunner(st *Store, hub *Hub) *Runner {
-	return &Runner{st: st, hub: hub, slots: make(chan struct{}, llmJobSlots), active: map[string]*activeJob{}, log: slog.Default()}
+	return &Runner{st: st, hub: hub, slots: make(chan struct{}, llmJobSlots), io: make(chan struct{}, ioJobSlots), active: map[string]*activeJob{}, log: slog.Default()}
 }
 
 // SetLogger sets the logger that receives the causes of failed jobs (they are never stored).
@@ -135,6 +154,17 @@ func (r *Runner) Recover(ctx context.Context) error {
 	return err
 }
 
+// slotFor returns the slot channel a job kind needs, or nil.
+func (r *Runner) slotFor(kind string) chan struct{} {
+	switch {
+	case usesLLMSlot(kind):
+		return r.slots
+	case usesIOSlot(kind):
+		return r.io
+	}
+	return nil
+}
+
 // Start inserts a running job and runs fn in a goroutine. See the plan for the outcome rules.
 func (r *Runner) Start(parent context.Context, release func(), projectID, kind string, params any, total int, fn JobFunc) (Job, error) {
 	fail := func(err error) (Job, error) {
@@ -155,9 +185,8 @@ func (r *Runner) Start(parent context.Context, release func(), projectID, kind s
 		r.mu.Unlock()
 		return fail(errors.New("chibisensei: job runner closed"))
 	}
-	var n int
-	if err := r.st.db.QueryRowContext(parent, `SELECT COUNT(*) FROM jobs WHERE project_id=? AND kind=? AND state IN (?,?)`,
-		projectID, kind, JobQueued, JobRunning).Scan(&n); err != nil {
+	n, err := r.liveJobsLocked(parent, projectID, kind)
+	if err != nil {
 		r.mu.Unlock()
 		return fail(err)
 	}
@@ -170,9 +199,10 @@ func (r *Runner) Start(parent context.Context, release func(), projectID, kind s
 		Progress: Progress{Total: total}, Created: now, Updated: now, Params: pj}
 	// A model job takes a free slot at once; without one it starts queued and the goroutine waits for a slot.
 	holdsSlot := false
-	if usesLLMSlot(kind) {
+	slot := r.slotFor(kind)
+	if slot != nil {
 		select {
-		case r.slots <- struct{}{}:
+		case slot <- struct{}{}:
 			holdsSlot = true
 		default:
 			job.State = JobQueued
@@ -182,7 +212,7 @@ func (r *Runner) Start(parent context.Context, release func(), projectID, kind s
 	if _, err := r.st.db.ExecContext(parent, `INSERT INTO jobs(id,project_id,kind,state,params_json,progress_json,result_json,error_code,error,created,updated)
 		VALUES(?,?,?,?,?,?,'{}','','',?,?)`, job.ID, projectID, kind, job.State, string(pj), string(progJSON), now, now); err != nil {
 		if holdsSlot {
-			<-r.slots
+			<-slot
 		}
 		r.mu.Unlock()
 		return fail(err)
@@ -197,10 +227,49 @@ func (r *Runner) Start(parent context.Context, release func(), projectID, kind s
 	return job, nil
 }
 
+// liveJobsLocked counts the queued or running jobs of a project and kind that a goroutine of this runner owns. A
+// non-terminal row nobody owns (its final write failed for good, or a crash left it) is an orphan: it is marked failed
+// with the code of the startup recovery. The caller holds r.mu, which keeps the live set and the table consistent
+// (Start inserts a row and registers it under the same lock); the database calls stay under it.
+func (r *Runner) liveJobsLocked(ctx context.Context, projectID, kind string) (int, error) {
+	rows, err := r.st.db.QueryContext(ctx, `SELECT id FROM jobs WHERE project_id=? AND kind=? AND state IN (?,?)`,
+		projectID, kind, JobQueued, JobRunning)
+	if err != nil {
+		return 0, err
+	}
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		ids = append(ids, id)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return 0, err
+	}
+	live := 0
+	for _, id := range ids {
+		if _, ok := r.active[id]; ok {
+			live++
+			continue
+		}
+		if _, err := r.st.db.ExecContext(ctx, `UPDATE jobs SET state=?, error_code='interrupted', error=?, updated=? WHERE id=? AND state IN (?,?)`,
+			JobFailed, "The job was interrupted by a restart.", r.st.stamp(), id, JobQueued, JobRunning); err != nil {
+			return 0, err
+		}
+	}
+	return live, nil
+}
+
 // acquireSlot waits for an LLM slot or for ctx; a queued job turns running once it has one.
 func (r *Runner) acquireSlot(ctx context.Context, job Job) error {
+	slot := r.slotFor(job.Kind)
 	select {
-	case r.slots <- struct{}{}:
+	case slot <- struct{}{}:
 	case <-ctx.Done():
 		return ctx.Err()
 	}
@@ -215,10 +284,11 @@ func (r *Runner) acquireSlot(ctx context.Context, job Job) error {
 }
 
 func (r *Runner) run(ctx context.Context, aj *activeJob, release func(), job Job, fn JobFunc, holdsSlot bool) {
+	slot := r.slotFor(job.Kind)
 	freeSlot := func() {
 		if holdsSlot {
 			holdsSlot = false
-			<-r.slots
+			<-slot
 		}
 	}
 	defer freeSlot()
@@ -300,18 +370,36 @@ func (r *Runner) run(ctx context.Context, aj *activeJob, release func(), job Job
 		}
 	}
 	job.Updated = r.st.stamp()
-	fctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
 	resJSON, _ := json.Marshal(res)
 	progJSON, _ := json.Marshal(final)
-	if _, uerr := r.st.db.ExecContext(fctx, `UPDATE jobs SET state=?, progress_json=?, result_json=?, error_code=?, error=?, updated=? WHERE id=?`,
-		job.State, string(progJSON), string(resJSON), job.ErrorCode, job.Error, job.Updated, job.ID); uerr != nil {
+	// The final write is retried on a context of its own (the job's context may be cancelled): a job row left
+	// `running` without a goroutine would block every new job of its kind. Total time stays near one minute.
+	var uerr error
+	for attempt := 0; ; attempt++ {
+		fctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		uerr = r.writeFinal(fctx, `UPDATE jobs SET state=?, progress_json=?, result_json=?, error_code=?, error=?, updated=? WHERE id=?`,
+			job.State, string(progJSON), string(resJSON), job.ErrorCode, job.Error, job.Updated, job.ID)
+		cancel()
+		if uerr == nil || attempt >= len(finalWriteBackoff) {
+			break
+		}
+		time.Sleep(finalWriteBackoff[attempt])
+	}
+	if uerr != nil {
 		r.mu.Lock()
 		l := r.log
 		r.mu.Unlock()
 		l.Warn("Chibi Sensei job state not stored", "job", job.ID, "error", uerr)
 	}
 	r.publish(job)
+}
+
+func (r *Runner) writeFinal(ctx context.Context, query string, args ...any) error {
+	if r.finalWrite != nil {
+		return r.finalWrite(ctx, query, args...)
+	}
+	_, err := r.st.db.ExecContext(ctx, query, args...)
+	return err
 }
 
 func (r *Runner) persistProgress(job Job, p Progress) {

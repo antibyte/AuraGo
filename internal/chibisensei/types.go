@@ -185,6 +185,8 @@ var (
 	ErrUndoConflict   = errors.New("chibisensei: a later change touched the rows of this batch")
 	ErrStorageFull    = errors.New("chibisensei: storage limit reached")
 	ErrTooManyStreams = errors.New("chibisensei: too many event streams")
+	// ErrTooManyProjects is returned by CreateProject at MaxProjects projects (archived ones count).
+	ErrTooManyProjects = errors.New("chibisensei: too many projects")
 )
 
 // Flag is a row flag; flags are stored as a bit mask in dataset_rows.flags.

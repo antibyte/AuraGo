@@ -193,6 +193,9 @@ func handleChibiDocuments(s *Server, w http.ResponseWriter, r *http.Request, id 
 			chibiDomainError(w, err)
 			return
 		}
+		if chibiStorageFull(w, acc) {
+			return
+		}
 		releaseRead, ok := chibiAcquireRead(ctx)
 		if !ok {
 			return // the client left while waiting for a read slot

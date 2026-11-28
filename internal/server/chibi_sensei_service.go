@@ -449,7 +449,7 @@ func chibiSenseiAuthorize(s *Server, w http.ResponseWriter, r *http.Request, sco
 //
 //	*ValidationError → 422 validation_failed (+issues; unsupported_file for an unsupported file type);
 //	ErrNotFound → 404 not_found; ErrConflict → 412 conflict; ErrDatasetFull → 409 dataset_full;
-//	ErrNotArchived → 409 not_archived; ErrAlreadyUndone → 409 already_undone; ErrUndoConflict → 409 undo_conflict; ErrJobActive → 409 job_active;
+//	ErrNotArchived → 409 not_archived; ErrAlreadyUndone → 409 already_undone; ErrUndoConflict → 409 undo_conflict; ErrJobActive → 409 job_active; ErrTooManyProjects → 409 too_many_projects;
 //	ErrDataChanged → 409 data_changed; ErrFileTooLarge → 413 file_too_large;
 //	ErrRunActive → 409 run_active; ErrRunNotTerminal → 409 run_not_terminal;
 //	ErrRunNotSucceeded → 409 run_not_succeeded; ErrSamplesMissing → 404 samples_missing;
@@ -469,6 +469,8 @@ func chibiDomainError(w http.ResponseWriter, err error) {
 		writeChibiError(w, http.StatusPreconditionFailed, "conflict", "The item changed since it was loaded.", nil)
 	case errors.Is(err, chibisensei.ErrDatasetFull):
 		writeChibiError(w, http.StatusConflict, "dataset_full", "The dataset reached its row limit.", nil)
+	case errors.Is(err, chibisensei.ErrTooManyProjects):
+		writeChibiError(w, http.StatusConflict, "too_many_projects", "The project limit is reached.", nil)
 	case errors.Is(err, chibisensei.ErrNotArchived):
 		writeChibiError(w, http.StatusConflict, "not_archived", "Only an archived project can be deleted.", nil)
 	case errors.Is(err, chibisensei.ErrAlreadyUndone):
@@ -525,10 +527,13 @@ func chibiIfMatch(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	return rev, true
 }
 
+// chibiStoreSize measures the store against the cap (a variable so a test can reach the cap without a gigabyte of rows).
+var chibiStoreSize = func(st *chibisensei.Store) int64 { return st.SizeBytes() }
+
 // chibiStoreFull reports that the store reached chibi_sensei.storage.max_gb; running jobs check it again before
 // every batch of rows they add.
 func chibiStoreFull(acc *chibiSenseiAccess) bool {
-	return acc.rt.store.SizeBytes() >= int64(acc.cfg.ChibiSensei.Storage.MaxGB)<<30
+	return chibiStoreSize(acc.rt.store) >= int64(acc.cfg.ChibiSensei.Storage.MaxGB)<<30
 }
 
 // chibiStorageFull answers 409 storage_full when the store reached chibi_sensei.storage.max_gb.

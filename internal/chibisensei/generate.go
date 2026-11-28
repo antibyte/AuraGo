@@ -523,6 +523,32 @@ func (s *Store) ListSuggestions(ctx context.Context, jobID string, offset, limit
 	if err != nil {
 		return nil, 0, err
 	}
+	// The rows as they are now come from one query for the whole page, not one per suggestion.
+	current := map[int64]Row{}
+	if len(list) > 0 {
+		args := make([]any, 0, len(list))
+		for _, sg := range list {
+			args = append(args, sg.rowID)
+		}
+		rows, err := s.db.QueryContext(ctx, `SELECT `+rowCols+` FROM dataset_rows WHERE id IN (`+
+			strings.TrimSuffix(strings.Repeat("?,", len(list)), ",")+`)`, args...)
+		if err != nil {
+			return nil, 0, err
+		}
+		for rows.Next() {
+			snap, err := scanSnapshot(rows)
+			if err != nil {
+				rows.Close()
+				return nil, 0, err
+			}
+			current[snap.ID] = snap.toRow()
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return nil, 0, err
+		}
+	}
 	out := make([]SuggestionView, 0, len(list))
 	for _, sg := range list {
 		v := SuggestionView{RowID: sg.rowID, Action: sg.action, Messages: []Message{}, Reason: sg.reason, Applied: sg.applied}
@@ -533,16 +559,38 @@ func (s *Store) ListSuggestions(ctx context.Context, jobID string, offset, limit
 			t := sg.text.String
 			v.Text = &t
 		}
-		snap, err := scanSnapshot(s.db.QueryRowContext(ctx, `SELECT `+rowCols+` FROM dataset_rows WHERE id=?`, sg.rowID))
-		if err == nil {
-			row := snap.toRow()
+		if row, ok := current[sg.rowID]; ok {
 			v.Before = &row
-		} else if !errors.Is(err, sql.ErrNoRows) {
-			return nil, 0, err
 		}
 		out = append(out, v)
 	}
 	return out, total, nil
+}
+
+// fitsProject says whether a row still fits the project's current recipe, task kind and labels: the structure of the
+// recipe and, for a specialist project, a known label (classify) or valid JSON (to_json), as generated rows must.
+func fitsProject(in RowInput, p Project) bool {
+	kind := rowKindChat
+	if in.Text != nil {
+		kind = rowKindText
+	}
+	if len(StructureProblems(kind, in.Messages, p.Recipe)) > 0 {
+		return false
+	}
+	if kind == rowKindChat && p.Recipe == RecipeSpecialist {
+		answer := strings.TrimSpace(LastAssistant(in.Messages))
+		switch p.TaskKind {
+		case "classify":
+			if len(p.Labels) > 0 && !containsString(p.Labels, answer) {
+				return false
+			}
+		case "to_json":
+			if !json.Valid([]byte(answer)) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // ApplyResult reports ApplySuggestions.
@@ -611,7 +659,7 @@ func (s *Store) ApplySuggestions(ctx context.Context, projectID, jobID string, a
 			} else if sg.messages.Valid {
 				_ = json.Unmarshal([]byte(sg.messages.String), &in.Messages)
 			}
-			if (old.Kind == rowKindText) != (in.Text != nil) || len(ValidateRowInput(in)) > 0 {
+			if (old.Kind == rowKindText) != (in.Text != nil) || len(ValidateRowInput(in)) > 0 || !fitsProject(in, p) {
 				res.Skipped++
 				continue
 			}

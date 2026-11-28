@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -228,6 +229,8 @@ func (s *Server) runChibiGenerate(ctx context.Context, st *chibisensei.Store, rt
 	chunks := chibisensei.ChunkText(in.docs, chibisensei.ChunkRunes)
 	maxCalls := (in.count+chibisensei.GenerateBatch-1)/chibisensei.GenerateBatch + 2
 	calls, limitHit := 0, false
+	failedInRow := 0
+	var lastFailure error
 	for res.RowsAdded < in.count && calls < maxCalls {
 		if ctx.Err() != nil {
 			return res, ctx.Err()
@@ -245,9 +248,20 @@ func (s *Server) runChibiGenerate(ctx context.Context, st *chibisensei.Store, rt
 			res.Withheld++
 			continue
 		}
+		if chibiAnswerFailure(cerr) {
+			// one unusable answer (cut, or no JSON) is a failed call; the loop goes on, bounded by maxCalls
+			res.CallsFailed++
+			failedInRow++
+			lastFailure = cerr
+			if failedInRow >= chibiMaxFailedInRow {
+				return res, s.chibiJobError(lastFailure)
+			}
+			continue
+		}
 		if cerr != nil {
 			return res, s.chibiJobError(cerr)
 		}
+		failedInRow = 0
 		rows, rejected, perr := chibisensei.ParseGenerated(out, in.project, in.seeds, want)
 		if perr != nil {
 			res.RowsSkipped += want
@@ -284,6 +298,15 @@ func (s *Server) runChibiGenerate(ctx context.Context, st *chibisensei.Store, rt
 		return res, chibiNothingUsable(calls, res.Withheld)
 	}
 	return res, nil
+}
+
+// chibiMaxFailedInRow is how many unusable answers in a row end a generate or clean job.
+const chibiMaxFailedInRow = 3
+
+// chibiAnswerFailure says whether a call error concerns only that one answer (cut at the token limit, or not usable
+// JSON). Every other error (provider, budget, context, cancel) ends the job at once.
+func chibiAnswerFailure(err error) bool {
+	return errors.Is(err, errChibiOutputCut) || errors.Is(err, errChibiBadAnswer)
 }
 
 // chibiNothingUsable is the failure of a job that made calls and produced nothing: every call withheld by the
@@ -404,7 +427,7 @@ func (s *Server) runChibiClean(ctx context.Context, st *chibisensei.Store, rt *c
 		return res, ctx.Err()
 	}
 	free := in.project.Recipe == chibisensei.RecipeFree
-	calls := 0
+	calls, failedInRow := 0, 0
 	total := len(in.ids)
 	for start := 0; start < total; start += chibisensei.CleanBatch {
 		if ctx.Err() != nil {
@@ -432,9 +455,18 @@ func (s *Server) runChibiClean(ctx context.Context, st *chibisensei.Store, rt *c
 			case errors.Is(cerr, errChibiWithheld):
 				res.Withheld++
 				res.RowsSkipped += len(send)
+			case chibiAnswerFailure(cerr):
+				// one unusable answer is a failed call; the batch is skipped and the loop goes on
+				res.CallsFailed++
+				res.RowsSkipped += len(send)
+				failedInRow++
+				if failedInRow >= chibiMaxFailedInRow {
+					return res, s.chibiJobError(cerr)
+				}
 			case cerr != nil:
 				return res, s.chibiJobError(cerr)
 			default:
+				failedInRow = 0
 				sent += len(send)
 				items, invalid, perr := chibisensei.ParseClean(out, send)
 				if perr != nil {
@@ -524,6 +556,11 @@ func handleChibiApply(s *Server, w http.ResponseWriter, r *http.Request, jobID s
 		Accept json.RawMessage `json:"accept"`
 	}
 	if !chibiDecode(w, r, &req, chibiJSONLimit) {
+		return
+	}
+	// A missing, null or empty accept is no choice: it never means "all" (the string "all" does).
+	if trimmed := strings.TrimSpace(string(req.Accept)); trimmed == "" || trimmed == "null" || trimmed == "[]" {
+		writeChibiError(w, http.StatusBadRequest, "invalid_request", `Send "accept" as "all" or a list of row ids.`, nil)
 		return
 	}
 	var accept []int64 // nil = "all"
