@@ -193,6 +193,16 @@ func TestDesktopLeafyRuntimeBrowser(t *testing.T) {
 		t.Fatal("a click on the pot no longer opens care")
 	}
 	page.MustElement(".vd-leafy-panel [data-action='close']").MustClick()
+	// The pot must reach the bottom edge so the plant can stand over the dock.
+	bottomPot := page.MustEval(`()=>{const r=document.querySelector('.vd-leafy-pot').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}}`)
+	page.Mouse.MustMoveTo(bottomPot.Get("x").Num(), bottomPot.Get("y").Num()).MustDown(proto.InputMouseButtonLeft).MustMoveTo(bottomPot.Get("x").Num(), 1060).MustUp(proto.InputMouseButtonLeft)
+	if !page.MustEval(`()=>{const pot=document.querySelector('.vd-leafy-pot').getBoundingClientRect(),grip=document.querySelector('.vd-leafy-move').getBoundingClientRect();return pot.bottom>=innerHeight-6&&grip.height>0&&grip.bottom<=innerHeight+1}`).Bool() {
+		t.Fatal("the plant cannot be moved down over the dock")
+	}
+	page.MustScreenshot(filepath.Join(dir, "desktop-over-dock.png"))
+	// Lift it again so the remaining checks keep a free pot area.
+	liftPot := page.MustEval(`()=>{const r=document.querySelector('.vd-leafy-pot').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+30}}`)
+	page.Mouse.MustMoveTo(liftPot.Get("x").Num(), liftPot.Get("y").Num()).MustDown(proto.InputMouseButtonLeft).MustMoveTo(liftPot.Get("x").Num(), liftPot.Get("y").Num()-200).MustUp(proto.InputMouseButtonLeft)
 	// Drive the scheduled refresh across real server simulation hours, without
 	// a care action, event, remount or revision change to trigger the redraw.
 	for hour := 1; hour <= 2; hour++ {

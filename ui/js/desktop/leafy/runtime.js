@@ -110,14 +110,20 @@
         }
         function size() {
             const workspace=document.getElementById('vd-workspace')?.getBoundingClientRect();
-            const top=Math.max(0,workspace?.top||0),bottom=Math.min(innerHeight-56,workspace?.bottom||innerHeight-56);
+            const top=Math.max(0,workspace?.top||0),wsBottom=workspace?.bottom||innerHeight;
+            // The pot may stand over the dock, so the canvas reaches the viewport bottom.
+            // A desktop that ends above the viewport keeps its own lower edge.
+            const bottom=wsBottom>=innerHeight-56?innerHeight:wsBottom;
             if(bounds.width!==innerWidth||bounds.height!==Math.max(220,bottom-top))clearFall();
             bounds={left:0,top,width:innerWidth,height:Math.max(220,bottom-top)};
             root.style.top=top+'px'; root.style.height=bounds.height+'px';
-            anchor.x=clamp(anchor.x,Math.min(.45,90/bounds.width),Math.max(.55,1-90/bounds.width)); anchor.y=clamp(anchor.y,Math.min(.6,190/bounds.height),Math.min(.97,1-48/bounds.height));
+            anchor.x=clamp(anchor.x,Math.min(.45,90/bounds.width),Math.max(.55,1-90/bounds.width));
+            // anchor.y=1 seats the pot on the bottom edge, so the plant reaches the dock.
+            anchor.y=clamp(anchor.y,Math.min(.6,190/bounds.height),1);
             const scale=Math.min(1.1,Math.max(.62,bounds.height/950));
             Object.assign(pot.style,{left:(bounds.width*anchor.x-85*scale)+'px',top:(bounds.height*anchor.y-172*scale)+'px',width:170*scale+'px',height:170*scale+'px'});
-            Object.assign(move.style,{left:(bounds.width*anchor.x-17)+'px',top:(bounds.height*anchor.y+1)+'px'});
+            // The grip rests under the pot; the lowest seat keeps it inside the canvas.
+            Object.assign(move.style,{left:(bounds.width*anchor.x-17)+'px',top:Math.min(bounds.height*anchor.y+1,bounds.height-(move.offsetHeight||28))+'px'});
             positionPanel();
         }
         function draw() {

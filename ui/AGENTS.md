@@ -723,6 +723,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Healthy uncapped stems add a node each server hour. Scheduled snapshots must
   redraw this growth even when no care action changes the revision.
   Drag the pot or its grip with mouse/touch; a click/tap still opens care.
+  The pot may be dragged down to the bottom edge over the dock: the canvas
+  reaches the viewport bottom, the grip stays inside it, and the dock keeps
+  rendering above the foliage.
   Opening care on touch release consumes the same pointer's trailing click in
   capture phase, including when the new panel lies under the finger. Keyboard
   activation and subsequent independent touch gestures remain available.
