@@ -23494,6 +23494,9 @@ function updateTaskbarSystemButtonsForMobile() {
                     if (!value) return;
                     requestedScale = value;
                     if (element) element.scale = value;
+                    // The element property alone only swaps the wrapper class; the
+                    // live session applies a scale change through the bridge event.
+                    if (ui) { try { ui.setScale(value); } catch (_) {} }
                 },
                 // Hides or shows the remote desktop without resizing it (Files tab).
                 setVisible(on) {
