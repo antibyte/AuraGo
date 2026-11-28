@@ -2028,7 +2028,7 @@ func appendIntegrationToolSchemas(tools []openai.Tool, ff ToolFeatureFlags) []op
 				"project_dir": prop("string", "Required workspace-relative project directory for register and all project mutations"),
 				"url":         prop("string", "Live URL of the project or deploy URL for log_deploy"),
 				"status":      prop("string", "Project status: active, archived, maintenance"),
-				"reason":      prop("string", "Edit reason (for log_edit)"),
+				"reason":      prop("string", "Required for register, update, delete, log_edit, log_deploy, log_problem, resolve_problem, adopt, relocate and delete_history: short purpose of the change."),
 				"problem":     prop("string", "Problem description (for log_problem/resolve_problem)"),
 				"history_id":  map[string]interface{}{"type": "integer", "description": "History entry ID (for get_history, update_history, delete_history)"},
 				"entry_type": map[string]interface{}{
