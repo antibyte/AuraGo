@@ -42,7 +42,7 @@
   "startrader.admin.local": "Este gabinete",
   "startrader.admin.clan": "Clã pirata",
   "startrader.admin.pay": "Pagar multa",
-  "startrader.admin.fine_paid": "Pagos {amount} a {faction}.",
+  "startrader.admin.fine_paid": "Pagou {amount} a {faction}.",
   "startrader.admin.pay_elsewhere": "Liquidar no gabinete deles",
   "startrader.admin.no_records": "Nada registado.",
   "startrader.admin.refused": "O gabinete recusa tratar com um fugitivo. Aqui só se podem ver multas.",
