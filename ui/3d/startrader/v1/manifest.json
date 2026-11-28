@@ -13,6 +13,19 @@
    "kind": "text"
   },
   {
+   "name": "derelict-mask.webp",
+   "bytes": 1636,
+   "sha256": "ad3915e4198e2501014c888ec60e70052d8e011988bc72c129cee4050c55add1",
+   "kind": "mask"
+  },
+  {
+   "name": "derelict.glb",
+   "bytes": 1050304,
+   "sha256": "dd84e03c12088680d87891991b27b0bd524af87a6b12771c7739e798aa0268fa",
+   "kind": "model",
+   "triangles": 15987
+  },
+  {
    "name": "gate-mask.webp",
    "bytes": 60856,
    "sha256": "3d47abf623c8db1a15ae2eedf93c7b248761be4dec357f49eff77e26187e3de4",
@@ -23,13 +36,14 @@
    "bytes": 1027404,
    "sha256": "bd5d1d5a3b70594c12084d897a07dc2dd64d6c1d673bbde5c121c8f4f2b1e1ae",
    "kind": "model",
-   "triangles": 14000
+   "triangles": 13999
   },
   {
    "name": "props.glb",
-   "bytes": 37712,
-   "sha256": "411b7d903f6b79ae6a3b23cc253026c2d45f416669dcc46d01eaa8e03005cdef",
-   "kind": "model"
+   "bytes": 1994712,
+   "sha256": "250855f66d02134750041b0991665dc4970ec4fa6d098c92b583ad7a0389cef9",
+   "kind": "model",
+   "triangles": 34498
   },
   {
    "name": "ship-argosy-mask.webp",
@@ -42,7 +56,7 @@
    "bytes": 1595272,
    "sha256": "e726a458b4395ac3ba0a6c5efc64daf3adae22b6ea5a437ca5634d297dbd22a4",
    "kind": "model",
-   "triangles": 24000
+   "triangles": 23998
   },
   {
    "name": "ship-bastion-mask.webp",
@@ -120,7 +134,7 @@
    "bytes": 2011680,
    "sha256": "6380f3156d32daf7c83970f15893408d05ceb34eca9bc08f29d6231760f92a70",
    "kind": "model",
-   "triangles": 24000
+   "triangles": 23999
   },
   {
    "name": "ship-marauder-mask.webp",
@@ -146,7 +160,7 @@
    "bytes": 925060,
    "sha256": "c083956ab692739a6e149ebe7207c7d71e178554dacd43a96ee15dc260e8f106",
    "kind": "model",
-   "triangles": 16000
+   "triangles": 15998
   },
   {
    "name": "ship-packhorse-mask.webp",
@@ -159,7 +173,7 @@
    "bytes": 1315068,
    "sha256": "c8cbc2e62574b0282ff93bf3c7a3b21d53775125e1cd425e26d6ad17fc49dc20",
    "kind": "model",
-   "triangles": 20000
+   "triangles": 19999
   },
   {
    "name": "ship-sparrow-mask.webp",
@@ -198,7 +212,7 @@
    "bytes": 1238760,
    "sha256": "a2c1a2a21eb6b301e929c565f0f6add131188ecf86daec95014a56c067b39a42",
    "kind": "model",
-   "triangles": 20000
+   "triangles": 19999
   },
   {
    "name": "ship-wasp-mask.webp",
@@ -214,6 +228,19 @@
    "triangles": 14000
   },
   {
+   "name": "station-agri-mask.webp",
+   "bytes": 1342,
+   "sha256": "5610d0f065cf8660379e24ccee355e7a462babf9b462693102f68d7ea2c9e054",
+   "kind": "mask"
+  },
+  {
+   "name": "station-agri.glb",
+   "bytes": 819552,
+   "sha256": "bca9fc634d98ca81f2f509f5327bf582163da580c9dc7ad98efd5cfd2b957c91",
+   "kind": "model",
+   "triangles": 13996
+  },
+  {
    "name": "station-dock-mask.webp",
    "bytes": 59154,
    "sha256": "0eb1058e66cdf3143dd28d46efc222550233d7919154f41868b52967acecaa5b",
@@ -224,7 +251,7 @@
    "bytes": 1564976,
    "sha256": "3e53d796f283399df74abb15b11682a5e98c1ec765884e441648875f95c31dc9",
    "kind": "model",
-   "triangles": 18000
+   "triangles": 17997
   },
   {
    "name": "station-haven-mask.webp",
@@ -237,7 +264,46 @@
    "bytes": 1478616,
    "sha256": "793346706243923c7052122057d05b5faa7e08cfda44846b60db70ec3e7b046a",
    "kind": "model",
-   "triangles": 18000
+   "triangles": 17994
+  },
+  {
+   "name": "station-military-mask.webp",
+   "bytes": 34234,
+   "sha256": "0005f9f3f7f89abde8bee2644c3d3523513c6fa1c95f99fed484250c35863c88",
+   "kind": "mask"
+  },
+  {
+   "name": "station-military.glb",
+   "bytes": 815580,
+   "sha256": "66662274a5f35b7b8d83b530c20d7a2532f7a68684c4dd21f8e8dfdf5c3faa64",
+   "kind": "model",
+   "triangles": 14000
+  },
+  {
+   "name": "station-mining-mask.webp",
+   "bytes": 74430,
+   "sha256": "612122049982577828bb54913735ab0d4a6adf10efcd65138d634e3ac8a9b190",
+   "kind": "mask"
+  },
+  {
+   "name": "station-mining.glb",
+   "bytes": 1093860,
+   "sha256": "18d267a88c353fc3de97b8ddd4d42005161f4d1120a09ca8c80da6c06c978b7d",
+   "kind": "model",
+   "triangles": 13993
+  },
+  {
+   "name": "station-research-mask.webp",
+   "bytes": 16470,
+   "sha256": "a076211ad6979cbd65f3a21b39afe13e74aa7709cb49fa1e0182949508ffa7c5",
+   "kind": "mask"
+  },
+  {
+   "name": "station-research.glb",
+   "bytes": 972384,
+   "sha256": "e811ccc54dbe45cc42ece1009a7e6ca36735008db6f7741bf00bf9237d81b362",
+   "kind": "model",
+   "triangles": 13996
   },
   {
    "name": "station-ring-mask.webp",
@@ -1630,20 +1696,282 @@
     }
    }
   },
+  "station-military": {
+   "file": "station-military.glb",
+   "mask": "station-military-mask.webp",
+   "texture": 1024,
+   "source": "varco",
+   "flat": true,
+   "radius": 150.0,
+   "length": 300.0,
+   "width": 295.708,
+   "height": 285.864,
+   "paints": [
+    {
+     "hsv": [
+      0.0274,
+      0.6837,
+      0.7686
+     ],
+     "rgb": "#c4543e"
+    }
+   ],
+   "sprites": {
+    "top": {
+     "file": "station-military-top.webp",
+     "mask": "station-military-top-mask.webp",
+     "w": 631,
+     "h": 640,
+     "mpp": 0.46875
+    }
+   }
+  },
+  "station-research": {
+   "file": "station-research.glb",
+   "mask": "station-research-mask.webp",
+   "texture": 1024,
+   "source": "varco",
+   "flat": false,
+   "radius": 127.44,
+   "length": 254.872,
+   "width": 240.679,
+   "height": 300.0,
+   "paints": [
+    {
+     "hsv": [
+      0.5,
+      0.5495,
+      0.5137
+     ],
+     "rgb": "#3b8383"
+    }
+   ],
+   "sprites": {
+    "top": {
+     "file": "station-research-top.webp",
+     "mask": "station-research-top-mask.webp",
+     "w": 604,
+     "h": 640,
+     "mpp": 0.39824
+    }
+   }
+  },
+  "station-mining": {
+   "file": "station-mining.glb",
+   "mask": "station-mining-mask.webp",
+   "texture": 1024,
+   "source": "varco",
+   "flat": false,
+   "radius": 140.0,
+   "length": 239.173,
+   "width": 280.0,
+   "height": 235.29,
+   "paints": [
+    {
+     "hsv": [
+      0.0833,
+      0.7082,
+      0.8196
+     ],
+     "rgb": "#d1873d"
+    }
+   ],
+   "sprites": {
+    "top": {
+     "file": "station-mining-top.webp",
+     "mask": "station-mining-top-mask.webp",
+     "w": 640,
+     "h": 547,
+     "mpp": 0.43724
+    }
+   }
+  },
+  "station-agri": {
+   "file": "station-agri.glb",
+   "mask": "station-agri-mask.webp",
+   "texture": 1024,
+   "source": "varco",
+   "flat": true,
+   "radius": 160.0,
+   "length": 320.0,
+   "width": 319.629,
+   "height": 117.137,
+   "paints": [],
+   "sprites": {
+    "top": {
+     "file": "station-agri-top.webp",
+     "mask": "station-agri-top-mask.webp",
+     "w": 639,
+     "h": 640,
+     "mpp": 0.5
+    }
+   }
+  },
+  "derelict": {
+   "file": "derelict.glb",
+   "mask": "derelict-mask.webp",
+   "texture": 1024,
+   "source": "varco",
+   "flat": false,
+   "radius": 30.0,
+   "length": 60.0,
+   "width": 23.288,
+   "height": 22.837,
+   "paints": [],
+   "sprites": {
+    "top": {
+     "file": "derelict-top.webp",
+     "mask": "derelict-top-mask.webp",
+     "w": 248,
+     "h": 640,
+     "mpp": 0.09375
+    },
+    "side": {
+     "file": "derelict-side.webp",
+     "mask": "derelict-side-mask.webp",
+     "w": 768,
+     "h": 292,
+     "mpp": 0.07812
+    }
+   }
+  },
   "pod": {
    "file": "props.glb",
    "node": "pod",
-   "length": 4.4
+   "source": "varco",
+   "length": 4.4,
+   "width": 1.94,
+   "height": 2.194,
+   "sprites": {
+    "top": {
+     "file": "pod-top.webp",
+     "w": 70,
+     "h": 160,
+     "mpp": 0.0275
+    }
+   }
+  },
+  "mine": {
+   "file": "props.glb",
+   "node": "mine",
+   "source": "varco",
+   "length": 4.998,
+   "width": 4.993,
+   "height": 5.0,
+   "sprites": {
+    "top": {
+     "file": "mine-top.webp",
+     "w": 160,
+     "h": 160,
+     "mpp": 0.03124
+    }
+   }
+  },
+  "missile": {
+   "file": "props.glb",
+   "node": "missile",
+   "source": "varco",
+   "length": 4.0,
+   "width": 1.648,
+   "height": 1.643,
+   "sprites": {
+    "top": {
+     "file": "missile-top.webp",
+     "w": 66,
+     "h": 160,
+     "mpp": 0.025
+    }
+   }
+  },
+  "buoy": {
+   "file": "props.glb",
+   "node": "buoy",
+   "source": "varco",
+   "length": 5.821,
+   "width": 7.585,
+   "height": 9.0,
+   "sprites": {
+    "top": {
+     "file": "buoy-top.webp",
+     "w": 192,
+     "h": 147,
+     "mpp": 0.0396
+    }
+   }
+  },
+  "escape-pod": {
+   "file": "props.glb",
+   "node": "escape_pod",
+   "source": "varco",
+   "length": 3.224,
+   "width": 3.598,
+   "height": 3.6,
+   "sprites": {
+    "top": {
+     "file": "escape-pod-top.webp",
+     "w": 160,
+     "h": 143,
+     "mpp": 0.02255
+    }
+   }
   },
   "asteroids": {
    "file": "props.glb",
+   "source": "varco",
    "nodes": [
     "rock_0",
     "rock_1",
-    "rock_2",
-    "rock_3"
-   ]
+    "rock_2"
+   ],
+   "rocks": {
+    "rock_0": {
+     "length": 2.0,
+     "width": 1.309,
+     "height": 1.054,
+     "top": {
+      "file": "rock-0-top.webp",
+      "w": 168,
+      "h": 256,
+      "mpp": 0.00781
+     }
+    },
+    "rock_1": {
+     "length": 2.0,
+     "width": 1.818,
+     "height": 1.273,
+     "top": {
+      "file": "rock-1-top.webp",
+      "w": 233,
+      "h": 256,
+      "mpp": 0.00781
+     }
+    },
+    "rock_2": {
+     "length": 2.0,
+     "width": 1.998,
+     "height": 1.398,
+     "top": {
+      "file": "rock-2-top.webp",
+      "w": 256,
+      "h": 256,
+      "mpp": 0.00781
+     }
+    }
+   }
   }
+ },
+ "stations": {
+  "clan": "station-haven",
+  "economy": {
+   "military": "station-military",
+   "research": "station-research",
+   "hightech": "station-research",
+   "mining": "station-mining",
+   "refinery": "station-mining",
+   "agri": "station-agri"
+  },
+  "asteroid": "station-dock",
+  "default": "station-ring"
  },
  "pictures": [
   {
@@ -1707,6 +2035,11 @@
    "sha256": "63e4ffcb34613deb7c8cc879e2070f20319daddc774d83459d1d412c7baedc56"
   },
   {
+   "name": "buoy-top.webp",
+   "bytes": 8786,
+   "sha256": "8f097fd191ca88d45b892396e662a2b621ad4bbf509333c253f8a04ad1d51295"
+  },
+  {
    "name": "caravel-hero-mask.webp",
    "bytes": 29944,
    "sha256": "8e5ef37f44073de3d9f6cdea721385528d920ec27714cc8d18afb906708fa354"
@@ -1767,6 +2100,26 @@
    "sha256": "ef87acb815d014e9352f4aa1392effea1ffa81162b0e6525813f035e003f46d6"
   },
   {
+   "name": "derelict-side-mask.webp",
+   "bytes": 528,
+   "sha256": "b1fc8d233e923821ac07872a8067f88e171afec6711a22b7204e8423ae14e799"
+  },
+  {
+   "name": "derelict-side.webp",
+   "bytes": 51722,
+   "sha256": "dc46f1fcda1d1370dd90c20cb00882ddc1547a6be31863ddbb8e137d555a4343"
+  },
+  {
+   "name": "derelict-top-mask.webp",
+   "bytes": 476,
+   "sha256": "2f8e8cae4077ed1c7dbdc6f2e62111b65b1f6549c777ed01ca442e7640480ff6"
+  },
+  {
+   "name": "derelict-top.webp",
+   "bytes": 34630,
+   "sha256": "66f25e74dbc4b5636502092feb403963c9d3b1068b15784930d0adf64487bafd"
+  },
+  {
    "name": "drifter-hero-mask.webp",
    "bytes": 18652,
    "sha256": "c5b05e26769b5f083643a96761a8933b9a9e468ed751dbb1683a9a36d579a271"
@@ -1795,6 +2148,11 @@
    "name": "drifter-top.webp",
    "bytes": 42246,
    "sha256": "1053ad044623004c752925efd5c3e3fb85e7137b9dec770d8e51f4aea144453e"
+  },
+  {
+   "name": "escape-pod-top.webp",
+   "bytes": 7600,
+   "sha256": "7006a6c7f7070b5550698ff18aecd162fae42f42e5532a53953b208a1320dd1f"
   },
   {
    "name": "gate-top-mask.webp",
@@ -1897,6 +2255,16 @@
    "sha256": "0a88e65bff290f2806ee2b589a5593abc98e4192e4cc49f5efa439dc91cdc31f"
   },
   {
+   "name": "mine-top.webp",
+   "bytes": 7770,
+   "sha256": "95841500175fd51af3058d312d6c92a04fff899a71a7920cf5d23e49b522e2b9"
+  },
+  {
+   "name": "missile-top.webp",
+   "bytes": 3898,
+   "sha256": "9915ac541f2db86d6689890b3264ae60d5d74a09239b124ef03fa17b5b0396af"
+  },
+  {
    "name": "mule-hero-mask.webp",
    "bytes": 33018,
    "sha256": "929d2c7af64bbc526cf2a1d59d1802b917cbfec60938a38a42ba0e0823eb5cfd"
@@ -1957,6 +2325,26 @@
    "sha256": "d9cefb51ead4b76bc1769b83966f2f22ebe8430dd26e7fef1bd028e9d3f15bc5"
   },
   {
+   "name": "pod-top.webp",
+   "bytes": 3584,
+   "sha256": "7134b82eccf728d72abb7b7c63cd6574a59811de82ea2a77f76105d4b2575045"
+  },
+  {
+   "name": "rock-0-top.webp",
+   "bytes": 12360,
+   "sha256": "35e28d9e1da648a0150ecbce6809b25b7194b82a08b649e9398dad7b55393809"
+  },
+  {
+   "name": "rock-1-top.webp",
+   "bytes": 15688,
+   "sha256": "c652718a666259e8cb63a68365915b3d359d0aebbfb10cdd827efd328c147712"
+  },
+  {
+   "name": "rock-2-top.webp",
+   "bytes": 17312,
+   "sha256": "c102a7ff942f352ee729e36d77a034534c7c6f19d60d83fd9d352b3344d3cdd6"
+  },
+  {
    "name": "sparrow-hero-mask.webp",
    "bytes": 37524,
    "sha256": "235861a212a79fc68a5e78c89fe634025a1010d3dc718f95a427334d645dbd8c"
@@ -1987,6 +2375,16 @@
    "sha256": "1a5e33bc466c7879cc2b6dc849c0a3d3cebbafc019ac94be06dab0ca88e16d14"
   },
   {
+   "name": "station-agri-top-mask.webp",
+   "bytes": 1032,
+   "sha256": "9ead97a9a32453b4eb9a82fc4c6be1f1ba87cfe62933f0196dc126aa98a185c2"
+  },
+  {
+   "name": "station-agri-top.webp",
+   "bytes": 88074,
+   "sha256": "a5b7620f758aa192f53497d0ad3279a9bb46a219301b5689e190685b9e3fcf13"
+  },
+  {
    "name": "station-dock-top-mask.webp",
    "bytes": 5638,
    "sha256": "9538b109bcd65f51d40fc04954368f5d356ff399fa6c47f0178627904f3f03d2"
@@ -2005,6 +2403,36 @@
    "name": "station-haven-top.webp",
    "bytes": 38112,
    "sha256": "96372a542f32fcc8188a83d6bcd4c02827aa20f483e23455de565c13de60c428"
+  },
+  {
+   "name": "station-military-top-mask.webp",
+   "bytes": 5868,
+   "sha256": "80739363e7ecd8f85c3ce51a88f486457375ae6d155512b19e18812fea9b5035"
+  },
+  {
+   "name": "station-military-top.webp",
+   "bytes": 50244,
+   "sha256": "e6ae5782ffc0cb303ed9f46e0e26e1693c5aecc4ee9d6db36a17d26a08f14f9d"
+  },
+  {
+   "name": "station-mining-top-mask.webp",
+   "bytes": 16380,
+   "sha256": "4a24783f8fc30d25afc1b172f19d8d9426a107a1979a4685d74de3d1d69fc3fa"
+  },
+  {
+   "name": "station-mining-top.webp",
+   "bytes": 60376,
+   "sha256": "c7c7aa8a787e11d3a2f658bac5dbe3b0863e0035c676f19835e5bf6d9456e03f"
+  },
+  {
+   "name": "station-research-top-mask.webp",
+   "bytes": 8862,
+   "sha256": "184cd7267537452f0ceac3dabe7f5571035cd52cf12bff56a094b66d2f661240"
+  },
+  {
+   "name": "station-research-top.webp",
+   "bytes": 56484,
+   "sha256": "718efd2babbda28516d39584ac4176410d3e12ce22fddb22149620325875355b"
   },
   {
    "name": "station-ring-top-mask.webp",

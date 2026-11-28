@@ -125,10 +125,12 @@ def rotations():
     return out
 
 
-def varco_mesh(hid, meta, path):
-    """A VARCO model turned and scaled so that its outlines fit the registered top, side and front pictures."""
+def import_joined(path):
+    """A model file as one mesh object with its transforms applied; nothing else it brought stays in the scene."""
+    before = set(bpy.context.scene.objects)
     bpy.ops.import_scene.gltf(filepath=path)
-    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    fresh = [o for o in bpy.context.scene.objects if o not in before]
+    meshes = [o for o in fresh if o.type == "MESH"]
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:
         o.select_set(True)
@@ -138,9 +140,14 @@ def varco_mesh(hid, meta, path):
     obj = bpy.context.view_layer.objects.active
     bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    for other in list(bpy.context.scene.objects):
-        if other != obj:
-            bpy.data.objects.remove(other, do_unlink=True)
+    for other in [o for o in bpy.context.scene.objects if o not in before and o != obj]:
+        bpy.data.objects.remove(other, do_unlink=True)
+    return obj
+
+
+def varco_mesh(hid, meta, path):
+    """A VARCO model turned and scaled so that its outlines fit the registered top, side and front pictures."""
+    obj = import_joined(path)
     mesh = obj.data
     co = np.array([v.co[:] for v in mesh.vertices])
     # sample points over the surface so that large triangles do not leave holes in the outlines
@@ -553,5 +560,6 @@ def build(hid):
     print("BUILT", hid, "tris", tris, "bytes", info["bytes"], "engines", len(info["engines"]))
 
 
-for hull_id in (ONLY or HULLS):
-    build(hull_id)
+if __name__ == "__main__":
+    for hull_id in (ONLY or HULLS):
+        build(hull_id)

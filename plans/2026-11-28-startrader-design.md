@@ -244,7 +244,13 @@ backgrounds, plus the design sheets and beauty views of the ships (section 14).
   2D and 3D. The default livery is the model as it is.
 - Engine positions (from the model's rearmost parts) and hardpoints go into `manifest.json`, so the 2D blueprint
   and the 3D scene use the same points. Forward is +Z, up +Y, one unit = one metre.
-- Cargo pods and asteroids are small procedural models.
+- Things that need no exact views have no design sheet: four more station types (military fortress, research
+  spindle, mining rig, farm domes), a derelict hulk, and the small props (cargo pod, three asteroids, mine,
+  missile, navigation buoy, escape capsule). Each is one three-quarter painting turned into a VARCO model;
+  `assets/startrader/build_extras.py` poses it (a VARCO model stands upright but may lie askew or face any
+  way), scales it and renders its top picture for the 2D view. The props share `props.glb`.
+- Which station model a dock gets is data in `manifest.json` (`stations`): a clan's dock, then the dock's economy
+  (military, research and high-tech, mining and refinery, farming), then a dock on an asteroid, then the ring.
 
 ## 15. Audio
 
@@ -302,7 +308,7 @@ for registration, guards and the Strudel route, one gated browser smoke, and a d
 
 ## 20. Budgets
 
-Models at most 26 MiB (ship GLB at most 2 MiB and 30 000 triangles), ship pictures at most 5 MiB, generated
+Models at most 30 MiB (ship GLB at most 2 MiB and 30 000 triangles), ship pictures at most 5 MiB, generated
 images at most 26 MiB, whole game below 58 MiB. Models and images load lazily, only when a screen needs them.
 
 ## 21. Not in the first delivery

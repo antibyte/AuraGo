@@ -13,6 +13,7 @@ import hashlib
 import json
 import os
 import shutil
+import struct
 import sys
 
 import numpy as np
@@ -26,13 +27,27 @@ PROVENANCE = os.path.join(ROOT, "assets", "startrader", "ships", "provenance.jso
 SHIPS = ["sparrow", "mule", "drifter", "packhorse", "caravel", "leviathan", "argosy", "stiletto", "wasp", "corsair",
          "marauder", "lancer", "warden", "bastion"]
 STRUCTURES = {"station-ring": True, "station-dock": False, "station-haven": False, "gate": True}   # id: lies flat
+# models without a three-view sheet (build_extras.py): files of their own ...
+EXTRA_STRUCTURES = {"station-military": True, "station-research": False, "station-mining": False,
+                    "station-agri": True, "derelict": False}
+# ... and the nodes of props.glb: prop id -> (node, longest side of its top picture in pixels)
+NODE_PROPS = {"pod": ("pod", 160), "mine": ("mine", 160), "missile": ("missile", 160), "buoy": ("buoy", 192),
+              "escape-pod": ("escape_pod", 160)}
+ROCKS = {"asteroid-a": "rock_0", "asteroid-b": "rock_1", "asteroid-c": "rock_2"}
+# Which station model a dock gets. Read in this order: a clan's dock, then the dock's economy, then a dock on an
+# asteroid, then the default. An economy whose model is not in the pack is left out of the manifest.
+STATIONS = {"clan": "station-haven",
+            "economy": {"military": "station-military", "research": "station-research",
+                        "hightech": "station-research", "mining": "station-mining", "refinery": "station-mining",
+                        "agri": "station-agri"},
+            "asteroid": "station-dock", "default": "station-ring"}
 # weapon slots per hull: primary, secondary, turret (must match ST.hulls)
 SLOTS = {"sparrow": (1, 0, 0), "mule": (1, 1, 0), "drifter": (2, 0, 0), "packhorse": (1, 1, 1),
          "caravel": (3, 1, 1), "leviathan": (1, 1, 2), "argosy": (2, 2, 3), "stiletto": (2, 0, 0),
          "wasp": (2, 1, 0), "corsair": (2, 1, 0), "marauder": (3, 2, 1), "lancer": (2, 1, 0),
          "warden": (3, 2, 1), "bastion": (4, 3, 4)}
 SPRITE_LONG = {"top": 640, "side": 768, "hero": 1100}
-BUDGET = {"ship_glb": 2 * 1048576, "models": 26 * 1048576, "sprites": 5 * 1048576}
+BUDGET = {"ship_glb": 2 * 1048576, "models": 30 * 1048576, "sprites": 5 * 1048576}
 
 LICENSE = """AuraGo StarTrader model pack
 
@@ -73,6 +88,24 @@ def sha(path):
     return h.hexdigest()
 
 
+def glb_triangles(path):
+    """Triangles in a GLB as a viewer will count them (the exporter drops degenerate ones after the reduction)."""
+    with open(path, "rb") as fh:
+        magic, _version, _length = struct.unpack("<4sII", fh.read(12))
+        size, kind = struct.unpack("<I4s", fh.read(8))
+        if magic != b"glTF" or kind != b"JSON":
+            raise ValueError("not a GLB: " + path)
+        doc = json.loads(fh.read(size).decode("utf-8"))
+    total = 0
+    for mesh in doc.get("meshes", []):
+        for prim in mesh.get("primitives", []):
+            if prim.get("mode", 4) != 4:
+                continue
+            key = prim["indices"] if "indices" in prim else prim["attributes"]["POSITION"]
+            total += doc["accessors"][key]["count"] // 3
+    return total
+
+
 def fit(im, long_side):
     s = min(1.0, long_side / max(im.size))
     if s < 1.0:
@@ -95,6 +128,16 @@ def save_picture(src, mask_src, dst_name, long_side):
     mask = soft_mask(Image.open(mask_src).convert("RGB").resize(im.size, Image.LANCZOS))
     mask.save(os.path.join(SPRITES, dst_name + "-mask.webp"), "WEBP", quality=60, method=6)
     return {"file": dst_name + ".webp", "mask": dst_name + "-mask.webp", "w": im.size[0], "h": im.size[1]}
+
+
+def save_plain(src, dst_name, long_side):
+    """A picture that takes no livery (props, rocks) as WebP; returns the manifest entry."""
+    im = fit(Image.open(src).convert("RGBA"), long_side)
+    arr = np.asarray(im).copy()
+    arr[..., :3][arr[..., 3] == 0] = 0
+    im = Image.fromarray(arr, "RGBA")
+    im.save(os.path.join(SPRITES, dst_name + ".webp"), "WEBP", quality=84, alpha_quality=92, method=6)
+    return {"file": dst_name + ".webp", "w": im.size[0], "h": im.size[1]}
 
 
 def paints_of(meta):
@@ -156,7 +199,6 @@ def pack(args):
                   "note": "Original generated design sheets for AuraGo StarTrader; not copied from any third-party "
                           "game or asset pack. The sheets themselves are not stored in the repository.",
                   "sheets": []}
-    triangles = {}
 
     def varco(hid):
         """Record of the VARCO image-to-3D run behind a model, when there is one."""
@@ -183,7 +225,6 @@ def pack(args):
         meta = json.load(open(os.path.join(args.work, "%s-carve.json" % hid), encoding="utf-8"))
         info = json.load(open(os.path.join(args.work, "%s-model.json" % hid), encoding="utf-8"))
         shutil.copyfile(os.path.join(args.glb, glb_name), os.path.join(PACK, glb_name))
-        triangles[glb_name] = info["triangles"]
         mask_name = glb_name[:-4] + "-mask.webp"
         mask = Image.open(os.path.join(args.work, "%s-atlas-mask.png" % hid)).convert("RGB")
         soft_mask(fit(mask, 768)).save(os.path.join(PACK, mask_name), "WEBP", quality=60, method=6)
@@ -229,8 +270,61 @@ def pack(args):
         source("concept-" + hid)
         source("ship-%s-hero" % hid)
         varco(hid)
+    def extra(oid):
+        path = os.path.join(args.work, "%s-model.json" % oid)
+        return json.load(open(path, encoding="utf-8")) if os.path.exists(path) else None
+
+    for hid, flat in EXTRA_STRUCTURES.items():
+        if not extra(hid):
+            continue
+        meta, info, mask_name = model(hid, hid + ".glb")
+        size = info["size"]
+        sprites = {}
+        for view in ("top", "side") if hid == "derelict" else ("top",):
+            picture, picture_mask = picture_of(args.work, hid, view)
+            entry = save_picture(picture, picture_mask, "%s-%s" % (hid, view), SPRITE_LONG[view])
+            entry["mpp"] = round(size["length"] / (entry["h"] if view == "top" else entry["w"]), 5)
+            sprites[view] = entry
+        manifest["props"][hid] = {"file": hid + ".glb", "mask": mask_name, "texture": info["texture"],
+                                  "source": "varco", "flat": flat,
+                                  "radius": round(0.5 * max(size["length"], size["width"], 0.8 * size["height"]), 2),
+                                  "length": size["length"], "width": size["width"], "height": size["height"],
+                                  "paints": paints_of(meta), "sprites": sprites}
+        source("ref-" + hid)
+        varco(hid)
+    manifest["stations"] = dict(STATIONS, economy={eco: hid for eco, hid in STATIONS["economy"].items()
+                                                   if hid in manifest["props"]})
     props = os.path.join(args.glb, "props.glb")
-    if os.path.exists(props):
+    if os.path.exists(props) and extra("pod"):
+        shutil.copyfile(props, os.path.join(PACK, "props.glb"))
+        for oid, (node, long_side) in NODE_PROPS.items():
+            info = extra(oid)
+            if not info:
+                continue
+            size = info["size"]
+            top = save_plain(os.path.join(args.work, "%s-top.render.png" % oid), "%s-top" % oid, long_side)
+            top["mpp"] = round(size["length"] / top["h"], 5)
+            manifest["props"][oid] = {"file": "props.glb", "node": node, "source": "varco",
+                                      "length": size["length"], "width": size["width"], "height": size["height"],
+                                      "sprites": {"top": top}}
+            source("ref-" + oid)
+            varco(oid)
+        rocks = {}
+        for oid, node in ROCKS.items():
+            info = extra(oid)
+            if not info:
+                continue
+            size = info["size"]
+            top = save_plain(os.path.join(args.work, "%s-top.render.png" % oid), node.replace("_", "-") + "-top", 256)
+            # a rock has unit radius: metres per pixel times the radius the game gives it
+            top["mpp"] = round(size["length"] / top["h"], 5)
+            rocks[node] = {"length": size["length"], "width": size["width"], "height": size["height"], "top": top}
+            source("ref-" + oid)
+            varco(oid)
+        if rocks:
+            manifest["props"]["asteroids"] = {"file": "props.glb", "source": "varco", "nodes": list(rocks),
+                                              "rocks": rocks}
+    elif os.path.exists(props):                          # the procedural stand-ins of build_props.py
         shutil.copyfile(props, os.path.join(PACK, "props.glb"))
         manifest["props"]["pod"] = {"file": "props.glb", "node": "pod", "length": 4.4}
         manifest["props"]["asteroids"] = {"file": "props.glb", "nodes": ["rock_0", "rock_1", "rock_2", "rock_3"]}
@@ -242,8 +336,8 @@ def pack(args):
         path = os.path.join(PACK, name)
         entry = {"name": name, "bytes": os.path.getsize(path), "sha256": sha(path),
                  "kind": "model" if name.endswith(".glb") else "mask" if name.endswith(".webp") else "text"}
-        if name in triangles:
-            entry["triangles"] = triangles[name]
+        if name.endswith(".glb"):
+            entry["triangles"] = glb_triangles(path)
         manifest["files"].append(entry)
     manifest["pictures"] = [{"name": n, "bytes": os.path.getsize(os.path.join(SPRITES, n)),
                              "sha256": sha(os.path.join(SPRITES, n))} for n in sorted(os.listdir(SPRITES))]
@@ -283,6 +377,10 @@ def check():
         for view in ("top", "side", "hero"):
             if view not in ship["sprites"]:
                 bad.append("%s has no %s picture" % (hid, view))
+    for hid in [manifest.get("stations", {}).get(k) for k in ("clan", "asteroid", "default")] + \
+            list(manifest.get("stations", {}).get("economy", {}).values()):
+        if hid and hid not in manifest["props"]:
+            bad.append("station rule names a missing model: " + hid)
     if models > BUDGET["models"]:
         bad.append("models exceed budget: %d bytes" % models)
     if sprites > BUDGET["sprites"]:

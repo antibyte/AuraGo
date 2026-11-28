@@ -302,6 +302,84 @@
    "sha256": "fcdc7cc4bca8b659a1db36ff10ad2a1ccacec6b9e62f9282564cf324c9e25df2",
    "bytes": 1822711,
    "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE space structure three times: in top view, side view and front view. Draw exactly this structure again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the structure floating in space: a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole structure is visible, centred, filling about 85 percent of the picture, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the structure; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-station-military",
+   "sha256": "2a156a919c70a14e6cc7f3362db7cde2834862ca620e37ab23ea787154aa717b",
+   "bytes": 1839327,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible and centred, filling only about 70 percent of the picture with a clear empty margin on all four sides; nothing is cut off and nothing touches the picture's edge. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow, no halo, no backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a MILITARY FORTRESS SPACE STATION: a squat armoured hexagonal bastion, the same above and below, with gun turrets on its corners, two hangar openings, radar masts and thick plating in gunmetal grey with dark-red stripe bands. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-station-research",
+   "sha256": "eea2e26af913b704e4ddc1673483efa4b9b750514a7f7a350368f667109339e6",
+   "bytes": 1523972,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a RESEARCH STATION: a tall slender spindle with two slim rotating laboratory rings, large dish antennas, a telescope and glass observation domes; white hull with teal stripes. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-station-mining",
+   "sha256": "2e84b5b340be5786c50532fc3a59f9f49c9ecca1b415453dec6a07084280a059",
+   "bytes": 2529938,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a MINING AND REFINERY STATION: a girder rig with big claws clamped around a chunk of ore rock, smelter towers with glowing vents, round tanks and conveyor arms; yellow-and-black hazard stripes. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-station-agri",
+   "sha256": "19e2bdcaf57bfca3ea235befb97366ba16934ce2dc052900dd76330bb78c66d6",
+   "bytes": 2358524,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: an AGRICULTURAL STATION: a flat disc of eight large glass greenhouse domes arranged around a central hub, lush green crops visible under the glass, short docking arms; cream hull with green-and-white checkers. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-derelict",
+   "sha256": "b5acb03aa821352e8a71c6cbb7a8abd576856b7800e78943f76e6c39d9dc013b",
+   "bytes": 1411216,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: an ancient DERELICT STARSHIP hulk, very large and long: a dark, rusted hull broken open in the middle with exposed ribs and decks, torn plates, dead engines and no lights at all; faded traces of old stripes. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-pod",
+   "sha256": "996f085eae32ae5b317aeffe1d82f23ccc828bde6cb31421f133375adb9b0d03",
+   "bytes": 1888044,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a CARGO POD: a chunky rectangular shipping container about twice as long as wide, with ribbed side panels, corner clamps, a small beacon lamp and broad orange-and-white stripes, slightly dented. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-mine",
+   "sha256": "74af188bf1d3e7f4c2c7aebaf2ad3600219eff71430155f6c4f88d9b84283bfd",
+   "bytes": 2070395,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a SPACE MINE: a riveted metal sphere studded with a dozen short contact spikes, a red warning lamp on top and a band of yellow-and-black hazard stripes around it. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-missile",
+   "sha256": "d256a049001992663bec591373a7cc5edc640b855303014d2dc94f8d7346fbce",
+   "bytes": 849174,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a MISSILE: a slim rocket with a pointed glass seeker nose, four red tail fins, a band of black-and-white checkers and a small exhaust nozzle, seen with its nose pointing to the upper left. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-buoy",
+   "sha256": "1577762d3f3c23cf17f15f03bc559cd5a7b6b506651f4ec32b94a310e48d71cb",
+   "bytes": 1739804,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a NAVIGATION BUOY: a small unmanned beacon made of a central drum with two short solar panels, a whip antenna, a large blue signal lamp on top and red-and-white stripes. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-escape-pod",
+   "sha256": "e1680bd3ade286a631472124b09f39be6753b0f60ef6b1147fff88bb1cb5b164",
+   "bytes": 2449346,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: an ESCAPE POD: a small one-person capsule shaped like a blunt cone, with one round window, four tiny thrusters and broad orange stripes on an off-white hull. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-asteroid-a",
+   "sha256": "7761bd8ec55abb4bc748063d86fd314d8382244f16909570b7cf9ffd5672d84f",
+   "bytes": 1726202,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible and centred, filling only about 70 percent of the picture with a clear empty margin on all four sides; nothing is cut off and nothing touches the picture's edge. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow, no halo, no backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a lumpy potato-shaped ASTEROID of brown-violet rock with deep round craters, cracks and a few lighter mineral streaks. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, fine grainy print texture. Purely natural: no paint, no markings, no stripes, no checkers, no squares, no metal, nothing man-made. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-asteroid-b",
+   "sha256": "07c42aa7f168c9f7aab9173896142c2b7125dd85d326cb946017c3fbbecca014",
+   "bytes": 1644036,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible and centred, filling only about 70 percent of the picture with a clear empty margin on all four sides; nothing is cut off and nothing touches the picture's edge. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow, no halo, no backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a jagged angular ASTEROID of dark iron-grey rock with bright rusty-orange and glittering metallic ore veins and sharp fractured faces. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, fine grainy print texture. Purely natural: no paint, no markings, no stripes, no checkers, no squares, no metal, nothing man-made. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-asteroid-c",
+   "sha256": "174391f3d13e52adc2e773bf9ed4b7cdc7a80b9d5ba4145366901c367e795ecd",
+   "bytes": 1847418,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible and centred, filling only about 70 percent of the picture with a clear empty margin on all four sides; nothing is cut off and nothing touches the picture's edge. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow, no halo, no backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a rounded ASTEROID of dirty blue-white ice with dark dust patches, frozen ridges and a few clear glassy ice faces. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, fine grainy print texture. Purely natural: no paint, no markings, no stripes, no checkers, no squares, no metal, nothing man-made. Not pixel art, not a photo."
   }
  ],
  "varco": [
@@ -790,6 +868,427 @@
    "sourceGlbBytes": 12861900,
    "sourceGlbSha256": "f85652735afc81dd335703e5028e6e24e65d384a8549fb1af4d1221ca0370d48",
    "referenceSha256": "9b33a09a8d8e802f29316c8eef1850e350585b12f6ddb26e6a58a1bd93f450b1"
+  },
+  {
+   "id": "station-military",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "18b2151d-da51-4ef0-846f-9f34f4c17908",
+   "generateNodeId": "506a6386-a420-4526-becc-8d98cf7aef34",
+   "taskId": "f15089f5-2eb6-4c8c-aa7d-c35dca4d0bbf",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 13310844,
+   "sourceGlbSha256": "ea2863a7934f1cd2f66675c695463b495fb76d1d85c5a95ffd3c3570723d5d7e",
+   "referenceSha256": "c271f9b5282c8896fe19f8b0f966bc5f47f6d7c689bef6dfc3f27d8b27c937af"
+  },
+  {
+   "id": "station-research",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "366fceb7-9b98-4c09-b070-ba062c31744a",
+   "generateNodeId": "eaf3cec8-1adc-400f-9790-cf8000259533",
+   "taskId": "96d12c8f-fbde-4ceb-bcc8-849c9e9435b1",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 15141840,
+   "sourceGlbSha256": "8bb66d4ed1b666c60492f5e0c3a7e20fa748d8c61b70413c48bc1add893a0b99",
+   "referenceSha256": "887c0be62952e38ca45ce087d7232a9d1b563e205d1bb7c2ba3c5eb65a4edef8"
+  },
+  {
+   "id": "station-mining",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "86232295-1841-4057-bbcf-b05e6d15e98f",
+   "generateNodeId": "624e6646-6446-4ce2-8f70-7e80020e8662",
+   "taskId": "2aa85bf3-1a63-4a05-b9d0-6bd32ffaaee7",
+   "options": {
+    "count": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "polygonCount": [
+     {
+      "type": "int",
+      "value": 80000
+     }
+    ],
+    "topology": [
+     {
+      "type": "string",
+      "value": "tri"
+     }
+    ],
+    "tPose": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "useAlpha": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "usePbrTexture": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "textureSize": [
+     {
+      "type": "int",
+      "value": 2048
+     }
+    ],
+    "generateTexture": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "license": [
+     {
+      "type": "string",
+      "value": "PRIVATE"
+     }
+    ]
+   },
+   "sourceGlbBytes": 16699684,
+   "sourceGlbSha256": "df1fa86dd8eef4439c20ebc1e9eb338fe812be134c11479b3f2f2746bd29f02d",
+   "referenceSha256": "651d401774792bd85b8ea34ba6b88fb1b14944de317d5b7ae1e8d63df0ee344d"
+  },
+  {
+   "id": "station-agri",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "ee879a7f-90d3-44f0-8b3d-e0f3d0dc7cc3",
+   "generateNodeId": "603f2983-39e7-4eef-b9a8-486635ac5765",
+   "taskId": "d9996df8-a56e-47b2-b972-e1573c4de6ae",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 13213856,
+   "sourceGlbSha256": "1f49ddcedff63b24420494474c0db144e4e2ff83f9e82536defb468c4739526c",
+   "referenceSha256": "eaed03958f93126076867adf2acf160153a67028974a1d0dca7c8aa179706037"
+  },
+  {
+   "id": "derelict",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "d727ff24-c096-4b6b-a95f-7218ed03bdaa",
+   "generateNodeId": "3d3eb8a3-f3b8-486e-9e33-b2cfe1816e4b",
+   "taskId": "ce4522a9-310c-43b8-b982-d34cf2075dfa",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 15253040,
+   "sourceGlbSha256": "887c62f55b0ca43505a67c34695e731e42c3fc1694aed0317cd36a4fa83557dc",
+   "referenceSha256": "ace2a51c7e774aca56d0aacb7070cf42193a797e5a088ee313ecbb08eaf67c65"
+  },
+  {
+   "id": "pod",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "547ba6db-b27b-4997-94ea-a498de7552b7",
+   "generateNodeId": "26bd3f47-07e6-4e6e-ae43-4d1b29312826",
+   "taskId": "9d40cb47-0110-43ca-903c-0df83d04b524",
+   "options": {
+    "count": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "polygonCount": [
+     {
+      "type": "int",
+      "value": 80000
+     }
+    ],
+    "topology": [
+     {
+      "type": "string",
+      "value": "tri"
+     }
+    ],
+    "tPose": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "useAlpha": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "usePbrTexture": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "textureSize": [
+     {
+      "type": "int",
+      "value": 2048
+     }
+    ],
+    "generateTexture": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "license": [
+     {
+      "type": "string",
+      "value": "PRIVATE"
+     }
+    ]
+   },
+   "sourceGlbBytes": 10972128,
+   "sourceGlbSha256": "eba1f07bf0d9bfd3511a1f0505c264fbfb870f49f11e5df25586f7405c330322",
+   "referenceSha256": "9c4df9a99e6ef1b2e67cc12c4daf357a474c1c132557ef1feeb494c6cdf4114f"
+  },
+  {
+   "id": "mine",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "d7913b38-b08d-4ac8-8348-a851b8f6c6c1",
+   "generateNodeId": "15538180-1d9c-4584-adf9-0c4eeb35dfb5",
+   "taskId": "c46a48a7-55c4-4d45-9eb7-59843a9e2c87",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 11591792,
+   "sourceGlbSha256": "4bb991b001c2f457dc1bb88505072c389172218293f9c938d5cb173722a940b3",
+   "referenceSha256": "4983a90ac6f78677ad624405f4427f47ab7759da87d319291e2fd74906777236"
+  },
+  {
+   "id": "missile",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "3b53aec4-0715-4361-abf3-590a85d6686d",
+   "generateNodeId": "589c9a14-918e-43ae-a70f-0187271f1cd0",
+   "taskId": "3ff18098-7bea-4c16-8b99-72e9f72d0e1c",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 10004664,
+   "sourceGlbSha256": "b7883f2fcf58fe7372df13e7b538598c7862129543bddd647d0a80cf07224f06",
+   "referenceSha256": "fef928f215bfeee4275bdb9ea2498dec664431b2f3ed63f9462ff4f70e4e75a8"
+  },
+  {
+   "id": "buoy",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "0b9c62b9-3b6d-430f-a89f-2c9744f68b9a",
+   "generateNodeId": "2a720907-7d0b-4143-add5-1c3563b214f4",
+   "taskId": "f8f433eb-b3cc-4af9-b84b-a65ddf362a0f",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 11050712,
+   "sourceGlbSha256": "08881d59fc8bf3e863f4be99bf1453bee169ac56a1e44567138cee392dc4297c",
+   "referenceSha256": "88a216a86fe7d122ec49038948e776e670c720fc0c43a65420323adabcf3edc2"
+  },
+  {
+   "id": "escape-pod",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "fc0c3a7e-8ce9-4664-83a4-d3a790366fe0",
+   "generateNodeId": "b0f96f28-0742-4e4b-99ac-7e41672309fa",
+   "taskId": "20cd3e62-4140-4d7d-b43a-3ba263437fb1",
+   "options": {
+    "count": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "polygonCount": [
+     {
+      "type": "int",
+      "value": 80000
+     }
+    ],
+    "topology": [
+     {
+      "type": "string",
+      "value": "tri"
+     }
+    ],
+    "tPose": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "useAlpha": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "usePbrTexture": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "textureSize": [
+     {
+      "type": "int",
+      "value": 2048
+     }
+    ],
+    "generateTexture": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "license": [
+     {
+      "type": "string",
+      "value": "PRIVATE"
+     }
+    ]
+   },
+   "sourceGlbBytes": 12911540,
+   "sourceGlbSha256": "f31ba002b1df3adae1b210655b9799fce164697b8ac9f460cceed451d3df9d6d",
+   "referenceSha256": "51bfc4446771b2d961dbbadbb043430597986d54ab8fd29b3409d85856616422"
+  },
+  {
+   "id": "asteroid-a",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "9818181a-c662-45b0-ada1-f5f210fda4dc",
+   "generateNodeId": "4726eddc-7f80-42c6-a64b-e745f15a0cd1",
+   "taskId": "31a1c0f8-a6d5-4e50-8087-5f393d03e191",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 10574960,
+   "sourceGlbSha256": "ff0a557f21187408ce4d076eb863d9ecd676ec274da9751e375be057b3cb0d62",
+   "referenceSha256": "5dc4dcc047fc444803620f715fdea427bb6af4ec3635203dfdff4b68cf7fcf75"
+  },
+  {
+   "id": "asteroid-b",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "588dbbb3-fb6e-45d5-99f2-135b09de8d43",
+   "generateNodeId": "7c4978bb-ba15-405f-8e8c-2df5878daad0",
+   "taskId": "414a9610-19a9-4bec-bfb0-3d97165e4d9c",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 11765680,
+   "sourceGlbSha256": "2d1dba8b3dca1816d5b83971225005655b748993b03639f4129588958cf0e0b1",
+   "referenceSha256": "1b6a9858d2a6ad64b141373adc01fac5a8c9e6c4bde6e4cf030222b61abc5273"
+  },
+  {
+   "id": "asteroid-c",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "e86e9404-7c15-4d5b-aa37-08407bc1eed9",
+   "generateNodeId": "b60f6860-2739-4e0c-b5c9-de0875f3112d",
+   "taskId": "8a134fd4-62ce-4eec-9d51-449bf13afd04",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 10860704,
+   "sourceGlbSha256": "a9527bcebe6faf79bb115f18e64058b7e3f5b7521992ccedf5e0409a9f2142bd",
+   "referenceSha256": "ee2c54fe6ab7f8ae6a55c0586ca39b83d771be1184635dc0b83fabcb0ae5024b"
   }
  ]
 }

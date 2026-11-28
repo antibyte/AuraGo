@@ -49,6 +49,9 @@ PAINT = {
     "bastion": [(25, 0.55), (220, 0.35)],
     "station-ring": [(215, 0.35), (45, 0.50)], "station-dock": [(18, 0.55)], "station-haven": [(4, 0.40)],
     "gate": [(4, 0.45), (215, 0.35)],
+    # models without a three-view sheet (build_extras.py). The farm station has none: its crops are as green as
+    # its markings, a livery would repaint the fields.
+    "station-military": [(2, 0.40)], "station-research": [(176, 0.30)], "station-mining": [(46, 0.50)],
 }
 # number of engine nozzles per ship
 ENGINES = {"sparrow": 2, "mule": 2, "drifter": 2, "packhorse": 3, "caravel": 3, "leviathan": 4, "argosy": 3,
@@ -287,7 +290,16 @@ def build(views, hid):
 def extra_masks(views, hid):
     """Livery masks for pictures that exist only after the Blender step: the model's own texture (VARCO models)
     and the top and side pictures rendered from the finished model."""
-    meta = json.load(open(os.path.join(views, "%s-carve.json" % hid), encoding="utf-8"))
+    carve = os.path.join(views, "%s-carve.json" % hid)
+    if os.path.exists(carve):
+        meta = json.load(open(carve, encoding="utf-8"))
+    else:
+        # a model without a three-view sheet: its livery colours are measured in its own texture
+        atlas = np.asarray(Image.open(os.path.join(views, "%s-atlas-tex.png" % hid)).convert("RGBA"))
+        meta = {"id": hid, "source": "model", "paints": paint_colours([atlas.astype(np.float32) / 255.0],
+                                                                      PAINT.get(hid, []))}
+        with open(carve, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(meta, fh, indent=1)
     done = []
     for stem, out in (("atlas-tex", "atlas-mask"), ("top.render", "top.render.mask"), ("side.render", "side.render.mask")):
         src = os.path.join(views, "%s-%s.png" % (hid, stem))
