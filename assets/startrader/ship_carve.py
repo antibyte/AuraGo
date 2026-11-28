@@ -40,6 +40,19 @@ HULLS = {
     "station-ring": (220, 0.90), "station-dock": (260, 0.25), "station-haven": (300, 0.80), "gate": (320, 0.60),
 }
 SHIPS = [h for h in HULLS if not h.startswith("station") and h != "gate"]
+# livery zones A and B per design: nominal HSV hue in degrees and the least saturation that still counts as paint
+PAINT = {
+    "sparrow": [(22, 0.55)], "mule": [(44, 0.50), (220, 0.35)], "drifter": [(4, 0.45)],
+    "packhorse": [(215, 0.35)], "caravel": [(6, 0.45)], "leviathan": [(125, 0.30)],
+    "argosy": [(285, 0.25), (42, 0.50)], "stiletto": [(175, 0.25)], "wasp": [(46, 0.55), (10, 0.50)],
+    "corsair": [(6, 0.50)], "marauder": [(2, 0.45)], "lancer": [(220, 0.35)], "warden": [(215, 0.35)],
+    "bastion": [(25, 0.55), (220, 0.35)],
+    "station-ring": [(215, 0.35), (45, 0.50)], "station-dock": [(18, 0.55)], "station-haven": [(4, 0.40)],
+    "gate": [(4, 0.45), (215, 0.35)],
+}
+# number of engine nozzles per ship
+ENGINES = {"sparrow": 2, "mule": 2, "drifter": 2, "packhorse": 3, "caravel": 3, "leviathan": 4, "argosy": 3,
+           "stiletto": 1, "wasp": 1, "corsair": 3, "marauder": 2, "lancer": 2, "warden": 2, "bastion": 6}
 LUMA = np.array([0.299, 0.587, 0.114], np.float32)
 
 
@@ -115,93 +128,100 @@ def spread_colour(tex):
     return out
 
 
-def lab_of(rgb01):
-    return cv2.cvtColor((np.clip(rgb01, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)
+def hsv_of(rgb01):
+    hsv = cv2.cvtColor((np.clip(rgb01, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2HSV).astype(np.float32)
+    return hsv[..., 0] * 2.0, hsv[..., 1] / 255.0, hsv[..., 2] / 255.0
 
 
-def chroma_hue(rgb01):
-    lab = lab_of(rgb01)
-    a, b = lab[..., 1] - 128.0, lab[..., 2] - 128.0
-    return np.hypot(a, b), np.degrees(np.arctan2(b, a)) % 360.0, lab[..., 0] / 255.0
+def hue_gap(hue, centre):
+    return np.abs((hue - centre + 180.0) % 360.0 - 180.0)
 
 
-def paint_colours(texes):
-    """The (up to) two livery colours of a ship from all views: strongly coloured paint, not cream or metal."""
-    hue, wgt, col = [], [], []
-    total = 0.0
-    for tex in texes:
-        m = tex[..., 3] > 0.9
-        total += float(m.sum())
-        c, h, light = chroma_hue(tex[..., :3])
-        sel = m & (c > 34) & (light > 0.16)
-        hue.append(h[sel])
-        wgt.append(c[sel])
-        col.append(tex[..., :3][sel])
-    hue, wgt, col = np.concatenate(hue), np.concatenate(wgt), np.concatenate(col)
-    hist, _ = np.histogram(hue, bins=72, range=(0, 360), weights=wgt)
-    hist = ndi.gaussian_filter1d(hist.astype(np.float64), 1.5, mode="wrap")
+def paint_colours(texes, hints):
+    """The livery colours of a ship as named by its hints, measured in all views: hue peak and typical colour."""
     found = []
-    for _ in range(2):
-        centre = int(np.argmax(hist)) * 5.0 + 2.5
-        member = np.abs((hue - centre + 180) % 360 - 180) < 26
-        share = float(member.sum()) / max(total, 1.0)
-        if share < 0.02:
-            break
-        pix = col[member]
-        lum = pix @ LUMA
-        ref = np.median(pix[lum >= np.percentile(lum, 55)], axis=0)
-        found.append({"labHue": round(centre, 1), "rgb": [round(float(v), 4) for v in ref],
-                      "hsv": [round(float(v), 4) for v in colorsys.rgb_to_hsv(*[float(v) for v in ref])],
+    total = sum(float((t[..., 3] > 0.9).sum()) for t in texes)
+    for nominal, smin in hints:
+        hues, cols = [], []
+        for tex in texes:
+            h, s, v = hsv_of(tex[..., :3])
+            sel = (tex[..., 3] > 0.9) & (hue_gap(h, nominal) < 26) & (s > smin) & (v > 0.18)
+            hues.append(h[sel])
+            cols.append(tex[..., :3][sel])
+        hue, col = np.concatenate(hues), np.concatenate(cols)
+        share = len(hue) / max(total, 1.0)
+        if share < 0.004:
+            continue
+        offset = (hue - nominal + 180.0) % 360.0 - 180.0
+        centre = (nominal + float(np.median(offset))) % 360.0
+        lum = col @ LUMA
+        ref = np.median(col[lum >= np.percentile(lum, 50)], axis=0)
+        found.append({"hue": round(centre, 1), "minSat": smin, "rgb": [round(float(x), 4) for x in ref],
                       "share": round(share, 4)})
-        for b in range(72):
-            if abs((b * 5.0 + 2.5 - centre + 180) % 360 - 180) < 36:
-                hist[b] = 0
     return found
 
 
 def paint_mask(tex, paints):
     """Livery mask of one picture: R paint A, G paint B, B glow (bright lamps and engine fire)."""
-    c, h, light = chroma_hue(tex[..., :3])
+    h, s, v = hsv_of(tex[..., :3])
+    solid = tex[..., 3] > 0.5
     mask = np.zeros(tex.shape[:2] + (3,), np.float32)
     for ch, paint in enumerate(paints[:2]):
-        d = np.abs((h - paint["labHue"] + 180) % 360 - 180)
-        m = np.clip((32 - d) / 10.0, 0, 1) * np.clip((c - 26) / 10.0, 0, 1) * np.clip((light - 0.12) / 0.08, 0, 1)
-        mask[..., ch] = ndi.gaussian_filter(m, 0.7)
-    hsv = cv2.cvtColor((np.clip(tex[..., :3], 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2HSV).astype(np.float32)
-    glow = np.clip((hsv[..., 2] / 255.0 - 0.88) / 0.08, 0, 1) * np.clip((hsv[..., 1] / 255.0 - 0.35) / 0.2, 0, 1)
+        m = (np.clip((24 - hue_gap(h, paint["hue"])) / 8.0, 0, 1) * np.clip((s - (paint["minSat"] - 0.08)) / 0.1, 0, 1)
+             * np.clip((v - 0.14) / 0.08, 0, 1))
+        mask[..., ch] = ndi.gaussian_filter(m, 0.7) * solid
+    paint = np.clip(mask[..., 0] + mask[..., 1], 0, 1)
+    glow = np.clip((v - 0.88) / 0.08, 0, 1) * np.clip((s - 0.35) / 0.2, 0, 1) * (1 - paint)
     lbl, n = ndi.label(glow > 0.5)
     if n:
         sizes = ndi.sum(glow > 0.5, lbl, index=np.arange(1, n + 1))
         glow = glow * np.isin(lbl, 1 + np.flatnonzero(sizes < 0.006 * glow.size))
-    mask[..., 2] = ndi.gaussian_filter(glow, 0.8) * (tex[..., 3] > 0.5)
-    mask[..., 0] *= tex[..., 3] > 0.5
-    mask[..., 1] *= tex[..., 3] > 0.5
+    mask[..., 2] = ndi.gaussian_filter(glow, 0.8) * solid
     return np.clip(mask, 0, 1)
 
 
-def find_engines(rear, vol, voxel):
-    """Engine nozzles as [x, y, z, radius] in ship space, from the glowing discs of the rear view."""
+def find_engines(rear, vol, voxel, count):
+    """The ship's nozzles as [x, y, z, radius] in ship space: glowing discs in dark throats of the rear view."""
     ny, nx, nz = vol.shape
-    hsv = cv2.cvtColor((np.clip(rear[..., :3], 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2HSV).astype(np.float32)
-    hue, sat, val = hsv[..., 0] * 2.0, hsv[..., 1] / 255.0, hsv[..., 2] / 255.0
-    warm = ((hue < 62) | (hue > 345)) & (sat > 0.45) & (val > 0.72) & (rear[..., 3] > 0.8)
+    hue, sat, val = hsv_of(rear[..., :3])
+    solid = rear[..., 3] > 0.8
+    warm = ((hue < 62) | (hue > 345)) & (sat > 0.45) & (val > 0.6) & solid
     warm = ndi.binary_opening(warm, iterations=1)
     lbl, n = ndi.label(warm)
-    engines = []
+    found = []
     for i in range(1, n + 1):
-        ys, xs = np.nonzero(lbl == i)
+        blob = lbl == i
+        ys, xs = np.nonzero(blob)
         h, w = ys.max() - ys.min() + 1, xs.max() - xs.min() + 1
         area = len(ys)
-        if area < 0.0012 * warm.size or max(h, w) > 2.2 * min(h, w) or area < 0.5 * h * w * 0.6:
+        if area < 0.0008 * warm.size or max(h, w) > 2.0 * min(h, w) or area < 0.45 * h * w:
             continue
-        cy, cx = ys.mean() / TS, xs.mean() / TS                 # voxel coordinates
+        reach = max(3, int(0.45 * min(h, w)))
+        ring = ndi.binary_dilation(blob, iterations=reach) & ~blob & solid
+        if ring.sum() < 20 or float(val[ring].mean()) > 0.5:      # a nozzle glows inside a dark throat
+            continue
+        found.append((area * (1.0 - float(val[ring].mean())), ys.mean() / TS, xs.mean() / TS, 0.25 * (h + w) / TS))
+    found.sort(reverse=True)
+    spots = [(cy, cx, r) for _, cy, cx, r in found[:count]]
+    mid = (nx - 1) / 2.0
+    for cy, cx, r in list(spots):                                  # complete pairs across the centre line
+        if len(spots) >= count:
+            break
+        mirror = 2 * mid - cx
+        if abs(mirror - cx) > 2 * r and all(abs(mirror - s[1]) > r or abs(cy - s[0]) > r for s in spots):
+            spots.append((cy, mirror, r))
+    while len(spots) < count:                                      # nothing found: spread along the tail
+        k = len(spots)
+        spots.append(((ny - 1) / 2.0, mid + (k - (count - 1) / 2.0) * nx / (count + 1), 0.06 * nx))
+    engines = []
+    for cy, cx, r in spots:
         iy, ix = int(np.clip(cy, 0, ny - 1)), int(np.clip(cx, 0, nx - 1))
         col = np.flatnonzero(vol[iy, ix, :])
         tail = int(col.max()) if len(col) else nz - 1
-        engines.append([round(((nx - 1) / 2.0 - cx) * voxel, 3), round(((ny - 1) / 2.0 - cy) * voxel, 3),
-                        round(((nz - 1) / 2.0 - tail) * voxel, 3), round(0.25 * (h + w) / TS * voxel, 3)])
-    engines.sort(key=lambda e: (-e[3], -e[0]))
-    return engines[:8]
+        engines.append([round((mid - cx) * voxel, 3), round(((ny - 1) / 2.0 - cy) * voxel, 3),
+                        round(((nz - 1) / 2.0 - tail) * voxel, 3), round(r * voxel, 3)])
+    engines.sort(key=lambda e: (-e[0], -e[1]))
+    return engines
 
 
 def save_rgba(path, arr):
@@ -238,7 +258,7 @@ def build(views, hid):
     vol = carve(t, s, f, k)
     field = ndi.gaussian_filter(vol.astype(np.float32), 0.9)
     voxel = length / NZ
-    paints = paint_colours([t, s, f])
+    paints = paint_colours([t, s, f], PAINT.get(hid, []))
     sizes = {}
     for name, tex in pictures.items():
         save_mask(os.path.join(views, "%s-%s.mask.png" % (hid, name)), paint_mask(tex, paints))
@@ -249,7 +269,7 @@ def build(views, hid):
         hero = np.asarray(Image.open(hero_path).convert("RGBA")).astype(np.float32) / 255.0
         save_mask(os.path.join(views, "%s-hero.mask.png" % hid), paint_mask(hero, paints))
         sizes["hero"] = [hero.shape[1], hero.shape[0]]
-    engines = find_engines(pictures["rear"], vol, voxel) if "rear" in pictures else []
+    engines = find_engines(pictures["rear"], vol, voxel, ENGINES[hid]) if "rear" in pictures and hid in ENGINES else []
     np.savez_compressed(os.path.join(views, "%s-field.npz" % hid), field=field.astype(np.float16),
                         voxel=np.float32(voxel))
     meta = {
@@ -260,7 +280,7 @@ def build(views, hid):
     }
     with open(os.path.join(views, "%s-carve.json" % hid), "w", encoding="utf-8", newline="\n") as fh:
         json.dump(meta, fh, indent=1)
-    print(hid, "dims", (nx, ny, NZ), "paints", [(p["labHue"], p["share"]) for p in paints],
+    print(hid, "dims", (nx, ny, NZ), "paints", [(p["hue"], p["share"]) for p in paints],
           "engines", len(engines), "views", sorted(sizes))
 
 

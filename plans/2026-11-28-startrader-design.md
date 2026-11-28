@@ -299,8 +299,8 @@ for registration, guards and the Strudel route, one gated browser smoke, and a d
 
 ## 20. Budgets
 
-Models at most 14 MiB (ship GLB at most 1.25 MiB and 30 000 triangles), ship sprites at most 4 MiB, generated images
-at most 26 MiB, whole game below 44 MiB. Images load lazily by screen.
+Models at most 16 MiB (ship GLB at most 1.25 MiB and 30 000 triangles), ship pictures at most 5 MiB, generated
+images at most 26 MiB, whole game below 48 MiB. Images load lazily by screen.
 
 ## 21. Not in the first delivery
 

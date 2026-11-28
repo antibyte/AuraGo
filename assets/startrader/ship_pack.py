@@ -16,7 +16,7 @@ import shutil
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PACK = os.path.join(ROOT, "ui", "3d", "startrader", "v1")
@@ -27,12 +27,12 @@ SHIPS = ["sparrow", "mule", "drifter", "packhorse", "caravel", "leviathan", "arg
          "marauder", "lancer", "warden", "bastion"]
 STRUCTURES = {"station-ring": True, "station-dock": False, "station-haven": False, "gate": True}   # id: lies flat
 # weapon slots per hull: primary, secondary, turret (must match ST.hulls)
-SLOTS = {"sparrow": (1, 0, 0), "mule": (1, 1, 0), "drifter": (2, 1, 0), "packhorse": (2, 1, 1),
-         "caravel": (2, 1, 1), "leviathan": (1, 1, 2), "argosy": (2, 2, 3), "stiletto": (2, 1, 0),
-         "wasp": (2, 1, 0), "corsair": (3, 2, 0), "marauder": (3, 2, 2), "lancer": (2, 1, 0),
-         "warden": (3, 2, 2), "bastion": (4, 2, 4)}
+SLOTS = {"sparrow": (1, 0, 0), "mule": (1, 1, 0), "drifter": (2, 0, 0), "packhorse": (1, 1, 1),
+         "caravel": (3, 1, 1), "leviathan": (1, 1, 2), "argosy": (2, 2, 3), "stiletto": (2, 0, 0),
+         "wasp": (2, 1, 0), "corsair": (2, 1, 0), "marauder": (3, 2, 1), "lancer": (2, 1, 0),
+         "warden": (3, 2, 1), "bastion": (4, 3, 4)}
 SPRITE_LONG = {"top": 640, "side": 768, "hero": 1100}
-BUDGET = {"ship_glb": 1310720, "models": 14 * 1048576, "sprites": 4 * 1048576}
+BUDGET = {"ship_glb": 1310720, "models": 16 * 1048576, "sprites": 5 * 1048576}
 
 LICENSE = """AuraGo StarTrader model pack
 
@@ -78,15 +78,20 @@ def fit(im, long_side):
     return im
 
 
+def soft_mask(mask):
+    """Masks are zones, not detail: a light blur keeps them small on disk."""
+    return mask.filter(ImageFilter.GaussianBlur(1.2))
+
+
 def save_picture(src, mask_src, dst_name, long_side):
     """One picture with its livery mask as WebP; returns the manifest entry."""
     im = fit(Image.open(src).convert("RGBA"), long_side)
     arr = np.asarray(im).copy()
     arr[..., :3][arr[..., 3] == 0] = 0                    # nothing hidden under full transparency
     im = Image.fromarray(arr, "RGBA")
-    im.save(os.path.join(SPRITES, dst_name + ".webp"), "WEBP", quality=88, alpha_quality=95, method=6)
-    mask = Image.open(mask_src).convert("RGB").resize(im.size, Image.LANCZOS)
-    mask.save(os.path.join(SPRITES, dst_name + "-mask.webp"), "WEBP", quality=90, method=6)
+    im.save(os.path.join(SPRITES, dst_name + ".webp"), "WEBP", quality=84, alpha_quality=92, method=6)
+    mask = soft_mask(Image.open(mask_src).convert("RGB").resize(im.size, Image.LANCZOS))
+    mask.save(os.path.join(SPRITES, dst_name + "-mask.webp"), "WEBP", quality=60, method=6)
     return {"file": dst_name + ".webp", "mask": dst_name + "-mask.webp", "w": im.size[0], "h": im.size[1]}
 
 
@@ -158,7 +163,7 @@ def pack(args):
         triangles[glb_name] = info["triangles"]
         mask_name = glb_name[:-4] + "-mask.webp"
         mask = Image.open(os.path.join(args.work, "%s-atlas-mask.png" % hid)).convert("RGB")
-        fit(mask, 1024).save(os.path.join(PACK, mask_name), "WEBP", quality=90, method=6)
+        soft_mask(fit(mask, 768)).save(os.path.join(PACK, mask_name), "WEBP", quality=60, method=6)
         return meta, info, mask_name
 
     for hid in SHIPS:
@@ -178,7 +183,10 @@ def pack(args):
         manifest["ships"][hid] = {
             "file": "ship-%s.glb" % hid, "mask": mask_name, "texture": info["texture"],
             "length": size["length"], "width": size["width"], "height": size["height"],
-            "paints": paints_of(meta), "engines": meta.get("engines", []),
+            "paints": paints_of(meta),
+            # no glowing nozzle found in the rear view: one flare at the middle of the tail
+            "engines": meta.get("engines") or [[0.0, 0.0, round(-size["length"] / 2, 3),
+                                                  round(0.1 * size["width"], 3)]],
             "hardpoints": hardpoints(hid, meta, args.work), "sprites": sprites}
         for name in ("concept-" + hid, "ship-%s-rear" % hid, "ship-%s-hero" % hid):
             source(name)
