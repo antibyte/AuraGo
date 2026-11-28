@@ -323,3 +323,19 @@ func TestKaggleReadKernelLogCallerContextEnds(t *testing.T) {
 		t.Fatalf("the caller's cancelled context was not returned: %q", got)
 	}
 }
+
+func TestKaggleReadKernelLogRedactsSignedURLs(t *testing.T) {
+	signed := "https://storage.googleapis.com/kaggle-out/log.txt?X-Goog-Signature=abcdef0123&X-Goog-Expires=60"
+	s, _ := newLogTestService(t, nil, func(w http.ResponseWriter) {
+		io.WriteString(w, "saved to "+signed+".\nkept https://www.kaggle.com/code/owner/chibi-run\n")
+	})
+	got, err := s.ReadKernelLog(context.Background(), logAccess, "owner", "chibi-run", 1<<20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(got)
+	if strings.Contains(text, "X-Goog-Signature") || strings.Contains(text, "storage.googleapis.com") ||
+		!strings.Contains(text, "saved to [download URL removed].") || !strings.Contains(text, "https://www.kaggle.com/code/owner/chibi-run") {
+		t.Fatalf("log text %q", text)
+	}
+}

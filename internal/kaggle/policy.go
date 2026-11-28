@@ -12,6 +12,13 @@ import (
 
 type grantSnapshotKey struct{}
 
+// PolicyRefusal wraps the error of a grant or policy check, so a caller can tell a permanent refusal from a transient
+// failure. Its text is the wrapped error's text.
+type PolicyRefusal struct{ Err error }
+
+func (e *PolicyRefusal) Error() string { return e.Err.Error() }
+func (e *PolicyRefusal) Unwrap() error { return e.Err }
+
 func WithConfigSnapshot(ctx context.Context, c config.KaggleConfig) context.Context {
 	c.AllowedOwners = append([]string(nil), c.AllowedOwners...)
 	c.AllowedMachineShapes = append([]string(nil), c.AllowedMachineShapes...)

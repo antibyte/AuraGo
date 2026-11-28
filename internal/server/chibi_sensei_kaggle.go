@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -124,7 +126,13 @@ func (d *chibiKaggleDriver) Execute(ctx context.Context, req kaggle.Request) (ka
 	if err != nil {
 		return kaggle.Result{}, err
 	}
-	return svc.Execute(ctx, req, d.s.kaggleSnapshot().Access)
+	res, err := svc.Execute(ctx, req, d.s.kaggleSnapshot().Access)
+	var refusal *kaggle.PolicyRefusal
+	if errors.As(err, &refusal) {
+		// A grant or policy refusal does not lift by waiting: the orchestrator fails the run at once.
+		return res, fmt.Errorf("kaggle %s refused: %w: %w", op.Name, chibisensei.ErrKaggleRefused, err)
+	}
+	return res, err
 }
 
 func (d *chibiKaggleDriver) Job(ctx context.Context, id string) (kaggle.Job, error) {
@@ -179,7 +187,7 @@ func (d *chibiKaggleDriver) EnsureProject(ctx context.Context) (string, error) {
 	}
 	snap := d.s.kaggleSnapshot()
 	if !snap.Config.Enabled || !snap.Access.Write {
-		return "", errors.New("kaggle project: Kaggle is disabled or filesystem writes are not allowed")
+		return "", fmt.Errorf("kaggle project: %w: Kaggle is disabled or filesystem writes are not allowed", chibisensei.ErrKaggleRefused)
 	}
 	svc, err := d.service()
 	if err != nil {
@@ -219,11 +227,35 @@ func chibiKaggleProjectExists(ctx context.Context, svc *kaggle.Service, id strin
 	}
 	for _, p := range projects {
 		if p.ID == id {
-			_, ferr := svc.Files(id)
-			return ferr == nil, nil
+			return chibiKaggleProjectDirExists(svc, id)
 		}
 	}
 	return false, nil
+}
+
+// chibiKaggleProjectDirExists reports whether the project directory is there. Only a definitive "gone" (the directory
+// is missing, or no directory) answers false; any other failure of the listing is returned, so a transient problem
+// never creates a second project.
+func chibiKaggleProjectDirExists(svc *kaggle.Service, id string) (bool, error) {
+	_, ferr := svc.Files(id)
+	if ferr == nil {
+		return true, nil
+	}
+	if errors.Is(ferr, os.ErrNotExist) {
+		return false, nil
+	}
+	if ferr.Error() == "invalid project directory" { // the service's word for a missing directory (it hides the cause)
+		info, lerr := os.Lstat(filepath.Join(svc.Root, id))
+		switch {
+		case errors.Is(lerr, os.ErrNotExist):
+			return false, nil
+		case lerr != nil:
+			return false, fmt.Errorf("check the Kaggle project directory: %w", lerr)
+		case !info.IsDir() || info.Mode()&os.ModeSymlink != 0:
+			return false, nil
+		}
+	}
+	return false, fmt.Errorf("check the Kaggle project directory: %w", ferr)
 }
 
 func (d *chibiKaggleDriver) WriteFile(ctx context.Context, project, name string, r io.Reader) (int64, error) {
@@ -234,7 +266,25 @@ func (d *chibiKaggleDriver) WriteFile(ctx context.Context, project, name string,
 	if err != nil {
 		return 0, err
 	}
-	return svc.WriteFile(ctx, project, name, r, nil) // nil: the service checks enabled and write access per chunk
+	n, err := svc.WriteFile(ctx, project, name, r, nil) // nil: the service checks enabled and write access per chunk
+	return n, classifyChibiWriteError(err)
+}
+
+// classifyChibiWriteError marks the refusals of Service.WriteFile that waiting does not lift: the size limits and
+// the disabled project writes. The service words them as plain errors (internal/kaggle/transfers.go), so they are
+// matched by their text; TestChibiClassifyWriteError runs the real service to catch a change of the words.
+func classifyChibiWriteError(err error) error {
+	if err == nil {
+		return nil
+	}
+	msg := err.Error()
+	switch {
+	case strings.Contains(msg, "Kaggle storage is full"), strings.Contains(msg, "transfer exceeds available storage or configured size limit"):
+		return fmt.Errorf("%w: %w", chibisensei.ErrKaggleTransferRefused, err)
+	case strings.Contains(msg, "project writes are disabled"):
+		return fmt.Errorf("%w: %w", chibisensei.ErrKaggleRefused, err)
+	}
+	return err
 }
 
 func (d *chibiKaggleDriver) OpenFile(project, name string) (*os.File, error) {
@@ -262,6 +312,17 @@ func (d *chibiKaggleDriver) ReadKernelLog(ctx context.Context, owner, slug strin
 		return nil, err
 	}
 	return svc.ReadKernelLog(ctx, d.s.kaggleSnapshot().Access, owner, slug, max)
+}
+
+// ResolveUnknown releases the compute slot of an unknown save job (Store.ResolveUnknown); the caller proved that no
+// notebook session exists for it.
+func (d *chibiKaggleDriver) ResolveUnknown(ctx context.Context, jobID string) error {
+	svc, err := d.service()
+	if err != nil {
+		return err
+	}
+	_, err = svc.Store.ResolveUnknown(ctx, jobID)
+	return err
 }
 
 func (d *chibiKaggleDriver) Cancel(ctx context.Context, jobID string) error {

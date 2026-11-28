@@ -70,9 +70,11 @@ type PreflightInput struct {
 	UnknownJobs int     // of those, the jobs in status unknown
 
 	// Plan and profile.
-	EstimateMinutes      int // plan.estimate_minutes
-	ArtifactsEstimatedMB int // plan.artifacts_estimated_mb
-	LargestArtifactMB    int // profile.GGUF.EstimatedMB (the largest single download)
+	EstimateMinutes      int  // plan.estimate_minutes
+	TrainFloorRaised     bool // plan.train_floor_raised: the remote timeout leaves the trainer less than its floor
+	MinRemoteTimeoutMin  int  // plan.min_remote_timeout_minutes
+	ArtifactsEstimatedMB int  // plan.artifacts_estimated_mb
+	LargestArtifactMB    int  // profile.GGUF.EstimatedMB (the largest single download)
 
 	// Local storage.
 	DiskFreeKnown    bool
@@ -179,8 +181,14 @@ func EvaluatePreflight(in PreflightInput) Preflight {
 	items = append(items, conn)
 
 	needed := int(math.Ceil(1.5*float64(in.EstimateMinutes) + 15))
-	items = append(items, preflightItem("kaggle_timeout", "quota", PreflightWarn, in.RemoteTimeoutMinutes >= needed, "",
-		map[string]any{"minutes": in.RemoteTimeoutMinutes, "needed": needed}))
+	// The timeout is a blocker only when it clips the session so far that the training budget would fall below its
+	// floor; otherwise it stays a warning.
+	timeoutLevel, timeoutArgs := PreflightWarn, map[string]any{"minutes": in.RemoteTimeoutMinutes, "needed": needed}
+	if in.TrainFloorRaised && in.RemoteTimeoutMinutes < needed {
+		timeoutLevel = PreflightBlock
+		timeoutArgs["min_minutes"] = in.MinRemoteTimeoutMin
+	}
+	items = append(items, preflightItem("kaggle_timeout", "quota", timeoutLevel, in.RemoteTimeoutMinutes >= needed, "", timeoutArgs))
 
 	var quota PreflightItem
 	switch {

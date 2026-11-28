@@ -73,7 +73,7 @@ func (s *Service) ReadKernelLog(ctx context.Context, access Access, owner, slug 
 	if err != nil {
 		return nil, err
 	}
-	account, err := c.Identity(ctx)
+	account, err := s.cachedIdentity(ctx, snap, c)
 	if err != nil {
 		return nil, err
 	}
@@ -110,7 +110,7 @@ func (s *Service) ReadKernelLog(ctx context.Context, access Access, owner, slug 
 	if trimmed := bytes.TrimLeft(body, " \t\r\n"); len(trimmed) > 0 && trimmed[0] == '{' {
 		return nil, errors.New("Kaggle returned an unexpected notebook log response")
 	}
-	text := security.Scrub(string(body))
+	text := redactOutputURLs(security.Scrub(string(body)))
 	if int64(len(text)) > maxBytes {
 		text = text[len(text)-int(maxBytes):]
 	}

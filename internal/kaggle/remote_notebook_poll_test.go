@@ -40,6 +40,7 @@ type notebookPollFixture struct {
 	status int    // HTTP status of the status read without a label
 	body   string // body of that read
 	params map[string]any
+	idReqs int // identity reads
 }
 
 func (f *notebookPollFixture) set(status int, body string) {
@@ -61,6 +62,9 @@ func newNotebookPollService(t *testing.T) (*Service, *notebookPollFixture) {
 		_ = json.NewDecoder(r.Body).Decode(&p)
 		switch {
 		case strings.HasSuffix(r.URL.Path, "IntrospectToken"):
+			f.mu.Lock()
+			f.idReqs++
+			f.mu.Unlock()
 			io.WriteString(w, `{"active":true,"username":"owner"}`)
 		case strings.HasSuffix(r.URL.Path, "GetKernelSessionStatus"):
 			f.mu.Lock()
@@ -141,6 +145,9 @@ func TestKagglePollRemoteNotebookGone(t *testing.T) {
 	const noRuns = `{"error":{"code":404,"message":"No runs found for this kernel.","status":"NOT_FOUND"}}`
 	own := `{"ref":"/code/owner/analysis","versionNumber":1,"kernelId":321}`
 	foreign := `{"ref":"/code/stranger/analysis","versionNumber":1,"kernelId":321}`
+	// ownRun already holds two not-found answers over two minutes: the next 403 is the third in a row.
+	ownRun := `{"ref":"/code/owner/analysis","versionNumber":1,"kernelId":321,"not_found_count":2,"not_found_since":"` +
+		time.Now().UTC().Add(-2*time.Minute).Format(time.RFC3339Nano) + `"}`
 	for _, tc := range []struct {
 		name    string
 		status  string
@@ -152,8 +159,9 @@ func TestKagglePollRemoteNotebookGone(t *testing.T) {
 		wantErr string
 	}{
 		{"own 403 inside the grace", "remote_running", own, 30 * time.Second, 403, denied, "remote_running", ""},
-		{"own 403 past the grace", "remote_running", own, 3 * time.Minute, 403, denied, "failed", "The Kaggle notebook no longer exists"},
-		{"own 403 past the grace, cancel requested", "cancel_requested", own, 3 * time.Minute, 403, denied, "cancelled", "The Kaggle notebook no longer exists"},
+		{"own 403 past the grace, first answer", "remote_running", own, 3 * time.Minute, 403, denied, "remote_running", ""},
+		{"own 403 past the grace, third in a row", "remote_running", ownRun, 3 * time.Minute, 403, denied, "failed", "The Kaggle notebook no longer exists"},
+		{"own 403 past the grace, cancel requested", "cancel_requested", ownRun, 3 * time.Minute, 403, denied, "cancelled", "The Kaggle notebook no longer exists"},
 		{"foreign 403 keeps waiting", "remote_running", foreign, 3 * time.Minute, 403, denied, "remote_running", ""},
 		{"foreign 403 past the remote timeout", "remote_running", foreign, 61 * time.Minute, 403, denied, "failed", "Kaggle reports no run for this notebook"},
 		{"404 before the remote timeout", "remote_running", own, 3 * time.Minute, 404, noRuns, "remote_running", ""},
@@ -176,5 +184,72 @@ func TestKagglePollRemoteNotebookGone(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestKagglePollRemoteNotebookOne403DoesNotEndTheJob(t *testing.T) {
+	const denied = `{"error":{"code":403,"message":"Permission 'kernels.get' was denied","status":"PERMISSION_DENIED"}}`
+	s, f := newNotebookPollService(t)
+	ctx := context.Background()
+	id := seedNotebookJob(t, s, "remote_running", `{"ref":"/code/owner/analysis","versionNumber":1,"kernelId":321}`, 10*time.Minute)
+	f.set(403, denied)
+	s.pollRemote()
+	j, _ := s.Store.Get(ctx, id)
+	r := notebookJobResult(t, j)
+	if j.Status != "remote_running" || r["not_found_count"] != float64(1) || r["not_found_since"] == nil {
+		t.Fatalf("after one 403: %s %s", j.Status, j.Result)
+	}
+	f.set(200, `{"status":"RUNNING"}`)
+	s.pollRemote()
+	j, _ = s.Store.Get(ctx, id)
+	r = notebookJobResult(t, j)
+	if j.Status != "remote_running" || r["not_found_count"] != nil || r["not_found_since"] != nil || r["remote_status"] != "RUNNING" {
+		t.Fatalf("a good read must reset the count: %s %s", j.Status, j.Result)
+	}
+	// Three answers in a row that do not span a minute are still not proof.
+	f.set(403, denied)
+	for i := 0; i < 4; i++ {
+		s.pollRemote()
+	}
+	j, _ = s.Store.Get(ctx, id)
+	if j.Status != "remote_running" || notebookJobResult(t, j)["not_found_count"] != float64(4) {
+		t.Fatalf("four fast 403s: %s %s", j.Status, j.Result)
+	}
+}
+
+func TestKagglePollRemoteNotebookGoneSurvivesReload(t *testing.T) {
+	const denied = `{"error":{"code":403,"message":"Permission 'kernels.get' was denied","status":"PERMISSION_DENIED"}}`
+	s, f := newNotebookPollService(t)
+	f.set(403, denied)
+	ctx := context.Background()
+	id := seedNotebookJob(t, s, "remote_running", `{"ref":"/code/owner/analysis","versionNumber":1,"kernelId":321}`, 10*time.Minute)
+	s.pollRemote() // first answer: counted in the stored result
+	j, _ := s.Store.Get(ctx, id)
+	r := notebookJobResult(t, j)
+	// A restart keeps only the store: age the first answer and let a fresh poll read the job back.
+	r["not_found_count"] = float64(2)
+	r["not_found_since"] = time.Now().UTC().Add(-90 * time.Second).Format(time.RFC3339Nano)
+	b, _ := json.Marshal(r)
+	if err := s.Store.update(ctx, id, "remote_running", 0, b, ""); err != nil {
+		t.Fatal(err)
+	}
+	s.pollRemote()
+	j, _ = s.Store.Get(ctx, id)
+	if j.Status != "failed" || j.Error != "The Kaggle notebook no longer exists" {
+		t.Fatalf("third 403 over the span: %s %q", j.Status, j.Error)
+	}
+}
+
+func TestKagglePollRemoteCachesIdentity(t *testing.T) {
+	s, f := newNotebookPollService(t)
+	seedNotebookJob(t, s, "remote_running", `{"ref":"/code/owner/analysis","versionNumber":1,"kernelId":321}`, time.Minute)
+	for i := 0; i < 3; i++ {
+		s.pollRemote()
+	}
+	f.mu.Lock()
+	n := f.idReqs
+	f.mu.Unlock()
+	if n != 1 {
+		t.Fatalf("identity endpoint called %d times for three polls, want 1", n)
 	}
 }

@@ -99,7 +99,7 @@ func (o *Orchestrator) stepRunning(ctx context.Context, r Run) (stepResult, erro
 		ev = NewRunEvent("kaggle", map[string]any{"remote_status": v.status})
 	}
 	var logged *logOutcome
-	if last, perr := time.Parse(time.RFC3339, rem.LastLogRead); perr != nil || now.Sub(last) >= o.iv.logRead {
+	if last, perr := time.Parse(time.RFC3339, rem.LastLogRead); perr != nil || now.Sub(last) >= logReadInterval(o.iv.logRead, rem) {
 		out, err := o.readLog(ctx, r)
 		if err != nil {
 			return stepResult{}, err
@@ -135,7 +135,17 @@ func (o *Orchestrator) timedOut(ctx context.Context, r Run) (stepResult, error) 
 	return o.fail(ctx, r, "remote_timeout", "The Kaggle session did not end in time. Stop it on Kaggle: "+url, nil)
 }
 
+// logReadInterval is the pause between two log reads: the base interval while the log grows (and until it has shown
+// its first bytes), three times as long once a read found it unchanged. The final read in downloading is not paced.
+func logReadInterval(base time.Duration, rem RunRemote) time.Duration {
+	if rem.LastLogBytes > 0 && !rem.LogGrew {
+		return 3 * base
+	}
+	return base
+}
+
 type logOutcome struct {
+	size    int64 // bytes of the log body
 	readAt  string
 	events  []LogEvent // new events (seq > last stored)
 	metrics []Metric
@@ -157,8 +167,10 @@ func (o *Orchestrator) readLog(ctx context.Context, r Run) (logOutcome, error) {
 		if err != nil {
 			o.log.Info("Chibi Sensei kernel log not readable", "run", r.ID, "error", err)
 		}
+		out.size = -1 // nothing read: the size and the growth stay as they were
 		return out, nil
 	}
+	out.size = int64(len(body))
 	if err := writeLogTail(o.dataDir, r.ID, body); err != nil {
 		o.log.Warn("Chibi Sensei log tail not stored", "run", r.ID, "error", err)
 	}
@@ -198,6 +210,9 @@ func (o *Orchestrator) readLog(ctx context.Context, r Run) (logOutcome, error) {
 // apply: live is yes after the first parsed line, no after three reads without one (unless already yes).
 func (l logOutcome) apply(x *Run) {
 	x.Remote.LastLogRead = l.readAt
+	if l.size >= 0 {
+		x.Remote.LogGrew, x.Remote.LastLogBytes = l.size > x.Remote.LastLogBytes, l.size
+	}
 	if l.parsed {
 		x.Remote.Live, x.Remote.EmptyLogReads = LiveYes, 0
 	} else {

@@ -129,6 +129,7 @@ func (s *Server) chibiPreflightInput(ctx context.Context, r *http.Request, acc *
 	}
 
 	in.EstimateMinutes, in.ArtifactsEstimatedMB, in.LargestArtifactMB = plan.EstimateMinutes, plan.ArtifactsEstimatedMB, prof.GGUF.EstimatedMB
+	in.TrainFloorRaised, in.MinRemoteTimeoutMin = plan.TrainFloorRaised, plan.MinRemoteTimeoutMinutes
 	if free, err := s.chibiFreeDisk(chibisensei.ChibiDir(acc.rt.dataDir)); err == nil {
 		in.DiskFreeKnown, in.DiskFreeBytes = true, free
 	}

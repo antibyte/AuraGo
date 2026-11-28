@@ -581,7 +581,11 @@ func (f *fakeKaggle) finishLocked(j *fakeJob) {
 		if msg == "" {
 			msg = "Kaggle request failed (HTTP 500)"
 		}
-		f.setLocked(j, KaggleJobFailed, msg, nil)
+		var failed json.RawMessage
+		if out.Result != nil { // for example {"http_status":429,"retry_after_seconds":30}
+			failed, _ = json.Marshal(out.Result)
+		}
+		f.setLocked(j, KaggleJobFailed, msg, failed)
 		return
 	case "", KaggleJobCompleted:
 	default:
@@ -941,6 +945,29 @@ func (f *fakeKaggle) Cancel(ctx context.Context, jobID string) error {
 	call.Err = err
 	f.record(call)
 	return err
+}
+
+// ResolveUnknown models Store.ResolveUnknown: unknown becomes resolved_unknown, a resolved job stays, any other job
+// status is a conflict.
+func (f *fakeKaggle) ResolveUnknown(ctx context.Context, jobID string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.record(fakeCall{Method: "ResolveUnknown", ID: jobID})
+	j, ok := f.jobs[jobID]
+	if !ok {
+		return sql.ErrNoRows
+	}
+	switch j.job.Status {
+	case KaggleJobUnknown:
+		f.setLocked(j, KaggleJobResolvedUnknown, j.job.Error, nil)
+		return nil
+	case KaggleJobResolvedUnknown:
+		return nil
+	}
+	return kaggle.ErrJobStateConflict
 }
 
 func (f *fakeKaggle) cancelLocked(id string) error {

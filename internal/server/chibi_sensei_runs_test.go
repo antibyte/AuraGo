@@ -33,6 +33,7 @@ func chibiPrepare(t *testing.T, s *Server, token, pid string) string {
 
 func TestChibiSenseiRunPrepareAndStart(t *testing.T) {
 	s, readToken, token := chibiAPIFixture(t)
+	token = chibiAdminToken(t, s) // starting a run needs the admin scope (F1)
 	chibiUseStubKaggle(t, s)
 	chibiReadyKaggle(t, s)
 	pid := chibiReadyProject(t, s, token)
@@ -122,6 +123,7 @@ func TestChibiSenseiRunPrepareAndStart(t *testing.T) {
 
 func TestChibiSenseiRunPreflightRefusal(t *testing.T) {
 	s, _, token := chibiAPIFixture(t)
+	token = chibiAdminToken(t, s)
 	chibiUseStubKaggle(t, s)
 	pid := chibiReadyProject(t, s, token)
 	w := chibiDo(t, s, token, http.MethodPost, "/projects/"+pid+"/runs/prepare", map[string]any{"preset": "quick"})

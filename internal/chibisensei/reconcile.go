@@ -19,6 +19,10 @@ var ErrDesktopReadOnly = errors.New("chibisensei: the desktop is read-only")
 // ErrKaggleRefused marks a driver refusal caused by a missing Kaggle permission (the driver adapter wraps it).
 var ErrKaggleRefused = errors.New("chibisensei: Kaggle refused the operation for a missing permission")
 
+// ErrKaggleTransferRefused marks a driver refusal that waiting does not lift: the transfer limit or the Kaggle
+// storage cannot take the file (the driver adapter wraps it).
+var ErrKaggleTransferRefused = errors.New("chibisensei: Kaggle refused the transfer for its size")
+
 // errRunMoved aborts an update whose run changed state since the step loaded it.
 var errRunMoved = errors.New("chibisensei: the run changed state")
 
@@ -358,6 +362,7 @@ func (o *Orchestrator) handleCancel(ctx context.Context, r Run) (stepResult, boo
 	_, err := o.commit(ctx, r, NewRunEvent("kaggle", map[string]any{"step": "cancel", "remote_stopped": stopped}),
 		func(x *Run) {
 			x.Remote.CancelTried, x.Remote.CancelRemoteStopped, x.Remote.CancelError = true, stopped, note
+			x.Remote.RemoteStopUnconfirmed = !stopped
 		})
 	return stepResult{progressed: true}, true, err
 }
@@ -432,7 +437,7 @@ func (o *Orchestrator) fail(ctx context.Context, r Run, code, msg string, extra 
 }
 
 // blocked handles a refused driver call: the run waits. A new wait or a new code records one warn event. Before
-// submission a read-only desktop or a refused permission fails the run at once; otherwise, before submission and
+// submission a read-only desktop, a refused permission or a refused transfer size fails the run at once; otherwise, before submission and
 // while downloading, a wait longer than blockedLimit fails the run with the code.
 func (o *Orchestrator) blocked(ctx context.Context, r Run, cause error) (stepResult, error) {
 	if err := ctx.Err(); err != nil {
@@ -444,6 +449,8 @@ func (o *Orchestrator) blocked(ctx context.Context, r Run, cause error) (stepRes
 		code = "desktop_readonly"
 	case errors.Is(cause, ErrKaggleRefused):
 		code = "kaggle_refused"
+	case errors.Is(cause, ErrKaggleTransferRefused):
+		code = "kaggle_transfer_refused"
 	}
 	o.log.Warn("Chibi Sensei run waits for Kaggle", "run", r.ID, "state", r.State, "code", code, "error", cause)
 	// Before the notebook was submitted nothing is lost by stopping: a refusal that waiting does not lift fails the run
@@ -454,6 +461,8 @@ func (o *Orchestrator) blocked(ctx context.Context, r Run, cause error) (stepRes
 			return o.fail(ctx, r, code, "The desktop is read-only, so AuraGo cannot start or continue the run.", nil)
 		case "kaggle_refused":
 			return o.fail(ctx, r, code, "A Kaggle permission is switched off, so AuraGo cannot start or continue the run.", nil)
+		case "kaggle_transfer_refused":
+			return o.fail(ctx, r, code, "Kaggle cannot take the training data: the transfer limit or the Kaggle storage is used up.", nil)
 		}
 	}
 	now := o.now()

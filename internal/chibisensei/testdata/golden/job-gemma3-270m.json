@@ -75,6 +75,7 @@
    "grad_checkpointing": false,
    "t4_tokens_per_second": 2100,
    "t4_gen_tokens_per_second": 24,
+   "overhead_minutes": 5,
    "min_gpu_capability": "7.0",
    "min_vram_gb": 12,
    "extra_pip": []
@@ -88,7 +89,9 @@
   },
   "eval": {
    "max_new_tokens_assistant": 256,
-   "max_new_tokens_specialist": 64
+   "max_new_tokens_specialist": 64,
+   "avg_answer_tokens_assistant": 206,
+   "avg_answer_tokens_specialist": 5
   },
   "gguf": {
    "out_type": "q8_0",
@@ -96,7 +99,7 @@
    "estimated_mb": 300
   }
  },
- "profile_sha": "8b65b469626f9679df9298e9f4174c90d9fbfba1ef3da4f96f1282775924cc43",
+ "profile_sha": "1a0fdbb00f848b00848b0791ddf8ce09ff65219e540ecbb182e3e8d3b198381f",
  "recipe": "specialist",
  "task_kind": "classify",
  "labels": [
@@ -124,8 +127,8 @@
   "loss_on": "assistant"
  },
  "budget": {
-  "session_timeout_s": 3000,
-  "max_train_s": 1040,
+  "session_timeout_s": 1800,
+  "max_train_s": 1073,
   "eval_max_samples": 20,
   "max_new_tokens": 64
  },

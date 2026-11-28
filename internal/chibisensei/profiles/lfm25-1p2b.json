@@ -9,7 +9,7 @@
  "training":{"method_default":"lora","methods":["lora"],"dtype":"float32",
    "lora":{"r":16,"alpha":32,"dropout":0.05,"target_modules":["q_proj","k_proj","v_proj","out_proj","w1","w2","w3","in_proj"]},
    "lr":{"lora":0.0002},"max_seq_cap":2048,"batch_tokens":2048,"grad_checkpointing":true,
-   "t4_tokens_per_second":390,"t4_gen_tokens_per_second":31,"min_gpu_capability":"7.0","min_vram_gb":15,"extra_pip":[]},
+   "t4_tokens_per_second":390,"t4_gen_tokens_per_second":31,"overhead_minutes":7,"min_gpu_capability":"7.0","min_vram_gb":15,"extra_pip":[]},
  "sampling":{"temperature":0.1,"top_p":1.0,"top_k":50,"repeat_penalty":1.05,"presence_penalty":0},
- "eval":{"max_new_tokens_assistant":256,"max_new_tokens_specialist":64},
+ "eval":{"max_new_tokens_assistant":256,"max_new_tokens_specialist":64,"avg_answer_tokens_assistant":206,"avg_answer_tokens_specialist":52},
  "gguf":{"out_type":"q8_0","expected_arch":"lfm2","estimated_mb":1250}}

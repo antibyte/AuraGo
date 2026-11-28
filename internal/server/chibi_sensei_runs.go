@@ -15,6 +15,9 @@ import (
 	"github.com/google/uuid"
 )
 
+// chibiRemoveRunFiles is the file removal of a run delete (a variable so a test can make it fail).
+var chibiRemoveRunFiles = chibisensei.RemoveRunFiles
+
 func chibiRunNotFound(w http.ResponseWriter) {
 	writeChibiError(w, http.StatusNotFound, "run_not_found", "Run not found.", nil)
 }
@@ -70,6 +73,10 @@ func handleChibiRunPrepare(s *Server, w http.ResponseWriter, r *http.Request, id
 	if !ok || !chibiSameOrigin(w, r) {
 		return
 	}
+	if !chibiRequestIsAdmin(s, r) {
+		writeChibiError(w, http.StatusForbidden, "admin_required", "Only an administrator can start a training run.", nil)
+		return
+	}
 	var req struct {
 		Preset string `json:"preset"`
 	}
@@ -119,6 +126,10 @@ func handleChibiRunPrepare(s *Server, w http.ResponseWriter, r *http.Request, id
 func handleChibiRunStart(s *Server, w http.ResponseWriter, r *http.Request, id string) {
 	acc, ok := chibiSenseiAuthorize(s, w, r, desktopScopeWrite, desktopWrite, false)
 	if !ok || !chibiSameOrigin(w, r) {
+		return
+	}
+	if !chibiRequestIsAdmin(s, r) {
+		writeChibiError(w, http.StatusForbidden, "admin_required", "Only an administrator can start a training run.", nil)
 		return
 	}
 	var req struct {
@@ -203,7 +214,7 @@ func handleChibiRunCancel(s *Server, w http.ResponseWriter, r *http.Request, run
 	writeChibiJSON(w, http.StatusOK, map[string]any{"run": run})
 }
 
-// handleChibiRunDelete deletes a finished run's rows, then its local files (RunDir, ModelDir; base GGUFs stay). Kaggle is
+// handleChibiRunDelete deletes a finished run's local files (RunDir, ModelDir; base GGUFs stay), then its rows. Kaggle is
 // not touched.
 func handleChibiRunDelete(s *Server, w http.ResponseWriter, r *http.Request, runID string) {
 	if r.Method != http.MethodPost {
@@ -214,7 +225,12 @@ func handleChibiRunDelete(s *Server, w http.ResponseWriter, r *http.Request, run
 	if !ok || !chibiSameOrigin(w, r) {
 		return
 	}
-	err := acc.rt.store.DeleteRun(r.Context(), runID)
+	// Files first, row last: a failed file removal keeps the row, so the user can try again. Only a run that has ended
+	// loses its files.
+	run, err := acc.rt.store.GetRun(r.Context(), runID)
+	if err == nil && !chibisensei.RunTerminal(run.State) {
+		err = chibisensei.ErrRunNotTerminal
+	}
 	if errors.Is(err, chibisensei.ErrNotFound) {
 		chibiRunNotFound(w)
 		return
@@ -223,8 +239,19 @@ func handleChibiRunDelete(s *Server, w http.ResponseWriter, r *http.Request, run
 		chibiDomainError(w, err)
 		return
 	}
-	if err := chibisensei.RemoveRunFiles(acc.rt.dataDir, runID); err != nil {
+	if err := chibiRemoveRunFiles(acc.rt.dataDir, runID); err != nil {
 		slog.Warn("[ChibiSensei] Run files could not be removed", "run", runID, "error", err)
+		writeChibiError(w, http.StatusInternalServerError, "storage_failed", "The Chibi Sensei storage failed.", nil)
+		return
+	}
+	err = acc.rt.store.DeleteRun(r.Context(), runID)
+	if errors.Is(err, chibisensei.ErrNotFound) {
+		chibiRunNotFound(w)
+		return
+	}
+	if err != nil {
+		chibiDomainError(w, err)
+		return
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

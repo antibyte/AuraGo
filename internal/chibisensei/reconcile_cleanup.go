@@ -18,8 +18,11 @@ const (
 	cleanKept       = "kept"
 	cleanFailed     = "failed"
 
-	stepCleanStaged = "cleanup_staged" // key of the retry counter in Remote.Attempts
-	maxStagedRounds = 5
+	stepCleanStaged   = "cleanup_staged"         // key of the retry counter in Remote.Attempts
+	stepReleaseKept   = "cleanup_release_kept"   // 1 = the unknown save job is not released (second proof missing)
+	stepReleaseRounds = "cleanup_release_rounds" // failed get_kernel reads before the release
+	stepGoneChecked   = "cleanup_gone_checked"   // 1 = the fresh status read confirmed "gone", 2 = it found the session running
+	maxStagedRounds   = 5
 )
 
 func markCleanup(x *Run, res, outcome string) {
@@ -42,6 +45,9 @@ func (o *Orchestrator) stepCleaning(ctx context.Context, r Run) (stepResult, err
 		if job, err := o.drv.Job(ctx, rec.JobID); err != nil || jobActive(job.Status) {
 			return stepResult{wait: o.iv.localJob}, nil
 		}
+	}
+	if res, handled, err := o.releaseUnknownSave(ctx, r); handled {
+		return res, err
 	}
 	if rem.Cleanup[cleanupStaged] == "" {
 		return o.removeStaged(ctx, r)
@@ -109,6 +115,25 @@ func (o *Orchestrator) cleanResource(ctx context.Context, r Run, res string) (st
 		params = map[string]any{"userName": rem.Owner, "kernelSlug": rem.NotebookSlug}
 		exists = notebookMayExist(rem)
 	}
+	if res == cleanupNotebook && rem.Attempts[stepGoneChecked] == 0 && rem.RemoteStatus == "NOT_FOUND" && !r.CancelRequested {
+		// The run ended because the notebook was reported gone. Deleting a notebook is how a session is stopped, so a
+		// wrong "gone" must not lead to a delete of a live session: ask once more.
+		data, err := o.readOp(ctx, "get_kernel_session_status", map[string]any{"userName": rem.Owner, "kernelSlug": rem.NotebookSlug})
+		switch {
+		case ctx.Err() != nil:
+			return stepResult{}, ctx.Err()
+		case err == nil && remoteTerminalState(sessionStatus(data)) == "":
+			_, cerr := o.commit(ctx, r, NewRunEvent("warn", map[string]any{"code": "notebook_still_running"}), func(x *Run) {
+				setAttempt(x, stepGoneChecked, 2) // 2 = the session still runs
+				markCleanup(x, res, cleanKept)
+			})
+			return stepResult{progressed: true}, cerr
+		case err != nil && !IsKaggleNotFound(err):
+			return o.retryCleanup(ctx, r, res, err)
+		}
+		_, cerr := o.commit(ctx, r, RunEvent{}, func(x *Run) { setAttempt(x, stepGoneChecked, 1) }) // 1 = confirmed gone
+		return stepResult{progressed: true}, cerr
+	}
 	if !exists {
 		return o.cleanupDone(ctx, r, res, cleanAbsent, kaggleTurn{})
 	}
@@ -123,7 +148,8 @@ func (o *Orchestrator) cleanResource(ctx context.Context, r Run, res string) (st
 			if IsKaggleNotFound(err) {
 				return o.cleanupDone(ctx, r, res, cleanAbsent, kaggleTurn{})
 			}
-			return o.cleanupDone(ctx, r, res, cleanFailed, kaggleTurn{})
+			// A failed read that is no "not found" (429, 5xx, network) may pass: ask again before giving up.
+			return o.retryCleanup(ctx, r, res, err)
 		}
 	}
 	t, err := o.kaggleStep(ctx, r, step, op, "", "", params)
@@ -131,7 +157,10 @@ func (o *Orchestrator) cleanResource(ctx context.Context, r Run, res string) (st
 		return o.localError(ctx, r, err)
 	}
 	if t.blocked != nil {
-		return o.cleanupDone(ctx, r, res, cleanFailed, kaggleTurn{})
+		if errors.Is(t.blocked, ErrKaggleRefused) || errors.Is(t.blocked, ErrDesktopReadOnly) {
+			return o.cleanupDone(ctx, r, res, cleanFailed, kaggleTurn{}) // the grants refuse the delete: no round helps
+		}
+		return o.retryCleanup(ctx, r, res, t.blocked)
 	}
 	if out, wait, err := o.pending(ctx, r, t); wait {
 		return out, err
@@ -151,6 +180,76 @@ func (o *Orchestrator) cleanResource(ctx context.Context, r Run, res string) (st
 		}
 	}
 	return o.cleanupDone(ctx, r, res, cleanFailed, t)
+}
+
+// retryCleanup waits one error wait and asks again, up to maxStagedRounds rounds per resource (the pattern of
+// removeStaged); after the last round the resource is a leftover. The run always ends.
+func (o *Orchestrator) retryCleanup(ctx context.Context, r Run, res string, cause error) (stepResult, error) {
+	if ctx.Err() != nil {
+		return stepResult{}, ctx.Err()
+	}
+	key := "cleanup_" + res
+	round := r.Remote.Attempts[key] + 1
+	o.log.Warn("Chibi Sensei remote cleanup will be retried", "run", r.ID, "resource", res, "round", round, "error", cause)
+	if round < maxStagedRounds {
+		_, err := o.commit(ctx, r, RunEvent{}, func(x *Run) { setAttempt(x, key, round) })
+		return stepResult{wait: o.iv.errorWait}, err
+	}
+	return o.cleanupDone(ctx, r, res, cleanFailed, kaggleTurn{})
+}
+
+// releaseUnknownSave releases the compute slot of a save job that stayed unknown after a failed start, once the
+// start proved that Kaggle has no session for it (Remote.SubmitGone). It runs at the start of every cleaning step
+// until the receipt shows the job resolved, so a failed call is repeated.
+func (o *Orchestrator) releaseUnknownSave(ctx context.Context, r Run) (stepResult, bool, error) {
+	rec := r.Remote.Step(StepSaveKernel)
+	if !r.Remote.SubmitGone || rec == nil || rec.JobID == "" || rec.Status != KaggleJobUnknown {
+		return stepResult{}, false, nil
+	}
+	if r.Remote.Attempts[stepReleaseKept] != 0 {
+		return stepResult{}, false, nil // a second proof was refused: the job stays unknown as before
+	}
+	// Second proof: one 403 on the status read is no proof, so the notebook itself must be missing too.
+	rem := r.Remote
+	_, rerr := o.readOp(ctx, "get_kernel", map[string]any{"userName": rem.Owner, "kernelSlug": rem.NotebookSlug})
+	switch {
+	case ctx.Err() != nil:
+		return stepResult{}, true, ctx.Err()
+	case rerr == nil:
+		_, err := o.commit(ctx, r, NewRunEvent("warn", map[string]any{"code": "submit_unknown_kept"}),
+			func(x *Run) { setAttempt(x, stepReleaseKept, 1) })
+		return stepResult{progressed: true}, true, err
+	case !IsKaggleNotFound(rerr):
+		round := rem.Attempts[stepReleaseRounds] + 1
+		if round >= maxStagedRounds {
+			_, err := o.commit(ctx, r, RunEvent{}, func(x *Run) { setAttempt(x, stepReleaseKept, 1) })
+			return stepResult{progressed: true}, true, err
+		}
+		_, err := o.commit(ctx, r, RunEvent{}, func(x *Run) { setAttempt(x, stepReleaseRounds, round) })
+		return stepResult{wait: o.iv.errorWait}, true, err
+	}
+	job, err := o.drv.Job(ctx, rec.JobID)
+	if err != nil {
+		if ctx.Err() != nil {
+			return stepResult{}, true, ctx.Err()
+		}
+		return stepResult{wait: o.iv.errorWait}, true, nil
+	}
+	if job.Status == KaggleJobUnknown {
+		if err := o.drv.ResolveUnknown(ctx, rec.JobID); err != nil {
+			if ctx.Err() != nil {
+				return stepResult{}, true, ctx.Err()
+			}
+			o.log.Warn("Chibi Sensei could not release the unknown save job", "run", r.ID, "error", err)
+			return stepResult{wait: o.iv.errorWait}, true, nil
+		}
+		job.Status = KaggleJobResolvedUnknown
+	}
+	next := *rec
+	next.Status, next.Updated = job.Status, ts(o.now())
+	_, cerr := o.commit(ctx, r, NewRunEvent("kaggle", map[string]any{"step": StepSaveKernel, "released": true}),
+		func(x *Run) { x.Remote.PutStep(next) })
+	return stepResult{progressed: true}, true, cerr
 }
 
 // admittedStepMayExist reports whether the object a Kaggle job creates may exist: the job was admitted and did not
@@ -193,7 +292,11 @@ func (o *Orchestrator) finishRun(ctx context.Context, r Run) (stepResult, error)
 	}
 	if c := rem.Cleanup[cleanupNotebook]; c == cleanKept || c == cleanFailed {
 		ref := KaggleRef(rem.Owner, rem.NotebookSlug)
-		left = append(left, Leftover{Kind: "notebook", Ref: ref, URL: KaggleNotebookURL(ref)})
+		l := Leftover{Kind: "notebook", Ref: ref, URL: KaggleNotebookURL(ref)}
+		if c == cleanKept && rem.Attempts[stepGoneChecked] == 2 {
+			l.Note = LeftoverStillRunning
+		}
+		left = append(left, l)
 	}
 	if err := o.registerLogTail(ctx, r); err != nil {
 		return o.localError(ctx, r, err)
