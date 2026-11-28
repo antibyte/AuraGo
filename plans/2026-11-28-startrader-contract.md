@@ -13067,3 +13067,12 @@ Taken on 2026-11-28 from the reports of the presentation packages and from the e
 12. **Galaxy stubs.** `GalaxyStub.mx/my` are 0..1000 as B delivers them; `ST.mapMath.universeScale` handles it.
 13. **desktop-foundation.js** opens the shell's shared function scope and does not parse on its own; it is not part
     of any `node --check` list.
+14. **Economy numbers.** `ST.economy.K.VALUE_REF` is 150 and the value factor is `clamp(..., 0.25, 2.5)` (the lower
+    bound 0.12 of Part C fails the hull ladder check). The spread starts from the merchant temper's own spread;
+    there is no base constant.
+15. **Ship carry-over.** Rule 11(b) compares group and slot (a null group counts as a group), so a better weapon
+    replaces a cheaper one of the same slot; a replaced default item is refunded at half its price without ammo.
+16. **New modules of the integration pass.** `models-props` (before `models`), `prop-art` (after `ship-art`),
+    `flow-space-view` (before `flow-space`). `ST.propArt = { stationProp(body), info(id), sprite(id, livery?),
+    draw(ctx, id, x, y, opts), rockNode(i), buoys(sim), onChange(fn), clear() }` is the single source of the
+    station rule, the prop pictures and the buoy positions for every view.
