@@ -25,10 +25,10 @@
         corkscrew: def('corkscrew', 1200, 0.30),
         cow_vault: def('cow_vault', 600, 0.10, { minZ: 2.2 }),
         perfect_start: def('perfect_start', 300, 0),
-        drift_blue: def('drift_blue', 100, 0, { charge: 1.0, burst: 0.5, power: 1.25 }),
-        drift_orange: def('drift_orange', 250, 0, { charge: 2.2, burst: 0.9, power: 1.35 }),
-        drift_pink: def('drift_pink', 500, 0, { charge: 3.6, burst: 1.4, power: 1.5 }),
-        slingshot: def('slingshot', 150, 0, { charge: 1.2, minSpeed: 25, burst: 0.8, power: 1.25 }),
+        drift_blue: def('drift_blue', 100, 0, { charge: 1.0, burst: 0.7, power: 1.65 }),
+        drift_orange: def('drift_orange', 250, 0, { charge: 2.2, burst: 1.05, power: 1.95 }),
+        drift_pink: def('drift_pink', 500, 0, { charge: 3.6, burst: 1.5, power: 2.30 }),
+        slingshot: def('slingshot', 150, 0, { charge: 1.2, minSpeed: 25, burst: 1.0, power: 1.75 }),
         reverse_hero: def('reverse_hero', 200, 0, { perSecond: 100 }),
         j_turn: def('j_turn', 400, 0.1)
     };
@@ -220,7 +220,7 @@
         let chainPts = 0;
         for (const key of Object.keys(fl.paid)) chainPts += fl.paid[key];
         let mult = 1, nitro = 0;
-        if (quality === 'perfect') { mult = 1.25; nitro = 0.2 + fl.nitro; giveBurst(v, 0.5, 1.25); }
+        if (quality === 'perfect') { mult = 1.25; nitro = 0.2 + fl.nitro; giveBurst(v, 0.65, 1.55); }
         else if (quality === 'good') { nitro = 0.05 + fl.nitro; }
         else if (quality === 'wobble') { mult = 0.5; nitro = fl.nitro * 0.5; v.landWobble = Math.max(v.landWobble, 0.9); }
         else {
@@ -340,7 +340,7 @@
         }
         st.hold = 0;
         if (perfect) {
-            giveBurst(v, 1.2, 1.3);
+            giveBurst(v, 1.2, 1.65);
             const pts = payNow(actor, 'perfect_start', AD.TRICKS.perfect_start.points);
             AD.emit(race, 'perfect_start', { car: actor.index, points: pts });
         } else if (spin) {

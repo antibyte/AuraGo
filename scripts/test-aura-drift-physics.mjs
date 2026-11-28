@@ -355,6 +355,35 @@ check('input tape round-trips steering sign', unpacked.steer < -0.45 && unpacked
         ' threshold=' + AD.STYLE.driftAngleMin);
 }
 
+/* Held-key steering lock, full-throttle turning across every car/surface, and nitro punch. */
+{
+    let raw = 0;
+    for (let i = 0; i < 24; i++) raw = AD.digitalSteer(raw, 1, AD.STEP);
+    check('holding steer reaches full +-1 lock through steerCurve within 0.2 s',
+        AD.steerCurve(raw) > 0.99, 'curved=' + AD.steerCurve(raw).toFixed(4));
+
+    const turnDeg = (ci, surface) => {
+        const v = AD.createVehicle(0, 0, 0, ci);
+        v.vx = 50;
+        for (let i = 0; i < 120; i++) AD.stepVehicle(v, { throttle: 1, steer: 1 }, AD.STEP, AD.SURFACES[surface]);
+        return Math.abs(v.psi) * 180 / Math.PI;
+    };
+    const worstDry = Math.min(...AD.CARS.map((_, i) => turnDeg(i, 'asphalt')));
+    const worstMud = Math.min(...AD.CARS.map((_, i) => turnDeg(i, 'mud')));
+    check('every car clears high-speed full-throttle corners on asphalt and mud',
+        worstDry >= 21 && worstMud >= 14.5, 'dry=' + worstDry.toFixed(1) + ' mud=' + worstMud.toFixed(1));
+
+    const base = AD.createVehicle(0, 0, 0, 0), nitro = AD.createVehicle(0, 0, 0, 0);
+    base.vx = nitro.vx = 100 / 3.6;
+    let peakGain = 0;
+    for (let i = 0; i < 180; i++) {
+        AD.stepVehicle(base, { throttle: 1 }, AD.STEP, AD.SURFACES.asphalt);
+        AD.stepVehicle(nitro, { throttle: 1, boost: 1 }, AD.STEP, AD.SURFACES.asphalt);
+        peakGain = Math.max(peakGain, (nitro.vx - base.vx) * 3.6);
+    }
+    check('nitro adds at least 24 km/h peak over full throttle from 100 km/h', peakGain >= 24, peakGain.toFixed(1));
+}
+
 if (failures.length) {
     console.error('\n' + failures.length + ' physics check(s) failed');
     process.exit(1);

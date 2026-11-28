@@ -112,7 +112,7 @@
         const driveK = (v.hasBomb && race.rules && race.rules.driveK) || 1;
         const slopeAlong = sample.slope ? sample.slope * (Math.cos(v.psi) * sample.tx + Math.sin(v.psi) * sample.ty) : 0;
         const slopeForceK = clamp(Math.min(0, slopeAlong), -0.35, 0) * 0.42;
-        const straight = AD.aiTerminalSpeed(v, surface, driveK * (boost ? 1.55 : 1), slopeForceK) * catchup;
+        const straight = AD.aiTerminalSpeed(v, surface, driveK * (boost ? 2.1 : 1), slopeForceK) * catchup;
         /* Braking envelope: at each fixed distance ahead, the speed the local
            radius allows plus what the brakes can shed on the way there. Fixed
            metres, not a speed-scaled tangent sweep, keep the braking point

@@ -9,7 +9,7 @@
 
     const BUCKETS = 64;
     const RAMP = { length: 9, height: 1.6 };
-    const PAD = { width: 6, length: 10, power: 1.50, duration: 1.0, cooldown: 1.5 };
+    const PAD = { width: 6, length: 10, power: 2.15, duration: 1.2, cooldown: 1.5, kick: 4.5 };
     const SUPER_PAD = { width: 4.2, length: 12, power: 3.6, duration: 1.15 };
     const SUPER_KICK = 15;
     const CRATE = { radius: 4.2, respawn: 8, maxZ: 3.5 };
@@ -357,7 +357,7 @@
         if (race.time - (fs.padAt[key] === undefined ? -99 : fs.padAt[key]) < PAD.cooldown) return;
         if (!inRect(pad, v, pad.length / 2, pad.width / 2, true).inside) return;
         fs.padAt[key] = race.time;
-        if (v.vx > 0 && v.disabled <= 0) v.vx += clamp(95 - v.vx, 0, pad.superTurbo ? SUPER_KICK : 0.8);
+        if (v.vx > 0 && v.disabled <= 0) v.vx += clamp(95 - v.vx, 0, pad.superTurbo ? SUPER_KICK : PAD.kick);
         v.burst = pad.duration * (v.car.quirk === 'pad_time' ? v.car.quirkK : 1);
         v.burstPower = pad.power;
         let points = 0;

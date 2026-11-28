@@ -127,9 +127,9 @@
         if (reversing) {
             drive = -2600 * brake * clamp(1 + v.vx / 6.5, 0, 1) * power;
         } else if (overdrive) {
-            drive *= 1.9;                 /* nitro is not spent while it lasts */
+            drive *= 2.4;                 /* nitro is not spent while it lasts */
         } else if (boost && !disabled && v.nitro > 0.02) {
-            drive *= 1.55;
+            drive *= 2.1;
             v.nitro = Math.max(0, v.nitro - dt * 0.32);
         }
         /* Pads, drift turbos and perfect landings force a drive boost. */
@@ -165,7 +165,7 @@
         const slopeForce = slopeAlong ? Mm * G * clamp(slopeAlong, -0.35, 0.35) * 0.42 : 0;
         const fx = drive - dir * (braking + waterDrag) - drag - rolling - slopeForce;
 
-        const transfer = clamp(fx * CG_HEIGHT / L, -0.35 * Mm * G, 0.35 * Mm * G);
+        const transfer = clamp(fx * CG_HEIGHT / L, -0.15 * Mm * G, 0.15 * Mm * G);
         const fzf = Math.max(900 * c.mass, Mm * G * B / L - transfer);
         const fzr = Math.max(900 * c.mass, Mm * G * A / L + transfer);
         /* D3: the car's own grip stat finally reaches the tyres; a rough
@@ -177,7 +177,7 @@
            fast corner and the steering feels dead no matter how far it is turned.
            The handbrake cuts the rear axle loose: the sharper the tyres bite, the
            harder the lever has to work, otherwise a drift is impossible. */
-        const muFront = gripNow * AD.ARCADE_GRIP * AD.frontWaterGrip(v.planing);
+        const muFront = gripNow * AD.ARCADE_GRIP * (0.92 + 0.08 * c.steerK) * AD.frontWaterGrip(v.planing);
         const muRear = gripNow * AD.ARCADE_GRIP * (handbrake ? AD.ARCADE_HANDBRAKE_GRIP : 1) *
             (1 - 0.28 * v.planing - 0.52 * slick);
         const fyf = clamp(-CFm * alphaF, -muFront * fzf, muFront * fzf);

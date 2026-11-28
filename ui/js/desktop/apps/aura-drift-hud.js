@@ -146,7 +146,8 @@
             canvas.width = Math.round(cw * dpr);
             canvas.height = Math.round(ch * dpr);
             /* The canvas is absolute and fills the app root by itself (stylesheet:
-               inset 0). An inline pixel size would make the window content overflow,
+               inset 0, width/height 100% so HiDPI backing stores do not overflow).
+               An inline pixel size would make the window content overflow,
                which brings a scrollbar and a resize loop with it. */
             layout();
         }

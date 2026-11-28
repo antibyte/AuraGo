@@ -95,12 +95,12 @@ garage.
 | --- | --- | --- | --- | --- | --- |
 | Vektor | wedge | 1.00 | 1.00 | 1.00 | Slipstream pulls 25 % harder |
 | Kobalt | GT | 0.96 | 1.02 | 1.06 | 6 % more grip on wet roads |
-| Lumen | muscle | 1.08 | 1.12 | 0.95 | Drift turbo lasts 20 % longer |
+| Lumen | muscle | 1.08 | 1.12 | 0.99 | Drift turbo lasts 20 % longer |
 | Tundra | rally | 0.92 | 0.92 | 1.04 | 18 % more grip on loose ground |
-| Softeis | van | 1.10 | 1.35 | 0.92 | Boost pads last 40 % longer |
-| Mähkönig | mower | 0.72 | 0.50 | 1.12 | Smashable things do not slow it |
-| Couch-Potato | sofa | 0.90 | 0.72 | 0.88 | Trick points ×1.25, more drift nitro |
-| Big Bertha | truck | 1.25 | 1.60 | 0.98 | Mines and shocks push 40 % less; crates and small animals do not slow it |
+| Softeis | van | 1.10 | 1.35 | 0.99 | Boost pads last 40 % longer |
+| Mähkönig | mower | 0.72 | 0.50 | 1.10 | Smashable things do not slow it |
+| Couch-Potato | sofa | 0.90 | 0.72 | 0.98 | Trick points ×1.25, more drift nitro |
+| Big Bertha | truck | 1.25 | 1.60 | 1.02 | Mines and shocks push 40 % less; crates and small animals do not slow it |
 
 Tall cars (Big Bertha, Softeis) raise the chase camera and back it off from their manifest
 heights, so they do not fill the screen.
@@ -372,9 +372,10 @@ A later play-test found the steering too intense: a short key press threw the no
 while a held key had little wheel angle left for a tight corner. The answer splits the two
 complaints without giving the rivals a different solver:
 
-- `readInput` (`aura-drift.js`) maps the digital key ramp through `AD.steerCurve`
-  (`AD.STEER_LINEAR` = 0.60). Light input is damped, ±1 still reaches full scale, so a held
-  key winds on the complete lock. The AI writes its controller output straight into
+- `readInput` (`aura-drift.js`) advances an uncurved `rawSteer` state through `AD.digitalSteer`
+  and maps it via `AD.steerCurve` (`AD.STEER_LINEAR` = 0.60). Light input is damped, ±1 reaches
+  full scale without feedback clipping, and longitudinal load transfer is clamped so cars keep
+  front steering bite under throttle and boost. The AI writes its controller output straight into
   `stepVehicle`: it shares the physics, not the keyboard ramp.
 - `aura-drift-physics.js` raises `MAX_STEER` from 0.50 to 0.58 rad and keeps the 0.018 speed
   taper: the wider lock is the same percentage at every speed, which leaves the drift mode's
@@ -387,8 +388,9 @@ complaints without giving the rivals a different solver:
   A key held for half a second still reaches the same heading change.
   `scripts/test-aura-drift-physics.mjs` pins the tap, the ratio, both wheel angles and the
   one-g corner; the camera checks above still own the direction.
-- Recorded tapes from the old response cannot replay: `AD.GHOST_HANDLING` moved from 3 to 4.
-  Bump it with every further handling change.
+- Recorded tapes from older handling versions cannot replay: `AD.GHOST_HANDLING` sits at 6
+  after tuning steering/grip response, off-asphalt surfaces and booster thrust. Bump it with
+  every further handling or elevation change.
 
 ## Physics, tracks and style
 
@@ -462,7 +464,7 @@ complaints without giving the rivals a different solver:
   during overdrive. Reduced motion hides both effects. Deep water reduces front grip and throws spray, while
   an oil slick releases the rear more strongly on the side that touched it. The tyres recover
   progressively after leaving either. Keyboard and touch steering ease into short taps. A boost
-  pad gives an immediate forward nudge and a second of extra thrust. The narrow gold lightning
+  pad gives a crisp forward kick (+16 km/h) and 1.2 seconds of strong extra thrust. The narrow gold lightning
   plate sits on the inside of a sustained bend. Enter it pointing downtrack for an immediate
   kick of up to 54 km/h and 1.15 seconds of extra thrust. The first hit each lap banks
   500 style points. Shallow circuits skip this plate.
