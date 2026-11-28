@@ -304,3 +304,65 @@ func TestLibraryRootsIncludeLinkRoots(t *testing.T) {
 		t.Fatalf("%s lacks the link directory", key)
 	}
 }
+
+// TestEnsureArchiveLinksConcurrentStarts covers C1: parallel model starts of one asset all succeed and leave exactly
+// one valid link root and no temporary directory.
+func TestEnsureArchiveLinksConcurrentStarts(t *testing.T) {
+	skipWithoutSymlinks(t)
+	cache, rtRoot := t.TempDir(), filepath.Join(t.TempDir(), "runtime")
+	spec := testSpec()
+	writeTestArchive(t, cache, spec, []tarItem{
+		{"rt/libx.so.1.2.3", "", tar.TypeReg},
+		{"rt/libx.so.1", "libx.so.1.2.3", tar.TypeSymlink},
+	})
+	makeRuntimeFiles(t, rtRoot, "rt/libx.so.1.2.3")
+	const n = 12
+	start := make(chan struct{})
+	errs := make(chan error, n)
+	roots := make(chan string, n)
+	for i := 0; i < n; i++ {
+		go func() {
+			<-start
+			root, err := ensureArchiveLinksFor(context.Background(), "linux", cache, spec, rtRoot)
+			roots <- root
+			errs <- err
+		}()
+	}
+	close(start)
+	want := filepath.Join(cache, "links", spec.ID)
+	for i := 0; i < n; i++ {
+		if err := <-errs; err != nil {
+			t.Fatalf("concurrent call failed: %v", err)
+		}
+		if root := <-roots; root != want {
+			t.Fatalf("link root %q, want %q", root, want)
+		}
+	}
+	if !linkRootIsCurrent(want, spec, rtRoot) {
+		t.Fatal("link root is not valid")
+	}
+	entries, err := os.ReadDir(filepath.Join(cache, "links"))
+	if err != nil || len(entries) != 1 || entries[0].Name() != spec.ID {
+		t.Fatalf("links dir holds %v (%v), want only %s", entries, err, spec.ID)
+	}
+}
+
+// TestEnsureArchiveLinksWaitsForTheLinkRootLock covers C1 without needing symbolic links: the call of a second
+// start does not run while another start holds the lock of the same link root.
+func TestEnsureArchiveLinksWaitsForTheLinkRootLock(t *testing.T) {
+	cache, rtRoot := t.TempDir(), filepath.Join(t.TempDir(), "runtime")
+	spec := testSpec()
+	unlock := lockLinkRoot(filepath.Join(cache, "links", spec.ID))
+	returned := make(chan struct{})
+	go func() {
+		_, _ = ensureArchiveLinksFor(context.Background(), "linux", cache, spec, rtRoot) // no archive: ends in an error
+		close(returned)
+	}()
+	select {
+	case <-returned:
+		t.Fatal("ensureArchiveLinksFor ran while the link root was locked")
+	case <-time.After(150 * time.Millisecond):
+	}
+	unlock()
+	waitClosed(t, returned, "the call after the unlock")
+}

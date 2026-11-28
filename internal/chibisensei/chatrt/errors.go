@@ -19,6 +19,10 @@ var (
 	ErrClosed = errors.New("chat runtime closed")
 )
 
+// errRuntimeSetup marks a start that failed before any GPU code ran: a missing or unverified runtime archive, a
+// link directory error, no server binary. It is not evidence against the GPU backend.
+var errRuntimeSetup = errors.New("llama-server runtime setup failed")
+
 // errProcessExited marks a request that failed because the llama-server process is gone.
 var errProcessExited = errors.New("llama-server process exited")
 

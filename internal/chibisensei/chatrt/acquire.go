@@ -78,6 +78,12 @@ func evictable(in *instance) bool {
 	return !in.stopping && isReady(in) && len(in.slot) == 0 && in.waiters == 0
 }
 
+// staleInstance is a started instance whose child runs with another context size or backend than the current
+// configuration asks for. An instance that still starts is reused. Called with m.mu held.
+func staleInstance(in *instance, cfg Config, res resolution) bool {
+	return !in.stopping && isReady(in) && (in.ctxSize != cfg.ContextSize || in.selected != res.selected)
+}
+
 // Acquire returns a lease on the model of ref, starting it when needed. It waits up to 30 s for a busy
 // instance of the same key and never downloads.
 func (m *Manager) Acquire(ctx context.Context, ref ModelRef) (*Instance, error) {
@@ -130,13 +136,27 @@ func (m *Manager) attach(ref ModelRef) (*instance, error) {
 		m.mu.Unlock()
 		return nil, ErrClosed
 	}
-	if in, ok := m.instances[ref.Key]; ok {
-		in.waiters++
-		m.mu.Unlock()
-		return in, nil
-	}
 	var evict *instance
-	if len(m.instances)+m.draining >= MaxInstances { // instances being stopped still hold a process
+	var after chan struct{}
+	if in, ok := m.instances[ref.Key]; ok {
+		if !staleInstance(in, cfg, res) {
+			in.waiters++
+			m.mu.Unlock()
+			return in, nil
+		}
+		// A changed context size or backend does not reach a running child: replace it one for one, so the cap
+		// holds. An idle one is stopped before the new start; a busy one ends its request first.
+		idle := evictable(in)
+		in.stopping = true
+		delete(m.instances, ref.Key)
+		if idle {
+			evict = in
+		} else {
+			after = make(chan struct{})
+			m.wg.Add(1)
+			go m.retire(in, after)
+		}
+	} else if len(m.instances)+m.draining >= MaxInstances { // instances being stopped still hold a process
 		for _, in := range m.instances {
 			if evictable(in) && (evict == nil || in.lastUsed.Before(evict.lastUsed)) {
 				evict = in
@@ -153,7 +173,10 @@ func (m *Manager) attach(ref ModelRef) (*instance, error) {
 	now := m.now()
 	in := &instance{
 		key: ref.Key, started: now, lastUsed: now, ready: make(chan struct{}), slot: make(chan struct{}, 1),
-		waiters: 1, cancelStart: cancel,
+		waiters: 1, cancelStart: cancel, selected: res.selected, ctxSize: cfg.ContextSize,
+	}
+	if after != nil {
+		in.predecessor = after
 	}
 	m.instances[ref.Key] = in
 	m.wg.Add(1)
@@ -167,9 +190,23 @@ func (m *Manager) startInstance(ctx context.Context, in *instance, ref ModelRef,
 	defer m.wg.Done()
 	defer in.cancelStart()
 	if evict != nil && evict.proc != nil {
-		_ = evict.proc.Stop()
+		stopAndWait(ctx, evict.proc)
 	}
-	proc, backend, verified, err := m.launchWithFallback(ctx, ref, cfg, res)
+	if in.predecessor != nil {
+		select {
+		case <-in.predecessor:
+		case <-ctx.Done():
+		}
+	}
+	var proc Process
+	var backend string
+	var verified bool
+	var err error
+	if ctx.Err() != nil {
+		err = ctx.Err()
+	} else {
+		proc, backend, verified, err = m.launchWithFallback(ctx, ref, cfg, res)
+	}
 	var late Process // started after the instance was taken out: stopped here, then the drain ends
 	m.mu.Lock()
 	switch {
@@ -187,7 +224,7 @@ func (m *Manager) startInstance(ctx context.Context, in *instance, ref ModelRef,
 	m.mu.Unlock()
 	close(in.ready)
 	if late != nil {
-		_ = late.Stop()
+		stopAndWait(context.Background(), late) // the drain below ends only when the child is really gone
 	}
 	m.mu.Lock()
 	if in.drainStart {
@@ -217,13 +254,18 @@ func (m *Manager) launchWithFallback(ctx context.Context, ref ModelRef, cfg Conf
 			_ = proc.Stop()
 			err = errors.New("no GPU evidence in the server log")
 		}
-		if ctx.Err() != nil {
+		if ctx.Err() != nil || errors.Is(err, context.Canceled) {
 			return nil, "", false, err
 		}
-		m.log.Warn("Chibi Sensei chat runtime fell back to CPU", "backend", res.selected, "error", security.Scrub(err.Error()))
-		m.mu.Lock()
-		m.gpuFailed, m.failedFor = true, res.selected
-		m.mu.Unlock()
+		// Only a GPU failure (or an unknown one) is sticky; a runtime setup problem (unverified archive, link
+		// directory, no binary) says nothing about the GPU, so the next start tries it again.
+		sticky := !errors.Is(err, errRuntimeSetup) && !errors.Is(err, ErrNotInstalled)
+		m.log.Warn("Chibi Sensei chat runtime fell back to CPU", "backend", res.selected, "sticky", sticky, "error", security.Scrub(err.Error()))
+		if sticky {
+			m.mu.Lock()
+			m.gpuFailed, m.failedFor = true, res.selected
+			m.mu.Unlock()
+		}
 	}
 	spec.Backend, spec.Assets = "cpu", res.launchAssets("cpu")
 	proc, err := m.launcher.Launch(ctx, spec)

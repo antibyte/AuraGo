@@ -206,3 +206,81 @@ func TestManagerCloseCancelsInstall(t *testing.T) {
 		t.Fatalf("BeginInstall after Close: %v", err)
 	}
 }
+
+// TestInstallFinishingAfterBackendChangeKeepsStateOpen covers C2.
+func TestInstallFinishingAfterBackendChangeKeepsStateOpen(t *testing.T) {
+	ctx := context.Background()
+	l := newFakeLauncher(false)
+	gate := make(chan struct{})
+	l.installFn = func(ctx context.Context, _ func(string, int64)) error {
+		select {
+		case <-gate:
+			return nil
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	fx := newFixture(t, l)
+	done, err := fx.m.BeginInstall(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fx.setConfig(func(c *Config) { c.Backend = "vulkan" })
+	fx.m.resolve(ctx) // the next call that sees the change drops the cached state
+	close(gate)
+	waitClosed(t, done, "install")
+	l.mu.Lock()
+	l.verified = false // the vulkan set is not on disk
+	l.mu.Unlock()
+	if st := fx.m.Status(ctx); st.State != "not_installed" {
+		t.Fatalf("state %q after an install for another backend, want not_installed", st.State)
+	}
+}
+
+// TestInstallCancelledHasOwnCode covers C5: a cancelled install is not download_failed.
+func TestInstallCancelledHasOwnCode(t *testing.T) {
+	l := newFakeLauncher(false)
+	started := make(chan struct{})
+	l.installFn = func(ctx context.Context, _ func(string, int64)) error {
+		close(started)
+		<-ctx.Done()
+		return fmt.Errorf("install llama.cpp runtime x: %w", ctx.Err())
+	}
+	fx := newFixture(t, l)
+	reqCtx, cancel := context.WithCancel(context.Background())
+	done, err := fx.m.BeginInstall(reqCtx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitClosed(t, started, "install start")
+	cancel()
+	waitClosed(t, done, "install end")
+	st := fx.m.Status(context.Background())
+	if st.Download.ErrorCode != "install_cancelled" {
+		t.Fatalf("error code %q, want install_cancelled", st.Download.ErrorCode)
+	}
+}
+
+// TestInstalledDoesNotCacheExpiredCheck covers C5: a check cut short by its context is not a cached "no".
+func TestInstalledDoesNotCacheExpiredCheck(t *testing.T) {
+	old := verifyTimeout
+	verifyTimeout = 50 * time.Millisecond
+	defer func() { verifyTimeout = old }()
+	l := newFakeLauncher(true)
+	slow := true
+	l.verifyFn = func(ctx context.Context) bool {
+		if slow {
+			<-ctx.Done()
+			return false
+		}
+		return true
+	}
+	fx := newFixture(t, l)
+	if fx.m.Installed() {
+		t.Fatal("expired check reported installed")
+	}
+	slow = false
+	if !fx.m.Installed() {
+		t.Fatal("the expired check was cached as not installed")
+	}
+}

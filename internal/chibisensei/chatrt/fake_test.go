@@ -22,6 +22,7 @@ type fakeLauncher struct {
 	hw       llamacpp.HardwareInfo
 	verified bool
 
+	verifyFn  func(ctx context.Context) bool
 	installFn func(ctx context.Context, progress func(string, int64)) error
 	launchFn  func(ctx context.Context, spec LaunchSpec) (Process, error)
 
@@ -51,7 +52,13 @@ func (f *fakeLauncher) Assets(backend string) ([]llamacpp.AssetSpec, bool) {
 	return installSet(f.goos, f.goarch, backend)
 }
 
-func (f *fakeLauncher) Verify(context.Context, string, []llamacpp.AssetSpec) bool {
+func (f *fakeLauncher) Verify(ctx context.Context, _ string, _ []llamacpp.AssetSpec) bool {
+	f.mu.Lock()
+	fn := f.verifyFn
+	f.mu.Unlock()
+	if fn != nil {
+		return fn(ctx)
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.verified

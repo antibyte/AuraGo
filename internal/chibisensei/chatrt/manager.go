@@ -48,6 +48,9 @@ type Manager struct {
 type instance struct {
 	key         string
 	backend     string
+	selected    string          // backend the start was resolved for (backend differs after a CPU fallback)
+	ctxSize     int             // --ctx-size the child was started with
+	predecessor <-chan struct{} // closed when the replaced instance's process is gone; the start waits for it
 	gpuVerified bool
 	proc        Process
 	started     time.Time
@@ -150,10 +153,43 @@ func (m *Manager) takeOutLocked(key string, in *instance) Process {
 // stopDraining stops processes taken out by takeOutLocked, without holding m.mu, and ends their drain.
 func (m *Manager) stopDraining(procs []Process) {
 	for _, p := range procs {
-		_ = p.Stop()
+		if err := p.Stop(); err != nil {
+			// Stop gave up, but the child may still be alive: the slot stays counted until it is really gone.
+			go func(p Process) {
+				<-p.Done()
+				m.mu.Lock()
+				m.draining--
+				m.mu.Unlock()
+			}(p)
+			continue
+		}
 		m.mu.Lock()
 		m.draining--
 		m.mu.Unlock()
+	}
+}
+
+// stopAndWait stops a process and, when Stop gave up, waits until it is really gone (or ctx ends).
+func stopAndWait(ctx context.Context, p Process) {
+	if err := p.Stop(); err != nil {
+		select {
+		case <-p.Done():
+		case <-ctx.Done():
+		}
+	}
+}
+
+// retire stops an instance that a new configuration replaced once its running request has ended, then closes done.
+// It is not in the instance map any more, so Close ends it through m.life.
+func (m *Manager) retire(old *instance, done chan struct{}) {
+	defer m.wg.Done()
+	defer close(done)
+	select {
+	case old.slot <- struct{}{}: // never released: the instance is dead afterwards
+	case <-m.life.Done():
+	}
+	if old.proc != nil {
+		stopAndWait(context.Background(), old.proc)
 	}
 }
 

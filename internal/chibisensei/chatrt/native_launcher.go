@@ -120,19 +120,19 @@ func (n *nativeLauncher) Launch(ctx context.Context, spec LaunchSpec) (Process, 
 		roots = append(roots, root)
 	}
 	if len(roots) == 0 {
-		return nil, fmt.Errorf("launch llama-server: no runtime assets")
+		return nil, fmt.Errorf("%w: launch llama-server: no runtime assets", errRuntimeSetup)
 	}
 	server, err := llamacpp.FindServer(roots[0])
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", errRuntimeSetup, err)
 	}
 	libs, err := n.libraryRoots(ctx, spec.CacheDir, spec.Assets, roots)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", errRuntimeSetup, err)
 	}
 	key, err := n.apiKey()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", errRuntimeSetup, err)
 	}
 	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {

@@ -12,9 +12,11 @@ import (
 	"aurago/internal/security"
 )
 
+// verifyTimeout bounds one install check (a variable so a test can shorten it).
+var verifyTimeout = 2 * time.Minute
+
 const (
 	installTimeout  = 60 * time.Minute
-	verifyTimeout   = 2 * time.Minute
 	diskHeadroomMul = 4
 	diskHeadroom    = 64 << 20
 
@@ -27,6 +29,7 @@ type installOp struct {
 	done      chan struct{}
 	doneBytes map[string]int64
 	err       error
+	requested string // configured backend the install set was resolved for
 }
 
 func (op *installOp) doneTotal() int64 {
@@ -74,6 +77,9 @@ func (m *Manager) Installed() bool {
 	ok := m.launcher.Verify(ctx, cfg.CacheDir, res.assets)
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if ctx.Err() != nil { // the check was cut short: unknown for this call, not cached, tried again next time
+		return false
+	}
 	if m.inst == nil && m.installed == nil && m.life.Err() == nil {
 		m.installed = &ok
 	}
@@ -132,7 +138,7 @@ func (m *Manager) beginInstall(ctx context.Context) (*installOp, error) {
 		m.mu.Unlock()
 		return op, nil
 	}
-	op := &installOp{done: make(chan struct{}), doneBytes: map[string]int64{}}
+	op := &installOp{done: make(chan struct{}), doneBytes: map[string]int64{}, requested: res.requested}
 	m.inst = op
 	m.lastErrCode = ""
 	m.gpuFailed = false
@@ -148,16 +154,31 @@ func (m *Manager) beginInstall(ctx context.Context) (*installOp, error) {
 		defer cancel()
 		defer stopAfter()
 		err := m.runInstall(runCtx, cfg, res, op)
+		cancelled := err != nil && (errors.Is(err, context.Canceled) || errors.Is(runCtx.Err(), context.Canceled))
 		m.mu.Lock()
-		if err == nil {
-			ok := true
-			m.installed = &ok
-		} else {
-			ok := false
-			m.installed = &ok
-			m.lastErrCode = installErrorCode(err)
+		// The result belongs to the backend the install was started for. When the configured backend changed in
+		// the meantime, leave the state for the next resolve and check to compute.
+		current := normalizeBackend(m.cfg().Backend) == op.requested
+		switch {
+		case err == nil:
+			if current {
+				ok := true
+				m.installed = &ok
+			}
+		case cancelled:
 			op.err = err
-			m.log.Warn("Chibi Sensei chat runtime install failed", "code", m.lastErrCode, "error", security.Scrub(err.Error()))
+			if current {
+				m.lastErrCode = "install_cancelled"
+			}
+			m.log.Warn("Chibi Sensei chat runtime install cancelled", "error", security.Scrub(err.Error()))
+		default:
+			op.err = err
+			if current {
+				ok := false
+				m.installed = &ok
+				m.lastErrCode = installErrorCode(err)
+			}
+			m.log.Warn("Chibi Sensei chat runtime install failed", "code", installErrorCode(err), "error", security.Scrub(err.Error()))
 		}
 		m.inst = nil
 		m.mu.Unlock()
@@ -197,7 +218,7 @@ func (m *Manager) runInstall(ctx context.Context, cfg Config, res resolution, op
 }
 
 // installErrorCode maps an install error to the code the status shows: disk_full, checksum_mismatch or
-// download_failed. The raw error only goes to the log.
+// download_failed (a cancelled install is reported as install_cancelled by the install goroutine). The raw error only goes to the log.
 func installErrorCode(err error) string {
 	if isNoSpace(err) {
 		return "disk_full"

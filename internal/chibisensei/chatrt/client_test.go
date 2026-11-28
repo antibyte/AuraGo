@@ -252,3 +252,39 @@ func TestStreamChatStalledAnswerIsCancelled(t *testing.T) {
 		t.Fatalf("deltas %v", got)
 	}
 }
+
+// TestStreamChatFirstTokenMayTakeLongerThanIdleLimit covers C3: before the first delta the long limit applies,
+// after it the short one.
+func TestStreamChatFirstTokenMayTakeLongerThanIdleLimit(t *testing.T) {
+	oldIdle, oldFirst := streamIdleTimeout, firstTokenTimeout
+	streamIdleTimeout, firstTokenTimeout = 150*time.Millisecond, 3*time.Second
+	defer func() { streamIdleTimeout, firstTokenTimeout = oldIdle, oldFirst }()
+	pause := 400 * time.Millisecond
+	var afterFirst atomic.Bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.WriteHeader(http.StatusOK)
+		w.(http.Flusher).Flush() // headers first, then a long silence (prompt processing)
+		time.Sleep(pause)
+		_, _ = io.WriteString(w, `data: {"choices":[{"delta":{"content":"Hi"}}]}`+"\n\n")
+		w.(http.Flusher).Flush()
+		if afterFirst.Load() {
+			time.Sleep(pause) // silence after the first delta: stalled
+		}
+		_, _ = io.WriteString(w, `data: {"choices":[{"delta":{"content":"!"},"finish_reason":"stop"}]}`+"\n\ndata: [DONE]\n\n")
+	}))
+	defer srv.Close()
+
+	var text strings.Builder
+	if _, err := streamChat(context.Background(), newLoopbackClient(), srv.URL, "k", testRequest, func(s string) { text.WriteString(s) }); err != nil {
+		t.Fatalf("slow first token failed: %v", err)
+	}
+	if text.String() != "Hi!" {
+		t.Fatalf("text %q", text.String())
+	}
+	afterFirst.Store(true)
+	if _, err := streamChat(context.Background(), newLoopbackClient(), srv.URL, "k", testRequest, nil); !errors.Is(err, ErrStalled) {
+		t.Fatalf("pause after the first delta: %v, want ErrStalled", err)
+	}
+}
