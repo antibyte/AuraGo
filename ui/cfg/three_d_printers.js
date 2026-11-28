@@ -35,10 +35,11 @@ function renderThreeDPrintersSection(section) {
         html += threeDPrinterField(base + '.mainboard_id', printer.mainboard_id || '', t('config.three_d_printers.mainboard_id_label'), t('help.three_d_printers.mainboard_id'), '');
         html += threeDPrinterNumber(base + '.timeout_seconds', printer.timeout_seconds || 10, t('config.three_d_printers.timeout_label'), t('help.three_d_printers.timeout'), 1, 120);
         html += '<div class="field-group">';
-        html += '<button type="button" class="btn-save" onclick="threeDPrinterTest(\'elegoo\', ' + idx + ')" id="three-d-printer-test-elegoo-' + idx + '" data-config-action-draft="true">' + t('config.three_d_printers.test_button') + '</button> ';
+        html += '<div class="cfg-actions-row cfg-actions-content">';
+        html += '<button type="button" class="btn-save" onclick="threeDPrinterTest(\'elegoo\', ' + idx + ')" id="three-d-printer-test-elegoo-' + idx + '" data-config-action-draft="true">' + t('config.three_d_printers.test_button') + '</button>';
         html += cfgDeleteButton({ label: t('config.three_d_printers.remove_button'), attrs: { onclick: "threeDPrinterRemove('elegoo', " + idx + ")" } });
         html += cfgActionResult.html('three-d-printer-test-result-elegoo-' + idx);
-        html += '</div>';
+        html += '</div></div>';
         html += '</div>';
     });
     html += '</div>';
@@ -59,10 +60,11 @@ function renderThreeDPrintersSection(section) {
         html += threeDPrinterNumber(base + '.timeout_seconds', printer.timeout_seconds || 10, t('config.three_d_printers.timeout_label'), t('help.three_d_printers.timeout'), 1, 120);
         html += threeDPrinterField(base + '.webcam_name', printer.webcam_name || '', t('config.three_d_printers.klipper_webcam_name_label'), t('help.three_d_printers.klipper_webcam_name'), 'toolhead');
         html += '<div class="field-group">';
-        html += '<button type="button" class="btn-save" onclick="threeDPrinterTest(\'klipper\', ' + idx + ')" id="three-d-printer-test-klipper-' + idx + '" data-config-action-draft="true">' + t('config.three_d_printers.test_button') + '</button> ';
+        html += '<div class="cfg-actions-row cfg-actions-content">';
+        html += '<button type="button" class="btn-save" onclick="threeDPrinterTest(\'klipper\', ' + idx + ')" id="three-d-printer-test-klipper-' + idx + '" data-config-action-draft="true">' + t('config.three_d_printers.test_button') + '</button>';
         html += cfgDeleteButton({ label: t('config.three_d_printers.remove_button'), attrs: { onclick: "threeDPrinterRemove('klipper', " + idx + ")" } });
         html += cfgActionResult.html('three-d-printer-test-result-klipper-' + idx);
-        html += '</div>';
+        html += '</div></div>';
         html += '</div>';
     });
     html += '</div>';
