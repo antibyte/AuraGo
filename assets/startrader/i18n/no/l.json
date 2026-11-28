@@ -1,0 +1,8 @@
+{
+  "startrader.music.enable": "Slå på musikk",
+  "startrader.music.frame_title": "StarTrader-musikk",
+  "startrader.music.blocked": "Musikken venter på et klikk",
+  "startrader.music.unavailable": "Musikk er utilgjengelig",
+  "startrader.music.error": "Musikken stoppet: {message}",
+  "startrader.sfx.test": "Test lyd"
+}

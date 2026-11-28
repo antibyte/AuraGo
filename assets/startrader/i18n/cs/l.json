@@ -1,0 +1,8 @@
+{
+  "startrader.music.enable": "Zapnout hudbu",
+  "startrader.music.frame_title": "Hudba StarTrader",
+  "startrader.music.blocked": "Hudba čeká na kliknutí",
+  "startrader.music.unavailable": "Hudba není dostupná",
+  "startrader.music.error": "Hudba se zastavila: {message}",
+  "startrader.sfx.test": "Zkušební zvuk"
+}

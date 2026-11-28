@@ -1,0 +1,8 @@
+{
+  "startrader.music.enable": "Ενεργοποίηση μουσικής",
+  "startrader.music.frame_title": "Μουσική StarTrader",
+  "startrader.music.blocked": "Η μουσική περιμένει ένα κλικ",
+  "startrader.music.unavailable": "Η μουσική δεν είναι διαθέσιμη",
+  "startrader.music.error": "Η μουσική σταμάτησε: {message}",
+  "startrader.sfx.test": "Δοκιμή ήχου"
+}

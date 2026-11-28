@@ -1,0 +1,12 @@
+{
+  "startrader.view3d.fallback.software": "未找到硬件3D支持：已切换为战术视图。",
+  "startrader.view3d.fallback.lost": "3D上下文丢失：已切换为战术视图。",
+  "startrader.view3d.fallback.error": "3D视图出错：已切换为战术视图。",
+  "startrader.view3d.restored": "3D视图已恢复。",
+  "startrader.view3d.tier.auto": "自动",
+  "startrader.view3d.tier.low": "低",
+  "startrader.view3d.tier.medium": "中",
+  "startrader.view3d.tier.high": "高",
+  "startrader.view3d.tier.ultra": "极高",
+  "startrader.view3d.tierChanged": "图形质量：{tier}"
+}

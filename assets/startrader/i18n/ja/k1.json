@@ -1,0 +1,12 @@
+{
+  "startrader.view3d.fallback.software": "ハードウェア3Dが見つかりません。戦術ビューにします。",
+  "startrader.view3d.fallback.lost": "3Dコンテキストが失われました。戦術ビューに切り替えました。",
+  "startrader.view3d.fallback.error": "3Dビューに失敗しました。戦術ビューに切り替えました。",
+  "startrader.view3d.restored": "3Dビューを復元しました。",
+  "startrader.view3d.tier.auto": "自動",
+  "startrader.view3d.tier.low": "低",
+  "startrader.view3d.tier.medium": "中",
+  "startrader.view3d.tier.high": "高",
+  "startrader.view3d.tier.ultra": "最高",
+  "startrader.view3d.tierChanged": "画質：{tier}"
+}

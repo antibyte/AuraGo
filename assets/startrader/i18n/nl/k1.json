@@ -1,0 +1,12 @@
+{
+  "startrader.view3d.fallback.software": "Geen hardware-3D gevonden: tactisch beeld.",
+  "startrader.view3d.fallback.lost": "3D-context verloren: overgeschakeld op tactisch beeld.",
+  "startrader.view3d.fallback.error": "3D-beeld mislukt: overgeschakeld op tactisch beeld.",
+  "startrader.view3d.restored": "3D-beeld hersteld.",
+  "startrader.view3d.tier.auto": "Auto",
+  "startrader.view3d.tier.low": "Laag",
+  "startrader.view3d.tier.medium": "Midden",
+  "startrader.view3d.tier.high": "Hoog",
+  "startrader.view3d.tier.ultra": "Ultra",
+  "startrader.view3d.tierChanged": "Grafische kwaliteit: {tier}"
+}

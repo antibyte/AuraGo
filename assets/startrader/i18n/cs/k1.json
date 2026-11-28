@@ -1,0 +1,12 @@
+{
+  "startrader.view3d.fallback.software": "Hardwarové 3D nenalezeno: taktický pohled.",
+  "startrader.view3d.fallback.lost": "Kontext 3D ztracen: přepnuto na taktický pohled.",
+  "startrader.view3d.fallback.error": "3D pohled selhal: přepnuto na taktický pohled.",
+  "startrader.view3d.restored": "3D pohled obnoven.",
+  "startrader.view3d.tier.auto": "Auto",
+  "startrader.view3d.tier.low": "Nízká",
+  "startrader.view3d.tier.medium": "Střední",
+  "startrader.view3d.tier.high": "Vysoká",
+  "startrader.view3d.tier.ultra": "Ultra",
+  "startrader.view3d.tierChanged": "Kvalita grafiky: {tier}"
+}

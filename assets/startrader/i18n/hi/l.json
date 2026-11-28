@@ -1,0 +1,8 @@
+{
+  "startrader.music.enable": "संगीत चालू करें",
+  "startrader.music.frame_title": "StarTrader संगीत",
+  "startrader.music.blocked": "संगीत क्लिक का इंतज़ार कर रहा है",
+  "startrader.music.unavailable": "संगीत उपलब्ध नहीं है",
+  "startrader.music.error": "संगीत रुक गया: {message}",
+  "startrader.sfx.test": "ध्वनि जाँचें"
+}

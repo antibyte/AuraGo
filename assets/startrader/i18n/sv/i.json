@@ -1,0 +1,6 @@
+{
+  "startrader.portrait.alt": "{name}, {species}",
+  "startrader.portrait.loading": "Läser in porträtt",
+  "startrader.portrait.missing": "Porträtt saknas",
+  "startrader.portrait.talking": "{name} talar"
+}

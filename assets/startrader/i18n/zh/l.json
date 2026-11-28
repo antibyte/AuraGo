@@ -1,0 +1,8 @@
+{
+  "startrader.music.enable": "开启音乐",
+  "startrader.music.frame_title": "StarTrader 音乐",
+  "startrader.music.blocked": "音乐正等待一次点击",
+  "startrader.music.unavailable": "音乐不可用",
+  "startrader.music.error": "音乐已停止：{message}",
+  "startrader.sfx.test": "测试音效"
+}

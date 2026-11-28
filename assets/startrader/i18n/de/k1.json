@@ -1,0 +1,12 @@
+{
+  "startrader.view3d.fallback.software": "Keine Hardware-3D gefunden: taktische Ansicht.",
+  "startrader.view3d.fallback.lost": "3D-Kontext verloren: auf taktische Ansicht umgeschaltet.",
+  "startrader.view3d.fallback.error": "3D-Ansicht fehlgeschlagen: auf taktische Ansicht umgeschaltet.",
+  "startrader.view3d.restored": "3D-Ansicht wiederhergestellt.",
+  "startrader.view3d.tier.auto": "Auto",
+  "startrader.view3d.tier.low": "Niedrig",
+  "startrader.view3d.tier.medium": "Mittel",
+  "startrader.view3d.tier.high": "Hoch",
+  "startrader.view3d.tier.ultra": "Ultra",
+  "startrader.view3d.tierChanged": "Grafikqualität: {tier}"
+}

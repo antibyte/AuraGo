@@ -1,0 +1,8 @@
+{
+  "startrader.music.enable": "Musik aktivieren",
+  "startrader.music.frame_title": "StarTrader-Musik",
+  "startrader.music.blocked": "Die Musik wartet auf einen Klick",
+  "startrader.music.unavailable": "Musik ist nicht verfügbar",
+  "startrader.music.error": "Musik gestoppt: {message}",
+  "startrader.sfx.test": "Testton"
+}

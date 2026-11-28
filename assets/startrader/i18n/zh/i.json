@@ -1,0 +1,6 @@
+{
+  "startrader.portrait.alt": "{name}，{species}",
+  "startrader.portrait.loading": "正在加载肖像",
+  "startrader.portrait.missing": "肖像不可用",
+  "startrader.portrait.talking": "{name}正在说话"
+}

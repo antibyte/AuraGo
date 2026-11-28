@@ -1,0 +1,12 @@
+{
+  "startrader.view3d.fallback.software": "Nessun supporto 3D hardware rilevato: vista tattica.",
+  "startrader.view3d.fallback.lost": "Contesto 3D perso: passaggio alla vista tattica.",
+  "startrader.view3d.fallback.error": "Vista 3D non riuscita: passaggio alla vista tattica.",
+  "startrader.view3d.restored": "Vista 3D ripristinata.",
+  "startrader.view3d.tier.auto": "Auto",
+  "startrader.view3d.tier.low": "Bassa",
+  "startrader.view3d.tier.medium": "Media",
+  "startrader.view3d.tier.high": "Alta",
+  "startrader.view3d.tier.ultra": "Ultra",
+  "startrader.view3d.tierChanged": "Qualità grafica: {tier}"
+}

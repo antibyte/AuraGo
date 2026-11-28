@@ -1,0 +1,12 @@
+{
+  "startrader.view3d.fallback.software": "Aucune 3D matérielle trouvée : vue tactique.",
+  "startrader.view3d.fallback.lost": "Contexte 3D perdu : passage à la vue tactique.",
+  "startrader.view3d.fallback.error": "Échec de la vue 3D : passage à la vue tactique.",
+  "startrader.view3d.restored": "Vue 3D rétablie.",
+  "startrader.view3d.tier.auto": "Auto",
+  "startrader.view3d.tier.low": "Basse",
+  "startrader.view3d.tier.medium": "Moyenne",
+  "startrader.view3d.tier.high": "Haute",
+  "startrader.view3d.tier.ultra": "Ultra",
+  "startrader.view3d.tierChanged": "Qualité graphique : {tier}"
+}
