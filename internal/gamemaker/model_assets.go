@@ -36,7 +36,7 @@ On teardown call A.disposeInstance(record) for each record, then A.releaseAsset(
 FPS: arms and weapon are siblings under one camera-attached THREE.Group, not weapon-under-hand. Arms stay at local zero; use weapon.asset.model.fps_binding.weapon_translation for weapon.root.position. Rotate the shared group by Math.PI around Y because models face +Z while the camera looks -Z. Use a near plane <=0.02 and place the group in front of the camera (e.g. z=-0.35).
 Play matching arm/weapon action IDs together and update both with the same delta. Apply the binding's arm_action_prefix (e.g. pistol_) only to arms. Read clip durations/events from metadata; do not invent timing or apply recoil twice.
 Preserve the starter's diagnostic function. Catch async load failures and report diagnostic('resource_error',{message:String(error)}); never silently replace a required model with a primitive.
-Use this contract and imported_packs[].three_example directly. Once source and needed metadata are known, write the implementation; do not re-import assets to retrieve examples or repeat unchanged reads.`
+Use this contract together with the import_pack result's three_example directly. Once source and needed metadata are known, write the implementation; do not re-import assets to retrieve examples or repeat unchanged reads.`
 
 type ModelFile struct {
 	File      string `json:"file"`
@@ -287,6 +287,7 @@ func (s *Service) importModels(ctx context.Context, jobID string, ids []string, 
 	}
 	result.Metadata = result.Manifests[result.AssetIDs[0]]
 	result.ThreeExample = modelExample(manifest.Version, result.AssetIDs[0], manifest.ID)
+	result.Guide = ModelRuntimeGuide
 	return s.publishAssetSelection(ctx, jobID, stage, rel, wanted, result)
 }
 

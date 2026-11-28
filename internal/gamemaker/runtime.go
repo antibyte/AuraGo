@@ -164,7 +164,7 @@ func AvailableLibraries() []map[string]any {
 		{
 			"id":      "phaser",
 			"files":   []string{"vendor/phaser-4.2.1.min.js", "vendor/aurago-game-1.js", "vendor/aurago-effects-2d-1.js", "vendor/player-ui.js", "vendor/game-flow.js", "vendor/isometric.js", "vendor/scene-builder.js", "vendor/zzfx.js"},
-			"exports": "Phaser global (4.2.1); aurago-game-1.js: preloadPack, registerAnimations, createAsset, createAssembly, fitVisual, playAction, setFacing, createInputs; player-ui.js: createPlayerUI; game-flow.js: createGameFlow; aurago-effects-2d-1.js: createPresentation, createPhaserAdapter; zzfx.js: zzfx, playSfx, sfxPresets",
+			"exports": "Phaser global (4.2.1); aurago-game-1.js: preloadPack, registerAnimations, createAsset, setAssetLayerVisible, getAssetSocket, createAssembly, fitVisual, playAction, setFacing, createInputs, bindGameTest, inspectAssets; player-ui.js: createPlayerUI; game-flow.js: createGameFlow; aurago-effects-2d-1.js: createPresentation, createPhaserAdapter; zzfx.js: zzfx, playSfx, sfxPresets",
 			"usage":   `<script src="vendor/phaser-4.2.1.min.js"></script> and import { preloadPack, createAsset, createInputs } from './vendor/aurago-game-1.js';`,
 		},
 		{

@@ -17,16 +17,12 @@ const PresentationVersion = "1.0.0"
 
 const presentationSoundEvents = "step jump land shot reload hit damage death respawn pickup win lose splash interact engine ui ambient"
 
-// PresentationPlanningGuide covers choosing presentation in set_design; the
-// building guides below cover only wiring it into source.
-const PresentationPlanningGuide = `## Presentation (optional)
-- Use exact catalog IDs from search_assets(asset_kind="effect" or "audio") and describe_asset; never invent them. The server resolves versions and imports after acceptance.
-- environment is one atmosphere: forest-day, forest-night, forest-rain, desert, storm, coast, industrial or space; it may be omitted. Individual presets go in effects, not environment, for example presentation:{effects:["underwater"],quality:"auto"}.
-- Sound bindings use {event:"shot",sound:"rifle"}; supported events: ` + presentationSoundEvents + `. Event names and sound IDs differ: {event:"win",sound:"victory"}, {event:"lose",sound:"defeat"}. Keep each event/sound pair once.
-- Proven combinations: forest FPS uses forest-rain, blood-spray/blood-pool/muzzle-flash, step-grass/rifle/impact-flesh; rainy 2D adventure uses forest-rain, water-ripple/pickup-glow, step-water/pickup; coastal flight uses coast, engine-trail/water-splash, engine/pickup; space uses space, explosion/metal-sparks, laser/impact-metal/explosion-small.`
-
-const presentationKeepConnected = `- Keep src/presentation.json connected and keep the feedback/update/dispose hooks. Never null the config or controller and never remove requested effects or sounds to fix an unrelated gameplay error; a playable game with imported but disconnected presentation fails the accepted plan.
+// The presentation wiring guides ship with the phaser/three framework
+// references; the per-asset snippets come from describe_asset/import_pack.
+const presentationKeepConnected = `- Keep src/presentation.json connected and keep the feedback/update/dispose hooks. Never null the config or controller and never remove requested effects or sounds to fix an unrelated gameplay error; imported files alone enable nothing.
+- Use exact catalog IDs from search_assets(asset_kind="effect" or "audio") and describe_asset; never invent them. At most one atmosphere: environment holds one catalog environment entry; individual presets go in effects, not environment.
 - Controller: event(name, position, normal, material), set(id, parameters), emit(id, {position, normal}), applyObject(object, 'hologram'|'dissolve'|'hit-flash'), setEnvironment(atmosphereID), setPaused(bool), setActive(bool), reset(), dispose(). Use describe_asset defaults; never invent parameters.
+- Sound bindings map gameplay events to sound IDs: {event:"shot",sound:"rifle"}; supported events: ` + presentationSoundEvents + `. Event names and sound IDs differ: {event:"win",sound:"victory"}, {event:"lose",sound:"defeat"}. Keep each event/sound pair once.
 - Audio unlocks on real interaction: presentation.audio.play(id, {position}), setRoom('outside'|'small-room'|'hall'), setVolume(0..1), setMuted(bool); generated music connects through audio.connectMusic(node). Preview and ZIP use identical local files.`
 
 // PresentationGuide2D wires planned presentation into Phaser games.
@@ -37,7 +33,7 @@ const PresentationGuide2D = `## Presentation in source
 
 // PresentationGuide3D wires planned presentation into Three.js games.
 const PresentationGuide3D = `## Presentation in source
-- Guided templates already wire src/presentation.json, weather, one audio mixer and update/disposal. Trigger effects and sounds with api.event(name, point); do not add another animation or audio loop and do not read vendor code.
+- The installed common.ts already wires src/presentation.json, weather, one audio mixer and update/disposal. Trigger effects and sounds with api.event(name, point); do not add another animation or audio loop and do not read vendor code.
 ` + presentationKeepConnected + `
 - Free three code wires it itself: import config from './presentation.json' and {createPresentation, createThreeAdapter} from '../vendor/aurago-effects-3d-1.js'; const presentation = createPresentation({config, root, adapter: createThreeAdapter({scene, camera, renderer, sun, ambient})}).
 - Then call presentation.registerSurface(mesh, 'ground' or 'roof') for walkable meshes; in the existing loop call presentation.update(dt) and presentation.render() instead of renderer.render; call presentation.event('hit', point, normal, 'metal'|'stone'|'flesh') only on actual contact; call presentation.dispose() on teardown.`
@@ -143,14 +139,16 @@ func bundledPresentationFile(id, filename string) ([]byte, error) {
 }
 func presentationExample(id, asset string) string {
 	if id == SoundsPackID {
-		return fmt.Sprintf(`// In set_design.presentation.sounds: [{"event":"hit","sound":%q}].
-// Guided templates load and play this on real hits. Custom games: presentation.audio.play(%q,{position:[x,y,z]}).
-// Use one presentation controller per game and its existing update/dispose hooks.`, asset, asset)
+		return fmt.Sprintf(`// Bind this sound to a gameplay event: {"event":"hit","sound":%q}; supported events: %s.
+// GameScene helper games play bound sounds through this.feedback("hit", object, material);
+// custom games call presentation.audio.play(%q,{position:[x,y,z]}).
+// Use one presentation controller per game and its existing update/dispose hooks.`, asset, presentationSoundEvents, asset)
 	}
 	if m, err := readPresentationPack(id); err == nil {
 		if a, err := presentationAsset(m, asset); err == nil {
 			if a.Category == "environment" {
-				return fmt.Sprintf(`// set_design: presentation:{environment:%q,quality:"auto"}. The server imports its effects and sounds.
+				return fmt.Sprintf(`// One atmosphere per game (the job's presentation selection or src/presentation.json):
+// {environment:%q,quality:"auto"}; the server imports its effects and sounds.
 // To switch to this imported atmosphere in an existing controller:
 presentation.setEnvironment(%q);`, asset, asset)
 			}

@@ -86,3 +86,60 @@ func TestFrameworkReferenceWorksWithoutPlan(t *testing.T) {
 		t.Fatalf("runtime context lacks the phaser-2 reference: version=%v", runtime["bundled_helper_version"])
 	}
 }
+
+// The asset helper references ship with the framework references; every
+// documented member must exist in the vendor helper so the text cannot drift.
+// The sprite helper is readable source, the 3D bundle is minified, so a member
+// must either be a definition or appear in its export list.
+func TestAssetHelperReferencesMatchVendorFiles(t *testing.T) {
+	for framework, reference := range assetHelperReferences {
+		data, err := runtimeFS.ReadFile(reference.Source)
+		if err != nil {
+			t.Fatalf("%s helper source: %v", framework, err)
+		}
+		source := string(data)
+		for _, member := range reference.Members {
+			if !strings.Contains(reference.Text, member) {
+				t.Errorf("%s asset helper reference omits its declared member %q", framework, member)
+			}
+			definition := regexp.MustCompile(`\b`+regexp.QuoteMeta(member)+`\s*(\?\.)?\s*[(:=]`).MatchString(source) ||
+				strings.Contains(source, " as "+member+",") || strings.Contains(source, " as "+member+"}")
+			if !definition {
+				t.Errorf("%s documents %q, which %s does not define", framework, member, reference.Source)
+			}
+		}
+	}
+}
+
+// The complete sprite/3D asset helper API and the presentation wiring must
+// reach the model through the framework references; the plain overview only
+// names where to find them.
+func TestFrameworkReferenceShipsAssetHelperAndPresentationAPI(t *testing.T) {
+	service := newTestService(t)
+	phaser := service.FrameworkReference(context.Background(), "", "phaser")
+	helper, _ := phaser["asset_helper_api"].(string)
+	if !strings.Contains(helper, "preloadPack") || !strings.Contains(helper, "climb_ladder") || !strings.Contains(helper, "missing_actions") {
+		t.Fatalf("phaser reference lacks the sprite asset helper contract: %q", helper)
+	}
+	presentation, _ := phaser["presentation_api"].(string)
+	if !strings.Contains(presentation, "this.feedback(event, object, material)") {
+		t.Fatalf("phaser reference lacks the presentation wiring: %q", presentation)
+	}
+	three := service.FrameworkReference(context.Background(), "", "three")
+	model, _ := three["asset_helper_api"].(string)
+	if !strings.Contains(model, "loadAsset") || !strings.Contains(model, "attachToSocket") || !strings.Contains(model, "arm_action_prefix") {
+		t.Fatalf("three reference lacks the 3D model helper contract: %q", model)
+	}
+	presentation3D, _ := three["presentation_api"].(string)
+	if !strings.Contains(presentation3D, "registerSurface") {
+		t.Fatalf("three reference lacks the presentation wiring: %q", presentation3D)
+	}
+	voxel := service.FrameworkReference(context.Background(), "", "voxel")
+	if _, ok := voxel["asset_helper_api"]; ok {
+		t.Fatal("voxel has no asset pack helper contract")
+	}
+	overview := service.FrameworkReference(context.Background(), "", "")
+	if note, _ := overview["asset_helper_note"].(string); !strings.Contains(note, "framework references") {
+		t.Fatalf("overview lost the asset helper note: %q", note)
+	}
+}

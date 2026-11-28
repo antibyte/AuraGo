@@ -33,7 +33,7 @@ func (s *Service) FrameworkReference(ctx context.Context, jobID, framework strin
 	}
 	versions := map[string]string{"phaser": "phaser-2", "three": "three-4", "voxel": "voxel-1"}
 	if version, ok := versions[framework]; ok {
-		return map[string]any{
+		response := map[string]any{
 			"framework":              framework,
 			"bundled_helper_version": version,
 			"api_reference":          runtimeReferences[version].Text,
@@ -41,12 +41,23 @@ func (s *Service) FrameworkReference(ctx context.Context, jobID, framework strin
 			"available_libraries":    AvailableLibraries(),
 			"guidance":               "Optional bundled helper reference. use_template installs a starter explicitly; add_library copies vendor/ helpers without overwriting source.",
 		}
+		if helper, ok := assetHelperReferences[framework]; ok {
+			response["asset_helper_api"] = helper.Text
+		}
+		switch framework {
+		case "phaser":
+			response["presentation_api"] = PresentationGuide2D
+		case "three":
+			response["presentation_api"] = PresentationGuide3D
+		}
+		return response
 	}
 	result := s.RuntimeContext(ctx, jobID)
 	result["available_frameworks"] = []string{"phaser", "three", "voxel"}
 	result["available_topics"] = CraftRecipeTopics()
 	result["available_libraries"] = AvailableLibraries()
 	result["available_templates"] = StudioTemplateCatalog()
+	result["asset_helper_note"] = "The complete sprite/3D asset helper API and the presentation wiring ship with the phaser and three framework references."
 	return result
 }
 

@@ -293,11 +293,11 @@ func dispatchGameMakerAsset(ctx context.Context, tc ToolCall, dc *DispatchContex
 		}
 		return gameMakerToolJSON(map[string]any{"status": "ok", "packs": packs})
 	case "describe_pack":
-		pack, err := service.DescribeAssetPack(packID)
+		pack, err := service.AssetPackOverview(packID)
 		if err != nil {
 			return gameMakerToolError(err)
 		}
-		return gameMakerToolJSON(map[string]any{"status": "ok", "pack": pack})
+		return gameMakerToolJSON(map[string]any{"status": "ok", "pack": pack, "next_action": "describe_asset with pack_id and asset_id (or assembly_id) returns frames, animations, transform rules and the exact assembly recipe; import_pack copies selected assets into the project."})
 	case "import_pack":
 		var ids []string
 		if raw, ok := tc.Params["asset_ids"]; ok {
@@ -443,14 +443,14 @@ func proceduralGameMakerFallback(ctx context.Context, service *gamemaker.Service
 	})
 }
 
-// gameMakerVendorHint redirects exploration of minified runtime bundles to the
+// gameMakerVendorHint redirects exploration of vendor bundles to the
 // documented API; real runs spent dozens of searches reverse-engineering them.
 func gameMakerVendorHint(path string) string {
 	clean := strings.TrimPrefix(strings.ReplaceAll(strings.TrimSpace(path), "\\", "/"), "./")
 	if !strings.HasPrefix(clean, "vendor/") || !strings.HasSuffix(clean, ".js") {
 		return ""
 	}
-	return "vendor/*.js files are minified runtime builds. Framework documentation is available from game_maker_project/reference; managed vendor files are read-only."
+	return "vendor/ files are managed read-only runtime bundles; several are minified builds. The complete helper APIs (phaser/three/voxel, sprite assets, 3D model assets, presentation) are available from game_maker_project reference; do not reverse-engineer vendor code."
 }
 
 func gameMakerFileHint(_ context.Context, _ *gamemaker.Service, _, path string) string {

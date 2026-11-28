@@ -9,7 +9,7 @@ The Studio binds the active project/job. Operations: `inspect`, `list_files`, `b
 - `inspect`: returns project metadata, `game.json` and `capabilities` (ready media generators, available templates, libraries and craft recipe topics).
 - `build`: bundles `src/main.ts` (when present) to `dist/game.js` and reports compiler/import diagnostics with build IDs and file positions.
 - `finish`: ends the run and publishes only a successfully built, unchanged snapshot. No design, gameplay scenarios or runtime pass is required.
-- `reference`: retrieves optional framework documentation (`framework`: `phaser`, `three` or `voxel`) or copy-pasteable craft recipes (`topic`: `juice`, `particles`, `procedural-audio`, `procgen`, `pathfinding`, `save`, `tweening`, `ui-hud`). Omitting both lists installed helpers and available templates/libraries/topics.
+- `reference`: retrieves optional framework documentation (`framework`: `phaser`, `three` or `voxel`) or copy-pasteable craft recipes (`topic`: `juice`, `particles`, `procedural-audio`, `procgen`, `pathfinding`, `save`, `tweening`, `ui-hud`). Omitting both lists installed helpers and available templates/libraries/topics. The `phaser` and `three` framework references also carry the complete sprite/3D asset helper API (`asset_helper_api`) and the presentation wiring (`presentation_api`).
 - `add_library` copies local bundled runtime files (`phaser`, `three`, `voxel`, `effects-2d`, `effects-3d`, `zzfx` or `all`) into `vendor/`. Identical files are reused. Any conflicting bundle path, including `THIRD_PARTY_NOTICES.md`, stops installation and is reported.
 - `use_template`: explicitly replaces entry files; read current work first. Templates: `canvas`, `minimal`, `shooter`, `platformer`, `topdown`, `blocks`, `board`, `three`, `fps`, `exploration`, `transport`, `flight`, `space`, `voxel`. Existing local libraries are supported; no CDN/npm installation.
 
@@ -31,9 +31,18 @@ Optional local asset operations: `list_packs`, `describe_pack`, `search_assets`,
 `describe_asset`, `import_pack` and `generate`. Use exact returned pack/asset IDs
 and project-local paths (`describe_asset` auto-resolves `pack_id` when the asset or
 assembly ID is unique across packs). For `model3d`, atlas sprites, effects and audio,
-import only selected `asset_ids`.
+import only selected `asset_ids`. `search_assets` also finds `effect` and `audio`
+presentation assets through `asset_kind`.
+- `describe_pack` returns a bounded overview: pack identity, provenance, counts and
+  a compact asset index. `describe_asset` with `pack_id` and `asset_id` (or
+  `assembly_id`) returns the complete metadata: frames, animations with frame rates
+  and event cues, transform rules, sockets and the exact assembly recipe. Search and
+  describe results list `actions` and `missing_actions`, the common actions an entity
+  lacks.
 - `generate`: `kind: "sfx"` creates local deterministic `.wav` sound effects (no media permission required) plus matching `vendor/zzfx.js` parameters/snippets. `kind: "image"` and `kind: "music"` require media permission and stay under `assets/`.
-Imports save without building. Use `game_maker_project` `reference` for optional helper APIs; no asset pack, framework or plan is mandatory.
+Imports save without building; a `model3d` import result also carries the complete 3D
+model helper contract in `guide`. Use `game_maker_project` `reference` for optional
+helper APIs; no asset pack, framework or plan is mandatory.
 
 The original pixel-art human packs expose ranger/knight `climb_ladder` and
 `climb_rope` actions in both side and top views. Search/describe the exact IDs,

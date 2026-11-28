@@ -49,6 +49,7 @@ type AssetPack struct {
 
 type ImportedAssetPack struct {
 	Example       string            `json:"example,omitempty"`
+	Guide         string            `json:"guide,omitempty"`
 	Kind          string            `json:"kind,omitempty"`
 	ID            string            `json:"id"`
 	Version       string            `json:"version"`
@@ -267,15 +268,7 @@ func (s *Service) ListAssetPacks() ([]AssetPackSummary, error) {
 	if !s.policy.Enabled {
 		return nil, ErrDisabled
 	}
-	data, err := assetPackFS.ReadFile("asset_packs/catalog.json")
-	if err != nil {
-		return nil, fmt.Errorf("list bundled sprite packs: %w", err)
-	}
-	var packs []AssetPackSummary
-	if err := json.Unmarshal(data, &packs); err != nil {
-		return nil, fmt.Errorf("decode sprite catalog: %w", err)
-	}
-	return packs, nil
+	return listCatalogSummaries()
 }
 
 func (s *Service) AssetPackFile(id, filename string) ([]byte, error) {
@@ -333,6 +326,153 @@ func (s *Service) DescribeAssetPack(id string) (AssetPack, error) {
 	return pack, nil
 }
 
+// AssetOverviewEntry is one compact pack-inventory row: identity and semantics
+// only. Frames, origins, transform rules and sockets stay with describe_asset.
+type AssetOverviewEntry struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Entity    string `json:"entity,omitempty"`
+	Action    string `json:"action,omitempty"`
+	View      string `json:"view,omitempty"`
+	Direction string `json:"direction,omitempty"`
+	Category  string `json:"category,omitempty"`
+	Fragment  bool   `json:"fragment,omitempty"`
+}
+
+type AssemblyOverviewEntry struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	View        string `json:"view,omitempty"`
+	Direction   string `json:"direction,omitempty"`
+	Width       int    `json:"width,omitempty"`
+	Height      int    `json:"height,omitempty"`
+}
+
+// AssetPackOverview is the bounded describe_pack answer: pack identity from
+// the catalog, counts, provenance and a compact asset index. Complete
+// manifests never fit a tool result, so exact recipes, animations and
+// per-asset metadata remain with describe_asset.
+type AssetPackOverview struct {
+	AssetPackSummary
+	SchemaVersion   int                     `json:"schema_version"`
+	License         string                  `json:"license,omitempty"`
+	Image           string                  `json:"image,omitempty"`
+	Columns         int                     `json:"columns,omitempty"`
+	Rows            int                     `json:"rows,omitempty"`
+	FrameWidth      int                     `json:"frame_width,omitempty"`
+	FrameHeight     int                     `json:"frame_height,omitempty"`
+	AssetsTotal     int                     `json:"assets_total"`
+	AssetsTruncated bool                    `json:"assets_truncated,omitempty"`
+	AnimationsTotal int                     `json:"animations_total"`
+	AssembliesTotal int                     `json:"assemblies_total"`
+	Provenance      json.RawMessage         `json:"provenance,omitempty"`
+	Assets          []AssetOverviewEntry    `json:"assets"`
+	Assemblies      []AssemblyOverviewEntry `json:"assemblies,omitempty"`
+}
+
+// assetOverviewLimit bounds the overview index; larger catalogs report
+// assets_truncated and the agent continues with search_assets.
+const assetOverviewLimit = 256
+
+// AssetPackOverview returns the bounded inventory of one bundled pack.
+func (s *Service) AssetPackOverview(id string) (AssetPackOverview, error) {
+	s.policyMu.RLock()
+	defer s.policyMu.RUnlock()
+	if !s.policy.Enabled {
+		return AssetPackOverview{}, ErrDisabled
+	}
+	return assetPackOverview(id)
+}
+
+func assetPackOverview(id string) (AssetPackOverview, error) {
+	summaries, err := listCatalogSummaries()
+	if err != nil {
+		return AssetPackOverview{}, err
+	}
+	summary := AssetPackSummary{}
+	found := false
+	for _, candidate := range summaries {
+		if candidate.ID == id {
+			summary, found = candidate, true
+			break
+		}
+	}
+	if !found {
+		return AssetPackOverview{}, ErrNotFound
+	}
+	out := AssetPackOverview{AssetPackSummary: summary, Assets: []AssetOverviewEntry{}}
+	if presentationPack(id) {
+		m, err := readPresentationPack(id)
+		if err != nil {
+			return AssetPackOverview{}, err
+		}
+		out.SchemaVersion = m.SchemaVersion
+		out.AssetsTotal = len(m.Assets)
+		for _, a := range m.Assets {
+			out.Assets = append(out.Assets, AssetOverviewEntry{ID: a.ID, Name: a.Name, Category: a.Category})
+		}
+		return out, nil
+	}
+	p, assets, assemblies, animations, err := readPackUsage(id)
+	if err != nil {
+		return AssetPackOverview{}, err
+	}
+	out.SchemaVersion = p.SchemaVersion
+	out.Provenance = p.Provenance
+	out.AssetsTotal = len(assets)
+	out.AnimationsTotal = len(animations)
+	out.AssembliesTotal = len(assemblies)
+	if p.SchemaVersion != 2 {
+		out.Image = p.Image
+		out.Columns = p.Columns
+		out.Rows = p.Rows
+		out.FrameWidth = p.FrameWidth
+		out.FrameHeight = p.FrameHeight
+	}
+	if modelPack(id) {
+		if m, err := readModelManifest(id); err == nil {
+			out.License = m.License
+		}
+	}
+	if atlasPack(id) {
+		if m, err := readAtlasManifest(id); err == nil {
+			out.License = m.License
+		}
+	}
+	for _, a := range assets {
+		if len(out.Assets) >= assetOverviewLimit {
+			out.AssetsTruncated = true
+			break
+		}
+		entry := AssetOverviewEntry{ID: a.ID, Name: a.Name, Entity: a.Entity, Action: a.Action, View: a.View, Direction: a.Direction, Fragment: a.AssemblyPart}
+		if a.Model != nil {
+			entry.Category = a.Model.Category
+		}
+		out.Assets = append(out.Assets, entry)
+	}
+	for _, a := range assemblies {
+		if len(out.Assemblies) >= assetOverviewLimit {
+			break
+		}
+		out.Assemblies = append(out.Assemblies, AssemblyOverviewEntry{ID: a.ID, Name: a.Name, Description: a.Description, View: a.View, Direction: a.Direction, Width: a.Width, Height: a.Height})
+	}
+	return out, nil
+}
+
+// listCatalogSummaries reads the bundled pack catalog without the policy lock.
+func listCatalogSummaries() ([]AssetPackSummary, error) {
+	data, err := assetPackFS.ReadFile("asset_packs/catalog.json")
+	if err != nil {
+		return nil, fmt.Errorf("list bundled sprite packs: %w", err)
+	}
+	var packs []AssetPackSummary
+	if err := json.Unmarshal(data, &packs); err != nil {
+		return nil, fmt.Errorf("decode sprite catalog: %w", err)
+	}
+	return packs, nil
+}
+
 func validateAssetPackIDs(ids []string) ([]string, error) {
 	available, err := fs.Glob(assetPackFS, "asset_packs/*/sheet.json")
 	if err != nil {
@@ -379,7 +519,7 @@ func (s *Service) ImportAssetPack(ctx context.Context, jobID, id string, assetID
 	} else if modelPack(id) {
 		result, err = s.importModels(ctx, jobID, assetIDs, id)
 	} else if len(assetIDs) > 0 {
-		err = fmt.Errorf("asset_ids is only supported for model3d packs")
+		err = fmt.Errorf("asset_ids selects exact assets for model3d, atlas sprite schema 2, effect and audio packs; legacy sheet packs always import the whole sheet")
 	} else {
 		result, err = s.importAssetPack(ctx, jobID, id)
 	}

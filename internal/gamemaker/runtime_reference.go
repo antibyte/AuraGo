@@ -93,6 +93,42 @@ api:
 State & roles: built-in role behaviour and scene-builder rules update score, hits and pickup_events automatically for config.objects roles; custom Three.js meshes and rules can also be added freely in setup/step/action.
 Movement is camera-relative: D/RIGHT moves toward screen right and W/UP away from the camera.`
 
+// assetHelperReferences documents the vendor helpers imported packs depend on,
+// keyed by the framework whose reference response carries them. Members must
+// exist in the named vendor file so the text cannot drift silently: the sprite
+// helper is readable source and every member must be a definition, the 3D
+// bundle is minified and only its export list is checked.
+type assetHelperReference struct {
+	Text    string
+	Members []string
+	Source  string
+}
+
+var assetHelperReferences = map[string]assetHelperReference{
+	"phaser": {Text: spriteAssetsHelperReference, Source: "runtime/aurago-game-1.js", Members: []string{
+		"preloadPack", "registerAnimations", "createAsset", "setAssetLayerVisible", "getAssetSocket",
+		"createAssembly", "fitVisual", "playAction", "setFacing", "createInputs", "bindGameTest", "inspectAssets",
+	}},
+	"three": {Text: ModelRuntimeGuide, Source: "runtime/aurago-three-assets-1.js", Members: []string{
+		"loadAsset", "createInstance", "createInstances", "playAction", "updateInstance",
+		"attachToSocket", "setPart", "disposeInstance", "releaseAsset",
+	}},
+}
+
+const spriteAssetsHelperReference = `Sprite asset helper API (vendor/aurago-game-1.js; complete public contract for imported sprite packs, legacy sheets and schema 2 atlases).
+- preloadPack(scene, meta, basePath): call in preload(). meta is the whole imported sheet.json/manifest JSON. Legacy sheets take the sheet.png path; schema 2 atlases take a directory that ends with /.
+- registerAnimations(scene, meta): after preload, creates every metadata animation with its frame_rate, repeat and yoyo.
+- createAsset(scene, meta, id, x, y): sprite with the metadata origin. Fragments (assembly_part) are refused; use createAssembly. Schema 2 assets emit 'asset-event' ({name, asset_id, action, direction}) at metadata event cues, and metadata layers (for example roofs) become synced visual children: toggle them with setAssetLayerVisible(object, layerID, visible); physics stays on the base sprite.
+- getAssetSocket(object, socketID): world point of a directional rest-pose anchor (hull wakes, shot origins; not skeletal hand tracking).
+- createAssembly(scene, meta, assemblyID, x, y): container built from the exact recipe parts; animated parts start together.
+- fitVisual(object, width, height): scale centered template art onto a separate collision proxy, keep pixel aspect and apply the returned offset; never change the pack origin or physics geometry.
+- playAction(object, action): exact metadata action for the current facing. Direction 'none' clips (for example the rear-view climb_ladder/climb_rope cycles) play from any facing and the game owns travel: pause playback while stationary and reverse it to descend. Assemblies accept move/idle only. An unknown action throws and lists the available ones.
+- setFacing(object, dx, dy): finite movement vector; applies the asset's transform rule (rotate uses forward_radians, 0 is right and pi/2 is down; directional switches the view clip; flip_x mirrors and re-anchors). A zero vector keeps the last facing. Never flip or rotate sprites manually.
+- createInputs(scene, {touchControls = true}): scene-owned keys LEFT RIGHT UP DOWN W A S D SPACE R P ESC ENTER plus touch buttons on coarse pointers; returns {keys, down, set, clear, vector, pressed}.
+- bindGameTest(scene, state, player): bind the observable state object and the live player for browser checks.
+- inspectAssets(scene): {assets_used, invalid_assets}; invalid counts manual flips or rotations the transform rules do not allow.
+Metadata: search_assets and describe_asset list actions and missing_actions (the common actions an entity lacks). Read frame counts and grid dimensions from metadata; human sheets have 120 cells, never assume 100.`
+
 // CompactRuntimeReference bounds a complete runtime reference for small-model
 // runs. Only whole lines are kept. Cutting from the tail used to drop the
 // Lifecycle, state and feedback lines that weak models need most, so selection
