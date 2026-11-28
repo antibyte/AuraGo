@@ -1,0 +1,273 @@
+# StarTrader ship pipeline, step 4: pack models, masks, ship pictures and the manifest into the repository.
+#
+#   py -3.13 assets/startrader/ship_pack.py --work <work dir> --glb <glb dir> --art <art dir with raw/ and prompts/>
+#   py -3.13 assets/startrader/ship_pack.py --check
+#
+# Writes ui/3d/startrader/v1/ (GLBs, UV-layout livery masks, manifest.json, LICENSE.txt),
+# ui/img/startrader/ships/ (top, side and hero pictures with their livery masks) and
+# assets/startrader/ships/provenance.json (prompts and hashes of the painted design sheets).
+# --check verifies every packed file against the manifest without needing the work folder.
+import argparse
+import colorsys
+import hashlib
+import json
+import os
+import shutil
+import sys
+
+import numpy as np
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PACK = os.path.join(ROOT, "ui", "3d", "startrader", "v1")
+SPRITES = os.path.join(ROOT, "ui", "img", "startrader", "ships")
+PROVENANCE = os.path.join(ROOT, "assets", "startrader", "ships", "provenance.json")
+
+SHIPS = ["sparrow", "mule", "drifter", "packhorse", "caravel", "leviathan", "argosy", "stiletto", "wasp", "corsair",
+         "marauder", "lancer", "warden", "bastion"]
+STRUCTURES = {"station-ring": True, "station-dock": False, "station-haven": False, "gate": True}   # id: lies flat
+# weapon slots per hull: primary, secondary, turret (must match ST.hulls)
+SLOTS = {"sparrow": (1, 0, 0), "mule": (1, 1, 0), "drifter": (2, 1, 0), "packhorse": (2, 1, 1),
+         "caravel": (2, 1, 1), "leviathan": (1, 1, 2), "argosy": (2, 2, 3), "stiletto": (2, 1, 0),
+         "wasp": (2, 1, 0), "corsair": (3, 2, 0), "marauder": (3, 2, 2), "lancer": (2, 1, 0),
+         "warden": (3, 2, 2), "bastion": (4, 2, 4)}
+SPRITE_LONG = {"top": 640, "side": 768, "hero": 1100}
+BUDGET = {"ship_glb": 1310720, "models": 14 * 1048576, "sprites": 4 * 1048576}
+
+LICENSE = """AuraGo StarTrader model pack
+
+Original AuraGo designs. Every ship and structure is reconstructed by the scripts in
+assets/startrader/ from an original design sheet painted with Codex CLI image generation
+(prompts and source hashes: assets/startrader/ships/provenance.json). No third-party scans,
+textures, meshes or fonts were used.
+
+Copyright (c) 2026 AuraGo contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""
+
+
+def sha(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def fit(im, long_side):
+    s = min(1.0, long_side / max(im.size))
+    if s < 1.0:
+        im = im.resize((max(1, round(im.size[0] * s)), max(1, round(im.size[1] * s))), Image.LANCZOS)
+    return im
+
+
+def save_picture(src, mask_src, dst_name, long_side):
+    """One picture with its livery mask as WebP; returns the manifest entry."""
+    im = fit(Image.open(src).convert("RGBA"), long_side)
+    arr = np.asarray(im).copy()
+    arr[..., :3][arr[..., 3] == 0] = 0                    # nothing hidden under full transparency
+    im = Image.fromarray(arr, "RGBA")
+    im.save(os.path.join(SPRITES, dst_name + ".webp"), "WEBP", quality=88, alpha_quality=95, method=6)
+    mask = Image.open(mask_src).convert("RGB").resize(im.size, Image.LANCZOS)
+    mask.save(os.path.join(SPRITES, dst_name + "-mask.webp"), "WEBP", quality=90, method=6)
+    return {"file": dst_name + ".webp", "mask": dst_name + "-mask.webp", "w": im.size[0], "h": im.size[1]}
+
+
+def paints_of(meta):
+    out = []
+    for p in meta.get("paints", [])[:2]:
+        r, g, b = p["rgb"]
+        out.append({"hsv": [round(v, 4) for v in colorsys.rgb_to_hsv(r, g, b)],
+                    "rgb": "#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255))})
+    return out
+
+
+def hardpoints(hid, meta, work):
+    """Weapon mount points from the outlines of the top and side pictures (ship space, metres)."""
+    size = meta["size"]
+    length, width, height = size["length"], size["width"], size["height"]
+    top = np.asarray(Image.open(os.path.join(work, "%s-top.tex.png" % hid)).convert("RGBA"))[..., 3] > 127
+    side = np.asarray(Image.open(os.path.join(work, "%s-side.tex.png" % hid)).convert("RGBA"))[..., 3] > 127
+
+    def half_width(zf):
+        xs = np.flatnonzero(top[int(zf * (top.shape[0] - 1))])
+        return 0.5 * (xs.max() - xs.min()) / top.shape[1] * width if len(xs) else 0.1 * width
+
+    def y_range(zf):
+        ys = np.flatnonzero(side[:, int(zf * (side.shape[1] - 1))])
+        if not len(ys):
+            return 0.0, 0.0
+        return height / 2 - ys.max() / side.shape[0] * height, height / 2 - ys.min() / side.shape[0] * height
+
+    def point(xf, zf, where):
+        lo, hi = y_range(zf)
+        y = {"mid": 0.5 * (lo + hi), "top": hi, "low": lo + 0.15 * (hi - lo)}[where]
+        return [round(xf * half_width(zf), 3), round(y, 3), round(length / 2 - zf * length, 3)]
+
+    np_, ns, nt = SLOTS[hid]
+    spread = {1: [0.0], 2: [0.55, -0.55], 3: [0.0, 0.7, -0.7], 4: [0.4, -0.4, 0.8, -0.8]}
+    primary = [point(x, 0.28, "mid") for x in spread.get(np_, [])]
+    secondary = [point(x, 0.5, "low") for x in spread.get(ns, [])]
+    turret = []
+    for i in range(nt):
+        zf = 0.35 + 0.4 * (i / max(1, nt - 1)) if nt > 1 else 0.55
+        turret.append(point(0.0 if nt < 4 else (0.3 if i % 2 == 0 else -0.3), zf, "top"))
+    return {"primary": primary, "secondary": secondary, "turret": turret}
+
+
+def pack(args):
+    for d in (PACK, SPRITES, os.path.dirname(PROVENANCE)):
+        os.makedirs(d, exist_ok=True)
+    manifest = {"version": 1, "blender": "5.2.2", "generator": "assets/startrader/build_ships.py",
+                "units": "metres", "forward": "+Z", "up": "+Y", "files": [], "ships": {}, "props": {}}
+    provenance = {"version": 1, "tool": "Codex CLI image generation",
+                  "note": "Original generated design sheets for AuraGo StarTrader; not copied from any third-party "
+                          "game or asset pack. The sheets themselves are not stored in the repository.",
+                  "sheets": []}
+    triangles = {}
+
+    def source(name):
+        raw = os.path.join(args.art, "raw", name + ".png")
+        prompt = os.path.join(args.art, "prompts", name + ".txt")
+        if os.path.exists(raw):
+            provenance["sheets"].append({
+                "id": name, "sha256": sha(raw), "bytes": os.path.getsize(raw),
+                "prompt": open(prompt, encoding="utf-8").read().strip() if os.path.exists(prompt) else ""})
+
+    def model(hid, glb_name):
+        meta = json.load(open(os.path.join(args.work, "%s-carve.json" % hid), encoding="utf-8"))
+        info = json.load(open(os.path.join(args.work, "%s-model.json" % hid), encoding="utf-8"))
+        shutil.copyfile(os.path.join(args.glb, glb_name), os.path.join(PACK, glb_name))
+        triangles[glb_name] = info["triangles"]
+        mask_name = glb_name[:-4] + "-mask.webp"
+        mask = Image.open(os.path.join(args.work, "%s-atlas-mask.png" % hid)).convert("RGB")
+        fit(mask, 1024).save(os.path.join(PACK, mask_name), "WEBP", quality=90, method=6)
+        return meta, info, mask_name
+
+    for hid in SHIPS:
+        meta, info, mask_name = model(hid, "ship-%s.glb" % hid)
+        size = meta["size"]
+        sprites = {}
+        for view in ("top", "side"):
+            entry = save_picture(os.path.join(args.work, "%s-%s.tex.png" % (hid, view)),
+                                 os.path.join(args.work, "%s-%s.mask.png" % (hid, view)),
+                                 "%s-%s" % (hid, view), SPRITE_LONG[view])
+            entry["mpp"] = round(size["length"] / (entry["h"] if view == "top" else entry["w"]), 5)
+            sprites[view] = entry
+        hero = os.path.join(args.work, "%s-hero.png" % hid)
+        if os.path.exists(hero):
+            sprites["hero"] = save_picture(hero, os.path.join(args.work, "%s-hero.mask.png" % hid),
+                                           "%s-hero" % hid, SPRITE_LONG["hero"])
+        manifest["ships"][hid] = {
+            "file": "ship-%s.glb" % hid, "mask": mask_name, "texture": info["texture"],
+            "length": size["length"], "width": size["width"], "height": size["height"],
+            "paints": paints_of(meta), "engines": meta.get("engines", []),
+            "hardpoints": hardpoints(hid, meta, args.work), "sprites": sprites}
+        for name in ("concept-" + hid, "ship-%s-rear" % hid, "ship-%s-hero" % hid):
+            source(name)
+    for hid, flat in STRUCTURES.items():
+        meta, info, mask_name = model(hid, hid + ".glb")
+        size = meta["size"]
+        entry = save_picture(os.path.join(args.work, "%s-top.tex.png" % hid),
+                             os.path.join(args.work, "%s-top.mask.png" % hid), "%s-top" % hid, 640)
+        entry["mpp"] = round(size["length"] / entry["h"], 5)
+        manifest["props"][hid] = {"file": hid + ".glb", "mask": mask_name, "texture": info["texture"],
+                                  "radius": round(0.5 * max(size["length"], size["width"]), 2), "flat": flat,
+                                  "length": size["length"], "width": size["width"], "height": size["height"],
+                                  "paints": paints_of(meta), "sprites": {"top": entry}}
+        source("concept-" + hid)
+    props = os.path.join(args.glb, "props.glb")
+    if os.path.exists(props):
+        shutil.copyfile(props, os.path.join(PACK, "props.glb"))
+        manifest["props"]["pod"] = {"file": "props.glb", "node": "pod", "length": 4.4}
+        manifest["props"]["asteroids"] = {"file": "props.glb", "nodes": ["rock_0", "rock_1", "rock_2", "rock_3"]}
+    with open(os.path.join(PACK, "LICENSE.txt"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(LICENSE)
+    for name in sorted(os.listdir(PACK)):
+        if name == "manifest.json":
+            continue
+        path = os.path.join(PACK, name)
+        entry = {"name": name, "bytes": os.path.getsize(path), "sha256": sha(path),
+                 "kind": "model" if name.endswith(".glb") else "mask" if name.endswith(".webp") else "text"}
+        if name in triangles:
+            entry["triangles"] = triangles[name]
+        manifest["files"].append(entry)
+    manifest["pictures"] = [{"name": n, "bytes": os.path.getsize(os.path.join(SPRITES, n)),
+                             "sha256": sha(os.path.join(SPRITES, n))} for n in sorted(os.listdir(SPRITES))]
+    with open(os.path.join(PACK, "manifest.json"), "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(manifest, fh, indent=1)
+        fh.write("\n")
+    with open(PROVENANCE, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(provenance, fh, indent=1)
+        fh.write("\n")
+    return check()
+
+
+def check():
+    manifest = json.load(open(os.path.join(PACK, "manifest.json"), encoding="utf-8"))
+    bad = []
+    models = sprites = 0
+    for entry in manifest["files"]:
+        path = os.path.join(PACK, entry["name"])
+        if not os.path.exists(path) or os.path.getsize(path) != entry["bytes"] or sha(path) != entry["sha256"]:
+            bad.append("stale " + entry["name"])
+        models += entry["bytes"]
+        if entry["name"].startswith("ship-") and entry["name"].endswith(".glb") and entry["bytes"] > BUDGET["ship_glb"]:
+            bad.append("ship model over budget: %s (%d bytes)" % (entry["name"], entry["bytes"]))
+    for entry in manifest.get("pictures", []):
+        path = os.path.join(SPRITES, entry["name"])
+        if not os.path.exists(path) or os.path.getsize(path) != entry["bytes"] or sha(path) != entry["sha256"]:
+            bad.append("stale picture " + entry["name"])
+        sprites += entry["bytes"]
+    for hid in SHIPS:
+        ship = manifest["ships"].get(hid)
+        if not ship:
+            bad.append("missing ship " + hid)
+            continue
+        for view in ("top", "side", "hero"):
+            if view not in ship["sprites"]:
+                bad.append("%s has no %s picture" % (hid, view))
+    if models > BUDGET["models"]:
+        bad.append("models exceed budget: %d bytes" % models)
+    if sprites > BUDGET["sprites"]:
+        bad.append("ship pictures exceed budget: %d bytes" % sprites)
+    print("models %.2f MiB, ship pictures %.2f MiB, ships %d, props %d" % (
+        models / 1048576, sprites / 1048576, len(manifest["ships"]), len(manifest["props"])))
+    for line in bad:
+        print("FAIL", line)
+    return 1 if bad else 0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--work")
+    ap.add_argument("--glb")
+    ap.add_argument("--art")
+    ap.add_argument("--check", action="store_true")
+    args = ap.parse_args()
+    if args.check:
+        return check()
+    if not (args.work and args.glb and args.art):
+        ap.error("--work, --glb and --art are required unless --check is given")
+    return pack(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
