@@ -558,14 +558,18 @@ func testSheetsAppInteractions(t *testing.T, page *rod.Page) {
 func testSheetsNativeTyping(t *testing.T, page *rod.Page) {
 	t.Helper()
 	page.MustEval(`async()=>{await SheetsApp.instances.get('test').state.save();SheetsApp.dispose('test');document.documentElement.lang='de';SheetsApp.render(document.getElementById('host'),'test',sheetsContext);}`)
-	page.MustWait(`()=>{if(sheetErrors.length)throw Error(sheetErrors.join('\n'));return SheetsApp.instances.get('test')?.session&&!document.querySelector('[data-u-comp="workbench-skeleton-toolbar"]');}`)
+	// The new instance has a session before its workbook exists (the load first reads the draft index), so wait
+	// for the loaded book and the hidden loading screen; a click before that reaches no workbook.
+	page.MustWait(`()=>{if(sheetErrors.length)throw Error(sheetErrors.join('\n'));const a=SheetsApp.instances.get('test');return !!a?.session&&!!a.book&&document.querySelector('[data-loading]').hidden&&!document.querySelector('[data-u-comp="workbench-skeleton-toolbar"]');}`)
 	for _, entry := range []struct {
 		Cell, Text string
 		Value      interface{}
 	}{
 		{"A1", "1.234,50", 1234.5}, {"A2", "00123", "00123"}, {"A3", "10.09.2026", 46275},
 	} {
-		rect := page.MustEval(`async cell=>{const a=SheetsApp.instances.get('test');a.session.suspend();const r=a.book.getActiveSheet().getRange(cell);r.activate();await new Promise(resolve=>setTimeout(resolve,150));const c=r.getCellRect(),m=document.querySelector('[data-engine]').getBoundingClientRect();return {x:m.left+c.left+20,y:m.top+c.top+10};}`, entry.Cell)
+		// Right after the reload Univer's own skeleton header can still cover the grid for a moment, and a double
+		// click on it never starts editing: click only once the grid canvas is the element under the point.
+		rect := page.MustEval(`async cell=>{const a=SheetsApp.instances.get('test');a.session.suspend();const r=a.book.getActiveSheet().getRange(cell);r.activate();await new Promise(resolve=>setTimeout(resolve,150));const c=r.getCellRect(),m=document.querySelector('[data-engine]').getBoundingClientRect(),p={x:m.left+c.left+20,y:m.top+c.top+10};for(let i=0;i<100&&!document.elementFromPoint(p.x,p.y)?.id?.startsWith('univer-sheet-main-canvas');i++)await new Promise(resolve=>setTimeout(resolve,50));return p;}`, entry.Cell)
 		page.Mouse.MustMoveTo(rect.Get("x").Num(), rect.Get("y").Num())
 		page.Mouse.MustClick(proto.InputMouseButtonLeft)
 		if err := page.Mouse.Click(proto.InputMouseButtonLeft, 2); err != nil {
