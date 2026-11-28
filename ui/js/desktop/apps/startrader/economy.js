@@ -1,0 +1,495 @@
+/* StarTrader economy: market model (equilibrium stock, lazy relaxation, prices, tax), market rows, snapshots and pruning. DOM-free. */
+(function (root) {
+    'use strict';
+    const ST = root.StarTrader = root.StarTrader || {};
+
+    function deepFreeze(o) {
+        if (o && typeof o === 'object' && !Object.isFrozen(o)) {
+            Object.freeze(o);
+            const keys = Object.keys(o);
+            for (let i = 0; i < keys.length; i++) deepFreeze(o[keys[i]]);
+        }
+        return o;
+    }
+
+    const K = deepFreeze({
+        VALUE_REF: 150,
+        TAX: { democracy: 0.03, corporate: 0.02, monarchy: 0.05, theocracy: 0.04, military: 0.04, commune: 0.01, anarchy: 0, pirate: 0 },
+        TAX_CAP: 0.12, SPREAD_MIN: 0.02, SPREAD_MAX: 0.18, BACK_ROOM: 0.04, QTY_MAX: 999,
+        STALE_DAYS: 20, KNOWN_PER_GALAXY: 40, KNOWN_GALAXIES: 4, MARKET_TTL: 60, MARKETS_SOFT: 80, MARKETS_HARD: 120,
+        MERCHANTS_CAP: 80, NOISE_DAYS: 7, NOISE_AMP: 0.3, SPECIALTY_MUL: 1.5, SPECIALTY_PRICE: 0.85, HOT_FRONT: 0.6,
+        HOT_BACK: 0.9, TASTE_UP: 1.05, TASTE_DOWN: 0.95, RMAX: 3, RMAX_UNSTOCKED: 1.5, SATURATION_MUL: 3, SATURATION_ADD: 20,
+        MEMO_MAX: 4096
+    });
+
+    const ROUGH = { anarchy: 1, pirate: 1 };
+    const noise = new Map();
+    const diploViews = new Map();
+    const govCache = new Map();
+    let memo = new Map();
+    let memoDay = null;
+    let memoSeed = null;
+
+    function clamp(v, lo, hi) { return ST.util.clamp(v, lo, hi); }
+
+    // ---- world access (read only) -------------------------------------------------------------
+
+    // The stored state of a galaxy, or a cached epoch-0 view when the world has none. Never mutates the world.
+    function diploOf(world, g) {
+        if (world.diplo && world.diplo[g]) return world.diplo[g];
+        const key = world.seed + '|' + g;
+        let st = diploViews.get(key);
+        if (!st) {
+            st = ST.diplomacy.init(world.seed, g);
+            if (diploViews.size >= 8) diploViews.delete(diploViews.keys().next().value);
+            diploViews.set(key, st);
+        }
+        return st;
+    }
+
+    function governmentOf(seed, systemId) {
+        const key = seed + '|' + systemId;
+        let gov = govCache.get(key);
+        if (gov) return gov;
+        const p = ST.galaxy.parseId(systemId);
+        const sys = ST.galaxy.system(seed, p.g, p.s);
+        let best = null;
+        for (let i = 0; i < sys.bodies.length; i++) {
+            const d = sys.bodies[i].dock;
+            if (d && (!best || d.pop > best.pop)) best = d;
+        }
+        gov = best ? best.government : 'anarchy';
+        if (govCache.size > 2048) govCache.clear();
+        govCache.set(key, gov);
+        return gov;
+    }
+
+    // Owner (major faction key or null) and government that decide the legality of a whole system.
+    function jurisdiction(world, systemId) {
+        if (ST.law && typeof ST.law.jurisdiction === 'function') {
+            const j = ST.law.jurisdiction(world, systemId);
+            if (j) return { owner: j.factionKey || null, government: j.government };
+        }
+        const p = ST.galaxy.parseId(systemId);
+        return {
+            owner: ST.diplomacy.ownerKey(world.seed, diploOf(world, p.g), p.s),
+            government: governmentOf(world.seed, systemId)
+        };
+    }
+
+    function contrabandTable(world, owner, gov) {
+        if (!ST.law || typeof ST.law.contraband !== 'function') return {};
+        return ST.law.contraband(world, owner || null, gov) || {};
+    }
+
+    function legalState(world, fk, gov, cid) {
+        const c = ST.goods.get(cid);
+        if (!c) return 'legal';
+        return contrabandTable(world, fk, gov)[cid] || c.legal;
+    }
+
+    // Where a good of the given legal state trades at a dock (rule 11). gov is the government of the
+    // jurisdiction (the whole system shares one legality); it defaults to the dock's own government.
+    function roomOf(state, dock, repOwner, govArg) {
+        const gov = govArg || dock.government;
+        let room;
+        if (state === 'legal') room = 'front';
+        else if (state === 'restricted') room = (gov === 'corporate' || ROUGH[gov] || repOwner >= 40) ? 'front' : 'back';
+        else if (state === 'illegal') room = ROUGH[gov] ? 'front' : 'back';
+        else room = 'back';
+        if (room === 'back' && !(dock.services && dock.services.blackMarket)) room = 'none';
+        return room;
+    }
+
+    function ownerIndex(fk) {
+        const m = typeof fk === 'string' ? /^g\d+-f(\d+)$/.exec(fk) : null;
+        return m ? Number(m[1]) : -1;
+    }
+
+    function normalise(world, dockArg) {
+        return typeof dockArg === 'string' ? ST.galaxy.dock(world.seed, dockArg) : dockArg;
+    }
+
+    // ---- per-dock context and per-good state --------------------------------------------------
+
+    function taxOf(dock, repOwner, st, owner, world) {
+        if (!owner) return 0;
+        let tax = K.TAX[dock.government] || 0;
+        if (repOwner <= -20) tax += 0.05;
+        const idx = ownerIndex(owner);
+        if (idx >= 0) {
+            const g = Number(/^g(\d+)/.exec(owner)[1]);
+            const enemies = ST.diplomacy.enemiesOf(st, idx);
+            for (let i = 0; i < enemies.length; i++) {
+                if (ST.player.rep(world, 'g' + g + '-f' + enemies[i]) >= 40) { tax += 0.03; break; }
+            }
+        }
+        return Math.min(K.TAX_CAP, tax);
+    }
+
+    function effectsOf(world, dock) {
+        if (ST.events && typeof ST.events.effects === 'function') return ST.events.effects(world, dock);
+        return { factor: {}, kind: {} };
+    }
+
+    function ctxOf(world, dockArg) {
+        const dock = normalise(world, dockArg);
+        if (!dock) return null;
+        const seed = world.seed;
+        const p = ST.galaxy.parseId(dock.systemId);
+        const jur = jurisdiction(world, dock.systemId);
+        const st = diploOf(world, p.g);
+        const repOwner = ST.player.rep(world, jur.owner);
+        const merch = ST.npc.merchant(seed, dock);
+        const entry = world.markets && world.markets[dock.id] ? world.markets[dock.id] : null;
+        const mer = world.merchants && world.merchants[dock.id] ? world.merchants[dock.id] : null;
+        const mood = ST.npc.mood(world, dock.id);
+        const info = ST.species.TEMPER_INFO[merch.temper];
+        const P = clamp(dock.pop, 0, 10);
+        return {
+            world: world, seed: seed, day: world.day, dock: dock, dockId: dock.id, systemId: dock.systemId, g: p.g, s: p.s,
+            st: st, owner: jur.owner, jgov: jur.government, repOwner: repOwner, entry: entry, merch: merch, mood: mood,
+            haggled: mer && mer.haggled ? mer.haggled : {}, table: contrabandTable(world, jur.owner, jur.government),
+            fx: effectsOf(world, dock), P: P, T: dock.tech, e: dock.economy, size: 20 + 16 * P,
+            tax: taxOf(dock, repOwner, st, jur.owner, world), backRoom: !!(dock.services && dock.services.blackMarket),
+            spreadRaw: info.spread - 0.015 * mood - 0.0002 * repOwner
+        };
+    }
+
+    function specialtyOf(dock, cid) {
+        for (let i = 0; i < dock.specialties.length; i++) if (dock.specialties[i].commodity === cid) return dock.specialties[i];
+        return null;
+    }
+
+    // Everything about one commodity at one dock that does not change with the stock level.
+    function goodState(ctx, c, stateOverride, repOverride) {
+        const dock = ctx.dock;
+        const prodW = c.prod[ctx.e] || 0;
+        const consW = c.cons[ctx.e] || 0;
+        const techOk = ctx.T >= c.techMin ? 1 : 0;
+        const state = stateOverride || ctx.table[c.id] || c.legal;
+        const room = roomOf(state, dock, repOverride === undefined ? ctx.repOwner : repOverride, ctx.jgov);
+        const spec = specialtyOf(dock, c.id);
+        const vf = clamp(Math.sqrt(K.VALUE_REF / c.base), 0.25, 2.5);
+        const stocked = ctx.T >= c.techMin - 3 && room !== 'none';
+        const share = 0.35 + 0.55 * prodW * techOk + 0.10 * consW;
+        const S0 = stocked ? Math.max(3, Math.round(ctx.size * share * (spec ? K.SPECIALTY_MUL : 1) * vf)) : 0;
+        const Sv = Math.max(3, Math.round(0.15 * ctx.size * vf));
+        const E = clamp((1 + 0.133 * consW) / (1 + 0.18 * prodW * techOk), 0.6, 1.45);
+        const techF = (c.cat === 'manufactured' || c.cat === 'hightech') ? clamp(1 + 0.05 * (c.techMin - ctx.T), 0.8, 1.35) : 1;
+        const specF = spec ? K.SPECIALTY_PRICE : 1;
+        const ev = ctx.fx && ctx.fx.factor && ctx.fx.factor[c.id] ? ctx.fx.factor[c.id] : 1;
+        return {
+            c: c, prodW: prodW, consW: consW, techOk: techOk, state: state, room: room, spec: spec, S0: S0, Sv: Sv,
+            S: S0 > 0 ? S0 : Sv, E: E, el: 0.35 + 0.5 * c.vol, coef: c.base * E * techF * specF,
+            rmax: S0 > 0 ? K.RMAX : K.RMAX_UNSTOCKED, ev: ev, noDemand: S0 === 0 && consW === 0,
+            canBuy: room !== 'none' && S0 > 0, kc: 0.10 + 0.15 * c.vol
+        };
+    }
+
+    // Mid price at stock sigma (a float); ev is the event factor.
+    function midAt(gs, sigma, ev) {
+        const r = clamp(gs.S / Math.max(sigma, 0.5), 1 / 3, gs.rmax);
+        return clamp(gs.coef * Math.pow(r, gs.el) * ev, 0.25 * gs.c.base, 4 * gs.c.base);
+    }
+
+    function noiseKnot(seed, dockId, cid, k) {
+        const key = seed + '|' + dockId + '|' + cid + '|' + k;
+        let v = noise.get(key);
+        if (v === undefined) {
+            v = 2 * ST.rng.stream(seed, 'mkt', dockId, cid, k).next() - 1;
+            if (noise.size > 30000) noise.clear();
+            noise.set(key, v);
+        }
+        return v;
+    }
+
+    function noiseAt(seed, dockId, cid, day) {
+        const k = Math.floor(day / K.NOISE_DAYS);
+        const f = day / K.NOISE_DAYS - k;
+        return ST.util.lerp(noiseKnot(seed, dockId, cid, k), noiseKnot(seed, dockId, cid, k + 1), ST.util.smooth(f));
+    }
+
+    function untouchedStock(ctx, gs) {
+        if (gs.S0 <= 0) return 0;
+        const evStock = clamp(Math.pow(gs.ev, -0.5), 0.4, 2);
+        const n = noiseAt(ctx.seed, ctx.dockId, gs.c.id, ctx.day);
+        return Math.max(0, gs.S0 * evStock * (1 + K.NOISE_AMP * gs.c.vol * n));
+    }
+
+    // Current stock of one good: the untouched curve, or the lazily relaxed stored value.
+    function stockNow(ctx, gs) {
+        const target = untouchedStock(ctx, gs);
+        const e = ctx.entry;
+        if (!e || !e.stock || typeof e.stock[gs.c.id] !== 'number') return target;
+        const n = Math.max(0, Math.floor(ctx.day) - Math.floor(e.day));
+        return Math.max(0, target + (e.stock[gs.c.id] - target) * Math.pow(1 - gs.kc, n));
+    }
+
+    function spreadFor(ctx, gs) {
+        const h = ctx.haggled[gs.c.id];
+        const hg = h === 1 ? -0.02 : h === -1 ? 0.03 : 0;
+        return clamp(ctx.spreadRaw + hg + (gs.room === 'back' ? K.BACK_ROOM : 0), K.SPREAD_MIN, K.SPREAD_MAX);
+    }
+
+    function tasteOf(ctx, cid) {
+        const t = ctx.merch.tastes;
+        return t.likes.indexOf(cid) >= 0 ? 1 : t.dislikes.indexOf(cid) >= 0 ? -1 : 0;
+    }
+
+    function tasteF(ctx, cid) {
+        const t = tasteOf(ctx, cid);
+        return t > 0 ? K.TASTE_UP : t < 0 ? K.TASTE_DOWN : 1;
+    }
+
+    // Price the player receives for one unit sold at stock sigma; f = hot, spec and other multipliers.
+    function sellUnit(ctx, gs, sigma, sp, f) {
+        return Math.max(1, Math.floor(midAt(gs, sigma + 1, gs.ev) * (1 - sp) * tasteF(ctx, gs.c.id) * f));
+    }
+
+    // Price the player pays for the unit taken at stock sigma (stock before the unit).
+    function buyUnit(ctx, gs, sigma, sp) {
+        const floor = sellUnit(ctx, gs, sigma - 1, sp, 1) + 1;
+        return Math.max(floor, Math.ceil(midAt(gs, sigma - 1, gs.ev) * (1 + sp) * (1 + ctx.tax)));
+    }
+
+    function hotFactor(ctx, gs) {
+        return gs.room === 'back' || ROUGH[ctx.jgov] ? K.HOT_BACK : K.HOT_FRONT;
+    }
+
+    function rowOf(ctx, gs, held) {
+        const world = ctx.world;
+        const cid = gs.c.id;
+        const stock = stockNow(ctx, gs);
+        const sp = spreadFor(ctx, gs);
+        const mid = midAt(gs, stock, gs.ev);
+        const level = mid / midAt(gs, gs.S, 1);
+        const canSell = gs.room !== 'none' && !gs.noDemand;
+        let reason = null;
+        if (gs.room === 'none') reason = gs.state === 'embargo' ? 'embargo' : 'illegal';
+        else if (!gs.canBuy) reason = 'tech';
+        else if (!canSell) reason = 'no_demand';
+        const h = ctx.haggled[cid];
+        const entry = world.player.cargo[cid];
+        return {
+            id: cid, stock: stock, s0: gs.S0, mid: mid, buy: buyUnit(ctx, gs, stock, sp), sell: sellUnit(ctx, gs, stock, sp, 1),
+            trend: level > 1.08 ? 1 : level < 0.92 ? -1 : 0, level: level, legal: gs.state, room: gs.room,
+            canBuy: gs.canBuy, canSell: canSell, available: gs.canBuy && stock >= 1, reason: reason,
+            held: held === undefined ? ST.player.cargoQty(world, cid) : held,
+            avgCost: entry && entry.qty > 0 ? Math.round(entry.cost / entry.qty) : 0,
+            event: ctx.fx && ctx.fx.kind ? (ctx.fx.kind[cid] || null) : null,
+            specialty: gs.spec ? { commodity: gs.spec.commodity, localName: gs.spec.localName, bonus: gs.spec.bonus } : null,
+            haggled: h === undefined ? null : h, liked: tasteOf(ctx, cid)
+        };
+    }
+
+    function fuelOf(ctx) {
+        const c = ST.goods.get('fuel_gas');
+        const gs = goodState(ctx, c);
+        let price = clamp(Math.round(0.2 * midAt(gs, stockNow(ctx, gs), gs.ev)), 2, 60);
+        if (ROUGH[ctx.dock.government]) price *= 1.25;
+        if (ctx.T >= 5) price *= 0.9;
+        return Math.max(2, Math.round(price));
+    }
+
+    function market(world, dockArg) {
+        const ctx = ctxOf(world, dockArg);
+        if (!ctx) return null;
+        const rows = [];
+        const goods = {};
+        const order = [];
+        const list = ST.goods.LIST;
+        for (let i = 0; i < list.length; i++) {
+            const row = rowOf(ctx, goodState(ctx, list[i]));
+            rows.push(row);
+            goods[row.id] = row;
+            order.push(row.id);
+        }
+        return {
+            dockId: ctx.dockId, systemId: ctx.systemId, day: world.day, owner: ctx.owner, government: ctx.dock.government,
+            tax: ctx.tax, spread: clamp(ctx.spreadRaw, K.SPREAD_MIN, K.SPREAD_MAX), backRoom: ctx.backRoom,
+            fuel: fuelOf(ctx), rows: rows, goods: goods, order: order
+        };
+    }
+
+    function fuelPrice(world, dockArg) {
+        const ctx = ctxOf(world, dockArg);
+        return ctx ? fuelOf(ctx) : 0;
+    }
+
+    // Static equilibrium stock S0 per commodity (no world: the catalogue legal state decides tradeability).
+    function equilibrium(seed, dockArg) {
+        const dock = typeof dockArg === 'string' ? ST.galaxy.dock(seed, dockArg) : dockArg;
+        if (!dock) return {};
+        const P = clamp(dock.pop, 0, 10);
+        const ctx = { dock: dock, e: dock.economy, T: dock.tech, size: 20 + 16 * P, repOwner: 0, table: {}, fx: null, jgov: governmentOf(seed, dock.systemId) };
+        const out = {};
+        ST.goods.LIST.forEach(function (c) { out[c.id] = goodState(ctx, c, c.legal, 0).S0; });
+        return out;
+    }
+
+    function priceLevel(world, dockArg, cid) {
+        const c = ST.goods.get(cid);
+        const dock = normalise(world, dockArg);
+        if (!c || !dock) return null;
+        if (memoDay !== world.day || memoSeed !== world.seed) {
+            memo = new Map();
+            memoDay = world.day;
+            memoSeed = world.seed;
+        }
+        const e = world.markets && world.markets[dock.id];
+        const key = dock.id + '|' + cid + '|' + (e ? e.day + ':' + e.stock[cid] : '-') + '|' + (world.diplo && world.diplo[ST.galaxy.parseId(dock.systemId).g] ? world.diplo[ST.galaxy.parseId(dock.systemId).g].epoch : 0);
+        const hit = memo.get(key);
+        if (hit) return { mid: hit.mid, level: hit.level };
+        const ctx = ctxOf(world, dock);
+        const gs = goodState(ctx, c);
+        const mid = midAt(gs, stockNow(ctx, gs), gs.ev);
+        const out = { mid: mid, level: mid / midAt(gs, gs.S, 1) };
+        if (memo.size >= K.MEMO_MAX) memo.clear();
+        memo.set(key, out);
+        return { mid: out.mid, level: out.level };
+    }
+
+    // ---- snapshots (rule 14, 15) --------------------------------------------------------------
+
+    function ensureKnown(world, g) {
+        if (!world.known) world.known = {};
+        if (!world.known[g]) world.known[g] = { visited: [], prices: {} };
+        return world.known[g];
+    }
+
+    function maxDay(k) {
+        let m = -1;
+        Object.keys(k.prices).forEach(function (d) { if (k.prices[d].day > m) m = k.prices[d].day; });
+        return m;
+    }
+
+    function remember(world, dockArg) {
+        const dock = normalise(world, dockArg);
+        const m = dock ? market(world, dock) : null;
+        if (!m) return;
+        const g = ST.galaxy.parseId(dock.systemId).g;
+        const known = ensureKnown(world, g);
+        const buy = {};
+        const sell = {};
+        m.rows.forEach(function (r) {
+            if (r.available) buy[r.id] = r.buy;
+            if (r.canSell) sell[r.id] = r.sell;
+        });
+        known.prices[dock.id] = { day: world.day, buy: buy, sell: sell };
+        const ids = Object.keys(known.prices);
+        if (ids.length > K.KNOWN_PER_GALAXY) {
+            ids.sort(function (a, b) { return known.prices[a].day - known.prices[b].day || (a < b ? -1 : 1); });
+            for (let i = 0; i < ids.length - K.KNOWN_PER_GALAXY; i++) delete known.prices[ids[i]];
+        }
+        const withPrices = Object.keys(world.known).filter(function (key) { return Object.keys(world.known[key].prices).length > 0; });
+        if (withPrices.length > K.KNOWN_GALAXIES) {
+            withPrices.sort(function (a, b) {
+                if (Number(a) === g) return -1;
+                if (Number(b) === g) return 1;
+                return maxDay(world.known[b]) - maxDay(world.known[a]);
+            });
+            withPrices.slice(K.KNOWN_GALAXIES).forEach(function (key) { world.known[key].prices = {}; });
+        }
+    }
+
+    function bestKnown(world, cid, side) {
+        const k = world.known && world.known[world.loc.g];
+        if (!k) return [];
+        const gal = ST.galaxy.galaxy(world.seed, world.loc.g);
+        const out = [];
+        Object.keys(k.prices).forEach(function (dockId) {
+            const e = k.prices[dockId];
+            const price = (side === 'sell' ? e.sell : e.buy)[cid];
+            if (typeof price !== 'number') return;
+            const s = ST.galaxy.parseId(dockId).s;
+            const age = world.day - e.day;
+            out.push({
+                dockId: dockId, s: s, price: price, day: e.day, age: age, stale: age > K.STALE_DAYS,
+                distance: ST.routes.distance(gal, world.loc.s, s)
+            });
+        });
+        out.sort(function (a, b) {
+            const d = side === 'sell' ? b.price - a.price : a.price - b.price;
+            return d || b.day - a.day || (a.dockId < b.dockId ? -1 : 1);
+        });
+        return out.slice(0, 5);
+    }
+
+    // ---- pruning (rule 10) --------------------------------------------------------------------
+
+    function converged(world, dockId) {
+        const ctx = ctxOf(world, dockId);
+        if (!ctx) return true;
+        const list = ST.goods.LIST;
+        for (let i = 0; i < list.length; i++) {
+            const gs = goodState(ctx, list[i]);
+            if (Math.abs(stockNow(ctx, gs) - untouchedStock(ctx, gs)) > Math.max(1, 0.03 * gs.S)) return false;
+        }
+        return true;
+    }
+
+    function dropOldest(map, count, minAge, now) {
+        const ids = Object.keys(map).sort(function (a, b) { return map[a].day - map[b].day || (a < b ? -1 : 1); });
+        let dropped = 0;
+        for (let i = 0; i < ids.length && dropped < count; i++) {
+            if (now - map[ids[i]].day < minAge) break;
+            delete map[ids[i]];
+            dropped++;
+        }
+    }
+
+    function pruneMarkets(world, now) {
+        const markets = world.markets || {};
+        Object.keys(markets).forEach(function (id) {
+            if (now - markets[id].day > K.MARKET_TTL || converged(world, id)) delete markets[id];
+        });
+        let n = Object.keys(markets).length;
+        if (n > K.MARKETS_SOFT) dropOldest(markets, n - K.MARKETS_SOFT, 20, now);
+        n = Object.keys(markets).length;
+        if (n > K.MARKETS_HARD) dropOldest(markets, n - K.MARKETS_HARD, -Infinity, now);
+    }
+
+    function pruneMerchants(world, now) {
+        const mer = world.merchants || {};
+        Object.keys(mer).forEach(function (id) {
+            const e = mer[id];
+            if (Math.floor(now) <= Math.floor(e.day)) return;
+            if (e.haggled && Object.keys(e.haggled).length > 0) return;
+            if (Math.abs(ST.npc.mood(world, id) - ST.npc.mood0(world, id)) < 0.02) delete mer[id];
+        });
+        const n = Object.keys(mer).length;
+        if (n > K.MERCHANTS_CAP) dropOldest(mer, n - K.MERCHANTS_CAP, -Infinity, now);
+    }
+
+    // Market state only changes by whole days, so nothing is pruned while the clock stays inside one day.
+    function advance(world, fromDay, toDay) {
+        const now = toDay === undefined ? world.day : toDay;
+        if (fromDay !== undefined && Math.floor(now) <= Math.floor(fromDay)) return;
+        pruneMarkets(world, now);
+        pruneMerchants(world, now);
+    }
+
+    const core = {
+        ctxOf: ctxOf, goodState: goodState, midAt: midAt, stockNow: stockNow, untouchedStock: untouchedStock,
+        spreadFor: spreadFor, buyUnit: buyUnit, sellUnit: sellUnit, hotFactor: hotFactor, tasteOf: tasteOf,
+        rowOf: rowOf, ensureKnown: ensureKnown, pruneMarkets: pruneMarkets, jurisdiction: jurisdiction,
+        normalise: normalise, ownerIndex: ownerIndex
+    };
+
+    ST.economy = {
+        K: K,
+        core: core,
+        market: market,
+        remember: remember,
+        bestKnown: bestKnown,
+        fuelPrice: fuelPrice,
+        advance: advance,
+        equilibrium: equilibrium,
+        priceLevel: priceLevel,
+        diploOf: diploOf,
+        roomOf: roomOf,
+        governmentOf: governmentOf,
+        legalState: legalState
+    };
+})(typeof window !== 'undefined' ? window : globalThis);

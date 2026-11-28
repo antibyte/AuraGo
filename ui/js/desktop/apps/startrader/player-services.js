@@ -1,0 +1,519 @@
+/* StarTrader player-services: shipyard and outfitter stock, buying and selling ships and items, repairs, fuel, loans and passes. DOM-free. */
+(function (root) {
+    'use strict';
+    const ST = root.StarTrader = root.StarTrader || {};
+
+    const SLOTS = ['primary', 'secondary', 'turret', 'utility'];
+    const HEX_RE = /^#[0-9a-f]{6}$/;
+    const PRESENT_P = 0.85;
+
+    function P() { return ST.player; }
+    function K() { return ST.player.K; }
+
+    function fail(reason, extra) {
+        return Object.assign({ ok: false, reason: reason }, extra || {});
+    }
+
+    function dockOf(world, dock) {
+        return typeof dock === 'string' ? ST.galaxy.dock(world.seed, dock) : dock;
+    }
+
+    function lawState(world, owner) {
+        if (!owner || !ST.law || typeof ST.law.status !== 'function') return 'clean';
+        const st = ST.law.status(world, owner);
+        return st && st.state ? st.state : 'clean';
+    }
+
+    // Common facts of one dock for a purchase: the owner of the system and the standing with that owner.
+    function site(world, dock) {
+        const jur = ST.economy.core.jurisdiction(world, dock.systemId);
+        return { owner: jur.owner, rep: ST.player.rep(world, jur.owner) };
+    }
+
+    function textOf(key, params) { return ST.util.text(key, params || {}); }
+
+    // ---- stock lists --------------------------------------------------------------------------
+
+    function yardEntries(world, dock) {
+        const out = [];
+        const tier = dock.services.shipyard;
+        if (tier < 1) return out;
+        const here = site(world, dock);
+        const rng = ST.rng.stream(world.seed, 'yard', dock.id, Math.floor(world.day / 30));
+        ST.hulls.LIST.forEach(function (hull) {
+            const presence = rng.next();
+            const jitter = rng.range(-1, 1);
+            if (tier < hull.yardTier || !ST.hulls.saleOk(hull.sale, dock, here.owner)) return;
+            const always = hull.yardTier <= 1 && hull.sale === 'any';
+            const price = Math.round(ST.hulls.listPrice(hull.id) * (1 + 0.1 * jitter) * (1 - 0.001 * Math.max(0, here.rep)));
+            out.push({ hull: hull, present: always || presence < PRESENT_P, price: price, rep: here.rep, owner: here.owner });
+        });
+        return out;
+    }
+
+    function shipyardStock(world, dockArg) {
+        const dock = dockOf(world, dockArg);
+        if (!dock) return [];
+        return yardEntries(world, dock).map(function (e) {
+            let reason = null;
+            if (e.hull.techMin > dock.tech) reason = 'tech';
+            else if (e.rep < e.hull.repMin) reason = 'rep';
+            else if (!e.present) reason = 'stock';
+            return { id: e.hull.id, kind: 'hull', price: e.price, available: reason === null, reason: reason };
+        });
+    }
+
+    function outfitEntries(world, dock) {
+        const out = [];
+        const tier = dock.services.outfitter;
+        if (tier < 1) return out;
+        const rng = ST.rng.stream(world.seed, 'outfit', dock.id, Math.floor(world.day / 30));
+        ST.equipment.LIST.forEach(function (item) {
+            const presence = rng.next();
+            const jitter = rng.range(-1, 1);
+            if (item.tier > tier) return;
+            out.push({
+                item: item, present: item.tier <= 1 || presence < PRESENT_P, price: Math.round(item.price * (1 + 0.08 * jitter))
+            });
+        });
+        return out;
+    }
+
+    function outfitterStock(world, dockArg) {
+        const dock = dockOf(world, dockArg);
+        if (!dock) return [];
+        return outfitEntries(world, dock).map(function (e) {
+            const reason = e.item.techMin > dock.tech ? 'tech' : !e.present ? 'stock' : null;
+            return { id: e.item.id, kind: 'item', price: e.price, available: reason === null, reason: reason };
+        });
+    }
+
+    function itemSellPrice(world, dock, itemId) {
+        const item = ST.equipment.get(itemId);
+        return item ? Math.round(0.5 * item.price) : 0;
+    }
+
+    // ---- ships (rule 11) ----------------------------------------------------------------------
+
+    function sameKind(a, b) {
+        // ungrouped items (all weapons) share the null group, so a better weapon replaces a cheaper one of the same slot
+        return (a.group || null) === (b.group || null) && a.slot === b.slot;
+    }
+
+    function ammoRefundOf(before, after) {
+        let total = 0;
+        Object.keys(before.ammo).forEach(function (id) {
+            const item = ST.equipment.get(id);
+            const lost = before.ammo[id] - (after.ammo[id] || 0);
+            if (item && item.weapon && lost > 0) total += Math.floor(lost * item.weapon.ammoPrice * 0.5);
+        });
+        return total;
+    }
+
+    function carryOver(world, hullId) {
+        const old = world.player.ship;
+        const next = ST.ships.create(hullId, { fit: 'default', name: old.name });
+        const fit0 = {};
+        const moved = [];
+        const sold = [];
+        const movedFrom = [];
+        const movedAmmo = {};
+        let replacedRefund = 0;
+        SLOTS.forEach(function (slot) { next.fit[slot].forEach(function (id, j) { if (id) fit0[slot + ':' + j] = true; }); });
+        const hull = ST.hulls.get(hullId);
+        SLOTS.forEach(function (slot) {
+            (old.fit[slot] || []).forEach(function (id, i) {
+                if (!id) return;
+                const item = ST.equipment.get(id);
+                let placed = false;
+                for (let j = 0; j < hull.slots[slot] && !placed; j++) {
+                    if (!next.fit[slot][j] && ST.ships.canFit(next, slot, j, id).ok) {
+                        next.fit[slot][j] = id;
+                        moved.push({ slot: slot, index: j, item: id });
+                        placed = true;
+                    }
+                }
+                for (let j = 0; j < hull.slots[slot] && !placed; j++) {
+                    const cur = fit0[slot + ':' + j] ? ST.equipment.get(next.fit[slot][j]) : null;
+                    if (!cur || cur.price >= item.price || !sameKind(cur, item) || !ST.ships.canFit(next, slot, j, id).ok) continue;
+                    const refund = Math.round(0.5 * cur.price);
+                    sold.push({ slot: slot, index: j, item: cur.id, refund: refund });
+                    replacedRefund += refund;
+                    next.fit[slot][j] = id;
+                    delete fit0[slot + ':' + j];
+                    moved.push({ slot: slot, index: j, item: id });
+                    placed = true;
+                }
+                if (placed) {
+                    movedFrom.push({ slot: slot, index: i });
+                    if (item.weapon && item.weapon.ammo > 0) movedAmmo[id] = true;
+                } else {
+                    sold.push({ slot: slot, index: i, item: id, refund: Math.round(0.5 * item.price) });
+                }
+            });
+        });
+        const stats = ST.ships.stats(next);
+        Object.keys(stats.ammoCap).forEach(function (id) {
+            const item = ST.equipment.get(id);
+            let base = 0;
+            SLOTS.forEach(function (slot) {
+                next.fit[slot].forEach(function (cur, j) { if (cur === id && fit0[slot + ':' + j]) base += item.weapon.ammo; });
+            });
+            const carried = movedAmmo[id] ? Math.min(old.ammo[id] || 0, stats.ammoCap[id]) : 0;
+            next.ammo[id] = Math.min(stats.ammoCap[id], base + carried);
+        });
+        Object.keys(next.ammo).forEach(function (id) { if (!stats.ammoCap[id]) delete next.ammo[id]; });
+        const stripped = ST.util.deepCopy(old);
+        movedFrom.forEach(function (m) { ST.ships.fit(stripped, m.slot, m.index, null); });
+        Object.keys(stripped.ammo).forEach(function (id) {
+            if (movedAmmo[id]) stripped.ammo[id] = Math.max(0, (old.ammo[id] || 0) - (next.ammo[id] || 0));
+        });
+        ST.ships.clamp(stripped);
+        return { ship: next, moved: moved, sold: sold, tradeIn: ST.ships.value(stripped) + replacedRefund, stats: stats };
+    }
+
+    function offerCore(world, dockArg, hullId) {
+        const dock = dockOf(world, dockArg);
+        const hull = ST.hulls.get(hullId);
+        const empty = { ok: false, reason: null, hullId: hullId, price: 0, tradeIn: 0, net: 0, moved: [], sold: [], cargoOk: true };
+        if (!dock || !hull) return { offer: Object.assign(empty, { reason: dock ? 'stock' : 'no_market' }), carry: null };
+        const entry = yardEntries(world, dock).filter(function (e) { return e.hull.id === hullId; })[0] || null;
+        const co = carryOver(world, hullId);
+        const price = entry ? entry.price : ST.hulls.listPrice(hullId);
+        const out = {
+            ok: false, reason: null, hullId: hullId, price: price, tradeIn: co.tradeIn, net: price - co.tradeIn,
+            moved: co.moved, sold: co.sold, cargoOk: ST.ships.cargoUsed(world.player, world) <= co.stats.cargo
+        };
+        let reason = null;
+        if (world.loc.dock !== dock.id) reason = 'not_docked';
+        else if (dock.services.shipyard < 1) reason = 'service';
+        else if (!entry || !entry.present) reason = 'stock';
+        else if (hull.techMin > dock.tech) reason = 'tech';
+        else if (entry.rep < hull.repMin) reason = 'rep';
+        else if (['wanted', 'fugitive'].indexOf(lawState(world, entry.owner)) >= 0) reason = 'legal';
+        else if (!out.cargoOk) reason = 'no_space';
+        else if (out.net > world.player.credits) reason = 'no_credits';
+        out.reason = reason;
+        out.ok = reason === null;
+        return { offer: out, carry: co };
+    }
+
+    function shipOffer(world, dockArg, hullId) {
+        return offerCore(world, dockArg, hullId).offer;
+    }
+
+    function buyShip(world, dockArg, hullId) {
+        const both = offerCore(world, dockArg, hullId);
+        const offer = both.offer;
+        if (!offer.ok) return fail(offer.reason, { paid: 0, tradeIn: 0, moved: [], sold: [] });
+        const p = world.player;
+        P().addCredits(world, -offer.net, 'ship');
+        p.ship = both.carry.ship;
+        p.insurance = 0;
+        P().log(world, textOf('startrader.log.ship_bought', { hull: { hull: hullId } }));
+        return { ok: true, reason: null, paid: offer.price, tradeIn: offer.tradeIn, moved: offer.moved, sold: offer.sold };
+    }
+
+    // ---- items --------------------------------------------------------------------------------
+
+    function listedItem(world, dock, itemId) {
+        const hit = outfitEntries(world, dock).filter(function (e) { return e.item.id === itemId; });
+        return hit.length ? hit[0] : null;
+    }
+
+    function swapPlan(world, slot, index, itemId) {
+        const copy = ST.util.deepCopy(world.player.ship);
+        const before = ST.util.deepCopy(world.player.ship);
+        const res = ST.ships.fit(copy, slot, index, itemId);
+        return { copy: copy, before: before, res: res };
+    }
+
+    function buyItem(world, dockArg, slot, index, itemId) {
+        const dock = dockOf(world, dockArg);
+        const none = { paid: 0, refund: 0 };
+        if (!dock) return fail('no_market', none);
+        if (world.loc.dock !== dock.id) return fail('not_docked', none);
+        if (dock.services.outfitter < 1) return fail('service', none);
+        const entry = listedItem(world, dock, itemId);
+        if (!entry || !entry.present) return fail('stock', none);
+        if (entry.item.techMin > dock.tech) return fail('tech', none);
+        const plan = swapPlan(world, slot, index, itemId);
+        if (!plan.res.ok) return fail(plan.res.reason, none);
+        const st = ST.ships.stats(plan.copy);
+        if (st.cargo < ST.ships.cargoUsed(world.player, world)) return fail('no_space', none);
+        const item = entry.item;
+        let ammoCost = 0;
+        if (item.weapon && item.weapon.ammo > 0) {
+            const fill = st.ammoCap[item.id] - (plan.copy.ammo[item.id] || 0);
+            ammoCost = Math.max(0, fill) * item.weapon.ammoPrice;
+            plan.copy.ammo[item.id] = st.ammoCap[item.id];
+        }
+        const removed = plan.res.removed ? ST.equipment.get(plan.res.removed) : null;
+        const refund = (removed ? Math.round(0.5 * removed.price) : 0);
+        const paid = entry.price + ammoCost;
+        if (paid - refund > world.player.credits) return fail('no_credits', none);
+        world.player.ship = plan.copy;
+        P().addCredits(world, refund - paid, 'outfit');
+        P().log(world, textOf('startrader.log.item_bought', { item: { item: itemId } }));
+        return { ok: true, reason: null, paid: paid, refund: refund };
+    }
+
+    function sellItem(world, dockArg, slot, index) {
+        const dock = dockOf(world, dockArg);
+        const none = { refund: 0 };
+        if (!dock) return fail('no_market', none);
+        if (world.loc.dock !== dock.id) return fail('not_docked', none);
+        if (dock.services.outfitter < 1) return fail('service', none);
+        const ship = world.player.ship;
+        const chk = ST.ships.canFit(ship, slot, index, null);
+        if (!chk.ok) return fail(chk.reason, none);
+        const id = ship.fit[slot][index];
+        if (!id) return fail('empty', none);
+        const plan = swapPlan(world, slot, index, null);
+        if (ST.ships.stats(plan.copy).cargo < ST.ships.cargoUsed(world.player, world)) return fail('no_space', none);
+        const refund = Math.round(0.5 * ST.equipment.get(id).price) + ammoRefundOf(plan.before, plan.copy);
+        world.player.ship = plan.copy;
+        P().addCredits(world, refund, 'outfit');
+        return { ok: true, reason: null, refund: refund };
+    }
+
+    function buyAmmo(world, dockArg, itemId, n) {
+        const dock = dockOf(world, dockArg);
+        const none = { n: 0, paid: 0 };
+        if (!dock) return fail('no_market', none);
+        if (world.loc.dock !== dock.id) return fail('not_docked', none);
+        if (dock.services.outfitter < 1) return fail('service', none);
+        const st = ST.ships.stats(world.player.ship);
+        const item = ST.equipment.get(itemId);
+        if (!item || !item.weapon || !(st.ammoCap[itemId] > 0)) return fail('not_fitted', none);
+        const free = st.ammoCap[itemId] - (world.player.ship.ammo[itemId] || 0);
+        if (free <= 0) return fail('full', none);
+        const want = Number.isFinite(n) && n >= 1 ? Math.floor(n) : free;
+        const afford = Math.floor(world.player.credits / item.weapon.ammoPrice);
+        const got = Math.min(want, free, afford);
+        if (got < 1) return fail('no_credits', none);
+        const paid = got * item.weapon.ammoPrice;
+        P().addCredits(world, -paid, 'ammo');
+        world.player.ship.ammo[itemId] = (world.player.ship.ammo[itemId] || 0) + got;
+        return { ok: true, reason: null, n: got, paid: paid };
+    }
+
+    // ---- repair, fuel, paint ------------------------------------------------------------------
+
+    function perHpEffective(world, dock) {
+        let unit = ST.ships.repairPerHp(world.player.ship.hull);
+        if (dock.tech >= 7) unit *= 0.9;
+        if (dock.services.shipyard < 1) unit *= 1.2;
+        return unit;
+    }
+
+    function repair(world, dockArg) {
+        const dock = dockOf(world, dockArg);
+        const none = { hp: 0, paid: 0 };
+        if (!dock) return fail('no_market', none);
+        if (world.loc.dock !== dock.id) return fail('not_docked', none);
+        if (dock.services.shipyard < 1 && dock.services.outfitter < 1) return fail('service', none);
+        const ship = world.player.ship;
+        const max = ST.ships.stats(ship).hp;
+        const missing = max - ship.hp;
+        if (missing <= 0) return fail('full', none);
+        if (world.player.credits <= 0) return fail('no_credits', none);
+        const unit = perHpEffective(world, dock);
+        const full = Math.ceil(missing * unit);
+        if (world.player.credits >= full) {
+            ship.hp = max;
+            P().addCredits(world, -full, 'repair');
+            return { ok: true, reason: null, hp: missing, paid: full };
+        }
+        const hp = Math.floor(world.player.credits / unit);
+        if (hp < 1) return fail('no_credits', none);
+        const paid = Math.min(world.player.credits, Math.ceil(hp * unit));
+        ship.hp += hp;
+        P().addCredits(world, -paid, 'repair');
+        return { ok: true, reason: 'partial', hp: hp, paid: paid };
+    }
+
+    function refuel(world, dockArg, units) {
+        const dock = dockOf(world, dockArg);
+        const none = { units: 0, paid: 0 };
+        if (!dock) return fail('no_market', none);
+        if (world.loc.dock !== dock.id) return fail('not_docked', none);
+        const ship = world.player.ship;
+        const free = ST.ships.stats(ship).fuel - ship.fuel;
+        if (free <= 1e-9) return fail('full', none);
+        const price = ST.economy.fuelPrice(world, dock);
+        let want = Number.isFinite(units) && units > 0 ? Math.min(units, free) : free;
+        let paid = Math.ceil(want * price - 1e-9);
+        let reason = null;
+        if (paid > world.player.credits) {
+            want = Math.floor((world.player.credits / price) * 100) / 100;
+            if (want < 0.01) return fail('no_credits', none);
+            paid = Math.min(world.player.credits, Math.ceil(want * price - 1e-9));
+            reason = 'partial';
+        }
+        ship.fuel = ST.util.round(Math.min(ST.ships.stats(ship).fuel, ship.fuel + want), 3);
+        P().addCredits(world, -paid, 'fuel');
+        return { ok: true, reason: reason, units: want, paid: paid };
+    }
+
+    function emergencyFuel(world, units) {
+        const ship = world.player.ship;
+        const free = ST.ships.stats(ship).fuel - ship.fuel;
+        const none = { units: 0, paid: 0 };
+        if (free <= 1e-9) return fail('full', none);
+        const ref = world.flags.lastDock || world.loc.dock;
+        const base = ref ? ST.economy.fuelPrice(world, ref) : 10;
+        const unit = 3 * (base || 10);
+        const want = Number.isFinite(units) && units > 0 ? Math.min(units, free) : free;
+        const paid = Math.ceil(want * unit - 1e-9);
+        if (!P().addCredits(world, -paid, 'emergency_fuel', { overdraft: 'debt' })) return fail('debt', none);
+        ship.fuel = ST.util.round(Math.min(ST.ships.stats(ship).fuel, ship.fuel + want), 3);
+        P().log(world, textOf('startrader.log.emergency_fuel', { cr: { cr: paid } }));
+        return { ok: true, reason: null, units: want, paid: paid };
+    }
+
+    function validLivery(l) {
+        return !!l && typeof l === 'object' && HEX_RE.test(l.a) && HEX_RE.test(l.b) && HEX_RE.test(l.glow);
+    }
+
+    function paint(world, dockArg, livery) {
+        const dock = dockOf(world, dockArg);
+        const none = { paid: 0 };
+        if (!dock) return fail('no_market', none);
+        if (world.loc.dock !== dock.id) return fail('not_docked', none);
+        if (dock.services.shipyard < 1) return fail('service', none);
+        if (livery !== null && !validLivery(livery)) return fail('livery', none);
+        const price = K().PAINT_PER_SIZE * ST.hulls.get(world.player.ship.hull).size;
+        if (price > world.player.credits) return fail('no_credits', none);
+        P().addCredits(world, -price, 'paint');
+        world.player.ship.livery = livery === null ? null : { a: livery.a, b: livery.b, glow: livery.glow };
+        return { ok: true, reason: null, paid: price };
+    }
+
+    // ---- loans, insurance, passes, charter ----------------------------------------------------
+
+    function loanLimit(world) {
+        const p = world.player;
+        const base = ST.util.clamp(2000 + Math.floor(0.5 * Math.max(0, P().netWorth(world) + p.debt)) + 2500 * P().ranks(world).trade.index, 2000, 2e6);
+        return Math.max(0, base - p.debt);
+    }
+
+    function currentDock(world) {
+        return world.loc.dock ? ST.galaxy.dock(world.seed, world.loc.dock) : null;
+    }
+
+    function loan(world, amount) {
+        const dock = currentDock(world);
+        const none = { debt: world.player.debt };
+        if (!dock) return fail('not_docked', none);
+        if (!dock.services.admin) return fail('service', none);
+        if (!Number.isInteger(amount) || amount < K().LOAN_MIN) return fail('qty', none);
+        if (amount > loanLimit(world)) return fail('limit', none);
+        world.player.debt += amount;
+        P().addCredits(world, amount, 'loan');
+        P().log(world, textOf('startrader.log.loan', { cr: { cr: amount } }));
+        return { ok: true, reason: null, debt: world.player.debt };
+    }
+
+    function repay(world, amount) {
+        const p = world.player;
+        if (p.debt <= 0) return fail('debt', { paid: 0 });
+        if (p.credits <= 0) return fail('no_credits', { paid: 0 });
+        if (!Number.isFinite(amount) || amount < 1) return fail('qty', { paid: 0 });
+        const paid = Math.min(Math.floor(amount), p.credits, p.debt);
+        p.credits -= paid;
+        p.debt -= paid;
+        P().log(world, textOf('startrader.log.repay', { cr: { cr: paid } }));
+        return { ok: true, reason: null, paid: paid };
+    }
+
+    function insuranceCost(world) {
+        return Math.max(200, Math.round(0.05 * ST.hulls.listPrice(world.player.ship.hull)));
+    }
+
+    function adminGate(world, dockArg, none) {
+        const dock = dockOf(world, dockArg);
+        if (!dock) return { fail: fail('no_market', none) };
+        if (world.loc.dock !== dock.id) return { fail: fail('not_docked', none) };
+        if (!dock.services.admin) return { fail: fail('service', none) };
+        return { dock: dock };
+    }
+
+    function insure(world, dockArg) {
+        const gate = adminGate(world, dockArg, { paid: 0, until: world.player.insurance });
+        if (gate.fail) return gate.fail;
+        const price = insuranceCost(world);
+        if (price > world.player.credits) return fail('no_credits', { paid: 0, until: world.player.insurance });
+        P().addCredits(world, -price, 'insurance');
+        world.player.insurance = Math.max(world.player.insurance, world.day) + 30;
+        P().log(world, textOf('startrader.log.insured', { cr: { cr: price } }));
+        return { ok: true, reason: null, paid: price, until: world.player.insurance };
+    }
+
+    function buyGatePass(world, dockArg) {
+        const gate = adminGate(world, dockArg, { paid: 0 });
+        if (gate.fail) return gate.fail;
+        if (gate.dock.tech < 6) return fail('tech', { paid: 0 });
+        if (world.player.passes.gate) return fail('done', { paid: 0 });
+        if (K().GATE_PASS > world.player.credits) return fail('no_credits', { paid: 0 });
+        P().addCredits(world, -K().GATE_PASS, 'gate_pass');
+        world.player.passes.gate = true;
+        return { ok: true, reason: null, paid: K().GATE_PASS };
+    }
+
+    function buyCharter(world, dockArg) {
+        const gate = adminGate(world, dockArg, { paid: 0 });
+        if (gate.fail) return gate.fail;
+        const dock = gate.dock;
+        const none = { paid: 0 };
+        if (world.flags.victory !== undefined) return fail('done', none);
+        const here = site(world, dock);
+        const parsed = ST.galaxy.parseId(dock.systemId);
+        const faction = here.owner ? ST.factions.get(world.seed, here.owner) : null;
+        if (!(dock.tech >= 8 || (faction && faction.capital === parsed.s))) return fail('tech', none);
+        if (here.rep < 0) return fail('rep', none);
+        if (['clean', 'offender'].indexOf(lawState(world, here.owner)) < 0) return fail('legal', none);
+        if (world.player.debt !== 0) return fail('debt', none);
+        if (K().CHARTER > world.player.credits) return fail('no_credits', none);
+        P().addCredits(world, -K().CHARTER, 'charter');
+        world.flags.victory = world.day;
+        world.flags.charterDock = dock.id;
+        P().log(world, textOf('startrader.log.charter', {}));
+        return { ok: true, reason: null, paid: K().CHARTER };
+    }
+
+    function prices(world, dockArg) {
+        const dock = dockOf(world, dockArg);
+        if (!dock) return null;
+        const ship = world.player.ship;
+        const missing = Math.max(0, ST.ships.stats(ship).hp - ship.hp);
+        return {
+            paint: K().PAINT_PER_SIZE * ST.hulls.get(ship.hull).size, insurance: insuranceCost(world), gatePass: K().GATE_PASS,
+            charter: K().CHARTER, loanMax: loanLimit(world), interest: K().INTEREST * 100,
+            repair: Math.ceil(missing * perHpEffective(world, dock)), fuel: ST.economy.fuelPrice(world, dock)
+        };
+    }
+
+    Object.assign(ST.player, {
+        shipyardStock: shipyardStock,
+        outfitterStock: outfitterStock,
+        itemSellPrice: itemSellPrice,
+        shipOffer: shipOffer,
+        buyShip: buyShip,
+        buyItem: buyItem,
+        sellItem: sellItem,
+        buyAmmo: buyAmmo,
+        repair: repair,
+        refuel: refuel,
+        emergencyFuel: emergencyFuel,
+        paint: paint,
+        loan: loan,
+        repay: repay,
+        insure: insure,
+        buyGatePass: buyGatePass,
+        buyCharter: buyCharter,
+        prices: prices,
+        loanLimit: loanLimit,
+        insuranceCost: insuranceCost
+    });
+})(typeof window !== 'undefined' ? window : globalThis);
