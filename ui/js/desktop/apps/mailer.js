@@ -72,7 +72,8 @@
             density: localPrefs().density === 'compact' ? 'compact' : 'comfortable', keyboardIndex: -1, pendingFocusThread: '', snoozing: false, shortcutReturnFocus: null,
             selected: new Set(), activeThread: null, activeThreadData: null, ruleRunsByMessage: Object.create(null), loadGeneration: 0, searchTimer: 0, remoteSearch: false,
             refreshTimer: 0, disposed: false, listeners: [], abort: null, remoteImages: new Set(), inlineImageURLs: new Set(), readerRenderGeneration: 0, readerAbort: null, selectedLabel: '',
-            resizeState: null, settingsTab: 'accounts', records: {}, eventHandler: null, footerMessage: ''
+            resizeState: null, settingsTab: 'accounts', records: {}, eventHandler: null, footerMessage: '',
+            listScopeKey: '', listPaint: { value: '' }, readerPaint: { value: '' }
         };
         inst.workflow = window.MailerWorkflow.create({
             t, esc, clamp, savePrefs, localPrefs, localDateTime, openCompose, runOneAction, openThread,
@@ -198,7 +199,7 @@
             if (event.target.closest('[data-load-more]')) { if ((inst.view === 'outbox' ? inst.outboxHasMore : inst.nextCursor) && !inst.loadingMore) loadCurrent(inst, true); return; }
             const remoteImages = event.target.closest('[data-load-images]');
             if (remoteImages) { inst.remoteImages.add(inst.activeThread); paintReader(inst); return; }
-            if (event.target.closest('[data-reader-back]')) { clearInlineImages(inst); inst.activeThread = null; inst.activeThreadData = null; inst.mailerRoot.classList.remove('has-active-reader'); host.querySelector('[data-reader]').innerHTML = `<div class="vd-mailer-empty-reader"><span class="vd-mailer-empty-badge" aria-hidden="true">✉</span><p>${esc(t(inst.ctx, 'select_message'))}</p></div>`; return; }
+            if (event.target.closest('[data-reader-back]')) { clearInlineImages(inst); inst.activeThread = null; inst.activeThreadData = null; inst.mailerRoot.classList.remove('has-active-reader'); repaintStable(host.querySelector('[data-reader]'), `<div class="vd-mailer-empty-reader"><span class="vd-mailer-empty-badge" aria-hidden="true">✉</span><p>${esc(t(inst.ctx, 'select_message'))}</p></div>`, inst.readerPaint); return; }
             if (event.target.closest('[data-remove-label]')) { const button = event.target.closest('[data-remove-label]'); runOneAction(inst, inst.activeThread, 'label_remove', { label_id: button.dataset.removeLabel }); return; }
             if (event.target.closest('[data-reader-action]')) { const button = event.target.closest('[data-reader-action]'); readerAction(inst, button.dataset.readerAction, button); return; }
             if (event.target.closest('[data-eml]')) { const message = findMessage(inst, event.target.closest('[data-eml]').dataset.eml); if (message) window.open(inst.api.emlURL(message.id), '_blank', 'noopener'); return; }
@@ -391,7 +392,13 @@
         syncProviderSearchButton(inst);
         const more = inst.host.querySelector('[data-load-more]');
         if (more) more.disabled = !!append;
-        if (!append) list.innerHTML = skeleton(6);
+        // The skeleton announces a new scope (view, folder, account, remote
+        // mode); a background reload keeps the rows it already painted.
+        if (!append) {
+            const scope = [inst.view, inst.folderId, inst.accountId, inst.remoteSearch ? 'remote' : 'local', inst.selectedLabel].join('|');
+            if (scope !== inst.listScopeKey || !list.children.length) { list.innerHTML = skeleton(6); inst.listPaint.value = ''; }
+            inst.listScopeKey = scope;
+        }
         if (!append && inst.view === 'outbox') { inst.outbox = []; inst.outboxCursor = ''; inst.outboxHasMore = false; }
         inst.workflow.setBusy(inst, true);
         try {
@@ -418,7 +425,7 @@
         } catch (error) {
             if (error.name !== 'AbortError' && generation === inst.loadGeneration) {
                 updateSearchNotice(inst, null);
-                list.innerHTML = emptyState({ icon: '!', title: t(inst.ctx, 'load_failed'), action: 'refresh', actionLabel: t(inst.ctx, 'retry') });
+                repaintStable(list, emptyState({ icon: '!', title: t(inst.ctx, 'load_failed'), action: 'refresh', actionLabel: t(inst.ctx, 'retry') }), inst.listPaint);
             }
         } finally {
             inst.loadingRemote = false;
@@ -427,6 +434,19 @@
             if (more) more.disabled = inst.view === 'outbox' ? !inst.outboxHasMore || inst.loadingMore : !inst.nextCursor || inst.loadingMore;
             if (generation === inst.loadGeneration) inst.workflow.setBusy(inst, false);
         }
+    }
+
+    // repaintStable writes a pane only when its markup changed, so a background
+    // reload neither flashes the painted surface nor drops its scroll position
+    // or keyboard focus. Every write that bypasses it must clear state.value.
+    function repaintStable(root, markup, state) {
+        if (markup === state.value) return false;
+        const active = root.contains(document.activeElement) ? document.activeElement : null, top = root.scrollTop;
+        const focusSig = active?.dataset ? Object.entries(active.dataset).map(([key, value]) => `[data-${key.replace(/[A-Z]/g, ch => '-' + ch.toLowerCase())}="${cssEscape(value)}"]`).join('') : '';
+        root.innerHTML = markup;
+        state.value = markup; root.scrollTop = top;
+        if (focusSig) root.querySelector(focusSig)?.focus({ preventScroll: true });
+        return true;
     }
 
     function paintList(inst) {
@@ -445,7 +465,7 @@
         });
         move.disabled = !selectedHasCapability(inst, 'move');
         label.disabled = !selectedHasCapability(inst, 'labels_write');
-        root.innerHTML = items.length ? items.map(item => {
+        repaintStable(root, items.length ? items.map(item => {
             const account = accountForThread(inst, item);
             const accountName = !inst.accountId && account ? (account.name || account.address) : '';
             const senderName = threadIdentity(inst, item) || t(inst.ctx, 'unknown_sender');
@@ -455,12 +475,12 @@
             ${avatar(senderName, 'vd-mailer-avatar--row')}
             <div class="vd-mailer-thread-copy"><div class="vd-mailer-thread-line"><b title="${esc(senderName)}">${esc(senderName)}</b>${accountName ? `<small class="vd-mailer-thread-account">${esc(accountName)}</small>` : ''}<time>${esc(formatDate(item.last_message_at || item.date, inst.state.timezone))}</time></div><strong>${esc(item.subject || t(inst.ctx, 'no_subject'))}</strong><p>${esc(item.preview || item.snippet || '')}</p>${item.attachment_count ? `<span class="vd-mailer-attachment-count">📎 ${Number(item.attachment_count)}</span>` : ''}</div>
             </article>`;
-        }).join('') : emptyState({ icon: inst.view === 'inbox' ? '✉' : '⌕', title: t(inst.ctx, 'empty_title'), hint: t(inst.ctx, 'empty_view_' + inst.view) });
+        }).join('') : emptyState({ icon: inst.view === 'inbox' ? '✉' : '⌕', title: t(inst.ctx, 'empty_title'), hint: t(inst.ctx, 'empty_view_' + inst.view) }), inst.listPaint);
         inst.host.querySelector('[data-list-count]').textContent = t(inst.ctx, 'messages_count', { count: items.length });
         const more = inst.host.querySelector('[data-load-more]');
         more.hidden = !inst.nextCursor;
         more.disabled = !inst.nextCursor || inst.loadingMore;
-        if (!items.length && !inst.activeThread) inst.host.querySelector('[data-reader]').innerHTML = `<div class="vd-mailer-empty-reader"><span class="vd-mailer-empty-badge" aria-hidden="true">✉</span><p>${esc(t(inst.ctx, 'select_message'))}</p></div>`;
+        if (!items.length && !inst.activeThread) repaintStable(inst.host.querySelector('[data-reader]'), `<div class="vd-mailer-empty-reader"><span class="vd-mailer-empty-badge" aria-hidden="true">✉</span><p>${esc(t(inst.ctx, 'select_message'))}</p></div>`, inst.readerPaint);
         if (inst.pendingFocusThread) {
             const focusRow = root.querySelector(`[data-thread-id="${cssEscape(inst.pendingFocusThread)}"]`);
             inst.pendingFocusThread = '';
@@ -471,9 +491,9 @@
     function paintSpecialList(inst) {
         const root = inst.host.querySelector('[data-thread-list]');
         if (inst.view === 'drafts') {
-            root.innerHTML = inst.drafts.length ? inst.drafts.map(draft => `<article class="vd-mailer-thread vd-mailer-draft-item" data-draft-id="${esc(draft.id)}"><button type="button" data-edit-draft="${esc(draft.id)}"><b>${esc((draft.to || []).join(', ') || t(inst.ctx, 'no_recipients'))}</b><strong>${esc(draft.subject || t(inst.ctx, 'no_subject'))}</strong><p>${esc(draft.text || '')}</p></button></article>`).join('') : emptyHTML(inst, 'empty_view_drafts');
+            repaintStable(root, inst.drafts.length ? inst.drafts.map(draft => `<article class="vd-mailer-thread vd-mailer-draft-item" data-draft-id="${esc(draft.id)}"><button type="button" data-edit-draft="${esc(draft.id)}"><b>${esc((draft.to || []).join(', ') || t(inst.ctx, 'no_recipients'))}</b><strong>${esc(draft.subject || t(inst.ctx, 'no_subject'))}</strong><p>${esc(draft.text || '')}</p></button></article>`).join('') : emptyHTML(inst, 'empty_view_drafts'), inst.listPaint);
         } else {
-            root.innerHTML = inst.outbox.length ? inst.outbox.map(item => `<article class="vd-mailer-thread"><div class="vd-mailer-outbox-item"><b>${esc(item.status === 'unknown' ? t(inst.ctx, 'outbox_unknown') : t(inst.ctx, 'outbox_' + item.status))}</b><time>${esc(formatDate(item.updated_at || item.created_at, inst.state.timezone))}</time>${outboxDiagnostics(inst, item)}${item.status === 'failed' ? `<button type="button" class="vd-mailer-button" data-retry="${esc(item.id)}">${esc(t(inst.ctx, 'retry_send'))}</button>` : ''}${['scheduled', 'sending'].includes(item.status) ? `<button type="button" class="vd-mailer-button" data-cancel-send="${esc(item.id)}">${esc(t(inst.ctx, 'cancel_send'))}</button>` : ''}</div></article>`).join('') : emptyHTML(inst, 'empty_view_outbox');
+            repaintStable(root, inst.outbox.length ? inst.outbox.map(item => `<article class="vd-mailer-thread"><div class="vd-mailer-outbox-item"><b>${esc(item.status === 'unknown' ? t(inst.ctx, 'outbox_unknown') : t(inst.ctx, 'outbox_' + item.status))}</b><time>${esc(formatDate(item.updated_at || item.created_at, inst.state.timezone))}</time>${outboxDiagnostics(inst, item)}${item.status === 'failed' ? `<button type="button" class="vd-mailer-button" data-retry="${esc(item.id)}">${esc(t(inst.ctx, 'retry_send'))}</button>` : ''}${['scheduled', 'sending'].includes(item.status) ? `<button type="button" class="vd-mailer-button" data-cancel-send="${esc(item.id)}">${esc(t(inst.ctx, 'cancel_send'))}</button>` : ''}</div></article>`).join('') : emptyHTML(inst, 'empty_view_outbox'), inst.listPaint);
         }
         inst.host.querySelector('[data-selection-count]').textContent = t(inst.ctx, 'no_selection');
         inst.host.querySelector('[data-select-all]').disabled = true;
@@ -495,10 +515,13 @@
 
     async function openThread(inst, threadId) {
         clearInlineImages(inst);
+        inst.readerPaint.value = '';
         inst.activeThread = threadId;
         inst.remoteImages.delete(threadId);
         inst.mailerRoot.classList.add('has-active-reader');
-        inst.host.querySelector('[data-reader]').innerHTML = `<div class="vd-mailer-reader-loading" role="status">${esc(t(inst.ctx, 'loading_message'))}</div>`;
+        // Reopening the shown thread keeps its body visible (no loading flash).
+        if (!inst.activeThreadData || inst.activeThreadData.id !== threadId)
+            repaintStable(inst.host.querySelector('[data-reader]'), `<div class="vd-mailer-reader-loading" role="status">${esc(t(inst.ctx, 'loading_message'))}</div>`, inst.readerPaint);
         inst.host.querySelectorAll('[data-thread-id]').forEach(node => node.classList.toggle('is-selected', node.dataset.threadId === threadId));
         await loadOpenThread(inst, threadId, true);
     }
@@ -521,7 +544,7 @@
             loadRuleRuns(inst, threadId, thread.messages || []);
             if (markRead) paintList(inst);
         } catch (_) {
-            if (current === inst.loadGeneration) inst.host.querySelector('[data-reader]').innerHTML = `<div class="vd-mailer-empty"><span class="vd-mailer-empty-badge" aria-hidden="true">!</span><b>${esc(t(inst.ctx, 'message_load_failed'))}</b><button type="button" class="vd-mailer-button" data-reader-action="reload">${esc(t(inst.ctx, 'retry'))}</button></div>`;
+            if (current === inst.loadGeneration) repaintStable(inst.host.querySelector('[data-reader]'), `<div class="vd-mailer-empty"><span class="vd-mailer-empty-badge" aria-hidden="true">!</span><b>${esc(t(inst.ctx, 'message_load_failed'))}</b><button type="button" class="vd-mailer-button" data-reader-action="reload">${esc(t(inst.ctx, 'retry'))}</button></div>`, inst.readerPaint);
         }
     }
 
@@ -569,8 +592,8 @@
         // The reader has room for the thread roster, the list row does not.
         const participantCount = (thread.participants || []).filter(Boolean).length;
         const participantChip = participantCount > 2 ? `<span class="vd-mailer-participant-chip">${esc(t(inst.ctx, 'participants_count', { count: participantCount }))}</span>` : '';
-        root.innerHTML = `<header class="vd-mailer-reader-head"><div class="vd-mailer-reader-subject"><h2>${esc(thread.subject || t(inst.ctx, 'no_subject'))}</h2><p>${participantChip}${visibleLabels.map(label => { const id = typeof label === 'string' ? label : label.id; const known = inst.state.labels.find(item => String(item.id) === String(id)); return `<span class="vd-mailer-label-chip">${esc(known?.name || id)}${canLabel ? `<button type="button" data-remove-label="${esc(id)}" aria-label="${esc(t(inst.ctx, 'remove_label'))}">×</button>` : ''}</span>`; }).join('')}</p></div>${toolbar}</header>
-            <div class="vd-mailer-message-stack">${messages.map((message, index) => renderMessage(inst, message, index, messages.length)).join('')}</div>`;
+        if (!repaintStable(root, `<header class="vd-mailer-reader-head"><div class="vd-mailer-reader-subject"><h2>${esc(thread.subject || t(inst.ctx, 'no_subject'))}</h2><p>${participantChip}${visibleLabels.map(label => { const id = typeof label === 'string' ? label : label.id; const known = inst.state.labels.find(item => String(item.id) === String(id)); return `<span class="vd-mailer-label-chip">${esc(known?.name || id)}${canLabel ? `<button type="button" data-remove-label="${esc(id)}" aria-label="${esc(t(inst.ctx, 'remove_label'))}">×</button>` : ''}</span>`; }).join('')}</p></div>${toolbar}</header>
+            <div class="vd-mailer-message-stack">${messages.map((message, index) => renderMessage(inst, message, index, messages.length)).join('')}</div>`, inst.readerPaint)) return;
         paintMessageFrames(inst);
     }
 
@@ -624,17 +647,10 @@
         const root = inst.host.querySelector(`[data-rule-runs-for="${cssEscape(messageId)}"]`);
         if (!root) return;
         const state = inst.ruleRunsByMessage[String(messageId)] || {};
-        if (state.loading) {
-            root.innerHTML = `<p role="status">${esc(t(inst.ctx, 'rule_runs_loading'))}</p>`;
-            return;
-        }
-        if (state.error) {
-            root.innerHTML = `<p>${esc(t(inst.ctx, 'rule_runs_unavailable'))}</p><button type="button" class="vd-mailer-button" data-retry-rule-runs="${esc(messageId)}">${esc(t(inst.ctx, 'retry'))}</button>`;
-            return;
-        }
-        const items = state.items || [];
-        if (!items.length) { root.innerHTML = ''; return; }
-        root.innerHTML = `<section aria-label="${esc(t(inst.ctx, 'rule_runs_title'))}"><h3>${esc(t(inst.ctx, 'rule_runs_title'))}</h3><ul>${items.map(run => {
+        let markup = '';
+        if (state.loading) markup = `<p role="status">${esc(t(inst.ctx, 'rule_runs_loading'))}</p>`;
+        else if (state.error) markup = `<p>${esc(t(inst.ctx, 'rule_runs_unavailable'))}</p><button type="button" class="vd-mailer-button" data-retry-rule-runs="${esc(messageId)}">${esc(t(inst.ctx, 'retry'))}</button>`;
+        else if ((state.items || []).length) markup = `<section aria-label="${esc(t(inst.ctx, 'rule_runs_title'))}"><h3>${esc(t(inst.ctx, 'rule_runs_title'))}</h3><ul>${(state.items || []).map(run => {
             const runStatus = String(run.status);
             const statusKey = ({ pending: 'rule_run_pending', executing: 'rule_run_executing', unknown: 'rule_run_unknown', failed: 'rule_run_failed', completed: 'rule_run_completed', skipped: 'rule_run_skipped' })[runStatus] || 'rule_run_unknown';
             const actionCount = Number(run.action_count) || 0;
@@ -647,6 +663,8 @@
                 ? `<button type="button" class="vd-mailer-button" data-retry-rule-run="${esc(run.rule_id)}" data-message-id="${esc(messageId)}" data-run-status="${esc(run.status)}">${esc(t(inst.ctx, 'retry'))}</button>` : '';
             return `<li data-rule-id="${esc(run.rule_id)}"><b>${esc(t(inst.ctx, statusKey))}</b>${progress}${explanation}${diagnostic}${retry}</li>`;
         }).join('')}</ul></section>`;
+        if (markup === state.markup) return;
+        state.markup = markup; root.innerHTML = markup;
     }
 
     async function loadRuleRuns(inst, threadId, messages) {
@@ -655,6 +673,8 @@
         for (const message of targets) {
             const id = String(message.id);
             const state = inst.ruleRunsByMessage[id] || (inst.ruleRunsByMessage[id] = {});
+            // Known runs stay visible while they refresh (no loading flash).
+            if (state.items || state.error) continue;
             state.loading = true;
             state.error = false;
             paintRuleRunsForMessage(inst, id);
@@ -939,7 +959,7 @@
 
     function errorState(inst) {
         const root = inst.host.querySelector('[data-thread-list]');
-        root.innerHTML = emptyState({ icon: '!', title: t(inst.ctx, 'load_failed'), action: 'refresh', actionLabel: t(inst.ctx, 'retry') });
+        repaintStable(root, emptyState({ icon: '!', title: t(inst.ctx, 'load_failed'), action: 'refresh', actionLabel: t(inst.ctx, 'retry') }), inst.listPaint);
         inst.workflow.setBusy(inst, false);
     }
 

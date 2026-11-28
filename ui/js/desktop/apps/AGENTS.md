@@ -5435,6 +5435,17 @@ registration lives in `internal/desktop/types.go`.
   1099 px and 719 px app-width breakpoints and `container-name: mailer-compose`
   for the composer. Viewport media queries are forbidden. The reader is an
   overlay pane below 719 px, and the list panel stays the flex child.
+- A reload keeps the painted panes. The list skeleton appears only for a new
+  scope (view, folder, account, remote mode) or an empty pane; list, reader and
+  the per-message rule-run report repaint through markup comparison
+  (`repaintStable` in `mailer.js` / `state.markup`), which writes only changed
+  markup and restores scroll position and focus. A background refresh (timer,
+  `mailer_changed`, after actions) with unchanged data rewrites nothing: rows
+  keep their element identity, the open thread keeps its rendered mail frame,
+  known rule runs stay visible while their report refreshes, and reopening the
+  shown thread never flashes the loading placeholder. Writes that bypass
+  `repaintStable` (the skeleton) must clear the tracked markup. Verify with
+  `scripts/test-mailer-browser.mjs` (its background-reload assertions).
 - The reader hands the whole pane to the message body. `.vd-mailer-reader` is a
   flex column, the message stack and the message grow into the free height, and
   the mail frame is an absolutely positioned iframe inside a relative wrap, so
