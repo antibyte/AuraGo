@@ -74,6 +74,16 @@ func TestDesktopFullscreenBrowser(t *testing.T) {
 		}
 		for _, theme := range []string{"standard", "fruity-light", "fruity-dark"} {
 			page.MustEval(`theme=>fixtureTheme(theme)`, theme)
+			if width <= 520 {
+				// Phone width drops the fullscreen button from the tray (desktop-taskbar.css) so the agent button
+				// stays inside the bar; fullscreen on open remains a setting.
+				page.MustEval(`async()=>{
+                    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+                    const b=document.getElementById('vd-fullscreen-button');
+                    if(getComputedStyle(b).display!=='none')throw Error('Fullscreen button still shown at phone width');
+                }`)
+				continue
+			}
 			page.MustEval(`async()=>{
                 await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
                 const b=document.getElementById('vd-fullscreen-button'),r=b.getBoundingClientRect();
