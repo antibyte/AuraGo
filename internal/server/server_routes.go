@@ -673,6 +673,7 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 	registerLocalWikipediaDesktopRoutes(mux, s)
 	registerRetroGamesRoutes(mux, s)
 	mux.HandleFunc(synthStudioStrudelPath, s.handleSynthStudioStrudel)
+	mux.HandleFunc(startraderStrudelPath, s.handleStarTraderStrudel)
 	registerFlowsRoutes(mux, s)
 	registerCYDCreatorRoutes(mux, s)
 	mux.HandleFunc("/api/desktop/personal-radio/", s.handlePersonalRadio)
