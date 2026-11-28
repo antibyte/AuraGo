@@ -12,6 +12,7 @@ import { readColliders } from './minigolf-collision.js';
 import { createSky, createEnvironment } from './minigolf-sky.js';
 import { createWater } from './minigolf-water.js';
 import { buildProps, createShaderState, patchMaterial } from './minigolf-props.js';
+import { createPetDecor, createPetLoader, propBoundsOf } from './minigolf-pet-decor.js';
 import { createFx } from './minigolf-fx.js';
 import { createPirateSeaLife } from './minigolf-sealife.js';
 
@@ -227,7 +228,11 @@ export function createScene(host, options) {
     const seaLife = createPirateSeaLife({ load: loadSeaModel });
     scene.add(seaLife.group);
     const kits = new Map(), environments = new Map(), fxContext = { ball: ball.position, moving: false, speed: 0, color: undefined, surface: undefined, waterLevel: -1.15, groundY: 0 };
+    // The mascot models are loaded once per scene and shared by the temple holes.
+    const petLoader = createPetLoader(options.assetURL);
     let lookId = 'pirate', look = LOOKS.pirate, sky = null, water = null, props = null;
+    // The Desktop pet mascots of the course (Jungle Temple); they load after the course.
+    let petDecor = null;
     let intro = null, introTime = 0, pendingTurn = null;
     // Last colour id applied to the ball meshes and handed to the effects; null forces the next lookup.
     let ballColorKey = null, fxColorKey = null;
@@ -272,6 +277,7 @@ export function createScene(host, options) {
         }
         const next = cfg();
         sky?.setTier(next); water?.setTier(next); fx.setTier(next); seaLife.setTier(level);
+        petDecor?.setTier(tier());
         sky?.setReduced(reduced);
         shaderState.golfMotion.value = next.motion && !reduced ? 1 : 0;
         if (props && course && props.scatter !== next.scatter) void rebuildProps();
@@ -535,6 +541,7 @@ export function createScene(host, options) {
         disposeTree(ball); ball.clear(); ballColorKey = null;
         if (putter) { scene.remove(putter); disposeTree(putter); putter = null; }
         props?.dispose(); props = null; sky?.dispose(); water?.dispose();
+        petDecor?.dispose(); petDecor = null;
         course = next; courseRoot = gltf.scene; scene.add(courseRoot);
         restMark.visible = false;
         obstacleNodes = new Map(); flagNodes = []; spinNodes = [];
@@ -578,6 +585,8 @@ export function createScene(host, options) {
         if (putter) { putter.removeFromParent(); scene.add(putter); }
         props = kit ? buildProps(kit, lookId, next.props, { scatter: cfg().scatter, state: shaderState }) : null;
         if (props) scene.add(props.group);
+        // The mascots stand beside the lane of the Jungle Temple; they load in the background.
+        petDecor = createPetDecor({ scene, course: next, ground: courseRoot, loader: petLoader, tier: tier(), reduced, propBounds: propBoundsOf(kit, lookId) });
         fx.clear();
         cupGlow.geometry.dispose();
         const cupRadius = Number.isFinite(next.cupRadius) ? next.cupRadius : .32;
@@ -772,6 +781,7 @@ export function createScene(host, options) {
         }
         controls.enableDamping = !reduced; controls.update();
         seaLife.update(dt, camera, motion);
+        petDecor?.update(dt, camera, motion, ball.position);
         if (zoomWatch > 0) {
             zoomWatch -= dt;
             if (!camTween && !orbit && !intro && Math.abs(camera.position.distanceTo(controls.target) - zoomRef) > .5) { userZoomed = true; zoomWatch = 0; }
@@ -801,12 +811,14 @@ export function createScene(host, options) {
             reduced = !!value;
             fx.setReduced(reduced);
             sky?.setReduced(reduced);
+            petDecor?.setReduced(reduced);
             shaderState.golfMotion.value = cfg().motion && !reduced ? 1 : 0;
             if (reduced) { skipIntro(); orbit = null; popTime = Infinity; ballScale = 1; ball.scale.setScalar(1); shakeRest = 0; shakeStrength = 0; }
         },
         setCameraMode(value) { cameraMode = !!value; controls.touches.ONE = value ? THREE.TOUCH.ROTATE : null; controls.mouseButtons.LEFT = value ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN; setCursor(''); updateAim(); },
         stats() { const effects = fx.stats(); return { fps: governor.fps, triangles: renderer.info.render.triangles, calls: renderer.info.render.calls, particles: effects.particles, quality, tier: tier(), geometries: renderer.info.memory.geometries, preview: preview?.points?.length || 0,
             look: lookId, props: props?.instances || 0, env: !!scene.environment, intro: !!intro, trail: effects.trail,
+            mascots: petDecor?.stats() || null,
             aimDots: aimDots.visible ? aimCount : 0, cupGlow: cupGlow.visible, flagLift, orbit: !!orbit, tween: !!camTween, userZoomed, shake: shakeRest, ballScale,
             seaLife: seaLife.stats(), sky: sky?.stats?.(),
             camera: { position: camera.position.toArray(), target: controls.target.toArray(), ball: ball.position.toArray(), projectedBall: ball.position.clone().project(camera).toArray(), distance: camera.position.distanceTo(controls.target) } }; },
@@ -815,6 +827,8 @@ export function createScene(host, options) {
             canvas.removeEventListener('pointerdown', down, { capture: true }); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointermove', hover); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('webglcontextlost', lost);
             // Props, sky, water and effects leave the scene first so shared kit geometry is freed exactly once below.
             seaLife.dispose(); props?.dispose(); sky?.dispose(); water?.dispose(); fx.dispose(); aimDots.dispose();
+            petDecor?.dispose(); petDecor = null;
+            petLoader.dispose();
             for (const target of environments.values()) target.dispose();
             for (const pending of kits.values()) pending.then(kit => kit && disposeTree(kit));
             canvas.removeEventListener('wheel', wheel);

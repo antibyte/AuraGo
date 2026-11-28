@@ -28,7 +28,11 @@ if (NativeAudioContext) {
 window.addEventListener('error', event => errors.push(event.message || String(event.error)));
 window.addEventListener('unhandledrejection', event => errors.push(String(event.reason)));
 window.fetch = (input, init) => {
-    const url = new URL(typeof input === 'string' ? input : input.url, location.href);
+    const raw = typeof input === 'string' ? input : input.url;
+    // A blob: or data: URL is an in-memory object of this page (the glTF loader makes one
+    // for every embedded texture of a model), never a request to another origin.
+    if (/^(?:blob|data):/i.test(raw)) return originalFetch(input, init);
+    const url = new URL(raw, location.href);
     assetRequests.push(url.pathname + url.search);
     if (failCourseLoads && /\/3d\/minigolf\/course-\d+\.glb$/.test(url.pathname)) {
         return Promise.resolve(new Response('fixture course failure', { status: 503 }));

@@ -1016,6 +1016,27 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   whale, jellies, schools, fish, visibleBig, visibleFish, drawCalls }`. Verified by
   `scripts/test-minigolf-sealife.mjs` (included in `npm run test:minigolf`) and
   `TestDesktopMinigolfBrowser`.
+- Desktop pet mascots (`world === 'temple'` only; the other worlds carry none):
+  `minigolf-pet-decor.js` owns the roster (`MASCOTS`: `kroko` the crocodile at
+  1.7 m, `rexi` the T-Rex at 2.6 m, `MASCOT_WORLDS`), the pure placement
+  (`petDecorCandidates(course, {propBounds})`) and the runtime
+  (`createPetDecor({scene, course, ground, assetURL, tier, reduced, propBounds})`).
+  The models are the shared Desktop pet GLBs (`/3d/pets/<folder>/model.glb`) and
+  the curated stationary spectator packs (`/3d/aura-drift/pets/<folder>.json`,
+  the same ones Aura Drift uses); the module never writes them. The spots come
+  from the manifest of the loaded hole, never from the Blender build: beside the
+  lane (half the lane plus its rails and the body radius away from the main route
+  and every branch of it), on the island (the body reaches past the shore), clear
+  of the solid props (ground cover may lie under the feet) and `MASCOT_GAP` apart
+  from the other mascot. The height comes from a ray against the visible meshes
+  of the course GLB; a spot in the water or under a bridge takes the next
+  candidate. The mascots react to the ball (idle, greeting under 7 m, cheer under
+  3.5 m), reduced motion freezes the skeleton, and the nearest one (low tier) or the
+  two nearest ones (medium and high) within 70 m are drawn; they cast no shadow.
+  `stats().mascots`
+  exposes `{loaded, failed, total, visible, animated, folders, spots}`. Verified by
+  `scripts/test-minigolf-look.mjs` (included in `npm run test:minigolf`) and
+  `TestDesktopMinigolfBrowser`.
 - P3 physics modules, DOM- and three-free so Node tests cover them. `minigolf-collision.js`
   (`readColliders(glb)`, `colliderDigest(groups)`) reads physics meshes from the course GLB:
   mesh nodes with the extra `aurago_collider` (`grass|sand|wood|stone|metal`), world
@@ -4198,15 +4219,19 @@ buttons and menu popovers remain excluded from those gestures.
   The earlier fault was a fixed north-up camera, not the physics. Guard:
   `scripts/test-aura-drift-camera.mjs` and `TestDesktopAuraDriftSteeringBrowser`.
 - Control feel (Andi's play-test): short corrections must be restrained, while a held key may
-  wind on a wider wheel lock. `readInput` maps the digital ramp through `AD.steerCurve`
-  (progressive, `AD.STEER_LINEAR` = 0.60, odd/clamped, ±1 still full scale); the AI writes its
-  controller output straight into `stepVehicle`, so it shares the solver but not the keyboard
-  ramp. `aura-drift-physics.js` owns the wider lock (`MAX_STEER` 0.58 rad) for every car and
-  keeps `SPEED_TAPER` at 0.018 (a changed taper breaks the drift medal calibration);
-  `cos(delta)` keeps full-lock cornering from getting stronger. Bump
-  `AD.GHOST_HANDLING` (`5` after adding hills and crest jumps) with every handling or
-  elevation/physics change: tapes from the linear 0.50 rad lock cannot replay. Guards:
-  the tap, ratio, wheel-lock and one-g checks in
+  wind on the full wheel lock. `readInput` tracks uncurved `rawSteer` (`AD.digitalSteer`)
+  separately from `AD.steerCurve` (progressive, `AD.STEER_LINEAR` = 0.60, odd/clamped, ±1 still
+  full scale) so holding a key reaches ±1 without feeding back into a ~0.64 cap; reset `rawSteer`
+  on race start, menu, pause and focus loss. The AI writes its controller output straight into
+  `stepVehicle`, so it shares the solver but not the keyboard ramp. `aura-drift-physics.js` owns
+  the wider lock (`MAX_STEER` 0.58 rad), clamps longitudinal load transfer to ±0.15 g so
+  throttle/boost keep front steering bite (`muFront` gently blended with `steerK`), and keeps
+  `SPEED_TAPER` at 0.018 (a changed taper breaks the drift medal calibration); `cos(delta)` keeps
+  full-lock cornering from getting stronger. `AD.SURFACES` keeps off-asphalt loose grip above 0.45
+  and `aura-drift-core.js` floors weaker cars' handling stats while boosting pad/nitro/drift
+  thrust. Bump `AD.GHOST_HANDLING` (`6` after tuning steering/grip response and boosters) with
+  every handling, booster or elevation/physics change: older tapes cannot replay. Guards:
+  the tap, ratio, wheel-lock, full-throttle cornering, nitro punch and one-g checks in
   `scripts/test-aura-drift-physics.mjs`, plus the camera and browser direction checks above.
 - Hills and crest jumps: `aura-drift-track.js` supports $C^2$ `hills` (`z`, `slope`, `curveZ`
   on samples and `AD.evalHills` / `AD.roadProfileAt` / `AD.roadHeight`) on `alpenpass`,
@@ -4406,8 +4431,9 @@ buttons and menu popovers remain excluded from those gestures.
   *before* the render of that frame, a resize repaints the view at once (the resize
   observer runs after the animation frame), and the renderer only reallocates the
   buffer when the size really changed. The canvases are sized by the stylesheet
-  (absolute, inset 0): never write an inline pixel size on them, it makes the window
-  content overflow and feeds the resize loop. A failing HUD is caught and emptied,
+  (absolute, inset 0, width/height 100% so replaced `<canvas>` elements do not size
+  to their `dpr`-scaled backing store on HiDPI displays): never write an inline pixel
+  size on them, it makes the window content overflow and feeds the resize loop. A failing HUD is caught and emptied,
   never left to the frame loop, which would read the error as a dead renderer and
   drop the race to the 2D view.
 - A hidden or inactive window draws nothing, and the browser can drop the canvas texture

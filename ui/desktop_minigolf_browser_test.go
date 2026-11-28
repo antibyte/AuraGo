@@ -612,6 +612,16 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 				t.Fatalf("%s: sea life stayed active outside Pirate Bay: %s", course.ID, page.MustEval(`()=>JSON.stringify(golfFixture.inspect().graphics?.seaLife)`).Str())
 			}
 		}
+		if course.World == "temple" {
+			// The Jungle Temple carries the Desktop pet mascots: Kroko and Rexi stand
+			// beside the lane of the hole, they load and they are drawn.
+			waitOr(30*time.Second, "temple mascots loaded", `()=>{const m=golfFixture.inspect().graphics?.mascots;return !!m&&m.loaded===2&&m.failed===0&&m.total===2}`)
+			if !page.MustEval(`()=>{const m=golfFixture.inspect().graphics?.mascots;return !!m&&m.folders.includes('kroko')&&m.folders.includes('rexi')&&m.visible>=1&&m.spots.length===2}`).Bool() {
+				t.Fatalf("%s: the temple mascots are not on the field: %s", course.ID, page.MustEval(`()=>JSON.stringify(golfFixture.inspect().graphics?.mascots)`).Str())
+			}
+		} else if page.MustEval(`()=>!!golfFixture.inspect().graphics?.mascots`).Bool() {
+			t.Fatalf("%s: mascots are active outside the Jungle Temple: %s", course.ID, page.MustEval(`()=>JSON.stringify(golfFixture.inspect().graphics?.mascots)`).Str())
+		}
 		if !introChecked {
 			if !page.MustEval(`()=>golfFixture.inspect().graphics.intro===true`).Bool() {
 				t.Fatalf("%s: loading a course did not start the intro flight", course.ID)
