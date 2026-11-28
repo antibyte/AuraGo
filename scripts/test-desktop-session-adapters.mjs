@@ -38,7 +38,7 @@ function sourceBetween(source, start, end, label) {
         sourceBetween(source, '    function isLiveInstance(instance) {', '    function sessionRevision(instance) {', 'Code Studio isLiveInstance'),
         sourceBetween(source, '    function sessionRevision(instance) {', '    function runWithInstance(instance, fn) {', 'Code Studio participant'),
         sourceBetween(source, '    function runWithInstance(instance, fn) {', '    async function runAsyncStep(instance, fn) {', 'Code Studio runWithInstance'),
-        sourceBetween(source, '    async function saveAllFiles() {', '    async function mutatePath(target, file, operation) {', 'Code Studio saveAllFiles'),
+        sourceBetween(source, '    async function saveAllFiles(options) {','    async function mutatePath(target, file, operation) {', 'Code Studio saveAllFiles'),
         sourceBetween(source, '    function canWrite(instance = state) {', '    function policyDisables(id, tab = activeTab()) {', 'Code Studio canWrite'),
         sourceBetween(source, '    function editorValue(tab) {', '    function activeTab() {', 'Code Studio editorValue')
     ];

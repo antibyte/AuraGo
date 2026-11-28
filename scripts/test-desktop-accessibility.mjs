@@ -36,7 +36,8 @@ for (const required of [
   assert.ok(css.includes(required), `missing accessibility contract: ${required}`);
 }
 assert.ok(!/\btransform\s*:/.test(css), 'text accessibility must not scale the desktop with a transform');
-assert.ok(!css.includes('.vd-window-content'), 'accessibility shell rules must not be applied to embedded app content');
+// The shell focus rule names embedded app content only to exclude it (:not(.vd-window-content *)).
+assert.ok(!css.replaceAll(':not(.vd-window-content *)', '').includes('.vd-window-content'), 'accessibility shell rules must not be applied to embedded app content');
 assert.ok(css.includes('.vd-window-titlebar'), 'window chrome remains in the scoped shell contract');
 
 console.log('Desktop accessibility settings/styles checks passed.');
