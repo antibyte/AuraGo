@@ -1,0 +1,584 @@
+/* StarTrader missions-gen: deterministic mission boards, destinations, threat scaling, rewards and chain steps. DOM-free. */
+(function (root) {
+    'use strict';
+    const ST = root.StarTrader = root.StarTrader || {};
+
+    const BOARD_DAYS = 5;
+    const MAX_BOARDS = 8;
+    const TAKEN_CAP = 200;
+    const REWARD_MIN = 100;
+    const REWARD_MAX = 250000;
+    const SHADY_GOVS = ['anarchy', 'pirate', 'corporate', 'monarchy'];
+    const BLOCKADE_CARGO = ['medicine', 'munitions', 'alloys', 'fuel_cells'];
+    const ROUND_TRIP = ['bounty_hunt', 'rescue', 'recon', 'pirate_raid'];
+    const NPC_ROLE = { giver: 'giver', official: 'official', pirate: 'pirate', merchant: 'merchant' };
+    const strengthCache = new Map();
+
+    function D() { return ST.missionsData; }
+    function text(key, params) { return ST.util.text(key, params || {}); }
+    function round10(x) { return Math.round(x / 10) * 10; }
+    function round1(x) { return Math.round(x * 10) / 10; }
+    function hasOwn(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
+    function majorIndex(key) { const m = typeof key === 'string' ? /^g\d+-f(\d+)$/.exec(key) : null; return m ? Number(m[1]) : -1; }
+
+    // ---- strength -----------------------------------------------------------------------------
+
+    function dpsOf(itemId) {
+        const it = itemId ? ST.equipment.get(itemId) : null;
+        const w = it && it.weapon;
+        if (!w) return 0;
+        const base = w.kind === 'beam' ? w.dmg : w.dmg * w.rate;
+        return w.ion > 0 ? base * 0.5 : base;
+    }
+
+    function strengthOf(hp, shield, dps) { return (hp + shield) * (1 + dps / 20); }
+
+    function playerStrength(world) {
+        const ship = world.player.ship;
+        const st = ST.ships.stats(ship);
+        let dps = 0;
+        ['primary', 'turret'].forEach(function (slot) {
+            (ship.fit[slot] || []).forEach(function (id) { dps += dpsOf(id); });
+        });
+        return strengthOf(st.hp, st.shield, dps);
+    }
+
+    function npcStrength(hullId) {
+        if (strengthCache.has(hullId)) return strengthCache.get(hullId);
+        const h = ST.hulls.get(hullId);
+        const v = h ? strengthOf(h.hp, h.shield, h.slots.primary * dpsOf('pulse_laser') + h.slots.turret * dpsOf('gun_turret')) : 0;
+        strengthCache.set(hullId, v);
+        return v;
+    }
+
+    function group(rng, poolArg, P, opts) {
+        const o = opts || {};
+        const pool = typeof poolArg === 'string' ? D().POOLS[poolArg] : poolArg;
+        const list = (pool || []).slice().sort(function (a, b) { return npcStrength(a) - npcStrength(b); });
+        const min = o.min || 1;
+        const max = Math.max(min, o.max || min);
+        const maxRatio = typeof o.maxRatio === 'number' ? o.maxRatio : 2;
+        if (!list.length || !(P > 0)) return { hulls: [], str: 0, ratio: 0, ok: false };
+        const T = P * rng.range(0.8, 1.25);
+        const first = npcStrength(list[0]);
+        const lo = o.leaderMin ? Math.max(0, list.indexOf(o.leaderMin)) : 0;
+        let leader = lo;
+        for (let i = list.length - 1; i >= lo; i--) {
+            if (npcStrength(list[i]) <= T) { leader = i; break; }
+        }
+        const hulls = [list[leader]];
+        let total = npcStrength(list[leader]);
+        while (hulls.length < max && (hulls.length < min || total + first <= 1.1 * T)) {
+            const limit = Math.max(T - total, first);
+            let pick = 0;
+            for (let i = list.length - 1; i >= 0; i--) {
+                if (npcStrength(list[i]) <= limit) { pick = i; break; }
+            }
+            hulls.push(list[pick]);
+            total += npcStrength(list[pick]);
+        }
+        const ratio = total / P;
+        return { hulls: hulls, str: total, ratio: ratio, ok: ratio >= 0.5 && ratio <= maxRatio && hulls.length >= min, tier: leader };
+    }
+
+    function travelDays(gal, a, b) {
+        if (a === b) return 0.5;
+        const pa = ST.galaxy.parseId(a);
+        const pb = ST.galaxy.parseId(b);
+        if (!pa || !pb) return 0.5;
+        const d = ST.routes.distance(gal, pa.s, pb.s);
+        const hops = Math.max(1, Math.ceil(d / 100));
+        return hops * (ST.routes.jumpDays(d / hops) + 0.5) + 0.5;
+    }
+
+    // ---- generation context -------------------------------------------------------------------
+
+    function ensure(world) {
+        const m = world.missions || (world.missions = { active: [], boards: {}, done: 0, taken: {} });
+        if (!Array.isArray(m.active)) m.active = [];
+        if (!m.boards || typeof m.boards !== 'object') m.boards = {};
+        if (!m.taken || typeof m.taken !== 'object') m.taken = {};
+        if (typeof m.done !== 'number') m.done = 0;
+        return m;
+    }
+
+    function makeCx(world, dock, P) {
+        const p = ST.galaxy.parseId(dock.id);
+        const gal = ST.galaxy.galaxy(world.seed, p.g);
+        const state = world.diplo && world.diplo[p.g] ? world.diplo[p.g] : ST.economy.diploOf(world, p.g);
+        const jur = ST.law.jurisdiction(world, dock.systemId);
+        return { world: world, seed: world.seed, g: p.g, s: p.s, gal: gal, sys: gal.systems[p.s], state: state, dock: dock,
+            jur: jur, ownerKey: jur.factionKey, ownerIdx: majorIndex(jur.factionKey), P: P, day: world.day };
+    }
+
+    function clanFor(cx) { return cx.dock.clan || (cx.gal.clans[0] ? cx.gal.clans[0].key : null); }
+
+    function factionFor(cx, tpl) {
+        if (tpl.type === 'smuggling_run' || tpl.type === 'pirate_raid') return clanFor(cx);
+        if (cx.ownerKey) return cx.ownerKey;
+        const near = ST.galaxy.systemsNear(cx.gal, cx.s, 300);
+        for (let i = 0; i < near.length; i++) {
+            const k = ST.diplomacy.ownerKey(cx.seed, cx.state, near[i]);
+            if (k) return k;
+        }
+        return cx.gal.factions[0] ? cx.gal.factions[0].key : null;
+    }
+
+    function secOf(cx, s) { return ST.diplomacy.security(cx.seed, cx.state, s); }
+    function sysId(cx, s) { return 'g' + cx.g + '-s' + s; }
+
+    function eligible(cx, tpl) {
+        const d = cx.dock;
+        if (!(tpl.source === 'cantina' ? d.services.cantina : d.services.admin)) return false;
+        if (d.tech < tpl.minTech || d.pop < tpl.minPop) return false;
+        if (tpl.govs && tpl.govs.indexOf(d.government) < 0) return false;
+        if (tpl.minTraffic > 0 && ST.diplomacy.traffic(cx.seed, cx.state, cx.s) < tpl.minTraffic) return false;
+        if (tpl.needs === 'war') return cx.ownerIdx >= 0 && ST.diplomacy.enemiesOf(cx.state, cx.ownerIdx).length > 0;
+        if (tpl.needs === 'clan') return cx.gal.clans.length > 0;
+        if (tpl.needs === 'shady') return !!d.services.blackMarket || SHADY_GOVS.indexOf(d.government) >= 0;
+        return true;
+    }
+
+    // ---- destinations -------------------------------------------------------------------------
+
+    function candidates(cx, hops, rng, center) {
+        const s0 = typeof center === 'number' ? center : cx.s;
+        const list = [];
+        if (hops[0] === 0) list.push(s0);
+        if (hops[1] > 0) {
+            ST.galaxy.systemsNear(cx.gal, s0, hops[1] * 100).forEach(function (t) {
+                if (ST.routes.distance(cx.gal, s0, t) >= hops[0] * 100) list.push(t);
+            });
+        }
+        return rng.shuffle(list);
+    }
+
+    function docksOf(cx, s, allowHaven, pred) {
+        return ST.galaxy.dockables(cx.gal.systems[s]).filter(function (d) {
+            return d.id !== cx.dock.id && (allowHaven || d.clan === null) && (!pred || pred(d));
+        });
+    }
+
+    function firstDock(cx, rng, hops, allowHaven, pred, center) {
+        const list = candidates(cx, hops, rng, center);
+        for (let i = 0; i < list.length; i++) {
+            const docks = docksOf(cx, list[i], allowHaven, function (d) { return !pred || pred(d, list[i]); });
+            if (docks.length) return { s: list[i], dock: rng.pick(docks) };
+        }
+        return null;
+    }
+
+    function firstSystem(cx, rng, hops, pred, center) {
+        const list = candidates(cx, hops, rng, center);
+        for (let i = 0; i < list.length; i++) if (!pred || pred(list[i])) return list[i];
+        return null;
+    }
+
+    function clampQty(cx, qty) {
+        const cap = Math.max(4, ST.ships.stats(cx.world.player.ship).cargo - 2);
+        return Math.min(qty, cap);
+    }
+
+    function pickBody(sys, rng, kindPref) {
+        const pref = sys.bodies.filter(function (b) { return kindPref && (b.kind === kindPref || (b.dock && b.dock.kind === kindPref)); });
+        if (pref.length) return rng.pick(pref);
+        if (kindPref === 'asteroid' && sys.bodies.length) {
+            let far = sys.bodies[0];
+            sys.bodies.forEach(function (b) { if (b.orbit > far.orbit) far = b; });
+            return far;
+        }
+        return sys.bodies.length ? rng.pick(sys.bodies) : null;
+    }
+
+    function weightedCargo(rng, pred, weight) {
+        const list = ST.goods.LIST.filter(pred);
+        return list.length ? rng.weighted(list, weight).id : null;
+    }
+
+    // ---- per type plans: { to, destS, targetSystem, cargo, qty, data } or null -----------------------
+
+    const PLANS = {
+        courier: function (cx, rng, tpl, over, prev) {
+            if (over.pickup === 'hostile') return planPickup(cx, rng, over, prev);
+            let hit;
+            if (over.debrief === 'capital') {
+                const cap = ST.factions.get(cx.seed, prev.faction).capital;
+                const docks = docksOf(cx, cap, true);
+                if (!docks.length) return null;
+                hit = { s: cap, dock: rng.pick(docks) };
+            } else hit = firstDock(cx, rng, over.hops || tpl.hops, false);
+            if (!hit) return null;
+            const data = {};
+            const owner = ST.law.jurisdiction(cx.world, hit.dock.systemId).factionKey;
+            if (!over.debrief && owner && cx.ownerKey && owner !== cx.ownerKey) data.envoy = owner;
+            return { to: hit.dock.id, destS: hit.s, data: data };
+        },
+        cargo_supply: function (cx, rng, tpl, over) {
+            if (over.fence) return planFence(cx, rng, tpl, over);
+            const list = candidates(cx, over.hops || tpl.hops, rng);
+            for (let i = 0; i < list.length; i++) {
+                const docks = docksOf(cx, list[i], false);
+                for (let j = 0; j < docks.length; j++) {
+                    const eco = docks[j].economy;
+                    const cargo = weightedCargo(rng, function (c) { return c.legal === 'legal' && (c.cons[eco] || 0) >= 2; }, function (c) { return c.cons[eco]; });
+                    if (cargo) return { to: docks[j].id, destS: list[i], cargo: cargo, qty: clampQty(cx, rng.irange(tpl.qty[0], tpl.qty[1])), data: {} };
+                }
+            }
+            return null;
+        },
+        passenger: function (cx, rng, tpl, over, prev) {
+            const mine = over.ownedBy === 'giver';
+            const hit = firstDock(cx, rng, over.hops || tpl.hops, false, mine ? function (d) {
+                return ST.law.jurisdiction(cx.world, d.systemId).factionKey === prev.faction;
+            } : null);
+            if (!hit) return null;
+            const persons = rng.irange((over.qty || tpl.qty)[0], (over.qty || tpl.qty)[1]);
+            return { to: hit.dock.id, destS: hit.s, targetSystem: sysId(cx, hit.s), data: { persons: persons, reserve: tpl.reserve } };
+        },
+        bounty_hunt: function (cx, rng, tpl, over, prev) {
+            const near = over.near === 'prev' && prev.systemId ? ST.galaxy.parseId(prev.systemId).s : undefined;
+            const hops = over.hops || tpl.hops;
+            const maxSec = typeof over.maxSecurity === 'number' ? over.maxSecurity : 9;
+            let s;
+            if (over.returnTo === 'prevTo') s = ST.galaxy.parseId(prev.to).s;
+            else s = firstSystem(cx, rng, hops, function (t) { return secOf(cx, t) <= maxSec; }, near);
+            if (s === null || s === undefined) return null;
+            return { to: over.returnTo === 'prevTo' ? prev.to : cx.dock.id, destS: s, targetSystem: sysId(cx, s), data: {} };
+        },
+        smuggling_run: function (cx, rng, tpl, over) {
+            const minSec = over.minSecurity || 0;
+            const list = candidates(cx, over.hops || tpl.hops, rng);
+            for (let i = 0; i < list.length; i++) {
+                if (secOf(cx, list[i]) < minSec) continue;
+                const docks = docksOf(cx, list[i], true);
+                for (let j = 0; j < docks.length; j++) {
+                    const jur = ST.law.jurisdiction(cx.world, docks[j].systemId);
+                    const table = ST.law.contraband(cx.world, jur.factionKey, jur.government);
+                    const cargo = over.cargo || weightedCargo(rng, function (c) { return table[c.id] === 'illegal' || table[c.id] === 'restricted'; },
+                        function (c) { return table[c.id] === 'illegal' ? 3 : 1; });
+                    if (cargo && (over.cargo || table[cargo])) {
+                        const qty = over.qty ? over.qty[0] : clampQty(cx, rng.irange(tpl.qty[0], tpl.qty[1]));
+                        return { to: docks[j].id, destS: list[i], cargo: cargo, qty: qty, data: over.sealed ? { sealed: true } : {} };
+                    }
+                }
+            }
+            return null;
+        },
+        escort: function (cx, rng) {
+            const docks = docksOf(cx, cx.s, false);
+            if (docks.length && rng.chance(0.7)) {
+                const to = rng.pick(docks);
+                return { to: to.id, destS: cx.s, data: {} };
+            }
+            const near = ST.galaxy.systemsNear(cx.gal, cx.s, 200);
+            if (!near.length) return docks.length ? { to: docks[0].id, destS: cx.s, data: {} } : null;
+            return { to: null, destS: cx.s, targetSystem: sysId(cx, near[0]), data: {} };
+        },
+        rescue: function (cx, rng, tpl, over, prev) {
+            const near = over.near === 'prev' && prev.systemId ? ST.galaxy.parseId(prev.systemId).s : undefined;
+            const s = firstSystem(cx, rng, over.hops || tpl.hops, null, near);
+            if (s === null) return null;
+            const body = pickBody(cx.gal.systems[s], rng, over.place === 'asteroid' ? 'asteroid' : null);
+            if (!body) return null;
+            const persons = rng.irange(tpl.qty[0], tpl.qty[1]);
+            return { to: over.returnTo === 'origin' ? prev.origin : cx.dock.id, destS: s, targetSystem: sysId(cx, s),
+                data: { persons: persons, reserve: tpl.reserve, waypoints: [body.id] } };
+        },
+        blockade_run: function (cx, rng, tpl) {
+            const enemies = ST.diplomacy.enemiesOf(cx.state, cx.ownerIdx).map(function (i) { return 'g' + cx.g + '-f' + i; });
+            const list = candidates(cx, tpl.hops, rng);
+            for (let i = 0; i < list.length; i++) {
+                const owner = ST.diplomacy.ownerKey(cx.seed, cx.state, list[i]);
+                if (enemies.indexOf(owner) < 0) continue;
+                const docks = docksOf(cx, list[i], false);
+                if (!docks.length) continue;
+                return { to: rng.pick(docks).id, destS: list[i], targetSystem: sysId(cx, list[i]), cargo: rng.pick(BLOCKADE_CARGO),
+                    qty: clampQty(cx, rng.irange(tpl.qty[0], tpl.qty[1])), data: { vs: owner } };
+            }
+            return null;
+        },
+        privateer: function (cx, rng, tpl) {
+            const enemies = ST.diplomacy.enemiesOf(cx.state, cx.ownerIdx);
+            if (!enemies.length) return null;
+            const vs = 'g' + cx.g + '-f' + rng.pick(enemies);
+            return { to: cx.dock.id, destS: cx.s, data: { vs: vs, targets: rng.irange(tpl.qty[0], tpl.qty[1]), kills: 0 } };
+        },
+        pirate_raid: function (cx, rng, tpl) {
+            const s = firstSystem(cx, rng, tpl.hops);
+            return s === null ? null : { to: cx.dock.id, destS: s, targetSystem: sysId(cx, s), data: {} };
+        },
+        recon: function (cx, rng, tpl, over, prev) {
+            const s = firstSystem(cx, rng, over.hops || tpl.hops, function (t) { return cx.gal.systems[t].bodies.length >= (over.mrole ? 1 : 3); });
+            if (s === null) return null;
+            const bodies = cx.gal.systems[s].bodies;
+            if (over.mrole) return { to: cx.dock.id, destS: s, targetSystem: sysId(cx, s), data: { waypoints: [rng.pick(bodies).id], mrole: over.mrole } };
+            const ids = rng.sample(bodies, 3).map(function (b) { return b.id; });
+            return { to: cx.dock.id, destS: s, targetSystem: sysId(cx, s), data: { waypoints: ids, seen: [] } };
+        }
+    };
+
+    function planPickup(cx, rng, over, prev) {
+        const list = candidates(cx, over.hops, rng);
+        for (let i = 0; i < list.length; i++) {
+            const key = ST.diplomacy.ownerKey(cx.seed, cx.state, list[i]);
+            if (!key || key === prev.faction || ST.diplomacy.relation(cx.state, prev.faction, key) > -20) continue;
+            const docks = docksOf(cx, list[i], false);
+            if (docks.length) return { to: rng.pick(docks).id, destS: list[i], data: { vs: key } };
+        }
+        return null;
+    }
+
+    function planFence(cx, rng, tpl, over) {
+        const hit = firstDock(cx, rng, over.hops || tpl.hops, true, function (d) { return !!d.services.blackMarket; });
+        if (!hit) return null;
+        return { to: hit.dock.id, destS: hit.s, cargo: over.cargo, qty: over.qty[0], data: {} };
+    }
+
+    // ---- assembling one mission ---------------------------------------------------------------
+
+    function threatFor(cx, tpl, over, plan, rng, data) {
+        const th = over.threat !== undefined ? over.threat : tpl.threat;
+        if (!th) return { ok: true };
+        let active = th.when === 'always' || th.when === 'ambush';
+        if (th.when === 'vip') {
+            data.vip = rng.chance(tpl.vip.chance);
+            active = data.vip;
+        } else if (th.when === 'trap') {
+            data.trap = rng.chance(tpl.trap.chance);
+            active = data.trap;
+        }
+        if (!active) return { ok: true };
+        const min = tpl.type === 'blockade_run' && secOf(cx, plan.destS) >= 4 ? 3 : th.min;
+        const g = group(rng, th.pool, cx.P, { min: min, max: Math.max(min, th.max), maxRatio: th.maxRatio, leaderMin: over.leaderMin || null });
+        if (!g.ok && over.softThreat) return { ok: true };
+        if (!g.ok) return { ok: false };
+        data.foes = g.hulls.slice(0, 4);
+        data.foeStr = Math.round(g.str);
+        data.ratio = Math.round(g.ratio * 100) / 100;
+        data.tier = g.tier;
+        return { ok: true };
+    }
+
+    function rewardOf(cx, tpl, over, plan, data, hops, slackUsed, rng, faction) {
+        const r = tpl.reward;
+        const foes = data.foes ? data.foes.length : 0;
+        const baseCargo = plan.cargo ? ST.goods.get(plan.cargo).base : 0;
+        const persons = data.persons || 0;
+        const leader = foes ? ST.hulls.get(data.foes[0]).size : 0;
+        let core = r.base + r.perHop * hops + r.perPerson * persons;
+        if (data.vip) core *= tpl.vip.mul;
+        const raw0 = core + r.perUnit * (plan.qty || 0) * baseCargo + r.perFoe * Math.max(0, foes - 1) + r.perLeaderSize * leader +
+            r.perWaypoint * (data.waypoints && !data.mrole ? data.waypoints.length : 0) + r.perKill * (data.targets || 0);
+        const front = ST.diplomacy.frontline(cx.seed, cx.state, plan.destS) ? 1 : 0;
+        const sec = secOf(cx, plan.destS);
+        const danger = 1 + 0.1 * (5 - sec) + 0.3 * front;
+        const rush = slackUsed === null ? 1 : 1 + 0.25 * (3 - slackUsed);
+        const repMul = 1 + ST.util.clamp(ST.player.rep(cx.world, faction), 0, 100) / 250;
+        const raw = raw0 * danger * rush * repMul * rng.range(0.92, 1.08);
+        data.danger = ST.util.clamp(Math.round(0.5 * (5 - sec) + 2 * (data.ratio || 0)) + front, 0, 5);
+        return ST.util.clamp(round10(raw), REWARD_MIN, REWARD_MAX);
+    }
+
+    function collateralOf(world, cargo, qty) {
+        if (!cargo || !qty) return 0;
+        const best = ST.economy && ST.economy.bestKnown ? ST.economy.bestKnown(world, cargo, 'sell') : [];
+        const k = best && best[0] ? best[0].price : 0;
+        return round10(1.5 * qty * Math.max(ST.goods.get(cargo).base, k));
+    }
+
+    function strip(data) {
+        Object.keys(data).forEach(function (k) { if (data[k] === undefined) delete data[k]; });
+        return data;
+    }
+
+    function assemble(cx, rng, tpl, id, over, prev, opts) {
+        const plan = PLANS[tpl.type](cx, rng, tpl, over, prev);
+        if (!plan) return null;
+        const faction = opts.faction || factionFor(cx, tpl);
+        if (!faction) return null;
+        const data = Object.assign({ tpl: tpl.type, accepted: null, reserve: 0, collateral: 0, given: 0 }, plan.data);
+        if (over.mrole) data.mrole = over.mrole;
+        if (!threatFor(cx, tpl, over, plan, rng, data).ok) return null;
+        const destId = sysId(cx, plan.destS);
+        const d = ST.routes.distance(cx.gal, cx.s, plan.destS);
+        const hops = Math.max(1, Math.ceil(d / 100));
+        const slack = over.slack !== undefined ? over.slack : tpl.slack;
+        const slackUsed = slack ? rng.range(slack[0], slack[1]) : null;
+        const factor = ROUND_TRIP.indexOf(tpl.type) >= 0 && tpl.type !== 'privateer' ? 2 : 1;
+        const days = Math.max(tpl.minDays, travelDays(cx.gal, cx.sys.id, destId) * factor * (slackUsed || 1));
+        const deadline = round1(cx.day + days);
+        let reward = rewardOf(cx, tpl, over, plan, data, hops, slackUsed, rng, faction);
+        if (opts.fixedReward) reward = ST.util.clamp(opts.fixedReward, REWARD_MIN, REWARD_MAX);
+        if (tpl.type === 'bounty_hunt' && data.foes) data.bounty = ST.law.npcBounty(rng, 'pirate', data.foes[0]) * 3;
+        if (tpl.collateral) data.collateral = collateralOf(cx.world, plan.cargo, plan.qty);
+        if (tpl.type === 'smuggling_run' || tpl.type === 'blockade_run') data.given = plan.qty;
+        if (tpl.type === 'passenger') data.reserve = tpl.reserve;
+        const giver = opts.giver || ST.npc.make(ST.rng.stream(cx.seed, 'giver', id), NPC_ROLE[tpl.giver] || 'giver', { faction: faction });
+        const m = {
+            id: id, type: tpl.type, giver: giver, from: cx.dock.id, to: plan.to, targetSystem: plan.targetSystem || null,
+            cargo: plan.cargo || null, qty: plan.qty || 0, reward: reward,
+            deadline: deadline, faction: faction, state: 'offered', progress: 0, data: strip(data)
+        };
+        m.data.chain = opts.chain || null;
+        if (opts.active) { m.state = 'active'; m.data.accepted = cx.day; }
+        return m;
+    }
+
+    function pickTemplate(cx, rng, exclude) {
+        const list = D().TYPES.map(function (t) { return D().TEMPLATES[t]; }).filter(function (t) { return eligible(cx, t) && exclude.indexOf(t.type) < 0; });
+        return list.length ? rng.weighted(list, function (t) { return t.weight; }) : null;
+    }
+
+    // ---- chains -------------------------------------------------------------------------------
+
+    function chainEligible(cx, ch, world) {
+        const d = cx.dock;
+        if (!(ch.source === 'cantina' ? d.services.cantina : d.services.admin) || d.tech < ch.minTech) return false;
+        if (ch.blackMarket && !d.services.blackMarket) return false;
+        if (world.missions.active.some(function (m) { return m.data && m.data.chain; })) return false;
+        if (ch.needs === 'shady') return !!d.services.blackMarket || SHADY_GOVS.indexOf(d.government) >= 0;
+        if (ch.needs === 'pair') return hostilePair(cx);
+        return true;
+    }
+
+    function hostilePair(cx) {
+        if (cx.ownerIdx < 0) return false;
+        const n = cx.state.relations.length;
+        for (let i = 0; i < n; i++) if (i !== cx.ownerIdx && ST.diplomacy.relation(cx.state, cx.ownerIdx, i) <= -20) return true;
+        return false;
+    }
+
+    function systemOfDock(dockId) {
+        const p = dockId ? ST.galaxy.parseId(dockId) : null;
+        return p ? 'g' + p.g + '-s' + p.s : '';
+    }
+
+    function buildStep(cx, rng, ch, k, id, prev, base) {
+        const step = ch.steps[k - 1];
+        const tpl = Object.assign({}, D().TEMPLATES[step.type], step.overrides);
+        const over = Object.assign({}, step.overrides);
+        if (step.type === 'passenger' && ch.id === 'defector') over.softThreat = true;
+        if (ch.id === 'defector' && k === 2) over.threat = { pool: 'hunter', min: 1, max: 2, maxRatio: 2.0, when: 'always' };
+        const chain = { id: ch.id, key: base.key, step: k, origin: base.origin, prev: '' };
+        const m = assemble(cx, rng, tpl, id, over, prev, { faction: prev.faction, giver: base.giver, chain: chain, fixedReward: step.reward, active: k > 1 });
+        if (m) {
+            chain.prev = m.targetSystem || systemOfDock(m.to);
+            m.data.chain = chain;
+            if (ch.id === 'defector' && m.data.vs === undefined && prev.vs) m.data.vs = prev.vs;
+            if (ch.id === 'defector' && k === 2) m.data.persons = 1;
+        }
+        return m;
+    }
+
+    function chainOffer(cx, rng, id) {
+        const list = Object.keys(D().CHAINS).map(function (k) { return D().CHAINS[k]; }).filter(function (ch) { return chainEligible(cx, ch, cx.world); });
+        if (!list.length) return null;
+        const ch = rng.weighted(list, function (c) { return c.weight; });
+        const giver = ST.npc.make(ST.rng.stream(cx.seed, 'giver', id), ch.source === 'admin' ? 'official' : 'giver', { faction: cx.ownerKey || undefined });
+        const prev = { faction: cx.ownerKey || factionFor(cx, { type: 'courier' }), origin: cx.dock.id, systemId: cx.sys.id, to: cx.dock.id };
+        return buildStep(cx, rng, ch, 1, id, prev, { key: id, origin: cx.dock.id, giver: giver });
+    }
+
+    function nextStep(world, m) {
+        const ch = m && m.data && m.data.chain ? D().CHAINS[m.data.chain.id] : null;
+        if (!ch || m.data.chain.step >= 3) return null;
+        const k = m.data.chain.step + 1;
+        const from = ST.galaxy.dock(world.seed, m.to || m.from);
+        if (!from) return null;
+        const cx = makeCx(world, from, playerStrength(world));
+        const rng = ST.rng.stream(world.seed, 'chain', m.data.chain.key, k);
+        const prev = { faction: m.faction, origin: m.data.chain.origin, systemId: m.data.chain.prev || m.targetSystem, to: m.to, vs: m.data.vs };
+        return buildStep(cx, rng, ch, k, m.data.chain.key + ':' + k, prev, { key: m.data.chain.key, origin: m.data.chain.origin, giver: m.giver });
+    }
+
+    // ---- boards -------------------------------------------------------------------------------
+
+    function offerCount(cx, rng) {
+        const d = cx.dock;
+        if (!d.services.cantina && !d.services.admin) return 0;
+        const n = Math.round(1 + d.pop / 2) + (d.services.cantina ? 1 : 0) + (d.services.admin ? 1 : 0) + (d.tech >= 6 ? 1 : 0) -
+            (secOf(cx, cx.s) === 0 && d.government !== 'pirate' ? 1 : 0) + rng.int(2);
+        return ST.util.clamp(n, 2, 9);
+    }
+
+    function fillSlot(cx, rng, id, tried) {
+        for (let t = 0; t < 3; t++) {
+            const tpl = pickTemplate(cx, rng, tried);
+            if (!tpl) return null;
+            const m = assemble(cx, rng, tpl, id, {}, { faction: null, origin: cx.dock.id, systemId: cx.sys.id, to: cx.dock.id }, {});
+            if (m) return m;
+            tried.push(tpl.type);
+        }
+        return null;
+    }
+
+    function generate(world, dock, window) {
+        const rng = ST.rng.stream(world.seed, 'board', dock.id, window);
+        const cx = makeCx(world, dock, playerStrength(world));
+        const chainRoll = rng.chance(0.15);
+        const n = offerCount(cx, rng);
+        const slots = [];
+        for (let i = 0; i < n; i++) {
+            const id = dock.id + ':' + window + ':' + i;
+            slots.push((i === 0 && chainRoll ? chainOffer(cx, rng, id) : null) || fillSlot(cx, rng, id, []));
+        }
+        // A board never stays below two offers when a second sweep over the empty slots can fill them.
+        for (let i = 0; i < n && slots.filter(Boolean).length < Math.min(2, n); i++) {
+            if (!slots[i]) slots[i] = fillSlot(cx, rng, dock.id + ':' + window + ':' + i, []);
+        }
+        return slots.filter(Boolean);
+    }
+
+    function pruneTaken(world, window) {
+        const taken = ensure(world).taken;
+        Object.keys(taken).forEach(function (id) {
+            const w = Number(id.split(':')[1]);
+            if (Number.isFinite(w) && w < window) delete taken[id];
+        });
+        const ids = Object.keys(taken);
+        if (ids.length > TAKEN_CAP) {
+            ids.sort(function (a, b) { return taken[a] - taken[b] || (a < b ? -1 : 1); });
+            ids.slice(0, ids.length - TAKEN_CAP).forEach(function (id) { delete taken[id]; });
+        }
+    }
+
+    function board(world, dockArg) {
+        const dock = typeof dockArg === 'string' ? ST.galaxy.dock(world.seed, dockArg) : dockArg;
+        if (!dock) return [];
+        const missions = ensure(world);
+        const window = Math.floor(world.day / BOARD_DAYS);
+        pruneTaken(world, window);
+        const stored = missions.boards[dock.id];
+        if (stored && stored.day === window * BOARD_DAYS && Array.isArray(stored.offers)) {
+            stored.offers = stored.offers.filter(function (m) { return !hasOwn(missions.taken, m.id); });
+            return stored.offers;
+        }
+        const offers = generate(world, dock, window).filter(function (m) { return !hasOwn(missions.taken, m.id); });
+        missions.boards[dock.id] = { day: window * BOARD_DAYS, offers: offers };
+        const keys = Object.keys(missions.boards);
+        while (keys.length > MAX_BOARDS) {
+            let oldest = keys[0];
+            keys.forEach(function (k) { if (missions.boards[k].day < missions.boards[oldest].day) oldest = k; });
+            delete missions.boards[oldest];
+            keys.splice(keys.indexOf(oldest), 1);
+        }
+        return offers;
+    }
+
+    // A one-off smuggling package from `dock` for the dialogue grant; null when no destination exists.
+    function packageFor(world, dock, rng) {
+        const cx = makeCx(world, dock, playerStrength(world));
+        const tpl = D().TEMPLATES.smuggling_run;
+        return assemble(cx, rng, tpl, 'package:' + dock.id, {}, { faction: null, origin: dock.id, systemId: cx.sys.id, to: dock.id }, {});
+    }
+
+    ST.missionsGen = {
+        board: board,
+        nextStep: nextStep,
+        playerStrength: playerStrength,
+        npcStrength: npcStrength,
+        group: group,
+        travelDays: travelDays,
+        packageFor: packageFor
+    };
+})(typeof window !== 'undefined' ? window : globalThis);
