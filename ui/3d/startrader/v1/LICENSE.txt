@@ -1,8 +1,10 @@
 AuraGo StarTrader model pack
 
-Original AuraGo designs. Every ship and structure is reconstructed by the scripts in
-assets/startrader/ from an original design sheet painted with Codex CLI image generation
-(prompts and source hashes: assets/startrader/ships/provenance.json). No third-party scans,
+Original AuraGo designs. Every ship and structure starts as an original design sheet painted
+with Codex CLI image generation. The models are built from those paintings by the scripts in
+assets/startrader/: by reconstruction from the three views, or by VARCO 3D image-to-3D from
+the three-quarter painting, then aligned, reduced and packed in Blender. Prompts, source
+hashes and generation records: assets/startrader/ships/provenance.json. No third-party scans,
 textures, meshes or fonts were used.
 
 Copyright (c) 2026 AuraGo contributors

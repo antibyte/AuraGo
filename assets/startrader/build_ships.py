@@ -35,6 +35,8 @@ OUT = arg("--out")
 PREVIEW = arg("--preview")
 ONLY = [s for s in (arg("--only", "") or "").split(",") if s]
 TRIS = int(arg("--tris", "0"))
+VARCO = arg("--varco")                                  # folder with <id>.glb from VARCO image-to-3D (optional)
+TEXTURE = arg("--texture", "project")                   # "project": the painted views; "own": the model's texture
 HULLS = ["sparrow", "mule", "drifter", "packhorse", "caravel", "leviathan", "argosy", "stiletto", "wasp", "corsair",
          "marauder", "lancer", "warden", "bastion"]
 # triangle target and texture size by ship
@@ -45,6 +47,13 @@ TARGET = {"sparrow": (9000, 1024), "wasp": (9000, 1024), "lancer": (9000, 1024),
           "station-ring": (14000, 1536), "station-dock": (16000, 2048), "station-haven": (16000, 2048),
           "gate": (12000, 1536)}
 PROPS = ("station-ring", "station-dock", "station-haven", "gate")
+# VARCO models carry real detail: more triangles, texture size by how large the object is seen
+VARCO_TARGET = {"sparrow": (14000, 1024), "wasp": (14000, 1024), "lancer": (14000, 1024), "drifter": (14000, 1024),
+                "mule": (16000, 1024), "corsair": (18000, 1536), "stiletto": (18000, 1536),
+                "caravel": (20000, 1536), "packhorse": (20000, 1536), "warden": (20000, 1536),
+                "marauder": (22000, 1536), "leviathan": (24000, 2048), "argosy": (24000, 2048),
+                "bastion": (26000, 2048), "station-ring": (16000, 1536), "station-dock": (18000, 2048),
+                "station-haven": (18000, 2048), "gate": (14000, 1536)}
 
 
 def reset():
@@ -80,20 +89,157 @@ def field_mesh(hid):
     return obj
 
 
+def picture_mask(path, n=128):
+    """Alpha of a registered picture as an n x n boolean grid (row 0 = top of the picture)."""
+    image = bpy.data.images.load(path, check_existing=True)
+    w, h = image.size
+    alpha = np.array(image.pixels[:], np.float32).reshape(h, w, 4)[::-1, :, 3]
+    ys = (np.arange(n) * h / n).astype(int)
+    xs = (np.arange(n) * w / n).astype(int)
+    return alpha[np.ix_(ys, xs)] > 0.5
+
+
+def splat(u, v, n=128):
+    """Points with u (to the right) and v (downwards) in 0..1 as a filled-in n x n boolean grid."""
+    grid = np.zeros((n, n), bool)
+    grid[np.clip((v * (n - 1)).round().astype(int), 0, n - 1), np.clip((u * (n - 1)).round().astype(int), 0, n - 1)] = True
+    out = grid.copy()
+    out[1:, :] |= grid[:-1, :]
+    out[:-1, :] |= grid[1:, :]
+    out[:, 1:] |= grid[:, :-1]
+    out[:, :-1] |= grid[:, 1:]
+    return out
+
+
+def rotations():
+    """The 24 rotations that map axes onto axes."""
+    out = []
+    for perm in ((0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)):
+        for sx in (1, -1):
+            for sy in (1, -1):
+                for sz in (1, -1):
+                    m = np.zeros((3, 3))
+                    m[0, perm[0]], m[1, perm[1]], m[2, perm[2]] = sx, sy, sz
+                    if np.linalg.det(m) > 0:
+                        out.append(m)
+    return out
+
+
+def varco_mesh(hid, meta, path):
+    """A VARCO model turned and scaled so that its outlines fit the registered top, side and front pictures."""
+    bpy.ops.import_scene.gltf(filepath=path)
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in meshes:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    obj = bpy.context.view_layer.objects.active
+    bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    for other in list(bpy.context.scene.objects):
+        if other != obj:
+            bpy.data.objects.remove(other, do_unlink=True)
+    mesh = obj.data
+    co = np.array([v.co[:] for v in mesh.vertices])
+    # sample points over the surface so that large triangles do not leave holes in the outlines
+    tris = np.array([p.vertices[:3] for p in mesh.polygons if len(p.vertices) >= 3])
+    rng = np.random.default_rng(7)
+    pick = rng.integers(0, len(tris), 300000)
+    w = rng.random((len(pick), 3))
+    w /= w.sum(axis=1, keepdims=True)
+    pts = (co[tris[pick]] * w[:, :, None]).sum(axis=1)
+    size = meta["size"]
+    target = np.array([size["width"], size["height"], size["length"]])
+    masks = {v: picture_mask(os.path.join(WORK, "%s-%s.tex.png" % (hid, v))) for v in ("top", "side", "front")}
+    best = None
+    for rot in rotations():
+        p = pts @ rot.T                                   # ship space: X left, Y up, Z nose
+        lo, hi = p.min(axis=0), p.max(axis=0)
+        ext = np.maximum(hi - lo, 1e-6)
+        q = (p - lo) / ext
+        shape = float(np.abs(np.log((ext / ext[2]) / (target / target[2]))).sum())
+        score = 0.0
+        for view, u, v in (("top", 1 - q[:, 0], 1 - q[:, 2]), ("side", 1 - q[:, 2], 1 - q[:, 1]),
+                           ("front", 1 - q[:, 0], 1 - q[:, 1])):
+            got = splat(u, v)
+            score += float((got & masks[view]).sum()) / max(1.0, float((got | masks[view]).sum()))
+        score -= 0.6 * shape
+        if best is None or score > best[0]:
+            best = (score, rot, lo, ext, shape)
+    score, rot, lo, ext, shape = best
+    p = co @ rot.T
+    # the model keeps its own proportions: one scale for all axes, so that its length is the ship's length.
+    # Its width and height replace the ones measured from the paintings (the pictures are rendered from it).
+    stretch = np.full(3, target[2] / ext[2])
+    p = (p - lo - ext / 2.0) * stretch
+    size["width"], size["height"] = round(float(ext[0] * stretch[0]), 3), round(float(ext[1] * stretch[1]), 3)
+    for v, c in zip(mesh.vertices, p):
+        v.co = (float(c[0]), float(-c[2]), float(c[1]))    # ship (X, Y, Z) -> Blender (X, -Z, Y)
+    if np.linalg.det(rot) < 0:
+        mesh.flip_normals()
+    mesh.update()
+    obj.name = "hull"
+    print("VARCO", hid, "fit score %.3f shape error %.3f" % (score, shape), "stretch", [round(float(x), 3) for x in stretch])
+    return obj
+
+
+def mesh_engines(obj, count):
+    """Nozzles of a real model: clusters of the rearmost vertices, as [x, y, z, radius] in ship space."""
+    if count < 1:
+        return []
+    co = np.array([v.co[:] for v in obj.data.vertices])
+    ship = np.stack([co[:, 0], co[:, 2], -co[:, 1]], axis=1)          # Blender (x, y, z) -> ship (X, Y, Z)
+    length = ship[:, 2].max() - ship[:, 2].min()
+    tail = ship[ship[:, 2] < ship[:, 2].min() + 0.05 * length]
+    if len(tail) < count * 4:
+        return []
+    order = np.argsort(tail[:, 0] * 3.0 + tail[:, 1])
+    seeds = order[((np.arange(count) + 0.5) * len(tail) / count).astype(int)]
+    centres = tail[seeds, :2].copy()
+    for _ in range(24):
+        d = ((tail[:, None, :2] - centres[None, :, :]) ** 2).sum(axis=2)
+        label = d.argmin(axis=1)
+        for k in range(count):
+            if (label == k).any():
+                centres[k] = tail[label == k, :2].mean(axis=0)
+    out = []
+    for k in range(count):
+        pts = tail[label == k]
+        if not len(pts):
+            continue
+        radius = float(np.sqrt(((pts[:, :2] - centres[k]) ** 2).sum(axis=1)).mean())
+        out.append([round(float(centres[k, 0]), 3), round(float(centres[k, 1]), 3), round(float(pts[:, 2].min()), 3),
+                    round(max(radius, 0.02 * length), 3)])
+    out.sort(key=lambda e: (-e[0], -e[1]))
+    return out
+
+
+def own_texture(obj):
+    """The colour image a VARCO model brings with it."""
+    for mat in obj.data.materials:
+        if mat and mat.use_nodes:
+            for node in mat.node_tree.nodes:
+                if node.type == "TEX_IMAGE" and node.image:
+                    return node.image
+    return None
+
+
 def activate(obj):
     bpy.ops.object.select_all(action="DESELECT")
     bpy.context.view_layer.objects.active = obj
     obj.select_set(True)
 
 
-def tidy(obj, target):
+def tidy(obj, target, smooth=3):
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     if bm.calc_volume(signed=True) < 0:                  # the field is high inside: normals must point outwards
         bmesh.ops.reverse_faces(bm, faces=bm.faces)
-    for _ in range(3):                                   # melt the voxel steps
+    for _ in range(smooth):                              # melt the voxel steps
         bmesh.ops.smooth_vert(bm, verts=bm.verts, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bmesh.ops.triangulate(bm, faces=bm.faces)
     bm.to_mesh(obj.data)
@@ -272,7 +418,7 @@ def export_glb(path, objs):
     for o in objs:
         o.select_set(True)
     options = dict(filepath=path, export_format="GLB", use_selection=True, export_apply=True, export_yup=True,
-                   export_materials="EXPORT", export_image_format="WEBP", export_image_quality=88,
+                   export_materials="EXPORT", export_image_format="WEBP", export_image_quality=80,
                    export_normals=True, export_texcoords=True, export_tangents=False, export_extras=False,
                    export_cameras=False, export_lights=False, export_animations=False, export_skins=False,
                    export_morph=False)
@@ -325,24 +471,77 @@ def render_views(hid, meta, out_dir):
         bpy.ops.render.render(write_still=True)
 
 
+def render_sprites(hid, meta):
+    """Top and side pictures of the finished model, framed exactly on its bounds (nose up / nose left)."""
+    scene = bpy.context.scene
+    size = meta["size"]
+    w, h, length = size["width"], size["height"], size["length"]
+    span = max(w, h, length)
+    cam = scene.camera
+    cam.data.type = "ORTHO"
+    cam.data.clip_end = span * 30
+    sun = bpy.data.objects.get("sun")
+    if sun:
+        sun.data.energy = 1.1
+        sun.rotation_euler = (math.radians(18), math.radians(-14), 0.0)      # nearly from above: no side drama
+    scene.world.node_tree.nodes["Background"].inputs[1].default_value = 1.05
+    views = {
+        "top": ((0.0, 0.0, span * 6), (0.0, 0.0, math.pi), w, length),
+        "side": ((span * 6, 0.0, 0.0), (math.pi / 2, 0.0, math.pi / 2), length, h),
+    }
+    for name, (pos, rot, wide, tall) in views.items():
+        cam.location = pos
+        cam.rotation_euler = rot
+        cam.data.ortho_scale = max(wide, tall)
+        if wide >= tall:
+            scene.render.resolution_x, scene.render.resolution_y = 1024, max(8, round(1024 * tall / wide))
+        else:
+            scene.render.resolution_x, scene.render.resolution_y = max(8, round(1024 * wide / tall)), 1024
+        scene.render.filepath = os.path.join(WORK, "%s-%s.render.png" % (hid, name))
+        bpy.ops.render.render(write_still=True)
+
+
 def build(hid):
     reset()
     meta = json.load(open(os.path.join(WORK, "%s-carve.json" % hid), encoding="utf-8"))
     target, tex_size = TARGET.get(hid, (12000, 1536))
-    obj = field_mesh(hid)
-    tris = tidy(obj, TRIS or target)
-    unwrap(obj)
-    baked = bake(obj, hid, meta, tex_size)
-    body_material(obj, baked["tex"][0])
+    varco = os.path.join(VARCO, hid + ".glb") if VARCO else ""
+    from_varco = bool(varco and os.path.exists(varco))
+    if from_varco:
+        target, tex_size = VARCO_TARGET.get(hid, (target, tex_size))
+        obj = varco_mesh(hid, meta, varco)
+        own = own_texture(obj)
+        tris = tidy(obj, TRIS or target, smooth=0)
+        meta["engines"] = mesh_engines(obj, len(meta.get("engines", [])))
+        if TEXTURE == "own" and own is not None:
+            # keep the model's UVs and picture; the livery mask is derived from this picture afterwards
+            own.scale(tex_size, tex_size)
+            own.filepath_raw = os.path.join(WORK, "%s-atlas-tex.png" % hid)
+            own.file_format = "PNG"
+            own.save()
+            body_material(obj, own)
+        else:
+            unwrap(obj)
+            baked = bake(obj, hid, meta, tex_size)
+            body_material(obj, baked["tex"][0])
+    else:
+        obj = field_mesh(hid)
+        tris = tidy(obj, TRIS or target)
+        unwrap(obj)
+        baked = bake(obj, hid, meta, tex_size)
+        body_material(obj, baked["tex"][0])
     empties = add_empties(meta)
     if PREVIEW:
         os.makedirs(PREVIEW, exist_ok=True)
         render_views(hid, meta, PREVIEW)
+        if from_varco:
+            render_sprites(hid, meta)
     os.makedirs(OUT, exist_ok=True)
     glb = os.path.join(OUT, ("%s.glb" if hid in PROPS else "ship-%s.glb") % hid)
     export_glb(glb, [obj] + empties)
     co = np.array([v.co[:] for v in obj.data.vertices])
     info = {"id": hid, "file": os.path.basename(glb), "triangles": tris, "texture": tex_size,
+            "source": "varco" if from_varco else "views",
             "bytes": os.path.getsize(glb), "engines": meta.get("engines", []), "size": meta["size"],
             # Blender (x, y, z) -> ship (X, Y, Z) = (x, z, -y)
             "bounds": {"min": [round(float(co[:, 0].min()), 3), round(float(co[:, 2].min()), 3),

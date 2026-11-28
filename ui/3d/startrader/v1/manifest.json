@@ -8,22 +8,22 @@
  "files": [
   {
    "name": "LICENSE.txt",
-   "bytes": 1397,
-   "sha256": "e85409ee5e0b4d262d1e2039926adf7fdcc5fb2cefb141af0a2c4108014379b5",
+   "bytes": 1592,
+   "sha256": "8e88a1d9b596c0b2b72f3b69bd38ef96d05c3fe21ca2cb831cd329300909e5be",
    "kind": "text"
   },
   {
    "name": "gate-mask.webp",
-   "bytes": 26740,
-   "sha256": "f52abefafabea03ae4ea420b893e07c4a2e3e334218ead2da2b8c5f43c4e590d",
+   "bytes": 60856,
+   "sha256": "3d47abf623c8db1a15ae2eedf93c7b248761be4dec357f49eff77e26187e3de4",
    "kind": "mask"
   },
   {
    "name": "gate.glb",
-   "bytes": 747420,
-   "sha256": "4fb8790563408b4dec2cf5617a0fa956a74c9c59eeb9f7f9ca35669f9463c22d",
+   "bytes": 1027404,
+   "sha256": "bd5d1d5a3b70594c12084d897a07dc2dd64d6c1d673bbde5c121c8f4f2b1e1ae",
    "kind": "model",
-   "triangles": 12000
+   "triangles": 14000
   },
   {
    "name": "props.glb",
@@ -33,224 +33,224 @@
   },
   {
    "name": "ship-argosy-mask.webp",
-   "bytes": 62116,
-   "sha256": "64d71e7312a63b9790205d5392f8cf9e713fcbb131e62006041e333a5502acc8",
+   "bytes": 68406,
+   "sha256": "e8c9781d539d4cd004d9edc1124781284f5df16eec46e7a2328322ae006695ef",
    "kind": "mask"
   },
   {
    "name": "ship-argosy.glb",
-   "bytes": 941300,
-   "sha256": "e4051e3f61f1b0a41ca6a214d55cf06ea295fc5376fc646d76f0d072c2f8efe5",
+   "bytes": 1595272,
+   "sha256": "e726a458b4395ac3ba0a6c5efc64daf3adae22b6ea5a437ca5634d297dbd22a4",
    "kind": "model",
-   "triangles": 17000
+   "triangles": 24000
   },
   {
    "name": "ship-bastion-mask.webp",
-   "bytes": 34838,
-   "sha256": "d017eb79b9d0065c7c7973f566f9ff73fd4f5d65d686b5357405f690e9dd9617",
+   "bytes": 59776,
+   "sha256": "ff757b35812f963fc18249515c9a99d1d743749e9e5276865590b310f4d53d43",
    "kind": "mask"
   },
   {
    "name": "ship-bastion.glb",
-   "bytes": 978440,
-   "sha256": "788c4cf48a15c248cc17e6063386718cb87546807045e1d2de84198a40c6141a",
+   "bytes": 1788736,
+   "sha256": "541c0a96dbeb7706dec87a3192267b8f8773b3345109e1d26eeb6e2b65f9cc7c",
    "kind": "model",
-   "triangles": 18000
+   "triangles": 26000
   },
   {
    "name": "ship-caravel-mask.webp",
-   "bytes": 49180,
-   "sha256": "0920604dbbb85158cdda951f6cfe0ed91794a82473ef9de60be1381267918231",
+   "bytes": 59868,
+   "sha256": "e385009a35b0fa8b9d1d500cf2da0f515da6f59f2f3dbe495ec1b7cdad5676d9",
    "kind": "mask"
   },
   {
    "name": "ship-caravel.glb",
-   "bytes": 767244,
-   "sha256": "8185303578c4a63eb335a41e9bb9ba1e484a5464bfbd7946c6720419e7ce73be",
+   "bytes": 1168952,
+   "sha256": "09fe692362a6a97be998f1a2e028bd19d654c35da264ac6af0fccec59d9dbbf7",
    "kind": "model",
-   "triangles": 13000
+   "triangles": 20000
   },
   {
    "name": "ship-corsair-mask.webp",
-   "bytes": 58526,
-   "sha256": "02afa41577df23fa32d1e02693e0812f3e2b6dbb4fd1568e6f02af42ebffdadd",
+   "bytes": 64220,
+   "sha256": "226aadb1e67934472cdf62defdc5030a6e3a8071bcd1a8b94b2780e9f5dd7636",
    "kind": "mask"
   },
   {
    "name": "ship-corsair.glb",
-   "bytes": 862772,
-   "sha256": "3f52a76f1408ad4a56a5c616b8de3a9ce6c385b31ebc6d48918668cabd26bc48",
+   "bytes": 1061320,
+   "sha256": "8cdec35501476ff3e38310663efbb12b72d75bb30674d0b996a026c35035694a",
    "kind": "model",
-   "triangles": 12000
+   "triangles": 18000
   },
   {
    "name": "ship-drifter-mask.webp",
-   "bytes": 17894,
-   "sha256": "a897537891a1448eb7c3c9742bfe07490dcc87f81695becba4df13925d09bbf0",
+   "bytes": 22990,
+   "sha256": "e1602205e174648adf4a0061a27c3641ba8b26b3212586473bb82f7e5c984886",
    "kind": "mask"
   },
   {
    "name": "ship-drifter.glb",
-   "bytes": 439752,
-   "sha256": "ddf30ab2c54bd8b8960b9538a1325ac32e4511bc5cab82e87a3d3def1aabab92",
+   "bytes": 644424,
+   "sha256": "7f39380b1f339bc4c96d7f9c852d794474e96eeee587687e055f3988957825f8",
    "kind": "model",
-   "triangles": 10000
+   "triangles": 14000
   },
   {
    "name": "ship-lancer-mask.webp",
-   "bytes": 13010,
-   "sha256": "daf9152572bcebe17434dfdb98ae73deb960bf6f5c4f4162709cef262efe7229",
+   "bytes": 9118,
+   "sha256": "8cccc41b37f63facbfb2a734496a5b70b525a434e1056951077598142324b504",
    "kind": "mask"
   },
   {
    "name": "ship-lancer.glb",
-   "bytes": 453140,
-   "sha256": "1b957b3cc240973d0ff98e7320efe5100fd802f0cbd40bb21ff286dcbdf0a32f",
+   "bytes": 738812,
+   "sha256": "753551a5cf5a2f8034fff63e5a4527d034e9231bda8b442cfcf36388040fa082",
    "kind": "model",
-   "triangles": 9000
+   "triangles": 14000
   },
   {
    "name": "ship-leviathan-mask.webp",
-   "bytes": 26190,
-   "sha256": "bfc1ca734815578285cd5c5ce6d410bbcda44d080f06eb3f2cad93a6a266761c",
+   "bytes": 11542,
+   "sha256": "dd27c06281ebd9047476dfe03ebb1d349e5a4cf3ef3fde7e25d176db8ece01d1",
    "kind": "mask"
   },
   {
    "name": "ship-leviathan.glb",
-   "bytes": 1088292,
-   "sha256": "0000e98655cbd80f3910c5acf02f63b545e5de2938f0340dcf98cd776ec6c21c",
+   "bytes": 2011680,
+   "sha256": "6380f3156d32daf7c83970f15893408d05ceb34eca9bc08f29d6231760f92a70",
    "kind": "model",
-   "triangles": 16000
+   "triangles": 24000
   },
   {
    "name": "ship-marauder-mask.webp",
-   "bytes": 42950,
-   "sha256": "82ae7caf65a83f6f9e147e7114c5598f5db99b2b177a467117a7de3a746867d3",
+   "bytes": 60182,
+   "sha256": "28eccc1bb2d4fde87321a02509bb35baa3db892e30103d029cd3524cc99e8505",
    "kind": "mask"
   },
   {
    "name": "ship-marauder.glb",
-   "bytes": 917384,
-   "sha256": "66f021edbde5a327543971dcb8699798bee075a06f5a91d8325c1ef327ffeceb",
+   "bytes": 1185772,
+   "sha256": "74430a5fa50053d7626af432c7cf26c3151549ca198e2f63572d0deb2201cfb9",
    "kind": "model",
-   "triangles": 15000
+   "triangles": 22000
   },
   {
    "name": "ship-mule-mask.webp",
-   "bytes": 49380,
-   "sha256": "478b88233f5fbc5e8f389b2c454dbfb4aa4e8b8faaa25f6e4f8c548304c8f898",
+   "bytes": 62900,
+   "sha256": "cf1eb9de66dc350c7e1a2a729ee7b6048c60f82118f2063e5cbcff6ccf2d3224",
    "kind": "mask"
   },
   {
    "name": "ship-mule.glb",
-   "bytes": 563156,
-   "sha256": "4b4acca8fa84a3428c168819e8c63e27f79ee4bd445ff7191ce43f14cf98ef8a",
+   "bytes": 925060,
+   "sha256": "c083956ab692739a6e149ebe7207c7d71e178554dacd43a96ee15dc260e8f106",
    "kind": "model",
-   "triangles": 10000
+   "triangles": 16000
   },
   {
    "name": "ship-packhorse-mask.webp",
-   "bytes": 27794,
-   "sha256": "8897b188e49c818ca7c1c8f4be70ca5127bd8dbd59a64f926137db00102a9386",
+   "bytes": 18322,
+   "sha256": "bbcd00d67d8b0b573a94e049835d96a1c08934a9330b52b46fc193b3260d7f8e",
    "kind": "mask"
   },
   {
    "name": "ship-packhorse.glb",
-   "bytes": 786932,
-   "sha256": "ca47188903275bc96a03a9df3444e5c88eafa6797e3148a1e9c5985507c9086b",
+   "bytes": 1315068,
+   "sha256": "c8cbc2e62574b0282ff93bf3c7a3b21d53775125e1cd425e26d6ad17fc49dc20",
    "kind": "model",
-   "triangles": 14000
+   "triangles": 20000
   },
   {
    "name": "ship-sparrow-mask.webp",
-   "bytes": 45996,
-   "sha256": "83b36bedd9241ac7062383a47f0fa094e61c57da29ef55655c109eafda31df04",
+   "bytes": 47172,
+   "sha256": "644363cdc3d6f713a7ab6cfc42e712edbc4eba01e2586c93d4c6b5146b5bc5d9",
    "kind": "mask"
   },
   {
    "name": "ship-sparrow.glb",
-   "bytes": 577048,
-   "sha256": "59e18402ddd22b85f2fe2e09adf7327c1ee98a92d61be05c616267a882e9bd7b",
+   "bytes": 746784,
+   "sha256": "eecec55b51934e9a6a84db89eefa6a75b4b521aa5732dc99901d89e4c9332dc3",
    "kind": "model",
-   "triangles": 9000
+   "triangles": 14000
   },
   {
    "name": "ship-stiletto-mask.webp",
-   "bytes": 16376,
-   "sha256": "eeac1343463e051d696da92bc8b059d10de130d236df5dffce4c6da9eb98e027",
+   "bytes": 12256,
+   "sha256": "dba726b6d9e369a425a9241b52db2bba9ba7f8d710551d49da08c56b61909ebe",
    "kind": "mask"
   },
   {
    "name": "ship-stiletto.glb",
-   "bytes": 698092,
-   "sha256": "0bf5ac7639e09442b9bbb27e1863249f1582be4c6466e830a8a13e6eeb9126ce",
+   "bytes": 1058580,
+   "sha256": "9f189530081bdd04b86eaae46b67931becb210fbf604169b14080766d32272bb",
    "kind": "model",
-   "triangles": 11000
+   "triangles": 18000
   },
   {
    "name": "ship-warden-mask.webp",
-   "bytes": 17184,
-   "sha256": "45238ac81ed2598a049f3d1d76171110581bde9d926a5103445cb01ad2328f99",
+   "bytes": 16944,
+   "sha256": "21e4987a22f3964aa679365b452a0433e5eb2517a2858c94f6e33620db7dd899",
    "kind": "mask"
   },
   {
    "name": "ship-warden.glb",
-   "bytes": 775704,
-   "sha256": "c6f5deb71de5f1d0f4dda67a2468496f03e18404eff2dbe488ea47adb8228903",
+   "bytes": 1238760,
+   "sha256": "a2c1a2a21eb6b301e929c565f0f6add131188ecf86daec95014a56c067b39a42",
    "kind": "model",
-   "triangles": 14000
+   "triangles": 20000
   },
   {
    "name": "ship-wasp-mask.webp",
-   "bytes": 55242,
-   "sha256": "bd0ba7961f08cab5daf26b9bacc56425e0c9b9333f6acd771822ed615c83137a",
+   "bytes": 90780,
+   "sha256": "4f269bbe346e697bf40a6beceb80e9030db9dd837fae52505a4f5fc6030f6491",
    "kind": "mask"
   },
   {
    "name": "ship-wasp.glb",
-   "bytes": 524996,
-   "sha256": "76a5e84a77a6496f656f09ef5aaf6db4d761a7e27fde450df11df616e9d919f8",
+   "bytes": 805488,
+   "sha256": "63237b509c7238bb915d77a10cfa0438fd0d6b1c32e63429bcf3b118ff121893",
    "kind": "model",
-   "triangles": 9000
+   "triangles": 14000
   },
   {
    "name": "station-dock-mask.webp",
-   "bytes": 37756,
-   "sha256": "473119f2670dffba17a64310fa331485411374f5b48edc00e899294d7ce6bf09",
+   "bytes": 59154,
+   "sha256": "0eb1058e66cdf3143dd28d46efc222550233d7919154f41868b52967acecaa5b",
    "kind": "mask"
   },
   {
    "name": "station-dock.glb",
-   "bytes": 1222116,
-   "sha256": "b95c68bc17d8c70a87bb13de70c8777048eb2e8befacb56df985d8cea1fa023d",
+   "bytes": 1564976,
+   "sha256": "3e53d796f283399df74abb15b11682a5e98c1ec765884e441648875f95c31dc9",
    "kind": "model",
-   "triangles": 16000
+   "triangles": 18000
   },
   {
    "name": "station-haven-mask.webp",
-   "bytes": 62292,
-   "sha256": "857280c7e7d76df2970e1e109c2e01d8c9460bc59ed2848f9cb31ac0f27b10e2",
+   "bytes": 60452,
+   "sha256": "0145f2ec49bee11fabfc188c91d711c193b7e170041942afd453550eefaec64a",
    "kind": "mask"
   },
   {
    "name": "station-haven.glb",
-   "bytes": 1205532,
-   "sha256": "dec00db1df7f161ac624b36ccb349af7d1c946ab7fb4be7aec2677ec896939d0",
+   "bytes": 1478616,
+   "sha256": "793346706243923c7052122057d05b5faa7e08cfda44846b60db70ec3e7b046a",
    "kind": "model",
-   "triangles": 16000
+   "triangles": 18000
   },
   {
    "name": "station-ring-mask.webp",
-   "bytes": 45630,
-   "sha256": "e16a1457e8eb12eb1468483165eb2b5381522ee65ddb647862dee21ea5cda9cf",
+   "bytes": 67988,
+   "sha256": "dd7131c86d83c206d307e91b6ff8c16a7a875e48f34d0e1280f8b7502ef53444",
    "kind": "mask"
   },
   {
    "name": "station-ring.glb",
-   "bytes": 670816,
-   "sha256": "22b8edb5a1c82cde018017e8637b38dfeb6d07f32555d4d896140284a7b0fbdb",
+   "bytes": 803984,
+   "sha256": "a3d0cbc214f0da0f450eb8c460ac710eaf984e195b37d8dc013dac96b9d7c7b8",
    "kind": "model",
-   "triangles": 14000
+   "triangles": 16000
   }
  ],
  "ships": {
@@ -258,9 +258,10 @@
    "file": "ship-sparrow.glb",
    "mask": "ship-sparrow-mask.webp",
    "texture": 1024,
+   "source": "varco",
    "length": 12.0,
-   "width": 8.917,
-   "height": 9.042,
+   "width": 12.009,
+   "height": 7.489,
    "paints": [
     {
      "hsv": [
@@ -273,23 +274,23 @@
    ],
    "engines": [
     [
-     1.486,
-     0.0,
-     -3.729,
-     0.535
+     0.006,
+     -0.304,
+     -5.455,
+     0.638
     ],
     [
-     -1.486,
-     0.0,
-     -3.771,
-     0.535
+     -0.005,
+     2.915,
+     -6.001,
+     0.641
     ]
    ],
    "hardpoints": {
     "primary": [
      [
       0.0,
-      -1.403,
+      -1.36,
       2.64
      ]
     ],
@@ -300,15 +301,15 @@
     "top": {
      "file": "sparrow-top.webp",
      "mask": "sparrow-top-mask.webp",
-     "w": 476,
-     "h": 640,
-     "mpp": 0.01875
+     "w": 640,
+     "h": 639,
+     "mpp": 0.01878
     },
     "side": {
      "file": "sparrow-side.webp",
      "mask": "sparrow-side-mask.webp",
      "w": 768,
-     "h": 579,
+     "h": 479,
      "mpp": 0.01562
     },
     "hero": {
@@ -323,9 +324,10 @@
    "file": "ship-mule.glb",
    "mask": "ship-mule-mask.webp",
    "texture": 1024,
+   "source": "varco",
    "length": 24.0,
-   "width": 8.917,
-   "height": 9.333,
+   "width": 7.777,
+   "height": 10.802,
    "paints": [
     {
      "hsv": [
@@ -346,30 +348,30 @@
    ],
    "engines": [
     [
-     1.751,
-     -2.95,
-     -11.958,
-     0.188
+     1.434,
+     -0.942,
+     -11.997,
+     1.963
     ],
     [
-     -1.786,
-     -2.955,
-     -11.958,
-     0.194
+     -1.416,
+     -0.78,
+     -11.999,
+     2.046
     ]
    ],
    "hardpoints": {
     "primary": [
      [
       0.0,
-      -0.778,
+      -0.469,
       5.28
      ]
     ],
     "secondary": [
      [
       0.0,
-      -2.858,
+      -3.712,
       0.0
      ]
     ],
@@ -379,7 +381,7 @@
     "top": {
      "file": "mule-top.webp",
      "mask": "mule-top-mask.webp",
-     "w": 238,
+     "w": 208,
      "h": 640,
      "mpp": 0.0375
     },
@@ -387,7 +389,7 @@
      "file": "mule-side.webp",
      "mask": "mule-side-mask.webp",
      "w": 768,
-     "h": 299,
+     "h": 346,
      "mpp": 0.03125
     },
     "hero": {
@@ -402,9 +404,10 @@
    "file": "ship-drifter.glb",
    "mask": "ship-drifter-mask.webp",
    "texture": 1024,
+   "source": "varco",
    "length": 22.0,
-   "width": 14.132,
-   "height": 6.875,
+   "width": 16.931,
+   "height": 7.492,
    "paints": [
     {
      "hsv": [
@@ -417,28 +420,28 @@
    ],
    "engines": [
     [
-     1.392,
-     -2.66,
-     -10.656,
-     0.229
+     1.894,
+     -0.61,
+     -10.998,
+     1.332
     ],
     [
-     -1.463,
-     -2.655,
-     -10.656,
-     0.229
+     -1.823,
+     -0.617,
+     -10.999,
+     1.358
     ]
    ],
    "hardpoints": {
     "primary": [
      [
-      1.372,
-      -1.375,
+      1.235,
+      -1.653,
       4.84
      ],
      [
-      -1.372,
-      -1.375,
+      -1.235,
+      -1.653,
       4.84
      ]
     ],
@@ -449,7 +452,7 @@
     "top": {
      "file": "drifter-top.webp",
      "mask": "drifter-top-mask.webp",
-     "w": 411,
+     "w": 492,
      "h": 640,
      "mpp": 0.03438
     },
@@ -457,7 +460,7 @@
      "file": "drifter-side.webp",
      "mask": "drifter-side-mask.webp",
      "w": 768,
-     "h": 240,
+     "h": 262,
      "mpp": 0.02865
     },
     "hero": {
@@ -472,9 +475,10 @@
    "file": "ship-packhorse.glb",
    "mask": "ship-packhorse-mask.webp",
    "texture": 1536,
+   "source": "varco",
    "length": 45.0,
-   "width": 12.5,
-   "height": 12.656,
+   "width": 11.514,
+   "height": 14.952,
    "paints": [
     {
      "hsv": [
@@ -487,43 +491,43 @@
    ],
    "engines": [
     [
-     3.125,
-     0.0,
-     -22.422,
-     0.75
+     2.753,
+     -3.049,
+     -22.493,
+     1.653
     ],
     [
-     0.0,
-     0.0,
-     -22.422,
-     0.75
+     0.054,
+     1.269,
+     -22.492,
+     1.973
     ],
     [
-     -3.125,
-     0.0,
-     -22.422,
-     0.75
+     -2.308,
+     -3.496,
+     -22.491,
+     1.773
     ]
    ],
    "hardpoints": {
     "primary": [
      [
       0.0,
-      -0.365,
+      -0.638,
       9.9
      ]
     ],
     "secondary": [
      [
       0.0,
-      -5.104,
+      -5.677,
       0.0
      ]
     ],
     "turret": [
      [
       0.0,
-      2.318,
+      3.21,
       -2.25
      ]
     ]
@@ -532,7 +536,7 @@
     "top": {
      "file": "packhorse-top.webp",
      "mask": "packhorse-top-mask.webp",
-     "w": 178,
+     "w": 164,
      "h": 640,
      "mpp": 0.07031
     },
@@ -540,7 +544,7 @@
      "file": "packhorse-side.webp",
      "mask": "packhorse-side-mask.webp",
      "w": 768,
-     "h": 216,
+     "h": 255,
      "mpp": 0.05859
     },
     "hero": {
@@ -555,9 +559,10 @@
    "file": "ship-caravel.glb",
    "mask": "ship-caravel-mask.webp",
    "texture": 1536,
+   "source": "varco",
    "length": 40.0,
-   "width": 14.722,
-   "height": 19.861,
+   "width": 15.14,
+   "height": 21.781,
    "paints": [
     {
      "hsv": [
@@ -570,53 +575,53 @@
    ],
    "engines": [
     [
-     3.773,
-     -3.525,
-     -19.931,
-     0.312
+     2.269,
+     -5.336,
+     -19.992,
+     1.759
     ],
     [
-     2.393,
-     -4.955,
-     -19.792,
-     0.914
+     0.075,
+     -0.305,
+     -20.007,
+     2.502
     ],
     [
-     -4.13,
-     -4.241,
-     -19.792,
-     0.856
+     -2.318,
+     -5.302,
+     -20.0,
+     1.829
     ]
    ],
    "hardpoints": {
     "primary": [
      [
       0.0,
-      -4.028,
+      -4.352,
       8.8
      ],
      [
-      3.095,
-      -4.028,
+      3.073,
+      -4.352,
       8.8
      ],
      [
-      -3.095,
-      -4.028,
+      -3.073,
+      -4.352,
       8.8
      ]
     ],
     "secondary": [
      [
       0.0,
-      -8.137,
+      -8.56,
       0.0
      ]
     ],
     "turret": [
      [
       0.0,
-      3.449,
+      3.591,
       -2.0
      ]
     ]
@@ -625,7 +630,7 @@
     "top": {
      "file": "caravel-top.webp",
      "mask": "caravel-top-mask.webp",
-     "w": 236,
+     "w": 242,
      "h": 640,
      "mpp": 0.0625
     },
@@ -633,7 +638,7 @@
      "file": "caravel-side.webp",
      "mask": "caravel-side-mask.webp",
      "w": 768,
-     "h": 381,
+     "h": 418,
      "mpp": 0.05208
     },
     "hero": {
@@ -648,9 +653,10 @@
    "file": "ship-leviathan.glb",
    "mask": "ship-leviathan-mask.webp",
    "texture": 2048,
+   "source": "varco",
    "length": 110.0,
-   "width": 27.118,
-   "height": 34.375,
+   "width": 32.361,
+   "height": 43.025,
    "paints": [
     {
      "hsv": [
@@ -663,54 +669,54 @@
    ],
    "engines": [
     [
-     6.508,
-     -16.115,
-     -54.809,
-     1.241
+     9.256,
+     7.908,
+     -55.037,
+     5.699
     ],
     [
-     6.5,
-     -9.111,
-     -54.809,
-     1.178
+     7.086,
+     -7.589,
+     -55.021,
+     6.125
     ],
     [
-     -6.483,
-     -9.043,
-     -54.809,
-     1.273
+     -7.903,
+     -8.011,
+     -55.039,
+     5.952
     ],
     [
-     -6.564,
-     -16.127,
-     -54.809,
-     1.305
+     -9.176,
+     7.397,
+     -55.056,
+     5.965
     ]
    ],
    "hardpoints": {
     "primary": [
      [
       0.0,
-      -1.082,
+      -2.951,
       24.2
      ]
     ],
     "secondary": [
      [
       0.0,
-      -10.815,
+      -14.227,
       0.0
      ]
     ],
     "turret": [
      [
       0.0,
-      13.75,
+      13.68,
       16.5
      ],
      [
       0.0,
-      13.113,
+      14.216,
       -27.5
      ]
     ]
@@ -719,7 +725,7 @@
     "top": {
      "file": "leviathan-top.webp",
      "mask": "leviathan-top-mask.webp",
-     "w": 158,
+     "w": 188,
      "h": 640,
      "mpp": 0.17188
     },
@@ -727,7 +733,7 @@
      "file": "leviathan-side.webp",
      "mask": "leviathan-side-mask.webp",
      "w": 768,
-     "h": 240,
+     "h": 301,
      "mpp": 0.14323
     },
     "hero": {
@@ -742,9 +748,10 @@
    "file": "ship-argosy.glb",
    "mask": "ship-argosy-mask.webp",
    "texture": 2048,
+   "source": "varco",
    "length": 140.0,
-   "width": 50.556,
-   "height": 53.958,
+   "width": 71.869,
+   "height": 52.124,
    "paints": [
     {
      "hsv": [
@@ -765,63 +772,63 @@
    ],
    "engines": [
     [
-     -0.193,
-     -22.159,
-     -59.549,
-     1.296
+     4.178,
+     -4.461,
+     -69.56,
+     5.194
     ],
     [
-     -0.195,
-     -19.555,
-     -62.465,
-     1.539
+     -0.038,
+     20.758,
+     -69.957,
+     4.519
     ],
     [
-     -12.639,
-     0.0,
-     -69.757,
-     3.033
+     -4.25,
+     -4.587,
+     -69.517,
+     5.188
     ]
    ],
    "hardpoints": {
     "primary": [
      [
-      7.754,
-      -10.127,
+      10.107,
+      -14.16,
       30.8
      ],
      [
-      -7.754,
-      -10.127,
+      -10.107,
+      -14.16,
       30.8
      ]
     ],
     "secondary": [
      [
-      12.923,
-      -19.566,
+      10.183,
+      -22.129,
       0.0
      ],
      [
-      -12.923,
-      -19.566,
+      -10.183,
+      -22.129,
       0.0
      ]
     ],
     "turret": [
      [
       0.0,
-      0.243,
+      -1.71,
       21.0
      ],
      [
       0.0,
-      0.567,
+      -0.205,
       -7.0
      ],
      [
       0.0,
-      18.067,
+      25.925,
       -35.0
      ]
     ]
@@ -830,7 +837,7 @@
     "top": {
      "file": "argosy-top.webp",
      "mask": "argosy-top-mask.webp",
-     "w": 231,
+     "w": 329,
      "h": 640,
      "mpp": 0.21875
     },
@@ -838,7 +845,7 @@
      "file": "argosy-side.webp",
      "mask": "argosy-side-mask.webp",
      "w": 768,
-     "h": 296,
+     "h": 286,
      "mpp": 0.18229
     },
     "hero": {
@@ -853,9 +860,10 @@
    "file": "ship-stiletto.glb",
    "mask": "ship-stiletto-mask.webp",
    "texture": 1536,
+   "source": "varco",
    "length": 30.0,
-   "width": 8.75,
-   "height": 12.396,
+   "width": 12.132,
+   "height": 12.638,
    "paints": [
     {
      "hsv": [
@@ -868,22 +876,22 @@
    ],
    "engines": [
     [
-     -0.46,
-     -1.376,
-     -14.531,
-     0.243
+     0.023,
+     -0.209,
+     -15.001,
+     0.662
     ]
    ],
    "hardpoints": {
     "primary": [
      [
-      0.678,
-      -0.469,
+      0.717,
+      -1.745,
       6.6
      ],
      [
-      -0.678,
-      -0.469,
+      -0.717,
+      -1.745,
       6.6
      ]
     ],
@@ -894,7 +902,7 @@
     "top": {
      "file": "stiletto-top.webp",
      "mask": "stiletto-top-mask.webp",
-     "w": 187,
+     "w": 259,
      "h": 640,
      "mpp": 0.04688
     },
@@ -902,7 +910,7 @@
      "file": "stiletto-side.webp",
      "mask": "stiletto-side-mask.webp",
      "w": 768,
-     "h": 317,
+     "h": 323,
      "mpp": 0.03906
     },
     "hero": {
@@ -917,9 +925,10 @@
    "file": "ship-wasp.glb",
    "mask": "ship-wasp-mask.webp",
    "texture": 1024,
+   "source": "varco",
    "length": 11.0,
-   "width": 6.417,
-   "height": 4.24,
+   "width": 11.088,
+   "height": 3.467,
    "paints": [
     {
      "hsv": [
@@ -940,29 +949,29 @@
    ],
    "engines": [
     [
-     -0.01,
-     -0.721,
-     -5.099,
-     0.21
+     -0.001,
+     -0.194,
+     -5.502,
+     0.942
     ]
    ],
    "hardpoints": {
     "primary": [
      [
-      0.41,
-      0.197,
+      0.542,
+      -0.547,
       2.42
      ],
      [
-      -0.41,
-      0.197,
+      -0.542,
+      -0.547,
       2.42
      ]
     ],
     "secondary": [
      [
       0.0,
-      -1.271,
+      -1.24,
       0.0
      ]
     ],
@@ -972,15 +981,15 @@
     "top": {
      "file": "wasp-top.webp",
      "mask": "wasp-top-mask.webp",
-     "w": 373,
-     "h": 640,
-     "mpp": 0.01719
+     "w": 640,
+     "h": 635,
+     "mpp": 0.01732
     },
     "side": {
      "file": "wasp-side.webp",
      "mask": "wasp-side-mask.webp",
      "w": 768,
-     "h": 296,
+     "h": 242,
      "mpp": 0.01432
     },
     "hero": {
@@ -995,9 +1004,10 @@
    "file": "ship-corsair.glb",
    "mask": "ship-corsair-mask.webp",
    "texture": 1536,
+   "source": "varco",
    "length": 26.0,
-   "width": 10.201,
-   "height": 12.188,
+   "width": 9.462,
+   "height": 10.774,
    "paints": [
     {
      "hsv": [
@@ -1010,41 +1020,41 @@
    ],
    "engines": [
     [
-     2.764,
-     0.06,
-     -12.955,
-     0.241
-    ],
-    [
      1.676,
-     -2.156,
-     -12.503,
-     0.263
+     -2.822,
+     -12.983,
+     1.165
     ],
     [
-     -2.379,
-     0.065,
-     -12.865,
-     0.263
+     0.028,
+     0.341,
+     -13.001,
+     1.324
+    ],
+    [
+     -1.625,
+     -2.792,
+     -12.987,
+     1.17
     ]
    ],
    "hardpoints": {
     "primary": [
      [
-      1.448,
-      -0.421,
+      1.514,
+      -2.147,
       5.72
      ],
      [
-      -1.448,
-      -0.421,
+      -1.514,
+      -2.147,
       5.72
      ]
     ],
     "secondary": [
      [
       0.0,
-      -1.828,
+      -3.944,
       0.0
      ]
     ],
@@ -1054,7 +1064,7 @@
     "top": {
      "file": "corsair-top.webp",
      "mask": "corsair-top-mask.webp",
-     "w": 251,
+     "w": 233,
      "h": 640,
      "mpp": 0.04063
     },
@@ -1062,7 +1072,7 @@
      "file": "corsair-side.webp",
      "mask": "corsair-side-mask.webp",
      "w": 768,
-     "h": 360,
+     "h": 318,
      "mpp": 0.03385
     },
     "hero": {
@@ -1077,9 +1087,10 @@
    "file": "ship-marauder.glb",
    "mask": "ship-marauder-mask.webp",
    "texture": 1536,
+   "source": "varco",
    "length": 60.0,
-   "width": 25.0,
-   "height": 22.5,
+   "width": 23.831,
+   "height": 21.786,
    "paints": [
     {
      "hsv": [
@@ -1092,52 +1103,52 @@
    ],
    "engines": [
     [
-     5.654,
-     -0.694,
-     -28.229,
-     0.938
+     5.582,
+     -3.114,
+     -29.978,
+     3.636
     ],
     [
-     -6.185,
-     4.892,
-     -25.521,
-     0.608
+     -5.56,
+     -2.824,
+     -29.984,
+     3.481
     ]
    ],
    "hardpoints": {
     "primary": [
      [
       0.0,
-      0.174,
+      -3.485,
       13.2
      ],
      [
-      7.851,
-      0.174,
+      7.46,
+      -3.485,
       13.2
      ],
      [
-      -7.851,
-      0.174,
+      -7.46,
+      -3.485,
       13.2
      ]
     ],
     "secondary": [
      [
-      6.417,
-      -5.503,
+      6.038,
+      -6.893,
       0.0
      ],
      [
-      -6.417,
-      -5.503,
+      -6.038,
+      -6.893,
       0.0
      ]
     ],
     "turret": [
      [
       0.0,
-      7.847,
+      9.136,
       -3.0
      ]
     ]
@@ -1146,7 +1157,7 @@
     "top": {
      "file": "marauder-top.webp",
      "mask": "marauder-top-mask.webp",
-     "w": 267,
+     "w": 254,
      "h": 640,
      "mpp": 0.09375
     },
@@ -1154,7 +1165,7 @@
      "file": "marauder-side.webp",
      "mask": "marauder-side-mask.webp",
      "w": 768,
-     "h": 288,
+     "h": 279,
      "mpp": 0.07812
     },
     "hero": {
@@ -1169,9 +1180,10 @@
    "file": "ship-lancer.glb",
    "mask": "ship-lancer-mask.webp",
    "texture": 1024,
+   "source": "varco",
    "length": 16.0,
-   "width": 6.333,
-   "height": 5.5,
+   "width": 8.237,
+   "height": 5.393,
    "paints": [
     {
      "hsv": [
@@ -1184,35 +1196,35 @@
    ],
    "engines": [
     [
-     0.732,
-     -1.963,
-     -7.972,
-     0.111
+     1.27,
+     -0.583,
+     -8.005,
+     0.993
     ],
     [
-     -0.767,
-     -1.965,
-     -7.972,
-     0.106
+     -1.257,
+     -0.576,
+     -7.996,
+     0.989
     ]
    ],
    "hardpoints": {
     "primary": [
      [
-      0.555,
-      -1.241,
+      0.692,
+      -1.297,
       3.52
      ],
      [
-      -0.555,
-      -1.241,
+      -0.692,
+      -1.297,
       3.52
      ]
     ],
     "secondary": [
      [
       0.0,
-      -2.149,
+      -1.981,
       0.0
      ]
     ],
@@ -1222,7 +1234,7 @@
     "top": {
      "file": "lancer-top.webp",
      "mask": "lancer-top-mask.webp",
-     "w": 253,
+     "w": 329,
      "h": 640,
      "mpp": 0.025
     },
@@ -1230,7 +1242,7 @@
      "file": "lancer-side.webp",
      "mask": "lancer-side-mask.webp",
      "w": 768,
-     "h": 264,
+     "h": 259,
      "mpp": 0.02083
     },
     "hero": {
@@ -1245,9 +1257,10 @@
    "file": "ship-warden.glb",
    "mask": "ship-warden-mask.webp",
    "texture": 1536,
+   "source": "varco",
    "length": 48.0,
-   "width": 15.833,
-   "height": 17.667,
+   "width": 22.527,
+   "height": 25.227,
    "paints": [
     {
      "hsv": [
@@ -1260,52 +1273,52 @@
    ],
    "engines": [
     [
-     2.011,
-     -4.969,
-     -23.917,
-     0.361
+     2.774,
+     -4.792,
+     -24.003,
+     2.705
     ],
     [
-     -2.142,
-     -4.963,
-     -23.917,
-     0.347
+     -2.77,
+     -4.909,
+     -23.994,
+     2.751
     ]
    ],
    "hardpoints": {
     "primary": [
      [
       0.0,
-      -3.472,
+      -6.096,
       10.56
      ],
      [
-      2.275,
-      -3.472,
+      4.016,
+      -6.096,
       10.56
      ],
      [
-      -2.275,
-      -3.472,
+      -4.016,
+      -6.096,
       10.56
      ]
     ],
     "secondary": [
      [
-      4.049,
-      -6.175,
+      4.212,
+      -9.519,
       0.0
      ],
      [
-      -4.049,
-      -6.175,
+      -4.212,
+      -9.519,
       0.0
      ]
     ],
     "turret": [
      [
       0.0,
-      2.389,
+      1.782,
       -2.4
      ]
     ]
@@ -1314,7 +1327,7 @@
     "top": {
      "file": "warden-top.webp",
      "mask": "warden-top-mask.webp",
-     "w": 211,
+     "w": 301,
      "h": 640,
      "mpp": 0.075
     },
@@ -1322,7 +1335,7 @@
      "file": "warden-side.webp",
      "mask": "warden-side-mask.webp",
      "w": 768,
-     "h": 283,
+     "h": 404,
      "mpp": 0.0625
     },
     "hero": {
@@ -1337,9 +1350,10 @@
    "file": "ship-bastion.glb",
    "mask": "ship-bastion-mask.webp",
    "texture": 2048,
+   "source": "varco",
    "length": 160.0,
-   "width": 43.333,
-   "height": 57.778,
+   "width": 56.282,
+   "height": 71.448,
    "paints": [
     {
      "hsv": [
@@ -1360,101 +1374,101 @@
    ],
    "engines": [
     [
-     16.612,
-     -3.738,
-     -71.389,
-     3.056
+     8.947,
+     -11.565,
+     -80.001,
+     4.519
     ],
     [
-     7.514,
-     -11.823,
-     -79.167,
-     1.435
+     6.957,
+     -0.968,
+     -80.005,
+     4.71
     ],
     [
-     7.509,
-     -3.767,
-     -79.167,
-     1.435
+     6.956,
+     -23.325,
+     -79.997,
+     4.883
     ],
     [
-     -0.123,
-     -3.8,
-     -79.722,
-     1.481
+     -6.838,
+     -23.347,
+     -79.985,
+     4.89
     ],
     [
-     -7.777,
-     -3.83,
-     -79.167,
-     1.528
+     -6.891,
+     -0.962,
+     -79.954,
+     4.664
     ],
     [
-     -16.962,
-     -3.741,
-     -71.389,
-     3.009
+     -8.935,
+     -11.918,
+     -79.987,
+     4.563
     ]
    ],
    "hardpoints": {
     "primary": [
      [
-      7.333,
-      -9.167,
+      8.943,
+      -16.025,
       35.2
      ],
      [
-      -7.333,
-      -9.167,
+      -8.943,
+      -16.025,
       35.2
      ],
      [
-      14.667,
-      -9.167,
+      17.885,
+      -16.025,
       35.2
      ],
      [
-      -14.667,
-      -9.167,
+      -17.885,
+      -16.025,
       35.2
      ]
     ],
     "secondary": [
      [
       0.0,
-      -19.491,
+      -27.063,
       0.0
      ],
      [
-      13.481,
-      -19.491,
+      15.868,
+      -27.063,
       0.0
      ],
      [
-      -13.481,
-      -19.491,
+      -15.868,
+      -27.063,
       0.0
      ]
     ],
     "turret": [
      [
-      5.833,
-      10.741,
+      7.199,
+      9.615,
       24.0
      ],
      [
-      -5.806,
-      7.222,
+      -6.965,
+      7.426,
       2.667
      ],
      [
-      5.944,
-      21.852,
+      6.871,
+      21.341,
       -18.667
      ],
      [
-      -6.389,
-      26.667,
+      -8.372,
+      18.37,
       -40.0
      ]
     ]
@@ -1463,7 +1477,7 @@
     "top": {
      "file": "bastion-top.webp",
      "mask": "bastion-top-mask.webp",
-     "w": 173,
+     "w": 225,
      "h": 640,
      "mpp": 0.25
     },
@@ -1471,7 +1485,7 @@
      "file": "bastion-side.webp",
      "mask": "bastion-side-mask.webp",
      "w": 768,
-     "h": 277,
+     "h": 343,
      "mpp": 0.20833
     },
     "hero": {
@@ -1491,8 +1505,8 @@
    "radius": 110.0,
    "flat": true,
    "length": 220.0,
-   "width": 207.014,
-   "height": 78.681,
+   "width": 219.447,
+   "height": 123.42,
    "paints": [
     {
      "hsv": [
@@ -1515,7 +1529,7 @@
     "top": {
      "file": "station-ring-top.webp",
      "mask": "station-ring-top-mask.webp",
-     "w": 602,
+     "w": 638,
      "h": 640,
      "mpp": 0.34375
     }
@@ -1528,8 +1542,8 @@
    "radius": 130.0,
    "flat": false,
    "length": 260.0,
-   "width": 100.208,
-   "height": 89.375,
+   "width": 115.94,
+   "height": 80.396,
    "paints": [
     {
      "hsv": [
@@ -1544,7 +1558,7 @@
     "top": {
      "file": "station-dock-top.webp",
      "mask": "station-dock-top-mask.webp",
-     "w": 247,
+     "w": 286,
      "h": 640,
      "mpp": 0.40625
     }
@@ -1557,8 +1571,8 @@
    "radius": 150.0,
    "flat": false,
    "length": 300.0,
-   "width": 115.625,
-   "height": 178.125,
+   "width": 123.947,
+   "height": 220.648,
    "paints": [
     {
      "hsv": [
@@ -1573,7 +1587,7 @@
     "top": {
      "file": "station-haven-top.webp",
      "mask": "station-haven-top-mask.webp",
-     "w": 247,
+     "w": 264,
      "h": 640,
      "mpp": 0.46875
     }
@@ -1586,8 +1600,8 @@
    "radius": 160.0,
    "flat": true,
    "length": 320.0,
-   "width": 271.111,
-   "height": 74.444,
+   "width": 287.82,
+   "height": 74.544,
    "paints": [
     {
      "hsv": [
@@ -1610,7 +1624,7 @@
     "top": {
      "file": "gate-top.webp",
      "mask": "gate-top-mask.webp",
-     "w": 542,
+     "w": 576,
      "h": 640,
      "mpp": 0.5
     }
@@ -1644,23 +1658,23 @@
   },
   {
    "name": "argosy-side-mask.webp",
-   "bytes": 13846,
-   "sha256": "311f95f110dbb3fdfc09bef992521f2e9bc1a3c6e1d50f7f81a5f379bafaecc9"
+   "bytes": 6396,
+   "sha256": "88ec8669ebb551044780dbcc0aaf46ef477d76560b88f1ebfc9ce10c267fc325"
   },
   {
    "name": "argosy-side.webp",
-   "bytes": 41460,
-   "sha256": "78d0a8fb4e304c9bb50b77c11524ead7ee8c305784dc30dc0849f1801db3c427"
+   "bytes": 33706,
+   "sha256": "1cbbfe04e6b32fa3b0e09c992c1f749060c4448878aa7d85f60ffe8086e43a32"
   },
   {
    "name": "argosy-top-mask.webp",
-   "bytes": 10410,
-   "sha256": "4c1288efba5810036d71027e160c09b81bc9c4bff2b939fe2234fc66f0adcc8b"
+   "bytes": 8376,
+   "sha256": "07c9c09953da9b9202ee6451931b8ddb7f7f752c028af8b1b255f7e0db9b23af"
   },
   {
    "name": "argosy-top.webp",
-   "bytes": 30232,
-   "sha256": "ffd48865f2d031e42b84376801e394edee841552f7803a84abc616e2562c49ac"
+   "bytes": 36472,
+   "sha256": "75cf69632af4565af44730c75962ecb6b17aa93f79744d3b7bf7362f5acbc62b"
   },
   {
    "name": "bastion-hero-mask.webp",
@@ -1674,23 +1688,23 @@
   },
   {
    "name": "bastion-side-mask.webp",
-   "bytes": 8316,
-   "sha256": "93d7b9a7094dd5f421578551a8ac1d19421ff5a7130636618e3651a4f8c5e64c"
+   "bytes": 4414,
+   "sha256": "0315d1c6f8c206ffa4ab279bd520ca458ba82674a9afdcb7f91b384eab860640"
   },
   {
    "name": "bastion-side.webp",
-   "bytes": 41086,
-   "sha256": "dcd9153ed90b201b2a6a72fa6db822b76d6031bebec23dcc36ecd1a4c3e5856b"
+   "bytes": 37594,
+   "sha256": "a51903c24c9b0ffde7c33301e9df9a6635cf696da708bf172ecd5bb3cc5b7b95"
   },
   {
    "name": "bastion-top-mask.webp",
-   "bytes": 6716,
-   "sha256": "8bfa3a659a60d049bcb8f56c5b92e42cc92de5ae33517df1050314f6f34f41f8"
+   "bytes": 3824,
+   "sha256": "bc87e45901562a3eb4f66c82b0fbff90e9565cbbcd1577ddb65a47bc1810234f"
   },
   {
    "name": "bastion-top.webp",
-   "bytes": 32716,
-   "sha256": "7ea8cd888eb05616b5069f20e0f8da5781d1958aa39ded7b5b7e135e3ef65f38"
+   "bytes": 36334,
+   "sha256": "63e4ffcb34613deb7c8cc879e2070f20319daddc774d83459d1d412c7baedc56"
   },
   {
    "name": "caravel-hero-mask.webp",
@@ -1704,23 +1718,23 @@
   },
   {
    "name": "caravel-side-mask.webp",
-   "bytes": 13544,
-   "sha256": "b0b5c5fd7bd6ba9a855c425a86133c0008ebeaab63ef9721f64ab94703fc4eed"
+   "bytes": 10506,
+   "sha256": "0253c71266684f1dd060c604a880a2f464b803d2fcf4b389486d82deb664eac3"
   },
   {
    "name": "caravel-side.webp",
-   "bytes": 49436,
-   "sha256": "95907129889073b1b3cf866faf3e42403ded1aa059f14dffb8c2b6ef8c731de2"
+   "bytes": 40672,
+   "sha256": "0e40f4c4247294e7c876e7d9afbae8dfc26e743abc6bc560e76aa9787730fb0c"
   },
   {
    "name": "caravel-top-mask.webp",
-   "bytes": 9750,
-   "sha256": "8e7f812769211a4749b6634c6623d058675ed0f325ec1d26609e01072850d992"
+   "bytes": 8140,
+   "sha256": "8844e9456946c3b584c89b991401f1c0d61a613f2d73849795edef86f5f37c9c"
   },
   {
    "name": "caravel-top.webp",
-   "bytes": 34260,
-   "sha256": "6644fc2e2c0ac3c3dfb93788736ba21b033a41d4c3cd8e0e964c42ced09e4b6d"
+   "bytes": 32446,
+   "sha256": "6678e1eef8b9182e468d81683cfd43ac495e839d041ad4ae758b437cd99895c4"
   },
   {
    "name": "corsair-hero-mask.webp",
@@ -1734,23 +1748,23 @@
   },
   {
    "name": "corsair-side-mask.webp",
-   "bytes": 13716,
-   "sha256": "8feef741e972e74dc37756296578e91d4bf5ec8e20916572685efdb466542dff"
+   "bytes": 7540,
+   "sha256": "ed16ef0105e3cf25c0609b8c15a5a2d60a7c795a1afbb09f166dedf8a90cd75f"
   },
   {
    "name": "corsair-side.webp",
-   "bytes": 51142,
-   "sha256": "2e017d286bd6393f8ebd4e3246e574395c00bd789a5f75b9e360e19c7a8cf1ae"
+   "bytes": 37012,
+   "sha256": "642e3c82b9ea51545e5492d7971fea1ffc44edf8763fbf5a0588a04e16eb0abc"
   },
   {
    "name": "corsair-top-mask.webp",
-   "bytes": 10168,
-   "sha256": "9f53021fd783da0f65511262dc3844e28386dbde1b8f3a06e01ccf15ee9f0b33"
+   "bytes": 8632,
+   "sha256": "cd6b45921ae5fd8f5278ebea087cb34bd41a10a6d7be8f48509a30592ff4ec9b"
   },
   {
    "name": "corsair-top.webp",
-   "bytes": 37760,
-   "sha256": "c13c8b7d6edbbcb157471685d4eaf228bd21691043bca85880c5af9f0978a495"
+   "bytes": 34512,
+   "sha256": "ef87acb815d014e9352f4aa1392effea1ffa81162b0e6525813f035e003f46d6"
   },
   {
    "name": "drifter-hero-mask.webp",
@@ -1764,33 +1778,33 @@
   },
   {
    "name": "drifter-side-mask.webp",
-   "bytes": 4302,
-   "sha256": "348a898b841807e826f72530c99aecad510ca8c971ab10684f48b7e022a5e5a0"
+   "bytes": 2390,
+   "sha256": "56e72c3ca79b0be088f8304b62dff2feb24a8f85ceab4993e73f09be0379272a"
   },
   {
    "name": "drifter-side.webp",
-   "bytes": 28344,
-   "sha256": "76b438ebe39bc3c2ef377f7a3eebe2249b7ef9b25029ef7e30e45e52077137f1"
+   "bytes": 21768,
+   "sha256": "e9b66fdb4f3e89257974020b6b7c90758aae21ca51e190e2c305e4a3827123b9"
   },
   {
    "name": "drifter-top-mask.webp",
-   "bytes": 5736,
-   "sha256": "42a426c3d9084df0d2ef4af08719cb508847130a0c2ec52ee0ee4a9acef4de50"
+   "bytes": 6162,
+   "sha256": "b4d52bd599efec41a447cb3f7256b2dba2e644658bd5efcdd15cacd0a30d3873"
   },
   {
    "name": "drifter-top.webp",
-   "bytes": 43068,
-   "sha256": "bad8a3e2a4be54ca62cf9dcc4f82816e3b1fe3919ac0d72100603e914fcaf3d7"
+   "bytes": 42246,
+   "sha256": "1053ad044623004c752925efd5c3e3fb85e7137b9dec770d8e51f4aea144453e"
   },
   {
    "name": "gate-top-mask.webp",
-   "bytes": 10254,
-   "sha256": "4ceb24ed3b643e1e094ce1388e4cc4607e8018ad2b6368442e7fb7dbe6df9aca"
+   "bytes": 13610,
+   "sha256": "a95aa099327cb34d7318273b47ecf6daf80a6f94da92fa39d336abdfbc6b68f0"
   },
   {
    "name": "gate-top.webp",
-   "bytes": 71406,
-   "sha256": "cd8116aaf1ba000a7b1b2b4a28c915c3a19d726153e32176020e0872fec519f3"
+   "bytes": 76630,
+   "sha256": "aba0e36d27cdf8cc72cbb274abb5cb9a3a6509a0643e2c6f8df314dff9677bcc"
   },
   {
    "name": "lancer-hero-mask.webp",
@@ -1804,23 +1818,23 @@
   },
   {
    "name": "lancer-side-mask.webp",
-   "bytes": 2398,
-   "sha256": "39ba15169a6689fa81371b1322dfd0417bbf6656fbbb34846f0d8a2ae0f09dee"
+   "bytes": 3042,
+   "sha256": "ee0e2c9c1784133e7a6e1bdf7b1f95c9078c4016008f13a97fd0b0d5828eaa05"
   },
   {
    "name": "lancer-side.webp",
-   "bytes": 33056,
-   "sha256": "e97c0f9ea6f2a324023d00e501bb217445517960bcafec91187f3df7c08c9fca"
+   "bytes": 27316,
+   "sha256": "16c8a1e37be295eeb821b227cec17b74ce0960717b605963143a1f2b847d2724"
   },
   {
    "name": "lancer-top-mask.webp",
-   "bytes": 1668,
-   "sha256": "ef9ef5b1d5588aa2b287356ce93970430dfc32cb983b4675cdf287977c49b7c5"
+   "bytes": 3010,
+   "sha256": "25599c324b41a513014ed610557e875b213e7b36e27bb9372dab49ab6df7e84a"
   },
   {
    "name": "lancer-top.webp",
-   "bytes": 31566,
-   "sha256": "4377e8e1a67044b969f5cb31654c2a7d581acc261a8d14d7d5120e201470f627"
+   "bytes": 36334,
+   "sha256": "3eeca0d742fb27fa1058f015fd5c7288249124b55e18be82c6601be569f59a6d"
   },
   {
    "name": "leviathan-hero-mask.webp",
@@ -1834,23 +1848,23 @@
   },
   {
    "name": "leviathan-side-mask.webp",
-   "bytes": 5088,
-   "sha256": "2b09a50df2807917392edf8e57fe8123e52701be8ac90cf96b58fe8d94618027"
+   "bytes": 3916,
+   "sha256": "130e4bd93519f94022164db58002c4857d593b1ca2c4c35a880714c3499bc18b"
   },
   {
    "name": "leviathan-side.webp",
-   "bytes": 52232,
-   "sha256": "760ff38a090a5e534894cad045578d7ac9cb9a878ae93d8551b5e5fb9b865f86"
+   "bytes": 47660,
+   "sha256": "77913b8bcb4595d3f5fde7b7d5c87581fc2115f3cc403fea07dfe6a8f87ba8ad"
   },
   {
    "name": "leviathan-top-mask.webp",
-   "bytes": 3890,
-   "sha256": "212f01ea9be3576e8232689fa8555519e42210aa2a48382aa6f98bcdbf043a60"
+   "bytes": 3778,
+   "sha256": "e2a63991004978746c3e8b40df05528e2f2b4bca522b0b060862713d52497d30"
   },
   {
    "name": "leviathan-top.webp",
-   "bytes": 37742,
-   "sha256": "ab82341a1c7f1fe657bd16198055f1cbd58157d4722706c9755c0ebb30ae9281"
+   "bytes": 39092,
+   "sha256": "0003390507874f1efbdb9c111a1bade338577b02db91ce489ef5652b24c65a11"
   },
   {
    "name": "marauder-hero-mask.webp",
@@ -1864,23 +1878,23 @@
   },
   {
    "name": "marauder-side-mask.webp",
-   "bytes": 7540,
-   "sha256": "7f0f4c7e6b66bc89722fcdcf968d63183f049eca465d6d018731b10ab71948f6"
+   "bytes": 10778,
+   "sha256": "08f6b8a07f236fbee902d22885cb8cde22fe239f7063cbb71a8f0f93ecc075ab"
   },
   {
    "name": "marauder-side.webp",
-   "bytes": 38790,
-   "sha256": "4c832511463c04b11c80f895d4f6274e58efc10ca94c973309d72c1e3e468cc5"
+   "bytes": 35106,
+   "sha256": "964340f04a448583c94fa7eab0c47d91966811c43246214014da11b5f2aad535"
   },
   {
    "name": "marauder-top-mask.webp",
-   "bytes": 10724,
-   "sha256": "037fe15d36412aa24b8fe99449a330c3bdee87624243895d0c6350edca429cbb"
+   "bytes": 11398,
+   "sha256": "a6bc5356759043a4ff5e57a76e4f3abbe1e4c9a741988a1e7c0656f10f18aac2"
   },
   {
    "name": "marauder-top.webp",
-   "bytes": 40282,
-   "sha256": "9538a8a6951a151a8ad2d9e972ed31fbbfa157721241dd71f59fa8736391c340"
+   "bytes": 39786,
+   "sha256": "0a88e65bff290f2806ee2b589a5593abc98e4192e4cc49f5efa439dc91cdc31f"
   },
   {
    "name": "mule-hero-mask.webp",
@@ -1894,23 +1908,23 @@
   },
   {
    "name": "mule-side-mask.webp",
-   "bytes": 13166,
-   "sha256": "a44e8e066102a27a414e1c66b697c5fe3fd427fbfc0b58cbcf6cf4947fc8d572"
+   "bytes": 13966,
+   "sha256": "e17fd2aad676865dd926b885cedde31adc2fd60fe555b7542751432517815c47"
   },
   {
    "name": "mule-side.webp",
-   "bytes": 54322,
-   "sha256": "1c7ca9e73698340aa42c950d26e96ed9d4c40f6853fa33cfd866954ddf735b5b"
+   "bytes": 44386,
+   "sha256": "c0ceb1964dab1d47af4d0d791bfa67b353895245dafd84e577a0f2033ea671f3"
   },
   {
    "name": "mule-top-mask.webp",
-   "bytes": 10912,
-   "sha256": "6f16e60a3ef81cd77f713f48b80071a685f5e3e711773b654ae3d4a703007f1c"
+   "bytes": 9030,
+   "sha256": "c76306898e40eca64efb5fb6af807efdfad5112c2e572f3649907790db6f68ef"
   },
   {
    "name": "mule-top.webp",
-   "bytes": 47664,
-   "sha256": "d8151beed5a1edfd7996e8d2580b689e03db662f301a4c110a1db8d1c79f5f95"
+   "bytes": 33700,
+   "sha256": "5eebf85865811f30da8e6d387373777a054010def7128639dff973b2f7720d31"
   },
   {
    "name": "packhorse-hero-mask.webp",
@@ -1924,23 +1938,23 @@
   },
   {
    "name": "packhorse-side-mask.webp",
-   "bytes": 4562,
-   "sha256": "ee5af7de8a94870e12938dfc938925cebf5966ab0b9d0db2a0302e79b3bbb3dc"
+   "bytes": 3964,
+   "sha256": "a0f2e5083e9997aac5a35530be521946b10a3aca66efd6a90e34de8dd899294e"
   },
   {
    "name": "packhorse-side.webp",
-   "bytes": 39282,
-   "sha256": "2b133a824233c534ff7a644e1525cccffdff141c308523cb8732897fe3978255"
+   "bytes": 37582,
+   "sha256": "2d9b0c9b9e8c5e848da98529b5f59dfe227f20065e336c79368aa75480e47c9a"
   },
   {
    "name": "packhorse-top-mask.webp",
-   "bytes": 4448,
-   "sha256": "1962023b7a75e91630ff319d4f853b65728ccf48581c2c22c085c48a79435910"
+   "bytes": 4584,
+   "sha256": "4fa5e8a61e274009f7293aa1e798a9006a9f137b7040154414f469b72ef03118"
   },
   {
    "name": "packhorse-top.webp",
-   "bytes": 32568,
-   "sha256": "ea1b73321cf97474396c7d7969f0c80d645f3136cf37543b4211bb0f88443f8e"
+   "bytes": 30608,
+   "sha256": "d9cefb51ead4b76bc1769b83966f2f22ebe8430dd26e7fef1bd028e9d3f15bc5"
   },
   {
    "name": "sparrow-hero-mask.webp",
@@ -1954,53 +1968,53 @@
   },
   {
    "name": "sparrow-side-mask.webp",
-   "bytes": 16816,
-   "sha256": "90675c69f57dc3f6aa965a85e3b6d06c3c295f851d9595c82418d458f99738c1"
+   "bytes": 3666,
+   "sha256": "b3b9e81b20d17a92eacab2b3d657038901da4c67365961e788b426a21a93d5d5"
   },
   {
    "name": "sparrow-side.webp",
-   "bytes": 63480,
-   "sha256": "3c5be408e91ab31c1e494e377f5faf73f93b8edf5e619a7d7f093c53acc2efd1"
+   "bytes": 37628,
+   "sha256": "c125b0a967a9e12f5196760dfbfab6e47548b9e4c82bb0ec16c4de555cd261fa"
   },
   {
    "name": "sparrow-top-mask.webp",
-   "bytes": 9930,
-   "sha256": "3b700b5d4aa448efad6e3b96e7aa44aadabdb6dc852c5b6e67b14aa37c1580b7"
+   "bytes": 3942,
+   "sha256": "c471d5fe6e919dbd3e8cb661ca998d390b6a91144687ba53287dc85138430e64"
   },
   {
    "name": "sparrow-top.webp",
-   "bytes": 42574,
-   "sha256": "437958e16619324ac312dfdf63a66978049d95def91fcd5e9e16c64300ec6001"
+   "bytes": 43664,
+   "sha256": "1a5e33bc466c7879cc2b6dc849c0a3d3cebbafc019ac94be06dab0ca88e16d14"
   },
   {
    "name": "station-dock-top-mask.webp",
-   "bytes": 7090,
-   "sha256": "d900bf45df2a3077dd3f61a10e24ef9603fd240335e4c0cd42658b31c6fe4d38"
+   "bytes": 5638,
+   "sha256": "9538b109bcd65f51d40fc04954368f5d356ff399fa6c47f0178627904f3f03d2"
   },
   {
    "name": "station-dock-top.webp",
-   "bytes": 39206,
-   "sha256": "a8b7d4c43e37b2e394ac7bd8a746931c8b4fd532b9a3fadfe58ad51296b9fba1"
+   "bytes": 40368,
+   "sha256": "62df783aa796f09204b9d184de82dfd4485d30ef25b7e777a9541271f7cf633e"
   },
   {
    "name": "station-haven-top-mask.webp",
-   "bytes": 11666,
-   "sha256": "eea52ec1a84225cb16a364134bca7259a3a25a97593b8b4842dbfb8298750b16"
+   "bytes": 12154,
+   "sha256": "bcf9ebd7eaec393ec0c12198c658d5989c6985c117091133a53dd9479d821f55"
   },
   {
    "name": "station-haven-top.webp",
-   "bytes": 44298,
-   "sha256": "6389a4f1179ae4e6fccf2421c635c97320dc85eef2e6fea8ed994e0eae4f8a84"
+   "bytes": 38112,
+   "sha256": "96372a542f32fcc8188a83d6bcd4c02827aa20f483e23455de565c13de60c428"
   },
   {
    "name": "station-ring-top-mask.webp",
-   "bytes": 16922,
-   "sha256": "f598e1d3c8a7bdab16db3850934ae8e367d541272e85c13f8a9368bae4ccfc1b"
+   "bytes": 16320,
+   "sha256": "e06e01175d985119953c9e173d15e7f4579d7f83641ba421a6cfc36dc6bae739"
   },
   {
    "name": "station-ring-top.webp",
-   "bytes": 65416,
-   "sha256": "c66010aa76b81a7106fe711e6b19e88105ffe959f206abaa2e287e72a7383854"
+   "bytes": 59090,
+   "sha256": "fa827498c39c94e67351c954c85de4d17c1b85e6623cd0bce30202e17f52c28e"
   },
   {
    "name": "stiletto-hero-mask.webp",
@@ -2014,23 +2028,23 @@
   },
   {
    "name": "stiletto-side-mask.webp",
-   "bytes": 3282,
-   "sha256": "c81b2f899ddf193e2fbc10fcec063ff841d705cb736d7cf6e0ad7f8e1d413637"
+   "bytes": 2734,
+   "sha256": "633fbc75b40910cdcfd8322dd88bb2d34c4db4f76dcc73d126749702602819f1"
   },
   {
    "name": "stiletto-side.webp",
-   "bytes": 38010,
-   "sha256": "7c1626300e11d8f3b4a72d7ac24cdeccea524fdf3573aeaecf8aad6bc0c86f8c"
+   "bytes": 28662,
+   "sha256": "d99997a2b3be68db78f0e6a3f0a9fac99decebaa7450bf1306b3867976864484"
   },
   {
    "name": "stiletto-top-mask.webp",
-   "bytes": 1804,
-   "sha256": "475757142ba0904c52332fa2de446ec25458a754b846901cfbd65bba4a5853c2"
+   "bytes": 2742,
+   "sha256": "b96f8274cd6d9c5d054a0e598215ff26ca2899c50e1a5288f0fee44a3ec4e763"
   },
   {
    "name": "stiletto-top.webp",
-   "bytes": 26586,
-   "sha256": "5aab160535c3ce30911d4286ee85ac39a5662162eb9b0647c176b834112fdc7f"
+   "bytes": 23450,
+   "sha256": "861fe6781cf9735a3e3170453ed70734137ac7f3e7e56d377377c4654abc0872"
   },
   {
    "name": "warden-hero-mask.webp",
@@ -2044,23 +2058,23 @@
   },
   {
    "name": "warden-side-mask.webp",
-   "bytes": 3256,
-   "sha256": "6dd0e2ac012fc8372608bc8f2727562d8a6826f23ff8f81e541e38003ccca0eb"
+   "bytes": 3884,
+   "sha256": "401315f1d80b0dd7b1a1103fa0c46764b89cfc34a79578af460ff288f33091c8"
   },
   {
    "name": "warden-side.webp",
-   "bytes": 40014,
-   "sha256": "7717e190c29797aee747cd84d055832d8aeb861465dee16ed9d4a36506e4e175"
+   "bytes": 39796,
+   "sha256": "691f646e0b3bc00bac612274581998cfe3c7625a74502cd28e73434a0c01786b"
   },
   {
    "name": "warden-top-mask.webp",
-   "bytes": 3616,
-   "sha256": "69c9508688e52015eb2953013c16e5bc03b974ee336498d8f2ca002289b11bfa"
+   "bytes": 4186,
+   "sha256": "2704c29159dc5ad1068c07d72ecc4c9fbd44d5d839f6600bacf31bf4bbc85305"
   },
   {
    "name": "warden-top.webp",
-   "bytes": 32950,
-   "sha256": "4b04868f44202f6fecd0e8e19a25a02141b995f819b25f86cc05c49dbe760731"
+   "bytes": 37874,
+   "sha256": "d09c999959922869bb406773f59eb90b95a76b6334b580ec3eac42987447647e"
   },
   {
    "name": "wasp-hero-mask.webp",
@@ -2074,23 +2088,23 @@
   },
   {
    "name": "wasp-side-mask.webp",
-   "bytes": 13032,
-   "sha256": "bc86b55d1d2800eda3867e45368a60bfd7874f8f790f8cb5a276a090817c3097"
+   "bytes": 8228,
+   "sha256": "113b10f24871e971b4de35f9ca5532abdc9cc50826851bbf24fab608aedcc0fa"
   },
   {
    "name": "wasp-side.webp",
-   "bytes": 45908,
-   "sha256": "7f6334c550858950b723c1f43f4f3d3ac11e72f96d972def878733d3581b5488"
+   "bytes": 30162,
+   "sha256": "7a2a7c642beb6dee4f2ad94c54a4ce84e322e0a34d0e39771ecfd5f5984210cb"
   },
   {
    "name": "wasp-top-mask.webp",
-   "bytes": 11458,
-   "sha256": "65f45c95c45949fa46525143376416726e446598f2631fab3c92d21acb2058d9"
+   "bytes": 12068,
+   "sha256": "9b0afd232063cfef79e082ea10ea3279a8d8bde7ba3439f12fe339b20ff6ea99"
   },
   {
    "name": "wasp-top.webp",
-   "bytes": 45004,
-   "sha256": "7426ab60c6932b1d0c45f7dc1eda65af2d197119c707cc095d7a76ab39221914"
+   "bytes": 47404,
+   "sha256": "b7666f99e1e780a76e7d79232c75564db241a145f4ce4c6b5b147f7ab9374d69"
   }
  ]
 }

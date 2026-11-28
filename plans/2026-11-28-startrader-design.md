@@ -227,21 +227,24 @@ annoyed) for merchants of ten species, pirates, police, navy, bartenders, shipwr
 tinted); 6 effect sheets (two explosions, shield hit, impact, smoke, warp flash); 12 event illustrations; star map
 backgrounds, plus the design sheets and beauty views of the ships (section 14).
 
-## 14. Ship models (Blender) and ship pictures
+## 14. Ship models (VARCO 3D, Blender) and ship pictures
 
-- Every ship starts as one painted design sheet with exact top, side and front views; a rear view and a
-  three-quarter beauty view are painted from that sheet. The pipeline under `assets/startrader/` cuts the views out
-  (`ship_views.py`), carves the ship's volume from the three silhouettes and rounds its cross-sections
-  (`ship_carve.py`), and in Blender 5.2 LTS (headless, `build_ships.py`) turns the volume into a mesh, projects the
-  painted views onto it, bakes them into one texture and exports `ui/3d/startrader/v1/ship-<id>.glb`.
-- The 2D pictures are the same paintings: `top` (nose up), `side` and `hero`, under `ui/img/startrader/ships/`.
-  Because the model's texture is made of those views, a ship looks the same in 2D and in 3D.
+- Every ship and structure starts as one painted design sheet with exact top, side and front views; a rear view
+  and a three-quarter beauty view are painted from that sheet.
+- The 3D model comes from VARCO 3D image-to-3D with the three-quarter painting as its reference (one generation
+  per model, own texture). In Blender 5.2 LTS (headless, `assets/startrader/build_ships.py`) the model is turned
+  and scaled until its outlines fit the registered top, side and front views, reduced to the triangle budget and
+  exported as `ui/3d/startrader/v1/ship-<id>.glb` with one material and an embedded texture.
+- A fallback path needs no VARCO: `ship_carve.py` carves the volume from the three silhouettes and the build
+  projects the painted views onto it. It is weaker on open frames and concave shapes.
+- The 2D pictures `top` (nose up) and `side` are rendered from the finished model, so 2D and 3D show exactly the
+  same ship; `hero` is the three-quarter painting the model was made from. They live under
+  `ui/img/startrader/ships/`.
 - Liveries shift hue, saturation and value inside two paint zones found by colour (mask images); one rule serves
-  2D and 3D. The default livery is the untouched painting.
-- Engine positions (from the glowing nozzles of the rear view) and hardpoints go into `manifest.json`, so the 2D
-  blueprint and the 3D scene use the same points. Forward is +Z, up +Y, one unit = one metre.
-- Stations and the jump gate go through the same pipeline; cargo pods and asteroids are small procedural models.
-- VARCO 3D image-to-3D may replace single models later; the runtime format stays the same.
+  2D and 3D. The default livery is the model as it is.
+- Engine positions (from the model's rearmost parts) and hardpoints go into `manifest.json`, so the 2D blueprint
+  and the 3D scene use the same points. Forward is +Z, up +Y, one unit = one metre.
+- Cargo pods and asteroids are small procedural models.
 
 ## 15. Audio
 
@@ -299,8 +302,8 @@ for registration, guards and the Strudel route, one gated browser smoke, and a d
 
 ## 20. Budgets
 
-Models at most 16 MiB (ship GLB at most 1.25 MiB and 30 000 triangles), ship pictures at most 5 MiB, generated
-images at most 26 MiB, whole game below 48 MiB. Images load lazily by screen.
+Models at most 26 MiB (ship GLB at most 2 MiB and 30 000 triangles), ship pictures at most 5 MiB, generated
+images at most 26 MiB, whole game below 58 MiB. Models and images load lazily, only when a screen needs them.
 
 ## 21. Not in the first delivery
 

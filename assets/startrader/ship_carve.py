@@ -284,11 +284,31 @@ def build(views, hid):
           "engines", len(engines), "views", sorted(sizes))
 
 
+def extra_masks(views, hid):
+    """Livery masks for pictures that exist only after the Blender step: the model's own texture (VARCO models)
+    and the top and side pictures rendered from the finished model."""
+    meta = json.load(open(os.path.join(views, "%s-carve.json" % hid), encoding="utf-8"))
+    done = []
+    for stem, out in (("atlas-tex", "atlas-mask"), ("top.render", "top.render.mask"), ("side.render", "side.render.mask")):
+        src = os.path.join(views, "%s-%s.png" % (hid, stem))
+        if not os.path.exists(src):
+            continue
+        tex = np.asarray(Image.open(src).convert("RGBA")).astype(np.float32) / 255.0
+        save_mask(os.path.join(views, "%s-%s.png" % (hid, out)), paint_mask(tex, meta["paints"]))
+        done.append(stem)
+    print(hid, "masks", done)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--views", required=True)
     ap.add_argument("--only", default="")
+    ap.add_argument("--masks", action="store_true", help="only write the masks of own textures and rendered pictures")
     args = ap.parse_args()
+    if args.masks:
+        for hid in ([s for s in args.only.split(",") if s] or list(HULLS)):
+            extra_masks(args.views, hid)
+        return
     for hid in ([s for s in args.only.split(",") if s] or SHIPS):
         build(args.views, hid)
 

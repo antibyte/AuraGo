@@ -32,13 +32,15 @@ SLOTS = {"sparrow": (1, 0, 0), "mule": (1, 1, 0), "drifter": (2, 0, 0), "packhor
          "wasp": (2, 1, 0), "corsair": (2, 1, 0), "marauder": (3, 2, 1), "lancer": (2, 1, 0),
          "warden": (3, 2, 1), "bastion": (4, 3, 4)}
 SPRITE_LONG = {"top": 640, "side": 768, "hero": 1100}
-BUDGET = {"ship_glb": 1310720, "models": 16 * 1048576, "sprites": 5 * 1048576}
+BUDGET = {"ship_glb": 2 * 1048576, "models": 26 * 1048576, "sprites": 5 * 1048576}
 
 LICENSE = """AuraGo StarTrader model pack
 
-Original AuraGo designs. Every ship and structure is reconstructed by the scripts in
-assets/startrader/ from an original design sheet painted with Codex CLI image generation
-(prompts and source hashes: assets/startrader/ships/provenance.json). No third-party scans,
+Original AuraGo designs. Every ship and structure starts as an original design sheet painted
+with Codex CLI image generation. The models are built from those paintings by the scripts in
+assets/startrader/: by reconstruction from the three views, or by VARCO 3D image-to-3D from
+the three-quarter painting, then aligned, reduced and packed in Blender. Prompts, source
+hashes and generation records: assets/startrader/ships/provenance.json. No third-party scans,
 textures, meshes or fonts were used.
 
 Copyright (c) 2026 AuraGo contributors
@@ -104,12 +106,20 @@ def paints_of(meta):
     return out
 
 
+def picture_of(work, hid, view):
+    """The picture of a view and its mask: rendered from the finished model when present, else the painting."""
+    render = os.path.join(work, "%s-%s.render.png" % (hid, view))
+    if os.path.exists(render):
+        return render, os.path.join(work, "%s-%s.render.mask.png" % (hid, view))
+    return os.path.join(work, "%s-%s.tex.png" % (hid, view)), os.path.join(work, "%s-%s.mask.png" % (hid, view))
+
+
 def hardpoints(hid, meta, work):
     """Weapon mount points from the outlines of the top and side pictures (ship space, metres)."""
     size = meta["size"]
     length, width, height = size["length"], size["width"], size["height"]
-    top = np.asarray(Image.open(os.path.join(work, "%s-top.tex.png" % hid)).convert("RGBA"))[..., 3] > 127
-    side = np.asarray(Image.open(os.path.join(work, "%s-side.tex.png" % hid)).convert("RGBA"))[..., 3] > 127
+    top = np.asarray(Image.open(picture_of(work, hid, "top")[0]).convert("RGBA"))[..., 3] > 127
+    side = np.asarray(Image.open(picture_of(work, hid, "side")[0]).convert("RGBA"))[..., 3] > 127
 
     def half_width(zf):
         xs = np.flatnonzero(top[int(zf * (top.shape[0] - 1))])
@@ -148,6 +158,19 @@ def pack(args):
                   "sheets": []}
     triangles = {}
 
+    def varco(hid):
+        """Record of the VARCO image-to-3D run behind a model, when there is one."""
+        path = os.path.join(args.varco, hid + ".json") if args.varco else ""
+        if path and os.path.exists(path):
+            run = json.load(open(path, encoding="utf-8"))
+            ref = os.path.join(args.varco, "..", "refs", hid + ".png")
+            provenance.setdefault("varco", []).append({
+                "id": hid, "tool": "VARCO 3D image-to-3D (Generate3D)", "flowId": run.get("flowId"),
+                "imageNodeId": run.get("imageNodeId"), "generateNodeId": run.get("generateNodeId"),
+                "taskId": run.get("taskId"), "options": run.get("options"),
+                "sourceGlbBytes": run.get("glbBytes"), "sourceGlbSha256": run.get("glbSha256"),
+                "referenceSha256": sha(ref) if os.path.exists(ref) else None})
+
     def source(name):
         raw = os.path.join(args.art, "raw", name + ".png")
         prompt = os.path.join(args.art, "prompts", name + ".txt")
@@ -168,12 +191,12 @@ def pack(args):
 
     for hid in SHIPS:
         meta, info, mask_name = model(hid, "ship-%s.glb" % hid)
+        meta["size"] = info.get("size") or meta["size"]       # a VARCO model brings its own width and height
         size = meta["size"]
         sprites = {}
         for view in ("top", "side"):
-            entry = save_picture(os.path.join(args.work, "%s-%s.tex.png" % (hid, view)),
-                                 os.path.join(args.work, "%s-%s.mask.png" % (hid, view)),
-                                 "%s-%s" % (hid, view), SPRITE_LONG[view])
+            picture, picture_mask = picture_of(args.work, hid, view)
+            entry = save_picture(picture, picture_mask, "%s-%s" % (hid, view), SPRITE_LONG[view])
             entry["mpp"] = round(size["length"] / (entry["h"] if view == "top" else entry["w"]), 5)
             sprites[view] = entry
         hero = os.path.join(args.work, "%s-hero.png" % hid)
@@ -182,25 +205,30 @@ def pack(args):
                                            "%s-hero" % hid, SPRITE_LONG["hero"])
         manifest["ships"][hid] = {
             "file": "ship-%s.glb" % hid, "mask": mask_name, "texture": info["texture"],
+            "source": info.get("source", "views"),
             "length": size["length"], "width": size["width"], "height": size["height"],
             "paints": paints_of(meta),
             # no glowing nozzle found in the rear view: one flare at the middle of the tail
-            "engines": meta.get("engines") or [[0.0, 0.0, round(-size["length"] / 2, 3),
+            "engines": info.get("engines") or meta.get("engines") or [[0.0, 0.0, round(-size["length"] / 2, 3),
                                                   round(0.1 * size["width"], 3)]],
             "hardpoints": hardpoints(hid, meta, args.work), "sprites": sprites}
         for name in ("concept-" + hid, "ship-%s-rear" % hid, "ship-%s-hero" % hid):
             source(name)
+        varco(hid)
     for hid, flat in STRUCTURES.items():
         meta, info, mask_name = model(hid, hid + ".glb")
+        meta["size"] = info.get("size") or meta["size"]
         size = meta["size"]
-        entry = save_picture(os.path.join(args.work, "%s-top.tex.png" % hid),
-                             os.path.join(args.work, "%s-top.mask.png" % hid), "%s-top" % hid, 640)
+        picture, picture_mask = picture_of(args.work, hid, "top")
+        entry = save_picture(picture, picture_mask, "%s-top" % hid, 640)
         entry["mpp"] = round(size["length"] / entry["h"], 5)
         manifest["props"][hid] = {"file": hid + ".glb", "mask": mask_name, "texture": info["texture"],
                                   "radius": round(0.5 * max(size["length"], size["width"]), 2), "flat": flat,
                                   "length": size["length"], "width": size["width"], "height": size["height"],
                                   "paints": paints_of(meta), "sprites": {"top": entry}}
         source("concept-" + hid)
+        source("ship-%s-hero" % hid)
+        varco(hid)
     props = os.path.join(args.glb, "props.glb")
     if os.path.exists(props):
         shutil.copyfile(props, os.path.join(PACK, "props.glb"))
@@ -271,6 +299,7 @@ def main():
     ap.add_argument("--work")
     ap.add_argument("--glb")
     ap.add_argument("--art")
+    ap.add_argument("--varco", default="", help="folder with the <id>.json records of VARCO runs")
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
     if args.check:

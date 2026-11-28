@@ -262,10 +262,22 @@
    "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading game. Asset: orthographic design sheet of ONE space structure on a plain flat mid-grey background. Three views of exactly the same object side by side, all at the same scale, clearly separated by empty grey space: on the left the TOP view (seen from directly above), in the middle the SIDE view, on the right the FRONT view. No perspective, no scenery, no ground, no shadow, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Object: a WHEEL SPACE STATION lying flat like a wheel on a table: a round habitat ring with four spokes, a domed central hub with a short antenna mast and four short docking arms on the outside of the ring; ring painted in blue and yellow checkers, hub in cream with orange stripes. The TOP view shows the full wheel as a circle with four open gaps between the spokes (the grey background is visible through the gaps). The SIDE view and the FRONT view show the wheel exactly edge-on: a low, wide profile with the hub dome in the middle. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
   },
   {
+   "id": "ship-station-ring-hero",
+   "sha256": "16702fd0983d7ab437937c9d5dcbe97542e2e74e88e752d8a34f048f1055a824",
+   "bytes": 1438668,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE space structure three times: in top view, side view and front view. Draw exactly this structure again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the structure floating in space: a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole structure is visible, centred, filling about 85 percent of the picture, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the structure; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
    "id": "concept-station-dock",
    "sha256": "2bca9a22840fe8bc613e8906d534627b703e888300129523ef7b95014d7e9f04",
    "bytes": 1678065,
    "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading game. Asset: orthographic design sheet of ONE space structure on a plain flat mid-grey background. Three views of exactly the same object side by side, all at the same scale, clearly separated by empty grey space: on the left the TOP view (seen from directly above), in the middle the SIDE view, on the right the FRONT view. No perspective, no scenery, no ground, no shadow, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Object: an INDUSTRIAL DOCK PLATFORM: a long flat rectangular girder platform, about three times as long as wide, with a control tower at one end, two cranes, round fuel tanks in orange and white stripes along one side and four docking gantries sticking out on the long sides; decks with yellow-and-black hazard stripes. The TOP view shows the plan of the platform with its long axis vertical; the SIDE view shows its long profile; the FRONT view shows its short end. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-station-dock-hero",
+   "sha256": "8574c81b75d930c5625b8203ae855dcaab3c96e95c283e2053783c1cddffd6df",
+   "bytes": 1577809,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE space structure three times: in top view, side view and front view. Draw exactly this structure again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the structure floating in space: a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole structure is visible, centred, filling about 85 percent of the picture, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the structure; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
   },
   {
    "id": "concept-station-haven",
@@ -274,10 +286,510 @@
    "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading game. Asset: orthographic design sheet of ONE space structure on a plain flat mid-grey background. Three views of exactly the same object side by side, all at the same scale, clearly separated by empty grey space: on the left the TOP view (seen from directly above), in the middle the SIDE view, on the right the FRONT view. No perspective, no scenery, no ground, no shadow, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Object: a PIRATE HAVEN built into a hollowed asteroid: a lumpy potato-shaped brown-violet rock, about one and a half times as long as wide, with a big cavern mouth at one end full of rusty docks and warm lantern light, patched metal plates with red-and-white checkers bolted to the rock, a few gun towers and antenna masts. The TOP view shows the rock with its long axis vertical and the cavern mouth at the top; the SIDE view shows it with the cavern mouth on the left; the FRONT view looks straight into the cavern mouth. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
   },
   {
+   "id": "ship-station-haven-hero",
+   "sha256": "e60d3f22719ea4f43c4069f67e1780ab6caf027ae4e43cbe254de4db8a0be3c1",
+   "bytes": 1601825,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE space structure three times: in top view, side view and front view. Draw exactly this structure again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the structure floating in space: a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole structure is visible, centred, filling about 85 percent of the picture, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the structure; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
    "id": "concept-gate",
    "sha256": "fd260666dedd252e0a6704c45c3d1e39153c5f9daff757b920a8dd399dd875e8",
    "bytes": 1492748,
    "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading game. Asset: orthographic design sheet of ONE space structure on a plain flat mid-grey background. Three views of exactly the same object side by side, all at the same scale, clearly separated by empty grey space: on the left the TOP view (seen from directly above), in the middle the SIDE view, on the right the FRONT view. No perspective, no scenery, no ground, no shadow, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Object: a colossal JUMP GATE lying flat like a ring on a table: a thick segmented metal ring with six emitter pylons pointing inwards, a control module on the outside of the ring, striped warning markings in red, yellow and blue, small beacon lights; the middle of the ring is empty. The TOP view shows the full ring as a circle with a large empty middle (the grey background is visible through it). The SIDE view and the FRONT view show the ring exactly edge-on: a low, wide profile. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-gate-hero",
+   "sha256": "fcdc7cc4bca8b659a1db36ff10ad2a1ccacec6b9e62f9282564cf324c9e25df2",
+   "bytes": 1822711,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE space structure three times: in top view, side view and front view. Draw exactly this structure again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the structure floating in space: a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole structure is visible, centred, filling about 85 percent of the picture, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the structure; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  }
+ ],
+ "varco": [
+  {
+   "id": "sparrow",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "b28b0355-38c3-41e0-934c-579bed1ae809",
+   "generateNodeId": "c5989733-cd7a-40ba-910a-0b6c17dae3d3",
+   "taskId": "812e95a8-9298-45d7-a015-cd28a82b5aab",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 12086104,
+   "sourceGlbSha256": "bfd4170d24d7158cb1590c483658d88cd57e33dc829752052d0850add8109892",
+   "referenceSha256": "7b1006bae7222e590e1b5b2b4c28fcd5d064d39cb634c537ff72d539d3ad14bc"
+  },
+  {
+   "id": "mule",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "95716367-ddf6-4058-869d-8e351a5e289e",
+   "generateNodeId": "adea98bf-5525-4e7d-9054-6a4bbfc4f047",
+   "taskId": "00a30468-9242-4813-9c9a-c21301647e8d",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 13063832,
+   "sourceGlbSha256": "55cbb421e69ad29c117e93530e669d66170d2a102cbe4d331797c9e652df2209",
+   "referenceSha256": "b1c99a9386fdccc3dbbd7346e48a271bbb62306e0e309d1bbdf61e8fba12c407"
+  },
+  {
+   "id": "drifter",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "59a29116-8a1d-4aec-b631-01f3fea510a5",
+   "generateNodeId": "c7f56303-f936-4a7a-bb06-3711e42134f9",
+   "taskId": "0f1c87cc-6969-43b8-a326-5940d53428fd",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 10349376,
+   "sourceGlbSha256": "a420c3aa03e5b82e8b3d8bca303faf0e9e92f20025f0d40e76c49fa98e9841c4",
+   "referenceSha256": "6ee210294bb5a4f8826e538fd44344988bfd58be81e486741fac659dccf74168"
+  },
+  {
+   "id": "packhorse",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "7e5a56ab-ce86-4e6f-934d-4266c9e5e09d",
+   "generateNodeId": "5c9520a9-c540-4b14-8f68-52758b032a60",
+   "taskId": "93d2ea30-3051-4c05-b1d5-9eafc6932edd",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 13779700,
+   "sourceGlbSha256": "66a3f1f6fe8b37fa82f842c9ed294313cb0d5bff01199513da944aab838e9bc0",
+   "referenceSha256": "6c29f4b55082d9f85cf1e61ed78083381a7b5fc6990bdc1888f5660b01b71ebc"
+  },
+  {
+   "id": "caravel",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "68c70a3b-d432-4276-86d2-3effdf63f93e",
+   "generateNodeId": "afe1afcb-cfcf-40c9-8941-1f493828301d",
+   "taskId": "baf130f9-0228-4c78-b9f8-2edf50f79873",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 12554108,
+   "sourceGlbSha256": "09524cbf7e60689833e3c0758c0b690e42e502b98242a37ebd19eaef76c8e9fe",
+   "referenceSha256": "26e07404e8286e7a45a98607648fd84c5a83c5791ad8d1e76274e13699cd1931"
+  },
+  {
+   "id": "leviathan",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "76dc42c2-6b66-4eda-a94c-eb68fa2c92a6",
+   "generateNodeId": "0ea7cb08-e22d-4b6e-af03-fccf9730118a",
+   "taskId": "963d858c-8f40-42aa-aa58-f4be4d41e5a0",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 15154332,
+   "sourceGlbSha256": "7e002387baaba9a1198570c419d0f7e773894936906abd6cf0351c1f960da8b5",
+   "referenceSha256": "8282ceae70dc508d21d732bb35d27c6058825ab37fc66855c5d9d4a771077d4a"
+  },
+  {
+   "id": "argosy",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "52bcc272-5fef-4938-afe2-e9964d85b0a1",
+   "generateNodeId": "574f43e8-c4da-4142-bc96-c5d8f0b95cf7",
+   "taskId": "7ed1d0ec-22c0-46d3-b745-537e06348711",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 12874152,
+   "sourceGlbSha256": "58726a12fdf854fc5510fe4d590bcb9f5f9071417d1bb82c556b723f742f8809",
+   "referenceSha256": "a0b5b5929248425baaae1b5e8299f1ec9b76d333aa132d5a00f4a7cfd677f53d"
+  },
+  {
+   "id": "stiletto",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "02eba62b-b2d0-4531-b53d-ea4f772385ea",
+   "generateNodeId": "68b8ff16-e3d4-4228-83fd-b728503d5f50",
+   "taskId": "e8b4f89f-c5a8-45a0-8d71-3dd010b008d9",
+   "options": {
+    "count": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "polygonCount": [
+     {
+      "type": "int",
+      "value": 80000
+     }
+    ],
+    "topology": [
+     {
+      "type": "string",
+      "value": "tri"
+     }
+    ],
+    "tPose": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "useAlpha": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "usePbrTexture": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "textureSize": [
+     {
+      "type": "int",
+      "value": 2048
+     }
+    ],
+    "generateTexture": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "license": [
+     {
+      "type": "string",
+      "value": "PRIVATE"
+     }
+    ]
+   },
+   "sourceGlbBytes": 11802256,
+   "sourceGlbSha256": "299148ba7ccefe92a4141d101f12f7f3410bb4a9ff175951d8fae99acc72efd0",
+   "referenceSha256": "420f85df13551f323723af93e2ed1df0cb0ec0ba02dfdf2241caffa2d1eaa875"
+  },
+  {
+   "id": "wasp",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "23f90414-2f40-43b3-9075-e2abe57e5366",
+   "generateNodeId": "3c3267d3-8406-40ed-ac35-87f6777ef89d",
+   "taskId": "4f4fcfc1-b07a-45ff-992e-77667b7448c5",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 12461920,
+   "sourceGlbSha256": "bc732c605f9253dbfb417d69bc4ed9de143d7883675da5179ba0c53463d0bf8c",
+   "referenceSha256": "e37b0a7883a78c1f7ab84fd0a077da1c9ebea4376806c926c533301bb9673aa6"
+  },
+  {
+   "id": "corsair",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "978d0c24-aa25-46d4-98d8-6b0e60e38c1d",
+   "generateNodeId": "bdcd3199-ca68-45b4-8ed4-29d361b2dab4",
+   "taskId": "b29071d7-8560-4881-a38a-6d9ba3b90da9",
+   "options": {
+    "count": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "polygonCount": [
+     {
+      "type": "int",
+      "value": 80000
+     }
+    ],
+    "topology": [
+     {
+      "type": "string",
+      "value": "tri"
+     }
+    ],
+    "tPose": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "useAlpha": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "usePbrTexture": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "textureSize": [
+     {
+      "type": "int",
+      "value": 2048
+     }
+    ],
+    "generateTexture": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "license": [
+     {
+      "type": "string",
+      "value": "PRIVATE"
+     }
+    ]
+   },
+   "sourceGlbBytes": 11978312,
+   "sourceGlbSha256": "7e0a676e354a7d8919c961a7818ac4bbcb77b9761f173ef5124844dd2cd89479",
+   "referenceSha256": "46df42cb008ffa09a0fd8fd24e8a33d575eeab2e38e084b5bd136feb7a660d64"
+  },
+  {
+   "id": "marauder",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "3eee2beb-0844-456d-ba8b-022a5e90f438",
+   "generateNodeId": "7c7785b1-8242-472f-b499-0811e2a46594",
+   "taskId": "20755fb7-e1bc-4b7f-ad4e-c982458f8a7e",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 12121732,
+   "sourceGlbSha256": "e4cd75496498255d200aaef6a104f9b729e3e804e636cc57a5e4a4de9f44f910",
+   "referenceSha256": "916c512868cea94ae610b429312939610f54d251f9de4341b14876bcae1cd216"
+  },
+  {
+   "id": "lancer",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "883c4a95-fee2-4302-a936-b275f69e1fef",
+   "generateNodeId": "980d80ca-8e22-42f5-af61-abe2fbc209f7",
+   "taskId": "122d9090-7b6c-4739-afce-61d7e82b7cb8",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 11550684,
+   "sourceGlbSha256": "62abedd38ef460a9223c24dbffdc2b0b93cedd5b91b24bfb774b967dcc7e262e",
+   "referenceSha256": "5d1fe628babfe2a6587cc5c4f5f151349367910d73c305ae0d82add93f2f6f59"
+  },
+  {
+   "id": "warden",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "d26f3382-f12b-431b-b228-9bb7f72110bc",
+   "generateNodeId": "e292de8e-2ebc-4221-a9ef-3c337660d69a",
+   "taskId": "ba529269-6da5-4754-9e93-f5b58598066b",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 12737508,
+   "sourceGlbSha256": "569546373ad228b321a37b259c6b005c3e2b2ede01dec7f2980614d4dd8d1f32",
+   "referenceSha256": "68b7f3f094d2ae3ec96c3fc8913a61aeb1a3f773b24064d2aed50732b3094382"
+  },
+  {
+   "id": "bastion",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "694a1a1f-5517-4e1a-b5a6-4b7c8173b93d",
+   "generateNodeId": "a3d10557-9739-4559-8af1-a8f41a4859b2",
+   "taskId": "9621965a-4a7a-4b5d-9c3e-987fa175fd06",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 13391900,
+   "sourceGlbSha256": "90cec570ddb3ca4fcdef0d62cfb3cf1d372d74a7d2a4fd21a21d3a0b946bcd5c",
+   "referenceSha256": "1e1effd692610814087c1a3e179541f3f408e57845a15d84a9ce7cd0eb86f160"
+  },
+  {
+   "id": "station-ring",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "a1d9caf4-6390-4bc3-981b-f4bd7fd0e423",
+   "generateNodeId": "5261a00a-b21d-4ca8-9bbf-269069342136",
+   "taskId": "4b85945a-51d4-4a39-882d-671afd5156e9",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 9544880,
+   "sourceGlbSha256": "64cb20030a440c51c90f10a766a7704b770b9103f9a80a3ad2cb82ffe6394d2e",
+   "referenceSha256": "60606e9a9c40fa9ae14c76b491e549f192c10c764c70d3c98f80df8a61551444"
+  },
+  {
+   "id": "station-dock",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "e85cb08e-a8c5-408e-988e-fbd6279ef81a",
+   "generateNodeId": "5ecc483a-21c4-4ce8-9eeb-aa26b38dbce4",
+   "taskId": "cf7b93df-214f-48f7-83c7-9710f3d0d714",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 13184776,
+   "sourceGlbSha256": "cc1c3fb62d24d4728a87138c9c21be850cd4188d59abb6d07deaf9a1b876e269",
+   "referenceSha256": "928acee279dbe9a00b0ad4894ac6c1eac9955a95c2fd10bc3fef85a940acecaa"
+  },
+  {
+   "id": "station-haven",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "3fcee0bb-e6aa-48c3-9642-46d332f2492d",
+   "generateNodeId": "c1b5a201-4bc6-4d2d-9f21-4a59f3ed4fff",
+   "taskId": "bb382c67-62ea-4178-8e23-06eb5fe5aff7",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 13289660,
+   "sourceGlbSha256": "3319974d8384e99c2ec22a55cea9e379c1d4c51d3acb888a1955345fff2ecfd3",
+   "referenceSha256": "954d95c3106245d97db157211da201d5c04bbbe2f7024ba780fcea0d7b7d999b"
+  },
+  {
+   "id": "gate",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "823cb6bb-18e5-4d1f-9201-78afe989f3d8",
+   "generateNodeId": "9a71e22c-f976-4adb-a584-a9f0d6b3c511",
+   "taskId": "c860cd30-483e-43e7-9bd5-f3fcd79a2702",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 12861900,
+   "sourceGlbSha256": "f85652735afc81dd335703e5028e6e24e65d384a8549fb1af4d1221ca0370d48",
+   "referenceSha256": "9b33a09a8d8e802f29316c8eef1850e350585b12f6ddb26e6a58a1bd93f450b1"
   }
  ]
 }
