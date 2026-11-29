@@ -466,7 +466,7 @@
 
     function removePiece(entry) {
       if (!entry) return;
-      if (entry.figure) { if (!entry.figure.keep) state.figures.remove(entry); return; }
+      if (entry.figure) { if (!entry.figure.keep && state.figures) state.figures.remove(entry); return; }
       pieceGroup.remove(entry.mesh);
       entry.material.dispose();
       if (entry.padMaterial) entry.padMaterial.dispose();
@@ -692,9 +692,9 @@
       }
       if (current.pieceSet !== state.requestedSet) {
         state.requestedSet = current.pieceSet;
-        clearPieceSet();
         state.pieces.forEach((entry) => removePiece(entry));
         state.pieces.clear();
+        clearPieceSet();
         state.loaded = false;
         state.built = false;
         loadPieces();

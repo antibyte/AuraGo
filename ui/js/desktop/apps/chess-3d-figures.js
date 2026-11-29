@@ -89,6 +89,23 @@
     return { head: [pts[0]], tail: pts.slice() };
   }
 
+  /* Splits a polyline at the point nearest to `v`. */
+  function splitNearest(pts, v) {
+    let best = { d: Infinity, i: 1, p: pts[0] };
+    for (let i = 1; i < pts.length; i += 1) {
+      const a = pts[i - 1];
+      const b = pts[i];
+      const lx = b[0] - a[0];
+      const lz = b[1] - a[1];
+      const len2 = lx * lx + lz * lz;
+      const k = len2 < EPS ? 0 : Math.max(0, Math.min(1, ((v[0] - a[0]) * lx + (v[1] - a[1]) * lz) / len2));
+      const p = [a[0] + lx * k, a[1] + lz * k];
+      const d = dist(p, v);
+      if (d < best.d) best = { d: d, i: i, p: p };
+    }
+    return { head: pts.slice(0, best.i).concat([best.p]), tail: [best.p].concat(pts.slice(best.i)) };
+  }
+
   /* A skinned model cannot be copied with clone(true) alone: the copy would
      keep deforming the bones of the original. Rebind every SkinnedMesh to the
      cloned bones by name and rebuild its skeleton from the original inverses. */
@@ -200,22 +217,27 @@
         ? window.fetch(BASE + 'manifest.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)
         : Promise.resolve(null);
       const loads = [];
+      let failure = null;
       ['white', 'black'].forEach((side) => {
         Object.keys(PIECES).forEach((code) => {
           const key = side + '-' + PIECES[code];
-          loads.push(new Promise((resolve, reject) => {
+          loads.push(new Promise((resolve) => {
             loader.load(BASE + key + '.glb', (gltf) => {
-              protos.set(key, { scene: gltf.scene, clips: gltf.animations || [] });
+              if (disposed) disposeTree(gltf.scene);
+              else protos.set(key, { scene: gltf.scene, clips: gltf.animations || [] });
               resolve();
-            }, undefined, reject);
+            }, undefined, (error) => { failure = failure || error || new Error(key); resolve(); });
           }));
         });
       });
       return Promise.all([manifestLoad, Promise.all(loads)]).then((result) => {
+        if (failure) throw failure;
         manifest = (result[0] && result[0].figures) || {};
         return true;
       }).catch((error) => {
         warnOnce(error);
+        protos.forEach((proto) => disposeTree(proto.scene));
+        protos.clear();
         return false;
       });
     }
@@ -253,8 +275,7 @@
         if (clip) actions[clipName] = mixer.clipAction(clip);
       });
       if (!actions.idle) {
-        const any = actions.walk || (proto.clips[0] ? mixer.clipAction(proto.clips[0]) : null);
-        if (any) actions.idle = any;
+        if (actions.walk) actions.idle = actions.walk;
       }
       ['fall', 'attack'].forEach((once) => {
         if (!actions[once]) return;
@@ -493,7 +514,7 @@
       pending = null;
       if (!victim && !(opts && opts.castle)) {
         const passant = enPassantVictim(entry, to);
-        if (passant && capture(passant)) { victim = pending; pending = null; }
+        if (passant && capture(passant)) { victim = pending; pending = null; victim.passant = true; }
       }
       const total = pathLength(pts);
       const scale = Math.min(MAX_SCALE, Math.max(1, total / (f.walkSpeed * MAX_MOVE_S)));
@@ -502,7 +523,10 @@
       const steps = [];
       if (victim) startVictim(victim);
       if (victim && total > ctx.square * STANDOFF + EPS) {
-        const parts = splitFromEnd(pts, ctx.square * STANDOFF);
+        const vpos = victim.holder.position;
+        /* En passant: the victim stands beside the start, so stop where the
+           route comes closest to it instead of short of the empty target. */
+        const parts = victim.passant ? splitNearest(pts, [vpos.x, vpos.z]) : splitFromEnd(pts, ctx.square * STANDOFF);
         pushLegs(steps, parts.head, true);
         const last = parts.head[parts.head.length - 1];
         const vp = victim.holder.position;
