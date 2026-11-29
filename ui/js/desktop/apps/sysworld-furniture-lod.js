@@ -24,7 +24,7 @@ export function setDesigns(counts, catalog, level, lod = FURNITURE_LOD) {
   return out;
 }
 
-export function createFurnitureSets({ pieces, near, far, isNear = () => false, lod = FURNITURE_LOD }) {
+export function createFurnitureSets({ pieces, near, far, isNear = () => false, tint = null, lod = FURNITURE_LOD }) {
   const groups = [], meshes = [], placement = new THREE.Matrix4(), part = new THREE.Matrix4(), position = new THREE.Vector3(),
     turn = new THREE.Quaternion(), scale = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), byAsset = new Map();
   for (const p of pieces) if (near.has(p.asset) && far.has(p.asset)) { if (!byAsset.has(p.asset)) byAsset.set(p.asset, []); byAsset.get(p.asset).push(p); }
@@ -34,13 +34,24 @@ export function createFurnitureSets({ pieces, near, far, isNear = () => false, l
     template.traverse(node => {
       if (!node.isMesh) return;
       const mesh = new THREE.InstancedMesh(node.geometry, node.material, list.length), source = new Float32Array(list.length * 16);
+      // A per-piece colour: a grove is not one green. Only the pieces that ask for it get a colour
+      // buffer, so a tree pit's cast-iron grate never turns green.
+      const colours = tint ? new Float32Array(list.length * 3).fill(1) : null;
       list.forEach((p, i) => {
         placement.compose(position.set(p.x, p.y || 0, p.z), turn.setFromAxisAngle(up, p.angle || 0), scale.fromArray(p.scale || [1, 1, 1]));
         part.multiplyMatrices(placement, node.matrixWorld).toArray(source, i * 16);
+        const colour = tint?.(asset, node.material?.name, p);
+        if (colour) colours.set(colour, i * 3);
       });
+      if (colours) {
+        // The buffer is a copy: write() reorders the colours with the matrices, so the source and
+        // the instance buffer must not be the same array.
+        mesh.instanceColor = new THREE.InstancedBufferAttribute(colours.slice(), 3);
+        mesh.instanceColor.needsUpdate = true;
+      }
       mesh.count = 0; mesh.castShadow = true; mesh.receiveShadow = true;
       Object.assign(mesh.userData, { near: !!isNear(asset), furniture: kind, asset });
-      meshes.push(mesh); out.push({ mesh, source });
+      meshes.push(mesh); out.push({ mesh, source, colours });
     });
     return out;
   }
@@ -48,10 +59,16 @@ export function createFurnitureSets({ pieces, near, far, isNear = () => false, l
   const total = groups.reduce((n, g) => n + g.list.length, 0);
   let lastTime = -Infinity, lastX = NaN, lastZ = NaN, sorts = 0, nearCount = 0;
   function write(entries, list, flags, want) {
-    for (const { mesh, source } of entries) {
+    for (const { mesh, source, colours } of entries) {
       const target = mesh.instanceMatrix.array; let k = 0;
-      for (let i = 0; i < list.length; i++) if (flags[i] === want) { for (let j = 0; j < 16; j++) target[k * 16 + j] = source[i * 16 + j]; k++; }
+      const colourTarget = colours ? mesh.instanceColor.array : null;
+      for (let i = 0; i < list.length; i++) if (flags[i] === want) {
+        for (let j = 0; j < 16; j++) target[k * 16 + j] = source[i * 16 + j];
+        if (colourTarget) for (let j = 0; j < 3; j++) colourTarget[k * 3 + j] = colours[i * 3 + j];
+        k++;
+      }
       mesh.count = k; mesh.instanceMatrix.needsUpdate = true;
+      if (colourTarget) mesh.instanceColor.needsUpdate = true;
       if (k) mesh.computeBoundingSphere();
     }
   }

@@ -18,7 +18,17 @@ export const KINDS = {
   // Robot-local rubber (soles, flex sleeves, belts): dark, rough, barely wet.
   'city.robot-rubber': {top: 'panels', side: 'panels', albedo: .3, rough: .75, bump: .008, wet: .25},
   'city.ceramic': {top: 'concrete', side: 'concrete', albedo: .3, rough: .4, bump: .008, wet: .8, puddle: [.452, .445]},
-  'city.leaf': {top: 'foliage', side: 'foliage', albedo: .7, rough: .3, bump: .03, wet: .5, sway: .045},
+  // Foliage: the leaf map is a clump pattern. It repeats about every four metres, so one clump of
+  // the map covers about half a metre of crown, and it carries only a whisper of bump: a strong one
+  // reads as gravel.
+  'city.leaf': {top: 'foliage', side: 'foliage', albedo: .3, rough: .62, bump: .004, wet: .45, sway: .045, topScale: .75, sideScale: .75},
+  // Bark: the tree trunks use the city's bronze metal; this is the matte bark they get instead.
+  'city.bark': {top: 'foliage', side: 'foliage', albedo: .45, rough: .82, bump: .012, wet: .7, topScale: 1.6, sideScale: .7},
+  // The soil in a planted bed: dark earth, not the void the street's asphalt leaves behind.
+  'city.soil': {top: 'gravel', side: 'concrete', albedo: .85, rough: .95, bump: .012, wet: .9, topScale: .7},
+  // The planted plots between the pavements: a lawn is a mat of grass, not a leaf canopy. It uses
+  // the leaf map at a much larger scale and never sways.
+  'lawn': {top: 'foliage', side: 'foliage', albedo: .62, rough: .92, bump: .006, wet: .85, topScale: 1, sideScale: 1},
   // Kit v3 street materials (baked AO in COLOR_0 multiplies the albedo).
   'city.kerb': {top: 'concrete', side: 'concrete', albedo: .45, rough: .55, bump: .01, wet: 1},
   'city.setts': {top: 'pavers', side: 'concrete', albedo: .5, rough: .6, bump: .014, wet: 1, topScale: 2, puddle: [.520, .503]},
@@ -241,7 +251,7 @@ export function createSurfaces(renderer, options = {}) {
         const entries = (manifest.textures || []).filter(entry => slots[entry.id] && /^[a-z-]+\.webp$/.test(entry.file) && entry.tile_metres > 0);
         manifest.entries = entries; expected = entries.reduce((sum, entry) => sum + (entry.bytes || 0), 0);
         for (const entry of entries) tiles[entry.id] = entry.tile_metres;
-        for (const [name, config] of Object.entries(KINDS)) scales[name].value.set(1 / ((tiles[config.top] || 4) / (config.topScale || 1)), 1 / (tiles[config.side] || 4));
+        for (const [name, config] of Object.entries(KINDS)) scales[name].value.set(1 / ((tiles[config.top] || 4) / (config.topScale || 1)), 1 / ((tiles[config.side] || 4) / (config.sideScale || 1)));
       }
       const missing = manifest.entries.filter(entry => slots[entry.id].value === placeholder);
       const results = await Promise.allSettled(missing.map(texture));

@@ -73,33 +73,60 @@ const SEA = {
 void main(){vec4 w=modelMatrix*vec4(position,1.0);vWorld=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`,
-  fragment: `uniform float time,day;uniform vec3 deep,shallow,sky,sunDir,sunColor,glow;uniform vec4 island;varying vec3 vWorld;
+  // The swell is the shared `height` function (harbour hulls ride it, scripts/test-system-world-harbour.mjs
+  // keeps the two in step). The shading adds a short chop on top: two crossed ripples, far too small to
+  // move a hull, that give the surface its grain and break the reflection into glitter.
+  fragment: `uniform float time,day;uniform vec3 deep,shallow,sky,skyTop,sunDir,sunColor,glow;uniform vec4 island;varying vec3 vWorld;
 #include <fog_pars_fragment>
 ${NOISE}
 float height(vec2 p){return 0.36*sin(p.x*0.09+time*0.9+sin(p.y*0.07)*1.5)+0.26*sin(p.y*0.11-time*0.7+p.x*0.03)
 +0.12*sin((p.x+p.y)*0.21+time*1.4)+0.07*sin(p.x*0.52-p.y*0.37+time*2.2);}
-void main(){vec2 p=vWorld.xz;float e=0.6;
+void main(){vec2 p=vWorld.xz;
+float dist=length(cameraPosition.xz-p);
+// A ripple finer than a pixel would only sparkle, so the chop fades out with the distance.
+float fine=1.0-smoothstep(35.0,170.0,dist);
+float e=0.6;
 vec3 n=normalize(vec3(height(p-vec2(e,0.0))-height(p+vec2(e,0.0)),2.0*e*0.9,height(p-vec2(0.0,e))-height(p+vec2(0.0,e))));
-vec3 view=normalize(cameraPosition-vWorld);float fresnel=pow(clamp(1.0-dot(n,view),0.0,1.0),4.0);
-vec3 col=mix(deep,shallow,clamp(0.5+n.x*2.5,0.0,1.0));col=mix(col,sky,0.22+0.62*fresnel);
-vec3 refl=reflect(-view,n);float spec=pow(max(dot(refl,sunDir),0.0),260.0)*2.6+pow(max(dot(refl,sunDir),0.0),28.0)*0.22;
-float sparkle=pow(max(0.0,sin(p.x*3.7+time*3.0)*sin(p.y*4.1-time*2.3)),40.0)*0.35*max(0.0,dot(refl,sunDir));
-float path=pow(max(dot(refl,sunDir),0.0),60.0)*smoothstep(0.55,0.95,vnoise(p*1.7+vec2(time*0.8,-time*0.5)))*0.9;
-col+=sunColor*(spec+sparkle+path);
+float c1=sin(p.x*1.9+p.y*0.7+time*2.6),c2=sin(p.x*-0.6+p.y*2.3-time*3.1);
+vec2 chop=vec2(1.9*c1-0.6*c2,0.7*c1+2.3*c2)*0.014*fine;
+n=normalize(n+vec3(-chop.x,0.0,-chop.y));
+vec3 view=normalize(cameraPosition-vWorld);
+float facing=clamp(dot(n,view),0.0,1.0);
+float fresnel=0.02+0.98*pow(1.0-facing,5.0);
+// The body of the water: a crest catches the light, the trough keeps the deep colour, and the band
+// along the island is shallower and lighter.
+float crest=clamp(n.y*1.5-0.42,0.0,1.0);
 vec2 q=max(abs(p-island.xy)-island.zw,0.0);float edge=length(q);
+float bank=1.0-smoothstep(0.0,14.0,edge);
+// Wide, slow areas of calmer and rougher water keep the open sea from reading as one flat tone.
+float swell=0.93+0.14*vnoise(p*0.02+vec2(time*0.02,-time*0.013));
+vec3 body=mix(deep,shallow,clamp(crest*0.8+bank*0.4,0.0,1.0))*swell;
+// The reflected sky: the horizon low, the dome high.
+vec3 refl=reflect(-view,n);
+vec3 skyCol=mix(sky,skyTop,pow(clamp(refl.y,0.0,1.0),0.6));
+vec3 col=mix(body,skyCol,fresnel);
+// The sun: a sharp highlight, a soft sheen and a broken glitter path.
+float s=max(dot(refl,sunDir),0.0);
+float glint=smoothstep(0.82,1.0,vnoise(p*9.0+vec2(time*0.8,-time*0.5)))*smoothstep(0.3,0.9,vnoise(p*3.1-time*0.3));
+col+=sunColor*(pow(s,200.0)*2.6+pow(s,26.0)*0.18+pow(s,70.0)*glint*1.3+pow(s,40.0)*fine*glint*1.1);
+// Foam along the island: a lacy band that follows the swell.
 float wobble=(vnoise(p*0.35+vec2(time*0.4,time*0.23))-0.5)*2.6;
-float foam=smoothstep(3.2,0.0,edge+wobble)*(0.55+0.45*sin(edge*1.7-time*2.1))*smoothstep(0.35,0.7,vnoise(p*1.3-time*0.3));
-col=mix(col,vec3(0.62,0.74,0.8)*(0.28+0.72*day),clamp(foam,0.0,1.0)*0.7);
+float lace=0.45+0.55*smoothstep(0.35,0.8,vnoise(p*1.5-time*0.4));
+float foam=smoothstep(3.6,0.0,edge+wobble)*lace*(0.55+0.45*sin(edge*2.2-time*2.4));
+col=mix(col,vec3(0.66,0.78,0.84)*(0.3+0.7*day),clamp(foam,0.0,1.0)*0.75);
 float night=1.0-day;
-col+=glow*exp(-edge*0.045)*night*(0.3+0.7*smoothstep(0.3,0.85,vnoise(p*0.45+vec2(time*0.35,-time*0.2))*vnoise(p*0.17-vec2(time*0.12,0.0))*1.8))*(0.25+fresnel*0.9);
+col+=glow*exp(-edge*0.05)*night*(0.3+0.7*smoothstep(0.3,0.85,vnoise(p*0.45+vec2(time*0.35,-time*0.2))*vnoise(p*0.17-vec2(time*0.12,0.0))*1.8))*(0.25+fresnel*0.9);
 gl_FragColor=vec4(col,1.0);
 #include <fog_fragment>
 }`,
 };
+// Sea mist: a band that hugs the island and thins out over the open water, so the sea keeps its
+// colour instead of sitting under a flat veil.
 const MIST = `uniform float time,strength;uniform vec3 color;uniform vec4 island;varying vec3 vWorld;${NOISE}
 void main(){vec2 p=vWorld.xz;float n=vnoise(p*0.012+vec2(time*0.017,-time*0.011))*0.6+vnoise(p*0.031-vec2(time*0.02,time*0.013))*0.4;
-float mist=smoothstep(0.32,0.82,n);vec2 d2=max(abs(p-island.xy)-island.zw,0.0);float outside=smoothstep(0.0,70.0,length(d2));
-float far=1.0-smoothstep(500.0,850.0,length(p));gl_FragColor=vec4(color,mist*outside*far*strength);}`;
+float mist=smoothstep(0.32,0.82,n);vec2 d2=max(abs(p-island.xy)-island.zw,0.0);float off=length(d2);
+float band=smoothstep(0.0,16.0,off)*(1.0-smoothstep(55.0,210.0,off));float far=1.0-smoothstep(500.0,850.0,length(p));
+gl_FragColor=vec4(color,mist*band*far*strength);}`;
 const DUST = {
   vertex: `attribute vec3 seed;uniform float time,pointScale;varying float vAlpha;
 void main(){vec3 p=position;p.x+=sin(time*0.11*seed.x+seed.y*6.28)*9.0+time*0.35*(seed.z-0.5);p.y+=sin(time*0.13+seed.z*6.28)*3.0;
@@ -203,7 +230,7 @@ export function createAtmosphere(scene, options = {}) {
   // Animated water replaces the flat standard sea; fog still fades it to the horizon. It reaches
   // past the distant coastline, so high views never see the sky dome through a gap.
   const sea = own(new THREE.PlaneGeometry(2800, 2800), shader(SEA.vertex, SEA.fragment, {
-    time, day, glow: { value: glow }, island: { value: new THREE.Vector4(0, -7, 85, 87) }, deep: { value: new THREE.Color(0x061420) }, shallow: { value: new THREE.Color(0x0e3350) }, sky: { value: horizon.clone().multiplyScalar(.7) },
+    time, day, glow: { value: glow }, island: { value: new THREE.Vector4(0, -7, 85, 87) }, deep: { value: new THREE.Color(0x061420) }, shallow: { value: new THREE.Color(0x0e3350) }, sky: { value: horizon.clone().multiplyScalar(.7) }, skyTop: { value: horizon.clone().multiplyScalar(.85) },
     sunDir: { value: sunDir }, sunColor: { value: new THREE.Color(0xdff0ff) }, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 }, fogNear: { value: 1 }, fogFar: { value: 1000 },
   }, { fog: true }));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -3.2; group.add(sea);
@@ -331,8 +358,9 @@ gl_Position=projectionMatrix*modelViewMatrix*p;}`,
       glow.set(0x4a2a18).lerp(new THREE.Color(0x6b3a22),dusk.value);
       haze.copy(scene.fog.color);stars.visible=daylight<.35;
       sea.material.uniforms.sky.value.copy(horizon).lerp(zenith,dusk.value*.65).multiplyScalar(.7);
-      sea.material.uniforms.deep.value.set(0x061420).lerp(new THREE.Color(0x0a3656),daylight);
-      sea.material.uniforms.shallow.value.set(0x0e3350).lerp(new THREE.Color(0x1d6f98),daylight);
+      sea.material.uniforms.skyTop.value.copy(horizon).lerp(zenith,.5).multiplyScalar(.85);
+      sea.material.uniforms.deep.value.set(0x061420).lerp(new THREE.Color(0x082a44),daylight);
+      sea.material.uniforms.shallow.value.set(0x0e3350).lerp(new THREE.Color(0x14567d),daylight);
       mist.material.uniforms.strength.value=.55*(1-daylight*.85);
       coastShade.value=.82-.22*(1-daylight)-.2*dusk.value;shoreStrength.value=Math.max(0,1-daylight*1.6)*(1-dusk.value*.5);
       sea.material.uniforms.sunColor.value.set(0xdff0ff).lerp(new THREE.Color(0xffa060),dusk.value);
