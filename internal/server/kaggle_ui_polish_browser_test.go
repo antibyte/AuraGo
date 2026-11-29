@@ -82,6 +82,14 @@ func TestKaggleDesktopPolishBrowser(t *testing.T) {
 	if !page.MustEval(`()=>{const chip=document.querySelector('.kg-nav-status');return !!chip&&chip.tagName==='A'&&chip.getAttribute('href')==='/config#kaggle'&&chip.getAttribute('aria-label').includes(I18N['kaggle.settings'])&&chip.getAttribute('aria-label').includes(chip.textContent);}`).Bool() {
 		t.Fatal("sidebar state does not link to the Kaggle settings")
 	}
+	// The state text stays inside its chip: the 170px rail is narrower than a German sentence.
+	if !page.MustEval(`()=>{const chip=document.querySelector('.kg-nav-status');const label=chip.querySelector('.kg-nav-status-label');if(!label)return false;const box=chip.getBoundingClientRect(),text=label.getBoundingClientRect();return text.right<=box.right+0.5&&text.bottom<=box.bottom+0.5&&chip.scrollWidth<=chip.clientWidth+1;}`).Bool() {
+		t.Fatal("sidebar state text runs past its chip")
+	}
+	// A longer translation wraps inside the chip instead of crossing its border.
+	if !page.MustEval(`()=>{const chip=document.querySelector('.kg-nav-status');const label=chip.querySelector('.kg-nav-status-label');const original=label.textContent;label.textContent='Zugangsdaten gespeichert';const box=chip.getBoundingClientRect(),text=label.getBoundingClientRect();const ok=text.right<=box.right+0.5&&text.bottom<=box.bottom+0.5&&chip.scrollWidth<=chip.clientWidth+1;label.textContent=original;return ok;}`).Bool() {
+		t.Fatal("sidebar state text runs past its chip for a long translation")
+	}
 	// The overview tile opens the job list.
 	if !page.MustEval(`()=>{const tile=[...document.querySelectorAll('.kg-stats button')].find(b=>b.textContent.includes(I18N['kaggle.active_jobs']));return !!tile&&tile.textContent.includes('2');}`).Bool() {
 		t.Fatal("overview does not offer the active job count")
