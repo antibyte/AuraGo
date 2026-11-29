@@ -202,6 +202,7 @@ type ContextFlags struct {
 	LocalWikipediaEnabled    bool
 	RetroGamesEnabled        bool
 	StorymakerEnabled        bool
+	TubeWatchEnabled         bool
 	ThreeDPrinterEnabled     bool
 	OllamaEnabled            bool
 	TailscaleEnabled         bool

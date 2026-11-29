@@ -715,6 +715,9 @@ func adaptiveAdditiveToolsForQuery(userQuery string) []string {
 	if isStorymakerIntent(normalized) {
 		out = append(out, "storymaker")
 	}
+	if isTubeWatchIntent(normalized) {
+		out = append(out, "tubewatch")
+	}
 	return out
 }
 
@@ -748,6 +751,24 @@ func isStorymakerIntent(normalizedQuery string) bool {
 		"erkl rvideo", "erklaervideo", "erklarvideo", "erkl rfilm", "erklaerfilm", "erklarfilm",
 		"explainer video", "explainer film", "explainer clip", "explainer movie",
 		"storymaker", "story maker",
+	} {
+		if strings.Contains(padded, " "+term) {
+			return true
+		}
+	}
+	return false
+}
+
+// isTubeWatchIntent offers the tubewatch tool when the user talks about
+// followed YouTube channels or subscriptions. normalizeAdaptiveIntentText turns
+// an umlaut into a space, so "Kanäle" arrives as "kan le". A term matches only
+// at the start of a word; a bare "youtube" or "kanal" is not a term (videos,
+// downloads, Discord channels), and "youtube kann" does not match.
+func isTubeWatchIntent(normalizedQuery string) bool {
+	padded := " " + normalizedQuery
+	for _, term := range []string{
+		"tubewatch", "tube watch", "youtube channel", "youtube subscription",
+		"youtube kanal", "youtube kan le", "youtube kanaele", "youtube abos", "youtube abonn",
 	} {
 		if strings.Contains(padded, " "+term) {
 			return true
