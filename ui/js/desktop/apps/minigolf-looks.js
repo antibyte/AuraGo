@@ -22,6 +22,7 @@ export const LOOKS = deepFreeze({
         rim: null,
         environment: .85,
         bloom: { strength: .14, radius: .4, threshold: .95 },
+        grade: { contrast: 1.03, saturation: 1.03, vignette: .10 },
         water: { mode: 'lagoon', shallow: 0x62e3d6, deep: 0x0f6f93, foam: 0xf5fffb, level: -1.15 },
         fx: { grass: 0x9fd86a, sand: 0xf0d49a, wood: 0x9a6038, stone: 0xb7ab98, wall: 'chips', splash: 0xd4f7f4, ambient: 'glint', ambientColor: 0xfff8d8, gold: 0xffd35a, confetti: [0xd9483b, 0xf2b33d, 0x2ec4c9, 0xf4e9d0, 0x5dbb63] }
     },
@@ -34,6 +35,7 @@ export const LOOKS = deepFreeze({
         rim: null,
         environment: .7,
         bloom: { strength: .22, radius: .5, threshold: .85 },
+        grade: { contrast: 1.04, saturation: 1.02, vignette: .12 },
         water: { mode: 'jungle', shallow: 0x3cc2a8, deep: 0x125f5c, foam: 0xeefcf0, level: -1.15 },
         fx: { grass: 0x7fbf4a, sand: 0xd9b27a, wood: 0x8a5a32, stone: 0xc9b089, wall: 'dust', splash: 0xc7efe2, ambient: 'fireflies', ambientColor: 0xd9ff8a, gold: 0xffc94a, confetti: [0xe8b33a, 0x8cc04a, 0xff8a2a, 0x2aa39a, 0xf4e2c0] }
     },
@@ -46,15 +48,16 @@ export const LOOKS = deepFreeze({
         rim: { color: 0x7fb4ff, intensity: .9, direction: [.6, .35, -.72] },
         environment: .55,
         bloom: { strength: .42, radius: .55, threshold: .75 },
+        grade: { contrast: 1.02, saturation: 1.05, vignette: .10 },
         water: { mode: 'void', level: -1.15 },
         fx: { grass: 0x9a98b0, sand: 0xb7b4c8, wood: 0xffd27a, stone: 0xc0bcd6, wall: 'sparks', splash: 0xc9c6dd, ambient: 'dust', ambientColor: 0xb8c4ff, gold: 0x38f2ff, confetti: [0x38f2ff, 0xff4fd8, 0xff8a3d, 0xe8ecf2, 0x7fb4ff] }
     }
 });
 
 export const TIERS = deepFreeze({
-    low: { dpr: 1, shadows: 0, bloom: false, clouds: false, twinkle: false, waterMotion: false, glints: false, scatter: false, motion: false, particles: 60, trail: false },
-    medium: { dpr: 1.5, shadows: 1024, bloom: true, clouds: true, twinkle: false, waterMotion: true, glints: false, scatter: true, motion: true, particles: 160, trail: true },
-    high: { dpr: 2, shadows: 2048, bloom: true, clouds: true, twinkle: true, waterMotion: true, glints: true, scatter: true, motion: true, particles: 320, trail: true }
+    low: { dpr: 1, shadows: 0, bloom: false, shadowRadius: 0, fxaa: false, bloomScale: .5, clouds: false, twinkle: false, waterMotion: false, glints: false, scatter: false, motion: false, particles: 60, trail: false },
+    medium: { dpr: 1.5, shadows: 1024, bloom: true, shadowRadius: 1.25, fxaa: true, bloomScale: 1 / 3, clouds: true, twinkle: false, waterMotion: true, glints: false, scatter: true, motion: true, particles: 160, trail: true },
+    high: { dpr: 2, shadows: 2048, bloom: true, shadowRadius: 2, fxaa: true, bloomScale: .5, clouds: true, twinkle: true, waterMotion: true, glints: true, scatter: true, motion: true, particles: 320, trail: true }
 });
 
 export const tierConfig = tier => TIERS[tier] || TIERS.medium;

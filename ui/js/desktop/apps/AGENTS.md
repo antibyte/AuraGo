@@ -981,7 +981,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `desktopLocalI18nHelpers` (`ui/i18n_lint_test.go`).
 - P2 renderer modules: `minigolf-looks.js` (pure data: `LOOKS`, `TIERS`,
   `lookOf()` reading the manifest `world`, `placementMatrix()`),
-  `minigolf-camera.js` (pure intro-flight maths), `minigolf-sky.js` (per-look sky
+  `minigolf-post.js` (`createGradePass()`, static scene-linear contrast,
+  saturation and restrained radial vignette), `minigolf-camera.js` (pure intro-flight maths), `minigolf-sky.js` (per-look sky
   dome, `createEnvironment()` PMREM, and for the moon a seeded 1,250-star field with
   a galactic band, colour tints, high-tier twinkling with diffraction spikes, three
   GPU-timed shooting stars and an Earth with drifting clouds, night-side city lights
@@ -1105,15 +1106,22 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   rest markers, name tags on ghost balls, a lane map with a persisted toggle, and
   the animated scorecard with grade badges, on top of the P2 look below.
 - P2 look: `LOOKS` (exposure, sky, fog, sun, rim, environment intensity, bloom,
-  water mode, FX palette) drives each world. The renderer uses
+  grade, water mode, FX palette) drives each world. The renderer uses
   `THREE.NeutralToneMapping` with per-look exposure, no hemisphere light, and
   `scene.environment` from the look's PMREM (kept per look for the scene's
   lifetime). The sun shadow camera covers ±9 m around the island (wider for large P3
   islands, see `overviewFor` below). `TIERS` (read
-  through `tierConfig(tier())`) sets pixel ratio, shadows, bloom, clouds, twinkle,
-  water motion and glints, scatter, motion, particle caps and the trail; the
-  governor still chooses `auto`. Low has no shadow maps and no composer: a blob
-  shadow sits under the ball instead.
+  through `tierConfig(tier())`) sets pixel ratio, shadows and `shadowRadius`, bloom,
+  `fxaa`, `bloomScale`, clouds, twinkle, water motion and glints, scatter, motion,
+  particle caps and the trail; the governor still chooses `auto`. Low has no
+  shadow maps and no composer: `renderer.render` keeps native antialias and a soft
+  radial-gradient `CanvasTexture` plane shadows the ball.
+- P2 post/tier contract: Medium and High run `RenderPass` → `UnrealBloomPass` →
+  `minigolf-post.js` grade → `OutputPass` → `FXAAPass`. The grade is static,
+  scene-linear and `toneMapped:false`, with no time, grain or noise; FXAA consumes
+  the display-referred output. Bloom is one-third of the physical drawing buffer on
+  Medium and one-half on High (`bloomScale` 1/3 and .5). `PCFShadowMap` stays in use, with
+  `sun.shadow.radius` 0/1.25/2 from `TIERS.shadowRadius`; Low bypasses the composer.
 - Kits and course data: `props-<look>.glb` is fetched once per look per scene
   (`kitFor`, in parallel with the course fetch). A failed fetch resolves to null and
   the course plays without props. The kit owns the geometry; `buildProps()` makes one
@@ -1172,9 +1180,11 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   the flag without waving, keeps the cup glow at .8 opacity, and leaves only the
   rings of the effects. The ball
   trail stays. Low tier also drops scatter props, sway, flicker and spin, the
-  composer (bloom) and the trail, and freezes the water.
+  composer (bloom/grade/FXAA) and the trail, and freezes the water.
 - `stats()` also reports `look`, `props` (placed instances), `env` (environment
-  set), `intro` (flight running) and `trail` (visible trail points). The camera and aim fields
+  set), `intro` (flight running), `trail` (visible trail points),
+  `post: {fxaa, grade, bloom, bloomScale}` and
+  `shadows: {enabled, size, radius}`. The camera and aim fields
   are `aimDots` (visible dots), `cupGlow`, `flagLift`, `orbit`, `tween`, `shake` (seconds
   left), `ballScale` and `userZoomed`. `triangles` and
   `calls` count the whole frame: `renderer.info.autoReset` is false and the counters
@@ -1245,7 +1255,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   later loads under reduced motion start no flight. It loads the finale of each world of manifest v2
   (`pirate-06`, `temple-12`, `moon-18`; `AURAGO_MINIGOLF_ALL_COURSES=1` loads all 18) through the menus
   (`graphics.look` equals the world id, props and environment present; the moon sky reports
-  stars, sparkles and shooting stars and follows the motion preference) and checks that the ball rests on its tee
+  stars, sparkles and shooting stars and follows the motion preference), checks
+  `graphics.post`/`graphics.shadows` against the effective tier, and checks that the ball rests on its tee
   floor, which proves that the collision came from the GLB; the world cards are `full,pirate,temple,moon,practice`. `AURAGO_MINIGOLF_BENCHMARK=1`
   logs 240-frame 1920×1080 measurements per tier (run with `go test -v`).
   Browser/GPU measurements and human listening remain separate acceptance steps.

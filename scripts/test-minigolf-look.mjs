@@ -16,6 +16,17 @@ for (const id of LOOK_IDS) {
     assert.ok(look.fx.confetti.length >= 4, `${id} confetti colours`);
     assert.ok(['lagoon', 'jungle', 'void'].includes(look.water.mode), `${id} water mode`);
 }
+function validateGrades() {
+    for (const id of LOOK_IDS) {
+        const look = LOOKS[id];
+        assert.ok(look.grade, `${id} grade`);
+        for (const key of ['contrast', 'saturation', 'vignette']) assert.ok(Number.isFinite(look.grade[key]), `${id} grade.${key} is finite`);
+        assert.ok(look.grade.contrast >= .98 && look.grade.contrast <= 1.08, `${id} grade contrast stays conservative`);
+        assert.ok(look.grade.saturation >= .95 && look.grade.saturation <= 1.10, `${id} grade saturation stays conservative`);
+        assert.ok(look.grade.vignette >= 0 && look.grade.vignette <= .16, `${id} grade vignette stays restrained`);
+    }
+}
+validateGrades();
 assert.equal(LOOKS.moon.water.mode, 'void');
 assert.equal(LOOKS.moon.fog, null);
 // The moon sky carries its own effect data: a galactic band, clustered stars and shooting stars.
@@ -42,6 +53,13 @@ assert.deepEqual(['low', 'medium', 'high'].map(tier => TIERS[tier].particles), [
 assert.equal(TIERS.low.scatter, false);
 assert.equal(TIERS.low.shadows, 0);
 assert.equal(TIERS.high.shadows, 2048);
+function validateGraphicsTiers() {
+    for (const tier of ['low', 'medium', 'high']) assert.ok(Number.isFinite(TIERS[tier].shadowRadius) && TIERS[tier].shadowRadius >= 0, `${tier} shadow radius`);
+    assert.ok(TIERS.low.shadowRadius < TIERS.medium.shadowRadius && TIERS.medium.shadowRadius < TIERS.high.shadowRadius, 'shadow radius increases with tier');
+    assert.deepEqual(['low', 'medium', 'high'].map(tier => TIERS[tier].fxaa), [false, true, true]);
+    assert.deepEqual(['low', 'medium', 'high'].map(tier => TIERS[tier].bloomScale), [.5, 1 / 3, .5]);
+}
+validateGraphicsTiers();
 assert.equal(tierConfig('nonsense'), TIERS.medium);
 
 // Placement [name, x, y, z, yaw, scale] -> column-major matrix (yaw about +Y).
