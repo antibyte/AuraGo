@@ -397,6 +397,11 @@ func TestDesktopChessUsesThemeIcons(t *testing.T) {
 			t.Fatalf("desktop chess template must use theme icon marker %q", want)
 		}
 	}
+	// Every chess glyph is an action icon: the runtime then draws it in the colour of its own
+	// control, while a plain theme image would keep the dark colour of its file.
+	if !strings.Contains(fx, "classes.push('vd-chess-action-icon')") {
+		t.Fatal("desktop chess icons must use the action icon role")
+	}
 	for _, source := range []string{app, fx} {
 		for _, unwanted := range []string{
 			"iconMarkup('rotate'",

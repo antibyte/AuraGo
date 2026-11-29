@@ -4661,6 +4661,13 @@ buttons and menu popovers remain excluded from those gestures.
   `go test ./ui/ -run TestDesktopChess`, `node scripts/test-chess-assets.mjs`
   and `node scripts/test-chess-browser.mjs` (plates, rim order and flip, skins,
   clocks, selection and legal-move markers, capture trays, the stacked layout).
+- Every chess glyph is an action icon: the template in `chess-fx.js` gives every
+  icon the `vd-chess-action-icon` role, so the shell runtime draws it in the
+  colour of its own control (a packed atlas or a symbol in the current colour).
+  A plain theme image keeps the dark colour of its file and disappears on the
+  dark chess chrome, so the review scrubber and the settings row keep the role.
+  Verify with `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run
+  TestDesktopChessIconsStayVisible`.
 - `writer.js` owns Autor's native DOCX document, file operations and lifecycle;
   `writer-commands.js` owns the command table every surface reads (menus,
   toolbar, shortcuts, tooltips), the one "blocked while suggesting" rule, the

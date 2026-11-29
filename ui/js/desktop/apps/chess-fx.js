@@ -632,7 +632,14 @@
         const esc = ctx.esc;
         const t = ctx.t;
         const king = (pieceGlyph && pieceGlyph.k) || '♚';
-        const icon = (k, fb, cls) => ctx.iconMarkup(k, fb, cls || 'vd-chess-action-icon', 14);
+        /* Every chess glyph is an action icon: the role draws it in the control's own foreground
+           colour, while a plain theme image would keep the dark colour of its file and vanish on the
+           dark chess chrome. */
+        const icon = (k, fb, cls) => {
+            const classes = (cls || '').split(/\s+/).filter(Boolean);
+            if (!classes.includes('vd-chess-action-icon')) classes.push('vd-chess-action-icon');
+            return ctx.iconMarkup(k, fb, classes.join(' '), 14);
+        };
         /* One player plate: avatar, name, thinking dots, captured material, lead and clock. */
         const plate = side =>
             '<div class="vd-chess-plate" data-plate="' + side + '" role="group">' +
