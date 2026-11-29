@@ -116,6 +116,8 @@
         sh.panel.body.appendChild(list);
         let mode = 'load';
         let visible = false;
+        let lastSig = '';
+        const rowNodes = {};
 
         function localeTag() {
             const app = sh.root.closest ? sh.root.closest('.stt-app') : null;
@@ -200,9 +202,29 @@
             try { slots = ctx.actions.slots() || []; } catch (e) { slots = []; }
             const bySlot = {};
             slots.forEach(function (s) { if (s) bySlot[String(s.slot)] = s; });
-            const rows = SLOT_ORDER.filter(function (id) { return bySlot[id] || id !== 'auto'; })
-                .map(function (id) { return row(bySlot[id] || { slot: id, exists: false }); });
-            list.replaceChildren.apply(list, rows);
+            // a refresh with nothing new keeps the rows (a press that began on a button must end on it)
+            let sig = '';
+            try { sig = mode + '|' + localeTag() + '|' + JSON.stringify(slots); } catch (e) { sig = ''; }
+            if (!sig || sig !== lastSig) {
+                lastSig = sig;
+                // row by row: a row whose slot did not change keeps its node (and its buttons)
+                const ids = SLOT_ORDER.filter(function (id) { return bySlot[id] || id !== 'auto'; });
+                const mark = mode + '|' + localeTag() + '|';
+                const rows = ids.map(function (id) {
+                    const s = bySlot[id] || { slot: id, exists: false };
+                    let rs = '';
+                    try { rs = mark + JSON.stringify(s); } catch (e) { rs = ''; }
+                    const old = rowNodes[id];
+                    if (rs && old && old.sig === rs) return old.node;
+                    const node = row(s);
+                    rowNodes[id] = { sig: rs, node: node };
+                    return node;
+                });
+                Object.keys(rowNodes).forEach(function (id) { if (ids.indexOf(id) < 0) delete rowNodes[id]; });
+                if (rows.length === list.children.length) {
+                    rows.forEach(function (n, i) { const cur = list.children[i]; if (cur !== n) { list.insertBefore(n, cur); list.removeChild(cur); } });
+                } else list.replaceChildren.apply(list, rows);
+            }
             sh.panel.setTitle(mode === 'save' ? 'startrader.slots.saveTitle' : 'startrader.slots.loadTitle');
             sh.root.setAttribute('aria-label', t(mode === 'save' ? 'startrader.slots.saveTitle' : 'startrader.slots.loadTitle'));
         }
@@ -217,7 +239,7 @@
                 render();
                 focusLater(sh, function () { return list.querySelector('button:not([disabled])') || sh.panel.head.querySelector('button'); });
             },
-            hide: function () { visible = false; sh.root.hidden = true; },
+            hide: function () { visible = false; lastSig = ''; sh.root.hidden = true; },
             refresh: function () { if (visible) render(); },
             key: sh.key,
             dispose: sh.dispose
@@ -386,7 +408,13 @@
             return el('div', { className: 'stt-keys' }, rows);
         }
 
-        function render() {
+        let drawn = '';
+        function render(force) {
+            const app = sh.root.closest ? sh.root.closest('.stt-app') : null;
+            const sig = topic + '|' + ((app && app.lang) || '');
+            // a refresh of the topic that is already shown leaves the nodes and the scroll position alone
+            if (force !== true && sig === drawn) { updateMore(); return; }
+            drawn = sig;
             const nodes = [];
             if (topic === 'controls') nodes.push(keysTable());
             for (let n = 1; n <= PARAGRAPHS[topic]; n++) {
@@ -404,11 +432,11 @@
                 const want = params && params.topic;
                 topic = TOPICS.indexOf(want) >= 0 ? want : (TOPICS.indexOf(topic) >= 0 ? topic : 'controls');
                 sh.root.hidden = false;
-                render();
+                render(true);
                 focusLater(sh, function () { return tabs.root.querySelector('[aria-selected="true"]'); });
             },
             hide: function () { sh.root.hidden = true; },
-            refresh: render,
+            refresh: function () { render(); },
             key: sh.key,
             dispose: function () { if (watcher) watcher.disconnect(); sh.dispose(); }
         };
@@ -428,17 +456,25 @@
             try { return ctx.actions[name]() === true; } catch (e) { return false; }
         }
 
+        // the buttons are made once; a refresh only adds, removes or moves what really differs
+        const made = {};
+        function btn(id, spec) {
+            if (!made[id]) made[id] = kit.button(spec);
+            return made[id];
+        }
+
         function build() {
             const A = ctx.actions;
             const list = [];
-            list.push(kit.button({ labelKey: 'startrader.pause.resume', kind: 'primary', size: 'lg', onClick: function () { A.closeOverlay(); } }));
-            if (can('canSave')) list.push(kit.button({ labelKey: 'startrader.pause.save', size: 'lg', onClick: function () { A.openOverlay('save', { mode: 'save' }); } }));
-            if (can('canLoad')) list.push(kit.button({ labelKey: 'startrader.pause.load', size: 'lg', onClick: function () { A.openOverlay('load', { mode: 'load' }); } }));
-            list.push(kit.button({ labelKey: 'startrader.title.settings', size: 'lg', onClick: function () { A.openOverlay('settings'); } }));
-            list.push(kit.button({ labelKey: 'startrader.title.help', size: 'lg', onClick: function () { A.openOverlay('help'); } }));
-            list.push(kit.button({ labelKey: 'startrader.pause.quit', kind: 'danger', size: 'lg', onClick: function () { A.quitToTitle(); } }));
+            list.push(btn('resume', { labelKey: 'startrader.pause.resume', kind: 'primary', size: 'lg', onClick: function () { A.closeOverlay(); } }));
+            if (can('canSave')) list.push(btn('save', { labelKey: 'startrader.pause.save', size: 'lg', onClick: function () { A.openOverlay('save', { mode: 'save' }); } }));
+            if (can('canLoad')) list.push(btn('load', { labelKey: 'startrader.pause.load', size: 'lg', onClick: function () { A.openOverlay('load', { mode: 'load' }); } }));
+            list.push(btn('settings', { labelKey: 'startrader.title.settings', size: 'lg', onClick: function () { A.openOverlay('settings'); } }));
+            list.push(btn('help', { labelKey: 'startrader.title.help', size: 'lg', onClick: function () { A.openOverlay('help'); } }));
+            list.push(btn('quit', { labelKey: 'startrader.pause.quit', kind: 'danger', size: 'lg', onClick: function () { A.quitToTitle(); } }));
             buttons = list;
-            menu.replaceChildren.apply(menu, list);
+            Array.prototype.slice.call(menu.children).forEach(function (c) { if (list.indexOf(c) < 0) menu.removeChild(c); });
+            list.forEach(function (b, i) { if (menu.children[i] !== b) menu.insertBefore(b, menu.children[i] || null); });
         }
 
         sh.onKey = function (ev) {

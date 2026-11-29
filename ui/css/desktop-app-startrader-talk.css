@@ -1311,6 +1311,19 @@
     font-size: 16px;
 }
 
+/* a short window: the end screen's twelve figures and its buttons fit without a scroll */
+.stt-app.stt-h-short .stt-end__content { gap: 14px; padding: 16px 28px 20px; }
+.stt-app.stt-h-short .stt-end__head { gap: 8px; }
+.stt-app.stt-h-short .stt-end__title { font-size: clamp(30px, 5vw, 56px); }
+.stt-app.stt-h-short .stt-end__stat { padding: 7px 10px; gap: 2px; }
+
+/* a low tab area (see screens-hub.js): the admin office head becomes a slim strip so the cards below get the height */
+.stt-app .stt-hub.stt-is-low .stt-admin__layout { padding: 12px 20px; gap: 10px; }
+.stt-app .stt-hub.stt-is-low .stt-admin__head { gap: 14px; padding: 8px 16px 8px 10px; }
+.stt-app .stt-hub.stt-is-low .stt-admin__face { width: 60px; height: 68px; margin-top: 4px; }
+.stt-app .stt-hub.stt-is-low .stt-admin__title { font-size: 22px; }
+.stt-app .stt-hub.stt-is-low .stt-cantina__layout { padding: 12px 20px; gap: 18px; }
+
 /* ---- motion ------------------------------------------------------------------------------------------------ */
 
 @media (prefers-reduced-motion: no-preference) {

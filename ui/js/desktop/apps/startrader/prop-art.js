@@ -273,7 +273,8 @@
             const w = img.naturalWidth || img.width;
             const h = img.naturalHeight || img.height;
             const c = w > 0 && h > 0 ? newCanvas(w, h) : null;
-            const g = c && c.getContext ? c.getContext('2d') : null;
+            // every livery change reads these pixels back again: a canvas that is read often belongs in the CPU
+            const g = c && c.getContext ? c.getContext('2d', { willReadFrequently: true }) : null;
             if (!g) return;
             g.drawImage(img, 0, 0);
             // LRU order is kept by insertion; a hit does not reorder (per-frame cost), eviction drops the oldest.
@@ -326,7 +327,7 @@
             const c = recolour ? newCanvas(w, h) : null;
             const cg = c && c.getContext ? c.getContext('2d') : null;
             if (!cg) return;
-            const src = job.base.getContext('2d').getImageData(0, 0, w, h);
+            const src = job.base.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h);
             const data = recolour(src.data, job.mask, job.paints, job.livery);
             const img = typeof root.ImageData === 'function' ? new root.ImageData(data, w, h) : cg.createImageData(w, h);
             if (typeof root.ImageData !== 'function') img.data.set(data);

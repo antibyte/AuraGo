@@ -320,7 +320,10 @@
 
         function unlock() {
             if (disposed || suspended) return;
-            playedCode = null;
+            // A gesture changes nothing while the wanted track plays or was already sent to a ready player that is not held back
+            // by the browser: a second send would restart the track and repaint the screens under the pressed button.
+            if (target !== null && playedCode === target && ready && stateName !== 'blocked' && stateName !== 'error') return;
+            if (stateName === 'blocked' || stateName === 'error') playedCode = null;
             ensurePlaying();
         }
 

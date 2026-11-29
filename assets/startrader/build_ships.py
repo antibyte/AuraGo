@@ -8,6 +8,11 @@
 # the axes. It writes ship-<id>.glb (forward +Z, up +Y, metres, origin in the middle of the bounds, one mesh with
 # one material "st_body" and an embedded colour texture), <id>-atlas-mask.png (livery mask in the same UV layout)
 # and <id>-model.json (triangles, bounds, texture size) into the work folder.
+#
+# With --masks-only it builds nothing: it loads the finished GLB of each id from --out, paints it with its texture-layout
+# livery mask (<id>-atlas-mask.png) as an unlit colour and renders the top and side masks through exactly the cameras of
+# render_sprites, so that they are the picture's masks by projection (<id>-top.render.mask.png and
+# <id>-side.render.mask.png). It touches neither the GLBs nor the pictures.
 import json
 import math
 import os
@@ -36,6 +41,7 @@ PREVIEW = arg("--preview")
 ONLY = [s for s in (arg("--only", "") or "").split(",") if s]
 TRIS = int(arg("--tris", "0"))
 VARCO = arg("--varco")                                  # folder with <id>.glb from VARCO image-to-3D (optional)
+MASKS_ONLY = "--masks-only" in ARGV                    # project the texture-layout masks into the two pictures
 TEXTURE = arg("--texture", "project")                   # "project": the painted views; "own": the model's texture
 HULLS = ["sparrow", "mule", "drifter", "packhorse", "caravel", "leviathan", "argosy", "stiletto", "wasp", "corsair",
          "marauder", "lancer", "warden", "bastion"]
@@ -478,8 +484,9 @@ def render_views(hid, meta, out_dir):
         bpy.ops.render.render(write_still=True)
 
 
-def render_sprites(hid, meta):
-    """Top and side pictures of the finished model, framed exactly on its bounds (nose up / nose left)."""
+def render_sprites(hid, meta, tag="render"):
+    """Top and side pictures of the finished model, framed exactly on its bounds (nose up / nose left). The cameras
+    are the single definition of the picture's registration: masks_only renders through this same function."""
     scene = bpy.context.scene
     size = meta["size"]
     w, h, length = size["width"], size["height"], size["length"]
@@ -504,8 +511,49 @@ def render_sprites(hid, meta):
             scene.render.resolution_x, scene.render.resolution_y = 1024, max(8, round(1024 * tall / wide))
         else:
             scene.render.resolution_x, scene.render.resolution_y = max(8, round(1024 * wide / tall)), 1024
-        scene.render.filepath = os.path.join(WORK, "%s-%s.render.png" % (hid, name))
+        scene.render.filepath = os.path.join(WORK, "%s-%s.%s.png" % (hid, name, tag))
         bpy.ops.render.render(write_still=True)
+
+
+def masks_only(hid):
+    """The masks of the top and side pictures as projections: the finished model, painted with its texture-layout
+    livery mask as an unlit colour (red zone A, green zone B, blue glow), seen through the cameras of render_sprites."""
+    info = json.load(open(os.path.join(WORK, "%s-model.json" % hid), encoding="utf-8"))
+    glb = os.path.join(OUT, ("ship-%s.glb" if hid in HULLS else "%s.glb") % hid)
+    mask_png = os.path.join(WORK, "%s-atlas-mask.png" % hid)
+    if not (os.path.exists(glb) and os.path.exists(mask_png)):
+        print("SKIP masks", hid, "(needs", glb, "and", mask_png, ")")
+        return
+    scene = reset()
+    obj = import_joined(glb)
+    mat = bpy.data.materials.new("mask")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    for node in list(nt.nodes):
+        nt.nodes.remove(node)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    emit = nt.nodes.new("ShaderNodeEmission")
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(mask_png, check_existing=True)
+    tex.image.colorspace_settings.name = "Non-Color"
+    tex.interpolation = "Linear"
+    nt.links.new(tex.outputs[0], emit.inputs[0])
+    nt.links.new(emit.outputs[0], out.inputs[0])
+    obj.data.materials.clear()
+    obj.data.materials.append(mat)
+    scene.render.engine = "BLENDER_EEVEE"
+    scene.render.film_transparent = True
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.dither_intensity = 0.0
+    scene.view_settings.view_transform = "Raw"           # a mask is data: no display curve between its values and the PNG
+    scene.world = bpy.data.worlds.new("w")
+    scene.world.use_nodes = True
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    render_sprites(hid, {"size": info["size"]}, "render.mask")
+    print("MASKED", hid, info["size"])
 
 
 def build(hid):
@@ -561,5 +609,8 @@ def build(hid):
 
 
 if __name__ == "__main__":
-    for hull_id in (ONLY or HULLS):
-        build(hull_id)
+    for hull_id in (ONLY or (HULLS + list(PROPS) if MASKS_ONLY else HULLS)):
+        if MASKS_ONLY:
+            masks_only(hull_id)
+        else:
+            build(hull_id)

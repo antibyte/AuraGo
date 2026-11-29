@@ -68,7 +68,13 @@
 
     function slotWhere(s) { return s.dockName || s.systemName || ''; }
 
-    ST.screensF1 = { scope: scope, artImg: artImg, continueSlot: continueSlot, slotWhere: slotWhere };
+    // At most eight characters of a build hash; a short stamp (a version number) is shown as it is.
+    function buildStamp(v) {
+        const s = v == null ? '' : String(v).trim();
+        return s.length > 8 ? s.slice(0, 8) : s;
+    }
+
+    ST.screensF1 = { scope: scope, artImg: artImg, continueSlot: continueSlot, slotWhere: slotWhere, buildStamp: buildStamp };
 
     // ---- title ----------------------------------------------------------------------------------------------------------
 
@@ -95,7 +101,7 @@
         chip.hidden = true;
         const version = el('p', {
             className: 'stt-title__version stt-num',
-            text: ctx.fill('startrader.title.version', { version: ST.VERSION || 1, build: root.BUILD_VERSION || t('startrader.title.devBuild') })
+            text: ctx.fill('startrader.title.version', { version: ST.VERSION || 1, build: buildStamp(root.BUILD_VERSION) || t('startrader.title.devBuild') })
         });
         const rootEl = el('section', { className: ['stt-screen', 'stt-title'], attrs: { 'aria-label': t('startrader.title.name') } }, [
             el('div', { className: 'stt-backdrop', data: { kind: 'title' } }, bg),
@@ -128,28 +134,50 @@
             return kit.button({ labelKey: labelKey, kind: kind, size: 'lg', disabled: !!disabled, onClick: onClick });
         }
 
+        // The buttons are made once and then only updated: a press that began on a button must end on the same node.
+        const nodes = {};
+        function node(id, labelKey, kind, onClick) {
+            if (!nodes[id]) {
+                const b = item(labelKey, kind, onClick, false);
+                b.classList.add('stt-title__btn');
+                nodes[id] = b;
+            }
+            return nodes[id];
+        }
+        function setKind(b, kind) {
+            ['primary', 'secondary'].forEach(function (k) { b.classList.toggle('stt-btn--' + k, k === kind); });
+        }
+
         function build() {
             const slots = enabledSlots(ctx);
             const cont = continueSlot(slots, ctx.settings && ctx.settings.lastSlot);
             const entries = [];
             if (cont) {
-                const b = item('startrader.title.continue', 'primary', function () { ctx.actions.continueGame(); });
-                const sub = [cont.name, slotWhere(cont), ctx.fmt.date(cont.day)].filter(function (x) { return x; }).join(' · ');
-                b.appendChild(el('span', { className: 'stt-title__sub', text: sub }));
+                const b = node('continue', 'startrader.title.continue', 'primary', function () { ctx.actions.continueGame(); });
                 b.classList.add('stt-title__btn--continue');
+                const sub = [cont.name, slotWhere(cont), ctx.fmt.date(cont.day)].filter(function (x) { return x; }).join(' · ');
+                let subEl = b.querySelector('.stt-title__sub');
+                if (!subEl) { subEl = el('span', { className: 'stt-title__sub' }); b.appendChild(subEl); }
+                if (subEl.textContent !== sub) subEl.textContent = sub;
                 entries.push(b);
             }
-            entries.push(item('startrader.title.newGame', cont ? 'secondary' : 'primary', function () { ctx.actions.goto('newgame'); }));
-            entries.push(item('startrader.title.load', 'secondary', function () {
+            const ng = node('newGame', 'startrader.title.newGame', 'primary', function () { ctx.actions.goto('newgame'); });
+            setKind(ng, cont ? 'secondary' : 'primary');
+            entries.push(ng);
+            const ld = node('load', 'startrader.title.load', 'secondary', function () {
                 ctx.actions.openOverlay('load', { mode: 'load' });
-            }, !slots.length));
-            entries.push(item('startrader.title.settings', 'secondary', function () { ctx.actions.openOverlay('settings'); }));
-            entries.push(item('startrader.title.help', 'secondary', function () { ctx.actions.openOverlay('help'); }));
-            entries.forEach(function (b) { b.classList.add('stt-title__btn'); });
+            });
+            if (ld.disabled !== !slots.length) ld.disabled = !slots.length;
+            entries.push(ld);
+            entries.push(node('settings', 'startrader.title.settings', 'secondary', function () { ctx.actions.openOverlay('settings'); }));
+            entries.push(node('help', 'startrader.title.help', 'secondary', function () { ctx.actions.openOverlay('help'); }));
             buttons = entries;
-            menu.replaceChildren.apply(menu, entries);
+            // add, remove or move only what really differs; every other node is left untouched
+            Array.prototype.slice.call(menu.children).forEach(function (c) { if (entries.indexOf(c) < 0) menu.removeChild(c); });
+            entries.forEach(function (b, i) { if (menu.children[i] !== b) menu.insertBefore(b, menu.children[i] || null); });
             const st = musicState();
-            chip.hidden = !(st && st.state === 'blocked');
+            const blocked = !!(st && st.state === 'blocked');
+            if (chip.hidden === blocked) chip.hidden = !blocked;
         }
 
         function focusFirst() {
@@ -335,9 +363,9 @@
             const dpr = Math.max(1, Math.min(2, Number(root.devicePixelRatio) || 1));
             const w = 200;
             const h = 96;
+            // the size on the page comes from the stylesheet (a low window shows a slimmer picture of the same shape)
             const canvas = el('canvas', {
-                className: 'stt-scn__ship', attrs: { width: Math.round(w * dpr), height: Math.round(h * dpr), 'aria-hidden': 'true' },
-                style: { width: w + 'px', height: h + 'px' }
+                className: 'stt-scn__ship', attrs: { width: Math.round(w * dpr), height: Math.round(h * dpr), 'aria-hidden': 'true' }
             });
             sprites.push({ id: id, canvas: canvas, w: w, h: h, dpr: dpr });
             let hullName = '';
@@ -439,23 +467,26 @@
         const panel = kit.panel({
             titleKey: 'startrader.newgame.title', className: 'stt-newgame__panel',
             children: [
-                el('div', { className: 'stt-newgame__field' }, [
-                    el('label', { className: 'stt-field__label', text: t('startrader.newgame.name'), attrs: { for: 'stt-ng-name' } }),
-                    nameInput
+                // the form is the one region that scrolls when the window is too low; Begin stays below it
+                el('div', { className: 'stt-newgame__form stt-scroll' }, [
+                    el('div', { className: 'stt-newgame__field' }, [
+                        el('label', { className: 'stt-field__label', text: t('startrader.newgame.name'), attrs: { for: 'stt-ng-name' } }),
+                        nameInput
+                    ]),
+                    el('div', { className: 'stt-newgame__field' }, [
+                        el('span', { className: 'stt-field__label', text: t('startrader.newgame.scenario'), attrs: { id: 'stt-ng-scn-label' } }),
+                        radios
+                    ]),
+                    el('div', { className: 'stt-newgame__row' }, [
+                        el('div', { className: 'stt-newgame__diff' }, [diff.root, diffDesc]),
+                        el('div', { className: 'stt-newgame__seed' }, [
+                            el('label', { className: 'stt-field__label', text: t('startrader.newgame.seed'), attrs: { for: 'stt-ng-seed' } }),
+                            el('div', { className: 'stt-newgame__seedrow' }, [seedInput, dice]),
+                            galaxyLine
+                        ])
+                    ]),
+                    errorLine
                 ]),
-                el('div', { className: 'stt-newgame__field' }, [
-                    el('span', { className: 'stt-field__label', text: t('startrader.newgame.scenario'), attrs: { id: 'stt-ng-scn-label' } }),
-                    radios
-                ]),
-                el('div', { className: 'stt-newgame__row' }, [
-                    el('div', { className: 'stt-newgame__diff' }, [diff.root, diffDesc]),
-                    el('div', { className: 'stt-newgame__seed' }, [
-                        el('label', { className: 'stt-field__label', text: t('startrader.newgame.seed'), attrs: { for: 'stt-ng-seed' } }),
-                        el('div', { className: 'stt-newgame__seedrow' }, [seedInput, dice]),
-                        galaxyLine
-                    ])
-                ]),
-                errorLine,
                 el('div', { className: 'stt-newgame__actions' }, [back, go])
             ]
         });

@@ -937,6 +937,7 @@ function domSandbox(modules, dict) {
         getAttribute(k) { return k === 'class' ? this.className : (this.attrs.has(k) ? this.attrs.get(k) : null); }
         removeAttribute(k) { this.attrs.delete(k); }
         appendChild(n) { if (n.parentNode && n.parentNode.removeChild) n.parentNode.removeChild(n); n.parentNode = this; this.childNodes.push(n); return n; }
+        insertBefore(n, ref) { if (n.parentNode && n.parentNode.removeChild) n.parentNode.removeChild(n); n.parentNode = this; const i = ref ? this.childNodes.indexOf(ref) : -1; if (i < 0) this.childNodes.push(n); else this.childNodes.splice(i, 0, n); return n; }
         removeChild(n) { const i = this.childNodes.indexOf(n); if (i >= 0) this.childNodes.splice(i, 1); n.parentNode = null; return n; }
         replaceChildren(...nodes) {
             this.childNodes.slice().forEach((n) => this.removeChild(n));
@@ -1259,6 +1260,183 @@ await check('hub-round-keys', async () => {
     for (const name of ['screens-menus', 'screens-title']) {
         for (const m of readRel(APP_DIR + '/' + name + '.js').matchAll(/'(startrader\.slots\.[A-Za-z0-9_]+)'/g)) assert.equal(typeof dict[m[1]], 'string', m[1]);
     }
+});
+
+// ---- J1/J3 (hub package): a press that began on a control ends on the same node, the build stamp is short ---------------------
+
+// The title buttons are made once. A refresh (a save appears, the label of the save changes, a save goes away, the music chip)
+// updates the nodes in place: the node a press began on is the node the click ends on and its handler runs.
+await gate('title-keeps-its-buttons', CORE.concat(['screens-title', 'screens-menus']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-title', 'screens-menus']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    const calls = [];
+    let slots = [];
+    let music = { state: 'playing' };
+    const ctx = screenCtx(H, world, ST.world.dock(world), {
+        settings: { lastSlot: 1 },
+        actions: {
+            slots: () => slots, music: () => music, goto: (id) => calls.push('goto:' + id), continueGame: () => calls.push('continue'),
+            openOverlay: (id) => calls.push('overlay:' + id), back() {}, changed() {}, isActive: () => true
+        }
+    });
+    const screen = ST.screens.title.create(ctx);
+    screen.show({});
+    const menu = () => screen.root.querySelector('.stt-title__menu');
+    const kids = () => menu().children.slice();
+    const first = kids();
+    assert.equal(first.length, 4, 'no save: new career, load, settings, help');
+    assert.equal(first[1].disabled, true, 'no save: load is off');
+    // a refresh with nothing new: the same nodes, in the same order
+    screen.refresh();
+    assert.deepEqual(kids(), first, 'a refresh without a change keeps every node');
+    // a save appears: one node is added in front, the others are untouched
+    slots = [{ slot: 1, exists: true, name: 'Ada', day: 3, savedAt: 5 }];
+    screen.refresh();
+    const withSave = kids();
+    assert.equal(withSave.length, 5, 'the save adds the continue button');
+    assert.deepEqual(withSave.slice(1), first, 'the other nodes are the very same');
+    assert.equal(first[1].disabled, false, 'load turns on in place');
+    assert.ok(withSave[0].textContent.includes('Ada'), 'the continue label shows the save');
+    // the label of the save changes: still the same node
+    slots = [{ slot: 1, exists: true, name: 'Bea', day: 9, savedAt: 9 }];
+    screen.refresh();
+    assert.equal(kids()[0], withSave[0], 'the continue node stays');
+    assert.ok(kids()[0].textContent.includes('Bea') && !kids()[0].textContent.includes('Ada'), 'its label follows the save');
+    // a press began on a button, a refresh ran, the click ends on the same node and its handler runs
+    const pressed = kids()[1];
+    screen.refresh();
+    music = { state: 'blocked' };
+    screen.refresh();
+    assert.equal(kids()[1], pressed, 'the pressed node is still in the document');
+    assert.ok(menu().contains(pressed), 'it is still a child of the menu');
+    pressed.click();
+    assert.deepEqual(calls, ['goto:newgame'], 'the click handler of that node ran');
+    // the save goes away: only that node leaves
+    slots = [];
+    screen.refresh();
+    assert.deepEqual(kids(), first, 'back to the four nodes of the start');
+    screen.dispose();
+    ctx.abort();
+});
+
+// The settings, load, help and pause screens: a refresh keeps the controls a press may be on.
+await gate('menus-keep-their-nodes', CORE.concat(['screens-title', 'screens-menus']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-title', 'screens-menus']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    let slots = [{ slot: 1, exists: true, name: 'Ada', day: 3, savedAt: 5 }, { slot: 2, exists: false }];
+    const calls = [];
+    const ctx = screenCtx(H, world, ST.world.dock(world), {
+        settings: { view: '2d', quality: 'auto', music: 0.5, sfx: 0.5 }, setSetting() {},
+        actions: {
+            slots: () => slots, music: () => ({ state: 'playing' }), loadSlot: (s) => { calls.push('load:' + s); return true; }, saveSlot: () => true,
+            deleteSlot: () => Promise.resolve(true), canSave: () => true, canLoad: () => true, closeOverlay() {}, openOverlay() {}, quitToTitle() {},
+            back() {}, changed() {}, isActive: () => true
+        },
+        onRefresh: () => () => {}
+    });
+    const nodesOf = (screen) => screen.root.querySelectorAll('button').concat(screen.root.querySelectorAll('input'), screen.root.querySelectorAll('select'));
+    for (const name of ['settings', 'load', 'help', 'pause']) {
+        const screen = ST.screens[name].create(ctx);
+        screen.show({ mode: 'load' });
+        const before = nodesOf(screen);
+        assert.ok(before.length > 0, name + ' has controls');
+        screen.refresh();
+        screen.refresh();
+        const after = nodesOf(screen);
+        assert.equal(after.length, before.length, name + ': the same number of controls');
+        before.forEach((n, i) => assert.equal(after[i], n, name + ': control ' + i + ' is the very same node after a refresh'));
+        if (name === 'load') {
+            const loadBtn = screen.root.querySelectorAll('button').find((b) => b.textContent.includes(dict['startrader.slots.load']));
+            screen.refresh();
+            loadBtn.click();
+            assert.deepEqual(calls, ['load:1'], 'a press on the load button of a slot still reaches its handler after a refresh');
+            const rowTwo = screen.root.querySelectorAll('article').find((a) => a.dataset && a.dataset.slot === '2');
+            slots = [{ slot: 1, exists: true, name: 'Bea', day: 4, savedAt: 6 }, { slot: 2, exists: false }];
+            screen.refresh();
+            assert.ok(screen.root.textContent.includes('Bea'), 'a real change of the slots is shown');
+            if (rowTwo) assert.ok(screen.root.contains(rowTwo), 'a slot that did not change keeps its row');
+        }
+        screen.dispose();
+    }
+    ctx.abort();
+});
+
+// The hub holds a refresh of its tab while a mouse button is down inside it, and runs it after the release.
+await gate('hub-refresh-waits-for-release', CORE.concat(['screens-hub']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-hub']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    const dock = ST.world.dock(world);
+    const docHandlers = {};
+    H.doc.addEventListener = (type, fn) => { (docHandlers[type] = docHandlers[type] || []).push(fn); };
+    const later = [];
+    H.sandbox.setTimeout = (fn) => { later.push(fn); return later.length; };
+    let refreshed = 0;
+    const tabs = {};
+    const ctx = screenCtx(H, world, dock, {
+        screen: (id) => tabs[id] || (tabs[id] = { root: H.doc.createElement('div'), show() {}, hide() {}, refresh() { refreshed += 1; }, key() { return false; } }),
+        actions: { tab() {}, launch() {}, nextHop: () => null, changed() {}, isActive: () => true }
+    });
+    const hub = ST.screens.hub.create(ctx);
+    hub.show({ tab: 'market' });
+    const content = hub.root.querySelector('.stt-hub__content');
+    hub.refresh();
+    assert.equal(refreshed, 1, 'without a press a refresh reaches the tab at once');
+    content.listeners.filter((l) => l.type === 'pointerdown').forEach((l) => l.fn({ button: 0 }));
+    hub.refresh();
+    hub.refresh();
+    assert.equal(refreshed, 1, 'a refresh under a pressed button does not reach the tab');
+    (docHandlers.pointerup || []).forEach((fn) => fn({}));
+    assert.equal(refreshed, 1, 'the refresh waits for the click that follows the release');
+    later.splice(0).forEach((fn) => fn());
+    assert.equal(refreshed, 2, 'one refresh runs after the release');
+    hub.dispose();
+    ctx.abort();
+});
+
+// The title prints at most eight characters of a build hash; a short stamp stays as it is.
+await gate('title-build-stamp', CORE.concat(['screens-title']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-title']), dict);
+    const ST = H.ST;
+    const stamp = ST.screensF1.buildStamp;
+    const hash = '0123456789abcdef'.repeat(4);
+    assert.equal(stamp(hash), '01234567', 'a 64 character hash is cut to eight');
+    assert.equal(stamp('1.4.2'), '1.4.2', 'a version number stays');
+    assert.equal(stamp('abcdefgh'), 'abcdefgh', 'exactly eight stay');
+    assert.equal(stamp(null), '');
+    assert.equal(stamp(undefined), '');
+    H.sandbox.BUILD_VERSION = hash;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    const ctx = screenCtx(H, world, ST.world.dock(world), { actions: { slots: () => [], music: () => null, goto() {}, openOverlay() {}, back() {}, changed() {}, isActive: () => true } });
+    const screen = ST.screens.title.create(ctx);
+    const line = screen.root.querySelector('.stt-title__version').textContent;
+    assert.ok(line.includes('01234567'), 'the line shows the short stamp: ' + line);
+    assert.ok(!line.includes('012345678'), 'and no more than eight characters of the hash: ' + line);
+    screen.dispose();
+    ctx.abort();
+});
+
+// J3: the layout follows the size of the game's own area (classes the hub and the flow set from it), never the height of the browser
+// viewport, and no screen holds a fixed minimum height that a low window cannot give.
+await check('css-follows-game-area', async () => {
+    const files = ['ui/css/desktop-app-startrader.css', 'ui/css/desktop-app-startrader-hub.css', 'ui/css/desktop-app-startrader-screens.css',
+        'ui/css/desktop-app-startrader-map.css', 'ui/css/desktop-app-startrader-talk.css'];
+    for (const f of files) {
+        const css = stripComments(readRel(f));
+        assert.ok(!/@media[^{]*\b(?:max|min)-height\b/.test(css), f + ': no media query on the height of the browser viewport');
+        assert.ok(!/\b\d+(?:\.\d+)?vh\b/.test(css.replace(/clamp\([^)]*\)/g, '')), f + ': no viewport-height lengths outside clamp()');
+    }
+    const hub = stripComments(readRel('ui/css/desktop-app-startrader-hub.css'));
+    assert.ok(!/\.stt-hub__content\s*>\s*\.stt-market\s*\{[^}]*min-height:\s*[1-9]\d*px/.test(hub), 'the market has no fixed minimum height');
+    assert.ok(/\.stt-hub\.stt-is-low\b/.test(hub) && /\.stt-hub\.stt-is-mid\b/.test(hub), 'the hub tiers exist');
+    const js = readRel(APP_DIR + '/screens-hub.js');
+    assert.ok(/stt-is-low/.test(js) && /stt-is-mid/.test(js) && /stt-is-tight/.test(js), 'the hub sets its tier classes from its own size');
 });
 
 summary();

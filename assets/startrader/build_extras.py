@@ -168,7 +168,14 @@ def save_info(info):
     print("BUILT", info["id"], "tris", info["triangles"], "bytes", info["bytes"], "size", info["size"])
 
 
+MASKED = ("station-military", "station-research", "station-mining", "station-agri", "derelict")
+
+
 def main():
+    if bs.MASKS_ONLY:
+        for oid in bs.ONLY or MASKED:
+            bs.masks_only(oid)
+        return
     wanted = bs.ONLY or list(EXTRAS)
     os.makedirs(bs.OUT, exist_ok=True)
     for oid in wanted:

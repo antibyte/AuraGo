@@ -87,9 +87,10 @@ function makeEnv(opts = {}) {
     const element = tag => {
         if (tag === 'canvas') {
             env.canvases++;
-            const c = { tag, width: 300, height: 150, style: {}, attrs: {}, setAttribute(k, v) { this.attrs[k] = String(v); }, appendChild() {} };
+            const c = { tag, width: 300, height: 150, style: {}, attrs: {}, ctxOpts: [], setAttribute(k, v) { this.attrs[k] = String(v); }, appendChild() {} };
             let g = null;
-            c.getContext = () => g || (g = makeCtx());
+            c.getContext = (kind, o) => { c.ctxOpts.push(o); return g || (g = makeCtx()); };
+            (env.canvasList || (env.canvasList = [])).push(c);
             return c;
         }
         const e = { tag, style: {}, attrs: {}, children: [], className: '' };
@@ -1377,6 +1378,30 @@ await check('shipart-info-cache', async () => {
     const s1 = fresh.ST.shipArt.info('sparrow', 'top');
     assert.equal(s1.fallback, true);
     assert.notEqual(fresh.ST.shipArt.info('sparrow', 'top'), s1);
+});
+
+await check('art-canvases-read-often-are-cpu-backed', async () => {
+    /* Chrome warns "Multiple readback operations using getImageData are faster with the willReadFrequently attribute":
+       a canvas whose pixels are read back more than once (the base picture of every livery change) must say so. */
+    const env = makeEnv();
+    const ST = env.ST;
+    ST.models = { manifest: () => realManifest };
+    ST.shipArt.manifest();
+    const reads = (c) => { const g = c.getContext(); return g.calls.filter((k) => k[0] === 'getImageData').length; };
+    const liveries = [{ a: '#3a8f4a', b: '#b03aa0', glow: '#ffffff' }, { a: '#112233', b: '#445566', glow: '#ffffff' }, { a: '#aa5522', b: '#2255aa', glow: '#ffffff' }];
+    ST.shipArt.sprite('sparrow', 'top', null);
+    ST.propArt.sprite('station-ring');
+    await settle();
+    await settle();
+    for (const lv of liveries) {
+        ST.shipArt.sprite('sparrow', 'top', lv);
+        ST.propArt.sprite('station-ring', lv);
+        await settle();
+        env.flushFrames(3);
+    }
+    const often = env.canvasList.filter((c) => reads(c) >= 2);
+    assert.ok(often.length >= 2, 'a ship base picture and a prop base picture are read back once per livery (found ' + often.length + ')');
+    for (const c of often) assert.ok(c.ctxOpts.some((o) => o && o.willReadFrequently === true), 'a canvas that is read ' + reads(c) + ' times needs { willReadFrequently: true }');
 });
 
 await check('shipart-mask-retry', async () => {

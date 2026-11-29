@@ -139,11 +139,21 @@
 
     function validSlot(slot) { return K.SLOTS.indexOf(slot) >= 0; }
 
+    // A file the game can continue from: it reads and its world has a place to stand (a dock). Every save the game writes has one
+    // (write() refuses a world in flight, and a hub state saved on close is docked); a file without one fails every Continue.
+    // A file that is merely too new or too big keeps its own message on load and is not judged here.
+    function playable(raw) {
+        const res = importWorld(raw);
+        if (res.ok) return !!(res.world && res.world.loc && res.world.loc.dock);
+        return res.reason !== 'invalid';
+    }
+
     function summaryOf(slot, raw) {
         if (typeof raw !== 'string' || raw.length > K.MAX_IMPORT) return null;
         try {
             const file = JSON.parse(raw);
             if (!isObj(file) || file.format !== K.FORMAT || !isObj(file.summary)) return null;
+            if (!playable(raw)) return null;
             return Object.assign({ slot: slot, exists: true, bytes: raw.length, savedAt: typeof file.savedAt === 'number' ? file.savedAt : null }, file.summary);
         } catch (e) {
             return null;
@@ -155,7 +165,8 @@
             const text = storage.get(K.INDEX_KEY);
             if (typeof text !== 'string' || text.length > K.MAX_IMPORT) return null;
             const idx = JSON.parse(text);
-            return isObj(idx) && idx.v === 1 && isObj(idx.slots) ? idx : null;
+            // p: 2 marks an index whose summaries were judged by playable(); an older index is rebuilt from the saves
+            return isObj(idx) && idx.v === 1 && idx.p === 2 && isObj(idx.slots) ? idx : null;
         } catch (e) {
             return null;
         }
@@ -165,7 +176,7 @@
         try {
             const map = {};
             slots.forEach(function (s) { if (s.exists) map[s.slot] = s; });
-            storage.set(K.INDEX_KEY, JSON.stringify({ v: 1, slots: map }));
+            storage.set(K.INDEX_KEY, JSON.stringify({ v: 1, p: 2, slots: map }));
         } catch (e) { /* the index is rebuilt from the saves when it is missing */ }
     }
 

@@ -886,6 +886,36 @@ check('music-blocked-unlock', () => {
     assert.ok(e.changes.includes('blocked'));
 });
 
+// decision J1: a gesture must not restart the track that plays or was sent, nor repaint the screens under a pressed button
+check('music-unlock-is-quiet', () => {
+    const e = musicEnv();
+    // before the first send an unlock still works: the frame is created and the target is queued for the ready message
+    e.music.unlock();
+    assert.equal(e.frames.length, 0, 'nothing to unlock before a situation was asked for');
+    e.music.setSituation('title', e.p);
+    const f = e.frames[0];
+    e.music.unlock();
+    assert.equal(e.plays(f).length, 0, 'not ready yet: nothing is sent, the target waits');
+    e.emit(f, { startrader: 1, type: 'ready', request: 0, message: 'gain:native' });
+    assert.equal(e.plays(f).length, 1, 'the ready message sends the target once');
+    // sent to a ready player (answer still open): a gesture sends nothing and tells nobody
+    let told = e.changes.length;
+    e.music.unlock();
+    assert.equal(e.plays(f).length, 1, 'unlock while the track is on its way sends nothing');
+    assert.equal(e.changes.length, told, 'and notifies nobody');
+    e.emit(f, { startrader: 1, type: 'playing', request: 1 });
+    assert.equal(e.music.state().state, 'playing');
+    told = e.changes.length;
+    e.music.unlock();
+    e.music.unlock();
+    assert.equal(e.plays(f).length, 1, 'unlock while playing sends nothing');
+    assert.equal(e.changes.length, told, 'unlock while playing notifies nobody');
+    // a second ready message and a repeated acknowledgement change nothing and tell nobody
+    e.emit(f, { startrader: 1, type: 'ready', request: 0, message: 'gain:native' });
+    e.emit(f, { startrader: 1, type: 'playing', request: 1 });
+    assert.equal(e.changes.length, told, 'a message that changes nothing notifies nobody');
+});
+
 check('music-error-and-unavailable', () => {
     const e = musicEnv();
     e.music.setSituation('title', e.p);

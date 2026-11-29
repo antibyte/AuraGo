@@ -136,6 +136,8 @@
         const sideHead = E('div', { className: 'stt-map__side-head' });
         const sideBody = E('div', { className: 'stt-map__side-body stt-scroll' });
         const sideFoot = E('div', { className: 'stt-map__side-foot' });
+        const footLines = E('div', { className: 'stt-map__foot-lines' });
+        let footRow = null;
         const side_ = E('aside', { className: 'stt-map__side' }, [sideHead, sideBody, sideFoot]);
         const stage = E('div', { className: 'stt-map__stage' }, [view, legend]);
         root_.appendChild(bar);
@@ -798,14 +800,15 @@
 
         function renderFoot(w) {
             const mine = !!ST.course.get(w);
-            sideFoot.appendChild(cards().courseLine(w));
+            const fresh = E('div', {});
+            fresh.appendChild(cards().courseLine(w));
             const row = E('div', { className: 'stt-map__actions' });
             if (mode === 'galaxy' && sel && sel.kind === 'system') {
                 const home = sel.g === w.loc.g;
                 const same = sel.s === w.loc.s;
                 row.appendChild(button(T('startrader.map.plan'), 'secondary', function () { planRoute(); }, !home || same));
                 row.appendChild(button(T('startrader.map.set_course'), 'primary', setCourse, !home || same));
-                if (!home) sideFoot.appendChild(E('div', { className: 'stt-map__note', text: T('startrader.map.other_galaxy') }));
+                if (!home) fresh.appendChild(E('div', { className: 'stt-map__note', text: T('startrader.map.other_galaxy') }));
             } else if (mode === 'universe' && sel && sel.kind === 'galaxy') {
                 if (sel.g !== w.loc.g) row.appendChild(button(T('startrader.map.gate_course'), 'primary', setGateCourse, !ST.course.gatePlan(w, w.loc.g, w.loc.s, sel.g)));
                 row.appendChild(button(T('startrader.map.open_galaxy'), 'secondary', function () { openGalaxy(sel.g); }, false));
@@ -813,16 +816,27 @@
                 row.appendChild(button(T('startrader.map.set_nav'), 'primary', function () { setNavBody(sel.bodyId); }, false));
             }
             if (mine) row.appendChild(button(T('startrader.map.clear_course'), 'ghost', clearCourse, false));
-            sideFoot.appendChild(row);
+            // the buttons are kept while the same set is wanted (a press that began on one must end on it);
+            // their handlers read the current selection when they run
+            const rsig = Array.prototype.map.call(row.children, function (b) {
+                return (b.textContent || '') + '/' + (b.disabled ? 1 : 0) + '/' + b.className;
+            }).join('|') + '#' + mode + '#' + (sel ? sel.kind : '');
+            clear(footLines);
+            Array.prototype.slice.call(fresh.children).forEach(function (n) { footLines.appendChild(n); });
+            if (!(footRow && footRow.sig === rsig && footRow.node.parentNode === sideFoot)) {
+                footRow = { sig: rsig, node: row };
+                clear(sideFoot);
+                sideFoot.appendChild(footLines);
+                sideFoot.appendChild(row);
+            }
         }
 
         function renderSide() {
             repaints.length = 0;
             clear(sideHead);
             clear(sideBody);
-            clear(sideFoot);
             const w = world();
-            if (!w) return;
+            if (!w) { clear(sideFoot); footRow = null; return; }
             let ok = false;
             planBlock(w);
             try {

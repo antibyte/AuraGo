@@ -173,7 +173,12 @@
     mask-image: linear-gradient(180deg, #000 calc(100% - 26px), transparent);
 }
 .stt-app .stt-hub__content > * { position: relative; inset: auto; flex: 1 0 auto; width: 100%; }
-.stt-app .stt-hub__content > .stt-market { flex: 1 1 0; min-height: 500px; }
+.stt-app .stt-hub__content > .stt-market { flex: 1 1 0; min-height: 0; }
+/* a window of a real desktop (content area about 680 px high): a slimmer head gives the tab area its room back */
+.stt-app:not(.stt-h-short) .stt-hub.stt-is-mid { --stt-hub-head: 92px; }
+.stt-app:not(.stt-h-short) .stt-hub.stt-is-mid .stt-hub__thumb { width: 68px; height: 68px; }
+.stt-app:not(.stt-h-short) .stt-hub.stt-is-mid .stt-hub__name { font-size: 30px; }
+.stt-app:not(.stt-h-short) .stt-hub.stt-is-mid .stt-hub__id { gap: 2px; }
 /* small windows: the market scrolls as a page (strip, goods list, trade bar) so the goods list keeps a usable height; the
    category tabs stay pinned at its top edge while the list scrolls below them */
 .stt-app.stt-w-compact .stt-hub__content > .stt-market { flex: 1 1 0; min-height: 0; }
@@ -183,6 +188,20 @@
 .stt-app .stt-hub.stt-is-low .stt-market { --stt-mk-gap: 8px; }
 .stt-app .stt-hub.stt-is-low .stt-market__trade { padding: 12px 12px 8px; gap: 5px; }
 .stt-app .stt-hub.stt-is-low .stt-market__trade-icon { width: 30px; height: 30px; }
+/* the trade card is two columns: what is selected and the fuel on the first row, the buy and sell actions below; the cargo
+   meter is left out because the footer shows it */
+.stt-app .stt-hub.stt-is-low .stt-market__trade {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'head foot' 'act act';
+    align-items: center;
+}
+.stt-app .stt-hub.stt-is-low .stt-market__trade-head { grid-area: head; }
+.stt-app .stt-hub.stt-is-low .stt-market__trade-act { grid-area: act; }
+.stt-app .stt-hub.stt-is-low .stt-market__trade-foot { grid-area: foot; flex-wrap: nowrap; gap: 8px; }
+.stt-app .stt-hub.stt-is-low .stt-market__cargo { display: none; }
+.stt-app .stt-hub.stt-is-low .stt-market__bust { flex: 1 1 0; min-height: 56px; margin-top: 2px; }
+.stt-app .stt-hub.stt-is-low .stt-market__bubble { min-height: 0; margin-top: 4px; }
+.stt-app .stt-hub.stt-is-low .stt-market__merchant { gap: 4px; padding-bottom: 10px; }
 .stt-app .stt-hub.stt-is-low .stt-market__trade-info { font-size: 12px; }
 .stt-app .stt-hub.stt-is-low .stt-market__total { font-size: 16px; }
 .stt-app .stt-hub.stt-is-low .stt-market__filter { scrollbar-width: none; }
@@ -354,7 +373,7 @@
     position: relative;
     margin-top: 6px;
     flex: 1 1 auto;
-    min-height: 120px;
+    min-height: 56px; /* the portrait takes the height that is left; the compact tiers size it themselves */
     max-height: 340px;
     border-radius: 8px;
     overflow: hidden;
@@ -532,6 +551,7 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 0 6px;
     min-width: 0;
     min-height: 1.3em;
@@ -540,8 +560,8 @@
 }
 
 /* the hold line wraps (a longer word of another language) instead of being cut off */
-.stt-app .stt-good__hold { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
-.stt-app .stt-good__hint { flex: none; white-space: nowrap; }
+.stt-app .stt-good__hold { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: break-word; line-height: 1.25; }
+.stt-app .stt-good__hint { flex: none; margin-left: auto; white-space: nowrap; }
 .stt-app .stt-good__hint[data-tone='good'] { color: var(--stt-good); }
 .stt-app .stt-good__hint[data-tone='bad'] { color: var(--stt-bad); }
 
@@ -655,8 +675,7 @@
     grid-template-areas: 'bust name' 'bust meta' 'bust bubble';
     align-items: center;
     gap: 0 12px;
-    min-height: 96px;
-    padding: 12px 12px 8px;
+    padding: 12px 12px 8px; /* height follows the 80px portrait and the lines beside it */
 }
 
 .stt-app.stt-w-compact .stt-market__bust { grid-area: bust; flex: none; width: 64px; height: 80px; min-height: 0; margin: 0; align-self: center; }

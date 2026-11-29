@@ -503,6 +503,7 @@
             fitCanvases();
             paintAll();
             repaint();
+            markMore();
         }
 
         function setSection(id) {
@@ -516,7 +517,12 @@
             if (ctx.actions && typeof ctx.actions.back === 'function') ctx.actions.back();
         }
 
-        g.observe(body, function () { repaint(); }, signal);
+        // a fade at the lower edge says that the page goes on below, until its end is reached
+        function markMore() {
+            body.classList.toggle('stt-is-more', body.scrollHeight - body.clientHeight - body.scrollTop > 4);
+        }
+        body.addEventListener('scroll', markMore, { passive: true, signal: signal });
+        g.observe(body, function () { markMore(); repaint(); }, signal);
         const unsubs = [];
         [ctx.art, ctx.shipArt, ctx.portraits].forEach(function (mod) {
             try {

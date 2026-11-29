@@ -27,7 +27,7 @@
             pendingDays: 0, lastFlushAt: 0, loading: false, dying: false, view: null, hud: null, input: null, no3d: false, slow3d: false,
             viewToasted: false, fallingBack: false, timers: new Set(), screens: new Map(), main: null, autosaves: [],
             lastAutoAt: -1e9, refreshers: new Set(), closedConvos: new WeakSet(), disposed: false, size: null,
-            pending: new Set(), lastMusicKey: null, freeze: false, overlayOn: false, cardUp: false
+            pending: new Set(), lastMusicKey: null, freeze: false, overlayOn: false, cardUp: false, closeAsk: null, musicShown: null
         };
         S.now = typeof ctx.now === 'function' ? ctx.now : () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
         const t = ctx.texts.t;
@@ -317,16 +317,35 @@
                 });
             } finally {
                 S.holds -= 1;
+                syncOverlayClass();
+                claimFocus();
             }
         }
 
         // The window's before-close answer: no question outside the flight, the quit question in it. When another question is already
         // on the screen (the strained jump, the gate fee, loading in flight, quit to title) the window stays: a second question would wait
         // invisibly in the modal queue behind the first and surface after its answer, unasked. The player answers the open one first.
-        async function confirmClose() {
-            if (S.disposed || (S.state !== 'space' && S.state !== 'hyper')) return true;
-            if (S.holds > 0 || (typeof kit.modalOpen === 'function' && kit.modalOpen())) return false;
-            return (await askLeaveFlight()) === true;
+        // Only a question that is really on the screen keeps the window: the hold counter alone does not (it is released a moment after
+        // the answer, and a close request in that gap used to be refused without a question). The question of a close request is
+        // remembered until it is answered: a second request meanwhile gets the same answer, so one tick never makes two questions, and
+        // the next request after the answer asks again at once.
+        function confirmClose() {
+            if (S.disposed || (S.state !== 'space' && S.state !== 'hyper')) return Promise.resolve(true);
+            const modal = typeof kit.modalOpen === 'function' && kit.modalOpen();
+            // the question of an earlier request still on the screen answers this one too; one that is answered (its promise settles a
+            // moment later) does not
+            if (S.closeAsk && modal) return S.closeAsk.promise;
+            if (modal) return Promise.resolve(false);
+            const mine = { promise: null };
+            mine.promise = (async () => {
+                try {
+                    return (await askLeaveFlight()) === true;
+                } finally {
+                    if (S.closeAsk === mine) S.closeAsk = null;
+                }
+            })();
+            S.closeAsk = mine;
+            return mine.promise;
         }
 
         async function quitToTitle(force) {
@@ -468,7 +487,23 @@
             ds.sttOverlay = S.overlays.length ? S.overlays[S.overlays.length - 1].name : '';
             ds.sttView = S.view ? S.view.kind : '';
             syncOverlayClass();
+            claimFocus();
         }
+
+        // Decision J2: the keys of the game listen on its root element, so after every change of screen or overlay the root holds the
+        // focus when the node that had it went away with the old screen. Only while this window is the active one, and never from
+        // a field of the game (a text field keeps the focus while the player types).
+        function claimFocus() {
+            if (S.disposed || typeof rootEl.focus !== 'function') return;
+            let active = false;
+            try { active = ctx.isActive() === true; } catch (e) { active = false; }
+            if (!active) return;
+            const doc = rootEl.ownerDocument;
+            const at = doc ? doc.activeElement : null;
+            if (at && at !== doc.body && at !== doc.documentElement && rootEl.contains(at)) return;
+            try { rootEl.focus({ preventScroll: true }); } catch (e) { /* a node that cannot take focus stays as it is */ }
+        }
+        S.claimFocus = claimFocus;
 
         // Decision E2: while anything is open over the flight view the game root carries stt-is-overlay (the flight
         // stylesheet hides the HUD buttons and dims the HUD). Nothing counts once the flight is over.
@@ -680,14 +715,23 @@
             S.lastMusicKey = key;
         }
 
+        // The title shows only whether the music is held back (the unlock chip); the settings show the state itself. A message that
+        // changes neither (a repeated play, an acknowledgement of the same state) repaints nothing: a refresh under a pressed button
+        // must never happen without a reason.
         function musicChanged(st) {
             if (!st || S.disposed) return;
-            rootEl.dataset.sttMusic = String(st.state);
-            layers.music.classList.toggle('stt-is-open', st.state === 'blocked');
-            ['title', 'settings'].forEach((name) => {
+            const next = String(st.state);
+            const prev = S.musicShown;
+            rootEl.dataset.sttMusic = next;
+            if (next === prev) return;
+            S.musicShown = next;
+            layers.music.classList.toggle('stt-is-open', next === 'blocked');
+            const refresh = (name) => {
                 const sc = S.screens.get(name);
                 if (sc) safe(() => sc.refresh(), 'refresh');
-            });
+            };
+            if ((prev === 'blocked') !== (next === 'blocked')) refresh('title');
+            refresh('settings');
         }
 
         // ---- keys ----

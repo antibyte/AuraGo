@@ -129,15 +129,46 @@
         return null;
     }
 
+    // A zone has one livery colour and one or more reference colours (paint.hsv, and paint.alts for further marking
+    // colours of the same zone, for example the red and the blue stripes of one design). A pixel moves by the offset of
+    // the reference that is nearest in hue to the target, so every marking arrives at the livery colour.
     function zoneOf(paint, colour, channel) {
         const P = paintHsv(paint);
         if (!P || typeof colour !== 'string' || !HEX_RE.test(colour)) return null;
         const c = ST.util.rgb(colour);
         const T = rgb2hsv(c[0], c[1], c[2]);
+        const refs = [P];
+        if (Array.isArray(paint.alts)) {
+            for (let i = 0; i < paint.alts.length; i++) {
+                const q = paint.alts[i];
+                if (Array.isArray(q) && q.length >= 3) refs.push([Number(q[0]), Number(q[1]), Number(q[2])]);
+            }
+        }
         return {
-            ch: channel, dh: T[0] - P[0], ks: clamp(T[1] / Math.max(P[1], 0.05), 0, 3),
-            kv: clamp(T[2] / Math.max(P[2], 0.05), 0.35, 1.8)
+            ch: channel,
+            refs: refs.map(function (R) {
+                return {
+                    h: R[0], dh: T[0] - R[0], ks: clamp(T[1] / Math.max(R[1], 0.05), 0, 3),
+                    kv: clamp(T[2] / Math.max(R[2], 0.05), 0.35, 1.8)
+                };
+            })
         };
+    }
+
+    function nearestRef(refs, h) {
+        let best = refs[0];
+        if (refs.length > 1) {
+            let gap = 9;
+            for (let i = 0; i < refs.length; i++) {
+                let d = Math.abs(h - refs[i].h);
+                if (d > 0.5) d = 1 - d;
+                if (d < gap) {
+                    gap = d;
+                    best = refs[i];
+                }
+            }
+        }
+        return best;
     }
 
     function recolour(pixels, mask, paints, livery) {
@@ -161,9 +192,10 @@
                 const w = mask[i + zn.ch] / 255;
                 if (!(w > 0)) continue;
                 const hsv = rgb2hsv(r, g, b);
-                let h = hsv[0] + zn.dh;
+                const ref = nearestRef(zn.refs, hsv[0]);
+                let h = hsv[0] + ref.dh;
                 h -= Math.floor(h);
-                const c = hsv2rgb(h, clamp(hsv[1] * zn.ks, 0, 1), clamp(hsv[2] * zn.kv, 0, 1));
+                const c = hsv2rgb(h, clamp(hsv[1] * ref.ks, 0, 1), clamp(hsv[2] * ref.kv, 0, 1));
                 r = r + (c[0] * 255 - r) * w;
                 g = g + (c[1] * 255 - g) * w;
                 b = b + (c[2] * 255 - b) * w;
@@ -301,7 +333,8 @@
         const w = img.naturalWidth || img.width || entry.spr.w;
         const h = img.naturalHeight || img.height || entry.spr.h;
         const c = newCanvas(w, h);
-        c.getContext('2d').drawImage(img, 0, 0);
+        // every livery change reads these pixels back again: a canvas that is read often belongs in the CPU
+        c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0);
         const base = { canvas: c, w: w, h: h, mask: null, maskState: 'idle', bytes: w * h * 4 };
         bases.set(hullId + '|' + view, base);
         while (bases.size > BASE_MAX) bases.delete(bases.keys().next().value);
@@ -392,7 +425,7 @@
         try {
             const base = bases.get(job.hullId + '|' + job.view);
             if (base && base.mask) {
-                const g = base.canvas.getContext('2d');
+                const g = base.canvas.getContext('2d', { willReadFrequently: true });
                 const src = g.getImageData(0, 0, base.w, base.h);
                 const data = recolour(src.data, base.mask, job.paints, job.livery);
                 const c = newCanvas(base.w, base.h);

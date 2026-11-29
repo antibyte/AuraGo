@@ -861,4 +861,56 @@ await check('registry.equipment-additions', () => {
     assert.equal(fittedFuelRange(ST, 'sparrow', []).fuel, 14);
 });
 
+// damaged saves: a file without a place to continue from is broken in the slot list, every save the game writes is not
+await check('save.slots-damaged-no-dock', () => {
+    const W = loadCore([], { need: ['core', 'rng', 'names', 'data-goods', 'data-hulls', 'data-equipment', 'data-species', 'galaxy', 'ships', 'economy', 'economy-trade', 'events', 'npc', 'player', 'player-services', 'world', 'save-clamp', 'save'] });
+    const world = () => jsonClone(W.world.create({ seed: SEED, scenario: 'trader', name: 'Tester' }));
+    const store = fakeStorage();
+    const key = (slot) => 'aurago.desktop.startrader.save.' + slot + '.v1';
+    const row = (slot) => W.save.slots(store).find((x) => x.slot === slot);
+    // a good save at a dock
+    assert.equal(W.save.write(store, '1', world(), { now: 1 }).ok, true);
+    assert.equal(row('1').exists, true);
+    assert.notEqual(row('1').broken, true, 'a docked save is good');
+    // a hub state saved on close after a flight (the launch flags stay in the world) and a hard career saved before the launch
+    const closed = world();
+    closed.flags.launchFrom = closed.loc.dock;
+    closed.flags.lastDock = closed.loc.dock;
+    assert.equal(W.save.write(store, '2', closed, { now: 2 }).ok, true);
+    assert.notEqual(row('2').broken, true, 'the hub state saved on close is good');
+    const hard = world();
+    hard.settings.difficulty = 'hard';
+    hard.flags.inFlight = true;
+    assert.equal(W.save.write(store, 'auto', hard, { now: 3 }).ok, true);
+    assert.notEqual(row('auto').broken, true, 'a hard save made at the moment of the launch is good');
+    // writing refuses a world in flight, so no good file lacks a dock
+    const flying = world();
+    flying.loc.dock = null;
+    assert.equal(W.save.write(store, '3', flying).reason, 'in_flight');
+    assert.equal(row('3').exists, false);
+    // a file whose world has no dock, with the stale launch flag (the clamp cannot find a place)
+    const damaged = (mutate) => {
+        const file = JSON.parse(store.get(key('1')));
+        mutate(file.world);
+        return JSON.stringify(file);
+    };
+    store.set(key('3'), damaged((w) => { w.loc.dock = null; w.flags.launchFrom = w.flags.launchFrom || 'x'; }));
+    assert.equal(row('3').exists, true);
+    assert.equal(row('3').broken, true, 'no dock and no way to find one: the slot is broken');
+    assert.equal(W.save.read(store, '3').ok === true && !W.save.read(store, '3').world.loc.dock, true, 'the load would fail the same way');
+    // the same file as a stale entry of an older index (matching size) is judged anew
+    const text = store.get(key('3'));
+    store.set('aurago.desktop.startrader.saves.v1', JSON.stringify({ v: 1, slots: { 3: { slot: '3', exists: true, bytes: text.length, savedAt: 4, name: 'Tester' } } }));
+    assert.equal(row('3').broken, true, 'an older index entry does not hide the damage');
+    // no dock but no launch flag: the clamp puts the player at the first dock, the save is good
+    store.set(key('2'), damaged((w) => { w.loc.dock = null; delete w.flags.launchFrom; }));
+    assert.notEqual(row('2').broken, true, 'a file the clamp can repair is good');
+    // a dock of another system with the launch flag cannot be repaired either
+    store.set(key('2'), damaged((w) => { w.loc.dock = 'g0-s999-b0'; w.flags.launchFrom = 'x'; }));
+    assert.equal(row('2').broken, true);
+    // the pick for Continue skips the broken slots: only good slots are offered
+    const good = W.save.slots(store).filter((x) => x.exists && !x.broken).map((x) => x.slot);
+    assert.deepEqual(jsonClone(good).sort(), ['1', 'auto']);
+});
+
 summary();

@@ -306,9 +306,8 @@
 .stt-app .stt-shipyard .stt-yard-row__role {
     font-size: 11px;
     color: var(--stt-g-ink-dim);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: break-word;
+    line-height: 1.25;
 }
 
 .stt-app .stt-shipyard .stt-yard-row__lock {
@@ -351,10 +350,15 @@
 
 .stt-app .stt-shipyard .stt-yard-cola {
     display: grid;
-    grid-template-rows: auto minmax(130px, 1fr);
+    /* the ship picture takes what is left, the blueprint a share of the column that never exceeds 200 px */
+    grid-template-rows: minmax(0, 1fr) minmax(96px, min(36%, 200px));
     gap: 12px;
     min-height: 0;
     min-width: 0;
+}
+
+.stt-app .stt-shipyard.stt-yard-painting .stt-yard-cola {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1.25fr);
 }
 
 .stt-app .stt-shipyard .stt-yard-colb {
@@ -367,8 +371,7 @@
 
 .stt-app .stt-shipyard .stt-yard-hero {
     position: relative;
-    aspect-ratio: 16 / 10;
-    max-height: 56vh;
+    min-height: 0;
     width: 100%;
     overflow: hidden;
     border: 1px solid var(--stt-g-line);
@@ -462,7 +465,7 @@
 .stt-app .stt-shipyard .stt-yard-bpbox {
     position: relative;
     flex: 1 1 auto;
-    min-height: 90px;
+    min-height: 44px; /* floor of a drawing area that takes whatever height is left; the panel scrolls below it */
     overflow: hidden;
     border-radius: 3px;
 }
@@ -601,10 +604,6 @@
 
 .stt-app .stt-shipyard .stt-yard-detail .stt-g-specs {
     gap: 3px;
-}
-
-.stt-app .stt-shipyard.stt-yard-painting .stt-yard-hero {
-    aspect-ratio: 2.2 / 1;
 }
 
 .stt-app .stt-shipyard .stt-yard-desc {
@@ -927,6 +926,8 @@
 .stt-app .stt-outfitter .stt-outfit-svctext {
     flex: 1 1 110px;
     min-width: 0;
+    /* a line of a service (hull, fuel) is never broken inside its figures: the buttons beside it wrap instead */
+    white-space: nowrap;
     font-family: var(--stt-font-mono);
     font-variant-numeric: tabular-nums;
 }
@@ -934,7 +935,7 @@
 .stt-app .stt-outfitter .stt-outfit-bpbox {
     position: relative;
     flex: 1 1 auto;
-    min-height: 90px;
+    min-height: 44px; /* floor of a drawing area that takes whatever height is left */
     overflow: hidden;
     border: 1px solid var(--stt-g-line);
     border-radius: 3px;
@@ -1772,8 +1773,22 @@
     grid-template-columns: minmax(0, 1fr);
 }
 
+/* a narrow window scrolls the hub page: the picture keeps a shape of its own, the blueprint a fixed height */
 .stt-app.stt-w-narrow .stt-shipyard .stt-yard-hero {
-    max-height: none;
+    aspect-ratio: 16 / 10;
+}
+
+.stt-app.stt-w-narrow .stt-shipyard .stt-yard-cola,
+.stt-app.stt-w-narrow .stt-shipyard.stt-yard-painting .stt-yard-cola {
+    grid-template-rows: auto auto;
+}
+
+.stt-app.stt-w-narrow .stt-shipyard .stt-yard-bppanel {
+    height: 190px;
+}
+
+.stt-app.stt-w-narrow .stt-shipyard.stt-yard-painting .stt-yard-hero {
+    aspect-ratio: 2.2 / 1;
 }
 
 .stt-app.stt-w-narrow .stt-outfitter .stt-outfit-stage {
@@ -1815,10 +1830,6 @@
 
 .stt-app.stt-w-narrow .stt-status .stt-status-head {
     flex-wrap: wrap;
-}
-
-.stt-app.stt-h-short .stt-shipyard .stt-yard-hero {
-    max-height: 40vh;
 }
 
 .stt-app.stt-h-short .stt-g .stt-g-panel__body {
@@ -1867,43 +1878,31 @@
     }
 }
 
-/* ---- low windows: give the spec list of the shipyard more room, keep help text clear of the panel edge ---- */
-@media (max-height: 720px) {
-    .stt-app .stt-shipyard .stt-yard-detail .stt-g-specs { gap: 1px; }
-    .stt-app .stt-shipyard .stt-yard-detail .stt-g-panel__body { gap: 4px; padding-top: 6px; padding-bottom: 6px; }
-    .stt-app .stt-shipyard .stt-yard-desc { font-size: 12px; line-height: 1.3; }
-    .stt-app .stt-shipyard .stt-yard-buybar { padding: 6px 12px; gap: 8px; }
-}
+/* ---- low tab areas (the hub measures its content area, see screens-hub.js): the shipyard keeps its whole spec list, the chips
+   and the price box in view; the shipwright strip and the description give way ---- */
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-stage { padding: 10px 14px; gap: 10px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-main { gap: 10px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-colb { gap: 8px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-detail .stt-g-specs { gap: 1px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-detail .stt-g-panel__body { gap: 4px; padding-top: 6px; padding-bottom: 6px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-desc { font-size: 12px; line-height: 1.3; }
+.stt-app .stt-hub.stt-is-tight .stt-shipyard .stt-yard-detail .stt-staff { display: none; }
+.stt-app .stt-hub.stt-is-tight .stt-shipyard .stt-yard-chip--len { display: none; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-facts { gap: 4px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-chip { padding: 2px 7px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-detail .stt-g-spec__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-detail .stt-g-spec { grid-template-columns: 116px minmax(36px, 1fr) 42px 58px; gap: 6px; }
+/* the buy bar keeps prices and button side by side, so the detail panel above it keeps its height */
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-buybar { flex-wrap: nowrap; gap: 8px; align-items: center; padding: 6px 12px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-prices { flex: 1 1 150px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-kv { gap: 8px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-kv__v { white-space: nowrap; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-net { font-size: 13px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-buyact { flex: 0 1 150px; min-width: 0; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-buybtn { width: 100%; padding-inline: 8px; font-size: 15px; white-space: normal; text-align: center; }
 
-/* ---- shipyard in a low window: the shipwright strip gives way so the whole spec list and the row of chips stay in view ---- */
-@media (max-height: 680px) {
-    .stt-app .stt-shipyard .stt-yard-detail .stt-staff { display: none; }
-    .stt-app .stt-shipyard .stt-yard-facts { gap: 4px; }
-    .stt-app .stt-shipyard .stt-yard-chip { padding: 2px 7px; }
-}
-
-/* the buy bar keeps prices and button side by side in a low window, so the detail panel above it keeps its height */
-@media (max-height: 680px) {
-    .stt-app .stt-shipyard .stt-yard-buybar { flex-wrap: nowrap; gap: 8px; align-items: flex-end; }
-    .stt-app .stt-shipyard .stt-yard-prices { flex: 1 1 128px; }
-    .stt-app .stt-shipyard .stt-yard-kv { gap: 8px; }
-    .stt-app .stt-shipyard .stt-yard-buyact { flex: 0 1 132px; min-width: 0; }
-    .stt-app .stt-shipyard .stt-yard-buybtn { width: 100%; padding-inline: 8px; font-size: 15px; white-space: normal; text-align: center; }
-}
-
-@media (max-height: 680px) {
-    .stt-app .stt-shipyard .stt-yard-detail .stt-yard-desc { display: none; }
-    .stt-app .stt-shipyard .stt-yard-prices { flex: 1 1 150px; }
-    .stt-app .stt-shipyard .stt-yard-buyact { flex: 0 1 108px; }
-    .stt-app .stt-shipyard .stt-yard-net { font-size: 13px; }
-    .stt-app .stt-shipyard .stt-yard-kv__v { white-space: nowrap; }
-}
-
-@media (max-height: 680px) {
-    .stt-app .stt-shipyard .stt-yard-chip--len { display: none; }
-    .stt-app .stt-shipyard .stt-yard-detail .stt-g-spec__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-}
-
-@media (max-height: 680px) {
-    .stt-app .stt-shipyard .stt-yard-detail .stt-g-spec { grid-template-columns: 116px minmax(36px, 1fr) 42px 58px; gap: 6px; }
+/* the captain's overview shows by a fade at its lower edge that it goes on below */
+.stt-app .stt-status .stt-status-body.stt-is-more {
+    -webkit-mask-image: linear-gradient(180deg, var(--stt-cream) calc(100% - 28px), transparent);
+    mask-image: linear-gradient(180deg, var(--stt-cream) calc(100% - 28px), transparent);
 }

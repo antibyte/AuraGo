@@ -8,6 +8,10 @@
     const LAW_TONE = { clean: 'good', offender: 'warn', wanted: 'bad', fugitive: 'bad' };
     const BACKDROP_KINDS = ['terran', 'ocean', 'desert', 'jungle', 'ice', 'tundra', 'lava', 'barren', 'toxic', 'gasgiant', 'city', 'station', 'asteroid'];
     const DOT_COUNT = 5;
+    const LOW_CONTENT = 540;
+    const TIGHT_CONTENT = 470;
+    const PRESS_MAX_MS = 6000;
+    const MID_HUB = 760;
 
     function available(dock) {
         const s = dock && dock.services ? dock.services : {};
@@ -77,13 +81,17 @@
         // a fade at the lower edge of the tab content shows that there is more below, only while there is
         function updateMore() {
             // a low tab area (a window about 640 px high): the market gives up its minimum height and slims the trade card
-            if (content.clientHeight > 0) rootEl.classList.toggle('stt-is-low', content.clientHeight < 440);
+            if (content.clientHeight > 0) rootEl.classList.toggle('stt-is-low', content.clientHeight < LOW_CONTENT);
+            if (content.clientHeight > 0) rootEl.classList.toggle('stt-is-tight', content.clientHeight < TIGHT_CONTENT);
+            // a window of a real desktop (about 700 px high or less): the head gets slimmer, the tab area keeps its room
+            if (rootEl.clientHeight > 0) rootEl.classList.toggle('stt-is-mid', rootEl.clientHeight < MID_HUB);
             rootEl.classList.toggle('stt-is-more', content.scrollHeight - content.scrollTop - content.clientHeight > 12);
         }
         content.addEventListener('scroll', updateMore, { passive: true, signal: ctx.signal });
         if (typeof ResizeObserver === 'function') {
             const ro = new ResizeObserver(updateMore);
             ro.observe(content);
+            ro.observe(rootEl);
             Array.prototype.forEach.call(content.children, (c) => ro.observe(c));
             ctx.signal.addEventListener('abort', () => ro.disconnect(), { once: true });
             if (typeof MutationObserver === 'function') {
@@ -95,6 +103,43 @@
                 ctx.signal.addEventListener('abort', () => mo.disconnect(), { once: true });
             }
         }
+
+        // ---- a press under the content ----
+
+        let pressed = false;
+        let pressedAt = 0;
+        let refreshWaiting = false;
+        let releaseTimer = 0;
+
+        const clock = () => (root.performance && typeof root.performance.now === 'function' ? root.performance.now() : 0);
+
+        // a press that never reports its release (the window lost the pointer) stops holding refreshes back after a few seconds
+        function pressActive() {
+            return pressed && clock() - pressedAt < PRESS_MAX_MS;
+        }
+
+        function pressEnd() {
+            if (!pressed) return;
+            pressed = false;
+            if (!refreshWaiting || releaseTimer) return;
+            // after the click event of this release
+            releaseTimer = root.setTimeout(() => {
+                releaseTimer = 0;
+                if (shown && refreshWaiting) refresh();
+            }, 0);
+        }
+
+        content.addEventListener('pointerdown', (ev) => {
+            if (ev.button !== undefined && ev.button !== 0) return;
+            pressed = true;
+            pressedAt = clock();
+        }, { capture: true, signal: ctx.signal });
+        const pressDoc = root.document || null;
+        if (pressDoc && typeof pressDoc.addEventListener === 'function') {
+            pressDoc.addEventListener('pointerup', pressEnd, { capture: true, signal: ctx.signal });
+            pressDoc.addEventListener('pointercancel', pressEnd, { capture: true, signal: ctx.signal });
+        }
+        if (typeof root.addEventListener === 'function') root.addEventListener('blur', pressEnd, { signal: ctx.signal });
 
         // ---- header ----
 
@@ -368,6 +413,12 @@
 
         function hide() {
             shown = false;
+            pressed = false;
+            refreshWaiting = false;
+            if (releaseTimer) {
+                root.clearTimeout(releaseTimer);
+                releaseTimer = 0;
+            }
             if (unsubProp) {
                 unsubProp();
                 unsubProp = null;
@@ -384,9 +435,16 @@
             activeScreen = null;
         }
 
+        // A refresh while a mouse button is held inside the tab content waits for the release (and the click that follows it): a
+        // screen that rebuilds its controls would otherwise take away the node the press began on.
         function refresh() {
             if (!shown) return;
             renderAll();
+            if (pressActive()) {
+                refreshWaiting = true;
+                return;
+            }
+            refreshWaiting = false;
             if (activeScreen) activeScreen.refresh();
         }
 

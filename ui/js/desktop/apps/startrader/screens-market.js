@@ -338,7 +338,9 @@
             if (r.qty > 0) {
                 const avg = Math.round(r.cost / r.qty);
                 const profit = (r.sell - avg) * r.qty;
-                c.hold.textContent = fill('startrader.market.hold', { qty: r.qty, avg: avg }) + (reserved ? ' · ' + reserved : '');
+                // quantity and average price stay together: a break may fall between the parts, never inside one number
+                const nb = String.fromCodePoint(0xa0);
+                c.hold.textContent = fill('startrader.market.hold', { qty: r.qty, avg: avg }).replace(/ /g, nb) + (reserved ? ' · ' + reserved : '');
                 c.hint.textContent = fmt.signed(profit);
                 c.hint.dataset.tone = profit >= 0 ? 'good' : 'bad';
             } else {

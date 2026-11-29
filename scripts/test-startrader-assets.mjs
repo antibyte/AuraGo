@@ -290,6 +290,68 @@ await check('assets-ship-paints', () => {
     }
 });
 
+/* Decision J4: both views show the same ship in every livery. ship_pack.py measures, from the packed files, the share of
+   pixels a test livery changes in each picture and in the model seen through the picture's camera, and stores it in the
+   entry (the WebP masks cannot be decoded here, so `py -3.13 assets/startrader/ship_pack.py --check` recomputes the same
+   numbers and fails when they are stale). This suite holds the stored numbers to the contract. */
+await check('assets-views-agree', () => {
+    const MAX_GAP = 0.05;
+    const MIN_IOU = 0.98;
+    const entries = [];
+    for (const group of ['ships', 'props']) {
+        for (const [id, entry] of Object.entries(manifest[group] || {})) {
+            const sprites = entry.sprites || {};
+            const masked = ['top', 'side'].filter((v) => sprites[v] && typeof sprites[v].mask === 'string');
+            if (typeof entry.mask === 'string' && masked.length) entries.push({ id, entry, masked });
+        }
+    }
+    assert.ok(entries.filter((e) => manifest.ships && manifest.ships[e.id]).length === 14, 'all 14 hulls have a livery mask on a model and on their pictures');
+    for (const { id, entry, masked } of entries) {
+        const live = entry.livery;
+        assert.ok(live && Array.isArray(live.colours) && live.colours.length === 2, id + ': entry.livery.colours is missing (run ship_pack.py)');
+        for (const view of masked) {
+            const n = live[view];
+            assert.ok(n && [n.picture, n.model, n.iou].every(Number.isFinite), id + ' ' + view + ': livery numbers are missing');
+            assert.ok(n.picture >= 0 && n.picture <= 1 && n.model >= 0 && n.model <= 1, id + ' ' + view + ': shares must lie in 0..1');
+            assert.ok(Math.abs(n.picture - n.model) <= MAX_GAP,
+                id + ' ' + view + ': the picture changes ' + n.picture + ' of its pixels under the test livery, the model seen through the same camera ' + n.model);
+            assert.ok(n.iou >= MIN_IOU, id + ' ' + view + ': the picture is not registered on the model (overlap ' + n.iou + ')');
+            /* a zone that no paint of the entry owns cannot change anything, and a design with paint must change something */
+            if (!entry.paints || entry.paints.length === 0) assert.equal(n.picture + n.model, 0, id + ' ' + view + ': a model without paint zone must not change');
+            else assert.ok(n.picture > 0 && n.model > 0, id + ' ' + view + ': a design with paint zones must change under a livery');
+        }
+    }
+});
+
+await check('assets-paint-is-design-paint', () => {
+    /* The reference colour of a zone is the paint's real colour, the one the livery is mapped from: the caravel's red
+       (hue 11), not the rust between its red markings and its cream hull (hue 17). Hue ranges in degrees, zone A then B. */
+    const DESIGN_HUES = {
+        sparrow: [[14, 26]], mule: [[30, 44], [210, 224]], drifter: [[0, 14]], packhorse: [[208, 222]], caravel: [[0, 13]],
+        leviathan: [[118, 142]], argosy: [[325, 355], [30, 44]], stiletto: [[166, 182]], wasp: [[30, 44], [4, 18]],
+        corsair: [[5, 18]], marauder: [[0, 14]], lancer: [[210, 232]], warden: [[208, 224]], bastion: [[19, 33], [212, 230]]
+    };
+    for (const [id, ship] of Object.entries(manifest.ships)) {
+        const want = DESIGN_HUES[id];
+        assert.ok(want, id + ': no design hue is listed in this test');
+        assert.equal(ship.paints.length, want.length, id + ': number of paint zones');
+        ship.paints.forEach((paint, i) => {
+            const hue = paint.hsv[0] * 360;
+            assert.ok(hue >= want[i][0] && hue <= want[i][1], id + ': zone ' + 'AB'[i] + ' has the reference hue ' + hue.toFixed(1) + ', the design paint is ' + want[i].join(' to '));
+            assert.ok(paint.hsv[1] >= 0.35 && paint.hsv[2] >= 0.3, id + ': paint ' + paint.rgb + ' is too pale or too dark to be a design paint');
+            for (const alt of paint.alts || []) {
+                assert.ok(Array.isArray(alt) && alt.length === 3 && alt.every((v) => v >= 0 && v <= 1), id + ': a further marking colour of a zone is an hsv triple');
+                assert.ok(alt[1] >= 0.35 && alt[2] >= 0.3, id + ': a further marking colour is too pale or too dark to be a design paint');
+            }
+        });
+    }
+    /* the mule's red stripes and chevron are markings too: they travel with the blue ones to the second livery colour */
+    const mule = manifest.ships.mule.paints[1];
+    assert.ok(mule.alts && mule.alts.length === 1, 'mule: the red markings are a further colour of zone B');
+    const redHue = mule.alts[0][0] * 360;
+    assert.ok(redHue < 12 || redHue > 350, 'mule: the further colour of zone B is the red of the stripes (' + redHue.toFixed(1) + ')');
+});
+
 await check('assets-ship-sprites', () => {
     for (const [id, ship] of Object.entries(manifest.ships)) {
         for (const view of ['top', 'side', 'hero']) {

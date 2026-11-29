@@ -956,14 +956,15 @@
     inset: 0;
     display: flex;
     justify-content: center;
-    align-items: flex-start;
+    align-items: center;
     padding: clamp(12px, 3vh, 36px) clamp(12px, 3vw, 40px);
     container-type: size;
 }
 
-/* clip, not hidden: the panel is no scroll container of its own, so the sticky action row follows the page's scrolling */
-.stt-app .stt-newgame__panel { width: min(980px, 100%); margin: auto 0; overflow: clip; }
-.stt-app .stt-newgame__panel > .stt-panel__body { display: flex; flex-direction: column; gap: 14px; }
+/* the panel never gets taller than the window: its form is the one region that scrolls, the action row stays below it */
+.stt-app .stt-newgame__panel { display: flex; flex-direction: column; width: min(980px, 100%); max-height: 100%; margin: 0; overflow: clip; }
+.stt-app .stt-newgame__panel > .stt-panel__body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.stt-app .stt-newgame__form { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding-right: 4px; }
 .stt-app .stt-newgame__field { display: flex; flex-direction: column; gap: 6px; }
 .stt-app .stt-newgame__field > .stt-input { max-width: 360px; }
 
@@ -971,18 +972,20 @@
 
 .stt-app .stt-scn { height: 100%; gap: 5px; }
 .stt-app .stt-scn__media { min-height: 96px; background: radial-gradient(ellipse at 50% 60%, rgba(63, 182, 168, .18), rgba(6, 10, 24, .6) 70%); }
-.stt-app .stt-scn__ship { display: block; max-width: 100%; }
+.stt-app .stt-scn__ship { display: block; width: auto; height: 96px; max-width: 100%; }
 .stt-app .stt-scn__desc { color: var(--stt-ink); }
 .stt-app .stt-scn__perk { font-size: 12px; color: var(--stt-amber-hi); border-left: 3px solid var(--stt-amber); padding-left: 8px; }
 .stt-app .stt-scn__funds { font-family: var(--stt-font-mono); color: var(--stt-amber-hi); }
 .stt-app .stt-scn__debt { font-family: var(--stt-font-mono); color: var(--stt-bad); }
 
 /* a low window (the wrap is a size container): slim ship pictures and no perk line, so the difficulty row is in view above the action bar */
-@container (max-height: 700px) {
+@container (max-height: 620px) {
     .stt-app .stt-scn__media { min-height: 0; padding: 4px 0; }
     .stt-app .stt-scn__ship { height: 48px; width: auto; max-width: 100%; }
     .stt-app .stt-scn__perk { display: none; }
-    .stt-app .stt-newgame__panel > .stt-panel__body { gap: 10px; }
+    .stt-app .stt-newgame__form { gap: 8px; }
+    .stt-app .stt-newgame__diffdesc { min-height: 0; }
+    .stt-app .stt-scn { gap: 3px; }
 }
 
 .stt-app .stt-newgame__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
@@ -992,11 +995,9 @@
 .stt-app .stt-newgame__seedrow { display: flex; gap: 8px; align-items: center; }
 .stt-app .stt-newgame__galaxy { color: var(--stt-cream-2); font-size: 13px; min-height: 1.4em; }
 .stt-app .stt-newgame__error { color: var(--stt-bad); font-size: 13px; }
-/* on a low window the panel scrolls and Begin stays in view at its lower edge */
+/* Begin stays in view below the form */
 .stt-app .stt-newgame__actions {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
+    flex: none;
     display: flex;
     justify-content: flex-end;
     gap: 10px;
@@ -1047,6 +1048,8 @@
 .stt-app .stt-set { display: flex; flex-direction: column; gap: 16px; padding-right: 4px; }
 .stt-app .stt-set__group { display: flex; flex-direction: column; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--stt-line); }
 .stt-app .stt-set__group:last-child { border-bottom: 0; padding-bottom: 0; }
+.stt-app.stt-h-short .stt-set { gap: 10px; }
+.stt-app.stt-h-short .stt-set__group { gap: 8px; padding-bottom: 8px; }
 .stt-app .stt-set__title { padding-left: 10px; border-left: 4px solid var(--stt-orange); }
 .stt-app .stt-set__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: end; }
 .stt-app .stt-set__music { font-family: var(--stt-font-mono); font-size: 13px; color: var(--stt-cream-2); }

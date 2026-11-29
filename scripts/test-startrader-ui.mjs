@@ -1042,6 +1042,7 @@ await run('flow-followup-view-course-close', ['flow-space-view', 'flow-logic', '
         h.appCtx.kit.confirm = (o) => { asks.push(o.message.key); return new Promise(() => {}); };
         assert.equal(h.flow.actions.loadSlot('auto'), true, 'a question about loading in flight is open');
         assert.deepEqual(asks, ['startrader.flow.loadInSpace']);
+        h.appCtx.kit.modalOpen = () => true; // the real kit shows that question as a modal
         let closeAnswer;
         h.flow.confirmClose().then((v) => { closeAnswer = v; });
         await settleN();
@@ -1065,6 +1066,111 @@ await run('flow-followup-view-course-close', ['flow-space-view', 'flow-logic', '
         assert.deepEqual(kAsks, ['startrader.flow.quitSpace', 'startrader.flow.quitSpace']);
         assert.equal(k.flow.state().overlay, 'pause', 'the pause menu is still there');
     }
+    // decision J3 item 3: a close request is never swallowed by the answer of an earlier one, and one tick makes one question
+    {
+        const k = stubHarness();
+        const asks = [];
+        let answer = [];
+        let modal = false;
+        await launchStub(k, 'normal');
+        k.appCtx.kit.confirm = (o) => new Promise((res) => {
+            asks.push(o.message.key);
+            modal = true;
+            answer.push((v) => { modal = false; res(v); });
+        });
+        k.appCtx.kit.modalOpen = () => modal;
+        // ask, cancel, ask again in the same tick as the cancel
+        const first = k.flow.confirmClose();
+        assert.equal(asks.length, 1);
+        answer[0](false);
+        const again = k.flow.confirmClose();
+        assert.equal(asks.length, 2, 'the request right after the cancel asks again');
+        assert.equal(await first, false);
+        answer[1](false);
+        assert.equal(await again, false);
+        assert.equal(k.flow.state().paused, false, 'nothing stays held');
+        // two requests in one tick: one question, one answer for both
+        asks.length = 0;
+        answer = [];
+        const a = k.flow.confirmClose();
+        const b = k.flow.confirmClose();
+        assert.equal(asks.length, 1, 'two close requests in one tick make one question');
+        answer[0](true);
+        assert.deepEqual([await a, await b], [true, true]);
+        // the pause menu closes in the same tick in which the window is asked to close
+        asks.length = 0;
+        answer = [];
+        k.flow.actions.openOverlay('pause');
+        k.flow.actions.closeOverlay();
+        const c = k.flow.confirmClose();
+        assert.equal(asks.length, 1, 'the question comes in the tick in which the pause menu closes');
+        answer[0](false);
+        assert.equal(await c, false);
+        // and after it the next request asks once more
+        const d = k.flow.confirmClose();
+        assert.equal(asks.length, 2);
+        answer[1](true);
+        assert.equal(await d, true);
+    }
+});
+
+// decision J2: the root takes the focus back when the focused node went away with a screen, only while the window is the active one
+await run('flow-keyboard-focus', REAL_FILES.concat(['screens-title']), async () => {
+    const h = stubHarness();
+    const doc = h.env.g.document;
+    const btn = doc.createElement('button');
+    h.screens.title.root.appendChild(btn);
+    h.rootEl.focus = function (o) { this.ownerDocument.activeElement = this; this.focusArgs = o; };
+    btn.focus();
+    assert.equal(doc.activeElement, btn);
+    await h.flow.debug.newGame({ difficulty: 'normal' });
+    assert.equal(doc.activeElement, h.rootEl, 'the root holds the focus after the screen changed');
+    assert.equal(h.rootEl.focusArgs && h.rootEl.focusArgs.preventScroll, true);
+    // an inactive window never takes the focus
+    h.setActive(false);
+    const other = doc.createElement('button');
+    doc.body.appendChild(other);
+    other.focus();
+    h.flow.debug.goto('hub', { tab: 'shipyard' });
+    assert.equal(doc.activeElement, other, 'no focus is taken while the window is not the active one');
+    h.setActive(true);
+    // a field of the game keeps the focus through a change of screen state
+    const field = doc.createElement('input');
+    h.screens.hub.root.appendChild(field);
+    h.rootEl.appendChild(h.screens.hub.root);
+    field.focus();
+    h.flow.debug.goto('hub', { tab: 'market' });
+    assert.equal(doc.activeElement, field, 'a text field inside the game keeps its focus');
+    // an overlay that closes with the focused node inside: the root takes over
+    const pane = doc.createElement('button');
+    h.flow.actions.openOverlay('help');
+    const help = h.screens.help;
+    help.root.appendChild(pane);
+    h.rootEl.appendChild(help.root);
+    pane.focus();
+    h.flow.actions.closeOverlay();
+    assert.equal(doc.activeElement, h.rootEl, 'the root takes the focus when the overlay with it closes');
+});
+
+// the title's music messages: a message that changes nothing the screens show refreshes nothing (decision J1)
+await run('flow-music-refresh-only-on-change', REAL_FILES.concat(['screens-title']), async () => {
+    const h = stubHarness();
+    let titleRefresh = 0;
+    const t = h.screens.title.refresh;
+    h.screens.title.refresh = () => { titleRefresh += 1; return t(); };
+    h.flow.musicChanged({ state: 'loading' });
+    const afterFirst = { titleRefresh };
+    h.flow.musicChanged({ state: 'loading' });
+    h.flow.musicChanged({ state: 'loading' });
+    assert.equal(titleRefresh, afterFirst.titleRefresh, 'a repeated state refreshes nothing');
+    h.flow.musicChanged({ state: 'playing' });
+    assert.equal(titleRefresh, afterFirst.titleRefresh, 'a change that the title does not show (loading to playing) refreshes no title');
+    h.flow.musicChanged({ state: 'blocked' });
+    assert.equal(titleRefresh, afterFirst.titleRefresh + 1, 'blocked shows the unlock chip of the title: one refresh');
+    h.flow.musicChanged({ state: 'blocked' });
+    assert.equal(titleRefresh, afterFirst.titleRefresh + 1, 'the same state again refreshes nothing');
+    h.flow.musicChanged({ state: 'playing' });
+    assert.equal(titleRefresh, afterFirst.titleRefresh + 2, 'leaving blocked refreshes the title once');
 });
 
 await run('flow-autosave-place', REAL_FILES.concat(['screens-title']), async () => {

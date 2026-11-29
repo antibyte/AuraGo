@@ -865,6 +865,8 @@
     color: var(--stt-h-ink-dim);
 }
 
+.stt-app .stt-map__foot-lines { display: contents; }
+
 .stt-app .stt-map__side-foot {
     flex: none;
     padding: 8px 12px 10px;
