@@ -1385,6 +1385,8 @@
   "desktop.chess_phase_middlegame": "中盤",
   "desktop.chess_phase_opening": "序盤",
   "desktop.chess_reset_camera": "カメラをリセット",
+  "desktop.chess_fullscreen": "全画面表示",
+  "desktop.chess_fullscreen_exit": "全画面表示を終了",
   "desktop.chess_sound": "効果音",
   "desktop.chess_sound_off": "効果音ミュート",
   "desktop.chess_sound_on": "効果音オン",

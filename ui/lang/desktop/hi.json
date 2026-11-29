@@ -1385,6 +1385,8 @@
   "desktop.chess_phase_middlegame": "मिडलगेम",
   "desktop.chess_phase_opening": "ओपनिंग",
   "desktop.chess_reset_camera": "कैमरा रीसेट करें",
+  "desktop.chess_fullscreen": "पूर्ण स्क्रीन",
+  "desktop.chess_fullscreen_exit": "पूर्ण स्क्रीन से बाहर निकलें",
   "desktop.chess_sound": "ध्वनि",
   "desktop.chess_sound_off": "ध्वनि प्रभाव म्यूट हैं",
   "desktop.chess_sound_on": "ध्वनि प्रभाव चालू हैं",

@@ -1385,6 +1385,8 @@
   "desktop.chess_phase_middlegame": "Μέσο παρτίδας",
   "desktop.chess_phase_opening": "Άνοιγμα",
   "desktop.chess_reset_camera": "Επαναφορά κάμερας",
+  "desktop.chess_fullscreen": "Πλήρης οθόνη",
+  "desktop.chess_fullscreen_exit": "Έξοδος από πλήρη οθόνη",
   "desktop.chess_sound": "Ήχος",
   "desktop.chess_sound_off": "Ηχητικά εφέ σε σίγαση",
   "desktop.chess_sound_on": "Ηχητικά εφέ ενεργά",

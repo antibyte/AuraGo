@@ -1385,6 +1385,8 @@
   "desktop.chess_phase_middlegame": "Mittspel",
   "desktop.chess_phase_opening": "Öppning",
   "desktop.chess_reset_camera": "Återställ vy",
+  "desktop.chess_fullscreen": "Helskärm",
+  "desktop.chess_fullscreen_exit": "Avsluta helskärm",
   "desktop.chess_sound": "Ljud",
   "desktop.chess_sound_off": "Ljudeffekter avstängda",
   "desktop.chess_sound_on": "Ljudeffekter på",

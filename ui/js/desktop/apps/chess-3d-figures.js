@@ -31,15 +31,16 @@
 
   /* ---- setting ---------------------------------------------------------- */
 
+  /* The living figures are the default; only a stored "classic" keeps the Staunton set. */
   function normalizePieceSet(value) {
-    return String(value) === 'figures' ? 'figures' : 'classic';
+    return String(value) === 'classic' ? 'classic' : 'figures';
   }
 
   function loadPieceSet() {
     try {
       return normalizePieceSet(window.localStorage.getItem(STORE_KEY));
     } catch (e) {
-      return 'classic';
+      return 'figures';
     }
   }
 
@@ -204,6 +205,9 @@
     let position = null;
     let disposed = false;
     let warned = false;
+    const sound = window.ChessFigureSound
+      ? window.ChessFigureSound.create({ base: BASE, getAudio: ctx.getAudio, isMuted: ctx.isMuted, panOf: ctx.panOf })
+      : { load() {}, active: () => false, tickWalk() {}, attack() {}, fall() {}, dispose() {} };
 
     function warnOnce(error) {
       if (warned) return;
@@ -233,6 +237,8 @@
       return Promise.all([manifestLoad, Promise.all(loads)]).then((result) => {
         if (failure) throw failure;
         manifest = (result[0] && result[0].figures) || {};
+        /* The sounds load after the board is ready and never block it. */
+        sound.load(result[0] && result[0].sounds, result[0] && result[0].sound_gain);
         return true;
       }).catch((error) => {
         warnOnce(error);
@@ -294,6 +300,8 @@
         current: null,
         walkSpeed: Number(info.walk_speed) > 0 ? Number(info.walk_speed) : DEFAULT_SPEED,
         speed: DEFAULT_SPEED,
+        info: info,
+        stepPrev: -1,
         walkScale: 1,
         idleScale: 0.9 + Math.random() * 0.2,
         yaw: side === 'white' ? 0 : Math.PI,
@@ -344,7 +352,7 @@
       if (!next) next = f.actions.idle;
       if (!next) return null;
       const blend = f.instant ? 0 : fade;
-      if (name === 'walk') next.setEffectiveTimeScale(f.walkScale);
+      if (name === 'walk') { next.setEffectiveTimeScale(f.walkScale); f.stepPrev = -1; }
       else if (name === 'idle') next.setEffectiveTimeScale(f.idleScale);
       else next.setEffectiveTimeScale(scale || 1);
       const prev = f.current;
@@ -408,8 +416,11 @@
     function update(dt) {
       if (disposed || ctx.reduced) return;
       Array.from(running).forEach((f) => tickFig(f, dt));
-      Array.from(figs).forEach((f) => f.mixer.update(dt));
+      Array.from(figs).forEach((f) => { f.mixer.update(dt); sound.tickWalk(f); });
     }
+
+    /* True while any figure is still walking, fighting, falling or appearing. */
+    const busy = () => running.size > 0;
 
     /* ---- victims ---- */
 
@@ -418,7 +429,7 @@
       v.trigger = false;
       const steps = [until(() => v.trigger)];
       if (v.actions.fall) {
-        steps.push(act((f) => play(f, 'fall', BLEND_S)));
+        steps.push(act((f) => { play(f, 'fall', BLEND_S); sound.fall(f); }));
         steps.push(wait(clipSeconds(v, 'fall')));
       }
       steps.push(fadeOut(EXIT_FADE_S, EXIT_SINK));
@@ -533,10 +544,13 @@
         steps.push(turn(yawOf(last, [vp.x, vp.z])));
         if (f.actions.attack) {
           const dur = clipSeconds(f, 'attack');
-          steps.push(act((self) => play(self, 'attack', 0.15)));
-          steps.push(wait(dur * 0.4));
+          const mark = f.info && f.info.events ? Number(f.info.events.attack_hit) : NaN;
+          const timed = mark >= 0 && mark <= dur;
+          const hitT = timed ? mark : dur * 0.4;
+          steps.push(act((self) => { play(self, 'attack', 0.15); if (timed) sound.attack(self, victim, hitT); }));
+          steps.push(wait(hitT));
           steps.push(act(() => { victim.trigger = true; }));
-          steps.push(wait(dur * 0.6));
+          steps.push(wait(dur - hitT));
         } else {
           steps.push(act((self) => play(self, 'idle', BLEND_S)));
           steps.push(wait(NO_ATTACK_PAUSE_S));
@@ -603,6 +617,7 @@
       if (disposed) return;
       disposed = true;
       Array.from(figs).forEach(removeFig);
+      sound.dispose();
       protos.forEach((proto) => disposeTree(proto.scene));
       protos.clear();
       promos.clear();
@@ -620,6 +635,8 @@
       begin: begin,
       update: update,
       finishAll: finishAll,
+      busy: busy,
+      soundActive: () => !ctx.reduced && sound.active(),
       dispose: dispose
     };
   }

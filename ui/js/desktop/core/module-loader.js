@@ -626,8 +626,11 @@
                 '/js/desktop/apps/chess-fx.js',
                 '/js/desktop/apps/chess-table.js',
                 '/js/desktop/apps/chess-3d-stage.js',
+                '/js/desktop/apps/chess-3d-sound.js',
+                '/js/desktop/apps/chess-3d-queue.js',
                 '/js/desktop/apps/chess-3d-figures.js',
                 '/js/desktop/apps/chess-3d.js',
+                '/js/desktop/apps/chess-3d-mode.js',
                 '/js/desktop/apps/chess.js'
             ]
         },

@@ -343,7 +343,13 @@
       frame: 0,
       ready: false,
       userMoved: false,
-      introPending: false
+      introPending: false,
+      /* Moves the board has not drawn yet: the logical game runs ahead of the
+         walking figures, the picture catches up from the render loop. */
+      queue: [],
+      tail: null,
+      shown: null,
+      queueWait: 0
     };
 
     function squarePosition(name) {
@@ -374,6 +380,8 @@
 
     function clearPieceSet() {
       state.loadToken += 1;
+      state.queue.length = 0;
+      state.tail = null;
       if (state.figures) { state.figures.dispose(); state.figures = null; }
       state.prototypes.forEach((proto) => window.ChessFigures && window.ChessFigures.disposeTree(proto));
       state.prototypes.clear();
@@ -384,12 +392,16 @@
       if (state.requestedSet === 'figures' && window.ChessFigures) {
         const set = window.ChessFigures.create({
           THREE: THREE, square: SQUARE, pieceGroup: pieceGroup, reduced: reduced, squarePosition: squarePosition,
-          getPieces: () => state.pieces
+          getPieces: () => state.pieces,
+          getAudio: () => app.audio || null,
+          isMuted: () => !!app.soundMuted,
+          /* -0.5 (left of the screen) .. 0.5 by where the figure stands on the board */
+          panOf: (holder) => -holder.getWorldPosition(new THREE.Vector3()).x / (4 * SQUARE) * 0.5
         });
         state.figures = set;
         set.load().then((ok) => {
           if (token !== state.loadToken || state.disposed) { set.dispose(); return; }
-          if (!ok) { set.dispose(); state.figures = null; loadClassic(token); return; }
+          if (!ok) { set.dispose(); state.figures = null; state.queue.length = 0; loadClassic(token); return; }
           state.loaded = true;
           state.failed = false;
           state.built = false;
@@ -598,6 +610,7 @@
 
     function renderMarkers(snapshotData) {
       clearMarkers();
+      if (state.queue.length && state.shown) snapshotData = Object.assign({}, snapshotData, state.shown);
       if (snapshotData.lastMove) {
         addMarker(markerGeometry, snapshotData.lastMove.from, 0xf2b84b, 0.34);
         addMarker(markerGeometry, snapshotData.lastMove.to, 0xf2b84b, 0.42);
@@ -679,7 +692,9 @@
         applySkin(current.skin, current.orientation);
       }
       const orientation = current.orientation === 'b' ? Math.PI : 0;
+      let turned = false;
       if (Math.abs(orientation - state.orientation) > 0.001) {
+        turned = true;
         state.orientation = orientation;
         if (reduced) {
           boardGroup.rotation.y = orientation;
@@ -692,6 +707,7 @@
       }
       if (current.pieceSet !== state.requestedSet) {
         state.requestedSet = current.pieceSet;
+        state.queue.length = 0;
         state.pieces.forEach((entry) => removePiece(entry));
         state.pieces.clear();
         clearPieceSet();
@@ -708,10 +724,33 @@
       state.selected = null;
       state.targets = [];
       if (state.loaded) {
-        syncPieces(parsePosition(current.fen), changed ? current.lastMove : null);
-        state.built = true;
+        const position = parsePosition(current.fen);
+        /* One more move of the same game while figures walk waits its turn; every
+           other change (review, undo, new game, flip, set switch) shows at once. */
+        const later = !turned && state.figures && state.built && state.tail && !current.review && !state.tail.review
+          && state.queue.length < 2 && (state.figures.busy() || state.queue.length > 0)
+          && window.ChessMoveQueue && window.ChessMoveQueue.isNextMove(state.tail.position, state.tail.fen, position, current.fen, current.lastMove);
+        if (later) {
+          state.queue.push({ position: position, lastMove: current.lastMove, checkSquare: current.checkSquare });
+        } else {
+          state.queue.length = 0;
+          syncPieces(position, changed ? current.lastMove : null);
+          state.shown = { lastMove: current.lastMove, checkSquare: current.checkSquare };
+          state.built = true;
+        }
+        state.tail = { position: position, fen: current.fen, review: current.review };
       }
       renderMarkers(current);
+    }
+
+    /* The figures are idle: draw the next queued move. */
+    function advanceQueue() {
+      const item = state.queue.shift();
+      state.queueWait = 0;
+      syncPieces(item.position, item.lastMove);
+      state.shown = { lastMove: item.lastMove, checkSquare: item.checkSquare };
+      const current = snapshot();
+      if (current) renderMarkers(current);
     }
 
     function squareFromPointer(event) {
@@ -737,9 +776,10 @@
       if (!current || current.review) return false;
       const canMove = typeof api.canMove === 'function' ? api.canMove() : false;
       if (!canMove) return false;
-      const piece = state.pieces.get(name);
-      if (!piece) return false;
-      const pieceSide = piece.code === piece.code.toUpperCase() ? 'w' : 'b';
+      /* While queued moves play, the logical game is ahead of the pieces on screen. */
+      const code = state.queue.length && state.tail ? state.tail.position.get(name) : (state.pieces.get(name) || {}).code;
+      if (!code) return false;
+      const pieceSide = code === code.toUpperCase() ? 'w' : 'b';
       const allowedSide = current.mode === 'local' ? current.turn : current.playerColor;
       return pieceSide === allowedSide && current.turn === allowedSide;
     }
@@ -932,8 +972,15 @@
       state.frame = window.requestAnimationFrame(render);
       if (document.hidden) return;
       if (state.figures) {
-        state.figures.update(Math.min(0.05, Math.max(0, (now - (state.lastFrame || now)) / 1000)));
+        const dt = Math.min(0.05, Math.max(0, (now - (state.lastFrame || now)) / 1000));
+        state.figures.update(dt);
         state.lastFrame = now;
+        if (state.queue.length) {
+          if (!state.figures.busy()) advanceQueue();
+          else if ((state.queueWait += dt) > 12) state.figures.finishAll();
+        }
+      } else if (state.queue.length) {
+        state.queue.length = 0;
       }
       const active = state.tweens.filter((entry) => now - entry.start < entry.duration);
       state.tweens = active;
@@ -961,6 +1008,7 @@
     return {
       sync: sync,
       resetCamera: resetCamera,
+      figureSoundActive: function () { return !!(state.figures && state.figures.soundActive()); },
       dispose: function () {
         if (state.disposed) return;
         state.disposed = true;
@@ -1004,90 +1052,4 @@
   }
 
   window.createChess3D = createChess3D;
-
-  const views = new WeakMap();
-
-  function setViewMode(state, mode) {
-    const refs = state.refs || {};
-    state.viewMode = mode;
-    if (refs.viewToggle) {
-      refs.viewToggle.querySelectorAll('[data-chess-view]').forEach((button) => {
-        const active = button.getAttribute('data-chess-view') === mode;
-        button.classList.toggle('is-active', active);
-        button.setAttribute('aria-pressed', active ? 'true' : 'false');
-      });
-    }
-    if (refs.resetCam) refs.resetCam.hidden = mode !== '3d';
-    if (refs.board) refs.board.hidden = mode === '3d';
-    if (refs.board3d) refs.board3d.hidden = mode !== '3d';
-    if (refs.root) refs.root.classList.toggle('is-3d', mode === '3d');
-    if (typeof state.refitBoard === 'function') state.refitBoard();
-    if (mode === '3d') {
-      if (!views.has(state)) {
-        const view = createChess3D({
-          container: refs.board3d,
-          t: state.ctx ? state.ctx.t : null,
-          app: state,
-          api: state.view3dApi || {}
-        });
-        if (view) {
-          views.set(state, view);
-          state.view3d = view;
-          return;
-        }
-      } else {
-        views.get(state).sync();
-        return;
-      }
-      if (refs.board3d) {
-        refs.board3d.textContent = '';
-        const note = document.createElement('p');
-        note.className = 'vd-chess-3d-note';
-        note.textContent = (state.ctx && state.ctx.t ? state.ctx.t('desktop.chess_3d_unavailable') : '3D unavailable');
-        refs.board3d.appendChild(note);
-      }
-      return;
-    }
-    const view = views.get(state);
-    if (view) {
-      view.dispose();
-      views.delete(state);
-      state.view3d = null;
-    }
-  }
-
-  window.ChessView3D = {
-    bind: function (state, api) {
-      state.view3dApi = api || {};
-      const toggle = state.refs && state.refs.viewToggle;
-      if (!toggle || toggle.dataset.chessBound === '1') return;
-      toggle.dataset.chessBound = '1';
-      toggle.addEventListener('click', event => {
-        const button = event.target.closest('[data-chess-view]');
-        if (!button) return;
-        const mode = button.getAttribute('data-chess-view');
-        if (mode !== '2d' && mode !== '3d') return;
-        setViewMode(state, mode);
-        if (typeof state.onViewChanged === 'function') state.onViewChanged(mode);
-      });
-    },
-    setMode: function (state, mode) {
-      if (mode === '2d' || mode === '3d') setViewMode(state, mode);
-    },
-    resetCamera: function (state) {
-      const view = views.get(state);
-      if (view && typeof view.resetCamera === 'function') view.resetCamera();
-    },
-    sync: function (state) {
-      const view = views.get(state);
-      if (view) view.sync();
-    },
-    dispose: function (state) {
-      const view = views.get(state);
-      if (!view) return;
-      view.dispose();
-      views.delete(state);
-      state.view3d = null;
-    }
-  };
 })();

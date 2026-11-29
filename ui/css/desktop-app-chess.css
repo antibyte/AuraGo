@@ -2396,3 +2396,22 @@
     color: var(--chess-muted);
     background: #0d1017;
 }
+
+/* Fullscreen 3D table: the browser sizes the element to the screen; plates and board fill it. */
+.vd-chess-table:fullscreen {
+    box-sizing: border-box;
+    padding: 10px 14px;
+    gap: 8px;
+    background: #0d1017;
+}
+
+.vd-chess-table:-webkit-full-screen {
+    box-sizing: border-box;
+    padding: 10px 14px;
+    gap: 8px;
+    background: #0d1017;
+}
+
+.vd-chess-head-pill[data-chess-fullscreen] [hidden] {
+    display: none;
+}

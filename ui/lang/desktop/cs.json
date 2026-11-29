@@ -1385,6 +1385,8 @@
   "desktop.chess_phase_middlegame": "Střední hra",
   "desktop.chess_phase_opening": "Zahájení",
   "desktop.chess_reset_camera": "Vycentrovat pohled",
+  "desktop.chess_fullscreen": "Celá obrazovka",
+  "desktop.chess_fullscreen_exit": "Ukončit celou obrazovku",
   "desktop.chess_sound": "Zvuk",
   "desktop.chess_sound_off": "Zvukové efekty ztlumeny",
   "desktop.chess_sound_on": "Zvukové efekty zapnuty",

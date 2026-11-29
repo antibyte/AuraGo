@@ -1385,6 +1385,8 @@
   "desktop.chess_phase_middlegame": "Milieu de jeu",
   "desktop.chess_phase_opening": "Ouverture",
   "desktop.chess_reset_camera": "Réinitialiser la vue",
+  "desktop.chess_fullscreen": "Plein écran",
+  "desktop.chess_fullscreen_exit": "Quitter le plein écran",
   "desktop.chess_sound": "Son",
   "desktop.chess_sound_off": "Effets sonores coupés",
   "desktop.chess_sound_on": "Effets sonores actifs",

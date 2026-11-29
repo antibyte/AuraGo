@@ -23,8 +23,11 @@ func TestDesktopChessAppAssetsAreLocalAndLazy(t *testing.T) {
 		"'/js/desktop/apps/chess-fx.js'",
 		"'/js/desktop/apps/chess-table.js'",
 		"'/js/desktop/apps/chess-3d-stage.js'",
+		"'/js/desktop/apps/chess-3d-sound.js'",
+		"'/js/desktop/apps/chess-3d-queue.js'",
 		"'/js/desktop/apps/chess-3d-figures.js'",
 		"'/js/desktop/apps/chess-3d.js'",
+		"'/js/desktop/apps/chess-3d-mode.js'",
 		"'/js/desktop/apps/chess.js'",
 		"'/js/vendor/three.min.js'",
 		"'/js/vendor/GLTFLoader.min.js'",
@@ -137,7 +140,6 @@ func TestDesktopChessAppAssetsAreLocalAndLazy(t *testing.T) {
 	view3d := readEmbeddedText(t, "js/desktop/apps/chess-3d.js")
 	for _, want := range []string{
 		"window.createChess3D",
-		"window.ChessView3D",
 		"'/3d/chess/v1/'",
 		"GLTFLoader",
 		"OrbitControls",
@@ -310,12 +312,24 @@ func TestDesktopChessBoardLayoutKeepsStatusVisible(t *testing.T) {
 	if !strings.Contains(app, "state.refitBoard") || !strings.Contains(app, "--chess-frame-size") {
 		t.Fatal("chess app must let the 3D view refit the board frame")
 	}
+	mode3d := readEmbeddedText(t, "js/desktop/apps/chess-3d-mode.js")
+	for _, want := range []string{
+		"window.ChessView3D",
+		"classList.toggle('is-3d'",
+		/* the view mode is remembered, 3D is the default, and the table can go fullscreen */
+		"aurago.desktop.chess.viewMode",
+		"requestFullscreen",
+		"webkitfullscreenchange",
+	} {
+		if !strings.Contains(mode3d, want) {
+			t.Fatalf("desktop chess view mode module missing marker %q", want)
+		}
+	}
 	view3d := readEmbeddedText(t, "js/desktop/apps/chess-3d.js")
 	for _, want := range []string{
 		/* the camera fits the projected board, not its circumscribed sphere */
 		"fitCorners",
 		"applyDefaultAngle",
-		"classList.toggle('is-3d'",
 		/* The brass fillet must stay in the board plane: rotateY would tip
 		   this 4-segment ring into a giant square crossing the scene. */
 		"filletRing.rotateZ(Math.PI / 4);",
@@ -340,8 +354,11 @@ func TestDesktopChessAppFilesStaySmall(t *testing.T) {
 		"js/desktop/apps/chess-fx.js",
 		"js/desktop/apps/chess-table.js",
 		"js/desktop/apps/chess-3d-stage.js",
+		"js/desktop/apps/chess-3d-sound.js",
+		"js/desktop/apps/chess-3d-queue.js",
 		"js/desktop/apps/chess-3d-figures.js",
 		"js/desktop/apps/chess-3d.js",
+		"js/desktop/apps/chess-3d-mode.js",
 	} {
 		source := readEmbeddedText(t, path)
 		lines := strings.Count(strings.ReplaceAll(source, "\r\n", "\n"), "\n") + 1
@@ -436,6 +453,7 @@ func TestDesktopChessCommentaryAndPolishContracts(t *testing.T) {
 		"data-sound-toggle",
 		"data-commentary-toggle",
 		"data-chess-reset-cam",
+		"data-chess-fullscreen",
 		"data-copy-pgn",
 		"data-copy-fen",
 		"playVoice",
@@ -460,6 +478,8 @@ func TestDesktopChessCommentaryAndPolishContracts(t *testing.T) {
 		"desktop.chess_commentary_speaking",
 		"desktop.chess_commentary_no_audio",
 		"desktop.chess_reset_camera",
+		"desktop.chess_fullscreen",
+		"desktop.chess_fullscreen_exit",
 		"desktop.chess_copy_pgn",
 		"desktop.chess_copy_fen",
 		"desktop.chess_copied",

@@ -558,6 +558,11 @@
             },
             playVoice,
             stopVoice,
+            /* The shared context and master bus, for sounds made elsewhere (living figures). */
+            output() {
+                const a = ensure();
+                return a ? { ctx: a, bus: masterBus } : null;
+            },
             dispose() {
                 if (disposed) return;
                 disposed = true;
@@ -664,6 +669,9 @@
             icon('chat', '💬', 'vd-chess-action-icon') +
             '<span class="vd-chess-pill-label">' + esc(t('desktop.chess_commentary')) + '</span>' +
             '<span class="vd-chess-voice-wave" data-voice-wave aria-hidden="true"><i></i><i></i><i></i></span></button>' +
+            '<button type="button" class="vd-chess-head-pill" data-chess-fullscreen hidden aria-pressed="false" title="' + esc(t('desktop.chess_fullscreen')) + '" aria-label="' + esc(t('desktop.chess_fullscreen')) + '">' +
+            '<span data-fs-enter>' + icon('maximize', '⛶', 'vd-chess-action-icon') + '</span>' +
+            '<span data-fs-exit hidden>' + icon('restore', '🗗', 'vd-chess-action-icon') + '</span></button>' +
             '<button type="button" class="vd-chess-head-pill" data-chess-reset-cam hidden title="' + esc(t('desktop.chess_reset_camera')) + '" aria-label="' + esc(t('desktop.chess_reset_camera')) + '">' +
             icon('refresh', '⟲', 'vd-chess-action-icon') + '</button>' +
             '</div>' +
@@ -674,7 +682,7 @@
             '<span class="vd-chess-material-score" data-material-bar-score>0</span></div>' +
             '<div class="vd-chess-status" data-status role="status" aria-live="polite"><span class="vd-chess-status-label">' + esc(t('desktop.chess_loading')) + '</span></div>' +
             '</div>' +
-            '<div class="vd-chess-table">' +
+            '<div class="vd-chess-table" data-chess-table>' +
             plate('top') +
             '<div class="vd-chess-board-shell">' +
             '<div class="vd-chess-fx-layer" data-fx-layer aria-hidden="true"></div>' +
@@ -991,12 +999,15 @@
         if (!state.audio || !move) return;
         const flags = move.flags || '';
         const pan = moveStereoPan(move, (opts && opts.orientation) || 'white');
+        /* Walking figures make the placement sounds themselves. */
+        const figures = !!(state.view3d && state.view3d.figureSoundActive && state.view3d.figureSoundActive());
         if (opts && opts.inCheck) {
-            if (move.captured) state.audio.capture(pan);
+            if (move.captured && !figures) state.audio.capture(pan);
             state.audio.check();
             return;
         }
         if (move.promotion) state.audio.promote();
+        else if (figures) return;
         else if (move.captured) state.audio.capture(pan);
         else if (flags.indexOf('k') !== -1 || flags.indexOf('q') !== -1) state.audio.castle();
         else state.audio.move(pan);

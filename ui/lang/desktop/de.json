@@ -1385,6 +1385,8 @@
   "desktop.chess_phase_middlegame": "Mittelspiel",
   "desktop.chess_phase_opening": "Eröffnung",
   "desktop.chess_reset_camera": "Kamera zentrieren",
+  "desktop.chess_fullscreen": "Vollbild",
+  "desktop.chess_fullscreen_exit": "Vollbild beenden",
   "desktop.chess_sound": "Ton",
   "desktop.chess_sound_off": "Soundeffekte stumm",
   "desktop.chess_sound_on": "Soundeffekte aktiv",

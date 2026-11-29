@@ -38,6 +38,8 @@ try {
         const page = await browser.newPage({viewport: {width, height: 620}});
         const errors = [];
         page.on('pageerror', e => errors.push(e.message));
+        /* The 2D assertions below run against a profile that stored the 2D view; a fresh profile starts in 3D (checked after the loop). */
+        await page.addInitScript(() => { try { window.localStorage.setItem('aurago.desktop.chess.viewMode', '2d'); } catch (e) {} });
         await page.route('**/api/desktop/chess/commentary', async route => {
             const req = JSON.parse(route.request().postData() || '{}');
             await route.fulfill({
@@ -57,7 +59,7 @@ try {
         await page.addStyleTag({url: `${origin}/css/desktop-shell.bundle.css`});
         await page.addStyleTag({url: `${origin}/css/cm-chessboard.css`});
         await page.addStyleTag({url: `${origin}/css/desktop-app-chess.css`});
-        for (const file of ['vendor/three.min.js', 'vendor/GLTFLoader.min.js', 'vendor/OrbitControls.min.js', 'desktop/apps/chess-engine.js', 'desktop/apps/chess-agent.js', 'desktop/apps/chess-commentary.js', 'desktop/apps/chess-fx.js', 'desktop/apps/chess-table.js', 'desktop/apps/chess-3d-stage.js', 'desktop/apps/chess-3d-figures.js', 'desktop/apps/chess-3d.js', 'desktop/apps/chess.js']) {
+        for (const file of ['vendor/three.min.js', 'vendor/GLTFLoader.min.js', 'vendor/OrbitControls.min.js', 'desktop/apps/chess-engine.js', 'desktop/apps/chess-agent.js', 'desktop/apps/chess-commentary.js', 'desktop/apps/chess-fx.js', 'desktop/apps/chess-table.js', 'desktop/apps/chess-3d-stage.js', 'desktop/apps/chess-3d-sound.js', 'desktop/apps/chess-3d-queue.js', 'desktop/apps/chess-3d-figures.js', 'desktop/apps/chess-3d.js', 'desktop/apps/chess-3d-mode.js', 'desktop/apps/chess.js']) {
             await page.addScriptTag({url: `${origin}/js/${file}`});
         }
         await page.evaluate(words => {
@@ -265,6 +267,53 @@ try {
         await page.waitForTimeout(800);
         const back = await page.locator('.vd-chess-board-frame').evaluate(node => { const rect = node.getBoundingClientRect(); return [rect.width, rect.height]; });
         assert(Math.abs(back[0] - square[0]) < 2 && Math.abs(back[1] - square[1]) < 2, `the board must return to its square size, got ${back.join('x')}`);
+        assert.equal(errors.length, 0, `chess page errors: ${errors.join(' | ')}`);
+        await page.close();
+    }
+    /* A fresh profile opens the 3D board with the living figures and offers the fullscreen toggle there only. */
+    {
+        const page = await browser.newPage({viewport: {width: 1100, height: 700}});
+        const errors = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.goto(origin);
+        await page.addStyleTag({url: `${origin}/css/desktop-shell.bundle.css`});
+        await page.addStyleTag({url: `${origin}/css/cm-chessboard.css`});
+        await page.addStyleTag({url: `${origin}/css/desktop-app-chess.css`});
+        for (const file of ['vendor/three.min.js', 'vendor/GLTFLoader.min.js', 'vendor/OrbitControls.min.js', 'desktop/apps/chess-engine.js', 'desktop/apps/chess-agent.js', 'desktop/apps/chess-commentary.js', 'desktop/apps/chess-fx.js', 'desktop/apps/chess-table.js', 'desktop/apps/chess-3d-stage.js', 'desktop/apps/chess-3d-sound.js', 'desktop/apps/chess-3d-queue.js', 'desktop/apps/chess-3d-figures.js', 'desktop/apps/chess-3d.js', 'desktop/apps/chess-3d-mode.js', 'desktop/apps/chess.js']) {
+            await page.addScriptTag({url: `${origin}/js/${file}`});
+        }
+        await page.evaluate(words => {
+            const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+            document.body.className = 'desktop-body';
+            document.body.dataset.theme = 'standard';
+            document.body.dataset.scheme = 'dark';
+            window.ChessApp.render(document.querySelector('#host'), 'chess', {
+                t: key => words[key] || key,
+                esc,
+                iconMarkup: (key, fallback, cls) => `<span class="${esc(cls || '')}">${esc(fallback || key || '')}</span>`,
+                api: async () => ({}),
+                notify: () => {},
+                setWindowMenus: () => {},
+                clearWindowMenus: () => {}
+            }, {});
+        }, words);
+        await page.locator('.vd-chess-3d-canvas').waitFor({state: 'attached', timeout: 15000});
+        assert.equal(await page.locator('.vd-chess').evaluate(node => node.classList.contains('is-3d')), true, 'a fresh profile starts in 3D');
+        assert.equal(await page.evaluate(() => window.ChessPieceSet.load()), 'figures', 'a fresh profile uses the living figures');
+        assert.equal(await page.locator('[data-chess-fullscreen]').isVisible(), true, 'the fullscreen toggle shows in 3D');
+        await page.locator('[data-chess-view="2d"]').click();
+        assert.equal(await page.locator('[data-chess-fullscreen]').isVisible(), false, 'the fullscreen toggle hides in 2D');
+        assert.equal(await page.evaluate(() => window.localStorage.getItem('aurago.desktop.chess.viewMode')), '2d', 'switching the view is remembered');
+        await page.locator('[data-chess-view="3d"]').click();
+        await page.waitForTimeout(500);
+        await page.locator('[data-chess-fullscreen]').click();
+        await page.waitForFunction(() => !!document.fullscreenElement, null, {timeout: 5000});
+        await page.waitForFunction(label => document.querySelector('[data-chess-fullscreen]').getAttribute('aria-label') === label, words['desktop.chess_fullscreen_exit'], {timeout: 3000});
+        await page.waitForTimeout(500);
+        const fs = await page.locator('.vd-chess-3d-canvas').evaluate(node => { const rect = node.getBoundingClientRect(); return [rect.width, rect.height, node.width, innerWidth]; });
+        assert(fs[0] > 900, `the canvas must follow the fullscreen box, got ${fs.join('x')}`);
+        await page.evaluate(() => document.exitFullscreen());
+        await page.waitForFunction(label => document.querySelector('[data-chess-fullscreen]').getAttribute('aria-label') === label, words['desktop.chess_fullscreen'], {timeout: 3000});
         assert.equal(errors.length, 0, `chess page errors: ${errors.join(' | ')}`);
         await page.close();
     }
