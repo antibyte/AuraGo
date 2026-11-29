@@ -665,7 +665,7 @@
             '<div class="vd-chess-material-track" title="' + esc(t('desktop.chess_material')) + '">' +
             '<div class="vd-chess-material-fill" data-material-fill></div></div>' +
             '<span class="vd-chess-material-score" data-material-bar-score>0</span></div>' +
-            '<div class="vd-chess-status" data-status role="status" aria-live="polite">' + esc(t('desktop.chess_loading')) + '</div>' +
+            '<div class="vd-chess-status" data-status role="status" aria-live="polite"><span class="vd-chess-status-label">' + esc(t('desktop.chess_loading')) + '</span></div>' +
             '</div>' +
             '<div class="vd-chess-table">' +
             plate('top') +

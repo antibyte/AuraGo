@@ -253,6 +253,22 @@ func TestDesktopChessBoardLayoutKeepsStatusVisible(t *testing.T) {
 		/* a wrapped head row costs board height and starves the board in a loop */
 		"flex-wrap: nowrap;",
 		".vd-chess-material-bar",
+		/* The turn text sits in its own box: text-overflow only shortens a block
+		   container, so text straight inside the flex pill was cut without an
+		   ellipsis. The label shrinks and shortens instead. */
+		".vd-chess-status-label",
+		/* The pill keeps its word (min-content) and the label has an upper
+		   bound, so a long message shortens with an ellipsis instead of
+		   pushing the window sideways. */
+		"min-width: min-content;",
+		"max-width: 28em;",
+		/* Only a narrow board pane lets the turn text shorten - the pane is the
+		   reference width of the head row. */
+		"container-type: inline-size;",
+		"@container (max-width: 640px)",
+		/* The head keeps its own width, so the pane column must not grow with it -
+		   otherwise the head pushes the pane wider than the window. */
+		"grid-template-columns: minmax(0, 1fr);",
 		"is-capture-fx",
 		"prefers-reduced-motion",
 		/* cm-chessboard context must not own the wood-rim padding */

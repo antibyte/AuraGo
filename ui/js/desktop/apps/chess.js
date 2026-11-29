@@ -121,6 +121,7 @@
             commentaryToggle: q('[data-commentary-toggle]'),
             resetCam: q('[data-chess-reset-cam]'),
             status: q('[data-status]'),
+            statusLabel: q('[data-status] .vd-chess-status-label'),
             comment: q('[data-comment]'),
             mode: q('[data-mode]'),
             strength: q('[data-strength]'),
@@ -1037,7 +1038,7 @@
         if (target && typeof target[legacy] === 'function') return !!target[legacy]();
         return false;
     }
-    function setStatus(state, message) { if (state.refs.status) state.refs.status.textContent = message; }
+    function setStatus(state, message) { if (state.refs.statusLabel) state.refs.statusLabel.textContent = message; else if (state.refs.status) state.refs.status.textContent = message; }
     function notify(state, message) { state.ctx.notify?.({ title: state.ctx.t('desktop.chess_title'), message }); }
 
     function chessErr(code, fallback) {

@@ -198,6 +198,12 @@
     display: grid;
     /* head / table / comment strip - every row above the board is lost board height */
     grid-template-rows: auto minmax(0, 1fr) auto;
+    /* The head keeps its own width, so the column must not grow with it -
+       otherwise the head pushes the pane wider than the window. */
+    grid-template-columns: minmax(0, 1fr);
+    /* The pane is the reference width for the head row: only a narrow pane
+       lets the turn text shorten. */
+    container-type: inline-size;
     padding: 8px 16px 6px;
     gap: 5px;
 }
@@ -217,6 +223,8 @@
     box-sizing: border-box;
 }
 
+/* The tools keep their width so their labels stay readable; the turn status
+   keeps its word too, so the material bar gives way first. */
 .vd-chess-head-tools {
     display: inline-flex;
     align-items: center;
@@ -309,10 +317,14 @@
     50% { height: 11px; opacity: 1; }
 }
 
+/* The material bar gives way first: it is the elastic buffer between the
+   tool buttons and the turn status. It shrinks below its content width, so a
+   narrow window never pushes the status out of the pane. */
 .vd-chess-pane-head .vd-chess-material-bar {
     flex: 1 1 170px;
     max-width: 280px;
-    min-width: 120px;
+    min-width: 0;
+    overflow: hidden;
     margin-left: auto;
 }
 
@@ -341,6 +353,9 @@
 .vd-chess-material-track {
     position: relative;
     height: 8px;
+    /* The balance track keeps its width: without it the bar collapsed to the
+       king glyph and the head row had to shrink the turn text instead. */
+    min-width: 100px;
     border-radius: 999px;
     overflow: hidden;
     background: linear-gradient(90deg, #1d2026 0%, #1d2026 50%, #f3f0e8 50%, #f3f0e8 100%);
@@ -1110,10 +1125,13 @@
 
 /* --- Turn status and remark ----------------------------------------------- */
 
-/* The status lives in the head row as a pill, so the board keeps the height. */
+/* The status lives in the head row as a pill, so the board keeps the height.
+   It keeps its own width: a shrunk pill cut the turn text without a sign.
+   min-content keeps the whole word - the label only shortens when the head
+   row itself is too narrow (see the container query below). */
 .vd-chess-status {
-    flex: 0 1 auto;
-    min-width: 0;
+    flex: 0 0 auto;
+    min-width: min-content;
     display: inline-flex;
     align-items: center;
     padding: 3px 12px;
@@ -1131,6 +1149,33 @@
     overflow: hidden;
     text-overflow: ellipsis;
     transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+/* The status text lives in its own box: text-overflow only shortens a block
+   container, so text straight inside the flex pill would be cut without an
+   ellipsis. The label shrinks and shortens instead. The upper bound keeps an
+   unusually long message from pushing the window: it shortens with an ellipsis
+   like the design intends. */
+.vd-chess-status-label {
+    min-width: 0;
+    max-width: 28em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* A narrow board pane: the material bar leaves the head row and the turn text
+   may shorten with an ellipsis. The window never scrolls sideways and the
+   turn text is never cut without a sign. */
+@container (max-width: 640px) {
+    .vd-chess-pane-head .vd-chess-material-bar {
+        display: none;
+    }
+
+    .vd-chess-status {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
 }
 
 .vd-chess.is-your-turn .vd-chess-status {
