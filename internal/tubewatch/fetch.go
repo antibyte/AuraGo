@@ -76,8 +76,14 @@ func (f *strictFetcher) Get(ctx context.Context, rawURL string, limit int64, hea
 	if err != nil {
 		return nil, err
 	}
+	origin := strings.ToLower(u.Hostname())
 	for hop := 0; ; hop++ {
-		res, next, err := f.once(ctx, u, limit, header, stop)
+		// Caller headers (possibly credentials) go only to the host the caller addressed, never across redirects to another host.
+		hdr := header
+		if strings.ToLower(u.Hostname()) != origin {
+			hdr = nil
+		}
+		res, next, err := f.once(ctx, u, limit, hdr, stop)
 		if err != nil || next == nil {
 			return res, err
 		}
