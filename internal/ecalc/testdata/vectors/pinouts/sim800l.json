@@ -1,0 +1,10 @@
+{"pinout": "sim800l", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 8, "data": 2}, "pins": [
+  {"number": "NET", "name": "NET", "type": "signal", "ref": "Last Minute Engineers SIM800L pinout figure, pin 1 NET (top of the left row, component side) and text: antenna connection; components101 figure and table: 1 NET, external antenna connection"},
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Last Minute Engineers figure, pin 2 VCC, 3.4 to 4.4 V; components101 table: 2 VCC, 3.4 V to 4.4 V; SIMCom Hardware Design V2.02 section 4.1: 3.4 V to 4.4 V, recommended 4.0 V, up to 2 A"},
+  {"number": "RST", "name": "RST", "type": "signal", "ref": "Last Minute Engineers figure, pin 3 RST; components101 table: 3 RST; SIMCom pin description: RESET 49, reset input (active low); table 7: low power time 105 ms"},
+  {"number": "RXD", "name": "RXD", "type": "data", "ref": "Last Minute Engineers figure, pin 4 RXD; components101 table: 4 RXD, serial data input; SIMCom pin description: RXD 31, I, receive data; table 10: VIH 2.1 to 3.1 V"},
+  {"number": "TXD", "name": "TXD", "type": "data", "ref": "Last Minute Engineers figure, pin 5 TXD; components101 table: 5 TXD, serial data output; SIMCom pin description: TXD 32, O, transmit data; table 10: VOH typ 2.8 V"},
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Last Minute Engineers figure, pin 6 GND (bottom of the left row); components101 table: 6 GND"},
+  {"number": "RING", "name": "RING", "type": "signal", "ref": "Last Minute Engineers figure, pin 12 RING (top of the right row); components101 table: 12 RING, interrupt output, active low; SIMCom pin description: RI 68, O, ring indicator"},
+  {"number": "DTR", "name": "DTR", "type": "signal", "ref": "Last Minute Engineers figure, pin 11 DTR; components101 table: 11 DTR; SIMCom pin description: DTR 69, I, data terminal ready; section 4.3: DTR low for 50 ms wakes the serial port"},
+  {"number": "SPK-", "name": "SPK-", "type": "signal", "ref": "Last Minute Engineers figure, pin 7 SPK- (bottom of the right row); components101 figure: 7 SPK-; SIMCom pin description: SPK1N / SPK2N, audio output negative"}]}]}

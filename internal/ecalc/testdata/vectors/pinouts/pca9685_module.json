@@ -1,0 +1,11 @@
+{"pinout": "pca9685_module", "variants": [{"variant": "", "counts": {"power": 21, "ground": 19, "signal": 18, "data": 4}, "pins": [
+  {"number": "L6", "name": "GND", "type": "ground", "ref": "Adafruit 16-channel PWM/servo driver guide, Pinouts page photo: topmost pad of the left header, silk GND; schematic PCA9685 rev C: JP3/JP4 pin 6 = GND"},
+  {"number": "L5", "name": "OE", "type": "signal", "ref": "Adafruit 16-channel PWM/servo driver guide, photo: second pad from the top, silk OE; schematic: JP3/JP4 pin 5 = OE; Pinouts page: output enable, pulled low by default"},
+  {"number": "L3", "name": "SDA", "type": "data", "ref": "Adafruit 16-channel PWM/servo driver guide, photo: fourth pad from the top, silk SDA; schematic: JP3/JP4 pin 3 = SDA"},
+  {"number": "L2", "name": "VCC", "type": "power", "ref": "Adafruit 16-channel PWM/servo driver guide, photo: fifth pad, silk VCC; schematic: JP3/JP4 pin 2 = VCC; Pinouts page: logic power, 3 - 5V max"},
+  {"number": "R1", "name": "V+", "type": "power", "ref": "Adafruit 16-channel PWM/servo driver guide, photo: lowest pad of the right header, silk V+; schematic: JP3/JP4 pin 1 = 5.0V rail"},
+  {"number": "J1.1", "name": "V+", "type": "power", "ref": "Adafruit 16-channel PWM/servo driver guide, photo: terminal block at the top, silk V+ at the left hole; schematic: J1 pin 1 through Q1 (reverse voltage protection) to the 5.0V rail"},
+  {"number": "J1.2", "name": "GND", "type": "ground", "ref": "Adafruit 16-channel PWM/servo driver guide, photo: terminal block, silk GND at the right hole; schematic: J1 pin 2 = GND"},
+  {"number": "P0", "name": "PWM0", "type": "signal", "ref": "Adafruit 16-channel PWM/servo driver guide, photo: output column 0, row marked PWM; schematic: PWM0 through a 220 ohm resistor to JP2"},
+  {"number": "V15", "name": "V+", "type": "power", "ref": "Adafruit 16-channel PWM/servo driver guide, photo: output column 15, middle row marked V+; schematic: JP5 pin 2 = 5.0V"},
+  {"number": "G15", "name": "GND", "type": "ground", "ref": "Adafruit 16-channel PWM/servo driver guide, photo: output column 15, row at the board edge marked GND; schematic: JP5 pin 3 = GND"}]}]}

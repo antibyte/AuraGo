@@ -1,0 +1,6 @@
+{"pinout": "acs712_module", "variants": [{"variant": "", "counts": {"power": 3, "ground": 1, "signal": 1}, "pins": [
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Electropeak ACS712 pinout figure: component side, header silk GND OUT VCC, GND at one end; Handson Technology ACS712 user guide figure 1: Ground at the same end; components101 pin table: 3 Ground"},
+  {"number": "OUT", "name": "OUT", "type": "signal", "ref": "Electropeak figure: OUT in the middle; Handson figure 1: Output in the middle; components101: 2 Output, analog voltage proportional to current"},
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Electropeak figure: VCC (5V) at the other end; Handson figure 1: VCC - 5 Volts; components101: 1 Vcc; Allegro ACS712-DS Rev. 7: VCC 4.5 to 5.5 V"},
+  {"number": "T.1", "name": "IP", "type": "power", "ref": "Handson figure 1: terminal contact on the Ground side, connect to power source negative; components101: T1/T2 Wire In, Wire Out; Allegro: IP+ and IP- terminals for current being sensed"},
+  {"number": "T.2", "name": "IP", "type": "power", "ref": "Handson figure 1: terminal contact on the VCC side, connect to load; components101: T1/T2 Wire In, Wire Out"}]}]}

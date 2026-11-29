@@ -1,0 +1,83 @@
+{
+ "pinout": "heltec_wifi_lora32_v3",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 5,
+    "ground": 2,
+    "signal": 4,
+    "data": 6,
+    "io": 28
+   },
+   "pins": [
+    {
+     "number": "J2.2",
+     "name": "5V",
+     "type": "power",
+     "ref": "Heltec datasheet table 2.2-1 No. 2: 5V, P, 5V Power Supply; pin map: 5V, physical pin 2 of Header J2 at the USB end; schematic JP2 pin 2 VDD_5V (VUSB through F1 6V 500mA)"
+    },
+    {
+     "number": "J2.3",
+     "name": "Ve",
+     "type": "power",
+     "ref": "Heltec datasheet table 2.2-1 No. 3: Ve, Output 3.3V, power supply for external sensor; schematic JP2 pins 3 and 4 Vext (AO7801 from VDD_3V3, gate Vext_Ctrl)"
+    },
+    {
+     "number": "J2.7",
+     "name": "RST",
+     "type": "signal",
+     "ref": "Heltec datasheet table 2.2-1 No. 7: RST, CHIP_PU, connected to RST switch; pin map: RST, RST_SW"
+    },
+    {
+     "number": "J2.9",
+     "name": "GPIO36",
+     "type": "io",
+     "ref": "Heltec datasheet table 2.2-1 No. 9: 36, GPIO36, Vext Ctrl; schematic: Vext_Ctrl on chip GPIO36, R12 10K to VDD_3V3; pins_arduino.h Vext = 36"
+    },
+    {
+     "number": "J2.16",
+     "name": "GPIO21",
+     "type": "io",
+     "ref": "Heltec datasheet table 2.2-1 No. 16: 21, GPIO21, OLED RST; pin map: GPIO21 OLED_RST; pins_arduino.h RST_OLED = 21"
+    },
+    {
+     "number": "J3.2",
+     "name": "3V3",
+     "type": "power",
+     "ref": "Heltec datasheet table 2.2-2 No. 2: 3V3, 3.3V Power Supply; pin map: 3V3, physical pin 2 of Header J3; schematic JP3 pins 2 and 3 VDD_3V3"
+    },
+    {
+     "number": "J3.12",
+     "name": "GPIO1",
+     "type": "io",
+     "ref": "Heltec datasheet table 2.2-2 No. 12: 1, GPIO1, ADC1_CH0, TOUCH1, Read VBAT Voltage, note 3: 100/(100+390) * VBAT; schematic: ADC_IN on GPIO1, R14 390K, R17 100K"
+    },
+    {
+     "number": "J3.18",
+     "name": "GPIO7",
+     "type": "io",
+     "ref": "Heltec datasheet table 2.2-2 No. 18: 7, GPIO7, ADC1_CH6, TOUCH7; pin map: GPIO7, physical pin 18 at the antenna end"
+    },
+    {
+     "number": "LR.NSS",
+     "name": "GPIO8",
+     "type": "data",
+     "ref": "Heltec V3.2 pin map, LoRa block: GPIO8 LoRa_NSS; schematic V3.1: LoRa_NSS on chip GPIO8; pins_arduino.h SS = 8"
+    },
+    {
+     "number": "LR.DIO1",
+     "name": "GPIO14",
+     "type": "signal",
+     "ref": "Heltec V3.2 pin map, LoRa block: GPIO14 DIO1; schematic V3.1: DIO1 on chip GPIO14; pins_arduino.h DIO0 = 14"
+    },
+    {
+     "number": "OLED.SDA",
+     "name": "GPIO17",
+     "type": "data",
+     "ref": "Heltec V3.2 pin map, OLED block: GPIO17 OLED_SDA; schematic V3.1: OLED_SDA on chip GPIO17, 10K pull-up to Vext; pins_arduino.h SDA_OLED = 17"
+    }
+   ]
+  }
+ ]
+}

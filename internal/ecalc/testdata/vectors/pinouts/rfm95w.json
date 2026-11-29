@@ -1,0 +1,9 @@
+{"pinout": "rfm95w", "variants": [{"variant": "", "counts": {"power": 1, "ground": 3, "signal": 9, "data": 3}, "pins": [
+  {"number": "1", "name": "GND", "type": "ground", "ref": "HopeRF RFM95/96/97/98(W) datasheet V1.0, figure 2 pin diagram (top view, GND at the upper left) and section 1.4: 1 GND, Ground"},
+  {"number": "2", "name": "MISO", "type": "data", "ref": "Datasheet V1.0 section 1.4: 2 MISO, SPI Data output; figure 2, second pad on the left"},
+  {"number": "5", "name": "NSS", "type": "signal", "ref": "Datasheet V1.0 section 1.4: 5 NSS, SPI Chip select input; figure 2, fifth pad on the left"},
+  {"number": "6", "name": "RESET", "type": "signal", "ref": "Datasheet V1.0 section 1.4: 6 RESET, Reset trigger input; section 7.2.2 manual reset"},
+  {"number": "9", "name": "ANT", "type": "signal", "ref": "Datasheet V1.0 section 1.4: 9 ANT, RF signal output/input; figure 2, lowest pad on the right"},
+  {"number": "13", "name": "3.3V", "type": "power", "ref": "Datasheet V1.0 section 1.4: 13 3.3V, Supply voltage; figure 2, fourth pad from the top on the right; operating range 1.8 to 3.7 V"},
+  {"number": "14", "name": "DIO0", "type": "signal", "ref": "Datasheet V1.0 section 1.4: 14 DIO0, Digital I/O, software configured; figure 2, third pad from the top on the right"},
+  {"number": "16", "name": "DIO2", "type": "signal", "ref": "Datasheet V1.0 section 1.4: 16 DIO2, Digital I/O, software configured; figure 2, top pad on the right"}]}]}

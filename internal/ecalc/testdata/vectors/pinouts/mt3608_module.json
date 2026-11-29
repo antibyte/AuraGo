@@ -1,0 +1,5 @@
+{"pinout": "mt3608_module", "variants": [{"variant": "", "counts": {"power": 2, "ground": 2}, "pins": [
+  {"number": "VIN+", "name": "VIN+", "type": "power", "ref": "AZ-Delivery MT3608 Datenblatt, section 4 module pinout: VIN+ upper right; components101 pinout figure: VIN+ upper right, Voltage Input(+); Aerosemi datasheet, 2V to 24V input voltage"},
+  {"number": "VIN-", "name": "VIN-", "type": "ground", "ref": "AZ-Delivery module pinout: VIN- lower right; components101 figure: VIN- lower right, table VIN- = Ground"},
+  {"number": "VOUT+", "name": "VOUT+", "type": "power", "ref": "AZ-Delivery module pinout: VOUT+ upper left; components101 figure: VOUT+ upper left, OUTPUT(+); Aerosemi datasheet, up to 28V output voltage"},
+  {"number": "VOUT-", "name": "VOUT-", "type": "ground", "ref": "AZ-Delivery module pinout: VOUT- lower left; components101 figure: VOUT- lower left, table VOUT- = Ground"}]}]}

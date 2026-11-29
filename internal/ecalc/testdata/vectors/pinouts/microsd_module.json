@@ -1,0 +1,6 @@
+{"pinout": "microsd_module", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 1, "data": 3}, "pins": [
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Last Minute Engineers, microSD card module pinout figure: pin 1 GND, leftmost with the card slot at the top; components101 photo: silk GND at the end of the header opposite CS"},
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Last Minute Engineers pinout figure: pin 2 VCC, connect to 5 V; components101 photo silk VCC next to GND, operating voltage 4.5 V - 5.5 V DC"},
+  {"number": "MISO", "name": "MISO", "type": "data", "ref": "Last Minute Engineers pinout figure: pin 3 MISO; components101 photo silk MISO between VCC and MOSI"},
+  {"number": "SCK", "name": "SCK", "type": "data", "ref": "Last Minute Engineers pinout figure: pin 5 SCK; components101 photo silk SCK next to CS"},
+  {"number": "CS", "name": "CS", "type": "signal", "ref": "Last Minute Engineers pinout figure: pin 6 CS, rightmost; components101 photo silk CS at the end of the header"}]}]}

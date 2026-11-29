@@ -1,0 +1,107 @@
+{
+ "pinout": "esp32_1732s019",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 2,
+    "ground": 2,
+    "signal": 7,
+    "data": 4,
+    "io": 20
+   },
+   "pins": [
+    {
+     "number": "P1.12",
+     "name": "GND",
+     "type": "ground",
+     "ref": "Jingcai schematic ESP32-1732S019 V1.0 (2022-12-28): P1 (HDR1X12) pin 12 GND; maker's pinout figure (esp32-1732S019-back.png): GND at the top of the left column"
+    },
+    {
+     "number": "P1.11",
+     "name": "3V3",
+     "type": "power",
+     "ref": "Jingcai schematic ESP32-1732S019 V1.0 (2022-12-28): P1 pin 11 3.3V-ESP; maker's pinout figure (esp32-1732S019-back.png): 3V3 second from the top, left column"
+    },
+    {
+     "number": "P1.10",
+     "name": "GPIO4",
+     "type": "io",
+     "ref": "Jingcai schematic ESP32-1732S019 V1.0 (2022-12-28): P1 pin 10 IO4; maker's pinout figure (esp32-1732S019-back.png): GPIO04 third from the top, left column"
+    },
+    {
+     "number": "P1.1",
+     "name": "GPIO20",
+     "type": "io",
+     "ref": "Jingcai schematic ESP32-1732S019 V1.0 (2022-12-28): P1 pin 1 IO20; maker's pinout figure (esp32-1732S019-back.png): GPIO20 at the bottom of the left column; ESP32-S3 datasheet v2.2: GPIO20 USB_D+"
+    },
+    {
+     "number": "P2.12",
+     "name": "GPIO2",
+     "type": "io",
+     "ref": "Jingcai schematic ESP32-1732S019 V1.0 (2022-12-28): P2 (HDR1X12) pin 12 IO2; maker's pinout figure (esp32-1732S019-back.png): GPIO02 at the top of the right column"
+    },
+    {
+     "number": "P2.6",
+     "name": "GPIO45",
+     "type": "io",
+     "ref": "Jingcai schematic ESP32-1732S019 V1.0 (2022-12-28): P2 pin 6 IO45; maker's pinout figure (esp32-1732S019-back.png): GPIO45 seventh from the top, right column; ESP32-S3 datasheet v2.2 section 3: GPIO45 strapping pin (VDD_SPI voltage)"
+    },
+    {
+     "number": "P2.2",
+     "name": "GND",
+     "type": "ground",
+     "ref": "Jingcai schematic ESP32-1732S019 V1.0 (2022-12-28): P2 pin 2 GND; maker's pinout figure (esp32-1732S019-back.png): GND second from the bottom, right column"
+    },
+    {
+     "number": "P2.1",
+     "name": "5V",
+     "type": "power",
+     "ref": "Jingcai schematic ESP32-1732S019 V1.0 (2022-12-28): P2 pin 1 5V; maker's pinout figure (esp32-1732S019-back.png): 5V at the bottom of the right column"
+    },
+    {
+     "number": "LCD.SCK",
+     "name": "GPIO12",
+     "type": "data",
+     "ref": "Jingcai schematic ESP32-1732S019 V1.0 (2022-12-28): P3 (LCD-1.9INCH) SCL TFT_SCK = IO12; rzeldent ST7789_SPI_BUS_SCLK=12; witnessmenow Variants TFT_SCLK=12"
+    },
+    {
+     "number": "LCD.DC",
+     "name": "GPIO11",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-1732S019 V1.0 (2022-12-28): P3 DC TFT_RS = IO11; rzeldent ST7789_SPI_CONFIG_DC=11; witnessmenow Variants TFT_DC=11"
+    },
+    {
+     "number": "LCD.RST",
+     "name": "GPIO1",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-1732S019 V1.0 (2022-12-28): P3 RST = IO1; rzeldent ST7789_DEV_CONFIG_RESET=1; witnessmenow Variants TFT_RST=1"
+    },
+    {
+     "number": "LCD.BL",
+     "name": "GPIO14",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-1732S019 V1.0 (2022-12-28): IO14 to the gate of Q2 (AO3402), R5 10 k to GND; rzeldent DISPLAY_BCKL=14; witnessmenow Variants TFT_BL=14"
+    },
+    {
+     "number": "CTP.SDA",
+     "name": "GPIO9",
+     "type": "data",
+     "ref": "Jingcai schematic ESP32-1732S019 V1.0 (2022-12-28): TP-C CTP_SDA = IO9; rzeldent GT911_I2C_CONFIG_SDA=9"
+    },
+    {
+     "number": "CTP.SCL",
+     "name": "GPIO46",
+     "type": "data",
+     "ref": "Jingcai schematic ESP32-1732S019 V1.0 (2022-12-28): TP-C CTP_SCL = IO46; rzeldent GT911_I2C_CONFIG_SCL=46; ESP32-S3 datasheet v2.2 section 3: GPIO46 strapping pin"
+    },
+    {
+     "number": "BOOT",
+     "name": "GPIO0",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-1732S019 V1.0 (2022-12-28): IO0 to the BOOT switch and R2 10 k to 3.3V-ESP; ESP32-S3 datasheet v2.2 section 3"
+    }
+   ]
+  }
+ ]
+}

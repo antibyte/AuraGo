@@ -1,0 +1,9 @@
+{"pinout": "pn532_module", "variants": [{"variant": "", "counts": {"power": 2, "ground": 2, "signal": 3, "data": 5}, "pins": [
+  {"number": "SPI.1", "name": "SCK", "type": "data", "ref": "Elechouse PN532 NFC RFID Module User Guide V3, board photos (component side): first label of the 8-pin header at the top edge is SCK; connection table: SPI mode, SCK to pin 13"},
+  {"number": "SPI.4", "name": "SS", "type": "signal", "ref": "Elechouse user guide V3, board photos: fourth label SS; connection table: SS to pin 10"},
+  {"number": "SPI.5", "name": "VCC", "type": "power", "ref": "Elechouse user guide V3, board photos: fifth label VCC; interface section: VCC 3.3V~5V"},
+  {"number": "SPI.7", "name": "IRQ", "type": "signal", "ref": "Elechouse user guide V3, board photos: seventh label IRQ; NXP PN532/C1 data sheet Rev. 3.6: P70_IRQ, general purpose IO, can be used as interrupt request to host"},
+  {"number": "SPI.8", "name": "RSTO", "type": "signal", "ref": "Elechouse user guide V3, board photos: eighth label RSTO; NXP PN532/C1 data sheet Rev. 3.6: RSTOUT_N, reset indicator, low when the circuit is in reset state"},
+  {"number": "I2C.1", "name": "GND", "type": "ground", "ref": "Elechouse user guide V3, board photos: 4-pin header at the left edge, top label GND (front and back)"},
+  {"number": "I2C.3", "name": "SDA/TXD", "type": "data", "ref": "Elechouse user guide V3, board photos: third label SDA on the front and TXD on the back; interface section: I2C and HSU share the same pins; connection table: SDA to A4, TXD to pin 0"},
+  {"number": "I2C.4", "name": "SCL/RXD", "type": "data", "ref": "Elechouse user guide V3, board photos: fourth label SCL on the front and RXD on the back; connection table: SCL to A5, RXD to pin 1"}]}]}

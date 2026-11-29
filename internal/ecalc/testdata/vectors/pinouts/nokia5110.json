@@ -1,0 +1,14 @@
+{"pinout": "nokia5110", "variants": [{"variant": "rst_first", "counts": {"power": 2, "ground": 1, "signal": 3, "data": 2}, "pins": [
+  {"number": "1", "name": "RST", "type": "signal", "ref": "Last Minute Engineers pinout figure, pin 1 RST (leftmost, square pad); components101 pin 1 Reset; raw.org photo legend 1 RST"},
+  {"number": "2", "name": "CE", "type": "signal", "ref": "Last Minute Engineers figure, pin 2 CE; components101 pin 2 Chip Enable; Philips PCD8544 section 6.1.10, SCE active LOW"},
+  {"number": "4", "name": "DIN", "type": "data", "ref": "Last Minute Engineers figure, pin 4 DIN; components101 pin 4 Serial Input (DIN); Philips: SDIN serial data input"},
+  {"number": "6", "name": "VCC", "type": "power", "ref": "Last Minute Engineers figure, pin 6 VCC; components101 pin 6 Power (Vcc), 2.7V to 3.3V; raw.org legend 6 VCC"},
+  {"number": "7", "name": "BL", "type": "power", "ref": "Last Minute Engineers figure, pin 7 BL; components101 pin 7 Back Light; raw.org legend 7 BL"},
+  {"number": "8", "name": "GND", "type": "ground", "ref": "Last Minute Engineers figure, pin 8 GND (rightmost); components101 pin 8 Ground; raw.org legend 8 GND"}]},
+ {"variant": "vcc_first", "counts": {"power": 2, "ground": 1, "signal": 3, "data": 2}, "pins": [
+  {"number": "1", "name": "VCC", "type": "power", "ref": "kewl.org wiki pin table, 1 = VCC (3V3 power); raw.org photo, red board silkscreen 1-VCC"},
+  {"number": "2", "name": "GND", "type": "ground", "ref": "kewl.org table, 2 = GND; raw.org photo 2-GND"},
+  {"number": "3", "name": "SCE", "type": "signal", "ref": "kewl.org table, 3 = SCE chip enable; raw.org photo 3-SCE"},
+  {"number": "4", "name": "RST", "type": "signal", "ref": "kewl.org table, 4 = RST; raw.org photo 4-RST"},
+  {"number": "6", "name": "DN(MOSI)", "type": "data", "ref": "kewl.org table, 6 = DN<MOSI> serial data; raw.org photo 6-DN(MOSI); Philips: SDIN"},
+  {"number": "8", "name": "LED", "type": "power", "ref": "kewl.org table, 8 = LED back light; raw.org photo 8-LED"}]}]}

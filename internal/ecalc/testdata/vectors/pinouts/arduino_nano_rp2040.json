@@ -1,0 +1,11 @@
+{"pinout": "arduino_nano_rp2040", "variants": [{"variant": "", "counts": {"power": 3, "ground": 2, "signal": 4, "io": 20, "nc": 1}, "pins": [
+  {"number": "J2.15", "name": "D13", "type": "io", "ref": "Nano RP2040 Connect full pinout (17 Jun 2024) p.1 top left: SCK GPIO6 D13; datasheet ABX00053 header pin 1 = D13; variant.cpp D13 = p6"},
+  {"number": "J2.13", "name": "AREF", "type": "nc", "ref": "Nano RP2040 Connect datasheet header pin 3: REF, description NC, reference fixed at 3.3 V; full pinout p.1 third on the left: AREF"},
+  {"number": "J2.8", "name": "A4", "type": "io", "ref": "Nano RP2040 Connect full pinout p.1: A4/SDA GPIO12 A4 D18; variant.cpp A4/SDA = p12"},
+  {"number": "J2.5", "name": "A7", "type": "signal", "ref": "Nano RP2040 Connect full pinout p.3: NINA-W102 ADC34/GPIO35 on A7; datasheet note: A4-A7 are connected to the Nina W102 ADC"},
+  {"number": "J2.4", "name": "5V", "type": "power", "ref": "Nano RP2040 Connect full pinout p.1 +5V and p.6 SJ1 (VUSB on the VUSB pin); datasheet header pin 12 = VUSB"},
+  {"number": "J2.3", "name": "REC", "type": "signal", "ref": "Nano RP2040 Connect full pinout p.1: QSPI_CSn REC; datasheet header pin 13 = REC, BOOTSEL"},
+  {"number": "J2.1", "name": "VIN", "type": "power", "ref": "Nano RP2040 Connect full pinout p.1 bottom left: VIN; datasheet header pin 15 = VIN"},
+  {"number": "J2.2", "name": "GND", "type": "ground", "ref": "Nano RP2040 Connect full pinout p.1 second from the bottom on the left: GND; datasheet header pin 14 = GND"},
+  {"number": "J1.1", "name": "D1", "type": "io", "ref": "Nano RP2040 Connect full pinout p.1 bottom right: TX GPIO0; variant.cpp D1 = p0; pins_arduino.h PIN_SERIAL_TX 1"},
+  {"number": "J1.5", "name": "D2", "type": "io", "ref": "Nano RP2040 Connect full pinout p.1: D2 GPIO25; variant.cpp D2 = p25"}]}]}

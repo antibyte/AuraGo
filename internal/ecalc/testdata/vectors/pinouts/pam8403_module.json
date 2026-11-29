@@ -1,0 +1,7 @@
+{"pinout": "pam8403_module", "variants": [{"variant": "", "counts": {"power": 1, "ground": 2, "signal": 6}, "pins": [
+  {"number": "L", "name": "INL", "type": "signal", "ref": "components101 pinout figure: pad L, Left Channel Input, first pad of the input group; Envistia Mall hookup figure: pad L at the corner, to the left wire of the audio plug; Diodes DS36439 pin descriptions, INL"},
+  {"number": "G", "name": "GND", "type": "ground", "ref": "components101 figure: middle input pad with the ground symbol, GND; Envistia figure: middle input pad GND"},
+  {"number": "5V+", "name": "5V", "type": "power", "ref": "components101 figure: 5V pad marked +, 5V; Envistia figure: red battery wire to the inner 5V pad; Diodes DS36439, supply voltage range 2.5 to 5.5 V"},
+  {"number": "5V-", "name": "GND", "type": "ground", "ref": "components101 figure: 5V pad marked -, GND, at the corner; Envistia figure: black battery wire to the corner pad"},
+  {"number": "L-", "name": "-OUT_L", "type": "signal", "ref": "components101 figure: L OUT pair, corner pad marked -, Left Channel Output; Envistia figure: black speaker wire to the corner pad; Diodes DS36439, -OUT_L"},
+  {"number": "R+", "name": "+OUT_R", "type": "signal", "ref": "components101 figure: R OUT pair, inner pad marked +, Right Channel Output; Envistia figure: red speaker wire to the inner pad; Diodes DS36439, +OUT_R"}]}]}

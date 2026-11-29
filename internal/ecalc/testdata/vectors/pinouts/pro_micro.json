@@ -1,0 +1,10 @@
+{"pinout": "pro_micro", "variants": [{"variant": "", "counts": {"power": 2, "ground": 3, "signal": 1, "io": 18}, "pins": [
+  {"number": "JP7.12", "name": "D1", "type": "io", "ref": "SparkFun Eagle schematic v13, JP7 pin 12 net TXO; graphical datasheet DEV-12640 top left: TXO D1 PD3 TX1 INT3"},
+  {"number": "JP7.1", "name": "D9", "type": "io", "ref": "SparkFun Eagle schematic v13, JP7 pin 1 net D9; graphical datasheet bottom left: 9 D9/A9 PB5"},
+  {"number": "JP7.7", "name": "D3", "type": "io", "ref": "SparkFun Eagle schematic v13, JP7 pin 7 net D3; graphical datasheet: 3 D3 PD0 SCL INT0; pins_arduino.h SCL = 3"},
+  {"number": "JP7.10", "name": "GND", "type": "ground", "ref": "SparkFun Eagle schematic v13, JP7 pin 10 net GND; graphical datasheet third on the left"},
+  {"number": "JP6.1", "name": "RAW", "type": "power", "ref": "SparkFun Eagle schematic v13, JP6 pin 1 net RAW; graphical datasheet top right"},
+  {"number": "JP6.3", "name": "RST", "type": "signal", "ref": "SparkFun Eagle schematic v13, JP6 pin 3 net RESET; graphical datasheet: RST Reset"},
+  {"number": "JP6.4", "name": "VCC", "type": "power", "ref": "SparkFun Eagle schematic v13, JP6 pin 4 net VCC; graphical datasheet fourth on the right"},
+  {"number": "JP6.10", "name": "D14", "type": "io", "ref": "SparkFun Eagle schematic v13, JP6 pin 10 net MISO; graphical datasheet: 14 D14 PB3 MISO; pins_arduino.h MISO = 14"},
+  {"number": "JP6.12", "name": "D10", "type": "io", "ref": "SparkFun Eagle schematic v13, JP6 pin 12 net D10; graphical datasheet bottom right: 10 D10/A10 PB6"}]}]}

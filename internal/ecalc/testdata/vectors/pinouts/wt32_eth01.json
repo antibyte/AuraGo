@@ -1,0 +1,89 @@
+{
+ "pinout": "wt32_eth01",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 3,
+    "ground": 5,
+    "signal": 5,
+    "data": 8,
+    "io": 14
+   },
+   "pins": [
+    {
+     "number": "DBG.1",
+     "name": "EN",
+     "type": "signal",
+     "ref": "Wireless-Tag datasheet V1.1, table 1 pin 1: EN1, active-high enable; photo of the underside (V1.2): EN at the antenna end of the row that continues GND, 3V3, EN, CFG"
+    },
+    {
+     "number": "DBG.4",
+     "name": "GPIO1",
+     "type": "io",
+     "ref": "Wireless-Tag datasheet V1.1, table 1 pin 4: TXD, IO1, TXD0; photo: silk TX0 at the antenna end of the other row; pins_arduino.h TXD0 = TX0 = 1"
+    },
+    {
+     "number": "DBG.6",
+     "name": "GPIO0",
+     "type": "signal",
+     "ref": "Wireless-Tag datasheet V1.1, table 1 pin 6: IO0; photo: IO0 third from the antenna; pins_arduino.h ETH_CLK_MODE = ETH_CLOCK_GPIO0_IN; ESPHome: clk pin GPIO0, CLK_EXT_IN"
+    },
+    {
+     "number": "P.2",
+     "name": "GPIO32",
+     "type": "io",
+     "ref": "Wireless-Tag datasheet V1.1, table 2 pin 2: CFG, IO32; photo: CFG below the second EN; pins_arduino.h IO32 CFG pin"
+    },
+    {
+     "number": "P.4",
+     "name": "GPIO5",
+     "type": "io",
+     "ref": "Wireless-Tag datasheet V1.1, table 2 pin 4: RXD, IO5, RXD2; section 4.2: LED3 on RXD2 (IO5); pins_arduino.h RXD2 = RXD = 5"
+    },
+    {
+     "number": "P.9",
+     "name": "5V",
+     "type": "power",
+     "ref": "Wireless-Tag datasheet V1.1, table 2 pin 9: 5V, 5V power supply, note 2; photo: 5V second from the RJ45 end"
+    },
+    {
+     "number": "P.10",
+     "name": "LINK",
+     "type": "signal",
+     "ref": "Wireless-Tag datasheet V1.1, table 2 pin 10: LINK, network connection indicator pin; photo: LINK at the RJ45 end"
+    },
+    {
+     "number": "P.12",
+     "name": "GPIO39",
+     "type": "io",
+     "ref": "Wireless-Tag datasheet V1.1, table 2 pin 12: IO39, input only (note 3); photo: IO39 below GND in the IO0 row"
+    },
+    {
+     "number": "P.20",
+     "name": "GND",
+     "type": "ground",
+     "ref": "Wireless-Tag datasheet V1.1, table 2 pin 20: GND; photo: GND at the RJ45 end of the IO0 row"
+    },
+    {
+     "number": "ETH.MDC",
+     "name": "GPIO23",
+     "type": "data",
+     "ref": "pins_arduino.h (variant wt32-eth01, vendor Wireless-Tag): ETH_PHY_MDC 23; ESPHome ethernet page, WT32-ETH01: mdc_pin GPIO23"
+    },
+    {
+     "number": "ETH.PWR",
+     "name": "GPIO16",
+     "type": "signal",
+     "ref": "pins_arduino.h: ETH_PHY_POWER 16; ESPHome ethernet page, WT32-ETH01: power_pin GPIO16"
+    },
+    {
+     "number": "ETH.TXD0",
+     "name": "GPIO19",
+     "type": "data",
+     "ref": "ESP32 datasheet v5.3 table 2-1: GPIO19 EMAC_TXD0 (the RMII pins are fixed in the chip); pins_arduino.h: ETH_PHY_TYPE ETH_PHY_LAN8720"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{"pinout": "arduino_nano_33_iot", "variants": [{"variant": "", "counts": {"power": 3, "ground": 2, "signal": 3, "io": 22}, "pins": [
+  {"number": "J2.15", "name": "D13", "type": "io", "ref": "Nano 33 IoT full pinout (31/08/2020) p.1 top left: SCK (SC1) PA17 D13; datasheet ABX00027 section 5.2 pin 1 = D13"},
+  {"number": "J2.12", "name": "A0", "type": "io", "ref": "Nano 33 IoT full pinout p.1: DAC0/AIN[0] PA02 A0 D14; variant.h PIN_DAC0 = PIN_A0"},
+  {"number": "J2.8", "name": "A4", "type": "io", "ref": "Nano 33 IoT full pinout p.1: SDA (SC4) PB08 A4 D18; variant.h PIN_WIRE_SDA 18"},
+  {"number": "J2.4", "name": "5V", "type": "power", "ref": "Nano 33 IoT full pinout p.1 +5V and p.3 VBUS solder jumper; datasheet section 5.2 pin 12 = VUSB, section 1 note on the 5V pin"},
+  {"number": "J2.14", "name": "3V3", "type": "power", "ref": "Nano 33 IoT full pinout p.1 second on the left: +3V3; datasheet section 5.2 pin 2 = +3V3"},
+  {"number": "J2.1", "name": "VIN", "type": "power", "ref": "Nano 33 IoT full pinout p.1 bottom left: VIN; datasheet section 5.2 pin 15 = VIN"},
+  {"number": "J2.2", "name": "GND", "type": "ground", "ref": "Nano 33 IoT full pinout p.1 second from the bottom on the left: GND; datasheet section 5.2 pin 14 = GND"},
+  {"number": "J1.1", "name": "D1", "type": "io", "ref": "Nano 33 IoT full pinout p.1 bottom right: TX PB22; datasheet section 5.2 pin 16 = TX; variant.cpp PORTB 22 TX"},
+  {"number": "J1.3", "name": "RESET", "type": "signal", "ref": "Nano 33 IoT full pinout p.1 third from the bottom on the right: RESET; datasheet section 5.2 pin 18 = RST"},
+  {"number": "J1.15", "name": "D12", "type": "io", "ref": "Nano 33 IoT full pinout p.1 top right: ~D12 PA19 CIPO (SC1); datasheet section 5.2 pin 30 = D12/MISO"}]}]}

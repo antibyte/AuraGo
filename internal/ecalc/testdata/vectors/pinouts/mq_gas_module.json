@@ -1,0 +1,11 @@
+{"pinout": "mq_gas_module", "variants": [
+ {"variant": "mq_blue", "counts": {"power": 1, "ground": 1, "signal": 2}, "pins": [
+  {"number": "1", "name": "VCC", "type": "power", "ref": "Last Minute Engineers MQ2 pinout figure: sensor side, header at the bottom, callout 1 VCC at the left; components101 MQ-2 module figure (back side, mirrored): pin 1 Vcc(+5V)"},
+  {"number": "2", "name": "GND", "type": "ground", "ref": "Last Minute Engineers figure: callout 2 GND; components101: pin 2 Ground"},
+  {"number": "3", "name": "DO", "type": "signal", "ref": "Last Minute Engineers figure: callout 3 D0, text: LOW when the gas concentration is above the threshold; components101: pin 3 Digital Out, 0V or 5V (TTL logic)"},
+  {"number": "4", "name": "AO", "type": "signal", "ref": "Last Minute Engineers figure: callout 4 A0 at the right; components101: pin 4 Analog out, 0-5V"}]},
+ {"variant": "joyit_sen_mq2", "counts": {"power": 1, "ground": 1, "signal": 2}, "pins": [
+  {"number": "1", "name": "GND", "type": "ground", "ref": "Joy-IT SEN-MQ2 product photo SEN-MQ2-2.png: sensor side, silk GND at the end pin; Joy-IT SEN-MQ combination manual 2024-12-20 wiring table: sensor pins GND, VCC, D0, A0"},
+  {"number": "2", "name": "VCC", "type": "power", "ref": "Joy-IT photo: silk VCC next to GND; Joy-IT product page: VCC voltage supply 5V"},
+  {"number": "3", "name": "D0", "type": "signal", "ref": "Joy-IT photo: silk D0 third; Joy-IT manual wiring table: D0 through the level converter to GPIO 17"},
+  {"number": "4", "name": "A0", "type": "signal", "ref": "Joy-IT photo: silk A0 at the other end; Joy-IT manual wiring table: A0 to the ADC input A0"}]}]}

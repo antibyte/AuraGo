@@ -1,0 +1,8 @@
+{"pinout": "hx711_module", "variants": [{"variant": "", "counts": {"power": 2, "ground": 2, "signal": 4, "data": 2}, "pins": [
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Handson Technology HX711 user guide figure 1: JP2 GND, DT, SCK, VCC, VCC to 5V; Joy-IT SEN-HX711 manual photo: header P1 GND DT SCK VCC; Avia HX711 datasheet: supply 2.6 to 5.5 V"},
+  {"number": "SCK", "name": "SCK", "type": "data", "ref": "Handson figure 1 and table: SCK to D2; Joy-IT photo and wiring table: SCK; Avia pin 11 PD_SCK: power down control (high active) and serial clock input"},
+  {"number": "DT", "name": "DT", "type": "data", "ref": "Handson figure 1 and table: DT to D3; Joy-IT photo and wiring table: DT; Avia pin 12 DOUT serial data output"},
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Handson figure 1: GND at the end of JP2 nearest to E+; Joy-IT photo: GND first pad of P1"},
+  {"number": "E+", "name": "E+", "type": "power", "ref": "Handson figure 1: J1 first pad E+, red wire; Joy-IT photo: P2 first pad E+"},
+  {"number": "A-", "name": "A-", "type": "signal", "ref": "Handson figure 1: J1 third pad A-; Joy-IT photo: P2 third pad A-; Avia pin 7 INA- channel A negative input"},
+  {"number": "B+", "name": "B+", "type": "signal", "ref": "Handson figure 1: J1 sixth pad B+; Joy-IT photo: P2 sixth pad B+; Avia pin 10 INB+ channel B positive input"}]}]}

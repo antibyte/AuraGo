@@ -1,0 +1,90 @@
+{
+ "pinout": "lilygo_t_display_s3",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 3,
+    "ground": 5,
+    "signal": 7,
+    "data": 11,
+    "io": 13,
+    "nc": 3
+   },
+   "pins": [
+    {
+     "number": "P1.1",
+     "name": "3V3",
+     "type": "power",
+     "ref": "LILYGO schematic P1 pin 1 VDD3V3 (U7 AP2112K-3.3 output); pin map: 3V at the USB end of the right column (back side, USB down), silk 3V beside the mark P1"
+    },
+    {
+     "number": "P1.4",
+     "name": "NC",
+     "type": "nc",
+     "ref": "LILYGO schematic P1 pin 4 not connected (cross); pin map: NC"
+    },
+    {
+     "number": "P1.8",
+     "name": "GPIO18",
+     "type": "io",
+     "ref": "LILYGO schematic P1 pin 8 II2C_SDA = chip GPIO18, RIID 10K to VDD3V3; pin map: 18; pin_config.h PIN_IIC_SDA 18"
+    },
+    {
+     "number": "P1.10",
+     "name": "GPIO43",
+     "type": "io",
+     "ref": "LILYGO schematic P1 pin 10 U0TXD (chip pin 49); pin map: 43 GPIO43"
+    },
+    {
+     "number": "P2.1",
+     "name": "5V",
+     "type": "power",
+     "ref": "LILYGO schematic P2 pin 1 +5V (VBUS through D3 1N5819, or VBAT through Q4 SI2307); pin map: 5V at the USB end of the left column, silk +5V beside the mark P2"
+    },
+    {
+     "number": "P2.9",
+     "name": "GPIO3",
+     "type": "io",
+     "ref": "LILYGO schematic P2 pin 9 GPIO3; pin map: 3 GPIO03 TOUCH03 ADC1_CH2; datasheet section 3.4: GPIO3 selects the JTAG source"
+    },
+    {
+     "number": "P2.12",
+     "name": "3V3",
+     "type": "power",
+     "ref": "LILYGO schematic P2 pin 12 VDD3V3; pin map: 3V at the far end of the left column"
+    },
+    {
+     "number": "LCD.D0",
+     "name": "GPIO39",
+     "type": "data",
+     "ref": "LILYGO schematic: ESP_LCD_D0 = chip pin 44 MTCK (GPIO39), CN1 pin 11; README: LCD D0 39; pin_config.h PIN_LCD_D0 39"
+    },
+    {
+     "number": "LCD.WR",
+     "name": "GPIO8",
+     "type": "data",
+     "ref": "LILYGO schematic: ESP_LCD_WR = chip pin 13 GPIO8, CN1 pin 8; README: LCD WR 8"
+    },
+    {
+     "number": "LCD.PWR",
+     "name": "GPIO15",
+     "type": "signal",
+     "ref": "LILYGO schematic: PWR_EN = chip pin 21 XTAL_32K_P (GPIO15), with VBUS through 1N4148 diodes to Q1, which switches V3V (Q3) to LCD pin 20 and the backlight driver; note on the sheet: battery power must set IO15 to HIGH; README: Power On 15"
+    },
+    {
+     "number": "BTN.2",
+     "name": "GPIO14",
+     "type": "signal",
+     "ref": "LILYGO schematic: KEY = chip pin 19 GPIO14, S3 to GND, R3 100K to VDD3V3; README: Button 2 14; pin map: IO14"
+    },
+    {
+     "number": "BAT.ADC",
+     "name": "GPIO4",
+     "type": "signal",
+     "ref": "LILYGO schematic: BAT_ADC = chip pin 9 GPIO4, R2 100K to BAT, R4 100K to GND; README: Battery Volt 4"
+    }
+   ]
+  }
+ ]
+}

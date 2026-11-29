@@ -1,0 +1,7 @@
+{"pinout": "ads1115_module", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 6, "data": 2}, "pins": [
+  {"number": "VDD", "name": "VDD", "type": "power", "ref": "Joy-IT SensorKit KY-053 photo: silk VDD at the end of the header, tables: + V; how2electronics ADS1115 module pinout: 1 VDD, power supply 2.0V to 5.5V"},
+  {"number": "SCL", "name": "SCL", "type": "data", "ref": "Joy-IT photo: third pin SCL; how2electronics: 3 SCL"},
+  {"number": "ADDR", "name": "ADDR", "type": "signal", "ref": "Joy-IT photo: fifth pin ADDR, address table GND 0x48, VDD 0x49, SDA 0x4A, SCL 0x4B; how2electronics: 5 ADDR; TI SBAS444E table 7-2"},
+  {"number": "ALRT", "name": "ALRT", "type": "signal", "ref": "Joy-IT photo: sixth pin ALRT; how2electronics: 6 ALERT/RDY; TI SBAS444E pin functions: comparator output or conversion ready, open-drain"},
+  {"number": "A0", "name": "A0", "type": "signal", "ref": "Joy-IT photo: seventh pin A0; how2electronics: 7 AIN0"},
+  {"number": "A3", "name": "A3", "type": "signal", "ref": "Joy-IT photo: last pin A3; how2electronics: 10 AIN3"}]}]}

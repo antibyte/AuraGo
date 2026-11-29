@@ -1,0 +1,57 @@
+{
+ "pinout": "esp32_c3_supermini",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 2,
+    "ground": 1,
+    "io": 13
+   },
+   "pins": [
+    {
+     "number": "H1.1",
+     "name": "GPIO5",
+     "type": "io",
+     "ref": "NoLogo schematic H1 pin 1 GPIO5/ADC2/SCL; NoLogo pin figure (underside): 5 at the USB end; LME figure (component side): GPIO5 top left; datasheet table 2-6: GPIO5 ADC2_CH0"
+    },
+    {
+     "number": "H1.4",
+     "name": "GPIO8",
+     "type": "io",
+     "ref": "NoLogo schematic H1 pin 4 GPIO8/PWM, UR10 10K to 3.3V, blue LED CD2 from 3.3V through UR8 5.1K to GPIO8; pins_arduino.h LED_BUILTIN = 8; datasheet section 3: strapping pin"
+    },
+    {
+     "number": "H1.5",
+     "name": "GPIO9",
+     "type": "io",
+     "ref": "NoLogo schematic H1 pin 5 GPIO9/BOOT, UR6 10K to 3.3V, key K1 to GND; datasheet table 3-3: GPIO9 = 0 with GPIO8 = 1 is download boot"
+    },
+    {
+     "number": "H1.8",
+     "name": "GPIO21",
+     "type": "io",
+     "ref": "NoLogo schematic H1 pin 8 GPIO21 (net U0TXD); NoLogo photo: silk 21 at the corner away from USB; pins_arduino.h TX = 21"
+    },
+    {
+     "number": "H2.8",
+     "name": "5V",
+     "type": "power",
+     "ref": "NoLogo schematic H2 pin 8 VBUS (USB-C VBUS pins, before PD1 BAT60J to VSYS); NoLogo photo and LME figure: 5V at the USB end of the right column"
+    },
+    {
+     "number": "H2.6",
+     "name": "3V3",
+     "type": "power",
+     "ref": "NoLogo schematic H2 pin 6 3.3V (output of PU1 ME6211); silk 3.3 third from the USB end"
+    },
+    {
+     "number": "H2.1",
+     "name": "GPIO0",
+     "type": "io",
+     "ref": "NoLogo schematic H2 pin 1 GPIO0; NoLogo photo: silk 0 at the corner away from USB, right column; datasheet table 2-6: GPIO0 ADC1_CH0, XTAL_32K_P"
+    }
+   ]
+  }
+ ]
+}

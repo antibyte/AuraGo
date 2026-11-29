@@ -1,0 +1,10 @@
+{"pinout": "oled_ssd1306_i2c", "variants": [{"variant": "vcc_gnd", "counts": {"power": 1, "ground": 1, "data": 2}, "pins": [
+  {"number": "1", "name": "VCC", "type": "power", "ref": "LCDWiki MC096VX interface definition 1 = VCC and schematic Header 4 pin 1 = VCC; Velleman WPI438 manual page 3 figure, leftmost pin VCC (red wire to 5V)"},
+  {"number": "2", "name": "GND", "type": "ground", "ref": "LCDWiki MC096VX interface definition 2 = GND and schematic pin 2 = GND; Velleman page 3 figure, second pin GND (black wire)"},
+  {"number": "3", "name": "SCL", "type": "data", "ref": "LCDWiki MC096VX interface definition 3 = SCL, schematic pin 3 = SCL; Velleman page 3 figure; Solomon SSD1306 Rev 1.1 section 8.1.5, SCL (D0)"},
+  {"number": "4", "name": "SDA", "type": "data", "ref": "LCDWiki MC096VX interface definition 4 = SDA, schematic pin 4 = SDA; Velleman page 3 figure; Solomon section 8.1.5, SDA"}]},
+ {"variant": "gnd_vcc", "counts": {"power": 1, "ground": 1, "data": 2}, "pins": [
+  {"number": "1", "name": "GND", "type": "ground", "ref": "LCDWiki MC096GX interface definition 1 = GND; Joy-IT SBC-OLED01 manual 2024-03-22 page 3 figure, leftmost pin GND"},
+  {"number": "2", "name": "VCC", "type": "power", "ref": "LCDWiki MC096GX interface definition 2 = VCC (3.3V~5V); Joy-IT manual page 3 figure, second pin VCC"},
+  {"number": "3", "name": "SCL", "type": "data", "ref": "LCDWiki MC096GX interface definition 3 = SCL; Joy-IT manual page 3 figure and table; Last Minute Engineers pin list"},
+  {"number": "4", "name": "SDA", "type": "data", "ref": "LCDWiki MC096GX interface definition 4 = SDA; Joy-IT manual page 3 figure and table; Last Minute Engineers pin list"}]}]}

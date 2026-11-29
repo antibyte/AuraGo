@@ -1,0 +1,8 @@
+{"pinout": "dfplayer_mini", "variants": [{"variant": "", "counts": {"power": 1, "ground": 2, "signal": 9, "data": 4}, "pins": [
+  {"number": "1", "name": "VCC", "type": "power", "ref": "DFRobot wiki DFR0299, pin map figure (VCC top left) and I/O mode wiring figure pin 1 VCC; pin table VCC DC3.2~5.0V; Flyron FN-M16P datasheet V1.0 section 2, 1 VCC"},
+  {"number": "2", "name": "RX", "type": "data", "ref": "DFRobot wiki, pin map figure (RX second on the left), wiring figure pin 2 RX, table RX = UART serial input; Flyron section 2, 2 RX, 3.3V TTL level"},
+  {"number": "6", "name": "SPK_1", "type": "signal", "ref": "DFRobot wiki, pin map figure SPK_1 above GND on the left, wiring figure pin 6 SPK1 to the speaker; Flyron section 2 figure, 6 SPK+ (its table lists 6 SPK2)"},
+  {"number": "8", "name": "SPK_2", "type": "signal", "ref": "DFRobot wiki, pin map figure SPK_2 bottom left, wiring figure pin 8 SPK2 to the speaker; Flyron section 2 figure, 8 SPK- (its table lists 8 SPK1)"},
+  {"number": "9", "name": "IO_1", "type": "signal", "ref": "DFRobot wiki, pin map figure IO_1 bottom right, wiring figure pin 9 IO 1 with button S1 to GND; Flyron section 2, I/O1 9"},
+  {"number": "10", "name": "GND", "type": "ground", "ref": "DFRobot wiki, pin map figure GND second from the bottom on the right, wiring figure pin 10 GND; Flyron section 2, GND 10"},
+  {"number": "16", "name": "BUSY", "type": "signal", "ref": "DFRobot wiki, pin map figure BUSY top right, wiring figure pin 16 BUSY, table: low means playing; Flyron section 2, BUSY 16, low level when working"}]}]}

@@ -1,0 +1,5 @@
+{"pinout": "bmp280_module", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 1, "data": 3}, "pins": [
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Handson Technology BMP280 user guide, pinout picture: VCC leftmost of six pads (component side, header at the bottom); components101 GY-BMP280 pin configuration: 1 VCC, power source of 3.3VDC"},
+  {"number": "SCL", "name": "SCL", "type": "data", "ref": "Handson pinout picture: third pad SCL, serial clock; components101: 3 SCL, Serial Clock"},
+  {"number": "CSB", "name": "CSB", "type": "signal", "ref": "Handson pinout picture: fifth pad CSB, chip select; components101: 5 CSB; startingelectronics.org: pin 5 of the module (CSB) must be connected to Vcc to select the I2C interface, done by an on-board pull-up; Bosch BST-BMP280-DS001 rev 1.26 section 5.1"},
+  {"number": "SDO", "name": "SDO", "type": "data", "ref": "Handson pinout picture: sixth pad SDO, serial data out; components101: 6 SDO; startingelectronics.org: pin 6 (SDO) unconnected = 0x76, to Vcc = 0x77; Bosch section 5.2"}]}]}

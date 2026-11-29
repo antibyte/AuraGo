@@ -1,0 +1,120 @@
+{
+ "pinout": "jc2432w328",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 2,
+    "ground": 4,
+    "signal": 13,
+    "data": 8,
+    "io": 7,
+    "nc": 1
+   },
+   "pins": [
+    {
+     "number": "P6.1",
+     "name": "GPIO17",
+     "type": "io",
+     "ref": "Board photo esp32-2432W328C-back.jpg in rzeldent/platformio-espressif32-sunton: P6 silk GND IO16 IO4 IO17, dot at the IO17 end; My ESPHome Workshop, JC2432W328C: CON1 GND, IO16, IO4, IO17 (RGB LED connections)"
+    },
+    {
+     "number": "P6.3",
+     "name": "GPIO16",
+     "type": "io",
+     "ref": "Board photo esp32-2432W328C-back.jpg in rzeldent/platformio-espressif32-sunton: P6 silk IO16; rzeldent JC2432W328C.json RGB_LED_G=16; My ESPHome Workshop, JC2432W328C: GPIO16 green"
+    },
+    {
+     "number": "CN1.1",
+     "name": "3V3",
+     "type": "power",
+     "ref": "Board photo esp32-2432W328C-back.jpg in rzeldent/platformio-espressif32-sunton: CN1 silk GND IO22 IO22 3V3, dot at the 3V3 end; My ESPHome Workshop, JC2432W328C: CON2 GND, IO22, IO21, VCC"
+    },
+    {
+     "number": "CN1.2",
+     "name": "IO22",
+     "type": "nc",
+     "ref": "Board photo esp32-2432W328C-back.jpg in rzeldent/platformio-espressif32-sunton: CN1 silk IO22 beside the pin next to 3V3 and again beside its neighbour; My ESPHome Workshop, JC2432W328C: CON2 lists IO21 at this position; not resolved, typed nc"
+    },
+    {
+     "number": "CN1.3",
+     "name": "GPIO22",
+     "type": "io",
+     "ref": "Board photo esp32-2432W328C-back.jpg in rzeldent/platformio-espressif32-sunton: CN1 silk IO22 beside the pin next to GND; My ESPHome Workshop, JC2432W328C: CON2 GND, IO22"
+    },
+    {
+     "number": "P3.1",
+     "name": "GPIO21",
+     "type": "io",
+     "ref": "Board photo esp32-2432W328C-back.jpg in rzeldent/platformio-espressif32-sunton: P3 silk GND IO35 IO22 IO21, dot at the IO21 end; My ESPHome Workshop, JC2432W328C: CON3 ends IO22, IO21"
+    },
+    {
+     "number": "P3.3",
+     "name": "GPIO35",
+     "type": "io",
+     "ref": "Board photo esp32-2432W328C-back.jpg in rzeldent/platformio-espressif32-sunton: P3 silk IO35 (clearly readable); My ESPHome Workshop, JC2432W328C writes IO32 here, the silk was followed; ESP32 datasheet v5.3 Table 6-1 note 2: input-only"
+    },
+    {
+     "number": "SPK.A",
+     "name": "SPK",
+     "type": "signal",
+     "ref": "Board photo esp32-2432W328C-back.jpg in rzeldent/platformio-espressif32-sunton: connector P4 with the silk Spesk between the BOOT button and SW1, no pin marking; maker labelled photo on My ESPHome Workshop, JC2432W328C: Speak"
+    },
+    {
+     "number": "BAT+",
+     "name": "BAT+",
+     "type": "power",
+     "ref": "Board photo esp32-2432W328C-back.jpg in rzeldent/platformio-espressif32-sunton: P5 silk BAT+ and BAT- above the two pins, BAT+ on the side towards P4"
+    },
+    {
+     "number": "LCD.BL",
+     "name": "GPIO27",
+     "type": "signal",
+     "ref": "rzeldent JC2432W328C.json DISPLAY_BCKL=27; openHASP guition-jc2432w328.ini TFT_BCKL=27; My ESPHome Workshop, JC2432W328C: backlight GPIO27"
+    },
+    {
+     "number": "LCD.DC",
+     "name": "GPIO2",
+     "type": "signal",
+     "ref": "rzeldent JC2432W328C.json ST7789_SPI_CONFIG_DC=2; openHASP guition-jc2432w328.ini TFT_DC=2; My ESPHome Workshop, JC2432W328C: dc_pin GPIO02"
+    },
+    {
+     "number": "CTP.SDA",
+     "name": "GPIO33",
+     "type": "data",
+     "ref": "rzeldent JC2432W328C.json CST816S_I2C_CONFIG_SDA=33; openHASP guition-jc2432w328.ini TOUCH_SDA=33; My ESPHome Workshop, JC2432W328C: i2c sda GPIO33"
+    },
+    {
+     "number": "CTP.RST",
+     "name": "GPIO25",
+     "type": "signal",
+     "ref": "rzeldent JC2432W328C.json CST816S_TOUCH_CONFIG_RST=25; openHASP guition-jc2432w328.ini TOUCH_RST=25; My ESPHome Workshop, JC2432W328C: reset_pin GPIO25"
+    },
+    {
+     "number": "SD.CS",
+     "name": "GPIO5",
+     "type": "signal",
+     "ref": "rzeldent JC2432W328C.json TF_CS=5; My ESPHome Workshop, JC2432W328C: IO5 TF_CS"
+    },
+    {
+     "number": "LED.R",
+     "name": "GPIO4",
+     "type": "signal",
+     "ref": "rzeldent JC2432W328C.json RGB_LED_R=4; My ESPHome Workshop, JC2432W328C: GPIO4 red, output inverted"
+    },
+    {
+     "number": "LDR",
+     "name": "GPIO34",
+     "type": "signal",
+     "ref": "rzeldent JC2432W328C.json CDS=34; My ESPHome Workshop, JC2432W328C: photoresistor GPIO34"
+    },
+    {
+     "number": "AUDIO",
+     "name": "GPIO26",
+     "type": "signal",
+     "ref": "rzeldent JC2432W328C.json SPEAK=26; My ESPHome Workshop, JC2432W328C: speaker GPIO26"
+    }
+   ]
+  }
+ ]
+}

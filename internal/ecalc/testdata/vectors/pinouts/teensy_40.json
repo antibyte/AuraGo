@@ -1,0 +1,88 @@
+{
+ "pinout": "teensy_40",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 4,
+    "ground": 3,
+    "signal": 2,
+    "io": 24
+   },
+   "pins": [
+    {
+     "number": "G1",
+     "name": "GND",
+     "type": "ground",
+     "ref": "PJRC card10a rev2: bottom row of the photo (USB left), first pad from the USB end GND, silk G; schematic40 pin list GND"
+    },
+    {
+     "number": "0",
+     "name": "0",
+     "type": "io",
+     "ref": "PJRC card10a rev2: pad 0 next to GND, RX1, CRX2, PWM; core pins_arduino.h PIN_SERIAL_RX (0)"
+    },
+    {
+     "number": "12",
+     "name": "12",
+     "type": "io",
+     "ref": "PJRC card10a rev2: last pad of the 0..12 row, MISO, MQSL, PWM; core PIN_SPI_MISO (12)"
+    },
+    {
+     "number": "13",
+     "name": "13",
+     "type": "io",
+     "ref": "PJRC card10a rev2: last pad of the 23..13 row, (LED), SCK, PWM; core LED_BUILTIN (13), PIN_SPI_SCK (13); schematic40 \"13 (LED)\""
+    },
+    {
+     "number": "14",
+     "name": "A0",
+     "type": "io",
+     "ref": "PJRC card10a rev2: pad 14, A0, TX3, S/PDIF OUT, PWM; core PIN_A0 (14); schematic40 \"14 / A0\""
+    },
+    {
+     "number": "18",
+     "name": "A4",
+     "type": "io",
+     "ref": "PJRC card10a rev2: pad 18, A4, SDA0, PWM; core PIN_WIRE_SDA (18)"
+    },
+    {
+     "number": "23",
+     "name": "A9",
+     "type": "io",
+     "ref": "PJRC card10a rev2: pad 23 next to 3.3V, A9, CRX1, MCLK1, PWM; core PIN_A9 (23)"
+    },
+    {
+     "number": "5V",
+     "name": "VIN",
+     "type": "power",
+     "ref": "PJRC card10a rev2: first pad of the 23..13 row at the USB end, \"Vin (3.6 to 5.5 volts)\", silk 5V; schematic40 VIN joined to VUSB through the link pads"
+    },
+    {
+     "number": "3V",
+     "name": "3.3V",
+     "type": "power",
+     "ref": "PJRC card10a rev2: third pad from the USB end, \"3.3V (250 mA max)\"; schematic40 TLV75733P output"
+    },
+    {
+     "number": "E1",
+     "name": "VBAT",
+     "type": "power",
+     "ref": "PJRC card10a rev2: end pads from the 23..13 side On/Off, Program, GND, 3.3V, VBat, so VBat is next to the 0..12 row; card10b rev2 shows the same five"
+    },
+    {
+     "number": "E4",
+     "name": "PROGRAM",
+     "type": "signal",
+     "ref": "PJRC card10a rev2: second end pad from the 13 side, Program; schematic40 Prog with pushbutton S1 to GND"
+    },
+    {
+     "number": "E5",
+     "name": "ON/OFF",
+     "type": "signal",
+     "ref": "PJRC card10a rev2: end pad next to pin 13, On/Off; schematic40 On/Off to ONOFF of the processor"
+    }
+   ]
+  }
+ ]
+}

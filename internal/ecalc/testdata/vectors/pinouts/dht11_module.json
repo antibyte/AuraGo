@@ -1,0 +1,9 @@
+{"pinout": "dht11_module", "variants": [
+ {"variant": "plus_out_minus", "counts": {"power": 1, "ground": 1, "data": 1}, "pins": [
+  {"number": "1", "name": "+", "type": "power", "ref": "Last Minute Engineers DHT11 module pinout figure: front view, pins down, silk + out -, pin 1 VCC at the left; components101 DHT11 module figure and table: 1 Vcc"},
+  {"number": "2", "name": "OUT", "type": "data", "ref": "Last Minute Engineers figure: pin 2 OUT in the middle; components101: 2 Data"},
+  {"number": "3", "name": "-", "type": "ground", "ref": "Last Minute Engineers figure: pin 3 GND at the right; components101: 3 Ground"}]},
+ {"variant": "ky015", "counts": {"power": 1, "ground": 1, "data": 1}, "pins": [
+  {"number": "1", "name": "S", "type": "data", "ref": "Joy-IT SensorKit KY-015 photo: silk S at the end pin, tables: Signal, +V, GND; arduinomodules.info KY-015 pinout table: S = data signal"},
+  {"number": "2", "name": "+V", "type": "power", "ref": "Joy-IT SensorKit KY-015 tables: +V; arduinomodules.info: middle = power supply (3.3 V - 5.5 V)"},
+  {"number": "3", "name": "-", "type": "ground", "ref": "Joy-IT SensorKit KY-015 tables: GND; arduinomodules.info: - = ground (GND)"}]}]}

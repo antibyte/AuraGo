@@ -1,0 +1,78 @@
+{
+ "pinout": "esp32_4827s043",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 2,
+    "ground": 2,
+    "signal": 9,
+    "data": 25,
+    "io": 11,
+    "nc": 1
+   },
+   "pins": [
+    {
+     "number": "P1.1",
+     "name": "5V",
+     "type": "power",
+     "ref": "Maker schematic ESP32-4827S043 V1.0, sheet MCU: P1 pin 1 VIN to Q1 (AO3401) and the 5V rail"
+    },
+    {
+     "number": "P2.1",
+     "name": "IO19/IO18",
+     "type": "nc",
+     "ref": "Unresolved, so no GPIO is claimed: maker schematic, sheet MCU: P2 pin 1 IO19; silk IO18 in the photos of the sister board ESP32-8048S043 (same schematic); not measured"
+    },
+    {
+     "number": "P4.2",
+     "name": "3V3",
+     "type": "power",
+     "ref": "Maker schematic, sheet MCU: P4 (SH-1.0-4PWB) pin 2 3.3V-ESP"
+    },
+    {
+     "number": "LCD.R0",
+     "name": "GPIO45",
+     "type": "data",
+     "ref": "Maker schematic, sheet 1: LCD1 pin R3 = IO45; maker HelloWorld.ino (ILI6485 LCD 480x272): 45 /* R0 */"
+    },
+    {
+     "number": "LCD.B4",
+     "name": "GPIO1",
+     "type": "data",
+     "ref": "Maker schematic, sheet 1: LCD1 pin B7 = IO1; maker HelloWorld.ino: 1 /* B4 */"
+    },
+    {
+     "number": "LCD.DE",
+     "name": "GPIO40",
+     "type": "signal",
+     "ref": "Maker schematic, sheet 1: LCD1 pin DE = IO40; maker HelloWorld.ino: 40 /* DE */; rzeldent esp32-4827S043C.json: ST7262_PANEL_CONFIG_DE=40"
+    },
+    {
+     "number": "LCD.BL",
+     "name": "GPIO2",
+     "type": "signal",
+     "ref": "Maker schematic, sheet MCU: IO2 BL_CTR through R13 to EN of the LED driver U5; maker demo TFT_BL 2; rzeldent DISPLAY_BCKL=2"
+    },
+    {
+     "number": "CTP.RST",
+     "name": "GPIO38",
+     "type": "signal",
+     "ref": "Maker schematic: FPC1 pin 4 REST = IO38; maker touch.h TOUCH_GT911_RST 38; rzeldent GT911_TOUCH_CONFIG_RST=38"
+    },
+    {
+     "number": "RTP.CS",
+     "name": "GPIO38",
+     "type": "signal",
+     "ref": "Maker schematic: U1 XPT2046 /CS TP_CS = IO38; rzeldent R board file XPT2046_SPI_CONFIG_CS=38"
+    },
+    {
+     "number": "SD.CS",
+     "name": "GPIO10",
+     "type": "signal",
+     "ref": "Maker schematic, sheet MCU: IO10 TF_CS to TF1 pin 2 CD/DAT3; rzeldent TF_CS=10; esp3d.io: GPIO 10 SD_CS"
+    }
+   ]
+  }
+ ]
+}

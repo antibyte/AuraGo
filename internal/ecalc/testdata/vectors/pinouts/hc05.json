@@ -1,0 +1,7 @@
+{"pinout": "hc05", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 2, "data": 2}, "pins": [
+  {"number": "STATE", "name": "STATE", "type": "signal", "ref": "Last Minute Engineers HC-05 pinout figure, pin 1 STATE (leftmost, front view); AZ-Delivery datasheet connection diagram, State leftmost; Martyn Currey photo, back silk STATE (rightmost from the back); HC manual: PIN32 low before paired, high once paired"},
+  {"number": "RXD", "name": "RXD", "type": "data", "ref": "Last Minute Engineers figure, pin 2 RXD, text: not 5V-tolerant; AZ-Delivery diagram, RXD second; Martyn Currey photo, silk RXD and LEVEL: 3.3V; HC manual: PIN2 UART_RXD"},
+  {"number": "TXD", "name": "TXD", "type": "data", "ref": "Last Minute Engineers figure, pin 3 TXD; AZ-Delivery diagram, TXD third; Martyn Currey photo, silk TXD; HC manual: PIN1 UART_TXD"},
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Last Minute Engineers figure, pin 4 GND; AZ-Delivery diagram, GND fourth; Martyn Currey photo, silk GND"},
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Last Minute Engineers figure, pin 5 VCC, text: 3.6V to 6V; AZ-Delivery diagram, VCC fifth; Martyn Currey photo, silk VCC and Power: 3.6V-6V"},
+  {"number": "EN", "name": "EN", "type": "signal", "ref": "Last Minute Engineers figure, pin 6 EN, text: enable pin of the regulator, low turns the HC-05 off; AZ-Delivery diagram, EN rightmost; Martyn Currey: pulling the EN pin on the HC-05 low disables the module"}]}]}

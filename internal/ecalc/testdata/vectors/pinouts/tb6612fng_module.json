@@ -1,0 +1,14 @@
+{"pinout": "tb6612fng_module", "variants": [{"variant": "sparkfun", "counts": {"power": 2, "ground": 3, "signal": 11}, "pins": [
+  {"number": "L1", "name": "VM", "type": "power", "ref": "SparkFun ROB-14451, schematic SparkFun_Motor_Driver-TB6612FNG v11: JP1 pin 8 = VM; product photo: first pad of the left row, silk VM; Toshiba datasheet: VM = 15 V max"},
+  {"number": "L2", "name": "VCC", "type": "power", "ref": "SparkFun ROB-14451, schematic SparkFun_Motor_Driver-TB6612FNG v11: JP1 pin 7 = VCC; photo: silk VCC"},
+  {"number": "L3", "name": "GND", "type": "ground", "ref": "SparkFun ROB-14451, schematic SparkFun_Motor_Driver-TB6612FNG v11: JP1 pin 6 = GND; photo: silk GND"},
+  {"number": "L7", "name": "BO1", "type": "signal", "ref": "SparkFun ROB-14451, schematic SparkFun_Motor_Driver-TB6612FNG v11: JP1 pin 2 = B01; photo: silk B01, seventh pad"},
+  {"number": "R1", "name": "PWMA", "type": "signal", "ref": "SparkFun ROB-14451, schematic SparkFun_Motor_Driver-TB6612FNG v11: JP2 pin 1 = PWMA; photo: first pad of the right row, silk PWMA"},
+  {"number": "R4", "name": "STBY", "type": "signal", "ref": "SparkFun ROB-14451, schematic SparkFun_Motor_Driver-TB6612FNG v11: JP2 pin 4 = STBY; photo: silk STBY"}]},
+ {"variant": "pololu", "counts": {"power": 2, "ground": 3, "signal": 11}, "pins": [
+  {"number": "L1", "name": "GND", "type": "ground", "ref": "Pololu product page 713 (TB6612FNG carrier), minimal wiring diagram: left column, first pin, GND"},
+  {"number": "L2", "name": "VCC", "type": "power", "ref": "Pololu product page 713 (TB6612FNG carrier), minimal wiring diagram: left column, second pin, VCC, logic power 2.7 to 5.5 V"},
+  {"number": "L3", "name": "AO1", "type": "signal", "ref": "Pololu product page 713 (TB6612FNG carrier), minimal wiring diagram: left column, third pin, AO1"},
+  {"number": "L7", "name": "VMOT", "type": "power", "ref": "Pololu product page 713 (TB6612FNG carrier), minimal wiring diagram: left column, seventh pin, VMOT, motor power 4.5 to 13.5 V"},
+  {"number": "R1", "name": "PWMA", "type": "signal", "ref": "Pololu product page 713 (TB6612FNG carrier), minimal wiring diagram: right column, first pin, PWMA"},
+  {"number": "R4", "name": "STBY", "type": "signal", "ref": "Pololu product page 713 (TB6612FNG carrier), minimal wiring diagram: right column, fourth pin, STBY with overbar"}]}]}

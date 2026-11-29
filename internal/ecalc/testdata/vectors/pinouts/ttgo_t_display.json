@@ -1,0 +1,77 @@
+{
+ "pinout": "ttgo_t_display",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 3,
+    "ground": 5,
+    "signal": 7,
+    "data": 3,
+    "io": 16
+   },
+   "pins": [
+    {
+     "number": "P4.1",
+     "name": "5V",
+     "type": "power",
+     "ref": "LILYGO schematic P4 pin 1 +5V (VBUS through D2 1N5819, or VBAT through Q5 SI2307); pin map: 5V at the USB end of the right column (display side, USB down)"
+    },
+    {
+     "number": "P4.11",
+     "name": "GPIO36",
+     "type": "io",
+     "ref": "LILYGO schematic P4 pin 11 IO36 (chip pin 5 SENSOR_VP/IO36); pin map: SVP GPIO36 ADC0 second from the far end; datasheet table 2-1: SENSOR_VP GPIO36, type I"
+    },
+    {
+     "number": "P4.12",
+     "name": "3V3",
+     "type": "power",
+     "ref": "LILYGO schematic P4 pin 12 VDD3V3 (U7 AP2112K-3.3 output); pin map: 3V3 at the far end of the right column"
+    },
+    {
+     "number": "P5.4",
+     "name": "GPIO12",
+     "type": "io",
+     "ref": "LILYGO schematic P5 pin 4 IO12; pin map: 12 GPIO12 ADC15 TOUCH5, fourth from the USB end of the left column; datasheet 3.2: MTDI selects VDD_SDIO"
+    },
+    {
+     "number": "P5.9",
+     "name": "GPIO22",
+     "type": "io",
+     "ref": "LILYGO schematic P5 pin 9 IO22; pin map: 22 Wire_SCL"
+    },
+    {
+     "number": "P5.12",
+     "name": "GND",
+     "type": "ground",
+     "ref": "LILYGO schematic P5 pins 11 and 12 GND; pin map: two GND at the far end of the left column"
+    },
+    {
+     "number": "LCD.DC",
+     "name": "GPIO16",
+     "type": "signal",
+     "ref": "LILYGO schematic P1 (ST7789) pin 5 RS = IO16; README: TFT_DC 16; pin map: DC 16"
+    },
+    {
+     "number": "LCD.BL",
+     "name": "GPIO4",
+     "type": "signal",
+     "ref": "LILYGO schematic: IO4 through R52 1K to the base of Q0 (S8050) in the LEDK line, R53 100K to GND; README: TFT_BL 4; pin map: BL 4"
+    },
+    {
+     "number": "BTN.1",
+     "name": "GPIO35",
+     "type": "signal",
+     "ref": "LILYGO schematic: KEY1 = chip pin 11 VDET_2/IO35, S2 to GND, R1 100K to VDD3V3; README: BUTTON1 35; pin map: GPIO35 at the right button"
+    },
+    {
+     "number": "BAT.ADC",
+     "name": "GPIO34",
+     "type": "signal",
+     "ref": "LILYGO schematic: BAT_ADC = chip pin 10 VDET_1/IO34, R6 100K to BAT, R7 100K to GND; README: ADC_IN 34"
+    }
+   ]
+  }
+ ]
+}

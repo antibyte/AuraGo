@@ -1,0 +1,10 @@
+{"pinout": "ra02_sx1278", "variants": [{"variant": "", "counts": {"power": 1, "ground": 4, "signal": 8, "data": 3}, "pins": [
+  {"number": "1", "name": "GND", "type": "ground", "ref": "Ai-Thinker Ra-02 specification V1.1 (2026-06-29), pin definition table: 1 GND; Ra-02 Product Specification V1.1 (2017), top-view figure: GND at the upper left"},
+  {"number": "3", "name": "3.3V", "type": "power", "ref": "Specification V1.1 (2026) table: 3 = 3.3V, typical 3.3 V supply; product parameters: 2.7 to 3.6 V, more than 200 mA; 2017 figure: third pad on the left"},
+  {"number": "4", "name": "RESET", "type": "signal", "ref": "Specification V1.1 (2026) table: 4 RESET, reset pin; 2017 figure: fourth pad on the left"},
+  {"number": "5", "name": "DIO0", "type": "signal", "ref": "Specification V1.1 (2026) table: 5 DIO0, digital IO0, software configured; 2017 figure: fifth pad on the left"},
+  {"number": "9", "name": "GND", "type": "ground", "ref": "Specification V1.1 (2026) table: 9 GND; 2017 figure: lowest pad on the right"},
+  {"number": "12", "name": "SCK", "type": "data", "ref": "Specification V1.1 (2026) table: 12 SCK, SPI clock input; 2017 figure: fifth pad from the top on the right"},
+  {"number": "13", "name": "MISO", "type": "data", "ref": "Specification V1.1 (2026) table: 13 MISO, SPI data output; 2017 figure: fourth pad from the top on the right"},
+  {"number": "15", "name": "NSS", "type": "signal", "ref": "Specification V1.1 (2026) table: 15 NSS, SPI chip select input; 2017 figure: second pad from the top on the right"},
+  {"number": "16", "name": "GND", "type": "ground", "ref": "Specification V1.1 (2026) table: 16 GND; 2017 figure: GND at the upper right"}]}]}

@@ -1,0 +1,8 @@
+{"pinout": "usbasp_10", "variants": [{"variant": "", "counts": {"power": 1, "ground": 2, "signal": 1, "data": 5, "nc": 1}, "pins": [
+  {"number": "1", "name": "MOSI", "type": "data", "ref": "Thomas Fischl, usbasp_circuit.png: CON2 pin 1 from PB3 (MOSI) through R5 270 ohm; Microchip AN2519 figure 4-1, ISP 10PIN: pin 1 MOSI"},
+  {"number": "2", "name": "VCC", "type": "power", "ref": "Fischl usbasp_circuit.png: CON2 pin 2 to +5V through the VTarget jumper; AN2519 figure 4-1: pin 2 VTG"},
+  {"number": "4", "name": "TXD", "type": "data", "ref": "Fischl usbasp_circuit.png: CON2 pin 4 from PD1 (TXD) through R7 270 ohm; AN2519 figure 4-1 has GND on pin 4"},
+  {"number": "5", "name": "RESET", "type": "signal", "ref": "Fischl usbasp_circuit.png: CON2 pin 5 from PB2 through R6 270 ohm; AN2519 figure 4-1: pin 5 RST"},
+  {"number": "6", "name": "RXD", "type": "data", "ref": "Fischl usbasp_circuit.png: CON2 pin 6 to PD0 (RXD); AN2519 figure 4-1 has GND on pin 6"},
+  {"number": "9", "name": "MISO", "type": "data", "ref": "Fischl usbasp_circuit.png: CON2 pin 9 to PB4 (MISO); AN2519 figure 4-1: pin 9 MISO"},
+  {"number": "10", "name": "GND", "type": "ground", "ref": "Fischl usbasp_circuit.png: CON2 pins 8 and 10 to GND; AN2519 figure 4-1: pin 10 GND"}]}]}

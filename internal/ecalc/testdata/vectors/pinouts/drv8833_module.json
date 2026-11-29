@@ -1,0 +1,7 @@
+{"pinout": "drv8833_module", "variants": [{"variant": "", "counts": {"power": 2, "ground": 2, "signal": 12}, "pins": [
+  {"number": "L1", "name": "GND", "type": "ground", "ref": "Pololu product page 2130 (DRV8833 carrier), labelled picture and pinout table: left column, first pin, GND"},
+  {"number": "L2", "name": "VMM", "type": "power", "ref": "Pololu product page 2130 (DRV8833 carrier), labelled picture and pinout table: left column, second pin, VMM: motor power supply after the reverse-voltage protection MOSFET"},
+  {"number": "L7", "name": "nSLEEP", "type": "signal", "ref": "Pololu product page 2130 (DRV8833 carrier), labelled picture and pinout table: left column, seventh pin, nSLEEP, default HIGH, labeled SLP on the silkscreen"},
+  {"number": "R2", "name": "VIN", "type": "power", "ref": "Pololu product page 2130 (DRV8833 carrier), labelled picture and pinout table: right column, second pin, VIN: reverse-protected 2.7 V to 10.8 V motor power supply connection"},
+  {"number": "R3", "name": "BOUT1", "type": "signal", "ref": "Pololu product page 2130 (DRV8833 carrier), labelled picture and pinout table: right column, third pin, BOUT1: motor B half-bridge 1 output"},
+  {"number": "R8", "name": "BISEN", "type": "signal", "ref": "Pololu product page 2130 (DRV8833 carrier), labelled picture and pinout table: right column, last pin, BISEN: current sense pin for motor B, connected to ground by default"}]}]}

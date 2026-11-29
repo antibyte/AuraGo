@@ -1,0 +1,6 @@
+{"pinout": "mcp2515_module", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 2, "data": 5}, "pins": [
+  {"number": "INT", "name": "INT", "type": "signal", "ref": "Last Minute Engineers, MCP2515 module pinout figure: INT top of the 7-pin header; components101 annotated photo: silk INT at the top of J4, schematic CON7 pin 7 = INT; Microchip DS20001801J table 1-1: pin 12, interrupt output pin"},
+  {"number": "SO", "name": "SO", "type": "data", "ref": "Last Minute Engineers pinout figure: SO fourth from the top (MISO); components101 photo silk SO, schematic CON7 pin 4 = MISO; Microchip DS20001801J table 1-1: pin 15, data output pin for SPI interface"},
+  {"number": "CS", "name": "CS", "type": "signal", "ref": "Last Minute Engineers pinout figure: CS fifth from the top; components101 photo silk CS, schematic CON7 pin 3 = CS"},
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Last Minute Engineers pinout figure: VCC at the bottom of the header, 5 V only; components101 photo silk VCC (5V), schematic CON7 pin 1 = VCC; Philips TJA1050 specification 2003 Oct 22: VCC 4.75 to 5.25 V"},
+  {"number": "H", "name": "H", "type": "data", "ref": "Last Minute Engineers pinout figure: H above L (CAN H) at header and screw terminal; components101 photo silk H at J5, schematic J2 and J3 on CANH of the TJA1050"}]}]}

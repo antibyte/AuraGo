@@ -1,0 +1,105 @@
+{
+ "pinout": "lolin_c3_mini",
+ "variants": [
+  {
+   "variant": "v2_1_0",
+   "counts": {
+    "power": 2,
+    "ground": 1,
+    "signal": 1,
+    "io": 12
+   },
+   "pins": [
+    {
+     "number": "J2.2",
+     "name": "GPIO3",
+     "type": "io",
+     "ref": "V2.1.0 schematic J2 pin 2 IO3; V2.1.0 figure: 3 (A3) second in the left row, antenna up; silk 3"
+    },
+    {
+     "number": "J2.4",
+     "name": "GPIO1",
+     "type": "io",
+     "ref": "V2.1.0 schematic J2 pin 4 IO1, marked SCK; V2.1.0 figure: 1 (A1) fourth in the left row"
+    },
+    {
+     "number": "J2.5",
+     "name": "GPIO0",
+     "type": "io",
+     "ref": "V2.1.0 schematic J2 pin 5 IO0, marked MISO; V2.1.0 figure: 0 (A0) fifth in the left row"
+    },
+    {
+     "number": "J2.8",
+     "name": "3V3",
+     "type": "power",
+     "ref": "V2.1.0 schematic J2 pin 8 +3V3 (U2 ME6211C33); figure: 3.3V at the USB end of the left row"
+    },
+    {
+     "number": "J3.4",
+     "name": "GPIO8",
+     "type": "io",
+     "ref": "V2.1.0 schematic J3 pin 4 IO8, marked SDA, R6 10k to +3V3; figure: 8 fourth in the right row; datasheet section 3: strapping pin"
+    },
+    {
+     "number": "J3.5",
+     "name": "GPIO7",
+     "type": "io",
+     "ref": "V2.1.0 schematic J3 pin 5 IO7, U3 WS2812B-3535 DI on IO7; figure: 7 RGB_LED"
+    },
+    {
+     "number": "J3.8",
+     "name": "VBUS",
+     "type": "power",
+     "ref": "V2.1.0 schematic J3 pin 8 VBUS (USB-C VBUS net); figure: VBUS at the USB end of the right row"
+    }
+   ]
+  },
+  {
+   "variant": "v1_0_0",
+   "counts": {
+    "power": 2,
+    "ground": 1,
+    "signal": 1,
+    "io": 12
+   },
+   "pins": [
+    {
+     "number": "J2.2",
+     "name": "GPIO0",
+     "type": "io",
+     "ref": "V1.0.0 schematic J2 pin 2 IO0; V1.0.0 figure: 0 (A0) second in the left row, antenna up"
+    },
+    {
+     "number": "J2.4",
+     "name": "GPIO2",
+     "type": "io",
+     "ref": "V1.0.0 schematic J2 pin 4 IO2, marked SCK, R4 10k to +3V3; V1.0.0 figure: 2 (A2) fourth in the left row; pins_arduino.h SCK = 2"
+    },
+    {
+     "number": "J2.5",
+     "name": "GPIO3",
+     "type": "io",
+     "ref": "V1.0.0 schematic J2 pin 5 IO3, marked MISO; V1.0.0 figure: 3 (A3) fifth in the left row; pins_arduino.h MISO = 3"
+    },
+    {
+     "number": "J3.1",
+     "name": "GPIO21",
+     "type": "io",
+     "ref": "V1.0.0 schematic J3 pin 1 U0TXD (chip pin GPIO21/U0TXD); figure: 21 TX at the antenna end of the right row"
+    },
+    {
+     "number": "J3.5",
+     "name": "GPIO7",
+     "type": "io",
+     "ref": "V1.0.0 schematic J3 pin 5 IO7, LED1 (LED_0603_B) from IO7 through R5 2k to GND; figure: 7"
+    },
+    {
+     "number": "J3.7",
+     "name": "GND",
+     "type": "ground",
+     "ref": "V1.0.0 schematic J3 pin 7 GND; figure: GND seventh in the right row"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+{
+ "pinout": "lolin_s2_mini",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 2,
+    "ground": 2,
+    "signal": 1,
+    "io": 27
+   },
+   "pins": [
+    {
+     "number": "J2.1",
+     "name": "EN",
+     "type": "signal",
+     "ref": "WEMOS schematic J2 pin 1 EN (R3 10k to +3V3, SW1, C14); WEMOS figure: EN top left, outer row, antenna up"
+    },
+    {
+     "number": "J2.4",
+     "name": "GPIO7",
+     "type": "io",
+     "ref": "WEMOS schematic J2 pin 4 IO7, marked SCK; WEMOS figure: 7 fourth in the left outer row; pins_arduino.h SCK = 7"
+    },
+    {
+     "number": "J2.8",
+     "name": "3V3",
+     "type": "power",
+     "ref": "WEMOS schematic J2 pin 8 +3V3 (U2 ME6211C33 VOUT); WEMOS figure: 3.3V at the USB end of the left outer row"
+    },
+    {
+     "number": "J5.1",
+     "name": "GPIO1",
+     "type": "io",
+     "ref": "WEMOS schematic J5 pin 1 IO1; WEMOS figure: 1 at the antenna end of the left inner row; datasheet table 2-8: GPIO1 TOUCH1, ADC1_CH0"
+    },
+    {
+     "number": "J4.8",
+     "name": "GPIO15",
+     "type": "io",
+     "ref": "WEMOS schematic J4 pin 8 IO15, LED1 through R5 2k to GND; WEMOS figure: 15 at the USB end of the right inner row; pins_arduino.h LED_BUILTIN = 15"
+    },
+    {
+     "number": "J4.7",
+     "name": "GND",
+     "type": "ground",
+     "ref": "WEMOS schematic J4 pin 7 GND; WEMOS figure: GND seventh in the right inner row"
+    },
+    {
+     "number": "J3.4",
+     "name": "GPIO33",
+     "type": "io",
+     "ref": "WEMOS schematic J3 pin 4 IO33, marked SDA; WEMOS figure: 33 fourth in the right outer row; pins_arduino.h SDA = 33"
+    },
+    {
+     "number": "J3.8",
+     "name": "VBUS",
+     "type": "power",
+     "ref": "WEMOS schematic J3 pin 8 VBUS (USB-C VBUS net, also VIN of U2); WEMOS figure: VBUS at the USB end of the right outer row"
+    }
+   ]
+  }
+ ]
+}

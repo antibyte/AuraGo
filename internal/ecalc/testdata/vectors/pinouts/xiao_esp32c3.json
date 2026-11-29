@@ -1,0 +1,63 @@
+{
+ "pinout": "xiao_esp32c3",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 2,
+    "ground": 1,
+    "io": 11
+   },
+   "pins": [
+    {
+     "number": "1",
+     "name": "D0",
+     "type": "io",
+     "ref": "Seeed front pinout figure: top left D0, ADC1/A0, GPIO2; pinout sheet row GPIO2: A0, D0; KiCad symbol XIAO-ESP32-C3-SMD pin 1 D0"
+    },
+    {
+     "number": "4",
+     "name": "D3",
+     "type": "io",
+     "ref": "Seeed front pinout figure: fourth left D3, ADC2/A3, GPIO5; pinout sheet row MTDI: GPIO5, ADC2_CH0, A3, D3"
+    },
+    {
+     "number": "7",
+     "name": "D6",
+     "type": "io",
+     "ref": "Seeed front pinout figure: bottom left D6, GPIO21, U0TXD; pinout sheet row U0TXD: GPIO21, D6, TX"
+    },
+    {
+     "number": "8",
+     "name": "D7",
+     "type": "io",
+     "ref": "Seeed front pinout figure: bottom right D7, GPIO20, U0RXD; pinout sheet row U0RXD: GPIO20, D7, RX; KiCad symbol pin 8 D7"
+    },
+    {
+     "number": "10",
+     "name": "D9",
+     "type": "io",
+     "ref": "Seeed front pinout figure: D9, GPIO9, SPI_MISO, BOOT = GPIO9; KiCad symbol pin 10 D9/BOOT; ESP32-C3 datasheet v2.5 table 3-3 (GPIO9 strapping)"
+    },
+    {
+     "number": "12",
+     "name": "3V3",
+     "type": "power",
+     "ref": "Seeed front pinout figure: third right 3.3V-OUT; KiCad symbol pin 12 3V3_OUT; schematic v1.3 net VCC_3V3 (U2 TLV75733)"
+    },
+    {
+     "number": "13",
+     "name": "GND",
+     "type": "ground",
+     "ref": "Seeed front pinout figure: second right GND; KiCad symbol pin 13 GND"
+    },
+    {
+     "number": "14",
+     "name": "5V",
+     "type": "power",
+     "ref": "Seeed front pinout figure: top right VBUS; KiCad symbol pin 14 VBUS; wiki: 5V is 5 V out from the USB port; schematic v1.3 net VUSB"
+    }
+   ]
+  }
+ ]
+}

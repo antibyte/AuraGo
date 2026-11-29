@@ -1,0 +1,6 @@
+{"pinout": "gy_302", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 1, "data": 2}, "pins": [
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "AZ-Delivery GY-302 BH1750 Datenblatt, 3. Pinout drawing: Power Supply - VCC at the end of the header; components101 BH1750 pinout figure and table: 1 VCC"},
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "AZ-Delivery drawing: Ground - GND next to VCC; components101: 2 GND"},
+  {"number": "SCL", "name": "SCL", "type": "data", "ref": "AZ-Delivery drawing: I2C Serial Clock Line - SCL in the middle; components101: 3 SCL"},
+  {"number": "SDA", "name": "SDA", "type": "data", "ref": "AZ-Delivery drawing: I2C Serial Data Line - SDA; components101: 4 SDA"},
+  {"number": "ADDR", "name": "ADDR", "type": "signal", "ref": "AZ-Delivery drawing: Address Select - ADDR at the other end, text: below 0.7 x VCC = 0x23, at VCC = 0x5C; components101: 5 ADDR"}]}]}
