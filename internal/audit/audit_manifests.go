@@ -171,6 +171,8 @@ func RouteContractManifest() []RouteContract {
 		// HomeDash desktop API: dashboards CRUD (DELETE), commands, SSE stream, camera snapshots (internal/server/homedash_routes.go).
 		{Pattern: "/api/desktop/homedash/", Methods: []string{"GET", "POST", "PUT", "DELETE"}, Auth: "session-or-desktop-admin-token", Category: "homedash", ContentTypes: []string{"application/json", "text/event-stream", "image/jpeg"}},
 		{Pattern: "/api/desktop/local-wikipedia/", Methods: []string{"GET", "HEAD"}, Auth: "session-or-desktop-token", Category: "local-wikipedia", ContentTypes: []string{"application/json", "zim-content"}},
+		// TubeWatch desktop API: channels CRUD (PATCH, DELETE), Takeout CSV import, cached thumbnails (internal/server/tubewatch_handlers.go).
+		{Pattern: "/api/desktop/tubewatch/", Methods: []string{"GET", "POST", "PUT", "PATCH", "DELETE"}, Auth: "session-or-desktop-token", Category: "tubewatch", ContentTypes: []string{"application/json", "text/csv", "multipart/form-data", "image/jpeg", "image/png", "image/webp"}},
 		{Pattern: "/api/desktop/", Methods: []string{"GET", "POST", "PUT"}, Auth: "session", Category: "desktop", ContentTypes: []string{"application/json", "websocket"}},
 		{Pattern: "/api/virtual-computers/", Methods: []string{"GET", "POST", "DELETE"}, Auth: "session-or-desktop-token", Category: "desktop", ContentTypes: []string{"application/json", "websocket", "proxy"}},
 		{Pattern: "/api/ecalc/catalog", Methods: []string{"GET"}, Auth: "session", Category: "desktop", ContentTypes: []string{"application/json"}},
@@ -290,6 +292,7 @@ func NetworkClientInventory() []NetworkClientUse {
 		{Path: "internal/tools/homepage_remote.go", Classification: "homepage-target-scoped-observation", RequiresSSRF: true, AllowsLocalNet: true},
 		{Path: "internal/tools/", Classification: "tool-specific-network-policy", RequiresSSRF: true, AllowsLocalNet: true, Credentialed: true},
 		{Path: "internal/truenas/", Classification: "configured-home-lab", AllowsLocalNet: true, Credentialed: true},
+		{Path: "internal/tubewatch/", Classification: "allowlisted-youtube-feed-page-oembed-and-image-hosts-strict-public-https-allowlisted-redirects", RequiresSSRF: true},
 		{Path: "internal/updater/", Classification: "github-release-check", Credentialed: false},
 		{Path: "internal/virtualcomputers/", Classification: "configured-private-boringd-control-plane", AllowsLocalNet: true, Credentialed: true},
 		{Path: "internal/webhooks/", Classification: "user-configured-outgoing-webhook", RequiresSSRF: true, Credentialed: true},
@@ -321,6 +324,7 @@ func DBMigrationManifest() []DBMigrationDomain {
 		{Domain: "cheatsheets", PackagePath: "internal/tools", SchemaVersioned: true, OwnsRuntimeData: true},
 		{Domain: "mission-preparation", PackagePath: "internal/tools", SchemaVersioned: true, OwnsRuntimeData: true},
 		{Domain: "newspaper", PackagePath: "internal/newspaper", SchemaVersioned: true, OwnsRuntimeData: true},
+		{Domain: "tubewatch", PackagePath: "internal/tubewatch", SchemaVersioned: true, OwnsRuntimeData: true},
 		{Domain: "flows", PackagePath: "internal/flows", SchemaVersioned: true, OwnsRuntimeData: true},
 		{Domain: "media-registry", PackagePath: "internal/tools", SchemaVersioned: false, OwnsRuntimeData: true},
 		{Domain: "skills-registry", PackagePath: "internal/tools", SchemaVersioned: false, OwnsRuntimeData: true},
