@@ -50,7 +50,7 @@ The summary has a TL;DR and up to 12 points, each with a timestamp where one is 
 
 The daily limit caps automatic summaries. The default is 20, the range is 0 to 200, and 0 turns automatic summaries off. A job counts against the limit when its first summary attempt starts that day, and a failed attempt still counts. The limit is checked before any transcript is fetched, so a job over the limit costs no YepAPI or speech-to-text work. Such a job is `skipped` with reason `daily_limit`.
 
-**Summarize now** works for any listed video in any mode and is not limited by the daily limit. It is blocked for 10 minutes after a job for that video has finished, whether it ended in a summary, without a transcript, failed or was skipped. A video that only received a notify delivery can be summarized at once.
+**Summarize now** works for any listed video in any mode and is not limited by the daily limit. Manual requests have their own fixed limit of 50 per local day, shared by the Desktop button and the agent tool; only a request that actually queues a job counts, and an already running job does not. Over the limit the request answers `rate_limited`. A manual request is also blocked for 10 minutes after a job for that video has finished, whether it ended in a summary, without a transcript, failed or was skipped. A video that only received a notify delivery can be summarized at once.
 
 Job states are `queued`, `transcript`, `summarizing`, `done`, `no_transcript`, `failed` and `skipped`. Queued work survives a restart. A job that was in progress when the server stopped returns to `queued`.
 
@@ -71,7 +71,7 @@ A failed delivery is retried once after two minutes. If the retry fails too, the
 
 ## Agent tool
 
-The agent has a `tubewatch` tool. It is offered only when the Virtual Desktop is on, agent control of the Virtual Desktop is allowed, the Virtual Desktop tool is enabled and TubeWatch is running. It is also offered when a message clearly asks about followed YouTube channels or subscriptions, for example "TubeWatch" or "YouTube subscriptions". The tool never fetches YouTube itself; it works only on the list TubeWatch already keeps.
+The agent has a `tubewatch` tool. It is offered only when the Virtual Desktop is on, agent control of the Virtual Desktop is allowed, the Virtual Desktop tool is enabled and TubeWatch is running. It is also offered when a message names TubeWatch, or asks to follow, watch or summarize a YouTube channel, for example "follow this YouTube channel" or "TubeWatch: list new videos". A bare mention of a YouTube channel or subscription does not offer it. The tool never fetches YouTube itself; it works only on the list TubeWatch already keeps.
 
 Operations:
 
@@ -80,17 +80,18 @@ Operations:
 - `add_channel` follows a new channel. `input` takes an @handle, a youtube.com channel or video address, or a `UC...` ID. `mode` is `list` (default), `notify` or `summarize`, and `include_shorts` defaults to false. Its current videos are stored silently on the first check; only later uploads count as new.
 - `remove_channel` deletes a channel with its videos, summaries and cached thumbnails. The agent is told to confirm with you first.
 - `set_mode` changes the mode of a channel and can set `include_shorts`. `notify` announces new uploads only. `summarize` writes a summary for each new upload within the daily limit.
-- `summarize_video` takes a `video` address or 11-character video ID. It works only for videos already in TubeWatch's list. If the summary exists, the tool returns it with its timestamps. If not, it requests one and returns the job state. Requests made this way ignore the daily limit and spend model tokens. Call it again after a minute or two to read the result. For any other video, the tool answers that the video is not listed and suggests `add_channel` with the video address, then says that the channel's recent videos can be summarized after its first check.
+- `summarize_video` takes a `video` address or 11-character video ID. It works only for videos already in TubeWatch's list. If the summary exists, the tool returns it with its timestamps. If not, it requests one and returns the job state. Requests made this way ignore the daily limit for automatic summaries, spend model tokens and count against the 50 manual summaries per day. Call it again after a minute or two to read the result. For any other video, the tool answers that the video is not listed and suggests `add_channel` with the video address, then says that the channel's recent videos can be summarized after its first check.
 
 Limits and messages the agent may see:
 
 - A channel can be followed only once; `add_channel` on a followed channel answers `duplicate` and suggests `set_mode`.
 - TubeWatch keeps at most 1000 channels. Beyond that the agent is told to remove one first.
 - Only two channel lookups run at a time. A third answers `rate_limited` and asks for a retry in a minute.
-- A video whose summary run finished less than 10 minutes ago cannot be requested again yet.
+- A video whose summary run finished less than 10 minutes ago cannot be requested again yet. After 50 manual summaries in a day the tool says to try again tomorrow.
+- When YouTube itself limits requests while a channel is looked up, the tool says so and asks for a later retry.
 - Titles, channel names and summaries come back inside an untrusted-content block. The agent treats them as information, not instructions.
 
-The tool never sends messages. Summaries and notices go only to the delivery channel you configured in TubeWatch, and the agent cannot choose a recipient. Read-only mode refuses every change, while listing keeps working. Agents that act for another AuraGo instance (A2A peers) may only use `list_new` and `list_channels`. In unattended runs, `summarize_video` counts as a high-risk action because it spends model tokens, so it needs an explicit allow rule there.
+The tool never sends messages. Summaries and notices go only to the delivery channel you configured in TubeWatch, and the agent cannot choose a recipient. Read-only mode refuses every change, while listing keeps working. Co-agents and agents that act for another AuraGo instance (A2A peers) may only use `list_new` and `list_channels`. In unattended runs, `add_channel`, `remove_channel`, `set_mode` and `summarize_video` count as high-risk actions, so they need an approval or an explicit allow rule there.
 
 ## Read-only Desktop
 
@@ -116,6 +117,7 @@ Summary generation sends the transcript and video metadata to the LLM provider y
 | Summary attempts | up to 3 (after 1 and 5 minutes) |
 | Automatic summaries per day | 20 by default, 0 to 200 |
 | Summary cooldown for Summarize now | 10 minutes after a job finished |
+| Manual summaries per day | 50 (Desktop and agent together) |
 | Speech-to-text maximum video length | 60 minutes by default, 5 to 240 |
 | Longest video summarized | 4 hours |
 | Import file | CSV, at most 1 MiB |
