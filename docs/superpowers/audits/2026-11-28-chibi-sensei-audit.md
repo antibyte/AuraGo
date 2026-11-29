@@ -174,6 +174,46 @@ Run on `main`, Windows, no browser or real-runtime gates set.
   `persistProgress` with a failing write (B4), bulk selection with stale ids, restart while waiting for the Kaggle
   dataset, `Reseed` after edits.
 
+## Remediation (2026-11-29, branch `fix/chibi-sensei-audit`)
+
+Fixed, each with tests, after two review rounds (dataset: no finding; runtime: 4; Kaggle and trainer: 6, all fixed):
+
+| Area | Fixed | Commit subject |
+| --- | --- | --- |
+| Kaggle run | A1, A4, A5, A6, A10, A11, A12, A13, the time estimate, F1, the URL redaction of F5; A7 as a flag (`cancel.remote_stop_unconfirmed`), no session id is available to stop a session | "Kaggle run fixes ...", "review fixes for the Kaggle run and the trainer" |
+| Trainer | A2, A3 (non-fatal tuned evaluation, files of a failed run, adapter rescue), A14, and of A15 the evaluation-loss deadline and the pip timeout | "trainer keeps the training window and the trained model" |
+| Dataset studio | B1, B2, B3, B4, B5 (paged checks read only), B6, F2, the accept rule of F5, the label re-check of B7 | "dataset studio fixes ..." |
+| Test runtime | C1, C2, C3, C4, C6, and of C5 the fallback, caching, cancel code and slot counting; F4 as an alive check | "test runtime fixes ...", "review fixes for the test runtime" |
+| Frontend | D1 to D9, E1 to E10 | "frontend fixes ...", "clearer guidance, layout and texts ..." |
+
+Proven beyond the Windows test runs: the runtime package on a Linux host (cross-compiled test binary on aurago-test:
+the instance-replacement tests 100 times each, the whole package three times, the parent-death signal and the
+concurrent link step), and the real frontend in Chrome (browser smoke test and a 24-view walk-through, no script
+error, no failed request).
+
+Not proven: every change to `trainer/chibi_train.py`. The script's self-test (15 checks) and the dry run cover them;
+no Kaggle run was possible. Before relying on them, one proof run per base model should show an unchanged healthy
+run, the `base_eval_budget` line, and a training window of at least the training budget.
+
+Deferred on purpose:
+- A8 (learning-rate schedule on a time stop), A9 (truncation of long rows) and the rest of A15 (rebucketing, the
+  decode fallback, pinning `transformers`, log events beyond 200 per read, crash leftovers): they change training
+  behaviour and need a proof run.
+- The "offloaded" check of C5 in `internal/llamacpp`: shared with the embeddings, needs real GPU logs.
+- F3 (imports from media mounts) and the per-token separation of projects: design decisions, not bugs.
+- G1 (embeddings on Linux): outside the app, proposed as its own task.
+- The rest of B5 (recompute inside the goal save) and of B7 (token size, event resync, a clean job that outlives its
+  project).
+
+Known after the fixes:
+- The base evaluation now protects the whole training window, so with many evaluation samples the base answers can
+  be shortened (`eval_samples_shortened`) where the old code shortened the training instead.
+- A run or plan token that is open across the upgrade fails on the changed profile hash; do not upgrade while a run
+  is active.
+- `TestParseKernelLogStreamKeyFloodIsLinear` (a 5 s bound, unchanged by this work) fails when the machine is at
+  full load and passes alone.
+- In a 900 x 640 window the chat's message field stays visible and the conversation is reached by scrolling.
+
 ## Not covered by this audit
 
 - No real Kaggle run and no real training: the trainer findings rest on reading the script, and A2, A7 and A8 need a
