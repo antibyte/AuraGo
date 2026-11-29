@@ -25654,7 +25654,9 @@ if (appId === 'pixel') {
             return window.StarTraderApp.render(contentEl(id), id, Object.assign({}, context || {}, {
                 esc, t, api, readonly: desktopReadonly(), notify: showDesktopNotification,
                 lang: String(window.SYSTEM_LANG || document.documentElement.lang || 'en').slice(0, 2).toLowerCase(),
-                isActive: () => state.activeWindowId === id
+                isActive: () => state.activeWindowId === id,
+                setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; },
+                focusWindow: winId => { if (state.windows.has(winId)) focusWindow(winId); }
             }));
         }
         if (appId === 'runenpfad') {
