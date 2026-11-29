@@ -3,32 +3,79 @@ package tubewatch
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 )
 
-func TestTubeWatchWorkerDailyCapAppliesToRetries(t *testing.T) {
+func TestTubeWatchWorkerDailyCapCountsStartedJobs(t *testing.T) {
 	st := newWorkerFakeStore()
 	st.addVideo("AAAAAAAAAAA", Job{State: JobQueued, NextRunAt: workerTestBase})
 	st.addVideo("BBBBBBBBBBB", Job{State: JobQueued, NextRunAt: workerTestBase})
 	now := workerTestBase
 	aCalls := 0
-	w := newWorkerForTest(st, Settings{DailyCap: 1}, &now, &chainFakeSource{name: "captions", avail: true},
+	src := &chainFakeSource{name: "captions", avail: true}
+	w := newWorkerForTest(st, Settings{DailyCap: 1}, &now, src,
 		func(_ context.Context, r SummaryRequest) (Summary, error) {
-			if r.Video.ID == "AAAAAAAAAAA" {
-				aCalls++
-				return Summary{}, errors.New("provider down")
-			}
-			return Summary{TLDR: "ok", Points: []SummaryPoint{{Text: "p"}}}, nil
+			aCalls++
+			return Summary{}, errors.New("provider down")
 		}, nil)
 	w.tick(context.Background())
-	if st.jobs["AAAAAAAAAAA"].State != JobQueued || st.jobs["BBBBBBBBBBB"].State != JobDone || st.today != 1 {
-		t.Fatalf("setup: %+v today=%d", st.jobs, st.today)
+	a, b := st.jobs["AAAAAAAAAAA"], st.jobs["BBBBBBBBBBB"]
+	if a.State != JobQueued || a.Attempts != 1 || st.today != 1 {
+		t.Fatalf("A after first failure: %+v today=%d", a, st.today)
+	}
+	if b.State != JobSkipped || b.Reason != "daily_limit" || src.calls != 1 {
+		t.Fatalf("B must be skipped before any transcript fetch: %+v fetches=%d", b, src.calls)
 	}
 	now = now.Add(2 * time.Minute)
 	w.tick(context.Background())
-	if a := st.jobs["AAAAAAAAAAA"]; a.State != JobSkipped || a.Reason != "daily_limit" || aCalls != 1 || st.today != 1 {
-		t.Fatalf("retry over the cap: %+v calls=%d today=%d", a, aCalls, st.today)
+	if a := st.jobs["AAAAAAAAAAA"]; aCalls != 2 || a.Attempts != 2 || st.today != 1 {
+		t.Fatalf("A retry must run once more without counting: %+v calls=%d today=%d", a, aCalls, st.today)
+	}
+}
+
+func TestTubeWatchWorkerFailedSummaryStillCounts(t *testing.T) {
+	st := newWorkerFakeStore()
+	st.addVideo("AAAAAAAAAAA", Job{State: JobQueued, NextRunAt: workerTestBase})
+	now := workerTestBase
+	w := newWorkerForTest(st, Settings{DailyCap: 5}, &now, &chainFakeSource{name: "captions", avail: true},
+		func(context.Context, SummaryRequest) (Summary, error) { return Summary{}, errors.New("provider down") }, nil)
+	for _, step := range []time.Duration{0, time.Minute, 5 * time.Minute} {
+		now = now.Add(step)
+		w.tick(context.Background())
+	}
+	if a := st.jobs["AAAAAAAAAAA"]; a.State != JobFailed || a.Attempts != 3 || st.today != 1 {
+		t.Fatalf("failed job: %+v today=%d (counted once)", a, st.today)
+	}
+}
+
+func TestTubeWatchWorkerManualIgnoresExhaustedCap(t *testing.T) {
+	st := newWorkerFakeStore()
+	st.today = 7
+	st.addVideo("AAAAAAAAAAA", Job{State: JobQueued, Manual: true, NextRunAt: workerTestBase})
+	now := workerTestBase
+	w := newWorkerForTest(st, Settings{DailyCap: 1}, &now, &chainFakeSource{name: "captions", avail: true},
+		func(context.Context, SummaryRequest) (Summary, error) {
+			return Summary{TLDR: "ok", Points: []SummaryPoint{{Text: "p"}}}, nil
+		}, nil)
+	w.tick(context.Background())
+	if a := st.jobs["AAAAAAAAAAA"]; a.State != JobDone || st.today != 7 {
+		t.Fatalf("manual job: %+v today=%d", a, st.today)
+	}
+}
+
+func TestTubeWatchWorkerTrimError(t *testing.T) {
+	if got := workerTrimError(errors.New(" short ")); got != "short" {
+		t.Fatalf("short = %q", got)
+	}
+	long := strings.Repeat(string(rune(0xe4)), 400)
+	got := []rune(workerTrimError(errors.New(long)))
+	if len(got) != 301 || got[300] != rune(0x2026) {
+		t.Fatalf("long error: %d runes", len(got))
+	}
+	if workerTrimError(nil) != "" {
+		t.Fatal("nil error")
 	}
 }
 

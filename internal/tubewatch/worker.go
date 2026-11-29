@@ -209,9 +209,11 @@ func (w *worker) process(ctx context.Context, j Job) {
 		j.State, j.Reason, j.UpdatedAt = state, reason, w.now()
 		w.save(ctx, j)
 	}
-	// capped reports (and records) that an automatic job is over today's cap; retries count too.
+	// capped reports (and records) that a not yet counted automatic job (Attempts == 0) is over
+	// today's cap. The counter holds automatic jobs that started summarizing, so retries are
+	// already counted and never re-checked; manual jobs are never capped.
 	capped := func() bool {
-		if j.Manual {
+		if j.Manual || j.Attempts > 0 {
 			return false
 		}
 		n, err := w.store.SummariesToday(ctx, w.now())
@@ -267,8 +269,15 @@ func (w *worker) process(ctx context.Context, j Job) {
 		finish(JobSkipped, "too_long")
 		return
 	}
-	if capped() { // again right before the call: the counter may have moved since the first check
-		return
+	// First LLM attempt of an automatic job: count it exactly once (the worker is single-threaded, so
+	// the check above and this increment need no lock). Attempts 0 -> 1 is persisted with the state
+	// change below, so a retry or a restart never counts it again.
+	countedNow := false
+	if !j.Manual && j.Attempts == 0 {
+		if _, err := w.store.IncrementSummariesToday(ctx, w.now()); err != nil {
+			w.logger.Warn("TubeWatch daily counter update failed", "error", err)
+		}
+		j.Attempts, countedNow = 1, true
 	}
 	j.State, j.UpdatedAt = JobSummarizing, w.now()
 	if !w.save(ctx, j) {
@@ -293,8 +302,10 @@ func (w *worker) process(ctx context.Context, j Job) {
 		if errors.Is(err, errInvalidSummary) {
 			reason = "invalid_summary"
 		}
-		j.Attempts++
-		w.logger.Warn("TubeWatch summary attempt failed", "video", j.VideoID, "attempt", j.Attempts, "error", err)
+		if !countedNow { // an automatic first attempt already moved Attempts 0 -> 1
+			j.Attempts++
+		}
+		w.logger.Warn("TubeWatch summary attempt failed", "video", j.VideoID, "attempt", j.Attempts, "error", workerTrimError(err))
 		if j.Attempts >= workerMaxAttempts {
 			finish(JobFailed, reason)
 			return
@@ -321,11 +332,6 @@ func (w *worker) process(ctx context.Context, j Job) {
 		j.State, j.NextRunAt, j.UpdatedAt = JobQueued, done.Add(time.Minute), done
 		w.save(ctx, j)
 		return
-	}
-	if !j.Manual {
-		if _, err := w.store.IncrementSummariesToday(ctx, done); err != nil {
-			w.logger.Warn("TubeWatch daily counter update failed", "error", err)
-		}
 	}
 	delete(w.cache, j.VideoID)
 	delete(w.retryAt, j.VideoID)
@@ -409,7 +415,7 @@ func (w *worker) deliverPending(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		msg := workerShort(err.Error(), 300)
+		msg := workerTrimError(err)
 		if msg == "" {
 			msg = "delivery failed" // an empty text would make the second failure look like the first
 		}
@@ -446,4 +452,18 @@ func workerShort(s string, n int) string {
 		return string(r)
 	}
 	return string(r[:n-3]) + "..."
+}
+
+const workerErrorRunes = 300
+
+// workerTrimError keeps provider error text short in logs and in the DB (response bodies can be large).
+func workerTrimError(err error) string {
+	if err == nil {
+		return ""
+	}
+	r := []rune(strings.TrimSpace(err.Error()))
+	if len(r) <= workerErrorRunes {
+		return string(r)
+	}
+	return string(r[:workerErrorRunes]) + string(rune(0x2026))
 }
