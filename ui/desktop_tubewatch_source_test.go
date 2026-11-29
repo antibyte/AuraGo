@@ -17,6 +17,7 @@ func TestTubeWatchSourceRules(t *testing.T) {
 		"window.TubeWatchApp = { render, dispose }", "instances.delete(windowId)", "clearInterval(st.timer)", "st.controller.abort()",
 		"document.removeEventListener('aurago:desktop-policy', onPolicy)", `role="status"`,
 		"window.open(url, '_blank', 'noopener,noreferrer')", "u.hostname === 'www.youtube.com'", "ctx.confirmDialog(",
+		"st.gen", "gen === st.gen", `data-fk="t:${video.id}:${sec}"`, "onReadonly", "if (ro()) { msg.textContent = tr('readonly')",
 	} {
 		if !strings.Contains(js, want) {
 			t.Errorf("tubewatch.js is missing %q", want)

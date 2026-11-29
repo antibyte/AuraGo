@@ -33,7 +33,7 @@ func TestDesktopTubeWatchBrowser(t *testing.T) {
 		},
 		"settings":     map[string]any{"poll_minutes": 30, "summary_language": "en", "summary_length": "medium", "model": "main", "delivery_channel": "", "stt_fallback": false, "stt_max_minutes": 60, "daily_cap": 20},
 		"capabilities": map[string]any{"ytdlp": false, "yepapi": false, "stt": false, "helper_llm": false, "delivery_channels": []string{}, "email_accounts": []any{}},
-		"counts":       map[string]any{"new": 1, "all": 2},
+		"counts":       map[string]any{"new": 2, "all": 3},
 		"read_only":    false,
 	}
 	page := map[string]any{"videos": []map[string]any{
@@ -41,6 +41,7 @@ func TestDesktopTubeWatchBrowser(t *testing.T) {
 		{"id": "bbbbbbbbbbb", "channel_id": chB, "channel_title": "Channel B", "title": "Deep dive", "published_at": time.Now().Add(-5 * time.Hour).UTC().Format(time.RFC3339), "seen": false,
 			"summary": map[string]any{"tldr": "A short recap.", "points": []map[string]any{{"text": "Intro", "seconds": 75}, {"text": "No time"}}, "language": "en", "source": "captions", "model": "main"},
 			"job":     map[string]any{"video_id": "bbbbbbbbbbb", "state": "done", "attempts": 1}},
+		{"id": "ccccccccccc", "channel_id": chA, "channel_title": "Channel A", "title": "Fresh upload", "published_at": time.Now().Add(-6 * time.Hour).UTC().Format(time.RFC3339), "seen": false},
 	}}
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.Dir(".")))
@@ -70,9 +71,9 @@ func TestDesktopTubeWatchBrowser(t *testing.T) {
 	p := browser.MustPage(srv.URL + "/tubewatch-fixture").Timeout(60 * time.Second)
 	defer p.Close()
 	p.MustSetViewport(1280, 800, 1, false)
-	p.MustWait(`()=>document.querySelectorAll('.tw-row').length===2`)
-	if got := p.MustEval(`()=>document.querySelector('[data-filter=new] .tw-count').textContent.trim()`).String(); got != "1" {
-		t.Fatalf("new count = %q, want 1", got)
+	p.MustWait(`()=>document.querySelectorAll('.tw-row').length===3`)
+	if got := p.MustEval(`()=>document.querySelector('[data-filter=new] .tw-count').textContent.trim()`).String(); got != "2" {
+		t.Fatalf("new count = %q, want 2", got)
 	}
 	if !p.MustEval(`()=>document.querySelector('.tw-row[data-video=aaaaaaaaaaa] .tw-vtitle').textContent.includes('<img') && window.pwned===undefined`).Bool() {
 		t.Fatal("video titles must render as escaped text")
@@ -85,12 +86,28 @@ func TestDesktopTubeWatchBrowser(t *testing.T) {
 	if got := p.MustEval(`()=>opened[0]`).String(); got != "https://www.youtube.com/channel/"+chA+" _blank noopener,noreferrer" {
 		t.Fatalf("row click opened %q", got)
 	}
+	// Opening the channel from an unseen row also marks that video seen.
+	p.MustElement(`.tw-row[data-video="ccccccccccc"] .tw-vtitle`).MustClick()
+	p.MustWait(`()=>opened.length===2`)
+	p.MustWait(`()=>document.querySelector('[data-filter=new] .tw-count').textContent.trim()==='1'`)
+	rowMarked := 0
+	for i := 0; i < 50 && rowMarked == 0; i++ {
+		mu.Lock()
+		rowMarked = seen["ccccccccccc"]
+		mu.Unlock()
+		if rowMarked == 0 {
+			time.Sleep(100 * time.Millisecond)
+		}
+	}
+	if rowMarked != 1 {
+		t.Fatalf("a row click sent %d seen requests, want 1", rowMarked)
+	}
 	p.MustElement(`[data-act=summary][data-id="bbbbbbbbbbb"]`).MustClick()
 	p.MustElement(`.tw-sum a[href="https://www.youtube.com/watch?v=bbbbbbbbbbb&t=75s"]`)
 	if text := p.MustElement(".tw-sum").MustText(); !strings.Contains(text, "A short recap.") || !strings.Contains(text, "No time") {
 		t.Fatalf("summary text = %q", text)
 	}
-	if n := p.MustEval(`()=>opened.length`).Int(); n != 1 {
+	if n := p.MustEval(`()=>opened.length`).Int(); n != 2 {
 		t.Fatalf("expanding a summary must not open a page (opened %d)", n)
 	}
 	p.MustWait(`()=>document.querySelector('[data-filter=new] .tw-count').textContent.trim()==='0'`)
@@ -106,7 +123,10 @@ func TestDesktopTubeWatchBrowser(t *testing.T) {
 	if marked != 1 {
 		t.Fatalf("expanding the summary sent %d seen requests, want 1", marked)
 	}
+	p.MustElement(`[data-act=add]`).MustClick()
+	p.MustWait(`()=>!!document.querySelector('.tw-dlg [type=submit]')`)
 	p.MustEval(`()=>document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly:true}}))`)
+	p.MustWait(`()=>{const d=document.querySelector('.tw-dlg');return !d||(d.querySelector('[type=submit]').disabled&&d.querySelector('.tw-dlg-msg').textContent.trim()!=='')}`)
 	p.MustWait(`()=>document.querySelector('[data-act=add]').disabled && document.querySelector('[data-act=check]').disabled`)
 	if errs := p.MustEval(`()=>errors`).Arr(); len(errs) != 0 {
 		t.Fatalf("page errors: %v", errs)

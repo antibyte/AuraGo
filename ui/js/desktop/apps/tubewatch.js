@@ -55,7 +55,7 @@
         const st = {
             controller, disposed: false, timer: 0, cleanup: [], state: null, videos: [], next: '', filter: 'new', channel: '',
             expanded: new Set(), busy: new Set(), readonly: !!ctx.readonly, sideOpen: false, dialog: null, loaded: false,
-            error: '', refreshing: false, again: false, last: 0
+            error: '', refreshing: false, again: false, last: 0, gen: 0
         };
         instances.set(windowId, st);
         const lang = document.documentElement.lang || 'en';
@@ -130,6 +130,7 @@
                     st.videos = Array.isArray(page && page.videos) ? page.videos : [];
                     st.next = (page && page.next) || '';
                     st.loaded = true;
+                    st.gen++;
                 } else {
                     st.again = true;
                 }
@@ -148,13 +149,14 @@
 
         async function more() {
             if (!st.next || st.busy.has('more')) return;
-            const view = viewKey();
+            const view = viewKey(), gen = st.gen;
             st.busy.add('more');
             paint();
             try {
                 const page = await request(listPath(st.next, 50));
-                if (!st.disposed && view === viewKey()) {
-                    st.videos = st.videos.concat(Array.isArray(page && page.videos) ? page.videos : []);
+                if (!st.disposed && view === viewKey() && gen === st.gen) {
+                    const known = new Set(st.videos.map(item => item.id));
+                    st.videos = st.videos.concat((Array.isArray(page && page.videos) ? page.videos : []).filter(item => item && !known.has(item.id)));
                     st.next = (page && page.next) || '';
                 }
             } catch (err) {
@@ -271,7 +273,7 @@
             const points = (Array.isArray(s.points) ? s.points : []).map(point => {
                 const sec = point && Number.isInteger(point.seconds) && point.seconds >= 0 ? point.seconds : null;
                 const url = sec === null ? '' : safeYouTubeURL(videoURL(video.id, sec));
-                return `<li>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(stamp(sec))}</a> ` : ''}${esc(point && point.text)}</li>`;
+                return `<li>${url ? `<a data-fk="t:${video.id}:${sec}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(stamp(sec))}</a> ` : ''}${esc(point && point.text)}</li>`;
             }).join('');
             return `<div class="tw-sum" id="${sid}"><p><strong>${esc(tr('tldr'))}</strong> ${esc(s.tldr)}</p>${points ? `<ul>${points}</ul>` : ''}</div>`;
         }
@@ -302,18 +304,26 @@
             return `<ul class="tw-rows">${rows}</ul>${moreButton}`;
         }
 
+        function openRow(row) {
+            if (!row) return;
+            openExternal(channelURL(row.dataset.channel));
+            markSeen(row.dataset.video);
+            paint();
+        }
+
         function act(name, el) {
             const id = el.dataset.id || '';
             if (name === 'side') { st.sideOpen = !st.sideOpen; paint(); return; }
             if (name === 'filter' || name === 'channel-filter') {
                 if (name === 'filter') { st.filter = el.dataset.filter === 'all' ? 'all' : 'new'; st.channel = ''; } else { st.channel = CHANNEL_ID.test(id) ? id : ''; }
                 Object.assign(st, { videos: [], next: '', loaded: false, sideOpen: false });
+                st.gen++;
                 st.expanded.clear();
                 paint();
                 refresh();
                 return;
             }
-            if (name === 'open-channel') { const row = el.closest('.tw-row'); openExternal(channelURL(row && row.dataset.channel)); return; }
+            if (name === 'open-channel') { openRow(el.closest('.tw-row')); return; }
             if (name === 'play') { if (openExternal(videoURL(id))) { markSeen(id); paint(); } return; }
             if (name === 'summary') {
                 if (st.expanded.has(id)) st.expanded.delete(id); else { st.expanded.add(id); markSeen(id); }
@@ -349,7 +359,7 @@
             if (ro() || typeof ctx.confirmDialog !== 'function') return;
             const ok = await ctx.confirmDialog(tr('remove'), tr('remove_ask', { name: c.title || c.id }));
             if (!ok || st.disposed) return;
-            if (st.channel === c.id) Object.assign(st, { channel: '', videos: [], next: '' });
+            if (st.channel === c.id) { Object.assign(st, { channel: '', videos: [], next: '' }); st.gen++; }
             mutate('ch:' + c.id, 'channels/' + c.id, { method: 'DELETE' }, () => tr('removed'));
         }
 
@@ -407,13 +417,15 @@
                 box.hidden = true;
                 box.replaceChildren();
                 submit.textContent = tr('find');
-                submit.disabled = false;
+                submit.disabled = ro();
                 msg.textContent = '';
             });
+            st.dialog.onReadonly = () => { submit.disabled = true; msg.textContent = tr('readonly'); };
             form.addEventListener('submit', async ev => {
                 ev.preventDefault();
                 const value = input.value.trim();
                 if (submit.disabled || !current()) return;
+                if (ro()) { msg.textContent = tr('readonly'); return; }
                 if (!value) { msg.textContent = tr('error.invalid_input'); input.focus(); return; }
                 submit.disabled = true;
                 msg.textContent = dt('desktop.loading');
@@ -439,7 +451,7 @@
                 } catch (err) {
                     if (!aborted(err) && current()) msg.textContent = errorText(err);
                 } finally {
-                    if (current()) submit.disabled = !!(preview && preview.exists);
+                    if (current()) submit.disabled = !!(preview && preview.exists) || ro();
                 }
             });
         }
@@ -502,11 +514,13 @@
                 fields.email_account_id.disabled = hidden;
                 fields.email_to.disabled = hidden;
             };
+            st.dialog.onReadonly = () => { save.disabled = true; msg.textContent = tr('readonly'); form.querySelector('fieldset').disabled = true; };
             fields.delivery_channel.addEventListener('change', sync);
             sync();
             form.addEventListener('submit', async ev => {
                 ev.preventDefault();
-                if (ro() || save.disabled) return;
+                if (save.disabled) return;
+                if (ro()) { msg.textContent = tr('readonly'); return; }
                 if (!form.checkValidity()) { form.reportValidity(); return; }
                 const viaEmail = fields.delivery_channel.value === 'email';
                 const body = {
@@ -524,7 +538,7 @@
                     closeDialog();
                     announce(tr('saved'));
                 } catch (err) {
-                    if (!aborted(err) && st.dialog && st.dialog.form === form) { msg.textContent = errorText(err); save.disabled = false; }
+                    if (!aborted(err) && st.dialog && st.dialog.form === form) { msg.textContent = errorText(err); save.disabled = ro(); }
                 }
             });
         }
@@ -535,7 +549,7 @@
             if (el) { if (!el.disabled) act(el.dataset.act, el); return; }
             if (ev.target.closest('a, .tw-sum')) return;
             const row = ev.target.closest('.tw-row');
-            if (row) openExternal(channelURL(row.dataset.channel));
+            if (row) openRow(row);
         });
         app.addEventListener('error', ev => { if (ev.target instanceof HTMLImageElement) ev.target.hidden = true; }, true);
         file.addEventListener('change', importFile);
@@ -543,6 +557,7 @@
             const detail = (ev && ev.detail) || {};
             if (!('readonly' in detail) && !('read_only' in detail)) return;
             st.readonly = !!(detail.readonly ?? detail.read_only);
+            if (ro() && st.dialog && st.dialog.onReadonly) st.dialog.onReadonly();
             paint();
         };
         const onVisible = () => { if (!document.hidden && Date.now() - st.last >= REFRESH_MS) refresh(); };
