@@ -19,6 +19,19 @@ func TestDesktopAdditionalIconsAppearanceBrowser(t *testing.T) {
 		[...auditTest.state.windows.values()].find(w=>w.appId==='writer').element.querySelector('[data-window-menu]').click();
 		auditTest.showContextMenu(60,160,[{id:'save',label:'Save',icon:'save'},{id:'folder',label:'Folder',icon:'folder'}]);
 	}`)
+	// Every session save echoes a settings apply; an icon node replaced between pointer down and up loses the click.
+	// The second apply gets past the input check (new manifest object, same content) and compares the real nodes.
+	kept := s.eval(t, `() => {
+		const before=[...document.querySelectorAll('[data-vd-icon-key]')];
+		auditTest.applyDesktopSettings();
+		auditTest.state.iconThemeManifests={...auditTest.state.iconThemeManifests};
+		auditTest.applyDesktopSettings();
+		return before.filter(icon=>!icon.isConnected).length+' of '+before.length+' replaced';
+	}`).Value.String()
+	if !strings.HasPrefix(kept, "0 of ") || kept == "0 of 0 replaced" {
+		t.Fatalf("an unchanged settings apply must keep every icon node: %s", kept)
+	}
+	t.Logf("unchanged settings apply: %s", kept)
 	for _, theme := range []string{"tela", "candy", "fluent", "buuf_nestort"} {
 		for _, scheme := range []string{"light", "dark"} {
 			for _, shell := range []string{"minimal", "fruity"} {

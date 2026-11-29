@@ -744,7 +744,7 @@
         body.dataset.iconSize = settingValue('desktop.icon_size');
         const sizes = { small: 34, medium: 42, large: 52 };
         body.style.setProperty('--vd-icon-glyph-size', (sizes[settingValue('desktop.icon_size')] || 42) + 'px');
-        refreshThemeIconElements(document);
+        refreshDesktopThemeIcons();
         refreshMiniIconTheme();
         broadcastDesktopIconAppearance();
         const agentButton = $('vd-agent-button');

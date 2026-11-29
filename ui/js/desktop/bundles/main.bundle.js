@@ -4199,7 +4199,7 @@
         body.dataset.iconSize = settingValue('desktop.icon_size');
         const sizes = { small: 34, medium: 42, large: 52 };
         body.style.setProperty('--vd-icon-glyph-size', (sizes[settingValue('desktop.icon_size')] || 42) + 'px');
-        refreshThemeIconElements(document);
+        refreshDesktopThemeIcons();
         refreshMiniIconTheme();
         broadcastDesktopIconAppearance();
         const agentButton = $('vd-agent-button');
@@ -5442,11 +5442,29 @@
             const template = document.createElement('template');
             template.innerHTML = iconMarkup(data.vdIconKey, data.vdIconFallback, data.vdIconClass, Number(data.vdIconSize) || undefined, data.vdIconUsage);
             const replacement = template.content.firstElementChild;
-            if (replacement) {
-                if (icon.hasAttribute('hidden')) replacement.setAttribute('hidden', '');
-                icon.replaceWith(replacement);
-            }
+            if (!replacement) return;
+            if (icon.hasAttribute('hidden')) replacement.setAttribute('hidden', '');
+            // A node replaced between pointer down and up loses the click: an unchanged icon keeps its node.
+            if (!replacement.isEqualNode(icon)) icon.replaceWith(replacement);
         });
+    }
+
+    // applyDesktopSettings runs on every settings echo, including each session save after a window click. Icon markup
+    // reads only the icon settings, every theme's folder colour, the scheme and the loaded manifests, so icons re-render
+    // only when one of those changed.
+    let themeIconInputs = null;
+    function refreshDesktopThemeIcons() {
+        const appearance = desktopIconAppearance();
+        const themes = window.AuraDesktopIcons ? window.AuraDesktopIcons.themes : [];
+        const manifests = state.iconThemeManifests || {};
+        const inputs = [
+            JSON.stringify([appearance.settings, appearance.scheme, themes.map(theme => settingValue('appearance.' + theme + '_folder_color'))]),
+            state.iconManifest, state.miniIconManifest, state.iconThemeManifests, ...themes.map(theme => manifests[theme])
+        ];
+        if (themeIconInputs && inputs.length === themeIconInputs.length && inputs.every((input, index) => input === themeIconInputs[index])) return false;
+        themeIconInputs = inputs;
+        refreshThemeIconElements(document);
+        return true;
     }
 
     // Broken assets reveal a readable local fallback; an old theme never survives a refresh.
