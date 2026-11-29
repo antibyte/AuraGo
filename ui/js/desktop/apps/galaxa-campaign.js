@@ -220,10 +220,12 @@
                         if (ctx.fxShieldGuardHit) ctx.fxShieldGuardHit(e.x, e.y, 0, -1);
                     }
                     e.hp -= damage;
-                    if (e.quirk === 'berserk' && !e._berserkFired && e.hp > 0 && e.hp <= e.maxHp * 0.6) {
+                    const berserkCfg = GC.BERSERK || {};
+                    if (e.quirk === 'berserk' && !e._berserkFired && e.hp > 0 && e.hp <= e.maxHp * (berserkCfg.hpFrac || 0.6)) {
                         e._berserkFired = true;
-                        e.rageMode = 2400; e.rageSpeedMult = 1.4;
-                        e.sTmr = Math.min(e.sTmr || 400, 260);
+                        e.rageMode = berserkCfg.rageMs || 2400; e.rageSpeedMult = berserkCfg.speedMult || 1.4;
+                        e.sTmr = Math.min(e.sTmr || 400, berserkCfg.shotUrgentMs || 260);
+                        if (ctx.fxBerserkFlare) ctx.fxBerserkFlare(e.x, e.y);
                         if (ctx.fxEnemyBlink) ctx.fxEnemyBlink(e.x, e.y, '#ff5533');
                         if (ctx.SFX && ctx.SFX.rageGrowl) ctx.SFX.rageGrowl(e.x);
                     }

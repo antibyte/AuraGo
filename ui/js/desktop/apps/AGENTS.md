@@ -5018,9 +5018,26 @@ registration lives in `internal/desktop/types.go`.
   delay. It is
   drawn by `ctx.drawEnemyFxWorld(c)` between `fxDrawWorld` and `renderDangers`, and
   ticked by `ctx.updateEnemyFx(dt)` from `updateExp`. Pools are bounded by
-  `GC.FX_CAPS` (`telegraph`, `enemyMarks`, `chain`, `smolder`, `dust`, `afterimage`) via `ctx.settings.particles`,
+  `GC.FX_CAPS` (`telegraph`, `enemyMarks`, `chain`, `smolder`, `dust`, `afterimage`, `charge`) via `ctx.settings.particles`,
   honour `ctx.settings.reducedMotion`/`prefers-reduced-motion`, and are cleared
   whenever the game leaves `PLAYING`/`STAGE_INTRO` so no mark freezes over menus.
+- Attacker polish round (2026-11, second pass) adds the muzzle charge bloom
+  (`drawMuzzleCharge` in `galaxa-enemy-fx.js`, tint from `GC.ENEMY_CHARGE_TINT`,
+  cap `GC.FX_CAPS.*.charge`): every charging attacker grows a converging ring
+  at its muzzle, and its progress is read from the live `e.shotWarning` against
+  `e.shotWarnTotal`, so the tell can never drift away from the shot it warns
+  about. Reduced motion keeps a static readiness dot instead of the bloom. The
+  same round adds the shy peek iris (`fxShyPeek`), the return-volley flare
+  (`fxVolleyReturn`), the berserk overdrive flare (`fxBerserkFlare`) and the
+  mute-guarded `muzzleCharge`, `shyPeek`, `volleyReturn` and `berserkFlare`
+  SFX. Tuning lives in `GC.MUZZLE_CHARGE`, `GC.FAKEOUT`, `GC.SHY`
+  and `GC.BERSERK` in `galaxa-constants.js`.
+- The quirk contracts are strict and are pinned by
+  `scripts/test-galaxa-attacker-polish.mjs`: the "volley" quirk answers with
+  exactly one shot (`e.volleySpent`), the "fakeout" quirk runs a longer tell
+  than an ordinary shot (`GC.FAKEOUT.warningMult`) and displaces its muzzle,
+  and the "shy" quirk never dives from the generic formation launcher - it
+  peeks for `GC.SHY.noticeMs` first and only then commits.
 - Enemy unpredictability (quirks, feints, squad/revenge/pincer dives, dive path
   profiles, species abilities) lives in `galaxa-entities-behaviors.js` with tuning in
   `galaxa-constants.js` (`GC.ENEMY_QUIRKS`, `GC.QUIRK_CHANCE`, `GC.FEINT`,
@@ -5994,10 +6011,11 @@ registration lives in `internal/desktop/types.go`.
   gates the one-shot super-ready cue in `updateFX`. Menu states (SHOP, evo
   choice) tick `updateFX` so leftover gameplay FX decay instead of freezing
   as artifacts over the menu panels.
-- Enemy-behaviour pass (2026-10) and polish pass (2026-11) add `feintWhistle`,
+- Enemy-behaviour pass (2026-10) and polish passes (2026-11) add `feintWhistle`,
   `squadDive`, `rageGrowl`, `shuffleRumble`, `smolderIgnite`, `smolderBlast`,
   `phaseShift`, `shieldGuard`, `carrierDeploy`, `sniperCharge`, `afterburner`,
-  `helixShot`, `asteroidHit` and `asteroidShatter` SFX (mute-guarded), three
+  `helixShot`, `asteroidHit`, `asteroidShatter`, `muzzleCharge`, `shyPeek`,
+  `volleyReturn` and `berserkFlare` SFX (mute-guarded), three
   eager 12-frame non-expansion FX sheets (`fx-warp-rift.webp`,
   `fx-aegis-hex.webp`, `fx-sonic-surge.webp` -> `fx.warp_rift`, `fx.aegis_hex`,
   `fx.sonic_surge`), plus the `galaxa-enemy-fx.js` effects
@@ -6406,7 +6424,9 @@ registration lives in `internal/desktop/types.go`.
   drawing passes or ordinary-hit hitstop. Respect particles, shake and
   reduced-motion settings. No child DOX file needed.
 - `galaxa-enemy-fx.js` owns the enemy-side FX (telegraph glints, feint/shuffle
-  rings, rage auras, kill chains, hit pops) via `GC.createEnemyFx`, drawn between
+  rings, rage auras, kill chains, hit pops, the muzzle charge bloom, the shy
+  peek iris, the return-volley flare and the berserk flare) via
+  `GC.createEnemyFx`, drawn between
   `fxDrawWorld` and `renderDangers` and ticked from `updateExp`. Keep its pools
   bounded by `GC.FX_CAPS` and clear them outside `PLAYING`/`STAGE_INTRO`.
   No child DOX file needed.
