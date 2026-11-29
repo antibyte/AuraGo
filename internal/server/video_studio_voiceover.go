@@ -15,6 +15,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"golang.org/x/sync/singleflight"
+
 	"aurago/internal/config"
 	"aurago/internal/desktop"
 	"aurago/internal/phonon"
@@ -135,6 +137,8 @@ var videoStudioVoiceRows = struct {
 	byKey map[string]videoStudioVoiceRowEntry
 }{byKey: map[string]videoStudioVoiceRowEntry{}}
 
+var videoStudioVoiceFlight singleflight.Group
+
 type videoStudioVoiceRowEntry struct {
 	row     storymaker.VoiceProvider
 	expires time.Time
@@ -152,23 +156,32 @@ func videoStudioVoiceRow(ctx context.Context, cfg *config.Config, provider strin
 	if ok && now.Before(entry.expires) {
 		return entry.row
 	}
-	var row storymaker.VoiceProvider
-	if provider == "piper" {
-		row = storymakerPiperRow(ctx, cfg)
-	} else {
-		row = storymakerSupertonicRow(ctx, cfg)
-	}
-	if ctx.Err() != nil { // a caller that went away says nothing about the provider
-		return row
-	}
-	ttl := videoStudioVoiceListTTL
-	if !row.Ready {
-		ttl = videoStudioVoiceListFailTTL
-	}
-	videoStudioVoiceRows.Lock()
-	videoStudioVoiceRows.byKey[key] = videoStudioVoiceRowEntry{row: row, expires: now.Add(ttl)}
-	videoStudioVoiceRows.Unlock()
-	return row
+	// Concurrent lookups of one key share a single provider call. It runs detached from any one caller (the row
+	// functions bound it to 5 s), so a caller that goes away does not fail the others.
+	value, _, _ := videoStudioVoiceFlight.Do(key, func() (interface{}, error) {
+		videoStudioVoiceRows.Lock()
+		entry, ok := videoStudioVoiceRows.byKey[key]
+		videoStudioVoiceRows.Unlock()
+		if ok && time.Now().Before(entry.expires) {
+			return entry.row, nil
+		}
+		detached := context.WithoutCancel(ctx)
+		var row storymaker.VoiceProvider
+		if provider == "piper" {
+			row = storymakerPiperRow(detached, cfg)
+		} else {
+			row = storymakerSupertonicRow(detached, cfg)
+		}
+		ttl := videoStudioVoiceListTTL
+		if !row.Ready {
+			ttl = videoStudioVoiceListFailTTL
+		}
+		videoStudioVoiceRows.Lock()
+		videoStudioVoiceRows.byKey[key] = videoStudioVoiceRowEntry{row: row, expires: time.Now().Add(ttl)}
+		videoStudioVoiceRows.Unlock()
+		return row, nil
+	})
+	return value.(storymaker.VoiceProvider)
 }
 
 // videoStudioVoices lists what a voiceover may use. Phonon lists installed voices and is ready only with its runtime and
@@ -312,6 +325,31 @@ func videoStudioVoiceoverAssetName(text string) string {
 	return "Voiceover – " + excerpt + ".m4a"
 }
 
+// videoStudioVoiceoverTextCheck is the admission's cheap part: text length, something speakable, the piece cap.
+func videoStudioVoiceoverTextCheck(text, provider string) (int, string, string) {
+	if n := utf8.RuneCountInString(text); n < 1 || n > videoStudioVoiceoverMaxRunes {
+		return http.StatusBadRequest, "invalid_text", "The text must contain 1 to 5000 characters."
+	}
+	pieces := videoStudioVoiceoverPieces(text, provider)
+	if len(pieces) == 0 {
+		return http.StatusBadRequest, "invalid_text", "The text has nothing to read aloud."
+	}
+	if len(pieces) > videostudio.MaxSpeechPieces {
+		return http.StatusBadRequest, "voiceover_too_long", fmt.Sprintf("The text has %d parts; one voiceover takes at most %d.", len(pieces), videostudio.MaxSpeechPieces)
+	}
+	return 0, "", ""
+}
+
+// videoStudioVoiceoverIsCloud: the provider bills per use (a cloud voice id), so a voiceover on it needs admin scope.
+func videoStudioVoiceoverIsCloud(provider string) bool {
+	for _, id := range storymakerCloudVoiceIDs {
+		if id == provider {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Server) videoStudioVoiceoverAdmission(ctx context.Context, svc *desktop.Service, manager *videoStudioManager, projectID string, request *videoStudioJobRequest, voices videoStudioVoiceList) (int, string, string) {
 	if request.SceneID != "" {
 		// Lock order as in videoStudioPlanAgentPrepare: project lock, then the agents mutex.
@@ -337,19 +375,15 @@ func (s *Server) videoStudioVoiceoverAdmission(ctx context.Context, svc *desktop
 		}
 		request.Text = stored
 		if request.Voice == "" {
-			request.Voice = strings.TrimSpace(plan.Audio.Voice)
+			// A plan default that is no longer selectable (provider changed) falls back to the configured voice.
+			if planVoice := strings.TrimSpace(plan.Audio.Voice); videoStudioVoiceAllowed(voices, planVoice) {
+				request.Voice = planVoice
+			}
 		}
 	}
 	request.Text = strings.TrimSpace(request.Text)
-	if n := utf8.RuneCountInString(request.Text); n < 1 || n > videoStudioVoiceoverMaxRunes {
-		return http.StatusBadRequest, "invalid_text", "The text must contain 1 to 5000 characters."
-	}
-	pieces := videoStudioVoiceoverPieces(request.Text, voices.Provider)
-	if len(pieces) == 0 {
-		return http.StatusBadRequest, "invalid_text", "The text has nothing to read aloud."
-	}
-	if len(pieces) > videostudio.MaxSpeechPieces {
-		return http.StatusBadRequest, "voiceover_too_long", fmt.Sprintf("The text has %d parts; one voiceover takes at most %d.", len(pieces), videostudio.MaxSpeechPieces)
+	if status, code, message := videoStudioVoiceoverTextCheck(request.Text, voices.Provider); code != "" {
+		return status, code, message
 	}
 	if !videoStudioVoiceAllowed(voices, request.Voice) {
 		return http.StatusBadRequest, "voice_unknown", "The voice is not available for the active speech provider."

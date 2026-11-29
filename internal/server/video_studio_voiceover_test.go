@@ -98,6 +98,10 @@ func TestVideoStudioVoiceoverAdmission(t *testing.T) {
 	s.videoStudioSynthOverride = func(context.Context, tools.TTSConfig, string) ([]byte, string, error) {
 		return nil, "", errors.New("fixture synth refuses")
 	}
+	adminToken, _, err := s.TokenManager.Create("voiceover admin fixture", []string{desktopScopeAdmin, desktopScopeRead, desktopScopeWrite}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	posts := 0
 	post := func(token, body string) *httptestResponse {
 		posts++
@@ -110,11 +114,12 @@ func TestVideoStudioVoiceoverAdmission(t *testing.T) {
 		errCode           string
 	}{
 		{"read token", readToken, `{"kind":"voiceover","text":"Hallo Welt."}`, http.StatusForbidden, ""},
-		{"empty text", writeToken, `{"kind":"voiceover","text":""}`, http.StatusBadRequest, "invalid_text"},
-		{"too long", writeToken, `{"kind":"voiceover","text":"` + strings.Repeat("a", 5001) + `"}`, http.StatusBadRequest, "invalid_text"},
-		{"unknown voice", writeToken, `{"kind":"voiceover","text":"Hallo Welt.","voice":"robot"}`, http.StatusBadRequest, "voice_unknown"},
-		{"scene without plan", writeToken, `{"kind":"voiceover","scene_id":"s9"}`, http.StatusNotFound, "plan_not_found"},
-		{"write token", writeToken, `{"kind":"voiceover","text":"Hallo Welt.","voice":"nova"}`, http.StatusAccepted, ""},
+		{"empty text", adminToken, `{"kind":"voiceover","text":""}`, http.StatusBadRequest, "invalid_text"},
+		{"too long", adminToken, `{"kind":"voiceover","text":"` + strings.Repeat("a", 5001) + `"}`, http.StatusBadRequest, "invalid_text"},
+		{"cloud needs admin", writeToken, `{"kind":"voiceover","text":"Hallo Welt.","voice":"nova"}`, http.StatusForbidden, ""},
+		{"unknown voice", adminToken, `{"kind":"voiceover","text":"Hallo Welt.","voice":"robot"}`, http.StatusBadRequest, "voice_unknown"},
+		{"scene without plan", adminToken, `{"kind":"voiceover","scene_id":"s9"}`, http.StatusNotFound, "plan_not_found"},
+		{"admin token", adminToken, `{"kind":"voiceover","text":"Hallo Welt.","voice":"nova"}`, http.StatusAccepted, ""},
 	} {
 		got := post(row.token, row.body)
 		if got.Code != row.code || (row.errCode != "" && !strings.Contains(got.Body, `"`+row.errCode+`"`)) {
@@ -122,23 +127,35 @@ func TestVideoStudioVoiceoverAdmission(t *testing.T) {
 		}
 	}
 
+	// A plan default voice that is not selectable falls back to the configured voice; an explicit unknown one is refused.
+	plan := videoStudioPlanFixturePlan()
+	plan.Audio.Voice = "stale-voice"
+	plan.Scenes[0].Narration.Text = "Der Hafen im Morgenlicht."
+	videoStudioPlanSeed(t, s, projectID, plan, "")
+	if got := post(adminToken, `{"kind":"voiceover","scene_id":"s1"}`); got.Code != http.StatusAccepted {
+		t.Errorf("stale plan voice: %d %s", got.Code, got.Body)
+	}
+	if got := post(adminToken, `{"kind":"voiceover","scene_id":"s1","voice":"robot"}`); got.Code != http.StatusBadRequest || !strings.Contains(got.Body, "voice_unknown") {
+		t.Errorf("explicit unknown voice: %d %s", got.Code, got.Body)
+	}
+
 	next := *s.ConfigSnapshot()
 	next.TTS.Provider = "elevenlabs"
 	next.TTS.ElevenLabs.APIKey = "fixture-key"
 	s.replaceConfigSnapshot(&next)
-	if got := post(writeToken, `{"kind":"voiceover","text":"Hallo Welt.","voice":"x"}`); got.Code != http.StatusBadRequest || !strings.Contains(got.Body, "voice_unknown") {
+	if got := post(adminToken, `{"kind":"voiceover","text":"Hallo Welt.","voice":"x"}`); got.Code != http.StatusBadRequest || !strings.Contains(got.Body, "voice_unknown") {
 		t.Errorf("elevenlabs voice: %d %s", got.Code, got.Body)
 	}
 	next.TTS.Provider = ""
 	next.TTS.Piper.Enabled = false
 	s.replaceConfigSnapshot(&next)
-	if got := post(writeToken, `{"kind":"voiceover","text":"Hallo Welt."}`); got.Code != http.StatusConflict || !strings.Contains(got.Body, "voiceover_unavailable") {
+	if got := post(adminToken, `{"kind":"voiceover","text":"Hallo Welt."}`); got.Code != http.StatusConflict || !strings.Contains(got.Body, "voiceover_unavailable") {
 		t.Errorf("no provider: %d %s", got.Code, got.Body)
 	}
 	next.TTS.Provider = "openai"
 	next.VideoStudio.ReadOnly = true
 	s.replaceConfigSnapshot(&next)
-	if got := post(writeToken, `{"kind":"voiceover","text":"Hallo Welt."}`); got.Code != http.StatusForbidden {
+	if got := post(adminToken, `{"kind":"voiceover","text":"Hallo Welt."}`); got.Code != http.StatusForbidden {
 		t.Errorf("read-only: %d %s", got.Code, got.Body)
 	}
 
@@ -146,8 +163,17 @@ func TestVideoStudioVoiceoverAdmission(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if jobs := manager.jobsForProject(projectID); len(jobs) != 1 || jobs[0].Kind != "voiceover" {
-		t.Errorf("enqueued jobs = %+v, want the one accepted voiceover", jobs)
+	if jobs := manager.jobsForProject(projectID); len(jobs) != 2 || jobs[0].Kind != "voiceover" {
+		t.Errorf("enqueued jobs = %+v, want the two accepted voiceovers", jobs)
+	}
+}
+
+func TestVideoStudioVoiceoverIsCloud(t *testing.T) {
+	for provider, want := range map[string]bool{"openai": true, "elevenlabs": true, "xai": true, "google": true,
+		"phonon": false, "piper": false, "supertonic": false, "sanotts": false, "speech_lab": false, "": false} {
+		if got := videoStudioVoiceoverIsCloud(provider); got != want {
+			t.Errorf("videoStudioVoiceoverIsCloud(%q) = %v, want %v", provider, got, want)
+		}
 	}
 }
 
@@ -257,7 +283,7 @@ func TestVideoStudioVoiceoverPlanUpdateNeedsSameText(t *testing.T) {
 }
 
 func TestVideoStudioVoiceoverJobEndToEnd(t *testing.T) {
-	s, readToken, writeToken, projectID := videoStudioPlanFixture(t)
+	s, readToken, _, projectID := videoStudioPlanFixture(t)
 	s.Cfg.VideoStudio.FFmpegPath = storymakerTestFFmpeg(t)
 	s.Cfg.TTS.Provider = "openai"
 	s.Cfg.TTS.OpenAI.APIKey = "fixture-key"
@@ -275,7 +301,11 @@ func TestVideoStudioVoiceoverJobEndToEnd(t *testing.T) {
 	plan.Audio.Voice = "nova"
 	videoStudioPlanSeed(t, s, projectID, plan, "")
 
-	jobID := videoStudioDeriveSubmit(t, s, writeToken, projectID, "vo-e2e", `{"kind":"voiceover","scene_id":"s1"}`)
+	adminToken, _, err := s.TokenManager.Create("voiceover admin fixture", []string{desktopScopeAdmin, desktopScopeRead, desktopScopeWrite}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	jobID := videoStudioDeriveSubmit(t, s, adminToken, projectID, "vo-e2e", `{"kind":"voiceover","scene_id":"s1"}`)
 	videoStudioDeriveWait(t, s, readToken, jobID)
 	w := videoStudioAPIRequest(s, readToken, http.MethodGet, "/jobs/"+jobID, nil, nil)
 	var job struct {

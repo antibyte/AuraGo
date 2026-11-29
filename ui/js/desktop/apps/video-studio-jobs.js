@@ -133,7 +133,9 @@
     function safeSameOrigin(raw) {
         try { const url = new URL(raw, location.origin); return url.origin === location.origin ? url.href : ''; } catch (_) { return ''; }
     }
-    async function createJob(s, payload, expectedProjectId, expectedEpoch, onSucceeded) {
+    // onFailed(error) runs when the job can no longer be followed (its poll failed, or the server no longer knows it); a job
+    // that ends failed or cancelled is reported by the job list instead.
+    async function createJob(s, payload, expectedProjectId, expectedEpoch, onSucceeded, onFailed) {
         const projectId = expectedProjectId || s.projectId, epoch = expectedEpoch == null ? s.projectEpoch : expectedEpoch;
         if (!projectId || projectId !== s.projectId || epoch !== s.projectEpoch) throw new Error('project_changed');
         const key = idempotencyKey();
@@ -148,7 +150,7 @@
         const job = response.body.job || response.body;
         if (!s.jobs.some(item => item.id === job.id)) s.jobs.unshift(job);
         renderJobs(s);
-        pollJob(s, job.id, projectId, epoch, onSucceeded).catch(() => {});
+        pollJob(s, job.id, projectId, epoch, onSucceeded).catch(error => { if (onFailed && !s.disposed && epoch === s.projectEpoch && projectId === s.projectId) onFailed(error, job); });
         return job;
     }
     async function pollJob(s, jobId, projectId, epoch, onSucceeded) {
@@ -441,6 +443,8 @@
     function placeVoiceover(s, job, frame) {
         const assetId = job.result && job.result.asset && job.result.asset.id;
         if (!assetId) return true;
+        // addAssetToTrack refuses silently while read-only or during a timeline drag: the asset is in the library all the same.
+        if (s.readonly || s.timelineDragging || !s.project) { showNotice(s, 'voiceover.ready', 'The voiceover is in your media library.', false); return false; }
         if (!P.addAssetToTrack(s, assetId, '', frame)) return false;
         showNotice(s, 'voiceover.placed', 'The voiceover is in your media library and on the timeline at the playhead.', false);
         return false;

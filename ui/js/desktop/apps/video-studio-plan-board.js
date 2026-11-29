@@ -148,7 +148,8 @@
             if (slot && slot.dataset.planVoiceSig !== sig) { slot.dataset.planVoiceSig = sig; slot.innerHTML = voiceSlot(s, view, scene); }
         });
         const actions = host.querySelector('[data-plan-head-voice]'), next = voiceAllButton(s, view);
-        if (actions && next) { const box = document.createElement('div'); box.innerHTML = next; if (actions.dataset.planHeadVoice !== box.firstElementChild.dataset.planHeadVoice) actions.replaceWith(box.firstElementChild); }
+        if (actions && !next) actions.remove();
+        else if (actions && next) { const box = document.createElement('div'); box.innerHTML = next; if (actions.dataset.planHeadVoice !== box.firstElementChild.dataset.planHeadVoice) actions.replaceWith(box.firstElementChild); }
     }
     function head(s, view) {
         const plan = view.plan, agent = view.agent;

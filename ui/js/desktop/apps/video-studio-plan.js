@@ -84,7 +84,10 @@
             s.planMode = next;
             s.app.classList.toggle('vs-plan-mode', next);
             const board = s.q('[data-plan-board]');
-            if (board) board.hidden = !next;
+            if (board) {
+                board.hidden = !next;
+                if (!next) board.querySelectorAll('audio').forEach(audio => { try { audio.pause(); } catch (_) {} });
+            }
             if (next) {
                 if (s.preview && s.preview.isPlaying()) s.preview.pause();
                 if (s.sourcePreview && typeof s.sourcePreview.pause === 'function') s.sourcePreview.pause();
@@ -475,10 +478,15 @@
         return !!(s.status && s.status.voiceover && s.status.voiceover.available && availability.tts);
     }
     function syncVoice(s) { if (s.planMode && B() && B().syncVoice) B().syncVoice(s, view(s)); }
+    // A redraw would drop the caret of a plan field being typed in; the voice parts are refreshed in place then.
+    function planFieldFocused(s) {
+        const el = document.activeElement, host = s.q('[data-plan-board]');
+        return !!(el && host && host.contains(el) && el.matches('input, textarea, select'));
+    }
     function requestVoices(s, ps) {
         if (ps.voicesRequested || !P.loadVoices || !voiceAvailable(s)) return;
         ps.voicesRequested = true;
-        P.loadVoices(s).then(list => { if (current(s, ps)) { ps.voices = list; render(s); } }).catch(() => { ps.voicesRequested = false; });
+        P.loadVoices(s).then(list => { if (current(s, ps)) { ps.voices = list; if (planFieldFocused(s)) syncVoice(s); else render(s); } }).catch(() => { ps.voicesRequested = false; });
     }
     // After a voiceover job: the stored plan holds the scene's narration asset. A clean board takes the server copy; a board
     // with unsaved edits keeps them and takes only the narration fields and the ETag (slice-1 "adopt keeps unsaved edits").
@@ -513,7 +521,15 @@
         if (!text) return stop();
         let job;
         try {
-            job = await P.createJob(s, { kind: 'voiceover', scene_id: sceneId, text, voice: trimmed(ps.data.plan.audio && ps.data.plan.audio.voice) }, s.projectId, s.projectEpoch);
+            // A job that cannot be followed any more (poll failed, server lost it) must not keep the board locked.
+            const lost = () => {
+                if (!current(s, ps) || !ps.voicing.has(sceneId)) return;
+                ps.voicing.delete(sceneId);
+                ps.voiceQueue = [];
+                syncVoice(s);
+                P.showNotice(s, 'voiceover.failed', 'The voiceover could not be created.', true);
+            };
+            job = await P.createJob(s, { kind: 'voiceover', scene_id: sceneId, text, voice: trimmed(ps.data.plan.audio && ps.data.plan.audio.voice) }, s.projectId, s.projectEpoch, undefined, lost);
         } catch (error) {
             const code = error.message;
             if (code === 'plan_agent_running') { stop('plan.agentBusy', 'The agent is still working on this plan.'); if (current(s, ps)) load(s); return null; }
@@ -550,16 +566,18 @@
     function jobsChanged(s) {
         const ps = s.planState;
         if (!ps || !ps.voicing || !ps.voicing.size) return;
-        let succeeded = false, failed = false;
+        let succeeded = false, failed = false, cancelled = false;
         Array.from(ps.voicing).forEach(([sceneId, jobId]) => {
             const job = jobId && (s.jobs || []).find(item => item.id === jobId);
             if (!job || !P.TERMINAL.includes(job.status)) return;
             ps.voicing.delete(sceneId);
             if (job.status === 'succeeded') succeeded = true; else failed = true;
+            if (job.status === 'cancelled') cancelled = true;   // a failed job already got its notice from the poll
         });
         if (!succeeded && !failed) return;
         if (failed) ps.voiceQueue = [];
         syncVoice(s);
+        if (cancelled) P.showNotice(s, 'voiceover.failed', 'The voiceover could not be created.', true);
         if (succeeded) refreshNarration(s, ps).then(() => { if (current(s, ps) && ps.voiceQueue.length && !ps.voicing.size) voiceNext(s, ps); });
     }
     function edited(s) {

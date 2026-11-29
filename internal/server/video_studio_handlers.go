@@ -924,6 +924,17 @@ func handleVideoStudioJobCreate(s *Server, w http.ResponseWriter, r *http.Reques
 			writeVideoStudioError(w, http.StatusConflict, "voiceover_unavailable", "Text to speech is not set up for Video Studio.")
 			return
 		}
+		// Cloud speech bills per use: admin scope, as for generate.
+		if videoStudioVoiceoverIsCloud(videoStudioVoiceoverProvider(cfg)) && !authenticateDesktopPermission(s, w, r, desktopScopeAdmin) {
+			return
+		}
+		// Cheap text checks first, so an invalid request never asks piper or supertonic for a list.
+		if request.SceneID == "" {
+			if status, code, message := videoStudioVoiceoverTextCheck(strings.TrimSpace(request.Text), videoStudioVoiceoverProvider(cfg)); code != "" {
+				writeVideoStudioError(w, status, code, message)
+				return
+			}
+		}
 		if voiceList = s.videoStudioVoices(r.Context(), cfg); !voiceList.Ready {
 			writeVideoStudioError(w, http.StatusConflict, "voiceover_unavailable", "The active speech provider is not ready.")
 			return
