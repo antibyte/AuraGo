@@ -1,0 +1,32 @@
+{
+  "pinout": "lm337",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "signal": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "ADJUSTMENT",
+          "type": "signal",
+          "ref": "TI SLVS047L, section 6, table Pin Functions (ADJUSTMENT 1) and figure KCS (TO-220), bottom lead; onsemi LM337/D Rev. 11, page 1, Pin 1 Adjust"
+        },
+        {
+          "number": "2",
+          "name": "INPUT",
+          "type": "power",
+          "ref": "TI SLVS047L, table Pin Functions (INPUT 2) and figure KCS (TO-220), middle lead and tab INPUT; onsemi LM337/D, Pin 2 Vin, heatsink surface connected to Pin 2"
+        },
+        {
+          "number": "3",
+          "name": "OUTPUT",
+          "type": "power",
+          "ref": "TI SLVS047L, table Pin Functions (OUTPUT 3) and figure KCS (TO-220), top lead; onsemi LM337/D, Pin 3 Vout"
+        }
+      ]
+    }
+  ]
+}

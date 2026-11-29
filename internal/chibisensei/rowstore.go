@@ -192,12 +192,28 @@ func (s *Store) AddRows(ctx context.Context, projectID string, in []RowInput, o 
 	var valid []prepared
 	var issues []Issue
 	seen := map[string]bool{}
+	// With SkipDuplicates the hashes already stored are looked up with one IN query per chunk, not one query per row.
+	pre := make([]rowFields, len(in))
+	preIssues := make([][]Issue, len(in))
+	for i, r := range in {
+		preIssues[i] = ValidateRowInput(r)
+		if len(preIssues[i]) == 0 {
+			pre[i] = deriveFields(r, p)
+		}
+	}
+	var stored map[string]bool
+	if o.SkipDuplicates {
+		var err error
+		if stored, err = storedHashes(ctx, tx, projectID, pre, preIssues); err != nil {
+			return AddResult{}, err
+		}
+	}
 	for i, r := range in {
 		field := "rows[" + strconv.Itoa(i) + "]"
-		is := ValidateRowInput(r)
+		is := preIssues[i]
 		f := rowFields{}
 		if len(is) == 0 {
-			f = deriveFields(r, p)
+			f = pre[i]
 			if o.Strict && f.flags&FlagStructure != 0 {
 				is = []Issue{issue("", "row.structure", "The row has an invalid structure.")}
 			}
@@ -213,17 +229,7 @@ func (s *Store) AddRows(ctx context.Context, projectID string, in []RowInput, o 
 			continue
 		}
 		if o.SkipDuplicates {
-			dup := seen[f.contentHash]
-			if !dup {
-				var one int
-				err := tx.QueryRowContext(ctx, `SELECT 1 FROM dataset_rows WHERE project_id=? AND content_hash=? LIMIT 1`,
-					projectID, f.contentHash).Scan(&one)
-				if err == nil {
-					dup = true
-				} else if !errors.Is(err, sql.ErrNoRows) {
-					return AddResult{}, err
-				}
-			}
+			dup := seen[f.contentHash] || stored[f.contentHash]
 			if dup {
 				res.Skipped++
 				continue
@@ -793,4 +799,49 @@ func (s *Store) CountRows(ctx context.Context, projectID string) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM dataset_rows WHERE project_id=?`, projectID).Scan(&n)
 	return n, err
+}
+
+// storedHashes returns which of the content hashes of the valid rows already exist in the project, with one IN query
+// per chunk of 500 hashes.
+func storedHashes(ctx context.Context, tx *sql.Tx, projectID string, fields []rowFields, issues [][]Issue) (map[string]bool, error) {
+	var hashes []string
+	seen := map[string]bool{}
+	for i, f := range fields {
+		if len(issues[i]) == 0 && !seen[f.contentHash] {
+			seen[f.contentHash] = true
+			hashes = append(hashes, f.contentHash)
+		}
+	}
+	found := map[string]bool{}
+	for start := 0; start < len(hashes); start += 500 {
+		end := start + 500
+		if end > len(hashes) {
+			end = len(hashes)
+		}
+		chunk := hashes[start:end]
+		args := make([]any, 0, len(chunk)+1)
+		args = append(args, projectID)
+		for _, h := range chunk {
+			args = append(args, h)
+		}
+		rows, err := tx.QueryContext(ctx, `SELECT DISTINCT content_hash FROM dataset_rows WHERE project_id=? AND content_hash IN (`+
+			strings.TrimSuffix(strings.Repeat("?,", len(chunk)), ",")+`)`, args...)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var h string
+			if err := rows.Scan(&h); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			found[h] = true
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return nil, err
+		}
+	}
+	return found, nil
 }

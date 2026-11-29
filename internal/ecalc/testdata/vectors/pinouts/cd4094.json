@@ -1,0 +1,70 @@
+{
+  "pinout": "cd4094",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 2,
+        "data": 12
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "STROBE",
+          "type": "signal",
+          "ref": "TI SCHS063B, Fig. 1 terminal assignment and functional diagram (page 1)"
+        },
+        {
+          "number": "2",
+          "name": "DATA",
+          "type": "data",
+          "ref": "TI SCHS063B, Fig. 1 terminal assignment and functional diagram (page 1)"
+        },
+        {
+          "number": "3",
+          "name": "CLOCK",
+          "type": "data",
+          "ref": "TI SCHS063B, Fig. 1 terminal assignment and functional diagram (page 1)"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "TI SCHS063B, Fig. 1 terminal assignment (page 1)"
+        },
+        {
+          "number": "9",
+          "name": "QS",
+          "type": "data",
+          "ref": "TI SCHS063B, Fig. 1 terminal assignment and functional diagram (page 1)"
+        },
+        {
+          "number": "10",
+          "name": "Q'S",
+          "type": "data",
+          "ref": "TI SCHS063B, Fig. 1 terminal assignment and functional diagram (page 1)"
+        },
+        {
+          "number": "11",
+          "name": "Q8",
+          "type": "data",
+          "ref": "TI SCHS063B, Fig. 1 terminal assignment and functional diagram (page 1); onsemi MC14094B/D Rev. 11, pin assignment: Q8"
+        },
+        {
+          "number": "15",
+          "name": "OUTPUT ENABLE",
+          "type": "signal",
+          "ref": "TI SCHS063B, Fig. 1 terminal assignment and functional diagram (page 1); onsemi MC14094B/D Rev. 11, pin assignment: OUTPUT ENABLE"
+        },
+        {
+          "number": "16",
+          "name": "VDD",
+          "type": "power",
+          "ref": "TI SCHS063B, Fig. 1 terminal assignment (page 1)"
+        }
+      ]
+    }
+  ]
+}

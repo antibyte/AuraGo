@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { LOOKS, LOOK_IDS, TIERS, lookOf, placementMatrix, tierConfig } from '../ui/js/desktop/apps/minigolf-looks.js';
 import { createIntro, introDuration, overviewFor, pathLength } from '../ui/js/desktop/apps/minigolf-camera.js';
+import { MASCOTS, MASCOT_GAP, petDecorCandidates } from '../ui/js/desktop/apps/minigolf-pet-decor.js';
+import { normalizeIsland, shoreClearance } from '../ui/js/desktop/apps/minigolf-sealife-paths.js';
 
 const close = (actual, expected, message, eps = 1e-6) => expected.forEach((value, i) => assert.ok(Math.abs(actual[i] - value) <= eps, `${message}[${i}]: ${actual[i]} != ${value}`));
 
@@ -13,6 +16,17 @@ for (const id of LOOK_IDS) {
     assert.ok(look.fx.confetti.length >= 4, `${id} confetti colours`);
     assert.ok(['lagoon', 'jungle', 'void'].includes(look.water.mode), `${id} water mode`);
 }
+function validateGrades() {
+    for (const id of LOOK_IDS) {
+        const look = LOOKS[id];
+        assert.ok(look.grade, `${id} grade`);
+        for (const key of ['contrast', 'saturation', 'vignette']) assert.ok(Number.isFinite(look.grade[key]), `${id} grade.${key} is finite`);
+        assert.ok(look.grade.contrast >= .98 && look.grade.contrast <= 1.08, `${id} grade contrast stays conservative`);
+        assert.ok(look.grade.saturation >= .95 && look.grade.saturation <= 1.10, `${id} grade saturation stays conservative`);
+        assert.ok(look.grade.vignette >= 0 && look.grade.vignette <= .16, `${id} grade vignette stays restrained`);
+    }
+}
+validateGrades();
 assert.equal(LOOKS.moon.water.mode, 'void');
 assert.equal(LOOKS.moon.fog, null);
 // The moon sky carries its own effect data: a galactic band, clustered stars and shooting stars.
@@ -39,6 +53,13 @@ assert.deepEqual(['low', 'medium', 'high'].map(tier => TIERS[tier].particles), [
 assert.equal(TIERS.low.scatter, false);
 assert.equal(TIERS.low.shadows, 0);
 assert.equal(TIERS.high.shadows, 2048);
+function validateGraphicsTiers() {
+    for (const tier of ['low', 'medium', 'high']) assert.ok(Number.isFinite(TIERS[tier].shadowRadius) && TIERS[tier].shadowRadius >= 0, `${tier} shadow radius`);
+    assert.ok(TIERS.low.shadowRadius < TIERS.medium.shadowRadius && TIERS.medium.shadowRadius < TIERS.high.shadowRadius, 'shadow radius increases with tier');
+    assert.deepEqual(['low', 'medium', 'high'].map(tier => TIERS[tier].fxaa), [false, true, true]);
+    assert.deepEqual(['low', 'medium', 'high'].map(tier => TIERS[tier].bloomScale), [.5, 1 / 3, .5]);
+}
+validateGraphicsTiers();
 assert.equal(tierConfig('nonsense'), TIERS.medium);
 
 // Placement [name, x, y, z, yaw, scale] -> column-major matrix (yaw about +Y).
@@ -124,6 +145,79 @@ close(look, target, 'ends on the overview target');
         const fogAtLane = scale => 1 - Math.exp(-((LOOKS[id].fog.density * scale * distance) ** 2));
         assert.ok(fogAtLane(pose.fogScale) <= fogAtLane(1) / 2, `${id}: fog over the lane at ${distance.toFixed(0)} m`);
         assert.ok(Math.abs(fogAtLane(pose.fogScale) - (1 - Math.exp(-((LOOKS[id].fog.density * Math.hypot(10, 13, 14)) ** 2)))) < 1e-9, `${id}: lane fog equals the P2 overview`);
+    }
+}
+
+// ---- Desktop pet mascots on the Jungle Temple ----
+// Kroko and Rexi stand beside the lane of every temple hole. The spots come from
+// the manifest of the course: on the island, out of the lane and of every branch
+// of it, clear of the solid props and away from each other.
+{
+    const manifest = JSON.parse(fs.readFileSync('ui/3d/minigolf/manifest.json', 'utf8'));
+    const catalog = JSON.parse(fs.readFileSync('assets/desktop-pets/catalog.json', 'utf8'));
+    const bounds = {};
+    for (const [name, prop] of Object.entries(manifest.kits.temple.props)) {
+        const tags = prop.tags || [];
+        bounds[name] = { radius: prop.radius, cover: tags.includes('scatter') || tags.includes('flat') };
+    }
+    // The mascots are active Desktop pets with a model and a curated spectator pack.
+    assert.deepEqual(Object.keys(MASCOTS), ['kroko', 'rexi']);
+    for (const [folder, spec] of Object.entries(MASCOTS)) {
+        assert.equal(catalog[folder].id, spec.petId, `${folder} is the bundled pet ${spec.petId}`);
+        assert.ok(fs.existsSync(`ui/3d/pets/${folder}/model.glb`), `${folder} model`);
+        const pack = JSON.parse(fs.readFileSync(`ui/3d/aura-drift/pets/${folder}.json`, 'utf8'));
+        assert.equal(pack.version, 1, `${folder} pack version`);
+        assert.equal(pack.folder, folder, `${folder} pack folder`);
+        assert.deepEqual(pack.clips.map(clip => clip.id), [...spec.clips], `${folder} clips`);
+    }
+    // Distance from a point to a route in the plan view.
+    const routeDistance = (line, x, z) => {
+        let best = Infinity;
+        for (let i = 1; i < line.length; i++) {
+            const a = line[i - 1], b = line[i];
+            const dx = b[0] - a[0], dz = b[2] - a[2], length2 = dx * dx + dz * dz;
+            if (length2 < 1e-12) { best = Math.min(best, Math.hypot(x - a[0], z - a[2])); continue; }
+            const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / length2));
+            best = Math.min(best, Math.hypot(x - (a[0] + dx * t), z - (a[2] + dz * t)));
+        }
+        return best;
+    };
+    const temple = manifest.courses.filter(course => course.world === 'temple');
+    assert.equal(temple.length, 6, 'six Jungle Temple holes');
+    for (const course of manifest.courses.filter(course => course.world !== 'temple')) {
+        assert.deepEqual(petDecorCandidates(course, { propBounds: bounds }), [], `${course.id} carries no mascot`);
+    }
+    for (const course of temple) {
+        const candidates = petDecorCandidates(course, { propBounds: bounds });
+        assert.deepEqual(candidates.map(entry => entry.folder), ['kroko', 'rexi'], `${course.id} carries Kroko and Rexi`);
+        assert.deepEqual(candidates, petDecorCandidates(course, { propBounds: bounds }), `${course.id} spots are deterministic`);
+        const isle = normalizeIsland(course.island);
+        const lines = [course.path, ...(course.corridors || [])];
+        const props = course.props.map(entry => {
+            const prop = bounds[entry[0]];
+            return { x: entry[1], z: entry[3], r: (prop?.radius || 0) * (entry[5] || 1), cover: !!prop?.cover };
+        });
+        for (const entry of candidates) {
+            assert.ok(entry.spots.length > 0, `${course.id} ${entry.folder} has a spot`);
+            for (const spot of entry.spots) {
+                // It stands on the island, not in the water and not off the rim.
+                assert.ok(shoreClearance(isle, spot.x, spot.z) <= -entry.spec.radius, `${course.id} ${entry.folder} stands on the island`);
+                // It stands out of the lane and out of every branch of it.
+                for (const line of lines) {
+                    assert.ok(routeDistance(line, spot.x, spot.z) >= 1.05 + entry.spec.radius, `${course.id} ${entry.folder} stands out of the lane`);
+                }
+                // It does not grow through a solid prop.
+                for (const prop of props) {
+                    if (prop.cover) continue;
+                    assert.ok(Math.hypot(spot.x - prop.x, spot.z - prop.z) >= prop.r + entry.spec.radius, `${course.id} ${entry.folder} stands clear of the props`);
+                }
+                assert.ok(Number.isFinite(spot.yaw), `${course.id} ${entry.folder} faces the lane`);
+            }
+        }
+        // The two mascots keep their distance to each other. The candidates are
+        // alternatives; the scene keeps the distance of the spots it picks.
+        const [first, second] = candidates;
+        assert.ok(Math.hypot(first.spots[0].x - second.spots[0].x, first.spots[0].z - second.spots[0].z) >= first.spec.radius + second.spec.radius + MASCOT_GAP, `${course.id} the mascots keep their distance`);
     }
 }
 

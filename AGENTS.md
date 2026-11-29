@@ -235,7 +235,7 @@ $AURAGO_MASTER_KEY = ($bytes | ForEach-Object { $_.ToString("x2") }) -join ""
 | Decisions service | `internal/decisions/AGENTS.md` | Optional shared service, verified artifacts/device placement/CPU permission/bounded scoring. |
 | Decisions runtime | `decisions_runtime/AGENTS.md` | Pinned llama.cpp/mtmd scorer, private protocol/offload evidence/native-Docker packaging, HTTP `runtime_busy`. |
 | Desktop files/archives | `internal/desktop/AGENTS.md` | Rooted operations; owns pets-assets child index. |
-| Desktop 3D pets | `assets/desktop-pets/AGENTS.md`, `internal/desktop/AGENTS.md`, `internal/desktop/pets_assets/AGENTS.md`, `ui/AGENTS.md` | 27 separate model pets; compact humanoid/anatomical rigs, pinned CC0 Mesh2Motion or original creature movements, local rendering, gaze and interaction layers; existing sprite pets and selection remain supported. |
+| Desktop 3D pets | `assets/desktop-pets/AGENTS.md`, `internal/desktop/AGENTS.md`, `internal/desktop/pets_assets/AGENTS.md`, `ui/AGENTS.md` | 31 separate model pets (incl. chess king/queen white/black pairs); compact humanoid/anatomical rigs, pinned CC0 Mesh2Motion or original creature movements, local rendering, gaze and interaction layers; existing sprite pets and selection remain supported. |
 | Store application clients | `internal/storeapps/AGENTS.md` | Bounded upstream APIs; server owns connection grants and revocation. |
 | God's Eye View Store | `internal/desktopstore/AGENTS.md` | Store app config/runtime/assets/publication. |
 | Detective | `internal/detective/AGENTS.md` | Isolated Desktop research cases/evidence/budgets/revisions/exports. |
@@ -320,14 +320,14 @@ $AURAGO_MASTER_KEY = ($bytes | ForEach-Object { $_.ToString("x2") }) -join ""
 <!-- gitnexus:start -->
 # GitNexus — Code Intelligence
 
-This project is indexed by GitNexus as **AuraGo** (228760 symbols, 1440505 relationships, 1834 execution flows).
+This project is indexed by GitNexus as **AuraGo** (311473 symbols, 2087640 relationships, 1870 execution flows).
 
-> For the CLI executable and index refresh, follow [Verification and editing](#verification-and-editing). The commands below omit the launcher prefix.
+> Index stale? Run `node ../../../.gitnexus/maintenance/AuraGo/graph/run.cjs analyze --index-only` from the project root — it auto-selects an available runner. No `../../../.gitnexus/maintenance/AuraGo/graph/run.cjs` yet? Bootstrap with `npx`, `bunx`, or `pnpm dlx` — e.g. `bunx gitnexus@latest analyze` (npm 11 npx crash; #1939).
 
 ## Always Do
 
-- **MUST run impact before editing.** Use `impact({target: "symbolName", direction: "upstream"})` in MCP or pass `impact "symbolName" --direction upstream --repo .` to the CLI. Report callers, processes and risk. Never substitute grep for graph analysis.
-- **MUST analyze graph changes before committing.** Use `detect_changes({scope: "all"})` in MCP or pass `detect-changes --scope all --repo .` to the CLI. Rerun partial or truncated checks before relying on their coverage. For regression review, use `detect_changes({scope: "compare", base_ref: "main"})` or pass `detect-changes --scope compare --base-ref "main" --repo .` to the CLI.
+- **MUST run impact before editing.** Use `impact({target: "symbolName", direction: "upstream"})` or `node ../../../.gitnexus/maintenance/AuraGo/graph/run.cjs impact "symbolName" --direction upstream --repo .`; report callers, processes, and risk. Never substitute grep for graph analysis.
+- **MUST analyze graph changes before committing.** Use `detect_changes({scope: "all"})` (MCP) or `node ../../../.gitnexus/maintenance/AuraGo/graph/run.cjs detect-changes --scope all --repo .` (CLI fallback). `partial: true` or `truncated: true` is not a clean check — a zero means unseen, not unaffected; re-run it. For regression review: `detect_changes({scope: "compare", base_ref: "main"})` or `node ../../../.gitnexus/maintenance/AuraGo/graph/run.cjs detect-changes --scope compare --base-ref "main" --repo .`.
 - MUST warn on HIGH/CRITICAL `risk` pre-edit; never use `riskSharedAxes` to waive a HIGH/CRITICAL `risk` warning. Compare File/symbol: MCP File omits axes; Graph-RAG expands File.
 - **MUST treat `risk: UNKNOWN` as unresolved, not as low.** An empty caller set is not evidence the symbol is unused — it can also mean the callers are not resolvable by the index (plain-object property access, dynamic dispatch, cross-language calls). `impact` pairs `UNKNOWN` with a `riskNote` saying so. Confirm with a text search before treating the symbol as safe to change or delete; do not proceed on the strength of a zero.
 - **MUST use `query({search_query: "concept"})` for concepts/flows, `context({name: "symbolName"})` for a named symbol, or `impact` for blast radius, on read-only callers, dependencies, imports, or execution flow.** Graph first; text search only for empty/`UNKNOWN`/literals.

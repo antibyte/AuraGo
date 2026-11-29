@@ -136,6 +136,7 @@ func classifyToolOutput(action string) toolOutputTrust {
 		"tailscale",
 		"telegram_read",
 		"truenas",
+		"tubewatch",
 		"virustotal_scan",
 		"web_capture",
 		"web_scraper",

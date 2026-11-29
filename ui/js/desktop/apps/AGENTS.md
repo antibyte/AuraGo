@@ -1,5 +1,11 @@
 # Desktop App Modules - Child DOX Contract
 
+## App start logos
+
+- Chibi Sensei and HomeDash use versioned `ui/img/chibi-sensei-home.webp` and `ui/img/homedash-home.webp` artwork below their scrollable project or dashboard cards. HomeDash uses the same logo in its first-run art slot.
+- Quick Connect renders versioned `ui/img/quick-connect-home.webp` behind the idle console instructions. The console that replaces the boot screen owns the whole area during a session.
+- The logos are decorative and pointer-transparent. Use an empty alt attribute and keep growable lists and console controls in the foreground.
+
 ## Kaggle
 
 - `kaggle.js` owns resource browsing, typed catalog forms, projects, transfers and durable job observation. `kaggle-notebook.js` owns nbformat-4 editing, revision conflicts, drafts and local-kernel observation. Local cells and full Kaggle versions remain separate actions; remote submission freezes document content and explicitly selects data sources.
@@ -173,7 +179,7 @@
 - Verify `go test ./ui -run '(?i)(storymaker|videostudio)' -count=1 -timeout 20m` and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run '^TestStorymakerAppRealServerBrowser$' -count=1 -timeout 15m`. The track builder runs in Node against the Go validator in `ui/desktop_storymaker_handoff_test.go`, and the launch parameter in `ui/desktop_video_studio_open_project_test.go`.
 ## Chibi Sensei
 
-- `chibi-sensei/` holds fourteen classic scripts in this load order (module-loader entry `chibi-sensei`, pinned by `TestDesktopChibiSenseiRegistration` and `TestChibiSenseiLoaderListsEveryScript`): `chibi-sensei-core.js` (namespace `window.ChibiSenseiParts`, `P.el` without an html option, icons, bag, bus, formatters, `ERROR_CODES`, `CHECK_IDS`, error and check wording), `-api.js` (the only file that fetches, reads the streamed chat POST through `createSseParser` or opens an EventSource; one method per route of `/api/desktop/chibi-sensei`, If-Match on project and row writes, reopening event stream; `chatStream` stops at `end` and closes once, a throwing handler closes with `bad_response`), `-mascot.js` (six SVG moods built with `createElementNS`, pure `moodFor`), `-projects.js` (list, create dialog, archive and typed-name delete, Goal step and profile cards), `-steps.js` (pure `derive`, `firstOpen`, `primaryFor`, `tipFor`; rail; guidance panel with exactly one primary button), `-table.js` (pure reducer, paging, selection, bulk with delete preview token, side-sheet editor with 412/422 handling, undo and history), `-data.js` (toolbar, imports with mapping preview, documents, checks list, split footer, export, job strip), `-generate.js` (generation, cleaning, suggestion review that applies explicit IDs only), `-training.js` (preflight grouped by area with block and note levels, the admin dialog that enables Kaggle settings by flag name, preset cards, advanced overrides mirroring `ValidateOverrides`, license acceptance, the confirmation built from `runs/prepare` with the plan token and a re-prepare on `plan_expired`; later states for Test and Use), `-chart.js` (pure SVG loss chart; Node-tested `layout`, buckets above 600 points), `-run.js` (run monitor: timeline over the run states and the trainer stages `boot, env_check, data, install, load_base, converter, base_eval, train, tuned_eval, save, gguf, manifest`, live or post-run chart, log highlights, cancel and Stop-on-Kaggle, result, files, leftovers, history; every failure and warning code the orchestrator reports has its own `chibi_sensei.fail.*` or `chibi_sensei.warning.*` text, and the metrics reload once when the run leaves running, downloading or verifying; exports `fillReport`), `-chat.js` (runtime strip, admin install with confirmation, streamed chat of one or two targets with a pure reducer, own conversation per target, 20 turns and 16,000 code points per conversation, advanced sampling; a refused send restores the text, followed by anything typed meanwhile), `-test.js` (Test step: run picker, tab pattern with the report card from `P.run.fillReport`, paged examples with match marks and "Try in chat", report-seen only on a writable desktop), then the composition root `chibi-sensei.js` (`window.ChibiSenseiApp = { render, dispose, open }`). Style `css/desktop-app-chibi-sensei.css`: `csn-` prefix, `--vd-mat-*` tokens only, container queries on the window, motion gated. Backend contract: `internal/chibisensei/AGENTS.md`; design: `docs/superpowers/specs/2026-11-22-chibi-sensei-design.md`.
+- `chibi-sensei/` holds fourteen classic scripts in this load order (module-loader entry `chibi-sensei`, pinned by `TestDesktopChibiSenseiRegistration` and `TestChibiSenseiLoaderListsEveryScript`): `chibi-sensei-core.js` (namespace `window.ChibiSenseiParts`, `P.el` without an html option, icons, `bag` with `remove`, bus, formatters, `ERROR_CODES`, `CHECK_IDS`, `FLAG_FILTER_IDS`, error and check wording), `-api.js` (the only file that fetches, reads the streamed chat POST through `createSseParser` or opens an EventSource; one method per route of `/api/desktop/chibi-sensei`, If-Match on project and row writes, reopening event stream; `chatStream` stops at `end` and closes once, a throwing handler closes with `bad_response`), `-mascot.js` (six SVG moods built with `createElementNS`, pure `moodFor`), `-projects.js` (list, create dialog, archive and typed-name delete, Goal step and profile cards), `-steps.js` (pure `derive`, `firstOpen`, `primaryFor`, `tipFor`; rail; guidance panel with exactly one primary button), `-table.js` (pure reducer, paging, selection, row-flag filters via `FLAG_FILTER_IDS` excluding project-level checks and `rare_label` in `FLAG_KEYS`, `makeDialog` with `dlg.outside` and `bag.remove` cleanup, bulk with delete preview token, side-sheet editor with 412/422 handling, undo and history), `-data.js` (toolbar, imports with mapping preview, documents and export wrapping desktop file pickers in `dlg.outside` with duplicate-open and `projectSeq` staleness guards, checks list, split footer, job strip), `-generate.js` (generation, cleaning, suggestion review that applies explicit IDs only, clears applied selection state and drops fully applied entries), `-training.js` (preflight grouped by area with block and note levels, the admin dialog that enables Kaggle settings by flag name, preset cards, advanced overrides mirroring `ValidateOverrides`, `loadedPlanSig` invalidation so saved overrides refresh plans and preflight, license acceptance, the confirmation built from `runs/prepare` with the plan token and a re-prepare on `plan_expired`; later states for Test and Use), `-chart.js` (pure SVG loss chart; Node-tested `layout`, buckets above 600 points), `-run.js` (run monitor: timeline over the run states and the trainer stages `boot, env_check, data, install, load_base, converter, base_eval, train, tuned_eval, save, gguf, manifest`, live or post-run chart, log highlights, cancel and Stop-on-Kaggle, result, files, leftovers, history; every failure and warning code the orchestrator reports—including `smoke_failed`, `notebook_still_running`, and `submit_unknown_kept` in `WARNING_KEYS`—has its own `chibi_sensei.fail.*` or `chibi_sensei.warning.*` text, and the metrics reload once when the run leaves running, downloading or verifying; exports `fillReport`), `-chat.js` (runtime strip, admin install with confirmation, streamed chat of one or two targets with a pure reducer, own conversation per target, 20 turns and 16,000 code points per conversation, advanced sampling, `setPrompt` always writing/clearing the system prompt; a refused send restores the text, followed by anything typed meanwhile), `-test.js` (Test step: run picker, tab pattern with the report card from `P.run.fillReport`, paged examples with match marks and "Try in chat", report-seen only on a writable desktop), then the composition root `chibi-sensei.js` (`window.ChibiSenseiApp = { render, dispose, open }`; `onRows` SSE ignores same-`data_rev` snapshots to avoid false stale checks; `dispose` clears `setWindowBeforeClose`). Style `css/desktop-app-chibi-sensei.css`: `csn-` prefix, `--vd-mat-*` tokens only, container queries on the window, motion gated. Backend contract: `internal/chibisensei/AGENTS.md`; design: `docs/superpowers/specs/2026-11-22-chibi-sensei-design.md`.
 - The window is multi-instance (`matchesExistingAppWindow` exclusion list) and gets the file dialogs through `withDesktopFileDialogs`; confirmations use `ctx.confirmDialog`, typed input `ctx.modalDialog`, forms native `<dialog>` elements. Each window owns its AbortController, event stream and 2.5 s poll of active jobs and of the active run; `dispose` closes all three.
 - Readiness: goal and data are derived in the browser (`P.steps.derive`) from the project, the latest check result and active jobs; training, test and use come from the server; the training primary action starts a run only when the preflight is ready and shows the active run while one exists; test follows the server (`ready` with a succeeded run, `done` after the report card was opened); the Test primary action opens the chat and needs a succeeded run; use stays `todo`. Check findings are worded from `chibi_sensei.check.<id>` with `value`/`threshold`; server `message_key`s are ignored, and server reason keys show only when the locale has them.
 - Training: Kaggle settings change only through `POST /preflight/enable` with flag names after a dialog that lists every flag; others see what to ask for. A start needs a `prepare` answer and its plan token; the confirmation names dataset, notebook, rows, bytes, license, estimate, session limit, quota, the cancel promise and the cleanup. Cancel stays available on a read-only desktop. Outside links (license, Kaggle) appear as selectable text with copy and open buttons limited to https or same-origin paths (`P.safeLink`), never as embedded resources; the license section's class is `csn-license` (cookie-banner filters hide `consent`). `module-loader.js` is not part of `main.bundle.js`, so adding a module needs no bundle rebuild.
@@ -981,7 +987,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `desktopLocalI18nHelpers` (`ui/i18n_lint_test.go`).
 - P2 renderer modules: `minigolf-looks.js` (pure data: `LOOKS`, `TIERS`,
   `lookOf()` reading the manifest `world`, `placementMatrix()`),
-  `minigolf-camera.js` (pure intro-flight maths), `minigolf-sky.js` (per-look sky
+  `minigolf-post.js` (`createGradePass()`, static scene-linear contrast,
+  saturation and restrained radial vignette), `minigolf-camera.js` (pure intro-flight maths), `minigolf-sky.js` (per-look sky
   dome, `createEnvironment()` PMREM, and for the moon a seeded 1,250-star field with
   a galactic band, colour tints, high-tier twinkling with diffraction spikes, three
   GPU-timed shooting stars and an Earth with drifting clouds, night-side city lights
@@ -1015,6 +1022,27 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   exposes `{ active, loaded, failures, tier, sharks, hammerheads, turtles, mantas,
   whale, jellies, schools, fish, visibleBig, visibleFish, drawCalls }`. Verified by
   `scripts/test-minigolf-sealife.mjs` (included in `npm run test:minigolf`) and
+  `TestDesktopMinigolfBrowser`.
+- Desktop pet mascots (`world === 'temple'` only; the other worlds carry none):
+  `minigolf-pet-decor.js` owns the roster (`MASCOTS`: `kroko` the crocodile at
+  1.7 m, `rexi` the T-Rex at 2.6 m, `MASCOT_WORLDS`), the pure placement
+  (`petDecorCandidates(course, {propBounds})`) and the runtime
+  (`createPetDecor({scene, course, ground, assetURL, tier, reduced, propBounds})`).
+  The models are the shared Desktop pet GLBs (`/3d/pets/<folder>/model.glb`) and
+  the curated stationary spectator packs (`/3d/aura-drift/pets/<folder>.json`,
+  the same ones Aura Drift uses); the module never writes them. The spots come
+  from the manifest of the loaded hole, never from the Blender build: beside the
+  lane (half the lane plus its rails and the body radius away from the main route
+  and every branch of it), on the island (the body reaches past the shore), clear
+  of the solid props (ground cover may lie under the feet) and `MASCOT_GAP` apart
+  from the other mascot. The height comes from a ray against the visible meshes
+  of the course GLB; a spot in the water or under a bridge takes the next
+  candidate. The mascots react to the ball (idle, greeting under 7 m, cheer under
+  3.5 m), reduced motion freezes the skeleton, and the nearest one (low tier) or the
+  two nearest ones (medium and high) within 70 m are drawn; they cast no shadow.
+  `stats().mascots`
+  exposes `{loaded, failed, total, visible, animated, folders, spots}`. Verified by
+  `scripts/test-minigolf-look.mjs` (included in `npm run test:minigolf`) and
   `TestDesktopMinigolfBrowser`.
 - P3 physics modules, DOM- and three-free so Node tests cover them. `minigolf-collision.js`
   (`readColliders(glb)`, `colliderDigest(groups)`) reads physics meshes from the course GLB:
@@ -1084,15 +1112,22 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   rest markers, name tags on ghost balls, a lane map with a persisted toggle, and
   the animated scorecard with grade badges, on top of the P2 look below.
 - P2 look: `LOOKS` (exposure, sky, fog, sun, rim, environment intensity, bloom,
-  water mode, FX palette) drives each world. The renderer uses
+  grade, water mode, FX palette) drives each world. The renderer uses
   `THREE.NeutralToneMapping` with per-look exposure, no hemisphere light, and
   `scene.environment` from the look's PMREM (kept per look for the scene's
   lifetime). The sun shadow camera covers ±9 m around the island (wider for large P3
   islands, see `overviewFor` below). `TIERS` (read
-  through `tierConfig(tier())`) sets pixel ratio, shadows, bloom, clouds, twinkle,
-  water motion and glints, scatter, motion, particle caps and the trail; the
-  governor still chooses `auto`. Low has no shadow maps and no composer: a blob
-  shadow sits under the ball instead.
+  through `tierConfig(tier())`) sets pixel ratio, shadows and `shadowRadius`, bloom,
+  `fxaa`, `bloomScale`, clouds, twinkle, water motion and glints, scatter, motion,
+  particle caps and the trail; the governor still chooses `auto`. Low has no
+  shadow maps and no composer: `renderer.render` keeps native antialias and a soft
+  radial-gradient `CanvasTexture` plane shadows the ball.
+- P2 post/tier contract: Medium and High run `RenderPass` → `UnrealBloomPass` →
+  `minigolf-post.js` grade → `OutputPass` → `FXAAPass`. The grade is static,
+  scene-linear and `toneMapped:false`, with no time, grain or noise; FXAA consumes
+  the display-referred output. Bloom is one-third of the physical drawing buffer on
+  Medium and one-half on High (`bloomScale` 1/3 and .5). `PCFShadowMap` stays in use, with
+  `sun.shadow.radius` 0/1.25/2 from `TIERS.shadowRadius`; Low bypasses the composer.
 - Kits and course data: `props-<look>.glb` is fetched once per look per scene
   (`kitFor`, in parallel with the course fetch). A failed fetch resolves to null and
   the course plays without props. The kit owns the geometry; `buildProps()` makes one
@@ -1151,9 +1186,11 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   the flag without waving, keeps the cup glow at .8 opacity, and leaves only the
   rings of the effects. The ball
   trail stays. Low tier also drops scatter props, sway, flicker and spin, the
-  composer (bloom) and the trail, and freezes the water.
+  composer (bloom/grade/FXAA) and the trail, and freezes the water.
 - `stats()` also reports `look`, `props` (placed instances), `env` (environment
-  set), `intro` (flight running) and `trail` (visible trail points). The camera and aim fields
+  set), `intro` (flight running), `trail` (visible trail points),
+  `post: {fxaa, grade, bloom, bloomScale}` and
+  `shadows: {enabled, size, radius}`. The camera and aim fields
   are `aimDots` (visible dots), `cupGlow`, `flagLift`, `orbit`, `tween`, `shake` (seconds
   left), `ballScale` and `userZoomed`. `triangles` and
   `calls` count the whole frame: `renderer.info.autoReset` is false and the counters
@@ -1224,7 +1261,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   later loads under reduced motion start no flight. It loads the finale of each world of manifest v2
   (`pirate-06`, `temple-12`, `moon-18`; `AURAGO_MINIGOLF_ALL_COURSES=1` loads all 18) through the menus
   (`graphics.look` equals the world id, props and environment present; the moon sky reports
-  stars, sparkles and shooting stars and follows the motion preference) and checks that the ball rests on its tee
+  stars, sparkles and shooting stars and follows the motion preference), checks
+  `graphics.post`/`graphics.shadows` against the effective tier, and checks that the ball rests on its tee
   floor, which proves that the collision came from the GLB; the world cards are `full,pirate,temple,moon,practice`. `AURAGO_MINIGOLF_BENCHMARK=1`
   logs 240-frame 1920×1080 measurements per tier (run with `go test -v`).
   Browser/GPU measurements and human listening remain separate acceptance steps.
@@ -1361,6 +1399,31 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   Glyphs are decorative (`aria-hidden`) and every control keeps its text label; a
   live poll rewrites a label span, never the button that carries the glyph. The
   sidebar lists the cases with a status dot and never grows a second column.
+- The header band shows the spent budget as two meters — elapsed time and tool
+  calls against the accepted profile — beside the status chip, the phase badge and
+  the token counts. `v.progressMeters` renders them and stamps a `data-sig` of the
+  four numbers; the poll replaces the meters only when that signature changes.
+  The phase badge carries `data-phase` and hides itself while the phase is the
+  research phase, because the status chip already says it.
+- A clarification question gets its own panel inside the header band, above the
+  action row: a heading, the `.dt-answer` field and a `data-do="answer"` button
+  that posts the same `continue` action with the reply. An empty answer keeps the
+  run waiting, marks the field with `aria-invalid` and focuses it instead of
+  failing. The generic Continue action in the action row stays available.
+- Without a report the report tab shows the live research state
+  (`v.livePanel`): the newest activity entries and the number of recorded
+  sources. It replaces the empty page, not the tabs.
+- One primary action per state — Start, Continue or Finish — carries
+  `.dt-btn-primary`; Deepen and Change model stay neutral, Delete is a
+  `.dt-btn-danger` and is separated from the rest. The effort control keeps its
+  label next to the select.
+- The research form keeps **Start research** reachable: the action row is sticky
+  at the bottom of the form. The automatic update settings appear only after its
+  switch is on, and the form reveals the tools of the server as chips. Without a
+  case the sidebar is empty and the form takes the whole width.
+- The sidebar rows are reconciled in place. A poll must not replace the list
+  markup, because that would drop a click that is on its way to the mouse. A
+  running case carries its budget as a thin bar.
 - `DetectiveApp` owns a per-window instance with cancellable polling. Disposal
   aborts that window's UI controller only; it does not stop the run. Research
   remains owned by the server. While a case is open, one refresh chain reads
@@ -2216,6 +2279,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `window.CYDCreatorApp = { render, dispose, instances }` through `appGlobalName`. Each shell module stays
   below 1100 lines and starts with a purpose comment, `'use strict'` and `window.CYDCreatorParts`
   (`checkCYDCreatorModule`; `knownOversizedContinuations` does not exempt them; `app.js` is near 900 lines).
+- `cyd-creator-home.js` loads the versioned, transparent ImageGen logo from `ui/img/cyd-creator-home.webp`.
+  Center it below recent projects within the scroll flow. Keep the alt text empty because the heading names the app.
 - `cyd-creator-app.js` builds one `inst` per window and composes dock, code, agent, home and, when
   `P.designer` exists, the designer. `inst.flushAll()` → Promise<boolean> saves layout and code. `inst.api` is
   `Object.create(P.api)` whose `startJob` flushes first and throws the save error when that fails (override
@@ -3917,6 +3982,20 @@ buttons and menu popovers remain excluded from those gestures.
     locales.
     Checks: `go test ./ui -run '(?i)DesktopVideoStudioPlan' -count=1` (strings) and
     `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '(?i)DesktopVideoStudioPlan' -count=1 -timeout 15m` (tour).
+- Voiceover (no new script; `video-studio-jobs.js`, `video-studio-plan.js`, `video-studio-plan-board.js`): the import-bar
+  `[data-action="open-voiceover"]` (`.vs-import-voice`, hidden unless `status.voiceover.available`) runs
+  `P.openVoiceover(s)`. Its voices come from `P.loadVoices(s)` (`GET …/voices`, cached 60 s per window and shared with
+  the board; `force` bypasses). Submit calls `P.createJob(s, {kind:'voiceover', text, voice}, …, placeVoiceover)`; the
+  hook places the asset with `addAssetToTrack(s, id, '', frame)` at the frame captured at submit, once the refresh
+  that loaded it ran. Board controls: `data-plan-field="audio.voice"`, `data-plan-action="voice"` / `"voice-all"`,
+  `data-plan-voice`, `data-plan-audio`, `data-plan-measured`. `voiceScene` runs `flush` first (a failed save starts
+  nothing), then posts `{kind, scene_id, text, voice}`; `voiceNext` runs the Read-all queue. `createJob` takes an
+  optional sixth argument `onFailed(error, job)`, called when polling rejects (including a 404); the board passes `lost`
+  to unlock the scene. Hiding the board (`board.hidden`) pauses its `<audio>` players. `renderJobs` calls
+  `VideoStudioPlan.jobsChanged(s)` after every job list change, which runs `refreshNarration`; the 412 narration-only
+  rebase is in `save()`. Strings: `videoStudio.voiceover.*` and `videoStudio.plan.voice*`. Checks:
+  `go test ./ui -run '(?i)DesktopVideoStudioVoiceoverStrings' -count=1` and
+  `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '(?i)DesktopVideoStudioPlanVoiceoverBrowser' -count=1 -timeout 15m`.
 
 ### Mission Control contract
 
@@ -4068,8 +4147,13 @@ buttons and menu popovers remain excluded from those gestures.
   danger colors.
 - Code Studio editor/terminal surfaces follow `--cs-*` aliases mapped to
   `--vd-theme-*`; CodeMirror theme selection stays in `code-studio/editor.js`.
-  Editor text defaults to 12px in CodeMirror and the textarea fallback; saved
-  zoom preferences remain authoritative and View > Reset Zoom restores 12px.
+  Editor text defaults to 11px in CodeMirror and the textarea fallback; the
+  status bar renders the size as a stepper group (`data-status-zoom-out`,
+  the value `data-status-zoom` which resets, `data-status-zoom-in`). Only an
+  explicit zoom choice is persisted (`editorFontSize` plus
+  `editorZoomExplicit: true`); a stored size equal to the former 12px default
+  without that flag follows the current default, and View > Reset Zoom
+  restores 11px.
 - Network Cameras live tiles and detail video stay dark viewports (`#05080d` /
   `#030509`); toolbar, cards, and modal chrome use `--nc-*` aliases mapped to
   `--vd-theme-*`. Online/offline and danger badges stay semantic.
@@ -4173,16 +4257,30 @@ buttons and menu popovers remain excluded from those gestures.
   The earlier fault was a fixed north-up camera, not the physics. Guard:
   `scripts/test-aura-drift-camera.mjs` and `TestDesktopAuraDriftSteeringBrowser`.
 - Control feel (Andi's play-test): short corrections must be restrained, while a held key may
-  wind on a wider wheel lock. `readInput` maps the digital ramp through `AD.steerCurve`
-  (progressive, `AD.STEER_LINEAR` = 0.60, odd/clamped, ±1 still full scale); the AI writes its
-  controller output straight into `stepVehicle`, so it shares the solver but not the keyboard
-  ramp. `aura-drift-physics.js` owns the wider lock (`MAX_STEER` 0.58 rad) for every car and
-  keeps `SPEED_TAPER` at 0.018 (a changed taper breaks the drift medal calibration);
-  `cos(delta)` keeps full-lock cornering from getting stronger. Bump
-  `AD.GHOST_HANDLING` (`5` after adding hills and crest jumps) with every handling or
-  elevation/physics change: tapes from the linear 0.50 rad lock cannot replay. Guards:
-  the tap, ratio, wheel-lock and one-g checks in
+  wind on the full wheel lock. `readInput` tracks uncurved `rawSteer` (`AD.digitalSteer`)
+  separately from `AD.steerCurve` (progressive, `AD.STEER_LINEAR` = 0.60, odd/clamped, ±1 still
+  full scale) so holding a key reaches ±1 without feeding back into a ~0.64 cap; reset `rawSteer`
+  on race start, menu, pause and focus loss. The AI writes its controller output straight into
+  `stepVehicle`, so it shares the solver but not the keyboard ramp. `aura-drift-physics.js` owns
+  the wider lock (`MAX_STEER` 0.58 rad), clamps longitudinal load transfer to ±0.15 g so
+  throttle/boost keep front steering bite (`muFront` gently blended with `steerK`), and keeps
+  `SPEED_TAPER` at 0.018 (a changed taper breaks the drift medal calibration); `cos(delta)` keeps
+  full-lock cornering from getting stronger. `AD.SURFACES` keeps off-asphalt loose grip above 0.45
+  and `aura-drift-core.js` floors weaker cars' handling stats while boosting pad/nitro/drift
+  thrust. `stepActor`/`outroStep` sample the track after `stepVehicle`/`stepAir` moves the car
+  and `AD.resolveWall` applies identical impact-scaled deceleration (`WALL_KEEP_BASE`..`WALL_KEEP_MIN`)
+  and continuous scrape drag (`WALL_SCRAPE_RATE`) for player, AI and ghost. Bump `AD.GHOST_HANDLING`
+  (`7` after post-step wall resolution and impact-scaled barrier slowdown) with every handling,
+  booster or elevation/physics change: older tapes cannot replay. Guards: the tap, ratio,
+  wheel-lock, full-throttle cornering, nitro punch, one-g and wall-parity checks in
   `scripts/test-aura-drift-physics.mjs`, plus the camera and browser direction checks above.
+- Weapons (`aura-drift-weapons.js`, `aura-drift-projectiles.js`): forward projectiles (`rocket`,
+  `mg`, `ducks`, `harpoon`) inherit shooter-relative forward speed so they overtake full-speed
+  racers; `emp_charge` and `rail_charge`/`rail_aim` track the live shooter during charge; `air_horn`
+  and `glove` shove rivals ahead laterally instead of boosting them forward; `hit`-source launches
+  land with `wobble`/`crash` and never award perfect-landing bursts, nitro or tricks; `'bubblegum'`
+  belongs in `aura-drift-actors.js` `POOLS` so 3D hazard meshes recycle. Guard:
+  `scripts/test-aura-drift-weapons.mjs` and `scripts/test-aura-drift-balance.mjs`.
 - Hills and crest jumps: `aura-drift-track.js` supports $C^2$ `hills` (`z`, `slope`, `curveZ`
   on samples and `AD.evalHills` / `AD.roadProfileAt` / `AD.roadHeight`) on `alpenpass`,
   `wuesten-canyon`, `wald-rallye`, `gletscherpass`, `industrie-ring` and hilly `dailyTrack`
@@ -4241,7 +4339,12 @@ buttons and menu popovers remain excluded from those gestures.
   `scripts/aura-drift-synth/`, rebuilding the pack with `build-aura-drift-audio.mjs --write`,
   and extending `AD.AUDIO_GROUPS`, `CORE_GROUPS`, `AD.GROUP_GAIN_DB`, `AD.SYNTH_FALLBACK`,
   `AD.SYNTH_LOOPS`, the event switch and the group list in `scripts/test-aura-drift-audio.mjs`
-  together.
+  together. Player engines also feed the biome `reverbSend` with car-specific `DRIVETRAIN` profiles,
+  boost sub+noise afterburner and upshift throttle cuts; `aura-drift-audio.js` caches biome-tailored
+  stereo convolver IRs (iterating `data.length` so 64-sample mock buffers stay safe) and drives
+  airborne wind rush, `v.planing` hydro spray, stereo kerb rumbles and drift-charge harmonic hum;
+  `aura-drift-music.js` keeps its node set within `{Gain, BiquadFilter, Oscillator, BufferSource}`
+  so `scripts/test-aura-drift-audio.mjs` passes.
 - Conditions: `aura-drift-conditions.js` turns the seeded weather schedule into a live state
   (`blend` crossfade, `gust`, `wetness`, `visibility`, `grip`) and queues `events` (`lightning`,
   `gust`) that `aura-drift-race.js` re-emits for the presentation. Every value is closed-form in
@@ -4313,12 +4416,22 @@ buttons and menu popovers remain excluded from those gestures.
   structures, grades a level Start/Finish paddock terrace out to `e = 22 m`, computes exact `minY`
   plus harbour waterline draft (`WATER_DRAFT`) for boats/buoys without altering reviewed GLBs, and
   anchors every land footprint corner onto the lowest rendered terrain triangle (`sink <= 0`, never clamping upward).
-  `aura-drift-terrain.js` uses padded smooth vertex normals and procedural detail/bump maps (no
-  per-triangle checkerboard noise or `flatShading`). `aura-drift-env-fx.js` (`AD.createEnvFx`) adds
-  instanced ground contact shadows and biome optical highlights (volumetric sun shafts, animated
-  alpine cable-cars, harbour lighthouse searchlight and water wakes, salt UFO tractor beam and
-  geysers, industry power lines and plumes, glacier camp floodlights and spindrift, metro lamp light
-  pools and sky beams) with `transparent: true, depthWrite: false` so Ultra GTAO skips them cleanly.
+  `aura-drift-terrain.js` uses padded smooth vertex normals, rotated macro-scale detail blending,
+  biome-specific base roughness and procedural detail/bump maps (no per-triangle checkerboard noise
+  or `flatShading`). `aura-drift-road.js` adds surface `bumpMap` micro-relief, `MeshPhysicalMaterial`
+  reflective puddles (`transparent: true, depthWrite: false`), 3D beveled kerbs and instanced
+  outer-corner apex chevrons outside the start straight. `aura-drift-props.js` sorts start-gantry
+  lamps left-to-right matching HUD countdown indexing (`+1`) and scales sway amplitude with `gust`.
+  `aura-drift-carlight.js` emits twin forward projector beams and rear wet-road brake-light bounce
+  pools. `aura-drift-render3d.js` modulates sun/env lighting with weather & lightning flashes and
+  feeds biome-specific PMREM reflections. `aura-drift-camera.js` and `aura-drift-hud.js` add corner
+  banking, boost surge, landing dip and peripheral speed lines only when `!reduced`.
+  `aura-drift-env-fx.js` (`AD.createEnvFx`) adds instanced ground contact shadows and biome optical
+  highlights (volumetric sun shafts, circling sky birds, drifting valley mist, animated alpine
+  cable-cars, harbour lighthouse searchlight, lantern cones/pools and water wakes, salt UFO tractor
+  beam and geysers, industry power lines and plumes, glacier camp floodlights and spindrift, metro
+  lamp light pools and sky beams) with `transparent: true, depthWrite: false` so Ultra GTAO skips
+  them cleanly and skips mist/birds on `low`/reduced.
   Guard: `scripts/test-aura-drift-props.mjs` (every prop stands on its ground, Start/Finish grandstands sit
   level, and rendered footprints have zero ungrounded air gaps across all eight tracks).
 - `AD.driftZonePaint` builds approach and scoring marks from the same zone boundaries used
@@ -4333,10 +4446,13 @@ buttons and menu popovers remain excluded from those gestures.
 - Tracks are closed Catmull-Rom splines with a 64 m spatial grid and 320 m chunk canvases
   (2D) or chunk geometry (3D) capped per quality tier.
 - AI pace matches the player: `AD.aiTerminalSpeed` solves the solver's own drive, drag and
-  rolling force balance for each car, surface and state, so rivals reach the same full-throttle
-  speed as an identical player car. Corner speeds come from a braking envelope over
-  `track.curvature` (rad/m) at fixed metre distances, scaled by grip, handling and driver
-  skill; grip never cuts straight-line speed. A short pure-pursuit aim (`12 + 0.5 * speed`)
+  rolling force balance for each car, surface, active boost pad/overdrive and state, so rivals
+  reach the same full-throttle speed as an identical player car. Corner speeds use `CORNER_G = 1.35`
+  (matching `AD.ARCADE_GRIP`) over `track.curvature` (rad/m) at fixed metre distances, scaled by
+  grip, handling, driver skill and deterministic pace/line rhythm (`phaseA..phaseC`). Smoothed
+  steering response, relaxed barrier repulsion (`corridor > 0.62`), and post-wall-hit recovery
+  (`wallJolt` easing throttle and suppressing nitro/handbrake briefly) keep opponents from driving
+  like rails while preserving identical vehicle physics. A short pure-pursuit aim (`12 + 0.5 * speed`)
   replaces the speed-growing look-ahead that cut corners and scraped walls. The bounded,
   disclosed 6% catch-up, overtaking line, handbrake slides where grip allows, reverse recovery
   and deterministic marshal respawn are unchanged; `scripts/test-aura-drift-balance.mjs` pins
@@ -4381,8 +4497,9 @@ buttons and menu popovers remain excluded from those gestures.
   *before* the render of that frame, a resize repaints the view at once (the resize
   observer runs after the animation frame), and the renderer only reallocates the
   buffer when the size really changed. The canvases are sized by the stylesheet
-  (absolute, inset 0): never write an inline pixel size on them, it makes the window
-  content overflow and feeds the resize loop. A failing HUD is caught and emptied,
+  (absolute, inset 0, width/height 100% so replaced `<canvas>` elements do not size
+  to their `dpr`-scaled backing store on HiDPI displays): never write an inline pixel
+  size on them, it makes the window content overflow and feeds the resize loop. A failing HUD is caught and emptied,
   never left to the frame loop, which would read the error as a dead renderer and
   drop the race to the 2D view.
 - A hidden or inactive window draws nothing, and the browser can drop the canvas texture
@@ -4557,6 +4674,13 @@ buttons and menu popovers remain excluded from those gestures.
   `go test ./ui/ -run TestDesktopChess`, `node scripts/test-chess-assets.mjs`
   and `node scripts/test-chess-browser.mjs` (plates, rim order and flip, skins,
   clocks, selection and legal-move markers, capture trays, the stacked layout).
+- Every chess glyph is an action icon: the template in `chess-fx.js` gives every
+  icon the `vd-chess-action-icon` role, so the shell runtime draws it in the
+  colour of its own control (a packed atlas or a symbol in the current colour).
+  A plain theme image keeps the dark colour of its file and disappears on the
+  dark chess chrome, so the review scrubber and the settings row keep the role.
+  Verify with `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run
+  TestDesktopChessIconsStayVisible`.
 - `writer.js` owns Autor's native DOCX document, file operations and lifecycle;
   `writer-commands.js` owns the command table every surface reads (menus,
   toolbar, shortcuts, tooltips), the one "blocked while suggesting" rule, the
@@ -4936,9 +5060,26 @@ registration lives in `internal/desktop/types.go`.
   delay. It is
   drawn by `ctx.drawEnemyFxWorld(c)` between `fxDrawWorld` and `renderDangers`, and
   ticked by `ctx.updateEnemyFx(dt)` from `updateExp`. Pools are bounded by
-  `GC.FX_CAPS` (`telegraph`, `enemyMarks`, `chain`, `smolder`, `dust`, `afterimage`) via `ctx.settings.particles`,
+  `GC.FX_CAPS` (`telegraph`, `enemyMarks`, `chain`, `smolder`, `dust`, `afterimage`, `charge`) via `ctx.settings.particles`,
   honour `ctx.settings.reducedMotion`/`prefers-reduced-motion`, and are cleared
   whenever the game leaves `PLAYING`/`STAGE_INTRO` so no mark freezes over menus.
+- Attacker polish round (2026-11, second pass) adds the muzzle charge bloom
+  (`drawMuzzleCharge` in `galaxa-enemy-fx.js`, tint from `GC.ENEMY_CHARGE_TINT`,
+  cap `GC.FX_CAPS.*.charge`): every charging attacker grows a converging ring
+  at its muzzle, and its progress is read from the live `e.shotWarning` against
+  `e.shotWarnTotal`, so the tell can never drift away from the shot it warns
+  about. Reduced motion keeps a static readiness dot instead of the bloom. The
+  same round adds the shy peek iris (`fxShyPeek`), the return-volley flare
+  (`fxVolleyReturn`), the berserk overdrive flare (`fxBerserkFlare`) and the
+  mute-guarded `muzzleCharge`, `shyPeek`, `volleyReturn` and `berserkFlare`
+  SFX. Tuning lives in `GC.MUZZLE_CHARGE`, `GC.FAKEOUT`, `GC.SHY`
+  and `GC.BERSERK` in `galaxa-constants.js`.
+- The quirk contracts are strict and are pinned by
+  `scripts/test-galaxa-attacker-polish.mjs`: the "volley" quirk answers with
+  exactly one shot (`e.volleySpent`), the "fakeout" quirk runs a longer tell
+  than an ordinary shot (`GC.FAKEOUT.warningMult`) and displaces its muzzle,
+  and the "shy" quirk never dives from the generic formation launcher - it
+  peeks for `GC.SHY.noticeMs` first and only then commits.
 - Enemy unpredictability (quirks, feints, squad/revenge/pincer dives, dive path
   profiles, species abilities) lives in `galaxa-entities-behaviors.js` with tuning in
   `galaxa-constants.js` (`GC.ENEMY_QUIRKS`, `GC.QUIRK_CHANCE`, `GC.FEINT`,
@@ -5393,6 +5534,17 @@ registration lives in `internal/desktop/types.go`.
   1099 px and 719 px app-width breakpoints and `container-name: mailer-compose`
   for the composer. Viewport media queries are forbidden. The reader is an
   overlay pane below 719 px, and the list panel stays the flex child.
+- A reload keeps the painted panes. The list skeleton appears only for a new
+  scope (view, folder, account, remote mode) or an empty pane; list, reader and
+  the per-message rule-run report repaint through markup comparison
+  (`repaintStable` in `mailer.js` / `state.markup`), which writes only changed
+  markup and restores scroll position and focus. A background refresh (timer,
+  `mailer_changed`, after actions) with unchanged data rewrites nothing: rows
+  keep their element identity, the open thread keeps its rendered mail frame,
+  known rule runs stay visible while their report refreshes, and reopening the
+  shown thread never flashes the loading placeholder. Writes that bypass
+  `repaintStable` (the skeleton) must clear the tracked markup. Verify with
+  `scripts/test-mailer-browser.mjs` (its background-reload assertions).
 - The reader hands the whole pane to the message body. `.vd-mailer-reader` is a
   flex column, the message stack and the message grow into the free height, and
   the mail frame is an absolutely positioned iframe inside a relative wrap, so
@@ -5525,10 +5677,18 @@ registration lives in `internal/desktop/types.go`.
   delay through `onThunder`. Clamp every
   `pow()` base: multisampled edge extrapolation yields NaN otherwise, and bloom
   smears one NaN over the whole frame.
+- The sea's own height function in `sysworld-atmosphere.js` (`float height(vec2 p)`) is a
+  contract with the harbour: it must stay in step with `seaHeight()` in
+  `sysworld-harbour.js`, or the boats float above the waves or sink into them
+  (`node scripts/test-system-world-harbour.mjs`). The surface shading is a separate layer on
+  top of that height: a Schlick fresnel against the sky's own gradient, an analytic chop that
+  fades with the distance, hash-based glitter instead of a sine grid, a foam lace along the
+  shore and the city's lights at night. Keep the shading free of `pow()` bases that can go
+  negative, and never name a GLSL variable `patch` (a reserved word).
 - `sysworld-surfaces.js` gives the UV-less kit surface detail: six generated tileable maps
   (`ui/3d/system-world/textures/v1/`, R albedo / G roughness / B height) projected triplanar
   through `onBeforeCompile` on materials matched by name (`city.road|stone|graphite|titanium|
-  bronze|ceramic|leaf` and the island ground). Emissive glass and signals
+  bronze|ceramic|leaf|bark` and the island ground). Emissive glass and signals
   (`city.glass|garden-glass|cyan|jade|lantern-glow`) stay deliberately untextured;
   `test-system-world-surfaces.mjs` asserts no kit material is left unmapped.
   Static geometry uses world space; moving or
@@ -5542,6 +5702,16 @@ registration lives in `internal/desktop/types.go`.
   individually by time of day; larger lit parts and horizontal fixtures only dim. Pane light
   is decorative, never telemetry. Static walls darken towards their foot and the quay wall
   carries a wet waterline (world space only). Verify `node scripts/test-system-world-surfaces.mjs`.
+- `sysworld-foliage.js` rebuilds the street trees and the planted beds when the model is
+  loaded: the kit's soft part (`crown` for the trees, `foliage` for the beds) is replaced by a
+  cluster of leaf clumps - a few in the heart of the crown, many on its skin - with a
+  sun-above gradient and a per-clump tone in COLOR_0, and the trunk gets the matte `city.bark`
+  material instead of the city's `city.bronze`. The kit GLBs stay exactly as authored: never
+  rebuild them for a look change, the manifest and its hashes are the asset contract. Every
+  rebuilt crown stays inside the envelope and the triangle budget the kit spent on it, the
+  clumps are deterministic, and the per-tree variation comes from the instance colour and the
+  placement scale, never from new geometry. Verify
+  `node scripts/test-system-world-foliage.mjs`.
 - Look by time of day: bloom and exposure rise towards night; the day keeps thin fog, low
   sea mist and restrained ambient fill for readable shadows. The spire reactor keeps a dim
   idle glow between jobs (the busy pulse stays the signal; reduced motion switches both off),
@@ -5858,7 +6028,7 @@ registration lives in `internal/desktop/types.go`.
   asserts live hologram/atmosphere/drone stats without text leaks, captures
   Three.js console errors, and fails when the canvas renders flat (blank
   post-processing). Screenshot/performance reports stay ignored.
-- Phase 6 checks: `node scripts/test-system-world-{picture-checks,aviation,view,furniture-lod,patrol-label,visitor-placement}.mjs`,
+- Phase 6 checks: `node scripts/test-system-world-{picture-checks,aviation,view,furniture-lod,foliage,patrol-label,visitor-placement}.mjs`,
   and the picture and budget tools `node scripts/system-world-picture-checks.mjs sheet|compare|lit-compare|budget-init|budget-check`
   (the frame-time gate is `budget-check --budget scripts/system-world-budget.json --reports <dir,dir>` over the reports of
   `node scripts/system-world-survey.mjs --out <dir> --tier <tier> --timing`; see `assets/system-world/README.md`).
@@ -5901,10 +6071,11 @@ registration lives in `internal/desktop/types.go`.
   gates the one-shot super-ready cue in `updateFX`. Menu states (SHOP, evo
   choice) tick `updateFX` so leftover gameplay FX decay instead of freezing
   as artifacts over the menu panels.
-- Enemy-behaviour pass (2026-10) and polish pass (2026-11) add `feintWhistle`,
+- Enemy-behaviour pass (2026-10) and polish passes (2026-11) add `feintWhistle`,
   `squadDive`, `rageGrowl`, `shuffleRumble`, `smolderIgnite`, `smolderBlast`,
   `phaseShift`, `shieldGuard`, `carrierDeploy`, `sniperCharge`, `afterburner`,
-  `helixShot`, `asteroidHit` and `asteroidShatter` SFX (mute-guarded), three
+  `helixShot`, `asteroidHit`, `asteroidShatter`, `muzzleCharge`, `shyPeek`,
+  `volleyReturn` and `berserkFlare` SFX (mute-guarded), three
   eager 12-frame non-expansion FX sheets (`fx-warp-rift.webp`,
   `fx-aegis-hex.webp`, `fx-sonic-surge.webp` -> `fx.warp_rift`, `fx.aegis_hex`,
   `fx.sonic_surge`), plus the `galaxa-enemy-fx.js` effects
@@ -6111,9 +6282,11 @@ registration lives in `internal/desktop/types.go`.
   Preview targets belong only to the selected website and provider; inactive
   targets and failed deployments cannot be revived through history fallbacks.
   A stored cloud URL has unknown reachability. Local `local_preview` failure or
-  a different saved project hides the iframe and shows the empty-state guidance;
-  an empty viewport frame must not cover that guidance. Refresh rechecks status,
-  and stale requests cannot repaint a newer selection. Verify
+  a different saved project falls back to the selected site's static project
+  preview when available. Label it separately from publication and disable live
+  annotations on that preview. An empty viewport frame must not cover the
+  empty-state guidance. Refresh rechecks status, and stale requests cannot repaint
+  a newer selection. Site actions and inspector tabs wrap within narrow panes. Verify
   `TestHomepageStudioFailedLocalPreviewBrowser` and Homepage Studio target tests.
   The `not_deployed` badge means publication of the current version is unconfirmed
   in the ledger; it must not claim that no external website exists.
@@ -6313,7 +6486,9 @@ registration lives in `internal/desktop/types.go`.
   drawing passes or ordinary-hit hitstop. Respect particles, shake and
   reduced-motion settings. No child DOX file needed.
 - `galaxa-enemy-fx.js` owns the enemy-side FX (telegraph glints, feint/shuffle
-  rings, rage auras, kill chains, hit pops) via `GC.createEnemyFx`, drawn between
+  rings, rage auras, kill chains, hit pops, the muzzle charge bloom, the shy
+  peek iris, the return-volley flare and the berserk flare) via
+  `GC.createEnemyFx`, drawn between
   `fxDrawWorld` and `renderDangers` and ticked from `updateExp`. Keep its pools
   bounded by `GC.FX_CAPS` and clear them outside `PLAYING`/`STAGE_INTRO`.
   No child DOX file needed.
@@ -6626,7 +6801,11 @@ registration lives in `internal/desktop/types.go`.
   load failures use `desktop.load_failed`. Webamp unsupported-browser errors
   use `desktop.winamp_unsupported`; launcher `notifyError` maps the
   English sentinel and reuses `desktop.load_failed` for other
-  load failures. Leave the Webamp skin unchanged. No child DOX
+  load failures. Webamp starts in its built-in double-size mode when
+  `webampHasRoomForDoubleSize()` finds at least 640x640 px in
+  `vd-window-layer`; cramped desktops keep the classic 275 px size, and
+  Webamp's own menu can still toggle the mode. Leave the Webamp skin
+  unchanged. Verify `TestDesktopMusicPlayerUsesLocalWebamp`. No child DOX
   file needed.
 - The todo window stays readable while it refreshes: a reload restores the
   focused field, the caret inside it and the checklist item the user was
@@ -6730,6 +6909,8 @@ registration lives in `internal/desktop/types.go`.
   atmosphere post chain, camera modes and disposal. Build to
   `ui/js/vendor/system-world/`; never classic-script load this source.
 - `sysworld-furniture-lod.js` - Furniture near and far instance sets: the thresholds (`FURNITURE_LOD`, `nearFlag`), the designs that get sets (`setDesigns`) and the instanced sets `sysworld-scene.js` syncs.
+- `sysworld-foliage.js` - Runtime foliage: the leaf clumps, the bark material, the per-tree
+  tone and scale, and the model upgrade that replaces the kit's soft part with them.
 - `sysworld-windows.js` - The shared `city.window` material: interior-mapped rooms, wall tones (`WINDOW_TONES`), the glass's own environment intensity (`WINDOW_ENV`) and the lit-room cap.
 - `sysworld-footing.js` - Pure footing: the critically damped height spring, the visitor's street hop (`HOP_SPEED`, `hopStep`), the two-bone leg solve, the stance weight and `adaptFeet` with the optional stair `snap`.
 - `sysworld-lobbies.js` - The lobby registry (podiums, stairs, halls, doors, wall and solid boxes) with `treadCentre` and `FOOT_HALF` for the feet on the flights.
@@ -7355,7 +7536,7 @@ registration lives in `internal/desktop/types.go`.
 ### Homepage Studio managed website evidence
 
 - Render locations, provenance, check timestamps and grouped automatic reasons from the shared managed-site model. Escape all ledger strings and retain the safe URL filter.
-- Stored URLs do not prove liveness; render explicit target state. Keep Homepage labels translated in all sixteen Desktop locales.
+- Stored URLs do not prove liveness; render explicit target state. Stopped targets, server-loopback URLs and remote filesystem paths are display text. Keep Homepage labels translated in all sixteen Desktop locales.
 - Verify Homepage source/locale tests and the deterministic browser timeline fixture.
 - Notifications: a published revision, `no_changes`, a question and a failed run arrive as
   a Desktop notification with `appId: "detective"` and `context.case_id`. The shell's

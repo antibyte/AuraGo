@@ -2,7 +2,7 @@
 
 ECalc is a formula collection for electronics in the Virtual Desktop. A calculator page shows the circuit, the formula and the results side by side, and it recalculates while you type. You enter the values you know and ECalc works out the rest. For resistors it also suggests the nearest standard value from an E series, and the standard-value combiner finds standard values that reach a target resistance, in series or in parallel.
 
-ECalc has 118 calculators in twelve categories, 49 reference tables (see [Tables](#tables)), seven component code pages (see [Component Codes](#component-codes)) and 127 pinouts of connectors, board headers, ICs and other parts with pins (see [Pinouts](#pinouts)). The agent can calculate with the same formulas, read the tables, codes and pinouts, and open a calculator for you (see [Using ECalc from the Agent](#using-ecalc-from-the-agent)). ECalc runs in your browser. It needs no provider and has no switch of its own in **Config**.
+ECalc has 118 calculators in twelve categories, 49 reference tables (see [Tables](#tables)), seven component code pages (see [Component Codes](#component-codes)) and 318 pinouts of connectors, board headers, modules, ICs and other parts with pins (see [Pinouts](#pinouts)). The agent can calculate with the same formulas, read the tables, codes and pinouts, and open a calculator for you (see [Using ECalc from the Agent](#using-ecalc-from-the-agent)). ECalc runs in your browser. It needs no provider and has no switch of its own in **Config**.
 
 ## Table of Contents
 1. [Opening ECalc](#opening-ecalc)
@@ -439,7 +439,7 @@ Resistor colours follow IEC 60062:2016. Where makers still print an older tolera
 
 ## Pinouts
 
-The **Pinouts** category holds 127 pinouts of connectors, board headers, IC packages and other parts with pins. Open a pinout from the category. The list is sorted into the seven groups **Data and video**, **Audio**, **PC power and fans**, **Boards**, **Debug and interfaces**, **ICs** and **Vehicle and mains**; the groups are listed at the end of this section.
+The **Pinouts** category holds 318 pinouts of connectors, board headers, modules, IC packages and other parts with pins. Open a pinout from the category. The list is sorted into the eight groups **Data and video**, **Audio**, **PC power and fans**, **Boards**, **Modules and sensors**, **Debug and interfaces**, **ICs** and **Vehicle and mains**; the groups are listed at the end of this section.
 
 A pinout page shows:
 
@@ -452,7 +452,7 @@ A pinout page shows:
 - **Pin table:** the columns **Pin**, **Name**, **Function**, **Type**, **Wire** and **Notes**. The Wire column appears only when a pin of the variant has a wire colour.
 - **Notes and source:** the notes of the pinout and the source it was taken from, at the foot of the page.
 
-**Two views.** 61 of the 127 pinouts have a **View** choice. Their two views carry the names of the item, for example *Plug (cable end)* and *Receptacle (on the host or hub)*. The drawing shows the contacts as you see them when you look at the mating face, the face that meets the other part. A plug and its socket face each other when they are mated, so seen from their mating faces they are mirror images: left and right swap. ECalc draws the view that the pinout stores as its drawn view as it is, and the other view as the mirror image. Numbers and names stay readable, but the contacts move to the other side of the drawing. Boards and ICs have one fixed view and no choice. The Raspberry Pi 40-pin header is the one board with a View choice.
+**Two views.** 104 of the 318 pinouts have a **View** choice. Their two views carry the names of the item, for example *Plug (cable end)* and *Receptacle (on the host or hub)*. The drawing shows the contacts as you see them when you look at the mating face, the face that meets the other part. A plug and its socket face each other when they are mated, so seen from their mating faces they are mirror images: left and right swap. ECalc draws the view that the pinout stores as its drawn view as it is, and the other view as the mirror image. Numbers and names stay readable, but the contacts move to the other side of the drawing. Boards and ICs have one fixed view and no choice. The Raspberry Pi 40-pin header is the one board with a View choice.
 
 **SOT packages.** The two SOT examples are drawn from above, with the marking side up, as the datasheets show them. On SOT-23, pin 1 is at the lower left, pin 2 at the lower right and pin 3 alone at the top. On SOT-223, pins 1 to 3 run along the bottom from left to right, and the tab is pin 4 at the top. Like the TO-92 page, the SOT pages list examples only. They have one fixed view and no **View** choice.
 
@@ -469,7 +469,7 @@ A pinout page shows:
 
 **Wire colours.** A wire colour is shown only where a standard or guide names one, for example for USB Type-A, RJ45, ATX, FTDI, Qwiic, Grove and the servo cable. Some cables differ from those colours. The ATX notes say to go by position, not by colour.
 
-**Variants.** Ten pinouts have variants. RJ45 (8P8C) has T568A and T568B, which differ only in the wire colours of the green and orange pairs. The 3.5 mm headset jack (TRRS) has CTIA (AHJ) and OMTP. DisplayPort has the Source side (output) and the Sink side (monitor input), which number pins 1 to 12 differently. The 6.35 mm jack has the balanced, stereo and insert variants. D-Sub 25 has the parallel port (IEEE 1284, PC side) and RS-232 variants. RJ11 / RJ12 has RJ11 (6P4C, positions 2 to 5) and RJ12 (6P6C), and the microSD card has SD mode and SPI mode. TO-92: examples has thirteen part examples: BC337, BC547, BC557, PN2222A, 2N3904, 2N3906, 2N7000, BS170, LM35, 78L05, TL431, DS18B20 and TMP36. SOT-23: examples has four (BC847, MMBT3904, 2N7002 and BSS84), and SOT-223: examples has two (LM1117 and BCP56). Two of these examples are traps. The BS170 is wired the other way round from the 2N7000: drain on the left, source on the right. The DS18B20 has ground on the left and the supply on the right, the reverse of the LM35.
+**Variants.** Twenty-two pinouts have variants. RJ45 (8P8C) has T568A and T568B, which differ only in the wire colours of the green and orange pairs. The 3.5 mm headset jack (TRRS) has CTIA (AHJ) and OMTP. DisplayPort has the Source side (output) and the Sink side (monitor input), which number pins 1 to 12 differently. The 6.35 mm jack has the balanced, stereo and insert variants. D-Sub 25 has the parallel port (IEEE 1284, PC side) and RS-232 variants. RJ11 / RJ12 has RJ11 (6P4C, positions 2 to 5) and RJ12 (6P6C), and the microSD card has SD mode and SPI mode. TO-92: examples has thirteen part examples: BC337, BC547, BC557, PN2222A, 2N3904, 2N3906, 2N7000, BS170, LM35, 78L05, TL431, DS18B20 and TMP36. SOT-23: examples has four (BC847, MMBT3904, 2N7002 and BSS84), and SOT-223: examples has two (LM1117 and BCP56). Two of these examples are traps. The BS170 is wired the other way round from the 2N7000: drain on the left, source on the right. The DS18B20 has ground on the left and the supply on the right, the reverse of the LM35. The twelve variants that come with the new pinouts are these. The LOLIN C3 mini, in V2.1.0 (with an RGB LED) and V1.0.0 (with a blue LED), where the order of GPIO0 to GPIO3 on J2 differs. The ST-Link V2 clone dongle, with the print RST / SWDIO or RST / SWCLK in the first row. The 0.96 inch OLED module with I2C, with VCC and GND in either order. The Nokia 5110 LCD, in the RST-first and the VCC-first order. The single-digit and four-digit 0.56 inch 7-segment displays and the 8×8 LED matrix 1088AS and 1088BS, each in its common cathode or common anode form (row cathodes or row anodes for the matrix). The StepStick stepper drivers A4988, DRV8825 and TMC2208. The TB6612FNG motor driver, in the SparkFun and the Pololu layout. The DHT11 module, with the carrier marked + OUT - or the KY-015. The MQ-2 gas sensor, as the blue board or as the Joy-IT SEN-MQ2. The ESP32-WROOM-32E and ESP32-WROOM-32D modules, whose pads 17 to 22 differ.
 
 **Pin-compatible parts.** Some parts share the pins of a listed item. They are named in that item's notes rather than listed on their own, and the search finds them by name: the TLC555 on the NE555 (in the 8-pin packages), the TL072 and the NE5532 on the LM358 (in the 8-pin packages), the MAX3232 on the MAX232, and the AMS1117 with the same leads 1 to 3 as the SOT-223 LM1117. The TMP36 has its own variant on the TO-92 examples page. Read the notes before you swap a part: the datasheet of the AMS1117 does not say what its SOT-223 tab is connected to, so check the tab on the part.
 
@@ -481,7 +481,7 @@ A pinout page shows:
 
 **Approximations.** The angles of the 13-pin trailer socket are within about 7 degrees of the maker's drawing; the contact numbers are exact. The angles of the Type 2 connector are rounded from a small drawing (about 5 degrees). The four sideband contacts S1 to S4 of the 12VHPWR and 12V-2x6 connector are drawn at the size of the power contacts; the real ones are smaller.
 
-**Not included.** These are left out because their pins could not be verified from a reliable source: the CEE 2P+E and 3P+N+E plugs (the positions of line and neutral), the HC-05 Bluetooth module, I2C OLED modules, the JST-XH balance plug, the speakON NL4 connector, the full-size SD card and the plain ULN2803 driver (the ULN2803A is included).
+**Not included.** These are left out because their pins could not be verified from a reliable source: the CEE 2P+E and 3P+N+E plugs (the positions of line and neutral), the JST-XH balance plug, the speakON NL4 connector, the full-size SD card, the plain ULN2803 driver (the ULN2803A is included), the CP2102 and CH340 USB to TTL adapter boards (no two readable sources for one layout), the small CAN transceiver boards, the one-channel relay board (its sources disagree on NO and NC and on the active level), the AMS1117 and XL4015 regulator modules, the Sunton ESP32-2432S024 (the direction of its connectors cannot be read anywhere), the Digispark (its maker's site could not be reached), the TL071 (the Texas Instruments datasheet contradicts itself on whether pins 1 and 5 are offset null or not connected, and no second maker's sheet could be opened), the XR2206 (no maker document could be reached), and the Arduino Due and Arduino Zero (no pinout was written for them). The ATmega32A is not named in the ATmega32 item, because its datasheet could not be opened; the item rests on the ATmega32 and ATmega16 datasheets. The connector P1 of the Guition JC2432W328 is not drawn.
 
 ### Data and video
 
@@ -549,11 +549,136 @@ A pinout page shows:
 - Arduino Micro
 - Arduino Pro Mini
 - BBC micro:bit V2
+- SparkFun Pro Micro
+- Arduino Nano Every
+- Arduino Nano 33 IoT
+- Arduino Nano ESP32
+- Arduino UNO R4 Minima / WiFi
+- Arduino Nano 33 BLE / BLE Sense
+- Arduino Nano RP2040 Connect
+- Arduino MKR WiFi 1010
+- ESP32-2432S028R (Cheap Yellow Display)
+- ESP32-3248S035 (R/C)
+- ESP32-2432S032 (R/C/N)
+- Guition JC2432W328
+- ESP32-2424S012 (N/C)
+- ESP32-1732S019 (N/C)
+- Sunton ESP32-8048S043
+- Sunton ESP32-8048S070
+- Sunton ESP32-8048S050
+- Sunton ESP32-4827S043
+- Guition JC4827W543
+- DOIT ESP32 DEVKIT V1 (30-pin)
+- ESP32-C3 SuperMini
+- LOLIN S2 mini
+- LILYGO TTGO T-Display (ESP32)
+- LILYGO T-Display-S3
+- Waveshare ESP32-S3-Zero
+- LOLIN C3 mini
+- LOLIN S3 mini
+- ESP32-C6-DevKitC-1
+- Heltec WiFi LoRa 32 V3
+- WT32-ETH01
+- M5Stack ATOM Lite
 - WEMOS D1 mini
 - ESP32-C3-DevKitM-1
 - ESP32-S3-DevKitC-1
 - ESP32-CAM
 - Blue Pill (STM32F103C8)
+- Waveshare RP2040-Zero
+- Seeed Studio XIAO ESP32C3
+- Seeed Studio XIAO ESP32S3 / Sense
+- Seeed Studio XIAO RP2040
+- Seeed Studio XIAO SAMD21 (Seeeduino XIAO)
+- WeAct Black Pill (STM32F411 / STM32F401)
+- Teensy 4.0
+- Teensy 4.1
+- nice!nano v2 (nRF52840)
+- Adafruit HUZZAH32 ESP32 Feather
+- Adafruit Feather RP2040
+- Guition JC3248W535
+- Guition JC8048W550
+- Wireless-Tag WT32-SC01 Plus
+
+### Modules and sensors
+
+- ESP-01 (ESP8266)
+- nRF24L01 module (2×4)
+- HC-SR04
+- DHT22 / AM2302
+- SSD1306 OLED 0.96" I2C (4-pin)
+- HD44780 LCD 16×2 / 20×4 (16-pin)
+- I2C LCD backpack (PCF8574)
+- ILI9341 SPI TFT 2.4" / 2.8" / 3.2" (14-pin)
+- ST7735 SPI TFT 1.8" (8-pin)
+- ST7789 IPS TFT 1.3" 240×240 (7-pin)
+- WS2812B (5050)
+- MAX7219 8×8 LED matrix module
+- TM1637 4-digit 7-segment module (4-pin)
+- SSD1306 OLED 0.96" SPI (7-pin)
+- Nokia 5110 LCD (PCD8544) (8-pin)
+- GC9A01 round IPS TFT 1.28" (8-pin)
+- Membrane keypad 4×4 (8-pin)
+- Waveshare e-Paper module (SPI) (8-pin)
+- 7-segment display 0.56", 1 digit (10-pin)
+- 7-segment display 0.56", 4 digits (12-pin)
+- LED matrix 8×8 1088AS / 1088BS (16-pin)
+- L298N motor driver module
+- Stepper driver module, StepStick format (2×8)
+- ULN2003 stepper driver board (28BYJ-48)
+- PCA9685 16-channel PWM/servo driver
+- TB6612FNG motor driver module
+- Relay module, 2 channels, 5 V (optocoupler)
+- BTS7960 motor driver module (IBT-2)
+- DRV8833 motor driver module (Pololu)
+- L9110S motor driver module
+- IRF520 MOSFET driver module
+- MAX485 module (RS-485)
+- MCP2515 CAN module (TJA1050)
+- microSD card module (SPI, 6-pin)
+- Logic level converter, 4-channel (BSS138)
+- WIZ850io (W5500)
+- ENC28J60 Ethernet module (2×5)
+- TP4056 charger module (with protection)
+- MAX98357A I2S amplifier breakout (Adafruit)
+- DFPlayer Mini
+- INMP441 I2S microphone module
+- LM2596 step-down module
+- MT3608 step-up module
+- PCM5102A I2S DAC module (GY-PCM5102)
+- PAM8403 amplifier module (2 × 3 W)
+- PAM8403 amplifier module with volume control
+- GY-521 (MPU-6050)
+- GY-BME280 (4-pin, I2C)
+- GY-BMP280 (6-pin)
+- DHT11 module (3-pin)
+- HC-SR501 (PIR)
+- KY-040 (rotary encoder)
+- ZS-042 (DS3231, RTC)
+- ADS1115 module (10-pin)
+- INA219 module (6-pin + terminal)
+- HX711 module (load cell amplifier)
+- VL53L0X module (6-pin)
+- MAX6675 module (K thermocouple)
+- KY-023 (joystick)
+- MQ-2 gas sensor module (4-pin)
+- Capacitive soil moisture sensor v1.2
+- GY-302 (BH1750)
+- Tiny RTC (DS1307)
+- ACS712 module (3-pin + terminal)
+- GY-291 (ADXL345)
+- ESP32-WROOM-32E / 32D
+- ESP-12F / ESP-12E (ESP8266)
+- HC-05 (ZS-040)
+- RFID-RC522
+- GY-NEO6MV2 (NEO-6M)
+- Ra-02 (SX1278)
+- SIM800L (red module)
+- RFM95W / RFM96W (LoRa)
+- Ebyte E32 (E32-433T20D)
+- CC1101 module (2×4)
+- PN532 NFC Module V3
+- HC-06 (4-pin)
 
 ### Debug and interfaces
 
@@ -565,10 +690,9 @@ A pinout page shows:
 - Grove (4-pin)
 - Hobby servo (3-pin)
 - OBD-II (SAE J1962)
-- ESP-01 (ESP8266)
-- nRF24L01 module (2×4)
-- HC-SR04
-- DHT22 / AM2302
+- ST-Link V2 clone dongle (10-pin)
+- USBasp (10-pin ISP)
+- SparkFun FTDI Basic (6-pin)
 - mikroBUS
 - Pmod (2×6)
 
@@ -598,6 +722,33 @@ A pinout page shows:
 - ATtiny85 (DIP-8)
 - MCP3008 (DIP-16)
 - MCP23017 (DIP-28)
+- NE556 (DIP-14)
+- LM741 (DIP-8)
+- ULN2803A (DIP-18)
+- SN75176B (DIP-8)
+- 24LC32A / 24LC64 / 24LC256 (DIP-8)
+- ATtiny13A (DIP-8)
+- PCF8574 / PCF8574A (DIP-16)
+- DS1307 (DIP-8)
+- DS3231 (SO-16)
+- MCP2515 (DIP-18)
+- MCP2551 (DIP-8)
+- W25Q32JV / W25Q64JV / W25Q128JV (SOIC-8)
+- CH340G (SOP-16)
+- FT232RL (SSOP-28)
+- MAX7219 / MAX7221 (DIP-24)
+- MCP3208 (DIP-16)
+- TB6612FNG (SSOP-24)
+- ATtiny24A / ATtiny44A / ATtiny84A (DIP-14)
+- ATtiny2313A / ATtiny4313 (DIP-20)
+- PIC16F627A / PIC16F628A / PIC16F648A (DIP-18)
+- PIC12F629 / PIC12F675 (DIP-8)
+- ATmega32 / ATmega16 (DIP-40)
+- PIC16F874A / PIC16F877A (DIP-40)
+- SN65HVD230 / SN65HVD231 (SOIC-8)
+- MCP4131 / MCP4151 (DIP-8)
+- PCF8591 (DIP-16)
+- TM1637 (SOP-20)
 - SN74HC00 (DIP-14)
 - SN74HC04 (DIP-14)
 - SN74HC14 (DIP-14)
@@ -616,12 +767,55 @@ A pinout page shows:
 - CD4011B (DIP-14)
 - CD4013B (DIP-14)
 - CD4511B (DIP-16)
-- NE556 (DIP-14)
-- LM741 (DIP-8)
-- ULN2803A (DIP-18)
-- SN75176B (DIP-8)
-- 24LC32A / 24LC64 / 24LC256 (DIP-8)
-- ATtiny13A (DIP-8)
+- SN74HC164 (DIP-14)
+- SN74HC573A (DIP-20)
+- SN74HC244 (DIP-20)
+- CD4066B / SN74HC4066 (DIP-14)
+- CD74HC4067 (DIP-24)
+- SN74HC125 (DIP-14)
+- CD4060B (DIP-16)
+- CD4040B (DIP-16)
+- CD4093B (DIP-14)
+- CD4081B (DIP-14)
+- CD4071B (DIP-14)
+- CD4069UB (DIP-14)
+- SN74HC393 (DIP-14)
+- SN74HC157 (DIP-16)
+- SN74HC273 (DIP-20)
+- SN74HC374 (DIP-20)
+- SN74HC574 (DIP-20)
+- SN74HC541 (DIP-20)
+- CD4094B (DIP-16)
+- CD4052B (DIP-16)
+- CD4053B (DIP-16)
+- CD4049UB / CD4050B (DIP-16)
+- SN74HC193 (DIP-16)
+- SN74HC151 (DIP-16)
+- SN74HC153 (DIP-16)
+- SN74HC148 (DIP-16)
+- 74HC283 (DIP-16)
+- SN74HC175 (DIP-16)
+- 74HC123 (DIP-16)
+- CD4026B (DIP-16)
+- CD4046B (DIP-16)
+- CD4047B (DIP-14)
+- L79xx / LM79xx (TO-220)
+- LM337 (TO-220)
+- LM2596 (TO-220-5)
+- TL072 / TL082 (DIP-8)
+- NE5532 (DIP-8)
+- LM311 (DIP-8)
+- MC34063A (DIP-8)
+- TL494 (DIP-16)
+- UC3842 / UC3843 / UC3844 / UC3845 (DIP-8)
+- IR2110 (DIP-14)
+- IR2104 (DIP-8)
+- 6N137 (DIP-8)
+- 4N25 / 4N35 (DIP-6)
+- MOC3021 / MOC3041 (DIP-6)
+- TDA2030 / TDA2030A / LM1875 (Pentawatt)
+- ICL7660 / ICL7660A (DIP-8)
+- LM3914 (DIP-18)
 
 ### Vehicle and mains
 

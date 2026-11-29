@@ -1,0 +1,82 @@
+{
+  "pinout": "tm1637",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 16,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Titan Micro TM1637 datasheet V2.4, Pin information (page 1, DIP20/SOP20) and Pin functions table (page 2)"
+        },
+        {
+          "number": "2",
+          "name": "SEG1/KS1",
+          "type": "signal",
+          "ref": "Titan Micro TM1637 datasheet V2.4, Pin information (page 1, DIP20/SOP20) and Pin functions table (page 2)"
+        },
+        {
+          "number": "9",
+          "name": "SEG8/KS8",
+          "type": "signal",
+          "ref": "Titan Micro TM1637 datasheet V2.4, Pin information (page 1, DIP20/SOP20) and Pin functions table (page 2)"
+        },
+        {
+          "number": "10",
+          "name": "GRID6",
+          "type": "signal",
+          "ref": "Titan Micro TM1637 datasheet V2.4, Pin information (page 1, DIP20/SOP20) and Pin functions table (page 2)"
+        },
+        {
+          "number": "11",
+          "name": "GRID5",
+          "type": "signal",
+          "ref": "Titan Micro TM1637 datasheet V2.4, Pin information (page 1, DIP20/SOP20) and Pin functions table (page 2)"
+        },
+        {
+          "number": "15",
+          "name": "GRID1",
+          "type": "signal",
+          "ref": "Titan Micro TM1637 datasheet V2.4, Pin information (page 1, DIP20/SOP20) and Pin functions table (page 2)"
+        },
+        {
+          "number": "16",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Titan Micro TM1637 datasheet V2.4, Pin information (page 1, DIP20/SOP20) and Pin functions table (page 2)"
+        },
+        {
+          "number": "17",
+          "name": "DIO",
+          "type": "data",
+          "ref": "Titan Micro TM1637 datasheet V2.4, Pin information (page 1, DIP20/SOP20) and Pin functions table (page 2)"
+        },
+        {
+          "number": "18",
+          "name": "CLK",
+          "type": "data",
+          "ref": "Titan Micro TM1637 datasheet V2.4, Pin information (page 1, DIP20/SOP20) and Pin functions table (page 2)"
+        },
+        {
+          "number": "19",
+          "name": "K1",
+          "type": "signal",
+          "ref": "Titan Micro TM1637 datasheet V2.4, Pin information (page 1, DIP20/SOP20) and Pin functions table (page 2)"
+        },
+        {
+          "number": "20",
+          "name": "K2",
+          "type": "signal",
+          "ref": "Titan Micro TM1637 datasheet V2.4, Pin information (page 1, DIP20/SOP20) and Pin functions table (page 2)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{"pinout": "tiny_rtc_ds1307", "variants": [{"variant": "", "counts": {"power": 3, "ground": 2, "signal": 1, "data": 6}, "pins": [
+  {"number": "BAT", "name": "BAT", "type": "power", "ref": "Last Minute Engineers DS1307 module pinout figure: 7-pin header, callout 6 BAT at the end; duinotech XC4450 instructions, pinout table and figure: P1 first pin BAT, battery voltage"},
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Last Minute Engineers figure: callout 8 VCC; duinotech XC4450 table: VCC 5V supply, power the module and charge the battery, figure: third pin of P1"},
+  {"number": "SDA", "name": "SDA", "type": "data", "ref": "Last Minute Engineers figure: callout 9 SDA; duinotech XC4450 figure: fourth pin of P1, I2C data"},
+  {"number": "SCL", "name": "SCL", "type": "data", "ref": "Last Minute Engineers figure: callout 10 SCL; duinotech XC4450 figure: fifth pin of P1, I2C clock"},
+  {"number": "DS", "name": "DS", "type": "data", "ref": "Last Minute Engineers figure: callout 11 DS; duinotech XC4450 table: DS, DS18B20 temp. sensor one wire interface output"},
+  {"number": "SQ", "name": "SQ", "type": "signal", "ref": "Last Minute Engineers figure: callout 12 SQ; duinotech XC4450 table: SQ square wave output; DS1307 datasheet: SQW/OUT open drain"},
+  {"number": "GND.2", "name": "GND", "type": "ground", "ref": "Last Minute Engineers figure: 5-pin header, callout 5 GND; duinotech XC4450 figure: P2 first pin GND, level with GND of P1"},
+  {"number": "DS.2", "name": "DS", "type": "data", "ref": "Last Minute Engineers figure: 5-pin header, callout 1 DS; duinotech XC4450 figure: P2 fifth pin DS"}]}]}

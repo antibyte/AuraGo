@@ -246,14 +246,17 @@ func handleChibiProjectDelete(s *Server, w http.ResponseWriter, r *http.Request,
 		return
 	}
 	acc.rt.jobs.CancelProject(id)
+	for _, runID := range runIDs {
+		acc.rt.chat.StopKey(ctx, "tuned:"+runID)
+		if err := chibiRemoveRunFiles(acc.rt.dataDir, runID); err != nil {
+			slog.Warn("[ChibiSensei] Run files of a deleted project could not be removed", "run", runID, "error", err)
+			writeChibiError(w, http.StatusInternalServerError, "storage_failed", "The Chibi Sensei storage failed.", nil)
+			return
+		}
+	}
 	if err := acc.rt.store.DeleteProject(ctx, id, req.ConfirmName); err != nil {
 		chibiDomainError(w, err)
 		return
-	}
-	for _, runID := range runIDs {
-		if err := chibisensei.RemoveRunFiles(acc.rt.dataDir, runID); err != nil {
-			slog.Warn("[ChibiSensei] Run files of a deleted project could not be removed", "run", runID, "error", err)
-		}
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

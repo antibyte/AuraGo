@@ -193,3 +193,101 @@ func TestChibiSenseiLoaderListsEveryScript(t *testing.T) {
 		t.Errorf("the loader order is %v: the core must come first and chibi-sensei.js last", order)
 	}
 }
+
+// The keys of the second frontend batch (guidance, wording, texts for backend changes) exist in all sixteen languages and are
+// named by the app; the keys of the placeholders that were taken out are gone everywhere and nothing names them any more.
+func TestChibiSenseiGuidanceBatchKeys(t *testing.T) {
+	t.Parallel()
+	sources := chibiSenseiAppSources(t)
+	var all strings.Builder
+	for _, source := range sources {
+		all.WriteString(source)
+	}
+	code := all.String()
+	added := []string{
+		"preflight.kaggle_setup_title", "preflight.kaggle_setup_text", "preflight.group_open", "preflight.kaggle_timeout_block_fix",
+		"training.details", "training.to_data", "later.planned", "documents.remove_title", "documents.remove_text",
+		"primary.goal_missing_text", "primary.goal_missing_labels", "primary.goal_missing_model", "primary.goal_missing_several", "primary.write_message",
+		"error.too_many_projects", "error.storage_failed", "runtime.failed_install_cancelled", "import.limit_reached", "job.calls_failed",
+		"run.stop_unconfirmed", "run.leftover_still_running", "run.files_failed", "run.transfer_wait", "run.transfer_bytes",
+		"fail.kaggle_transfer_refused", "fail.kaggle_transfer_refused_fix",
+		"warning.base_eval_skipped", "warning.tuned_eval_failed", "warning.eval_loss_partial", "warning.adapter_rescue_failed", "warning.output_skipped",
+		"skip.download_failed", "skip.checksum_mismatch", "skip.artifact_too_large", "skip.storage_full", "skip.manifest_invalid", "skip.gguf_invalid", "skip.unknown",
+	}
+	// Error codes are named in the list ERROR_CODES, not as literals.
+	fromList := map[string]bool{"error.too_many_projects": true, "error.storage_failed": true}
+	removed := []string{"panel.chat_later", "data.hf", "data.hf_later", "data.later_badge", "source.hf"}
+	for _, lang := range storymakerLanguages {
+		values := storymakerLocale(t, "chibi_sensei", lang)
+		for _, key := range added {
+			if strings.TrimSpace(values["chibi_sensei."+key]) == "" {
+				t.Errorf("%s lacks %s", lang, key)
+			}
+		}
+		for _, key := range removed {
+			if _, ok := values["chibi_sensei."+key]; ok {
+				t.Errorf("%s still has the removed key %s", lang, key)
+			}
+		}
+	}
+	for _, key := range added {
+		if !fromList[key] && !strings.Contains(code, "'chibi_sensei."+key+"'") {
+			t.Errorf("no module names the new key %s", key)
+		}
+	}
+	for _, key := range removed {
+		if strings.Contains(code, "'chibi_sensei."+key+"'") {
+			t.Errorf("a module still names the removed key %s", key)
+		}
+	}
+	core := sources["js/desktop/apps/chibi-sensei/chibi-sensei-core.js"]
+	codes := storymakerList(t, core, "ERROR_CODES")
+	for _, want := range []string{"too_many_projects", "storage_failed", "storage_full", "admin_required"} {
+		found := false
+		for _, have := range codes {
+			found = found || have == want
+		}
+		if !found {
+			t.Errorf("ERROR_CODES lacks %s", want)
+		}
+	}
+	// Counted texts have a "one" form everywhere and a "few" form in Czech and Polish where the noun changes.
+	for _, base := range []string{"preflight.summary_blocked", "job.calls_failed"} {
+		for _, lang := range storymakerLanguages {
+			if strings.TrimSpace(storymakerLocale(t, "chibi_sensei", lang)["chibi_sensei."+base+"_one"]) == "" {
+				t.Errorf("%s lacks %s_one", lang, base)
+			}
+		}
+	}
+	for _, lang := range []string{"cs", "pl"} {
+		if strings.TrimSpace(storymakerLocale(t, "chibi_sensei", lang)["chibi_sensei.job.calls_failed_few"]) == "" {
+			t.Errorf("%s lacks job.calls_failed_few", lang)
+		}
+	}
+}
+
+// The blocker label reads as a requirement that is not met yet, and the count line says how many of how many are open.
+func TestChibiSenseiPreflightWordingIsAboutRequirements(t *testing.T) {
+	t.Parallel()
+	english := storymakerLocale(t, "chibi_sensei", "en")
+	german := storymakerLocale(t, "chibi_sensei", "de")
+	for key, want := range map[string]string{
+		"chibi_sensei.preflight.level_block":     "Not met yet",
+		"chibi_sensei.preflight.summary_blocked": "Still open: {count} of {total} requirements",
+	} {
+		if english[key] != want {
+			t.Errorf("en %s is %q, want %q", key, english[key], want)
+		}
+	}
+	for key, want := range map[string]string{
+		"chibi_sensei.preflight.level_block":     "Noch nicht erfüllt",
+		"chibi_sensei.preflight.summary_blocked": "Noch offen: {count} von {total} Voraussetzungen",
+	} {
+		if german[key] != want {
+			t.Errorf("de %s is %q, want %q", key, german[key], want)
+		}
+	}
+	if strings.Contains(english["chibi_sensei.preflight.intro"], "Blocks the start") || strings.Contains(german["chibi_sensei.preflight.intro"], "Verhindert den Start") {
+		t.Error("the intro of the preflight box still names the old label")
+	}
+}

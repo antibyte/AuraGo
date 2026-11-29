@@ -205,6 +205,34 @@ teleporter, a cannon).
   tier, the flag on the pole waves and the teleporter rings turn, unless reduced motion is on.
   Small scatter props (critters, pebbles) are hidden on low.
 
+### Mascots on the Jungle Temple
+
+The six Jungle Temple holes (7 to 12) carry two Desktop pets as trackside
+mascots: **Kroko** the crocodile and **Rexi** the T-Rex. They are the bundled
+Desktop pet models (`/3d/pets/kroko/model.glb`, `/3d/pets/rexi/model.glb`) with
+the curated stationary spectator motion packs Aura Drift uses
+(`/3d/aura-drift/pets/<pet>.json`). Nothing here writes those assets.
+
+- They are runtime objects, not part of the Blender course build: the spots come
+  from the manifest of the loaded hole, not from the generator.
+- A spot is beside the lane, never in it: at least 1.05 m (half the lane plus its
+  rails) plus the body radius away from the main route **and** from every branch of
+  it, on the island (the body reaches past the shore), clear of the solid props
+  (a totem, a pillar or the temple head keep the whole body away; ground cover
+  like ferns and ground tiles may lie under the feet) and 1.2 m plus both radii away
+  from the other mascot.
+- The height comes from the loaded course: a ray against the visible meshes of the
+  course GLB finds the ground, so a pet never floats over a slope or sinks into a
+  pond. A spot that lands in water or under a bridge takes the next candidate.
+- Kroko stands 1.7 m high, Rexi 2.6 m; both face the lane.
+- They react to the ball: an idle loop, a greeting under 7 m and a cheer under
+  3.5 m. Reduced motion freezes the skeleton.
+- At most one mascot is drawn on low and the two nearest ones on medium and
+  high, within 70 m of the camera; the far ones stay loaded but leave the frame.
+  A mascot never casts a shadow, the course sun would have to draw it a second time.
+- `scene.stats().mascots` reports `{loaded, failed, total, visible, animated,
+  folders, spots}`.
+
 ## Intro flight
 
 Loading a course flies the camera along its lane, from the tee to the cup, 2.2 m
@@ -267,7 +295,8 @@ disables:
 - sway, flicker, the dish, the teleporter rings and the waving of the flags (a
   flag near the cup still opens, without waving),
 - the animation of the water, the sky and Pirate Bay's sea life (creatures stay
-  visible on `medium` and `high`, frozen in pose).
+  visible on `medium` and `high`, frozen in pose),
+- the mascots of the Jungle Temple: they stay visible and keep their pose.
 
 The ball trail stays, because it only follows the ball. Obstacles keep moving,
 since that is gameplay.
@@ -287,6 +316,7 @@ more, and at least 12 seconds after the last change.
 | Water | static gradient and shore foam | animated | + glints |
 | Scatter props | off | on | on |
 | Sea life (Pirate Bay) | off | medium (10 sharks, 6 schools, turtles, mantas, whale, jellies) | full (15 sharks, 11 schools, turtles, mantas, whale, jellies) |
+| Mascots (Jungle Temple) | 1 nearest | 2 nearest | 2 nearest |
 | Sway, flicker, dish | off | on | on |
 | Particles (max per pool; confetti: half) | 60 | 160 | 320 |
 | Ball trail | off | on | on |

@@ -1,0 +1,82 @@
+{
+  "pinout": "sn74hc148",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 3,
+        "data": 11
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "IN 4",
+          "type": "data",
+          "ref": "TI SCLS109H, section 5, pin figure (page 3, read as a rendered image) and Table 8-1 function table (page 9)"
+        },
+        {
+          "number": "4",
+          "name": "IN 7",
+          "type": "data",
+          "ref": "TI SCLS109H, section 5, pin figure (page 3, read as a rendered image) and Table 8-1 function table (page 9)"
+        },
+        {
+          "number": "5",
+          "name": "EI",
+          "type": "signal",
+          "ref": "TI SCLS109H, section 5, pin figure (page 3, read as a rendered image) and Table 8-1 function table (page 9)"
+        },
+        {
+          "number": "6",
+          "name": "A2",
+          "type": "data",
+          "ref": "TI SCLS109H, section 5, pin figure (page 3, read as a rendered image) and Table 8-1 function table (page 9)"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SCLS109H, section 5, pin figure (page 3, read as a rendered image) and Table 8-1 function table (page 9)"
+        },
+        {
+          "number": "9",
+          "name": "A0",
+          "type": "data",
+          "ref": "TI SCLS109H, section 5, pin figure (page 3, read as a rendered image) and Table 8-1 function table (page 9)"
+        },
+        {
+          "number": "10",
+          "name": "IN 0",
+          "type": "data",
+          "ref": "TI SCLS109H, section 5, pin figure (page 3, read as a rendered image) and Table 8-1 function table (page 9)"
+        },
+        {
+          "number": "13",
+          "name": "IN 3",
+          "type": "data",
+          "ref": "TI SCLS109H, section 5, pin figure (page 3, read as a rendered image) and Table 8-1 function table (page 9)"
+        },
+        {
+          "number": "14",
+          "name": "GS",
+          "type": "signal",
+          "ref": "TI SCLS109H, section 5, pin figure (page 3, read as a rendered image) and Table 8-1 function table (page 9)"
+        },
+        {
+          "number": "15",
+          "name": "EO",
+          "type": "signal",
+          "ref": "TI SCLS109H, section 5, pin figure (page 3, read as a rendered image) and Table 8-1 function table (page 9)"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SCLS109H, section 5, pin figure (page 3, read as a rendered image) and Table 8-1 function table (page 9)"
+        }
+      ]
+    }
+  ]
+}

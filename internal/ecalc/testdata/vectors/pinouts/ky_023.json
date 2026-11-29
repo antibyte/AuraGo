@@ -1,0 +1,6 @@
+{"pinout": "ky_023", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 3}, "pins": [
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Last Minute Engineers joystick pinout figure: component side, header at the bottom, callout 1 GND at the left; Joy-IT SensorKit KY-023 photo: silk GND at the end pin, tables: GND"},
+  {"number": "+5V", "name": "+5V", "type": "power", "ref": "Last Minute Engineers figure: callout 2 VCC, silk +5V; Joy-IT tables: +5V (3.3 V on the Raspberry Pi), photo: second pin"},
+  {"number": "VRx", "name": "VRx", "type": "signal", "ref": "Last Minute Engineers figure: callout 3 VRx; Joy-IT tables: VRx to A0"},
+  {"number": "VRy", "name": "VRy", "type": "signal", "ref": "Last Minute Engineers figure: callout 5 VRy (fourth pin); Joy-IT tables: VRy to A1"},
+  {"number": "SW", "name": "SW", "type": "signal", "ref": "Last Minute Engineers figure: callout 6 SW (fifth pin), active low, needs a pull-up; Joy-IT tables: Button / SW, code comment: the button pulls the signal to ground when pressed"}]}]}

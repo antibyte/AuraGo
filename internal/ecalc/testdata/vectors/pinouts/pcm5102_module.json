@@ -1,0 +1,9 @@
+{"pinout": "pcm5102_module", "variants": [{"variant": "", "counts": {"power": 2, "ground": 3, "signal": 6, "data": 4}, "pins": [
+  {"number": "S1", "name": "SCK", "type": "data", "ref": "makerguides.com photo of the component side: first hole of the 6-pin header printed SCK, schematic: SCK with a jumper to ground; pschatzmann wiki table SCK; TI SLAS859C pin functions, SCK = system clock input"},
+  {"number": "S2", "name": "BCK", "type": "data", "ref": "makerguides.com photo: second hole BCK; mt32-pi wiki table BCK; TI SLAS859C, BCK = audio data bit clock input"},
+  {"number": "S4", "name": "LCK", "type": "data", "ref": "makerguides.com photo: fourth hole LCK, schematic LRCK; mt32-pi wiki table LCK; TI SLAS859C, LRCK = audio data word clock input"},
+  {"number": "S6", "name": "VIN", "type": "power", "ref": "makerguides.com photo: sixth hole VIN, schematic: VIN to two ME6211C33 regulators; pschatzmann wiki table VIN = 5V"},
+  {"number": "3", "name": "XSMT", "type": "signal", "ref": "makerguides.com photo of the underside: third hole of the side header XSMT (component side prints 3), schematic 3 XSMT and bridge H3L; TI SLAS859C, soft mute (low) / soft un-mute (high)"},
+  {"number": "4", "name": "FMT", "type": "signal", "ref": "makerguides.com photo of the underside: fourth hole FMT (component side prints 4), schematic 4 FMT and bridge H4L; TI SLAS859C, I2S (low) / left-justified (high)"},
+  {"number": "5", "name": "A3V3", "type": "power", "ref": "makerguides.com photo of the underside: fifth hole A3V3, schematic 5 A3V3 = A 3.3V (output of the analog regulator)"},
+  {"number": "9", "name": "LOUT", "type": "signal", "ref": "makerguides.com photo: ninth hole printed L on the component side and LROUT on the underside, schematic L LOUT to the audio jack; TI SLAS859C, OUTL = analog output from DAC left channel"}]}]}

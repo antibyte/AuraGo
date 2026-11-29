@@ -1,0 +1,93 @@
+{
+  "pinout": "cd4046",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 14
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PHASE PULSES",
+          "type": "signal",
+          "ref": "TI SCHS043B, page 1, TERMINAL ASSIGNMENT (Top View) and Fig. 1 block diagram (rendered image); onsemi MC14046B/D Rev. 15, page 1, pin assignment"
+        },
+        {
+          "number": "3",
+          "name": "COMPARATOR IN",
+          "type": "signal",
+          "ref": "TI SCHS043B, page 1, TERMINAL ASSIGNMENT (Top View) and Fig. 1 block diagram (rendered image); onsemi MC14046B/D Rev. 15, page 1, pin assignment"
+        },
+        {
+          "number": "4",
+          "name": "VCO OUT",
+          "type": "signal",
+          "ref": "TI SCHS043B, page 1, TERMINAL ASSIGNMENT (Top View) and Fig. 1 block diagram (rendered image); onsemi MC14046B/D Rev. 15, page 1, pin assignment"
+        },
+        {
+          "number": "5",
+          "name": "INHIBIT",
+          "type": "signal",
+          "ref": "TI SCHS043B, page 1, TERMINAL ASSIGNMENT (Top View) and Fig. 1 block diagram (rendered image); onsemi MC14046B/D Rev. 15, page 1, pin assignment"
+        },
+        {
+          "number": "6",
+          "name": "C1(1)",
+          "type": "signal",
+          "ref": "TI SCHS043B, page 1, TERMINAL ASSIGNMENT (Top View) and Fig. 1 block diagram (rendered image); onsemi MC14046B/D Rev. 15, page 1, pin assignment"
+        },
+        {
+          "number": "7",
+          "name": "C1(2)",
+          "type": "signal",
+          "ref": "TI SCHS043B, page 1, TERMINAL ASSIGNMENT (Top View) and Fig. 1 block diagram (rendered image); onsemi MC14046B/D Rev. 15, page 1, pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "TI SCHS043B, page 1, TERMINAL ASSIGNMENT (Top View) and Fig. 1 block diagram (rendered image); onsemi MC14046B/D Rev. 15, page 1, pin assignment"
+        },
+        {
+          "number": "9",
+          "name": "VCO IN",
+          "type": "signal",
+          "ref": "TI SCHS043B, page 1, TERMINAL ASSIGNMENT (Top View) and Fig. 1 block diagram (rendered image); onsemi MC14046B/D Rev. 15, page 1, pin assignment"
+        },
+        {
+          "number": "10",
+          "name": "DEMODULATOR OUT",
+          "type": "signal",
+          "ref": "TI SCHS043B, page 1, TERMINAL ASSIGNMENT (Top View) and Fig. 1 block diagram (rendered image); onsemi MC14046B/D Rev. 15, page 1, pin assignment"
+        },
+        {
+          "number": "13",
+          "name": "PHASE COMP II OUT",
+          "type": "signal",
+          "ref": "TI SCHS043B, page 1, TERMINAL ASSIGNMENT (Top View) and Fig. 1 block diagram (rendered image); onsemi MC14046B/D Rev. 15, page 1, pin assignment"
+        },
+        {
+          "number": "14",
+          "name": "SIGNAL IN",
+          "type": "signal",
+          "ref": "TI SCHS043B, page 1, TERMINAL ASSIGNMENT (Top View) and Fig. 1 block diagram (rendered image); onsemi MC14046B/D Rev. 15, page 1, pin assignment"
+        },
+        {
+          "number": "15",
+          "name": "ZENER",
+          "type": "signal",
+          "ref": "TI SCHS043B, page 1, TERMINAL ASSIGNMENT (Top View) and Fig. 1 block diagram (rendered image); onsemi MC14046B/D Rev. 15, page 1, pin assignment"
+        },
+        {
+          "number": "16",
+          "name": "VDD",
+          "type": "power",
+          "ref": "TI SCHS043B, page 1, TERMINAL ASSIGNMENT (Top View) and Fig. 1 block diagram (rendered image); onsemi MC14046B/D Rev. 15, page 1, pin assignment"
+        }
+      ]
+    }
+  ]
+}

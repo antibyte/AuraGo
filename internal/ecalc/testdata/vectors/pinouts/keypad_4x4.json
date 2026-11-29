@@ -1,0 +1,5 @@
+{"pinout": "keypad_4x4", "variants": [{"variant": "", "counts": {"signal": 8}, "pins": [
+  {"number": "R1", "name": "R1", "type": "signal", "ref": "Parallax 27899 documentation v1.2 Figure 1, leftmost cable position (its number 8) to the row 1-2-3-A; Last Minute Engineers 4x4 pinout figure, position 1 = R1"},
+  {"number": "R4", "name": "R4", "type": "signal", "ref": "Parallax Figure 1, fourth position from the left (its number 5) to the row *-0-#-D; Last Minute Engineers figure, position 4 = R4"},
+  {"number": "C1", "name": "C1", "type": "signal", "ref": "Parallax Figure 1, fifth position from the left (its number 4) to the column 1-4-7-*; Last Minute Engineers figure, position 5 = C1"},
+  {"number": "C4", "name": "C4", "type": "signal", "ref": "Parallax Figure 1, rightmost position (its number 1) to the column A-B-C-D, and text: pin 1 = column 4; Last Minute Engineers figure, position 8 = C4"}]}]}

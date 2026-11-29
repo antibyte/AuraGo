@@ -1,0 +1,64 @@
+{
+  "pinout": "cd4040",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 2,
+        "data": 12
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "Q12",
+          "type": "data",
+          "ref": "TI SCHS030D, page 1, terminal assignment CD4040B and functional diagram"
+        },
+        {
+          "number": "7",
+          "name": "Q2",
+          "type": "data",
+          "ref": "TI SCHS030D, page 1, terminal assignment CD4040B and functional diagram"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "TI SCHS030D, page 1, terminal assignment CD4040B"
+        },
+        {
+          "number": "9",
+          "name": "Q1",
+          "type": "data",
+          "ref": "TI SCHS030D, page 1, terminal assignment CD4040B and functional diagram; onsemi MC14040B/D Rev. 12, pin assignment"
+        },
+        {
+          "number": "10",
+          "name": "φ",
+          "type": "signal",
+          "ref": "TI SCHS030D, page 1, terminal assignment CD4040B and functional diagram (input pulses); onsemi MC14040B/D Rev. 12, pin assignment: C"
+        },
+        {
+          "number": "11",
+          "name": "R",
+          "type": "signal",
+          "ref": "TI SCHS030D, page 1, terminal assignment CD4040B and functional diagram (RESET); onsemi MC14040B/D Rev. 12, pin assignment: R"
+        },
+        {
+          "number": "15",
+          "name": "Q11",
+          "type": "data",
+          "ref": "TI SCHS030D, page 1, terminal assignment CD4040B and functional diagram"
+        },
+        {
+          "number": "16",
+          "name": "VDD",
+          "type": "power",
+          "ref": "TI SCHS030D, page 1, terminal assignment CD4040B"
+        }
+      ]
+    }
+  ]
+}

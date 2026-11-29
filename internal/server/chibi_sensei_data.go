@@ -141,7 +141,7 @@ func handleChibiPlan(s *Server, w http.ResponseWriter, r *http.Request, id strin
 	}
 	plan, err := chibisensei.ComputePlan(chibisensei.PlanInput{Project: proj, Profile: prof, Rows: rows,
 		Split: chibiSplitOf(rows, proj), Preset: preset,
-		RemoteTimeoutMinutes: acc.cfg.Kaggle.RemoteTimeoutMinutes, NeedBaseGGUF: chibiNeedBaseGGUF(ctx, acc.rt.store, prof)})
+		RemoteTimeoutMinutes: acc.cfg.Kaggle.RemoteTimeoutMinutes, NeedBaseGGUF: chibiNeedBaseGGUF(ctx, acc.rt.store, acc.rt.dataDir, prof)})
 	if err != nil {
 		chibiDomainError(w, err)
 		return
@@ -191,6 +191,9 @@ func handleChibiDocuments(s *Server, w http.ResponseWriter, r *http.Request, id 
 		ctx := r.Context()
 		if _, err := acc.rt.store.GetProject(ctx, id); err != nil {
 			chibiDomainError(w, err)
+			return
+		}
+		if chibiStorageFull(w, acc) {
 			return
 		}
 		releaseRead, ok := chibiAcquireRead(ctx)

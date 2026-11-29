@@ -12,7 +12,9 @@ export const tests = [
   ['home: first run offers starter and empty dashboard; busy marks only the pressed choice', () => {
     const { home, calls, click } = setup(); home.render({ dashboards: [], desktopReadonly: false, busy: false });
     assert.equal(home.el.getAttribute('data-hdx-mode'), 'empty'); assert.equal(home.el.querySelector('.hdx-empty').hasAttribute('hidden'), false);
-    assert.ok(home.el.querySelector('.hdx-empty svg.hdx-art')); const starter = home.el.querySelector('.hdx-empty [data-action="create-starter"]');
+    const logo = home.el.querySelector('.hdx-empty img.hdx-home-logo');
+    assert.equal(logo.getAttribute('src'), '/img/homedash-home.webp'); assert.equal(logo.getAttribute('alt'), '');
+    const starter = home.el.querySelector('.hdx-empty [data-action="create-starter"]');
     assert.equal(home.el.querySelector('.hdx-empty-title').textContent, 'homedash.home.empty_title'); click(starter); assert.deepEqual(calls, ['starter']);
     home.render({ dashboards: [], desktopReadonly: false, busy: true });
     assert.equal(starter.getAttribute('aria-busy'), 'true'); assert.equal(home.el.querySelector('.hdx-empty [data-action="create-empty"]').getAttribute('aria-busy'), null); assert.equal(starter.getAttribute('aria-disabled'), 'true'); assert.equal(starter.hasAttribute('disabled'), false);

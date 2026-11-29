@@ -1311,6 +1311,15 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 .vs-plan-facts .is-blocking { color: color-mix(in srgb, var(--vs-danger) 78%, var(--vs-text)); }
 .vs-plan-facts .is-ok .vs-icon { color: var(--vs-ok); }
 .vs-plan-bar .vs-primary { margin-left: auto; }
+.vs-import .vs-import-voice { grid-column: 1 / -1; }
+.vs-voiceover-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 12px; color: var(--vs-muted); font-variant-numeric: tabular-nums; }
+.vs-voiceover-modal .vs-check { margin-top: 12px; }
+.vs-voiceover-modal [data-voiceover-note] { margin: 8px 0 0; }
+.vs-plan-voice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; }
+.vs-plan-voice:empty { display: none; }
+.vs-plan-voice audio { flex: 1 1 200px; min-width: 0; max-width: 100%; height: 32px; }
+.vs-plan-chip.is-over { color: color-mix(in srgb, var(--vs-danger) 78%, var(--vs-text)); }
+.vs-plan-head-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 @container vs-app (max-width: 650px) {
     .vs-plan-mode .vs-workspace { grid-template-columns: minmax(0, 1fr); }
 }

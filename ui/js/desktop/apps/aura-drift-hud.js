@@ -146,7 +146,8 @@
             canvas.width = Math.round(cw * dpr);
             canvas.height = Math.round(ch * dpr);
             /* The canvas is absolute and fills the app root by itself (stylesheet:
-               inset 0). An inline pixel size would make the window content overflow,
+               inset 0, width/height 100% so HiDPI backing stores do not overflow).
+               An inline pixel size would make the window content overflow,
                which brings a scrollbar and a resize loop with it. */
             layout();
         }
@@ -206,7 +207,11 @@
                 const f = clamp(drafting ? 3 * v.draftTime / sling.charge - i : (v.driftCharge - TURBO_AT[i]) / TURBO_LEN[i], 0, 1);
                 kit.para(c, sx, g.turboY, w, g.BH, g.BS); c.fillStyle = 'rgba(255,255,255,0.07)'; c.fill();
                 if (f > 0) { kit.para(c, sx, g.turboY, w * f, g.BH, g.BS); c.fillStyle = drafting ? (ready ? '#ffcd60' : '#73d8e7') : TURBO[i]; c.fill(); }
-                if (ready || level > i) { kit.para(c, sx, g.turboY, w, g.BH, g.BS); c.lineWidth = 2; c.strokeStyle = '#ffffff'; c.stroke(); }
+                if (ready || level > i) {
+                    kit.para(c, sx, g.turboY, w, g.BH, g.BS);
+                    if (!reduced && level > i) { c.lineWidth = 4.5; c.strokeStyle = TURBO[i] + '55'; c.stroke(); }
+                    c.lineWidth = 2; c.strokeStyle = '#ffffff'; c.stroke();
+                }
                 sx += w + gap;
             }
             if (turboFlash) {
@@ -544,9 +549,10 @@
         function drawStatus(car) {
             const v = car.v, items = [];
             if (v.shield > 0) items.push([tr('hud.shield'), v.shield / 4, '#5eead4']);
-            if (v.frozen > 0) items.push([tr('hud.frozen'), v.frozen / 0.8, '#bae6fd']);
-            if (v.toast > 0) items.push([tr('hud.toast'), v.toast / 0.6, '#fb923c']);
-            if (v.steerWobble > 0) items.push([tr('hud.disco'), v.steerWobble / 0.3, '#f472b6']);
+            if (v.disabled > 0) items.push([weaponName('emp'), v.disabled / 2.0, '#38bdf8']);
+            if (v.frozen > 0) items.push([tr('hud.frozen'), v.frozen / 1.35, '#bae6fd']);
+            if (v.toast > 0) items.push([tr('hud.toast'), v.toast / 1.8, '#fb923c']);
+            if (v.steerWobble > 0) items.push([tr('hud.disco'), v.steerWobble / 0.5, '#f472b6']);
             if (v.cloak > 0) items.push([tr('hud.cloak'), v.cloak / 3, '#99f6e4']);
             if (v.overdrive > 0) items.push([tr('hud.overdrive'), v.overdrive / 3, '#f97316']);
             if (!items.length) return;
@@ -603,6 +609,25 @@
         }
 
         /* ---- render --------------------------------------------------------------------------- */
+        function drawSpeedLines(race, v) {
+            if (reduced || race.state !== 'running' || v.out) return;
+            const speedK = clamp((AD.vehicleSpeedKmh(v) - 185) / 110, 0, 1) * 0.65;
+            const over = v.overdrive > 0, boost = v.boost || v.burst > 0;
+            const k = Math.max(speedK, boost ? 0.8 : 0, over ? 0.95 : 0) * (v.airborne ? 0.85 : 1);
+            if (k <= 0.04) return;
+            const cx = W * 0.5, cy = H * 0.46, n = 22, col = over ? '#ffb347' : boost ? '#70e8ff' : '#ffffff';
+            c.save(); c.strokeStyle = col; c.lineCap = 'round';
+            for (let i = 0; i < n; i++) {
+                const a = (i / n) * kit.TAU + Math.sin(i * 4.7) * 0.08;
+                const u = (race.time * (3.2 + (i % 3) * 0.9) + i * 0.41) % 1;
+                const r0 = Math.max(W, H) * (0.37 + u * 0.14), r1 = r0 + Math.max(W, H) * (0.045 + k * 0.065);
+                c.globalAlpha = Math.sin(Math.PI * u) * 0.24 * k;
+                c.lineWidth = 1.2 + (i % 2) * 1.0 * k;
+                c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.68); c.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.68); c.stroke();
+            }
+            c.restore();
+        }
+
         function drawDraftWind(race, v) {
             if (reduced || race.state !== 'running' || v.airborne || v.out) return;
             const release = Math.max(0, 1 - (race.time - slingAt) / .55);
@@ -667,6 +692,7 @@
 
             if (hitFlash > 0) { c.globalAlpha = hitFlash; c.fillStyle = G.hit; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
             if (blast > 0) { c.globalAlpha = blast * 0.5; c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+            drawSpeedLines(race, v);
             drawDraftWind(race, v);
             drawSpeed(race, car);
             drawWeapon(race, car);
@@ -754,6 +780,31 @@
                     if (evt.car === 0) {
                         hitFlash = evt.heavy ? 0.9 : 0.55;
                         if (evt.weapon && AD.WEAPONS[evt.weapon] && evt.by !== 0) say(weaponName(evt.weapon), '#ff7a7a', 40, '', 1.2);
+                    }
+                    break;
+                case 'emp_hit':
+                    if (evt.car === 0 && evt.by !== 0) {
+                        hitFlash = 0.65;
+                        say(weaponName('emp'), '#38bdf8', 42, '', 1.2);
+                    }
+                    break;
+                case 'frost_burst':
+                    if (evt.frozen > 0 && evt.by !== 0 && race && race.cars[0] && race.cars[0].v.frozen > 0 &&
+                        AD.distance(evt.x, evt.y, race.cars[0].v.x, race.cars[0].v.y) < (evt.r || 8) + 0.5) {
+                        hitFlash = 0.55;
+                        say(tr('hud.frozen'), '#bae6fd', 42, '', 1.2);
+                    }
+                    break;
+                case 'horn':
+                    if (Array.isArray(evt.victims) && evt.victims.includes(0) && evt.car !== 0) {
+                        hitFlash = 0.65;
+                        say(weaponName('air_horn'), '#fbbf24', 42, '', 1.1);
+                    }
+                    break;
+                case 'harpoon_attach':
+                    if (evt.target === 0 && evt.car !== 0) {
+                        hitFlash = 0.45;
+                        say(weaponName('harpoon'), '#94a3b8', 38, '', 1.1);
                     }
                     break;
                 case 'toast': if (me) say(tr('hud.toast'), '#fb923c', 50); break;

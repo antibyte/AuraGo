@@ -37,7 +37,7 @@
         const pick = name => root.getObjectByName(name);
         const rig = {
             id: carDef.id, group: group, template: template, ghost: !!opts.ghost, gl: opts.gl, night: !!opts.night, scale: scale,
-            st: { spin: 0, spinRate: 0, pitch: 0, pitchV: 0, roll: 0, rollV: 0, dip: 0, dipV: 0, ax: 0, axV: 0, lat: 0, latV: 0, gw: 1, brake: 0, lastVx: 0, wheelSpeed: 0, blade: 0 }
+            st: { spin: 0, spinRate: 0, pitch: 0, pitchV: 0, roll: 0, rollV: 0, dip: 0, dipV: 0, ax: 0, axV: 0, lat: 0, latV: 0, gw: 1, brake: 0, lastVx: 0, wheelSpeed: 0, blade: 0, prevGear: 1, shiftKick: 0, vib: 0 }
         };
 
         const livery = carDef.liveries[(opts.livery | 0) % carDef.liveries.length] || carDef.colour;
@@ -190,13 +190,25 @@
                 const wheelTarget = v.vx;
                 st.wheelSpeed += (wheelTarget - st.wheelSpeed) * (1 - Math.exp(-(air ? 0.6 : 18) * dt));
                 st.blade += dt * (22 + Math.abs(v.vx) * 0.6);
+                if (ctx && !ctx.reduced) {
+                    if ((v.gear || 1) > (st.prevGear || 1) && v.vx > 10 && v.throttle > 0.3) st.shiftKick = 0.032;
+                    st.prevGear = v.gear || 1;
+                    st.shiftKick *= Math.exp(-12 * dt);
+                    const speed = Math.abs(v.vx || 0);
+                    if (speed < 3.5 && !air && ctx.time !== undefined) {
+                        const rpmN = clamp((v.rpm || 1000) / 7200, 0, 1);
+                        st.vib = Math.sin(ctx.time * (42 + rpmN * 35)) * (0.004 + (v.throttle || 0) * 0.007);
+                    } else st.vib = 0;
+                } else {
+                    st.shiftKick = 0; st.vib = 0;
+                }
                 for (const w of wheels) {
                     if (v.handbrake && !w.front && !air) continue;
                     w.spin = (w.spin || 0) + st.wheelSpeed / (w.radius * rig.scale) * dt;
                 }
             }
-            group.position.set(v.x, (v.roadZ || 0) + v.z + rig.cy * rig.scale + st.dip * st.gw, v.y);
-            group.rotation.set(v.roll + st.roll * st.gw, -v.psi, v.pitch + st.pitch * st.gw);
+            group.position.set(v.x, (v.roadZ || 0) + v.z + rig.cy * rig.scale + st.dip * st.gw + st.vib, v.y);
+            group.rotation.set(v.roll + st.roll * st.gw, -v.psi, v.pitch + (st.pitch - st.shiftKick) * st.gw);
             for (const w of wheels) {
                 w.node.rotation.y = w.front ? -v.steer : 0;
                 w.node.rotation.z = -(w.spin || 0);
@@ -644,7 +656,7 @@
         }
 
         /* ---- hazards, projectiles, tethers ------------------------------------------------------ */
-        const POOLS = ['oil', 'ice', 'mine', 'hole', 'disco', 'shadow', 'rocket', 'bratwurst', 'duck', 'grenade', 'discoShot',
+        const POOLS = ['oil', 'bubblegum', 'ice', 'mine', 'hole', 'disco', 'shadow', 'rocket', 'bratwurst', 'duck', 'grenade', 'discoShot',
             'harpoon', 'glove', 'holeShot', 'cowA', 'cowB'];
         const place = (o, x, y, z, psi, slope) => {
             o.group.position.set(x, y, z);
@@ -945,7 +957,7 @@
                 }
                 const lead = r.cars[0] && r.cars[0].v;
                 if (lead) { viewer.x = lead.x; viewer.y = lead.y; }
-                const ctx = { night: night };
+                const ctx = { night: night, reduced: reduced, time: time };
                 for (const name of POOLS) get(name).begin();
                 drawFeatures(r, dt);
                 drawHazards(r);

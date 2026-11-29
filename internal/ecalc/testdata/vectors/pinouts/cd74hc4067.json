@@ -1,0 +1,70 @@
+{
+  "pinout": "cd74hc4067",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 5,
+        "io": 17
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "COMMON INPUT/OUTPUT",
+          "type": "io",
+          "ref": "TI SCHS209D, section 4, pin table and Figure 4-1 (page 4)"
+        },
+        {
+          "number": "9",
+          "name": "I0",
+          "type": "io",
+          "ref": "TI SCHS209D, section 4, pin table and Figure 4-1 (page 4); functional diagram (page 2)"
+        },
+        {
+          "number": "10",
+          "name": "S0",
+          "type": "signal",
+          "ref": "TI SCHS209D, section 4, pin table and Figure 4-1 (page 4)"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SCHS209D, section 4, pin table and Figure 4-1 (page 4)"
+        },
+        {
+          "number": "13",
+          "name": "S3",
+          "type": "signal",
+          "ref": "TI SCHS209D, section 4, pin table and Figure 4-1 (page 4); functional diagram (page 2)"
+        },
+        {
+          "number": "14",
+          "name": "S2",
+          "type": "signal",
+          "ref": "TI SCHS209D, section 4, pin table and Figure 4-1 (page 4); functional diagram (page 2)"
+        },
+        {
+          "number": "15",
+          "name": "E",
+          "type": "signal",
+          "ref": "TI SCHS209D, section 4, pin table and Figure 4-1 (page 4)"
+        },
+        {
+          "number": "16",
+          "name": "I15",
+          "type": "io",
+          "ref": "TI SCHS209D, section 4, pin table and Figure 4-1 (page 4)"
+        },
+        {
+          "number": "24",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SCHS209D, section 4, pin table and Figure 4-1 (page 4)"
+        }
+      ]
+    }
+  ]
+}

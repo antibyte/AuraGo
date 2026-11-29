@@ -11,6 +11,7 @@
     const PHASE_OF = { queued: 'prepare', packaging: 'prepare', uploading: 'upload', creating_dataset: 'upload', waiting_dataset: 'upload', starting: 'start', running: 'train', downloading: 'download', verifying: 'download', cleaning: 'cleanup' };
     const STAGES = ['boot', 'env_check', 'data', 'install', 'load_base', 'converter', 'base_eval', 'train', 'tuned_eval', 'save', 'gguf', 'manifest'];
     const FAIL_PHASE = { kaggle_submit_unknown: 'start', download_failed: 'download', checksum_mismatch: 'download', status_missing: 'download' };
+    const LOG_REFRESH_MS = 15000;
     const TICK_MS = 1000, EVENTS_KEPT = 200, EVENTS_DEBOUNCE_MS = 1000, METRICS_DEBOUNCE_MS = 5000, CHART_DEBOUNCE_MS = 500;
 
     const PHASE_KEYS = {
@@ -78,6 +79,7 @@
         trainer_failed: { title: 'chibi_sensei.fail.trainer_failed', fix: 'chibi_sensei.fail.trainer_failed_fix' },
         kaggle_unavailable: { title: 'chibi_sensei.fail.kaggle_unavailable', fix: 'chibi_sensei.fail.kaggle_unavailable_fix' },
         kaggle_refused: { title: 'chibi_sensei.fail.kaggle_refused', fix: 'chibi_sensei.fail.kaggle_refused_fix' },
+        kaggle_transfer_refused: { title: 'chibi_sensei.fail.kaggle_transfer_refused', fix: 'chibi_sensei.fail.kaggle_transfer_refused_fix' },
         internal_error: { title: 'chibi_sensei.fail.internal', fix: 'chibi_sensei.fail.internal_fix' },
         unknown: { title: 'chibi_sensei.fail.unknown', fix: 'chibi_sensei.fail.unknown_fix' }
     };
@@ -89,7 +91,16 @@
         kaggle_refused: 'chibi_sensei.warning.kaggle_refused', staged_left: 'chibi_sensei.warning.staged_left',
         batch_reduced: 'chibi_sensei.warning.batch_reduced', eval_batch_reduced: 'chibi_sensei.warning.eval_batch_reduced',
         oom_step_skipped: 'chibi_sensei.warning.oom_step_skipped', rows_truncated: 'chibi_sensei.warning.rows_truncated',
+        base_eval_skipped: 'chibi_sensei.warning.base_eval_skipped', tuned_eval_failed: 'chibi_sensei.warning.tuned_eval_failed',
+        eval_loss_partial: 'chibi_sensei.warning.eval_loss_partial', adapter_rescue_failed: 'chibi_sensei.warning.adapter_rescue_failed',
+        output_skipped: 'chibi_sensei.warning.output_skipped', smoke_failed: 'chibi_sensei.warning.smoke_failed',
+        notebook_still_running: 'chibi_sensei.warning.notebook_still_running', submit_unknown_kept: 'chibi_sensei.warning.submit_unknown_kept',
         unknown: 'chibi_sensei.warning.unknown'
+    };
+    const SKIP_REASON_KEYS = {
+        download_failed: 'chibi_sensei.skip.download_failed', checksum_mismatch: 'chibi_sensei.skip.checksum_mismatch', artifact_too_large: 'chibi_sensei.skip.artifact_too_large',
+        storage_full: 'chibi_sensei.skip.storage_full', manifest_invalid: 'chibi_sensei.skip.manifest_invalid', gguf_invalid: 'chibi_sensei.skip.gguf_invalid',
+        unknown: 'chibi_sensei.skip.unknown'
     };
     const ARTIFACT_KEYS = {
         gguf_tuned: 'chibi_sensei.artifact.gguf_tuned', gguf_base: 'chibi_sensei.artifact.gguf_base', adapter: 'chibi_sensei.artifact.adapter',
@@ -159,6 +170,15 @@
         return Number.isFinite(to) ? Math.max(0, Math.round((to - from) / 1000)) : 0;
     }
 
+    // durationSeconds: how long a finished run took (start to end), or null when the run has no usable times.
+    function durationSeconds(run) {
+        const r = run || {};
+        const from = Date.parse(r.remote_started || r.created || '');
+        const to = Date.parse(r.finished || r.updated || '');
+        if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return null;
+        return Math.max(1, Math.round((to - from) / 1000));
+    }
+
     // liveNote: the key of the note under the chart while the run trains, '' when none applies.
     function liveNote(run, points) {
         const r = run || {};
@@ -170,6 +190,32 @@
 
     function stageName(t, id) { return t(STAGE_KEYS[id] || STAGE_KEYS.unknown); }
 
+    // warningText: the text of a run warning code, with the numbers or the file of its event (a missing field shows a dash). An
+    // unknown code gets the generic note.
+    function warningText(t, code, data) {
+        const d = data && typeof data === 'object' ? data : {};
+        const has = (map, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(map, k);
+        const dash = v => (v === null || v === undefined || v === '' ? '-' : String(v).slice(0, 120));
+        const count = v => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? P.format.number(v) : '-');
+        const reason = has(SKIP_REASON_KEYS, d.reason) ? SKIP_REASON_KEYS[d.reason] : SKIP_REASON_KEYS.unknown;
+        const key = has(WARNING_KEYS, code) ? WARNING_KEYS[code] : WARNING_KEYS.unknown;
+        if (code === 'eval_loss_partial') return t(key, { rows_seen: count(d.rows_seen), rows: count(d.rows) });
+        if (code === 'output_skipped') return t(key, { file: dash(d.file), reason: t(reason) });
+        return t(key);
+    }
+
+    // transferNote(run): while the run packs or uploads, the bytes done of the total when the run reports them (run.progress), else the
+    // plain waiting note. Returns {key, vars}, or null in every other state.
+    const TRANSFER_STATES = ['packaging', 'uploading', 'creating_dataset', 'waiting_dataset'];
+    function transferNote(run) {
+        const r = run || {};
+        if (TRANSFER_STATES.indexOf(r.state) < 0) return null;
+        const p = r.progress && typeof r.progress === 'object' ? r.progress : {};
+        const total = Number(p.bytes_total), done = Number(p.bytes_done);
+        if (Number.isFinite(total) && total > 0 && Number.isFinite(done) && done >= 0) return { key: 'chibi_sensei.run.transfer_bytes', vars: { done: P.format.bytes(Math.min(done, total)), total: P.format.bytes(total) } };
+        return { key: 'chibi_sensei.run.transfer_wait', vars: {} };
+    }
+
     // eventText: one log highlight in words, '' for a shape the UI does not know (never the raw payload).
     function eventText(t, ev) {
         const d = ev && ev.data && typeof ev.data === 'object' ? ev.data : {};
@@ -177,7 +223,7 @@
         switch (ev && ev.kind) {
         case 'state': { const s = str(d.to) || str(d.state); return RUN_STATE_KEYS[s] ? t('chibi_sensei.event.state', { state: t(RUN_STATE_KEYS[s]) }) : ''; }
         case 'stage': { const key = STAGE_EVENT_KEYS[str(d.state)]; return key ? t(key, { stage: stageName(t, str(d.stage)) }) : ''; }
-        case 'warn': return t('chibi_sensei.event.warn', { text: WARNING_KEYS[str(d.code)] ? t(WARNING_KEYS[str(d.code)]) : (str(d.message) || t(WARNING_KEYS.unknown)) });
+        case 'warn': return t('chibi_sensei.event.warn', { text: Object.prototype.hasOwnProperty.call(WARNING_KEYS, str(d.code)) ? warningText(t, str(d.code), d) : (str(d.message) || t(WARNING_KEYS.unknown)) });
         case 'error': return t('chibi_sensei.event.error', { text: FAIL_KEYS[str(d.code)] ? t(FAIL_KEYS[str(d.code)].title) : (str(d.message) || t(FAIL_KEYS.unknown.title)) });
         case 'kaggle': return str(d.step) ? t('chibi_sensei.event.kaggle', { step: str(d.step) }) : '';
         case 'log': return str(d.text);
@@ -226,19 +272,18 @@
             line(t('chibi_sensei.run.eval_loss', { base: miss(loss.base), tuned: miss(loss.tuned) }));
             line(t('chibi_sensei.run.loss_help'));
         }
-        if (rep.exact_match) line(t('chibi_sensei.run.exact', { base: share(rep.exact_match.base), tuned: share(rep.exact_match.tuned), n: P.format.number(rep.exact_match.n) }));
+        if (rep.exact_match) line(P.plural(t, 'chibi_sensei.run.exact', rep.exact_match.n, { base: share(rep.exact_match.base), tuned: share(rep.exact_match.tuned), n: P.format.number(rep.exact_match.n) }));
         if (rep.label_accuracy) {
             const acc = rep.label_accuracy;
-            line(t('chibi_sensei.run.labels', { base: share(acc.base), tuned: share(acc.tuned), n: P.format.number(acc.n) }));
+            line(P.plural(t, 'chibi_sensei.run.labels', acc.n, { base: share(acc.base), tuned: share(acc.tuned), n: P.format.number(acc.n) }));
             const grid = confusionBox(t, acc);
             if (grid) box.appendChild(grid);
         }
         if (rep.perplexity && (isNum(rep.perplexity.base) || isNum(rep.perplexity.tuned))) line(t('chibi_sensei.run.perplexity', { base: miss(rep.perplexity.base), tuned: miss(rep.perplexity.tuned) }));
-        if (rep.small_sample) line(t('chibi_sensei.run.small_sample', { n: P.format.number(rep.samples) }));
+        if (rep.small_sample) line(P.plural(t, 'chibi_sensei.run.small_sample', rep.samples, { n: P.format.number(rep.samples) }));
         if (res.gpu) line(t('chibi_sensei.run.gpu_used', { name: String(res.gpu).slice(0, 80) }));
         if (run.warning_code) {
-            const key = (Object.prototype.hasOwnProperty.call(WARNING_KEYS, run.warning_code) ? WARNING_KEYS[run.warning_code] : WARNING_KEYS.unknown);
-            box.appendChild(el('div', { class: 'csn-note', dataset: { csn: 'run-warning', tone: 'warn' } }, el('strong', { text: t('chibi_sensei.run.warning_title') }), el('p', { text: t(key) })));
+            box.appendChild(el('div', { class: 'csn-note', dataset: { csn: 'run-warning', tone: 'warn' } }, el('strong', { text: t('chibi_sensei.run.warning_title') }), el('p', { text: warningText(t, run.warning_code, run.warning_args) })));
         }
     }
 
@@ -261,7 +306,7 @@
     function createArea(inst) {
         const { el } = P;
         const t = inst.t;
-        let disposed = false, selectedId = '', pinned = false, detail = null, detailSeq = 0, cancelling = false, deleting = false, logFor = '';
+        let disposed = false, selectedId = '', pinned = false, detail = null, detailSeq = 0, cancelling = false, deleting = false, logFor = '', logBusy = false, logTimer = 0, logTimerFor = '';
         let chartTimer = 0, eventsTimer = 0, metricsTimer = 0;
         const sigs = {};
         const chart = P.chart ? P.chart.create(inst) : null;
@@ -289,13 +334,19 @@
         const jobsBody = el('div');
         const jobsBox = el('details', { class: 'csn-advanced', dataset: { csn: 'run-jobs' } }, el('summary', { text: t('chibi_sensei.run.jobs_title') }), jobsBody);
         const logText = el('pre', { class: 'csn-log', dataset: { csn: 'run-log-text' } });
-        const logBox = el('details', { class: 'csn-advanced', dataset: { csn: 'run-log' } }, el('summary', { text: t('chibi_sensei.run.log_title') }), logText);
+        const logRefresh = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'run-log-refresh' }, text: t('chibi_sensei.run.log_refresh'), onClick: () => loadLog(true) });
+        const logBox = el('details', { class: 'csn-advanced', dataset: { csn: 'run-log' } }, el('summary', { text: t('chibi_sensei.run.log_title') }), el('div', { class: 'csn-actions' }, logRefresh), logText);
         const errorLine = el('p', { class: 'csn-error', role: 'alert', dataset: { csn: 'run-error' } });
         const current = el('section', { class: 'csn-training-section csn-run', dataset: { csn: 'run-current' } },
             el('div', { class: 'csn-run-head' }, heading, badge), status, timeLine, progress, liveNoteNode, longer, phaseList, stageList, actions, cancelNote, stopBox,
             result, chart ? chart.el : null, files, leftovers, eventsBox, jobsBox, logBox, errorLine);
         const historyList = el('ol', { class: 'csn-run-list' });
-        const history = el('section', { class: 'csn-training-section csn-run-history', dataset: { csn: 'run-history' } }, el('h3', { text: t('chibi_sensei.run.history_title') }), historyList);
+        const historyRows = new Map();
+        const historyEmpty = el('li', null, el('p', { class: 'csn-muted', text: t('chibi_sensei.run.history_empty') }));
+        const moreBtn = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'run-more' }, text: t('chibi_sensei.run.load_more'), onClick: () => { if (typeof inst.loadMoreRuns === 'function') inst.loadMoreRuns(); } });
+        const moreRow = el('div', { class: 'csn-actions', dataset: { csn: 'run-more-row' } }, moreBtn);
+        moreRow.hidden = true;
+        const history = el('section', { class: 'csn-training-section csn-run-history', dataset: { csn: 'run-history' } }, el('h3', { text: t('chibi_sensei.run.history_title') }), historyList, moreRow);
         const node = el('div', { class: 'csn-runs', dataset: { csn: 'runs' } }, current, history);
         [liveNoteNode, longer, stageList, cancelNote, stopBox, result, files, leftovers, errorLine].forEach(n => { n.hidden = true; });
         current.hidden = true;
@@ -368,6 +419,7 @@
                 await loadEvents(id, mine);
             } catch (err) { if (!stale(mine) && !(err && err.aborted)) showError(inst.handleError(err)); }
             if (!stale(mine)) paintDetail();
+            if (!stale(mine) && logBox.open) loadLog(true);
         }
 
         function applyMetricsBody(body, replace) {
@@ -467,20 +519,43 @@
         }
 
         // ---- painters ----
+        // A row whose text did not change stays in the list (focus and the live region survive every poll tick); only the selection flag
+        // is set in place.
         function paintHistory() {
             const runs = inst.runs || [];
-            P.clear(historyList);
-            if (!runs.length) { historyList.appendChild(el('li', null, el('p', { class: 'csn-muted', text: t('chibi_sensei.run.history_empty') }))); return; }
+            moreRow.hidden = !inst.runsMore;
+            moreBtn.disabled = !!inst.loadingMoreRuns;
+            setText(moreBtn, inst.loadingMoreRuns ? t('chibi_sensei.pending') : t('chibi_sensei.run.load_more'));
+            if (!runs.length) {
+                historyRows.clear();
+                P.clear(historyList);
+                historyList.appendChild(historyEmpty);
+                return;
+            }
+            const wanted = [];
+            const seen = new Set();
             runs.forEach(r => {
                 const date = P.format.dateTime(r.created);
                 const preset = PRESET_NAME_KEYS[r.preset] ? t(PRESET_NAME_KEYS[r.preset]) : '';
                 const state = RUN_STATE_KEYS[r.state] ? t(RUN_STATE_KEYS[r.state]) : '';
-                historyList.appendChild(el('li', null, el('button', {
-                    type: 'button', class: 'csn-run-item', ariaPressed: r.id === selectedId ? 'true' : 'false', ariaLabel: t('chibi_sensei.run.item_label', { date, preset, state }),
-                    dataset: { csn: 'run-item', run: r.id, state: r.state },
-                    onClick: () => { pinned = true; if (r.id !== selectedId) { selectedId = r.id; loadDetail(r.id); } paintHistory(); }
-                }, el('span', { text: date }), el('span', { text: preset }), el('span', { class: 'csn-run-item-state', text: state }))));
+                const sig = JSON.stringify([date, preset, state, r.state]);
+                let row = historyRows.get(r.id);
+                if (!row || row.sig !== sig) {
+                    const btn = el('button', {
+                        type: 'button', class: 'csn-run-item', ariaLabel: t('chibi_sensei.run.item_label', { date, preset, state }),
+                        dataset: { csn: 'run-item', run: r.id, state: r.state },
+                        onClick: () => { pinned = true; if (r.id !== selectedId) { selectedId = r.id; loadDetail(r.id); } paintHistory(); }
+                    }, el('span', { text: date }), el('span', { text: preset }), el('span', { class: 'csn-run-item-state', text: state }));
+                    row = { sig, btn, li: el('li', null, btn) };
+                    historyRows.set(r.id, row);
+                }
+                row.btn.setAttribute('aria-pressed', r.id === selectedId ? 'true' : 'false');
+                wanted.push(row.li);
+                seen.add(r.id);
             });
+            Array.from(historyRows.keys()).forEach(id => { if (!seen.has(id)) historyRows.delete(id); });
+            wanted.forEach((li, i) => { if (historyList.children[i] !== li) historyList.insertBefore(li, historyList.children[i] || null); });
+            while (historyList.children.length > wanted.length) historyList.removeChild(historyList.lastChild);
         }
 
         function paintHead() {
@@ -501,10 +576,17 @@
             const run = detail.run;
             const terminal = P.runTerminal(run.state);
             const secs = elapsedSeconds(run, Date.now());
-            let line = t('chibi_sensei.run.elapsed', { time: P.format.duration(secs) });
             const estimate = Number(run.estimate_minutes);
-            if (estimate > 0) line += ' · ' + t('chibi_sensei.run.estimate', { minutes: P.format.minutes(estimate) });
+            let line = '';
+            if (terminal) {
+                const took = durationSeconds(run);
+                if (took !== null) line = t('chibi_sensei.run.duration', { time: P.format.duration(took) });
+            } else {
+                line = t('chibi_sensei.run.elapsed', { time: P.format.duration(secs) });
+                if (estimate > 0) line += ' · ' + t('chibi_sensei.run.estimate', { minutes: P.format.minutes(estimate) });
+            }
             setText(timeLine, line);
+            timeLine.hidden = !line;
             const over = !terminal && estimate > 0 && secs > 1.25 * estimate * 60;
             setText(longer, over ? t('chibi_sensei.run.longer', { minutes: P.format.minutes(run.session_timeout_minutes) }) : '');
             longer.hidden = !over;
@@ -514,6 +596,8 @@
                 prog = t('chibi_sensei.run.progress', { step: P.format.number(s.step), max: P.format.number(s.max_steps), epoch: P.format.decimal(s.epoch, 1) });
                 if (Number(s.eta_s) > 0) prog += ' · ' + t('chibi_sensei.run.eta', { time: P.format.duration(s.eta_s) });
             }
+            const transfer = transferNote(run);
+            if (transfer) prog = t(transfer.key, transfer.vars);
             setText(progress, prog);
             progress.hidden = !prog;
         }
@@ -565,13 +649,15 @@
             const note = pending ? (noNotebook ? t('chibi_sensei.run.stopped_local') : t('chibi_sensei.run.cancel_requested', { minutes: P.format.minutes(cancel.time_limit_minutes || run.session_timeout_minutes) })) : '';
             setText(cancelNote, note);
             cancelNote.hidden = !note;
-            const showStop = pending && cancel.remote_stopped === false && !!cancel.stop_url;
+            const unconfirmed = cancel.remote_stop_unconfirmed === true;
+            const link = cancel.stop_url || (run.remote && run.remote.notebook_url) || '';
+            const showStop = (pending && cancel.remote_stopped === false && !!cancel.stop_url) || unconfirmed;
             stopBox.hidden = !showStop;
-            rebuild('stop', stopBox, showStop ? String(cancel.stop_url) : '', box => {
+            rebuild('stop', stopBox, showStop ? JSON.stringify([link, unconfirmed]) : '', box => {
                 if (!showStop) return;
                 box.appendChild(el('h4', { text: t('chibi_sensei.run.stop_title') }));
-                box.appendChild(el('p', { text: t('chibi_sensei.run.stop_text') }));
-                box.appendChild(P.linkRow(t, cancel.stop_url, 'run-stop-link'));
+                box.appendChild(el('p', { dataset: { csn: unconfirmed ? 'run-stop-unconfirmed' : 'run-stop-text' }, text: t(unconfirmed ? 'chibi_sensei.run.stop_unconfirmed' : 'chibi_sensei.run.stop_text') }));
+                if (link) box.appendChild(P.linkRow(t, link, 'run-stop-link'));
             });
         }
 
@@ -606,10 +692,11 @@
             const run = detail.run;
             const show = P.runTerminal(run.state) && Array.isArray(detail.artifacts);
             files.hidden = !show;
-            rebuild('files', files, show ? run.id + JSON.stringify(detail.artifacts) : '', box => {
+            rebuild('files', files, show ? run.id + run.state + JSON.stringify(detail.artifacts) : '', box => {
                 if (!show) return;
                 box.appendChild(el('h4', { text: t('chibi_sensei.run.files_title') }));
                 if (!detail.artifacts.length) { box.appendChild(el('p', { class: 'csn-muted', text: t('chibi_sensei.run.files_empty') })); return; }
+                if (run.state === 'failed') box.appendChild(el('p', { class: 'csn-muted', dataset: { csn: 'run-files-failed' }, text: t('chibi_sensei.run.files_failed') }));
                 box.appendChild(el('ul', { class: 'csn-files' }, detail.artifacts.map(a => el('li', { class: 'csn-file', dataset: { csn: 'artifact', kind: a.kind } },
                     el('span', { class: 'csn-file-name', text: String(a.name || '') }),
                     el('span', { class: 'csn-muted', text: t(ARTIFACT_KEYS[a.kind] || ARTIFACT_KEYS.other) }),
@@ -626,7 +713,8 @@
                 box.appendChild(el('h4', { text: t('chibi_sensei.run.leftovers_title') }));
                 box.appendChild(el('p', { text: t('chibi_sensei.run.leftovers_text') }));
                 list.forEach((item, i) => box.appendChild(el('div', { class: 'csn-leftover', dataset: { csn: 'leftover', kind: item.kind } },
-                    el('strong', { text: t(LEFTOVER_KEYS[item.kind] || LEFTOVER_KEYS.other) }), ' ', el('code', { text: String(item.ref || '').slice(0, 200) }), P.linkRow(t, item.url, 'leftover-' + i))));
+                    el('strong', { text: t(LEFTOVER_KEYS[item.kind] || LEFTOVER_KEYS.other) }), ' ', el('code', { text: String(item.ref || '').slice(0, 200) }),
+                    item.note === 'still_running' ? el('p', { class: 'csn-hint', dataset: { csn: 'leftover-note' }, text: t('chibi_sensei.run.leftover_still_running') }) : null, P.linkRow(t, item.url, 'leftover-' + i))));
             });
         }
 
@@ -654,23 +742,50 @@
             jobsBox.hidden = !jobsBody.firstChild;
         }
 
-        async function loadLog() {
-            if (!detail || !logBox.open || logFor === detail.id) return;
+        // The log reloads each time the box opens, on the refresh button and, while it is open and the run is not finished, every 15 s.
+        // One request at a time; the answer for another run (or an older selection) is dropped and the current one is asked for again.
+        async function loadLog(force) {
+            if (!detail || !logBox.open || logBusy) return;
+            if (force !== true && logFor === detail.id) return;
             const id = detail.id, mine = detailSeq;
+            const hadText = logFor === id;
+            logBusy = true;
             logFor = id;
-            setText(logText, t('chibi_sensei.pending'));
+            if (!hadText) setText(logText, t('chibi_sensei.pending'));
+            let late = false;
             try {
                 const body = await inst.api.runLog(id);
-                if (stale(mine)) return;
-                setText(logText, (body && typeof body.tail === 'string' ? body.tail : '') || t('chibi_sensei.run.log_empty'));
+                if (stale(mine) || !detail || detail.id !== id) late = true;
+                else setText(logText, (body && typeof body.tail === 'string' ? body.tail : '') || t('chibi_sensei.run.log_empty'));
             } catch (err) {
-                if (stale(mine) || (err && err.aborted)) return;
-                logFor = '';
-                setText(logText, '');
-                showError(inst.handleError(err));
+                if (stale(mine) || !detail || detail.id !== id) late = true;
+                else if (!(err && err.aborted)) {
+                    if (!hadText) { logFor = ''; setText(logText, ''); }
+                    showError(inst.handleError(err));
+                }
+            } finally {
+                logBusy = false;
             }
+            if (disposed) return;
+            if (late) { if (logFor === id) logFor = ''; loadLog(false); }
+            syncLogTimer();
         }
-        logBox.addEventListener('toggle', loadLog);
+
+        function syncLogTimer() {
+            const want = !disposed && !!detail && !!detail.run && logBox.open && !P.runTerminal(detail.run.state);
+            if (!want) {
+                if (logTimer) { clearInterval(logTimer); logTimer = 0; logTimerFor = ''; }
+                return;
+            }
+            if (logTimer && logTimerFor === detail.id) return;
+            clearInterval(logTimer);
+            logTimerFor = detail.id;
+            logTimer = setInterval(() => {
+                if (disposed || !detail || !logBox.open || P.runTerminal(detail.run && detail.run.state)) { syncLogTimer(); return; }
+                loadLog(true);
+            }, LOG_REFRESH_MS);
+        }
+        logBox.addEventListener('toggle', () => { if (logBox.open) loadLog(true); syncLogTimer(); });
 
         function paintDetail() {
             if (disposed) return;
@@ -688,7 +803,8 @@
             paintLeftovers();
             paintEvents();
             paintJobs();
-            loadLog();
+            loadLog(false);
+            syncLogTimer();
             paintHistory();
         }
 
@@ -701,12 +817,12 @@
             focus() { if (!current.hidden) { current.scrollIntoView({ block: 'start' }); heading.focus({ preventScroll: true }); } },
             dispose() {
                 disposed = true;
-                clearInterval(ticker); clearTimeout(chartTimer); clearTimeout(eventsTimer); clearTimeout(metricsTimer);
+                clearInterval(ticker); clearInterval(logTimer); logTimer = 0; clearTimeout(chartTimer); clearTimeout(eventsTimer); clearTimeout(metricsTimer);
                 offs.forEach(off => { if (typeof off === 'function') off(); });
                 if (chart) chart.dispose();
             }
         };
     }
 
-    P.run = { createArea, fillReport, timeline, reachedPhase, mergeMetrics, elapsedSeconds, liveNote, metricsReloadDue, eventText, failText, confusion, PHASES, STAGES };
+    P.run = { createArea, fillReport, timeline, reachedPhase, mergeMetrics, elapsedSeconds, durationSeconds, liveNote, metricsReloadDue, eventText, failText, warningText, transferNote, confusion, PHASES, STAGES };
 })();

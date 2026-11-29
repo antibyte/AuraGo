@@ -187,5 +187,29 @@
     "name": "Kroko",
     "kind": "quadruped",
     "joints": 29
+  },
+  "chess-king-white": {
+    "id": "aurago-chess-king-white-3d",
+    "name": "King White",
+    "kind": "humanoid",
+    "joints": 53
+  },
+  "chess-king-black": {
+    "id": "aurago-chess-king-black-3d",
+    "name": "King Black",
+    "kind": "humanoid",
+    "joints": 53
+  },
+  "chess-queen-white": {
+    "id": "aurago-chess-queen-white-3d",
+    "name": "Queen White",
+    "kind": "humanoid",
+    "joints": 53
+  },
+  "chess-queen-black": {
+    "id": "aurago-chess-queen-black-3d",
+    "name": "Queen Black",
+    "kind": "humanoid",
+    "joints": 53
   }
 }

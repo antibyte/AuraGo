@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
 	"aurago/internal/kaggle"
 )
@@ -117,6 +118,33 @@ func (o *Orchestrator) pending(ctx context.Context, r Run, t kaggleTurn) (stepRe
 	return stepResult{}, false, nil
 }
 
+// rateLimited reports a failed job whose call Kaggle answered with HTTP 429, and how long it asked to wait.
+func rateLimited(j kaggle.Job) (time.Duration, bool) {
+	if j.Status != KaggleJobFailed {
+		return 0, false
+	}
+	f := jobFields(j)
+	if f.HTTPStatus != 429 {
+		return 0, false
+	}
+	return time.Duration(f.RetryAfterSeconds) * time.Second, true
+}
+
+// retryRateLimited starts the next attempt of a step whose call was rate limited (a 429 refused it, nothing was
+// created), after the longer of Kaggle's Retry-After and the error wait. The third failed attempt fails the run.
+func (o *Orchestrator) retryRateLimited(ctx context.Context, r Run, t kaggleTurn, step, code, msg string, after time.Duration) (stepResult, error) {
+	n := r.Remote.Attempts[step] + 1
+	if n >= maxStepAttempts {
+		return o.fail(ctx, r, code, msg, t.save)
+	}
+	_, err := o.commit(ctx, r, NewRunEvent("kaggle", map[string]any{"step": step, "attempt": n, "status": t.job.Status, "reason": "rate_limited"}),
+		func(x *Run) { t.save(x); setAttempt(x, step, n) })
+	if err != nil {
+		return stepResult{}, err
+	}
+	return stepResult{wait: max(after, o.iv.errorWait)}, nil
+}
+
 // nextAttempt stores the receipt and moves the step to attempt+1; the third failed attempt fails the run with code.
 func (o *Orchestrator) nextAttempt(ctx context.Context, r Run, t kaggleTurn, step, code, msg string) (stepResult, error) {
 	n := r.Remote.Attempts[step] + 1
@@ -147,6 +175,9 @@ type jobResultFields struct {
 	VersionNumber int    `json:"versionNumber"`
 	KernelID      int64  `json:"kernelId"`
 	RemoteStatus  string `json:"remote_status"`
+	// A failed job of a rate-limited call carries the HTTP status and the wait Kaggle asked for (internal/kaggle).
+	HTTPStatus        int `json:"http_status"`
+	RetryAfterSeconds int `json:"retry_after_seconds"`
 }
 
 func jobFields(j kaggle.Job) jobResultFields {

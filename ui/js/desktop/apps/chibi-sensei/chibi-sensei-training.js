@@ -71,7 +71,12 @@
 
     // ---- pure helpers (no DOM) ----------------------------------------------------------------------------------------------------
 
-    // groupPreflight orders the items by group (GROUPS order, unknown groups last as "other") and counts what blocks.
+    // The two Kaggle groups are shown closed while the Kaggle integration is off: one setup card covers them.
+    const KAGGLE_GROUPS = ['kaggle', 'account'];
+    function groupOpen(groupId, kaggleOff) { return !(kaggleOff && KAGGLE_GROUPS.indexOf(groupId) >= 0); }
+
+    // groupPreflight orders the items by group (GROUPS order, unknown groups last as "other") and counts what blocks: blocks of total
+    // requirements are still open, kaggleOff is true while the item kaggle_enabled is unmet.
     function groupPreflight(pf) {
         const items = pf && Array.isArray(pf.items) ? pf.items.filter(i => i && typeof i.id === 'string') : [];
         const byId = {}, groups = [];
@@ -83,9 +88,11 @@
         });
         const rank = id => (GROUPS.indexOf(id) >= 0 ? GROUPS.indexOf(id) : GROUPS.length);
         groups.sort((a, b) => rank(a.id) - rank(b.id));
-        const blocks = items.filter(i => !i.ok && i.level !== 'warn').length;
+        const required = items.filter(i => i.level !== 'warn');
+        const blocks = required.filter(i => !i.ok).length;
         const warns = items.filter(i => !i.ok && i.level === 'warn').length;
-        return { groups, blocks, warns, ready: !!(pf && pf.ready) && blocks === 0 };
+        const kaggleOff = items.some(i => i.id === 'kaggle_enabled' && !i.ok);
+        return { groups, blocks, total: required.length, warns, kaggleOff, ready: !!(pf && pf.ready) && blocks === 0 };
     }
 
     // The flags the enable dialog offers, from the server's fix list (deduped). Flags of blocking items are required and always
@@ -142,7 +149,7 @@
     function trainingShape(inst) { return (inst.meta && inst.meta.training && inst.meta.training.machine_shape) || 'NvidiaTeslaT4'; }
     // Placeholders of an item text. A missing arg shows a dash, so a text never carries a raw {name}.
     function itemVars(inst, item) {
-        const vars = { shape: shapeText(inst.t, trainingShape(inst)), minutes: '-', needed: '-', jobs: '-' };
+        const vars = { shape: shapeText(inst.t, trainingShape(inst)), minutes: '-', needed: '-', min_minutes: '-', jobs: '-' };
         const args = item && item.args && typeof item.args === 'object' ? item.args : {};
         Object.keys(args).forEach(k => {
             const v = args[k];
@@ -157,6 +164,8 @@
     }
     function fixText(t, item, vars, admin) {
         if (item.id === 'kaggle_quota' && item.level === 'warn') return t('chibi_sensei.preflight.kaggle_quota_warn_fix', vars);
+        // A blocking time limit carries the least number of minutes the plan needs (min_minutes) and says so.
+        if (item.id === 'kaggle_timeout' && item.level === 'block' && item.args && item.args.min_minutes != null) return t('chibi_sensei.preflight.kaggle_timeout_block_fix', vars);
         const keys = ITEM_KEYS[item.id];
         if (keys && keys.fix) return t(keys.fix, vars);
         if (item.flag) return t(admin ? 'chibi_sensei.preflight.flag_fix_admin' : 'chibi_sensei.preflight.flag_fix_ask');
@@ -186,10 +195,16 @@
         const groupsBox = el('div', { class: 'csn-pf-groups' });
         const fixBox = el('div', { class: 'csn-pf-fixbar', dataset: { csn: 'preflight-fix' } });
         fixBox.hidden = true;
+        // While Kaggle is off one card above the groups says so and holds the enable button (or the text for others).
+        const setupFix = el('div', { class: 'csn-pf-fixbar', dataset: { csn: 'preflight-setup-fix' } });
+        const setupBox = el('div', { class: 'csn-note csn-pf-setup', dataset: { csn: 'preflight-setup' } },
+            el('strong', { text: t('chibi_sensei.preflight.kaggle_setup_title') }), el('p', { text: t('chibi_sensei.preflight.kaggle_setup_text') }), setupFix);
+        setupBox.hidden = true;
         const node = el('section', { class: 'csn-training-section csn-preflight', dataset: { csn: 'preflight' }, ariaLabel: t('chibi_sensei.preflight.title') },
             el('div', { class: 'csn-section-head' }, el('h3', { text: t('chibi_sensei.preflight.title') }), checked, refresh),
-            el('p', { class: 'csn-muted', text: t('chibi_sensei.preflight.intro') }), summary, error, groupsBox, fixBox);
+            el('p', { class: 'csn-muted', text: t('chibi_sensei.preflight.intro') }), summary, error, setupBox, groupsBox, fixBox);
         let last = null;
+        const opened = new Set();
 
         function setLoading(on) {
             node.setAttribute('aria-busy', on ? 'true' : 'false');
@@ -212,21 +227,24 @@
             return li;
         }
 
-        function paintFix(pf, admin) {
+        function paintFix(pf, admin, kaggleOff) {
             P.clear(fixBox);
+            P.clear(setupFix);
+            setupBox.hidden = !kaggleOff;
             const flags = enableFlags(pf);
-            fixBox.hidden = !flags.length;
+            const box = kaggleOff ? setupFix : fixBox;
+            fixBox.hidden = kaggleOff || !flags.length;
             if (!flags.length) return;
             if (admin) {
                 const button = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'preflight-enable' }, onClick: () => hooks.enable(pf) },
                     icon('check'), el('span', { text: t('chibi_sensei.enable.button') }));
                 button.disabled = inst.readonly;
                 button.title = inst.readonly ? t('chibi_sensei.readonly_banner') : '';
-                fixBox.appendChild(el('p', { class: 'csn-hint', text: t('chibi_sensei.enable.lead_admin') }));
-                fixBox.appendChild(button);
+                box.appendChild(el('p', { class: 'csn-hint', text: t('chibi_sensei.enable.lead_admin') }));
+                box.appendChild(button);
                 return;
             }
-            fixBox.appendChild(el('div', { class: 'csn-note', dataset: { csn: 'preflight-ask' } },
+            box.appendChild(el('div', { class: 'csn-note', dataset: { csn: 'preflight-ask' } },
                 el('strong', { text: t('chibi_sensei.enable.ask_title') }), el('p', { text: t('chibi_sensei.enable.ask_text') }),
                 el('ul', { class: 'csn-flag-list' }, flags.map(f => el('li', { text: flagLabel(inst, f) })))));
         }
@@ -237,15 +255,21 @@
             const g = groupPreflight(pf);
             const admin = !!(pf && pf.admin);
             P.clear(groupsBox);
-            g.groups.forEach(group => groupsBox.appendChild(el('section', { class: 'csn-pf-group', dataset: { csn: 'preflight-group', group: group.id, failing: String(group.failing) } },
-                el('h4', { class: 'csn-pf-group-title', text: t(GROUP_KEYS[group.id] || GROUP_KEYS.other) }),
-                group.id === 'quota' ? el('p', { class: 'csn-hint', text: t('chibi_sensei.preflight.quota_help') }) : null,
-                el('ul', { class: 'csn-pf-list' }, group.items.map(it => itemNode(it, admin))))));
+            g.groups.forEach(group => {
+                const name = t(GROUP_KEYS[group.id] || GROUP_KEYS.other);
+                const attrs = { class: 'csn-pf-group', dataset: { csn: 'preflight-group', group: group.id, failing: String(group.failing) } };
+                const body = [group.id === 'quota' ? el('p', { class: 'csn-hint', text: t('chibi_sensei.preflight.quota_help') }) : null, el('ul', { class: 'csn-pf-list' }, group.items.map(it => itemNode(it, admin)))];
+                if (groupOpen(group.id, g.kaggleOff)) { groupsBox.appendChild(el('section', attrs, el('h4', { class: 'csn-pf-group-title', text: name }), body)); return; }
+                const details = el('details', attrs, el('summary', { class: 'csn-pf-group-title', text: t('chibi_sensei.preflight.group_open', { name, count: P.format.number(group.failing) }) }), body);
+                details.open = opened.has(group.id);
+                details.addEventListener('toggle', () => { if (details.open) opened.add(group.id); else opened.delete(group.id); });
+                groupsBox.appendChild(details);
+            });
             summary.dataset.state = g.blocks ? 'blocked' : (g.warns ? 'warn' : 'ready');
-            summary.textContent = g.blocks ? t('chibi_sensei.preflight.summary_blocked', { count: P.format.number(g.blocks) })
+            summary.textContent = g.blocks ? P.plural(t, 'chibi_sensei.preflight.summary_blocked', g.total, { count: P.format.number(g.blocks), total: P.format.number(g.total) })
                 : (g.warns ? t('chibi_sensei.preflight.summary_warn', { count: P.format.number(g.warns) }) : t('chibi_sensei.preflight.summary_ready'));
             checked.textContent = pf && pf.checked_at ? t('chibi_sensei.preflight.checked_at', { time: P.format.dateTime(pf.checked_at) }) : '';
-            paintFix(pf, admin);
+            paintFix(pf, admin, g.kaggleOff);
         }
 
         function fail(text) {
@@ -366,6 +390,30 @@
         return { el: node, paint };
     }
 
+    // ---- project writes that survive a change from another window ---------------------------------------------------------------------
+
+    function isConflict(err) {
+        const e = P.errors.normalize(err);
+        return e.status === 412 || e.code === 'conflict';
+    }
+
+    // patchWithRetry(inst, patch): PATCH with the cached revision. On a conflict (412 / "conflict") the project is read again, the
+    // fresh revision is applied to inst.project and the write is tried once more; a second conflict is thrown to the caller, who
+    // offers "Reload". Anything else is thrown at once.
+    async function patchWithRetry(inst, patch) {
+        const id = inst.project.id;
+        try {
+            return await inst.api.patchProject(id, inst.project.rev, patch);
+        } catch (err) {
+            if (!isConflict(err)) throw err;
+        }
+        const fresh = await inst.api.getProject(id);
+        if (inst.disposed || !inst.project || inst.project.id !== id) throw Object.assign(P.errors.normalize({ message: 'aborted' }), { aborted: true });
+        inst.project = fresh;
+        inst.bus.emit('project', fresh);
+        return inst.api.patchProject(id, fresh.rev, patch);
+    }
+
     // ---- advanced overrides ----------------------------------------------------------------------------------------------------------
 
     function createOverrides(inst, hooks) {
@@ -377,8 +425,10 @@
         formError.hidden = true;
         const saveButton = el('button', { type: 'submit', class: 'csn-btn csn-btn-primary', dataset: { csn: 'overrides-save' }, text: t('chibi_sensei.overrides.save') });
         const resetButton = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'overrides-reset' }, text: t('chibi_sensei.overrides.reset'), onClick: () => save(true) });
+        const reloadButton = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'overrides-reload' }, text: t('chibi_sensei.goal.reload'), onClick: () => reloadFresh() });
+        reloadButton.hidden = true;
         const form = el('form', { class: 'csn-overrides', novalidate: true, dataset: { csn: 'overrides' } },
-            grid, formError, el('div', { class: 'csn-actions' }, saveButton, resetButton));
+            grid, formError, el('div', { class: 'csn-actions' }, saveButton, resetButton, reloadButton));
         const node = el('details', { class: 'csn-advanced', dataset: { csn: 'training-advanced' } },
             el('summary', { text: t('chibi_sensei.training.advanced') }),
             el('p', { class: 'csn-muted', text: t('chibi_sensei.training.advanced_text') }),
@@ -478,6 +528,7 @@
             });
             formError.textContent = '';
             formError.hidden = true;
+            reloadButton.hidden = true;
         }
 
         function showIssues(list) {
@@ -495,7 +546,22 @@
             if (first) first.focus();
         }
 
-        function showFormError(text) { formError.textContent = text || ''; formError.hidden = !text; }
+        function showFormError(text, withReload) { formError.textContent = text || ''; formError.hidden = !text; reloadButton.hidden = !(text && withReload); }
+
+        // The project was changed elsewhere and the retry failed too: read it again and show its values.
+        async function reloadFresh() {
+            if (saving || !inst.project) return;
+            try {
+                const fresh = await hooks.reload();
+                if (inst.disposed || !fresh) return;
+                dirty = false;
+                clearIssues();
+                fill();
+            } catch (err) {
+                if (inst.disposed || (err && err.aborted)) return;
+                showFormError(inst.handleError(err), false);
+            }
+        }
 
         async function save(reset) {
             if (saving || inst.readonly || !inst.project) return;
@@ -509,7 +575,7 @@
             saving = true; setDisabled();
             const mine = inst.projectSeq;
             try {
-                const updated = await inst.api.patchProject(inst.project.id, inst.project.rev, { overrides: next });
+                const updated = await patchWithRetry(inst, { overrides: next });
                 if (mine !== inst.projectSeq || inst.disposed) return;
                 dirty = false;
                 hooks.saved(updated);
@@ -520,7 +586,7 @@
                 const e = P.errors.normalize(err);
                 const names = e.issues.map(i => String(i && i.field || '').replace(/^overrides\./, '')).filter(f => BAD_KEYS[f]);
                 if (e.status === 422 && names.length) showIssues(names.map(field => ({ field, key: BAD_KEYS[field] })));
-                else showFormError(inst.handleError(err));
+                else showFormError(inst.handleError(err), isConflict(err));
             } finally { saving = false; if (!inst.disposed) setDisabled(); }
         }
 
@@ -577,15 +643,19 @@
         const t = inst.t;
         const num = P.format.number;
         inst.preflight = null;
+        inst.preflightFailed = false;
         const node = el('section', { class: 'csn-training', dataset: { csn: 'training' } });
         const error = el('p', { class: 'csn-error', role: 'alert', dataset: { csn: 'training-error' } });
         error.hidden = true;
+        const errorReload = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'training-reload' }, text: t('chibi_sensei.goal.reload'), onClick: () => reloadFresh() });
+        errorReload.hidden = true;
         const top = el('div', { class: 'csn-training-body', dataset: { csn: 'training-top' } });
         const body = el('div', { class: 'csn-training-body' });
         const bottom = el('div', { class: 'csn-training-body', dataset: { csn: 'training-bottom' } });
         node.appendChild(el('h2', { class: 'csn-step-title', text: t('chibi_sensei.training.title') }));
         node.appendChild(el('p', { class: 'csn-muted', text: t('chibi_sensei.training.intro') }));
         node.appendChild(error);
+        node.appendChild(errorReload);
         node.appendChild(top);
         node.appendChild(body);
         node.appendChild(bottom);
@@ -594,10 +664,13 @@
         let seq = 0;
         let pfSeq = 0;
         let saving = false;
-        let loadedRev = null;
+        let loadedPlanSig = null;
         let mode = '';
+        const openDetails = new Set();
 
-        const showError = text => { error.textContent = text || ''; error.hidden = !text; };
+        const projectPlanSig = p => (p ? JSON.stringify([p.data_rev, p.profile_id || '', p.preset || '', p.overrides || {}]) : '');
+
+        const showError = (text, withReload) => { error.textContent = text || ''; error.hidden = !text; errorReload.hidden = !(text && withReload); };
         const currentPreset = () => (inst.project && PRESETS.indexOf(inst.project.preset) >= 0 ? inst.project.preset : 'balanced');
         const selectedPlan = () => (plans ? plans[PRESETS.indexOf(currentPreset())] || null : null);
 
@@ -608,7 +681,8 @@
         const lic = createLicense(inst, { accepted: () => loadPreflight() });
         const overrides = createOverrides(inst, {
             profile: () => profileOf(inst),
-            saved: updated => { inst.project = updated; inst.bus.emit('project', updated); inst.recompute(); }
+            saved: updated => { inst.project = updated; inst.bus.emit('project', updated); inst.recompute(); },
+            reload: () => reloadFresh()
         });
         const grid = el('div', { class: 'csn-preset-grid', role: 'group', ariaLabel: t('chibi_sensei.training.title'), dataset: { csn: 'preset-grid' } });
         const note = el('div', { class: 'csn-note', dataset: { csn: 'plan-note' } });
@@ -621,11 +695,12 @@
             el('p', { class: 'csn-hint', text: t('chibi_sensei.training.timeout_help') }),
             note);
 
-        function empty(key, withGoal) {
+        // target: the step the button leads to ('goal' or 'data'), or '' for none
+        function empty(key, target) {
             P.clear(body);
             mode = 'empty';
             const card = el('div', { class: 'csn-state csn-state-inline', role: 'status', dataset: { csn: 'training-empty' } }, el('p', { text: t(key) }));
-            if (withGoal) card.appendChild(el('button', { type: 'button', class: 'csn-btn csn-btn-primary', dataset: { csn: 'training-to-goal' }, text: t('chibi_sensei.training.to_goal'), onClick: () => inst.showStep('goal') }));
+            if (target) card.appendChild(el('button', { type: 'button', class: 'csn-btn csn-btn-primary', dataset: { csn: 'training-to-' + target }, text: t(target === 'data' ? 'chibi_sensei.training.to_data' : 'chibi_sensei.training.to_goal'), onClick: () => inst.showStep(target) }));
             body.appendChild(card);
         }
 
@@ -633,8 +708,8 @@
         function layout() {
             const p = inst.project;
             if (!p) return false;
-            if (!p.profile_id) { empty('chibi_sensei.training.no_profile', true); return false; }
-            if (!(Number(p.rows) > 0)) { empty('chibi_sensei.training.no_data', false); return false; }
+            if (!p.profile_id) { empty('chibi_sensei.training.no_profile', 'goal'); return false; }
+            if (!(Number(p.rows) > 0)) { empty('chibi_sensei.training.no_data', 'data'); return false; }
             if (mode !== 'full') {
                 P.clear(body);
                 body.appendChild(pf.el);
@@ -652,13 +727,34 @@
             if (runArea.el.parentNode !== target) target.appendChild(runArea.el);
         }
 
+        // The project was changed elsewhere (and the retry failed too): read it again, show it, check again.
+        async function reloadFresh() {
+            if (disposed || !inst.project) return null;
+            const id = inst.project.id, mine = inst.projectSeq;
+            try {
+                const fresh = await inst.api.getProject(id);
+                if (disposed || mine !== inst.projectSeq || !inst.project || inst.project.id !== id) return null;
+                inst.project = fresh;
+                showError('');
+                inst.bus.emit('project', fresh);
+                inst.recompute();
+                paintAll();
+                loadPreflight();
+                return fresh;
+            } catch (err) {
+                if (disposed || (err && err.aborted)) return null;
+                showError(inst.handleError(err));
+                throw err;
+            }
+        }
+
         async function choose(preset) {
             if (inst.readonly || saving || !inst.project || inst.project.preset === preset) return;
             saving = true;
             showError('');
             const mine = inst.projectSeq;
             try {
-                const updated = await inst.api.patchProject(inst.project.id, inst.project.rev, { preset });
+                const updated = await patchWithRetry(inst, { preset });
                 if (mine !== inst.projectSeq || inst.disposed) return;
                 inst.project = updated;
                 inst.bus.emit('project', updated);
@@ -668,7 +764,7 @@
                 loadPreflight();
             } catch (err) {
                 if (disposed || (err && err.aborted)) return;
-                showError(inst.handleError(err));
+                showError(inst.handleError(err), isConflict(err));
             } finally {
                 saving = false;
                 if (!disposed) paintAll();
@@ -677,34 +773,40 @@
 
         function line(text, name) { return el('li', { class: 'csn-plan-line', dataset: { csn: name }, text }); }
 
+        // A card holds the pick button (name, description, GPU time, split, download size) and a closed "Details" box with the tuning
+        // values. Each card reads its own plan, so the estimate of one preset never shows on another.
         function card(preset, plan) {
             const h = plan.hyper || {};
             const selected = !!inst.project && inst.project.preset === preset;
             const names = PRESET_KEYS[preset];
-            const btn = el('button', { type: 'button', class: 'csn-preset-card', ariaPressed: selected ? 'true' : 'false', dataset: { csn: 'preset-card', preset }, onClick: () => choose(preset) });
+            const btn = el('button', { type: 'button', class: 'csn-preset-pick', ariaPressed: selected ? 'true' : 'false', dataset: { csn: 'preset-pick', preset }, onClick: () => choose(preset) });
             btn.disabled = inst.readonly;
             btn.title = inst.readonly ? t('chibi_sensei.readonly_banner') : '';
             const head = el('span', { class: 'csn-preset-head' }, el('strong', { text: t(names.name) }), selected ? el('span', { class: 'csn-badge', text: t('chibi_sensei.training.selected') }) : null);
             const list = el('ul', { class: 'csn-plan-list' });
             list.appendChild(line(t('chibi_sensei.training.estimate', { minutes: P.format.minutes(plan.estimate_minutes) }), 'plan-estimate'));
-            list.appendChild(line(t('chibi_sensei.training.timeout', { minutes: P.format.minutes(plan.session_timeout_minutes) }), 'plan-timeout'));
-            list.appendChild(line(t('chibi_sensei.training.epochs', { value: num(h.epochs) }), 'plan-epochs'));
-            list.appendChild(line(t('chibi_sensei.training.lr', { value: lrText(h.learning_rate) }), 'plan-lr'));
-            list.appendChild(line(t('chibi_sensei.training.batch', { batch: num(h.per_device_batch), accum: num(h.grad_accum) }), 'plan-batch'));
-            list.appendChild(line(t('chibi_sensei.training.seq', { value: num(h.max_seq_len) }), 'plan-seq'));
-            if (plan.method === 'full') list.appendChild(line(t('chibi_sensei.training.method_full'), 'plan-method'));
-            else {
-                list.appendChild(line(t('chibi_sensei.training.method_lora'), 'plan-method'));
-                if (h.lora) list.appendChild(line(t('chibi_sensei.training.lora', { r: num(h.lora.r), alpha: num(h.lora.alpha), dropout: lrText(h.lora.dropout) }), 'plan-lora'));
-            }
             const sp = plan.split || {};
             list.appendChild(line(t('chibi_sensei.training.split', { train: num(sp.train), val: num(sp.val), eval: num(sp.eval) }), 'plan-split'));
-            if (Number(plan.eval_samples) > 0) list.appendChild(line(t('chibi_sensei.training.eval_samples', { count: num(plan.eval_samples) }), 'plan-eval'));
+            if (Number(plan.eval_samples) > 0) list.appendChild(line(P.plural(t, 'chibi_sensei.training.eval_samples', plan.eval_samples, { count: num(plan.eval_samples) }), 'plan-eval'));
             if (Number(plan.artifacts_estimated_mb) > 0) list.appendChild(line(t('chibi_sensei.training.download_size', { mb: num(plan.artifacts_estimated_mb) }), 'plan-download'));
             btn.appendChild(head);
             btn.appendChild(el('span', { class: 'csn-muted', text: t(names.desc) }));
             btn.appendChild(list);
-            return btn;
+            const more = el('ul', { class: 'csn-plan-list' });
+            more.appendChild(line(t('chibi_sensei.training.timeout', { minutes: P.format.minutes(plan.session_timeout_minutes) }), 'plan-timeout'));
+            more.appendChild(line(t('chibi_sensei.training.epochs', { value: num(h.epochs) }), 'plan-epochs'));
+            more.appendChild(line(t('chibi_sensei.training.lr', { value: lrText(h.learning_rate) }), 'plan-lr'));
+            more.appendChild(line(t('chibi_sensei.training.batch', { batch: num(h.per_device_batch), accum: num(h.grad_accum) }), 'plan-batch'));
+            more.appendChild(line(t('chibi_sensei.training.seq', { value: num(h.max_seq_len) }), 'plan-seq'));
+            if (plan.method === 'full') more.appendChild(line(t('chibi_sensei.training.method_full'), 'plan-method'));
+            else {
+                more.appendChild(line(t('chibi_sensei.training.method_lora'), 'plan-method'));
+                if (h.lora) more.appendChild(line(t('chibi_sensei.training.lora', { r: num(h.lora.r), alpha: num(h.lora.alpha), dropout: lrText(h.lora.dropout) }), 'plan-lora'));
+            }
+            const details = el('details', { class: 'csn-preset-details', dataset: { csn: 'preset-details', preset } }, el('summary', { text: t('chibi_sensei.training.details') }), more);
+            details.open = openDetails.has(preset);
+            details.addEventListener('toggle', () => { if (details.open) openDetails.add(preset); else openDetails.delete(preset); });
+            return el('div', { class: 'csn-preset-card', dataset: { csn: 'preset-card', preset, selected: selected ? '1' : '0' } }, btn, details);
         }
 
         function paintPresets() {
@@ -733,10 +835,12 @@
                 const result = await inst.api.preflight(id, currentPreset());
                 if (disposed || mine !== pfSeq || !inst.project || inst.project.id !== id) return;
                 inst.preflight = result;
+                inst.preflightFailed = false;
                 pf.paint(result);
             } catch (err) {
                 if (disposed || mine !== pfSeq || (err && err.aborted)) return;
                 inst.preflight = null;
+                inst.preflightFailed = true;
                 pf.fail(inst.handleError(err));
             } finally {
                 if (!disposed && mine === pfSeq) { pf.setLoading(false); inst.recompute(); }
@@ -745,11 +849,11 @@
 
         async function refresh() {
             if (disposed || !inst.project) return;
-            if (!layout()) { plans = null; pfSeq++; inst.preflight = null; inst.recompute(); return; }
+            if (!layout()) { plans = null; pfSeq++; inst.preflight = null; inst.preflightFailed = false; inst.recompute(); return; }
             loadPreflight();
             const mine = ++seq;
             const id = inst.project.id;
-            loadedRev = inst.project.data_rev;
+            loadedPlanSig = projectPlanSig(inst.project);
             try {
                 const result = await Promise.all(PRESETS.map(preset => inst.api.plan(id, preset)));
                 if (disposed || mine !== seq) return;
@@ -865,7 +969,7 @@
             inst.bus.on('rows', again),
             inst.bus.on('checks', again),
             inst.bus.on('project', () => {
-                if (inst.project && inst.project.data_rev !== loadedRev) again(); else paintAll();
+                if (inst.project && projectPlanSig(inst.project) !== loadedPlanSig) again(); else paintAll();
             }),
             inst.bus.on('readonly', () => { paintAll(); pf.repaint(); }),
             inst.bus.on('run', run => { arrange(); if (run && P.runTerminal(run.state)) againPreflight(); }),
@@ -882,6 +986,7 @@
                 offs.forEach(off => { if (typeof off === 'function') off(); });
                 if (runArea && typeof runArea.dispose === 'function') runArea.dispose();
                 inst.preflight = null;
+                inst.preflightFailed = false;
                 inst.trainingStarting = false;
             }
         };
@@ -893,9 +998,9 @@
         const t = inst.t;
         const art = P.mascot ? P.mascot.create({ size: 88, mood: 'idle' }).el : null;
         const node = el('section', { class: 'csn-later', role: 'status', dataset: { csn: 'later', step: step } },
-            art, el('h2', { text: t('chibi_sensei.later.title') }), el('p', { text: t(LATER_KEYS[step] || LATER_KEYS.use) }));
+            art, el('h2', { text: t('chibi_sensei.later.title') }), el('p', { text: t(LATER_KEYS[step] || LATER_KEYS.use) }), el('p', { class: 'csn-muted', dataset: { csn: 'later-planned' }, text: t('chibi_sensei.later.planned') }));
         return { el: node, dispose() {} };
     }
 
-    P.training = { create, createLater, groupPreflight, enableFlags, validateOverrides, seqOptions, PRESETS };
+    P.training = { create, createLater, patchWithRetry, isConflict, groupPreflight, groupOpen, fixText, enableFlags, validateOverrides, seqOptions, PRESETS };
 })();

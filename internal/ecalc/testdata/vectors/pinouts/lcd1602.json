@@ -1,0 +1,9 @@
+{"pinout": "lcd1602", "variants": [{"variant": "", "counts": {"power": 2, "ground": 2, "signal": 4, "data": 8}, "pins": [
+  {"number": "1", "name": "VSS", "type": "ground", "ref": "Tinsharp TC1602A-01T page 5, 1 = VSS 0V Ground, and page 4 drawing; Xiamen Ocular GDM1602K pin table, 1 = VSS GND"},
+  {"number": "3", "name": "V0", "type": "signal", "ref": "Tinsharp page 5, 3 = V0 adjusting supply voltage for LCD driving; GDM1602K, 3 = V0 contrast adjustment"},
+  {"number": "4", "name": "RS", "type": "signal", "ref": "Tinsharp page 5, 4 = RS; GDM1602K, 4 = RS register select; Hitachi HD44780U table Pin Functions, RS"},
+  {"number": "6", "name": "E", "type": "signal", "ref": "Tinsharp page 5, 6 = E; GDM1602K, 6 = E enable signal; Hitachi, E starts data read/write"},
+  {"number": "11", "name": "DB4", "type": "data", "ref": "Tinsharp page 5, 11 = DB4; GDM1602K, 11 = DB4; Hitachi, DB4 to DB7 high order data bus"},
+  {"number": "14", "name": "DB7", "type": "data", "ref": "Tinsharp page 5, 14 = DB7; GDM1602K, 14 = DB7; Hitachi, DB7 can be used as a busy flag"},
+  {"number": "15", "name": "LED+", "type": "power", "ref": "Tinsharp page 5, 15 = LED+ power supply for backlight; GDM1602K, 15 = A +4.2V for LED"},
+  {"number": "16", "name": "LED-", "type": "ground", "ref": "Tinsharp page 5, 16 = LED- backlight ground; GDM1602K, 16 = K power supply for BKL (0V)"}]}]}

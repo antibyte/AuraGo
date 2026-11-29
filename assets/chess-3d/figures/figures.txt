@@ -1,0 +1,14 @@
+# figure        raw VARCO prefix    clip=VARCO animation key ...
+# Every figure: humanoid VARCO rig, in-place clips (inPlace=1). Queens use the feminine walk.
+white-pawn      white-pawn          walk=walk_looping idle=standing_idle_1_looping fall=hit_fall attack=sword_slash@1-40
+white-rook      white-rook          walk=walk_looping idle=standing_idle_1_looping fall=hit_fall attack=sword_slash@1-40
+white-knight    white-knight-foot   walk=walk_looping idle=standing_idle_1_looping fall=hit_fall attack=sword_slash@1-40
+white-bishop    white-bishop2       walk=walk_looping idle=standing_idle_1_looping fall=hit_fall
+white-queen     white-queen2        walk=feminine_walk_looping idle=standing_idle_1_looping fall=hit_fall
+white-king      white-king          walk=walk_looping idle=standing_idle_1_looping fall=hit_fall attack=sword_slash@1-40
+black-pawn      black-pawn          walk=walk_looping idle=standing_idle_1_looping fall=hit_fall attack=sword_slash@1-40
+black-rook      black-rook          walk=walk_looping idle=standing_idle_1_looping fall=hit_fall attack=sword_slash@1-40
+black-knight    black-knight-foot   walk=walk_looping idle=standing_idle_1_looping fall=hit_fall attack=sword_slash@1-40
+black-bishop    black-bishop2       walk=walk_looping idle=standing_idle_1_looping fall=hit_fall
+black-queen     black-queen2        walk=feminine_walk_looping idle=standing_idle_1_looping fall=hit_fall
+black-king      black-king          walk=walk_looping idle=standing_idle_1_looping fall=hit_fall attack=sword_slash@1-40

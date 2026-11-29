@@ -9,6 +9,10 @@
 .pw-page[data-workspace-page="config"] .field-grid.two-cols { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 .pw-page[data-workspace-page="config"] .field-grid.two-cols > .cfg-toggle-row-compact { min-width:0; }
 .pw-page[data-workspace-page="config"] .cfg-actions-row { display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:center; }
+/* Rows that hold more than one button: every button keeps its own width. The
+   narrow-viewport .btn-save rule (flex: 1) would otherwise stretch a primary
+   button across the whole row. */
+.pw-page[data-workspace-page="config"] .cfg-actions-row.cfg-actions-content > button { flex:0 0 auto; width:auto; max-width:100%; }
 .pw-page[data-workspace-page="config"] #newspaper-overview-sources {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));

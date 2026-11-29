@@ -53,7 +53,7 @@ func TestSQLiteOpensAreBackedUpOrExcluded(t *testing.T) {
 	for _, p := range config.SQLiteDatabasePaths(cfg) {
 		covered[filepath.Base(p)] = true
 	}
-	for _, name := range []string{"detective.db", "newspaper.db", "mailer.db", "manus.db", "sip_calls.db", "huggingface.db"} {
+	for _, name := range []string{"detective.db", "newspaper.db", "mailer.db", "manus.db", "sip_calls.db", "huggingface.db", "tubewatch.db"} {
 		if !covered[name] {
 			t.Fatalf("SQLiteDatabasePaths must include %s", name)
 		}
@@ -93,5 +93,21 @@ func TestSQLiteOpensAreBackedUpOrExcluded(t *testing.T) {
 	}
 	for name, files := range offenders {
 		t.Errorf("SQLite file %q (in %s) is neither in config.SQLiteDatabasePaths nor in sqliteBackupExclusions", name, strings.Join(files, ", "))
+	}
+}
+
+func TestTubeWatchManifestEntries(t *testing.T) {
+	route, network, domain := false, false, false
+	for _, c := range RouteContractManifest() {
+		route = route || (c.Pattern == "/api/desktop/tubewatch/" && c.Auth == "session-or-desktop-token")
+	}
+	for _, e := range NetworkClientInventory() {
+		network = network || (e.Path == "internal/tubewatch/" && e.RequiresSSRF && !e.AllowsLocalNet && !e.Credentialed)
+	}
+	for _, d := range DBMigrationManifest() {
+		domain = domain || (d.Domain == "tubewatch" && d.SchemaVersioned && d.OwnsRuntimeData)
+	}
+	if !route || !network || !domain {
+		t.Fatalf("route %v, network %v, domain %v", route, network, domain)
 	}
 }

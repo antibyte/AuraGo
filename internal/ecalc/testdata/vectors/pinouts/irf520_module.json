@@ -1,0 +1,7 @@
+{"pinout": "irf520_module", "variants": [{"variant": "", "counts": {"power": 2, "ground": 2, "signal": 2, "nc": 1}, "pins": [
+  {"number": "V+", "name": "V+", "type": "power", "ref": "Protosupplies IRF520 module, photo from above: left terminal, left screw, silk V+; Protosupplies schematic: V+ joined to VIN; ShillehTek pinout drawing: first terminal V+"},
+  {"number": "V-", "name": "V-", "type": "signal", "ref": "Protosupplies IRF520 module, photo from above: silk V-; Protosupplies schematic: drain of the IRF520N; ShillehTek manual: V- is the MOSFET-switched return"},
+  {"number": "VIN", "name": "VIN", "type": "power", "ref": "Protosupplies IRF520 module, photo from above: right terminal, silk VIN; Protosupplies schematic: VIN, 0-24V; ShillehTek pinout drawing: third terminal VIN"},
+  {"number": "SIG", "name": "SIG", "type": "signal", "ref": "Protosupplies IRF520 module, photo from above: header silk SIG; Protosupplies schematic: header pin 1, SIG (Active H); ShillehTek pinout drawing: first header pin SIG"},
+  {"number": "VCC", "name": "VCC", "type": "nc", "ref": "Protosupplies page: the center pin on the header marked VCC is not connected, and Protosupplies schematic: header pin 2 open; ShillehTek manual differs (feeds the LED)"},
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Protosupplies IRF520 module, photo from above: header silk GND; Protosupplies schematic: header pin 3 GND; ShillehTek pinout drawing: third header pin GND"}]}]}

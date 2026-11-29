@@ -1,0 +1,5 @@
+{"pinout": "hc06", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "data": 2}, "pins": [
+  {"number": "RXD", "name": "RXD", "type": "data", "ref": "Martyn Currey photo of the HC-06 on the zs-040 board: back silk RXD above the fourth fitted pin from the left (leftmost from the front); eTechnophiles labelled photo: RX at the end of the 4-pin header; HC manual: HC-06 PIN2 UART_RXD"},
+  {"number": "TXD", "name": "TXD", "type": "data", "ref": "Martyn Currey photo: back silk TXD; eTechnophiles photo: TX next to RX; HC manual: HC-06 PIN1 UART_TXD"},
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Martyn Currey photo: back silk GND; eTechnophiles photo: GND between VCC and TX; HC manual: PIN13 GND"},
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Martyn Currey photo: back silk VCC and Power: 3.6V-6V; eTechnophiles photo: VCC at the other end of the header; components101 figure: VCC (3.6V to 6V)"}]}]}

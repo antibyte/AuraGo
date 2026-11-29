@@ -57,12 +57,14 @@ type fakeKaggle struct {
 	maxRemoteJobs     int
 	maxSessionSeconds int64
 
-	scripts    map[string][]fakeOutcome
-	reads      map[string][]fakeRead
-	logs       []fakeLog
-	cancelErrs []error
-	writeErrs  map[string]error
-	outputs    map[string][]byte
+	scripts      map[string][]fakeOutcome
+	reads        map[string][]fakeRead
+	logs         []fakeLog
+	cancelErrs   []error
+	writeErrs    map[string]error
+	downloadErrs map[string]error // download_kernel_output file path -> Execute error (every time)
+	resolveErr   error            // ResolveUnknown answers this error (every time)
+	outputs      map[string][]byte
 
 	jobs      map[string]*fakeJob
 	order     []string
@@ -213,6 +215,36 @@ func (f *fakeKaggle) FailWrite(name string, err error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.writeErrs[name] = err
+}
+
+// FailDownload makes every download_kernel_output of the output file return err from Execute.
+func (f *fakeKaggle) FailDownload(file string, err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.downloadErrs == nil {
+		f.downloadErrs = map[string]error{}
+	}
+	f.downloadErrs[file] = err
+}
+
+// FailResolveUnknown makes every ResolveUnknown return err.
+func (f *fakeKaggle) FailResolveUnknown(err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.resolveErr = err
+}
+
+// EndRemoteNotFound ends a tracked save job the way internal/kaggle ends a notebook it cannot find: failed, with
+// remote_status NOT_FOUND and the given message.
+func (f *fakeKaggle) EndRemoteNotFound(jobID, message string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	j := f.jobs[jobID]
+	result := map[string]any{}
+	_ = json.Unmarshal(j.job.Result, &result)
+	result["remote_status"] = "NOT_FOUND"
+	b, _ := json.Marshal(result)
+	f.setLocked(j, KaggleJobFailed, message, b)
 }
 
 // FailCancel makes the next Cancel calls return these errors in order, whatever the job status.
@@ -449,6 +481,11 @@ func (f *fakeKaggle) Execute(ctx context.Context, req kaggle.Request) (kaggle.Re
 		f.record(call)
 		return kaggle.Result{Data: data}, err
 	}
+	if e, ok := f.downloadErrs[fakeString(call.Params, "filePath")]; ok && op.Name == "download_kernel_output" {
+		call.Err = e
+		f.record(call)
+		return kaggle.Result{}, e
+	}
 	res, fresh, err := f.admitLocked(op, req, call.Params)
 	call.Fresh, call.Err = fresh, err
 	if res.Job != nil {
@@ -581,7 +618,11 @@ func (f *fakeKaggle) finishLocked(j *fakeJob) {
 		if msg == "" {
 			msg = "Kaggle request failed (HTTP 500)"
 		}
-		f.setLocked(j, KaggleJobFailed, msg, nil)
+		var failed json.RawMessage
+		if out.Result != nil { // for example {"http_status":429,"retry_after_seconds":30}
+			failed, _ = json.Marshal(out.Result)
+		}
+		f.setLocked(j, KaggleJobFailed, msg, failed)
 		return
 	case "", KaggleJobCompleted:
 	default:
@@ -941,6 +982,32 @@ func (f *fakeKaggle) Cancel(ctx context.Context, jobID string) error {
 	call.Err = err
 	f.record(call)
 	return err
+}
+
+// ResolveUnknown models Store.ResolveUnknown: unknown becomes resolved_unknown, a resolved job stays, any other job
+// status is a conflict.
+func (f *fakeKaggle) ResolveUnknown(ctx context.Context, jobID string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.record(fakeCall{Method: "ResolveUnknown", ID: jobID})
+	if f.resolveErr != nil {
+		return f.resolveErr
+	}
+	j, ok := f.jobs[jobID]
+	if !ok {
+		return sql.ErrNoRows
+	}
+	switch j.job.Status {
+	case KaggleJobUnknown:
+		f.setLocked(j, KaggleJobResolvedUnknown, j.job.Error, nil)
+		return nil
+	case KaggleJobResolvedUnknown:
+		return nil
+	}
+	return kaggle.ErrJobStateConflict
 }
 
 func (f *fakeKaggle) cancelLocked(id string) error {

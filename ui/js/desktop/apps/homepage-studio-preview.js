@@ -15,8 +15,30 @@
         return Math.max(MIN_PANEL_WIDTH, Math.min(MAX_PANEL_WIDTH, px));
     }
 
+    /* Why the local preview is missing. `site` is the selected site detail or
+       null. Returns null without local preview data. */
+    function localPreviewIssue(data, site) {
+        const local = data && data.local_preview;
+        if (!local) return null;
+        const published = String(local.project_dir || '').trim();
+        const running = !!((data.web_container && data.web_container.running) ||
+            (data.python_server && data.python_server.running));
+        const siteDir = site && site.project_dir ? String(site.project_dir) : '';
+        let reason = 'broken';
+        if (published === '') reason = 'not_published';
+        else if (siteDir && siteDir !== published) reason = 'other_site';
+        else if (!running) reason = 'stopped';
+        let action = '';
+        if (reason === 'stopped') action = 'restart';
+        else if (siteDir) action = 'publish';
+        const httpStatus = Number(local.http_status) > 0 ? Number(local.http_status) : 0;
+        return { reason, published, httpStatus, action };
+    }
+
     function create(deps) {
         const root = deps.root;
+        const readonly = !!deps.readonly;
+        const onPreviewAction = typeof deps.onPreviewAction === 'function' ? deps.onPreviewAction : null;
         const zone = deps.zone;
         const stage = deps.stage;
         const state = deps.state || {};
@@ -211,7 +233,49 @@
             resizeObserver.observe(panel);
         }
 
+        /* Names why the local preview is missing: updates the placeholder text and
+           its single action button, and returns the status pill text ('' when the
+           data holds no local preview, which restores the default placeholder). */
+        function explainLocal(data, site) {
+            const placeholder = root.querySelector('.vd-hp-preview-placeholder');
+            const textEl = placeholder ? placeholder.querySelector('.vd-hp-preview-placeholder-text') : null;
+            let button = placeholder ? placeholder.querySelector('[data-hp-preview-action]') : null;
+            const issue = localPreviewIssue(data, site);
+            const params = issue ? { project: issue.published, site: site ? (site.name || site.project_dir) : '' } : {};
+            if (textEl) {
+                textEl.textContent = t(issue ? 'homepage_studio.local_' + issue.reason + '_hint' : 'homepage_studio.preview_unavailable', params);
+            }
+            const action = issue && !readonly ? issue.action : '';
+            if (placeholder && action && !button) {
+                button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'vd-hp-preview-action';
+                button.setAttribute('data-hp-preview-action', '');
+                placeholder.appendChild(button);
+                on(button, 'click', () => {
+                    const prompt = button.dataset.prompt || '';
+                    if (onPreviewAction && prompt) onPreviewAction(prompt);
+                });
+            }
+            if (button) {
+                button.hidden = !action;
+                if (action) {
+                    const publish = action === 'publish';
+                    button.textContent = t(publish ? 'homepage_studio.local_publish_action' : 'homepage_studio.local_restart_action');
+                    button.dataset.prompt = t(publish ? 'homepage_studio.local_publish_prompt' : 'homepage_studio.local_restart_prompt', params);
+                }
+            }
+            if (!issue) return '';
+            const pill = {
+                not_published: () => t('homepage_studio.local_not_published'),
+                other_site: () => t('homepage_studio.local_other_site', params),
+                stopped: () => t('homepage_studio.local_stopped')
+            }[issue.reason];
+            return (pill ? pill() : t('homepage_studio.target_unreachable')) + (issue.httpStatus > 0 ? ' (HTTP ' + issue.httpStatus + ')' : '');
+        }
+
         return {
+            explainLocal,
             setDevice,
             setCollapsed,
             applyWidths,
@@ -232,5 +296,5 @@
         };
     }
 
-    window.HomepageStudioPreview = { create, DEVICES, DEVICE_WIDTHS, clampPanelWidth, MIN_PANEL_WIDTH, MAX_PANEL_WIDTH };
+    window.HomepageStudioPreview = { create, localPreviewIssue, DEVICES, DEVICE_WIDTHS, clampPanelWidth, MIN_PANEL_WIDTH, MAX_PANEL_WIDTH };
 })();

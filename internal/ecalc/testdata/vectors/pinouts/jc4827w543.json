@@ -1,0 +1,83 @@
+{
+ "pinout": "jc4827w543",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 4,
+    "ground": 4,
+    "signal": 7,
+    "data": 10,
+    "io": 14
+   },
+   "pins": [
+    {
+     "number": "P2.1",
+     "name": "GPIO46",
+     "type": "io",
+     "ref": "Maker drawing of the board (Pictures/1-2.png, zoomed): P2, silk IO46 at the pin marked with the dot, then IO9, IO14, IO5; vendor IO table: IO46 marked as connector pin"
+    },
+    {
+     "number": "P3.4",
+     "name": "GPIO16",
+     "type": "io",
+     "ref": "Maker drawing of the board (zoomed): P3, silk IO6, IO7, IO15, IO16 from the dot"
+    },
+    {
+     "number": "P4.2",
+     "name": "3V3",
+     "type": "power",
+     "ref": "Maker drawing of the board (zoomed): P4, silk GND, 3.3V, IO17, IO18 from the dot, label UART1"
+    },
+    {
+     "number": "P6.BAT+",
+     "name": "BAT+",
+     "type": "power",
+     "ref": "Maker drawing of the board (zoomed): P6 BAT with silk BAT- and BAT+ under its two contacts; interface figure: Battery interface"
+    },
+    {
+     "number": "P1.5V",
+     "name": "+5V",
+     "type": "power",
+     "ref": "Maker drawing of the board (zoomed): P1 beside USB1, silk GND, RXD, TXD, +5V; interface figure: 4P 1.25 Power supply base"
+    },
+    {
+     "number": "LCD.CS",
+     "name": "GPIO45",
+     "type": "signal",
+     "ref": "Maker demo main.cpp: Arduino_ESP32QSPI(45 /* cs */, 47 /* sck */, 21 /* d0 */, 48 /* d1 */, 40 /* d2 */, 39 /* d3 */); rzeldent NV3041A_SPI_CONFIG_CS=45; vendor IO table IO45 LCD_CS"
+    },
+    {
+     "number": "LCD.D3",
+     "name": "GPIO39",
+     "type": "data",
+     "ref": "Maker demo main.cpp: 39 /* d3 */; rzeldent NV3041A_SPI_BUS_DATA3=39; vendor IO table IO39 LCD_D3"
+    },
+    {
+     "number": "LCD.BL",
+     "name": "GPIO1",
+     "type": "signal",
+     "ref": "Maker demo main.cpp: #define GFX_BL 1; rzeldent DISPLAY_BCKL=1; vendor IO table IO1 LCD_BL"
+    },
+    {
+     "number": "CTP.SDA",
+     "name": "GPIO8",
+     "type": "data",
+     "ref": "Maker demo touch.h: TOUCH_SDA 8; rzeldent GT911_I2C_CONFIG_SDA=8; vendor IO table IO8 TOUCH_SDA"
+    },
+    {
+     "number": "CTP.INT",
+     "name": "GPIO3",
+     "type": "signal",
+     "ref": "Maker demo touch.h: TOUCH_INT 3; rzeldent GT911_TOUCH_CONFIG_INT=3; vendor IO table IO3 TOUCH_INT"
+    },
+    {
+     "number": "SD.CS",
+     "name": "GPIO10",
+     "type": "signal",
+     "ref": "rzeldent TF_CS=10; vendor IO table IO10 TF_CS"
+    }
+   ]
+  }
+ ]
+}

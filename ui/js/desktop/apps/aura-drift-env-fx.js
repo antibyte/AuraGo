@@ -121,8 +121,9 @@
         }
 
         const UP = new T.Vector3(0, 1, 0), tmpV = new T.Vector3(), tmpQ = new T.Quaternion(), tmpS = new T.Vector3(), tmpM = new T.Matrix4(), tmpC = new T.Color();
+        const camQ = new T.Quaternion(), eyeV = new T.Vector3(), tgV = new T.Vector3(), tmpE = new T.Euler(0, 0, 0, 'YXZ');
         let shadowMesh = null, shadowList = [], lastShadowView = null;
-        let beacons = null, plumes = null, wakes = null, sparks = null, lampPools = null, lampCones = null;
+        let beacons = null, plumes = null, wakes = null, sparks = null, lampPools = null, lampCones = null, birds = null, mists = null;
         const rotators = [], gondolas = [], skyBeams = [], ringWaves = [];
         let fxCount = 0;
 
@@ -132,7 +133,7 @@
             for (const g of geos) g.dispose();
             mats.length = 0; geos.length = 0;
             shadowMesh = null; shadowList = []; lastShadowView = null;
-            beacons = plumes = wakes = sparks = lampPools = lampCones = null;
+            beacons = plumes = wakes = sparks = lampPools = lampCones = birds = mists = null;
             rotators.length = 0; gondolas.length = 0; skyBeams.length = 0; ringWaves.length = 0;
             fxCount = 0;
         }
@@ -292,16 +293,71 @@
             }
         }
 
+        function mkBirdPool() {
+            if (tier === 'low' || !track || !track.length || ['alpine', 'forest', 'harbour', 'desert'].indexOf(biomeId) < 0) return;
+            const n = tier === 'medium' ? 8 : 14, rnd = seeded(AD.hashString('birds/' + biomeId)), items = [];
+            const geo = ownGeo(new T.BufferGeometry());
+            geo.setAttribute('position', new T.BufferAttribute(new Float32Array([0, 0, -0.5, -1.35, 0.32, 0.25, 0, -0.05, 0.2, 0, 0, -0.5, 0, -0.05, 0.2, 1.35, 0.32, 0.25]), 3));
+            const col = new T.Color(look.fog || '#2b3440').lerp(new T.Color(0x161a24), 0.55);
+            const mat = ownMat(new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.72, depthWrite: false, side: T.DoubleSide }));
+            const im = new T.InstancedMesh(geo, mat, n);
+            im.frustumCulled = false; im.renderOrder = 16; im.instanceMatrix.setUsage(T.DynamicDrawUsage);
+            for (let i = 0; i < n; i++) {
+                const p = AD.pointAt(track, track.length * ((i + 0.5) / n)), lat = (i % 2 ? 1 : -1) * (p.halfWidth + 24 + rnd() * 55);
+                items.push({ cx: p.x + p.nx * lat, cy: (p.z || 0) + 34 + rnd() * 28, cz: p.y + p.ny * lat, r: 16 + rnd() * 26, sp: (0.28 + rnd() * 0.22) * (i % 2 ? 1 : -1), ph: rnd() * 6.28, sc: 0.75 + rnd() * 0.55 });
+            }
+            root.add(im); birds = { mesh: im, items: items }; fxCount += n;
+        }
+
+        function mkMistPool(color, opacity) {
+            if (tier === 'low' || !track || !track.length) return;
+            const n = tier === 'medium' ? 14 : 26, rnd = seeded(AD.hashString('mist/' + biomeId)), items = [];
+            const geo = ownGeo(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
+            const mat = ownMat(new T.MeshBasicMaterial({ map: smokeMap, color: color, transparent: true, opacity: opacity, depthWrite: false, side: T.DoubleSide }));
+            const im = new T.InstancedMesh(geo, mat, n);
+            im.frustumCulled = false; im.renderOrder = 11; im.instanceMatrix.setUsage(T.DynamicDrawUsage);
+            for (let i = 0; i < n; i++) {
+                const p = AD.pointAt(track, track.length * ((i + rnd() * 0.6) / n)), side = i % 2 ? 1 : -1;
+                const x = p.x + p.nx * side * (p.halfWidth + 22 + rnd() * 44), z = p.y + p.ny * side * (p.halfWidth + 22 + rnd() * 44);
+                const y0 = AD.groundHeight ? AD.groundHeight(track, biomeId, x, z) : 0;
+                items.push({ x: x, y: y0 + 2.2 + rnd() * 3.0, z: z, ph: rnd() * 6.28, sx: 28 + rnd() * 26, sz: 18 + rnd() * 18, baseY: y0, yaw: rnd() * Math.PI });
+            }
+            root.add(im); mists = { mesh: im, items: items, baseOpacity: opacity }; fxCount += n;
+        }
+
         function buildBiomeFx() {
             const beaconList = [], sparkPts = [];
+            mkBirdPool();
             if (biomeId === 'alpine') {
                 addSunShafts('#ffd594', 7, 0.085);
                 buildChains('cablecar_pylon', 19.5, 4.2, '#4a525e', true);
+                mkMistPool('#fff3df', 0.14);
             } else if (biomeId === 'desert') {
                 addSunShafts('#ffb970', 7, 0.09);
                 const dustPts = placements.filter(p => p.name === 'mesa_rock' || p.name === 'palm_oasis' || p.name === 'sunshade').slice(0, 10).map(p => ({ x: p.x, y: propY(p) + 0.5, z: p.y, r0: 4.5 }));
                 mkPlumePool(dustPts, 5, { color: '#dfb27a', opacity: 0.22, r0: 4.5, rise: 24, spread: 11, add: false, speed: 0.14 });
             } else if (biomeId === 'harbour') {
+                mkMistPool('#8ca8d4', 0.15);
+                const lanterns = placements.filter(p => p.name === 'storm_lantern');
+                if (lanterns.length) {
+                    const cGeo = ownGeo(new T.CylinderGeometry(0.24, 3.8, 6.2, 10, 1, true));
+                    const cMat = mkBeamMat('#ffb85c', 0.12, 1.5);
+                    lampCones = { mesh: new T.InstancedMesh(cGeo, cMat, lanterns.length), list: lanterns };
+                    lampCones.mesh.frustumCulled = false; lampCones.mesh.renderOrder = 14;
+                    const pGeo = ownGeo(new T.PlaneGeometry(10, 10).rotateX(-Math.PI / 2));
+                    const pMat = ownMat(new T.MeshBasicMaterial({ map: glowMap, color: 0xffb458, transparent: true, opacity: 0.22, depthWrite: false, blending: T.AdditiveBlending }));
+                    lampPools = { mesh: new T.InstancedMesh(pGeo, pMat, lanterns.length), list: lanterns, baseOp: 0.22 };
+                    lampPools.mesh.frustumCulled = false; lampPools.mesh.renderOrder = 2;
+                    lanterns.forEach((p, i) => {
+                        const y0 = propY(p);
+                        tmpV.set(p.x, y0 + 3.1, p.y); tmpQ.identity(); tmpS.set(1, 1, 1);
+                        tmpM.compose(tmpV, tmpQ, tmpS); lampCones.mesh.setMatrixAt(i, tmpM);
+                        tmpV.set(p.x, y0 + 0.06, p.y);
+                        tmpM.compose(tmpV, tmpQ, tmpS); lampPools.mesh.setMatrixAt(i, tmpM);
+                    });
+                    lampCones.mesh.instanceMatrix.needsUpdate = true; lampPools.mesh.instanceMatrix.needsUpdate = true;
+                    root.add(lampCones.mesh, lampPools.mesh); fxCount += lanterns.length * 2;
+                }
                 const beamGeo = ownGeo(new T.CylinderGeometry(1.0, 22, 320, 14, 1, true).translate(0, -160, 0).rotateX(Math.PI / 2));
                 const beamMat = mkBeamMat('#ffe4a8', 0.20, 1.7);
                 for (const p of placements) {
@@ -346,6 +402,7 @@
                 mkSparkPool(sparkPts, '#ffffff', 42, 4, 2.2);
             } else if (biomeId === 'forest') {
                 addSunShafts('#e8ffad', 9, 0.095);
+                mkMistPool('#e2f0cf', 0.17);
                 for (const p of placements) if ((p.name === 'fern_glade' || p.name === 'mushroom_cluster' || p.name === 'watermill') && sparkPts.length < 60) sparkPts.push({ x: p.x, y: propY(p) + 0.6, z: p.y });
                 mkSparkPool(sparkPts, '#d8ff66', 72, 5.5, 1.5);
             } else if (biomeId === 'industry') {
@@ -366,6 +423,7 @@
                 mkPlumePool(steam.slice(0, 22), 7, { color: '#ffd4b0', opacity: 0.28, r0: 4.5, rise: 38, spread: 8, add: false, speed: 0.2 });
                 mkSparkPool(sparkPts, '#ff7d2a', 36, 7, 1.8);
             } else if (biomeId === 'glacier') {
+                mkMistPool('#c8e6ff', 0.16);
                 const camps = placements.filter(p => p.name === 'research_station' || p.name === 'igloo' || p.name === 'snow_cat').slice(0, 14);
                 if (camps.length) {
                     const coneGeo = ownGeo(new T.CylinderGeometry(0.8, 7.5, 10, 12, 1, true));
@@ -392,7 +450,7 @@
                     lampCones.mesh.frustumCulled = false; lampCones.mesh.renderOrder = 14;
                     const pGeo = ownGeo(new T.PlaneGeometry(11, 11).rotateX(-Math.PI / 2));
                     const pMat = ownMat(new T.MeshBasicMaterial({ map: glowMap, color: 0x5ae8ff, transparent: true, opacity: 0.24, depthWrite: false, blending: T.AdditiveBlending }));
-                    lampPools = { mesh: new T.InstancedMesh(pGeo, pMat, lamps.length), list: lamps };
+                    lampPools = { mesh: new T.InstancedMesh(pGeo, pMat, lamps.length), list: lamps, baseOp: 0.24 };
                     lampPools.mesh.frustumCulled = false; lampPools.mesh.renderOrder = 2;
                     lamps.forEach((p, i) => {
                         const y0 = propY(p);
@@ -447,7 +505,7 @@
             },
             setReduced(on) { reduced = !!on; },
             stats() { return { fx: fxCount, shadows: shadowMesh ? shadowMesh.count : 0 }; },
-            update(dt, pose) {
+            update(dt, pose, race, wetness) {
                 if (!pose || !pose.eye) return;
                 if (!reduced) clock += clamp(dt || 0, 0, 0.1);
                 const eye = pose.eye, tg = pose.target || eye;
@@ -455,6 +513,9 @@
                 updateShadows(eye, [dx / dl, dz / dl]);
 
                 const t = reduced ? 1.2 : clock;
+                const gust = race && race.conditions && race.conditions.state ? race.conditions.state.gust : 0.35;
+                const wet = clamp(wetness || 0, 0, 1);
+                if (lampPools) lampPools.mesh.material.opacity = (lampPools.baseOp || 0.24) * (0.8 + 0.65 * wet);
                 for (let i = 0; i < rotators.length; i++) rotators[i].rotation.y = 0.6 + t * 0.55 + i * 1.4;
                 for (const g of gondolas) {
                     const u = 0.5 + 0.44 * Math.sin(t * 0.16 + g.phase * Math.PI * 2);
@@ -475,7 +536,31 @@
                     }
                     wakes.mesh.instanceMatrix.needsUpdate = true;
                 }
-                const camQ = new T.Quaternion().setFromRotationMatrix(tmpM.lookAt(new T.Vector3(eye[0], eye[1], eye[2]), new T.Vector3(tg[0], tg[1], tg[2]), UP));
+                if (birds) {
+                    birds.mesh.visible = !reduced;
+                    if (!reduced) {
+                        for (let i = 0; i < birds.items.length; i++) {
+                            const b = birds.items[i], a = t * b.sp + b.ph;
+                            tmpV.set(b.cx + Math.cos(a) * b.r, b.cy + Math.sin(t * 0.9 + b.ph) * 2.2, b.cz + Math.sin(a) * b.r);
+                            tmpE.set(0, -a + (b.sp > 0 ? 0 : Math.PI), Math.sin(t * 2.2 + b.ph) * 0.14);
+                            tmpQ.setFromEuler(tmpE); tmpS.setScalar(b.sc);
+                            tmpM.compose(tmpV, tmpQ, tmpS); birds.mesh.setMatrixAt(i, tmpM);
+                        }
+                        birds.mesh.instanceMatrix.needsUpdate = true;
+                    }
+                }
+                if (mists) {
+                    const gk = 1 + gust * 1.1;
+                    for (let i = 0; i < mists.items.length; i++) {
+                        const m = mists.items[i];
+                        tmpV.set(m.x + Math.sin(t * 0.12 * gk + m.ph) * 9, m.y + Math.sin(t * 0.22 + m.ph) * 0.6, m.z + Math.cos(t * 0.1 * gk + m.ph) * 7);
+                        tmpQ.setFromAxisAngle(UP, m.yaw + Math.sin(t * 0.06 + m.ph) * 0.25);
+                        tmpS.set(m.sx, 1, m.sz);
+                        tmpM.compose(tmpV, tmpQ, tmpS); mists.mesh.setMatrixAt(i, tmpM);
+                    }
+                    mists.mesh.instanceMatrix.needsUpdate = true;
+                }
+                camQ.setFromRotationMatrix(tmpM.lookAt(eyeV.set(eye[0], eye[1], eye[2]), tgV.set(tg[0], tg[1], tg[2]), UP));
                 if (beacons) {
                     for (let i = 0; i < beacons.list.length; i++) {
                         const b = beacons.list[i], pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * b.speed + b.ph));
@@ -488,11 +573,11 @@
                     if (beacons.mesh.instanceColor) beacons.mesh.instanceColor.needsUpdate = true;
                 }
                 if (plumes) {
-                    const o = plumes.opts;
+                    const o = plumes.opts, gk = 1 + gust * 1.25;
                     for (let i = 0; i < plumes.items.length; i++) {
                         const it = plumes.items[i], u = (it.ph + t * o.speed) % 1;
                         const s = it.r0 * (1 + u * 2.4);
-                        tmpV.set(it.x + it.drift * u * o.spread, it.y + u * o.rise, it.z + o.spread * 0.4 * u);
+                        tmpV.set(it.x + it.drift * u * o.spread * gk, it.y + u * o.rise, it.z + o.spread * 0.4 * u * gk);
                         tmpS.set(s, s * 0.9, 1); tmpM.compose(tmpV, camQ, tmpS);
                         plumes.mesh.setMatrixAt(i, tmpM);
                     }

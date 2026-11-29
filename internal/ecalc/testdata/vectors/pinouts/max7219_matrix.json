@@ -1,0 +1,7 @@
+{"pinout": "max7219_matrix", "variants": [{"variant": "", "counts": {"power": 2, "ground": 2, "signal": 2, "data": 4}, "pins": [
+  {"number": "IN.VCC", "name": "VCC", "type": "power", "ref": "Last Minute Engineers pinout figure, input pin 1 = VCC (top of the left header); SunFounder photo, top pin of the left header VCC"},
+  {"number": "IN.DIN", "name": "DIN", "type": "data", "ref": "Last Minute Engineers figure, input pin 3 = DIN; SunFounder photo, third pin DIN; Maxim MAX7219 pin description, DIN serial-data input"},
+  {"number": "IN.CS", "name": "CS", "type": "signal", "ref": "Last Minute Engineers figure, input pin 4 = CS; SunFounder photo, fourth pin CS; Maxim: LOAD, data latched on the rising edge"},
+  {"number": "IN.CLK", "name": "CLK", "type": "data", "ref": "Last Minute Engineers figure, input pin 5 = CLK; SunFounder photo, bottom pin CLK; Maxim: CLK serial-clock input, 10MHz maximum"},
+  {"number": "OUT.DOUT", "name": "DOUT", "type": "data", "ref": "Last Minute Engineers figure, output pin 8 = DOUT (third pin of the right header); AZ-Delivery datasheet page 4, third output pin DOUT; Maxim: DOUT serial-data output for daisy-chaining"},
+  {"number": "OUT.GND", "name": "GND", "type": "ground", "ref": "Last Minute Engineers figure, output pin 7 = GND (second pin of the right header); AZ-Delivery datasheet page 4, second output pin GND"}]}]}

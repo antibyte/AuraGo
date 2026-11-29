@@ -312,10 +312,10 @@
         const p = pal.p;
         const t = clamp(h / p.hs, 0, 1);
         const n1 = noise2(x / 70 + 3, y / 70), n2 = noise2(x / 21 + 5, y / 21), n3 = noise2(x / 6.5, y / 6.5), n4 = noise2(x / 190 + 40, y / 190), n5 = noise2(x / 11 + 80, y / 11 - 20);
-        mix3(out, pal.low, pal.mid, sstep(0.12, 0.8, n1 * 0.85 + t * 0.5 + (n2 - 0.5) * 0.35));
+        mix3(out, pal.low, pal.mid, sstep(0.12, 0.8, n1 * 0.82 + t * 0.5 + (n2 - 0.5) * 0.35 + (n4 - 0.5) * 0.14));
         mix3(out, out, pal.high, sstep(0.4, 0.95, t + (n2 - 0.5) * 0.3));
-        mix3(out, out, pal.alt, sstep(0.42, 0.7, n4 * 0.65 + n5 * 0.35) * 0.8);
-        mix3(out, out, pal.dark, sstep(0.6, 0.85, 1 - n1) * 0.5 * (1 - t));
+        mix3(out, out, pal.alt, sstep(0.42, 0.7, n4 * 0.65 + n5 * 0.35) * 0.82);
+        mix3(out, out, pal.dark, sstep(0.58, 0.85, 1 - n1) * 0.52 * (1 - t));
         const rk = sstep(p.rock, p.rock + 0.3, slope + (n3 - 0.5) * 0.3);
         if (p.bands) {
             const band = 0.5 + 0.5 * Math.sin(h / p.bands * 6.283 + n1 * 3.2);
@@ -329,7 +329,7 @@
         mix3(out, out, pal.edge, (1 - sstep(10, 36, e)) * 0.7);
         const ao = 0.84 + 0.16 * sstep(0, 14, e);
         const city = (p.hs <= 6) ? (0.9 + 0.2 * noise2(x / 64, y / 64)) : 1;
-        const v = (0.88 + 0.24 * n3 + 0.08 * (n5 - 0.5)) * ao * city;
+        const v = (0.86 + 0.24 * n3 + 0.12 * (n4 - 0.5) + 0.08 * (n5 - 0.5)) * ao * city;
         out[0] *= v; out[1] *= v; out[2] *= v;
         if (h < -0.55 && p.hs === 6) {
             const wet = sstep(-0.55, -5.0, h);
@@ -606,12 +606,26 @@
         const detail = AD.makeTerrainDetail(T, biomeId, look);
         const bump = AD.makeTerrainBump(T, biomeId, look);
         const rule = AD.TERRAIN[biomeId] || {};
+        const BASE_ROUGH = { glacier: 0.64, salt: 0.70, harbour: 0.80, forest: 0.84 };
+        const baseRough = BASE_ROUGH[biomeId] || 0.90;
         const mat = new T.MeshStandardMaterial({
             vertexColors: true, map: detail, bumpMap: bump,
             bumpScale: rule.kind === 'flat' && !rule.water ? 0.14 : (biomeId === 'harbour' ? 0.18 : 0.34),
-            roughness: 0.9, metalness: 0, side: T.DoubleSide,
+            roughness: baseRough, metalness: 0, side: T.DoubleSide,
             polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2
         });
+        /* Second rotated macro sample eliminates visible 32 m UV tiling across broad slopes. */
+        mat.onBeforeCompile = shader => {
+            shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', [
+                '#ifdef USE_MAP',
+                '  vec2 agMacroUv = mat2(0.866, -0.5, 0.5, 0.866) * vMapUv * 0.23;',
+                '  vec4 agD = texture2D(map, vMapUv);',
+                '  vec4 agM = texture2D(map, agMacroUv);',
+                '  diffuseColor *= mix(agD, agM, 0.38);',
+                '#endif'
+            ].join('\n'));
+        };
+        mat.customProgramCacheKey = () => 'agterrain-macro:' + biomeId;
         const group = new T.Group();
         group.name = 'terrain';
         const geos = [];
@@ -658,7 +672,7 @@
         return {
             group: group, field: field,
             setWetness(w) {
-                mat.roughness = lerp(0.93, 0.55, w);
+                mat.roughness = lerp(baseRough, 0.48, w);
                 mat.color.setScalar(lerp(1, 0.78, w));
             },
             stats() { return stats; },

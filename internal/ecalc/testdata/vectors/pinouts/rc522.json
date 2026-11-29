@@ -1,0 +1,7 @@
+{"pinout": "rc522", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 3, "data": 3}, "pins": [
+  {"number": "SDA", "name": "SDA", "type": "signal", "ref": "Handson Technology RC522 data specs, pinout figure (SDA at the crystal end of the header, SPI SS) and wiring table (SDA to digital 10); Last Minute Engineers pinout figure (SS / SDA / RX); NXP MFRC522 data sheet Rev. 3.9 table 3, pin 24 SDA / NSS / RX"},
+  {"number": "SCK", "name": "SCK", "type": "data", "ref": "Handson figure and wiring table (SCK to digital 13); Last Minute Engineers figure (SCK); NXP table 3, pin 29 SCK, SPI serial clock input"},
+  {"number": "MISO", "name": "MISO", "type": "data", "ref": "Handson figure (MISO / SCL / TX) and wiring table; Last Minute Engineers figure (MISO / SCL / TX); NXP table 3, pin 31 MISO / SCL / TX"},
+  {"number": "IRQ", "name": "IRQ", "type": "signal", "ref": "Handson figure (interrupt) and wiring table (IRQ unconnected); Last Minute Engineers figure; NXP table 3, pin 23 IRQ, interrupt request output"},
+  {"number": "RST", "name": "RST", "type": "signal", "ref": "Handson figure (reset) and wiring table (RST to digital 9); Last Minute Engineers figure; NXP table 3, pin 6 NRSTPD, power-down when low, reset by a positive edge"},
+  {"number": "3.3V", "name": "3.3V", "type": "power", "ref": "Handson figure (+3.3v Vcc at the far end of the header) and wiring table (3.3V); Last Minute Engineers figure (VCC); NXP table 151, supply 2.5 / 3.3 / 3.6 V"}]}]}

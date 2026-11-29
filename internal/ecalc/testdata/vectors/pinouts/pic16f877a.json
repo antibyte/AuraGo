@@ -1,0 +1,190 @@
+{
+  "pinout": "pic16f877a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "ground": 2,
+        "signal": 3,
+        "io": 33
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "MCLR/VPP",
+          "type": "signal",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "2",
+          "name": "RA0/AN0",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "4",
+          "name": "RA2/AN2/VREF-/CVREF",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "6",
+          "name": "RA4/T0CKI/C1OUT",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "7",
+          "name": "RA5/AN4/SS/C2OUT",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "8",
+          "name": "RE0/RD/AN5",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "10",
+          "name": "RE2/CS/AN7",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "11",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "12",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "13",
+          "name": "OSC1/CLKI",
+          "type": "signal",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "14",
+          "name": "OSC2/CLKO",
+          "type": "signal",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "15",
+          "name": "RC0/T1OSO/T1CKI",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "16",
+          "name": "RC1/T1OSI/CCP2",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "17",
+          "name": "RC2/CCP1",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "18",
+          "name": "RC3/SCK/SCL",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "19",
+          "name": "RD0/PSP0",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "22",
+          "name": "RD3/PSP3",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "23",
+          "name": "RC4/SDI/SDA",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "24",
+          "name": "RC5/SDO",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "25",
+          "name": "RC6/TX/CK",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "26",
+          "name": "RC7/RX/DT",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "27",
+          "name": "RD4/PSP4",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "30",
+          "name": "RD7/PSP7",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "31",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "32",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "33",
+          "name": "RB0/INT",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "36",
+          "name": "RB3/PGM",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "39",
+          "name": "RB6/PGC",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        },
+        {
+          "number": "40",
+          "name": "RB7/PGD",
+          "type": "io",
+          "ref": "Microchip DS39582B, Pin Diagrams (Continued) 40-Pin PDIP (page 5 of the PDF, document page 3) and Table 1-3 (pages 10 to 13)"
+        }
+      ]
+    }
+  ]
+}

@@ -22,13 +22,14 @@ type chibiFakeLLM struct {
 	requests []openai.ChatCompletionRequest
 	respond  func(call int, req openai.ChatCompletionRequest) string
 	block    bool
+	cut      func(call int) bool // the answer of this call ends at the token limit
 }
 
 func (f *chibiFakeLLM) CreateChatCompletion(ctx context.Context, req openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error) {
 	f.mu.Lock()
 	f.requests = append(f.requests, req)
 	call := len(f.requests)
-	block, respond := f.block, f.respond
+	block, respond, cut := f.block, f.respond, f.cut
 	f.mu.Unlock()
 	if block {
 		<-ctx.Done()
@@ -38,8 +39,12 @@ func (f *chibiFakeLLM) CreateChatCompletion(ctx context.Context, req openai.Chat
 	if respond != nil {
 		content = respond(call, req)
 	}
+	finish := openai.FinishReasonStop
+	if cut != nil && cut(call) {
+		finish = openai.FinishReasonLength
+	}
 	return openai.ChatCompletionResponse{Model: req.Model,
-		Choices: []openai.ChatCompletionChoice{{Message: openai.ChatCompletionMessage{Content: content}, FinishReason: openai.FinishReasonStop}},
+		Choices: []openai.ChatCompletionChoice{{Message: openai.ChatCompletionMessage{Content: content}, FinishReason: finish}},
 		Usage:   openai.Usage{PromptTokens: 10, CompletionTokens: 10}}, nil
 }
 
@@ -322,6 +327,54 @@ func TestChibiSenseiCleanReviewApply(t *testing.T) {
 	if r := row(ids[1]); r.Messages[1].Content != "edited by hand" {
 		t.Fatalf("the newer edit was overwritten: %+v", r)
 	}
+}
+
+func TestChibiSenseiSchemaInvalidResponsesAbortAndDoNotChargeClean(t *testing.T) {
+	t.Run("generate aborts after 3 schema-invalid answers", func(t *testing.T) {
+		s, _, token := chibiAPIFixture(t)
+		pid := chibiNewProject(t, s, token, map[string]any{"name": "Bot", "recipe": "assistant"})
+		fake := &chibiFakeLLM{}
+		chibiUseFake(s, fake)
+		fake.respond = func(int, openai.ChatCompletionRequest) string { return `{"wrong_key":[]}` }
+
+		w := chibiDo(t, s, token, http.MethodPost, "/projects/"+pid+"/generate", map[string]any{"count": 100})
+		chibiWant(t, w, http.StatusAccepted, "")
+		job := waitChibiJob(t, s, token, chibiBody(t, w)["job"].(map[string]any)["id"].(string))
+		if job.State != "failed" || job.ErrorCode != "invalid_answer" || job.Result.CallsFailed != 3 {
+			t.Fatalf("job = %+v", job)
+		}
+		if n := len(fake.seen()); n != 3 {
+			t.Fatalf("model calls = %d, want 3", n)
+		}
+	})
+
+	t.Run("clean parse failures do not charge daily quota and abort after 3", func(t *testing.T) {
+		s, _, token := chibiAPIFixture(t)
+		s.Cfg.ChibiSensei.Generator.MaxDailyRows = 100
+		pid := chibiNewProject(t, s, token, map[string]any{"name": "Bot", "recipe": "assistant"})
+		w := chibiDo(t, s, token, http.MethodPost, "/projects/"+pid+"/rows", map[string]any{"rows": chibiPairs(30, false)})
+		chibiWant(t, w, http.StatusCreated, "")
+		var ids []int64
+		for _, r := range chibiBody(t, w)["rows"].([]any) {
+			ids = append(ids, int64(r.(map[string]any)["id"].(float64)))
+		}
+		fake := &chibiFakeLLM{}
+		chibiUseFake(s, fake)
+		fake.respond = func(int, openai.ChatCompletionRequest) string { return `{"wrong_key":[]}` }
+
+		// CleanBatch = 10, so 30 rows yields 3 consecutive schema-invalid batches before aborting.
+		w = chibiDo(t, s, token, http.MethodPost, "/projects/"+pid+"/clean", map[string]any{"select": map[string]any{"ids": ids[:30]}})
+		chibiWant(t, w, http.StatusAccepted, "")
+		job := waitChibiJob(t, s, token, chibiBody(t, w)["job"].(map[string]any)["id"].(string))
+		if job.State != "failed" || job.ErrorCode != "invalid_answer" || job.Result.CallsFailed != 3 {
+			t.Fatalf("clean job = %+v", job)
+		}
+		if n := len(fake.seen()); n != 3 {
+			t.Fatalf("model calls = %d, want 3", n)
+		}
+		// Quota was refunded because sent stayed 0: all 100 daily rows remain available.
+		chibiWant(t, chibiDo(t, s, token, http.MethodPost, "/projects/"+pid+"/generate", map[string]any{"count": 100}), http.StatusAccepted, "")
+	})
 }
 
 type httptestRow struct {

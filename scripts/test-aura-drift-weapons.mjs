@@ -3,6 +3,9 @@
  * Scripted scenes use a kinematic stepper (cars roll straight at their speed) so each
  * weapon is judged on its own; the last block runs real races with the AI.
  */
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadSim } from './aura-drift-sim-loader.mjs';
 
 const AD = loadSim();
@@ -159,7 +162,7 @@ check('20 weapons, each with locale name and hint keys derived from its id', AD.
     give(race, race.cars[0], 'gnome_mine');
     run(race, 0.05, fire);
     const mine = race.hazards.find(h => h.type === 'gnome_mine');
-    check('mine: armed hazard r3.4 ttl 12', !!mine && mine.r === 3.4 && mine.arm > 0.3);
+    check('mine: armed hazard r3.4 ttl 12', !!mine && mine.r === 3.4 && mine.arm > 0.08);
     place(race.cars[1], -13, 0, 10);
     run(race, 1.5, null, () => evs(race, 'hit').length > 0);
     const hit = evs(race, 'hit')[0];
@@ -303,7 +306,13 @@ check('20 weapons, each with locale name and hint keys derived from its id', AD.
     run(race, 0.05, fire);
     const h = evs(race, 'horn')[0];
     check('air horn: shoves, clears hazards and projectiles', h && h.cleared === 2 && h.victims.length === 1 && race.hazards.length === 0 && race.projectiles.length === 0);
-    check('air horn: 14 m/s divided by mass', Math.abs(race.cars[1].v.vx - 14 / race.cars[1].v.car.mass) < 0.5, 'vx=' + race.cars[1].v.vx);
+    check('air horn: shoves rival ahead sideways without boosting forward', race.cars[1].v.vx <= 0 && Math.abs(race.cars[1].v.vy) > 10 / race.cars[1].v.car.mass,
+        'vx=' + race.cars[1].v.vx + ' vy=' + race.cars[1].v.vy);
+    const raceBehind = scene();
+    place(raceBehind.cars[1], -8, 0, 0);
+    give(raceBehind, raceBehind.cars[0], 'air_horn');
+    run(raceBehind, 0.05, fire);
+    check('air horn: shoves rival behind backward', raceBehind.cars[1].v.vx < -10 / raceBehind.cars[1].v.car.mass, 'vx=' + raceBehind.cars[1].v.vx);
 }
 /* ---- black hole ---- */
 {
@@ -534,6 +543,137 @@ function aiRace(seed, steps) {
     check('different seeds diverge', a.hash !== c.hash);
     check('races stay finite with all weapons', a.finite && c.finite && d.finite);
     check('AI fires many different weapons in real races', union.size >= 9, union.size + ': ' + [...union].join(','));
+}
+
+/* ---- racing-speed (60 m/s) full-physics weapon checks ---- */
+{
+    function setupHighSpeed(distAhead, distBehind, speed = 60) {
+        const race = AD.createRace({ track, mode: 'race', car: 0, seed: 73, field: 3, weapons: true });
+        race.countdown = 0; race.state = 'running';
+        race.features.crates.length = 0;
+        race.features.pads.length = 0;
+        const setAt = (car, s) => {
+            const p = AD.pointAt(track, s);
+            AD.resetVehicle(car.v, p.x, p.y, Math.atan2(p.ty, p.tx));
+            car.v.vx = speed; car.v.nitro = 0;
+            car.lastS = p.s; car.progress = p.s; car.lap = 0; car.started = true; car.gate = 1;
+            car.weapon = null; car.ammo = 0;
+        };
+        setAt(race.cars[0], S0 + 40);
+        setAt(race.cars[1], S0 + 40 + distAhead);
+        setAt(race.cars[2], S0 + 40 - distBehind);
+        return race;
+    }
+    function runFull(weaponId, distAhead, distBehind, seconds = 3, holdSec = 0) {
+        const race = setupHighSpeed(distAhead, distBehind, 60);
+        if (weaponId) give(race, race.cars[0], weaponId);
+        const captured = [];
+        const landingBurst = [];
+        const steps = Math.round(seconds / AD.STEP);
+        for (let i = 0; i < steps; i++) {
+            const t = i * AD.STEP;
+            const inp = AD.aiInput(race, race.cars[0]);
+            inp.fire = weaponId && (i === 0 || (holdSec > 0 && t < holdSec)) ? 1 : 0;
+            inp.boost = 0;
+            race.playerInput = inp;
+            race.cars[1].weapon = null; race.cars[2].weapon = null;
+            race.events.length = 0;
+            AD.stepRace(race, AD.STEP);
+            for (const e of race.events) {
+                captured.push(e);
+                if (e.type === 'landing') landingBurst.push({ car: e.car, burst: race.cars[e.car].v.burst });
+            }
+        }
+        return { race, evs: captured, landingBurst };
+    }
+
+    const base40 = runFull(null, 40, 20, 3);
+    const rocketRun = runFull('rocket', 40, 20, 3);
+    check('60 m/s: rocket catches and slows rival 40 m ahead',
+        rocketRun.evs.some(e => e.type === 'hit' && e.weapon === 'rocket' && e.car === 1) &&
+        rocketRun.race.cars[1].progress < base40.race.cars[1].progress - 10);
+
+    const ducksRun = runFull('ducks', 40, 20, 3);
+    check('60 m/s: ducks catch rival 40 m ahead instead of falling behind',
+        ducksRun.evs.some(e => e.type === 'duck_hit' && e.car === 1) &&
+        !ducksRun.evs.some(e => e.type === 'duck_hit' && e.car === 2) &&
+        ducksRun.race.cars[1].progress < base40.race.cars[1].progress - 8);
+
+    const base48 = runFull(null, 48, 25, 2.5);
+    const mgRun = runFull('mg', 48, 25, 2.5, 1.5);
+    check('60 m/s: mg reaches and slows rival 48 m ahead',
+        mgRun.evs.filter(e => e.type === 'hit' && e.weapon === 'mg' && e.car === 1).length >= 3 &&
+        mgRun.race.cars[1].progress < base48.race.cars[1].progress - 10);
+
+    const harpoonRun = runFull('harpoon', 48, 25, 2.5);
+    check('60 m/s: harpoon attaches at 48 m, slows target and pulls shooter',
+        harpoonRun.evs.some(e => e.type === 'harpoon_attach' && e.target === 1) &&
+        harpoonRun.race.cars[1].progress < base48.race.cars[1].progress - 8 &&
+        harpoonRun.race.cars[0].progress > base48.race.cars[0].progress + 4);
+
+    /* Railgun charge follows shooter's moving nose so beam fires from nose, not behind. */
+    const railRun = runFull('railgun', 40, 12, 1.0);
+    const railFire = railRun.evs.find(e => e.type === 'rail_fire');
+    check('60 m/s: railgun tracks shooter during charge, hits ahead, misses behind',
+        !!railFire && railFire.hits === 1 &&
+        railRun.evs.some(e => e.type === 'hit' && e.weapon === 'railgun' && e.car === 1) &&
+        !railRun.evs.some(e => e.type === 'hit' && e.weapon === 'railgun' && e.car === 2));
+
+    const base12 = runFull(null, 12, 10, 2);
+    const hornRun = runFull('air_horn', 12, 10, 2);
+    check('60 m/s: air horn slows rival 12 m ahead instead of boosting forward',
+        hornRun.race.cars[1].progress < base12.race.cars[1].progress - 8 &&
+        hornRun.race.cars[2].progress < base12.race.cars[2].progress - 8);
+
+    const mineRun = runFull('gnome_mine', 35, 12, 2);
+    check('60 m/s: gnome mine arms fast enough to detonate on chaser 12 m behind',
+        mineRun.evs.some(e => e.type === 'hit' && e.weapon === 'gnome_mine' && e.car === 2) &&
+        mineRun.race.cars[2].progress < base12.race.cars[2].progress - 10);
+
+    for (const id of ['popcorn', 'glove', 'rocket', 'gnome_mine', 'cow']) {
+        const ahead = id === 'glove' ? 8 : (id === 'gnome_mine' ? 35 : (id === 'cow' ? 50 : 12));
+        const res = runFull(id, ahead, 12, 2.5);
+        const victimIdx = id === 'gnome_mine' ? 2 : 1;
+        const landings = res.evs.filter(e => e.type === 'landing' && e.car === victimIdx);
+        const lBursts = res.landingBurst.filter(b => b.car === victimIdx);
+        check('60 m/s: ' + id + ' launch never awards perfect landing or burst to victim',
+            landings.length > 0 && landings.every(l => l.quality !== 'perfect' && l.nitro === 0 && l.points === 0) &&
+            lBursts.every(b => b.burst === 0),
+            JSON.stringify({ landings, lBursts }));
+    }
+
+    const baseFlame = runFull(null, 12, 25, 2.5);
+    const flameRun = runFull('flamethrower', 12, 25, 2.5, 2.5);
+    check('60 m/s: flamethrower toasts and slows rival ahead',
+        flameRun.evs.some(e => e.type === 'toast' && e.car === 1) &&
+        flameRun.race.cars[1].progress < baseFlame.race.cars[1].progress - 15);
+
+    const empRun = runFull('emp', 15, 25, 2.5);
+    check('60 m/s: emp slows rival noticeably',
+        empRun.race.cars[1].progress < runFull(null, 15, 25, 2.5).race.cars[1].progress - 15);
+
+    const baseFrost = runFull(null, 30, 25, 2.5);
+    const frostRun = runFull('frost', 30, 25, 2.5);
+    check('60 m/s: frost slows rival noticeably',
+        frostRun.race.cars[1].progress < baseFrost.race.cars[1].progress - 10);
+
+    const oilRun = runFull('oil', 40, 20, 3);
+    check('60 m/s: oil slows rival behind without gifting drift nitro',
+        oilRun.race.cars[2].progress < base40.race.cars[2].progress - 8 &&
+        oilRun.race.cars[2].v.nitro <= base40.race.cars[2].v.nitro + 0.02);
+
+    const discoRun = runFull('disco', 20, 25, 3);
+    check('60 m/s: disco slows rival ahead',
+        discoRun.race.cars[1].progress < base40.race.cars[1].progress - 8);
+
+    const holeRun = runFull('black_hole', 40, 20, 3);
+    check('60 m/s: black hole slows rival ahead',
+        holeRun.race.cars[1].progress < base40.race.cars[1].progress - 8);
+
+    const actorsSrc = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'ui', 'js', 'desktop', 'apps', 'aura-drift-actors.js'), 'utf8');
+    const poolsMatch = actorsSrc.match(/const POOLS = \[([^\]]+)\]/);
+    check('actors POOLS includes bubblegum so hazard meshes recycle cleanly',
+        !!poolsMatch && /'bubblegum'/.test(poolsMatch[1]));
 }
 
 AD.launch = realLaunch;

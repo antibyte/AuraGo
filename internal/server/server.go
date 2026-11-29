@@ -83,6 +83,7 @@ import (
 	"aurago/internal/telegram"
 	"aurago/internal/tools"
 	"aurago/internal/tsnetnode"
+	"aurago/internal/tubewatch"
 	"aurago/internal/vaultprompt"
 	"aurago/internal/virtualcomputers"
 	"aurago/internal/warnings"
@@ -341,6 +342,7 @@ type Server struct {
 	cydCreatorProblem         string // generic reason (no paths) initCYDCreator left an enabled feature off
 	Detective                 *detective.Service
 	Newspaper                 *newspaper.Service
+	TubeWatch                 *tubewatch.Service
 	Mailer                    *mailer.Service
 	Flows                     *flows.Service
 	flowsCatalog              *flowCatalogEnv
@@ -373,6 +375,8 @@ type Server struct {
 	// Video Studio plan agent: the lazily created job manager (see videoStudioPlanAgents).
 	videoStudioPlanAgentsOnce sync.Once
 	videoStudioPlanAgentsMgr  *videoStudioPlanAgents
+	// videoStudioSynthOverride replaces the provider call of a voiceover job in tests.
+	videoStudioSynthOverride func(ctx context.Context, cfg tools.TTSConfig, text string) ([]byte, string, error)
 
 	// Storymaker: the lazily created runtime (project store, catalog, render jobs). storymakerUI is
 	// the ui tree it reads; nil selects the embedded asset set (tests inject a tree).
@@ -1241,6 +1245,8 @@ func Start(opts StartOptions) error {
 	s.initCYDCreator()
 	s.initDetective()
 	s.initNewspaper()
+	s.initTubeWatch(serverCtx)
+	defer s.closeTubeWatch()
 	s.initDockerHosts()
 	s.initMailer(serverCtx)
 	s.initPersonalRadio()
@@ -2563,6 +2569,9 @@ func accessLogMiddleware(logger *slog.Logger, next http.Handler, behindProxy boo
 		start := time.Now()
 		next.ServeHTTP(rec, r)
 		elapsed := time.Since(start).Milliseconds()
+		if strings.HasPrefix(path, homepageStudioPreviewPrefix) {
+			path = homepageStudioPreviewPrefix
+		}
 
 		// Classify log level: 4xx/5xx responses and mutating auth-related
 		// requests (login, logout, totp) are logged at Warn level so they can

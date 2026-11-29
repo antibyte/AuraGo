@@ -471,4 +471,186 @@ eq(TS.promptOf({ prompt_messages: [{ role: 'system', content: 'S' }, { role: 'us
 eq(TS.promptOf({ prompt_messages: [{ role: 'user', content: 'u1' }, { role: 'assistant', content: 'a1' }, { role: 'user', content: 'u2' }] }), { system: '', user: 'u2' }, 'promptOf: the last user message of a multi-turn prompt');
 eq(TS.promptOf({ prompt_messages: null, prompt_text: 'plain' }), { system: '', user: 'plain' }, 'promptOf: a text prompt');
 
+// ---- audit fixes F1 (2026-11-28) ------------------------------------------------------------------------------------------
+{
+  // D8: plural helper. A fake t that knows only some keys, like a locale does.
+  const texts = { 'k': '{count} things', 'k_one': '{count} thing', 'k_few': '{count} thingies', 'plain': 'plain {count}' };
+  const t = (key, vars) => (texts[key] === undefined ? key : texts[key].replace(/\{(\w+)\}/g, (m, name) => (vars && vars[name] !== undefined ? vars[name] : m)));
+  const say = (lang, n) => { window.SYSTEM_LANG = lang; return P.plural(t, 'k', n, { count: String(n) }); };
+  eq([say('en', 1), say('en', 2), say('en', 0)], ['1 thing', '2 things', '0 things'], 'plural: English one and other');
+  eq([say('cs', 1), say('cs', 3), say('cs', 5)], ['1 thing', '3 thingies', '5 things'], 'plural: Czech one, few and other');
+  eq([say('pl', 1), say('pl', 4), say('pl', 5), say('pl', 22)], ['1 thing', '4 thingies', '5 things', '22 thingies'], 'plural: Polish one, few and the plain text for many');
+  eq([say('ja', 1), say('ja', 7)], ['1 things', '7 things'], 'plural: a language without forms keeps the plain key');
+  window.SYSTEM_LANG = 'en';
+  eq(P.plural(t, 'plain', 1, { count: '1' }), 'plain 1', 'plural: a key without forms falls back to the plain key');
+  eq(P.plural(t, 'missing', 1, {}), 'missing', 'plural: an unknown key stays the key');
+  eq(P.plural(t, 'k', 'abc', { count: 'x' }), 'x things', 'plural: a non-number counts as other');
+  eq([P.pluralKey('k', 1, 'one', key => key === 'k_one'), P.pluralKey('k', 1, 'one', () => false), P.pluralKey('k', 1, 'other', () => true), P.pluralKey('k', 1, 'weird', () => true)], ['k_one', 'k', 'k', 'k'], 'pluralKey: category lookup with fallback');
+  // the check texts take their number from the structured check, not from a server sentence
+  const ct = (key, vars) => (key === 'chibi_sensei.check.short_answer_one' ? 'one:' + vars.value : (key === 'chibi_sensei.check.short_answer' ? 'other:' + vars.value : key));
+  window.SYSTEM_LANG = 'en';
+  eq([P.checkText(ct, { id: 'short_answer', value: 1 }), P.checkText(ct, { id: 'short_answer', value: 2 }), P.checkText(ct, { id: 'duplicates', value: 1 })], ['one:1', 'other:2', 'chibi_sensei.check.duplicates'], 'checkText: the number picks the plural form of the check text');
+  ok(P.ERROR_CODES.indexOf('streaming_unsupported') >= 0, 'streaming_unsupported is a known error code');
+
+  // D3: signatures ignore what the views do not show and see what they do
+  const job = { id: 'j', kind: 'generate', state: 'running', progress: { done: 3, total: 10, phase: 'ask' }, updated: 'a' };
+  eq(P.jobSignature(job) === P.jobSignature(Object.assign({}, job, { updated: 'b' })), true, 'jobSignature: the update time is not shown');
+  eq(P.jobSignature(job) === P.jobSignature(Object.assign({}, job, { progress: { done: 4, total: 10, phase: 'ask' } })), false, 'jobSignature: progress counts');
+  eq(P.jobSignature(job) === P.jobSignature(Object.assign({}, job, { state: 'succeeded' })), false, 'jobSignature: state counts');
+  const run = { id: 'r', state: 'running', stage: { name: 'train', step: 3, max_steps: 100, epoch: 0.1, eta_s: 50 }, updated: 'a' };
+  eq(P.runSignature(run) === P.runSignature(Object.assign({}, run, { updated: 'b' })), true, 'runSignature: the update time is not shown');
+  eq(P.runSignature(run) === P.runSignature(Object.assign({}, run, { stage: Object.assign({}, run.stage, { step: 4 }) })), false, 'runSignature: the step counts');
+  eq(P.runSignature(run) === P.runSignature(Object.assign({}, run, { state: 'downloading' })), false, 'runSignature: state counts');
+  eq(P.runSignature(run) === P.runSignature(Object.assign({}, run, { cancel_requested: true })), false, 'runSignature: a cancel request counts');
+  eq(P.runSignature(run) === P.runSignature(Object.assign({}, run, { report_seen: true })), false, 'runSignature: report_seen counts');
+
+  // D4: a reload that brings the same page keeps the rows array (the table is not rebuilt)
+  const page = reduce(reduce(T.initialState(), { type: 'load_ok', total: 2, rows: [{ id: 1, text: 'a' }, { id: 2, text: 'b' }] }), { type: 'load_start' });
+  eq([page.status, page.rows.length, page.needsReload], ['loading', 2, false], 'table: load_start keeps the rows on screen');
+  const again = reduce(page, { type: 'load_ok', total: 2, rows: [{ id: 1, text: 'a' }, { id: 2, text: 'b' }] });
+  ok(again.rows === page.rows && again.status === 'idle', 'table: the same page keeps its rows array');
+  ok(reduce(page, { type: 'load_ok', total: 2, rows: [{ id: 1, text: 'a' }, { id: 2, text: 'changed' }] }).rows !== page.rows, 'table: a changed page replaces the rows');
+  eq(reduce(again, { type: 'remote_rev', data_rev: 0 }) === again, true, 'table: an event without a newer revision changes nothing');
+
+  // D5: a conflict re-reads the project and retries once; a second conflict goes to the caller
+  const fakeInst = (outcomes, fresh) => {
+    const calls = [];
+    const inst = {
+      disposed: false, project: { id: 'p', rev: 1 }, bus: { emit() {} },
+      api: {
+        patchProject: async (id, rev, patch) => { calls.push(['patch', rev]); const next = outcomes.shift(); if (next instanceof Error || (next && next.status)) throw next; return Object.assign({ id, rev: rev + 1 }, patch); },
+        getProject: async () => { calls.push(['get']); return fresh; }
+      }
+    };
+    return { inst, calls };
+  };
+  const conflict = { csn: true, status: 412, code: 'conflict', issues: [] };
+  const TR = P.training;
+  const okCase = fakeInst([conflict], { id: 'p', rev: 7 });
+  const result = await TR.patchWithRetry(okCase.inst, { preset: 'quick' });
+  eq([okCase.calls, result.rev, okCase.inst.project.rev], [[['patch', 1], ['get'], ['patch', 7]], 8, 7], 'patchWithRetry: conflict, re-read, retry once with the fresh revision');
+  const twice = fakeInst([conflict, conflict], { id: 'p', rev: 7 });
+  let thrown = null;
+  try { await TR.patchWithRetry(twice.inst, { preset: 'quick' }); } catch (err) { thrown = err; }
+  ok(thrown && TR.isConflict(thrown) && twice.calls.length === 3, 'patchWithRetry: a second conflict is thrown after exactly one retry');
+  const other = fakeInst([{ csn: true, status: 422, code: 'validation_failed', issues: [] }], { id: 'p', rev: 7 });
+  thrown = null;
+  try { await TR.patchWithRetry(other.inst, { preset: 'quick' }); } catch (err) { thrown = err; }
+  ok(thrown && other.calls.length === 1, 'patchWithRetry: another error is thrown at once');
+  const plainOk = fakeInst([null], null);
+  eq((await TR.patchWithRetry(plainOk.inst, { preset: 'quick' })).rev, 2, 'patchWithRetry: no conflict, one write');
+
+  // D6: the Training hint
+  const tp = opts => plain(P.steps.primaryFor('training', { training: 'ready' }, opts));
+  eq(tp({ preflight: null, preflightFailed: true, rows: 5 }).reasonKey, 'chibi_sensei.primary.preflight_failed', 'primaryFor: a failed preflight says so');
+  eq(tp({ preflight: null, rows: 5 }).reasonKey, 'chibi_sensei.primary.preflight_loading', 'primaryFor: a pending preflight still says checking');
+  eq(tp({ preflight: null, rows: 0 }).reasonKey, 'chibi_sensei.primary.no_rows', 'primaryFor: no data says add examples, not checking');
+  eq(tp({ preflight: null, preflightFailed: true, rows: 0 }).reasonKey, 'chibi_sensei.primary.no_rows', 'primaryFor: no data wins over a failed check');
+  eq(tp({ preflight: null, rows: 0, readonly: true }).reasonKey, 'chibi_sensei.readonly_banner', 'primaryFor: read-only still comes first');
+
+  // D7: how long a finished run took
+  const RUN = P.run;
+  eq(RUN.durationSeconds({ state: 'succeeded', remote_started: '2026-11-01T10:00:00Z', finished: '2026-11-01T10:12:30Z' }), 750, 'duration: remote start to finish');
+  eq(RUN.durationSeconds({ state: 'failed', created: '2026-11-01T10:00:00Z', finished: '2026-11-01T10:00:20Z' }), 20, 'duration: falls back to the creation time');
+  eq(RUN.durationSeconds({ state: 'failed', created: '2026-11-01T10:00:00Z' }), null, 'duration: no end time, nothing');
+  eq(RUN.durationSeconds({ state: 'failed', created: 'x', finished: 'y' }), null, 'duration: unusable times, nothing');
+  eq(RUN.durationSeconds({ state: 'cancelled', created: '2026-11-01T10:00:00Z', finished: '2026-11-01T10:00:00Z' }), null, 'duration: zero is not shown as 0 s');
+  eq(RUN.durationSeconds({ state: 'failed', created: '2026-11-01T10:05:00Z', finished: '2026-11-01T10:00:00Z' }), null, 'duration: an end before the start, nothing');
+
+  // D9: a read-only switch is not "stopped by you"
+  const roStop = act(act(K.initialState(), { type: 'send', text: 'x' }), ev('delta', 'tuned', { text: 'ab' }), { type: 'close', ended: false, aborted: true, error: null, reason: 'readonly' });
+  eq([roStop.turns[0].answers.tuned.state, roStop.turns[0].answers.tuned.code], ['stopped', 'readonly'], 'chat: an abort for read-only gets its own code');
+  const userStop = act(act(K.initialState(), { type: 'send', text: 'x' }), ev('delta', 'tuned', { text: 'ab' }), { type: 'close', ended: false, aborted: true, error: null, reason: '' });
+  eq(userStop.turns[0].answers.tuned.code, 'cancelled', 'chat: a stop by the user stays cancelled');
+  eq(K.STREAM_ERROR_KEYS.readonly, 'chibi_sensei.chat.error_readonly', 'chat: the read-only stop has its text key');
+}
+
+// ---- F2: guidance, wording and the texts for backend changes ---------------------------------------------------------------------
+{
+  const S = P.steps, TR = P.training, RUN = P.run;
+
+  // E4: the goal hint names what is missing
+  eq(S.goalMissing({ recipe: 'assistant', goal_text: '', profile_id: '' }), ['text', 'model'], 'goalMissing: text and model');
+  eq(S.goalMissing({ recipe: 'assistant', goal_text: '  ', profile_id: 'm' }), ['text'], 'goalMissing: a blank task text is missing');
+  eq(S.goalMissing({ recipe: 'specialist', task_kind: 'classify', labels: ['a'], goal_text: 'x', profile_id: 'm' }), ['labels'], 'goalMissing: a classifier needs two labels');
+  eq(S.goalMissing({ recipe: 'specialist', task_kind: 'extract', labels: [], goal_text: 'x', profile_id: 'm' }), [], 'goalMissing: other tasks need no labels');
+  eq(S.goalMissing({ recipe: 'assistant', goal_text: 'x', profile_id: 'm' }), [], 'goalMissing: a complete goal lacks nothing');
+  eq(S.goalHintKey(['text']), 'chibi_sensei.primary.goal_missing_text', 'goalHintKey: the task text');
+  eq(S.goalHintKey(['labels']), 'chibi_sensei.primary.goal_missing_labels', 'goalHintKey: the labels');
+  eq(S.goalHintKey(['model']), 'chibi_sensei.primary.goal_missing_model', 'goalHintKey: the base model');
+  eq(S.goalHintKey(['text', 'labels']), 'chibi_sensei.primary.goal_missing_several', 'goalHintKey: two missing parts have one combined text');
+  eq(S.goalHintKey(['text', 'labels', 'model']), 'chibi_sensei.primary.goal_missing_several', 'goalHintKey: three missing parts too');
+  eq(S.goalHintKey([]), 'chibi_sensei.primary.goal_incomplete', 'goalHintKey: nothing named, the generic sentence');
+  eq(S.goalHintKey(undefined), 'chibi_sensei.primary.goal_incomplete', 'goalHintKey: no list, the generic sentence');
+  const goalP = missing => plain(S.primaryFor('goal', {}, { goalValid: false, goalMissing: missing }));
+  eq(goalP(['model']).reasonKey, 'chibi_sensei.primary.goal_missing_model', 'primaryFor: the goal step names the base model');
+  eq(goalP(['text', 'model']).reasonKey, 'chibi_sensei.primary.goal_missing_several', 'primaryFor: the goal step names several');
+  eq(plain(S.primaryFor('goal', {}, { goalValid: true, goalMissing: ['text'] })).reasonKey, '', 'primaryFor: a valid goal has no hint');
+
+  // left over from the first batch: Training without a base model
+  const tpF = opts => plain(S.primaryFor('training', { training: 'todo' }, opts));
+  eq(tpF({ hasProfile: false, rows: 5, preflight: null }).reasonKey, 'chibi_sensei.training.no_profile', 'primaryFor: no base model says choose one first');
+  eq(tpF({ hasProfile: false, rows: 0, preflight: null }).reasonKey, 'chibi_sensei.training.no_profile', 'primaryFor: no base model comes before no data');
+  eq(tpF({ hasProfile: false, rows: 5, readonly: true }).reasonKey, 'chibi_sensei.readonly_banner', 'primaryFor: read-only still comes first');
+  eq(tpF({ hasProfile: true, rows: 5, preflight: null }).reasonKey, 'chibi_sensei.primary.preflight_loading', 'primaryFor: with a base model the check is pending');
+  eq(tpF({ rows: 5, preflight: null }).reasonKey, 'chibi_sensei.primary.preflight_loading', 'primaryFor: an unknown profile state does not block');
+
+  // E9: the panel button while the chat is open
+  const testP = opts => plain(S.primaryFor('test', { test: 'ready' }, opts));
+  eq(testP({}).labelKey, 'chibi_sensei.primary.chat_model', 'primaryFor: the test step offers the chat');
+  eq(testP({ chatOpen: true }).labelKey, 'chibi_sensei.primary.write_message', 'primaryFor: with the chat open it says write a message');
+  eq(testP({ chatOpen: true }).action, 'open_chat', 'primaryFor: the action stays open_chat, which focuses the field');
+  eq(plain(S.primaryFor('test', { test: 'todo' }, { chatOpen: true })).labelKey, 'chibi_sensei.primary.chat_model', 'primaryFor: no succeeded run keeps the plain label');
+
+  // E1: the preflight view model with Kaggle off and on
+  const off = plain(TR.groupPreflight({ ready: false, items: [
+    { id: 'dataset_ready', group: 'data', ok: false, level: 'block' },
+    { id: 'run_active', group: 'data', ok: true, level: 'block' },
+    { id: 'kaggle_enabled', group: 'kaggle', ok: false, level: 'block', flag: 'kaggle.enabled' },
+    { id: 'kaggle_allow_gpu', group: 'kaggle', ok: false, level: 'block', flag: 'kaggle.allow_gpu' },
+    { id: 'kaggle_credentials', group: 'account', ok: false, level: 'block' },
+    { id: 'kaggle_allow_delete', group: 'kaggle', ok: false, level: 'warn', flag: 'kaggle.allow_delete' }] }));
+  eq([off.blocks, off.total, off.warns, off.kaggleOff], [4, 5, 1, true], 'preflight off: four of five requirements open, one note, Kaggle off');
+  eq(off.groups.map(x => [x.id, x.failing]), [['data', 1], ['kaggle', 3], ['account', 1]], 'preflight off: the open count of every group');
+  eq(['data', 'kaggle', 'account', 'quota', 'other'].map(id => TR.groupOpen(id, off.kaggleOff)), [true, false, false, true, true], 'preflight off: only the two Kaggle groups close');
+  const on = plain(TR.groupPreflight({ ready: false, items: [
+    { id: 'dataset_ready', group: 'data', ok: false, level: 'block' },
+    { id: 'kaggle_enabled', group: 'kaggle', ok: true, level: 'block' },
+    { id: 'kaggle_allow_gpu', group: 'kaggle', ok: false, level: 'block', flag: 'kaggle.allow_gpu' }] }));
+  eq([on.blocks, on.total, on.kaggleOff], [2, 3, false], 'preflight on: Kaggle is enabled, the setup card goes');
+  eq(['data', 'kaggle', 'account'].map(id => TR.groupOpen(id, on.kaggleOff)), [true, true, true], 'preflight on: every group is open');
+  eq(plain(TR.groupPreflight({ ready: true, items: [] })).kaggleOff, false, 'preflight: an empty list does not say Kaggle is off');
+  eq(plain(TR.groupPreflight(null)).total, 0, 'preflight: no answer, no requirements');
+
+  // a blocking time limit has its own fix text
+  const fix = (item, admin) => TR.fixText(tt, item, undefined, !!admin);
+  eq(fix({ id: 'kaggle_timeout', level: 'block', args: { minutes: 60, min_minutes: 90 } }), 'chibi_sensei.preflight.kaggle_timeout_block_fix', 'fixText: the time limit as a blocker names the least minutes');
+  eq(fix({ id: 'kaggle_timeout', level: 'block', args: { minutes: 60, needed: 90 } }), 'chibi_sensei.preflight.kaggle_timeout_fix', 'fixText: without min_minutes the old text stays');
+  eq(fix({ id: 'kaggle_timeout', level: 'warn', args: { min_minutes: 90 } }), 'chibi_sensei.preflight.kaggle_timeout_fix', 'fixText: as a note the old text stays');
+  eq(fix({ id: 'kaggle_connection', level: 'block' }), 'chibi_sensei.preflight.kaggle_connection_fix', 'fixText: other items keep their text');
+
+  // backend texts: warning codes, skipped files, the transfer note
+  eq(RUN.warningText(tt, 'eval_loss_partial', { rows_seen: 12, rows: 40 }), 'chibi_sensei.warning.eval_loss_partial{"rows_seen":"12","rows":"40"}', 'warningText: the partial evaluation carries both numbers');
+  eq(RUN.warningText(tt, 'eval_loss_partial', {}), 'chibi_sensei.warning.eval_loss_partial{"rows_seen":"-","rows":"-"}', 'warningText: a missing number shows a dash');
+  eq(RUN.warningText(tt, 'output_skipped', { file: 'model.gguf', reason: 'gguf_invalid' }), 'chibi_sensei.warning.output_skipped{"file":"model.gguf","reason":"chibi_sensei.skip.gguf_invalid"}', 'warningText: a skipped file names its reason');
+  eq(RUN.warningText(tt, 'output_skipped', { file: 'x', reason: 'weird' }), 'chibi_sensei.warning.output_skipped{"file":"x","reason":"chibi_sensei.skip.unknown"}', 'warningText: an unknown reason has a text');
+  for (const code of ['base_eval_skipped', 'tuned_eval_failed', 'adapter_rescue_failed']) eq(RUN.warningText(tt, code, {}), 'chibi_sensei.warning.' + code, 'warningText: ' + code);
+  eq(RUN.warningText(tt, 'constructor', {}), 'chibi_sensei.warning.unknown', 'warningText: an inherited name is an unknown code');
+  eq(RUN.eventText(tt, { kind: 'warn', data: { code: 'output_skipped', file: 'a.bin', reason: 'storage_full' } }),
+    'chibi_sensei.event.warn{"text":"chibi_sensei.warning.output_skipped{\\"file\\":\\"a.bin\\",\\"reason\\":\\"chibi_sensei.skip.storage_full\\"}"}', 'eventText: the skipped-file warning event');
+  eq(RUN.failText(tt, 'kaggle_transfer_refused'), { title: 'chibi_sensei.fail.kaggle_transfer_refused', fix: 'chibi_sensei.fail.kaggle_transfer_refused_fix' }, 'failText: the refused transfer has its own pair');
+  eq(RUN.transferNote({ state: 'uploading' }), { key: 'chibi_sensei.run.transfer_wait', vars: {} }, 'transferNote: without numbers, the waiting note');
+  eq(RUN.transferNote({ state: 'packaging', progress: { bytes_done: 5, bytes_total: 0 } }).key, 'chibi_sensei.run.transfer_wait', 'transferNote: a zero total is not a progress');
+  eq(RUN.transferNote({ state: 'creating_dataset', progress: { bytes_done: 2048, bytes_total: 4096 } }).key, 'chibi_sensei.run.transfer_bytes', 'transferNote: bytes done of total');
+  eq(RUN.transferNote({ state: 'running' }), null, 'transferNote: only while packing or uploading');
+  eq(RUN.transferNote(null), null, 'transferNote: no run, no note');
+
+  // error codes of this round
+  ok(P.ERROR_CODES.indexOf('too_many_projects') >= 0 && P.ERROR_CODES.indexOf('storage_failed') >= 0 && P.ERROR_CODES.indexOf('storage_full') >= 0 && P.ERROR_CODES.indexOf('admin_required') >= 0, 'error codes: the codes of this round have texts');
+  eq(P.errors.describe(tt, { status: 409, body: { code: 'too_many_projects' } }), 'chibi_sensei.error.too_many_projects', 'describe: too many projects');
+  eq(P.errors.describe(tt, { status: 500, body: { code: 'storage_failed' } }), 'chibi_sensei.error.storage_failed', 'describe: a failed delete says storage_failed');
+  eq(P.errors.describe(tt, { status: 403, body: { code: 'admin_required' } }), 'chibi_sensei.error.admin_required', 'describe: an API token without admin scope');
+  eq(P.errors.describe(tt, { status: 507, body: { code: 'storage_full' } }), 'chibi_sensei.error.storage_full', 'describe: the documents dialog shows storage_full');
+}
+
 console.log('chibi-sensei model: ok (' + checks + ' checks)');

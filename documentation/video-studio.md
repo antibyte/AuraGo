@@ -732,6 +732,32 @@ MiniMax has no independent aspect-ratio control in the current adapter, so the
 editor does not offer that selection for MiniMax generation. The project's
 landscape, portrait, or square export format remains independently selectable.
 
+## Voiceover (Vertonung)
+
+The **Voiceover** button in the import bar appears when the text-to-speech voice for Video Studio is ready. Enter
+up to 5000 characters; a blank line makes a longer pause. The text is split at the provider's limit and each piece is
+synthesized separately. Pieces pause 150 ms after a split, 350 ms after a sentence and 800 ms at a blank line. The
+result is one `.m4a` file (AAC, 48 kHz mono) in the media library, named after the first words, for example
+`Voiceover – Es war einmal ein alter Fischer, der….m4a`. With **Place at the playhead** ticked (the default), it is
+also placed on the timeline at the playhead captured when you start the job.
+
+The voice picker appears only for providers with a voice list: Phonon (installed voices), Piper, Supertonic and
+OpenAI. Every other provider, xAI included, speaks its configured voice. The dialog names the provider and voice
+before you start.
+
+In plan mode, the plan board has a narration voice field, and each scene with narration text offers **Read aloud**
+(**Read again** once it has audio). Its player and measured length show beside the scene; a length that would not fit
+the scene is marked red. **Read all aloud** voices the scenes that have text but no audio, one after another. Pending
+edits are saved before a voiceover starts. Changing a scene's narration text drops that scene's stored audio, because
+the audio no longer matches the text.
+
+Each voiceover is a job in the job list and can be cancelled between pieces. Starting one needs write access to Video
+Studio. Local providers (Phonon, Piper, Sanotts, Supertonic and speech_lab) need nothing more. Cloud providers (ElevenLabs,
+Google, MiniMax, Mistral, OpenAI, Resemble, StepFun and xAI) bill per use, so they need admin rights as generation does;
+a write token gets 403 `desktop_scope_required`. A read-only setup refuses both. Restoring a version is refused while a
+voiceover runs. The cloud provider bills the request to your account. Video Studio adds no character budget beyond the
+5000-character limit per job.
+
 ## Scope and verification
 
 Video Studio focuses on short videos. It does not include animated stickers, automatic subtitles, or an AI editing

@@ -44,6 +44,17 @@
     };
     const PROP_GROUP = { hay: 'prop.hay', cone: 'prop.cone', barrel: 'prop.barrel', tyre: 'prop.tyres' };
     const REVERB = { harbour: 0.34, industry: 0.30, metro: 0.26, glacier: 0.22, alpine: 0.16, forest: 0.12, salt: 0.06, desert: 0.06 };
+    const REVERB_IR = {
+        alpine:   { sec: 1.6, decay: 2.3, slap: 0.065, bright: 0.45 },
+        glacier:  { sec: 1.8, decay: 2.1, slap: 0.08,  bright: 0.22 },
+        metro:    { sec: 1.1, decay: 2.9, slap: 0.042, bright: 0.32 },
+        industry: { sec: 1.4, decay: 2.4, slap: 0.055, bright: 0.26 },
+        harbour:  { sec: 1.3, decay: 2.7, slap: 0.05,  bright: 0.42 },
+        forest:   { sec: 0.7, decay: 3.4, slap: 0.028, bright: 0.58 },
+        salt:     { sec: 0.45, decay: 4.0, slap: 0,    bright: 0.5 },
+        desert:   { sec: 0.45, decay: 4.0, slap: 0,    bright: 0.55 }
+    };
+    const DRIFT_NOTES = [220, 293.66, 392];
     const RANGE = 120;
     /* Engine bus level per view: silent in the garage, a low bed under the results, quieter in a race. */
     const ENGINE_BED = { menu: 0, results: 0.24, race: 0.8 };
@@ -77,21 +88,37 @@
             ? clamp(settings.musicVolume, 0, 1) : MUSIC_DEFAULT;
         let running = false, carId = null, biomeId = null, view = 'race';
         let lastTick = 0, heading = 0, myX = 0, myY = 0, lastHornAt = -9, lastKerbAt = -9, lastPassAt = -9, lastSprayAt = -9;
-        let rollGain = null, windGain = null, surfaceGain = null, surfaceFilter = null, sprayGain = null, sprayFilter = null;
+        let rollGain = null, windGain = null, windFilter = null, surfaceGain = null, surfaceFilter = null, sprayGain = null, sprayFilter = null;
+        let driftHum = null, driftHumGain = null;
         let liveNodes = [];
+        const irCache = new Map();
         let voiceSpeaking = false;       /* a driver is speaking and the race steps back */
         let voicesPlaying = 0;
         const loops = { squeal: null, scrape: null };
         const worldLoops = new Map();
         const lastPlayed = new Map();
 
-        function makeImpulse(seconds, decay) {
-            const length = Math.max(1, Math.floor(ctx.sampleRate * seconds));
+        function makeBiomeImpulse(id) {
+            if (irCache.has(id)) return irCache.get(id);
+            const spec = REVERB_IR[id] || { sec: 1.4, decay: 2.6, slap: 0.05, bright: 0.4 };
+            const length = Math.max(1, Math.floor(ctx.sampleRate * spec.sec));
             const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+            const damp = 1 - clamp(spec.bright, 0.1, 0.9);
             for (let ch = 0; ch < 2; ch++) {
                 const data = buffer.getChannelData(ch);
-                for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+                const len = data.length;
+                let lp = 0;
+                for (let i = 0; i < len; i++) {
+                    const raw = (Math.random() * 2 - 1) * Math.pow(1 - i / len, spec.decay);
+                    lp += damp * (raw - lp);
+                    data[i] = lp;
+                }
+                if (spec.slap > 0) {
+                    const idx = Math.floor(ctx.sampleRate * (spec.slap + ch * 0.007));
+                    if (idx > 0 && idx + 8 < len) for (let j = 0; j < 6; j++) data[idx + j] += (ch ? -0.18 : 0.22) * (1 - j / 6);
+                }
             }
+            irCache.set(id, buffer);
             return buffer;
         }
         function loopNoise(filterType, freq, gainValue, out) {
@@ -128,7 +155,7 @@
              * to. The bus carries the volume of the player. */
             voiceBus = ctx.createGain(); voiceBus.gain.value = muted ? 0 : volume * MASTER_TRIM; voiceBus.connect(limiter);
             reverb = ctx.createConvolver();
-            reverb.buffer = makeImpulse(1.9, 2.6);
+            reverb.buffer = makeBiomeImpulse(biomeId || 'alpine');
             reverbSend = ctx.createGain(); reverbSend.gain.value = 0;
             reverbSend.connect(reverb); reverb.connect(master);
 
@@ -142,11 +169,14 @@
             }
             if (typeof AD.createEngineAudio === 'function') engine = AD.createEngineAudio(ctx, engineBus, bank, { send: reverbSend });
 
-            /* Tyre texture that stays live: rolling, wind, surface grit and wet spray. */
+            /* Tyre texture that stays live: rolling, wind, surface grit, wet spray and subtle drift charge hum. */
             const tyre = loopNoise('bandpass', 1900, 0, sfxBus); rollGain = tyre.gain;
-            const wind = loopNoise('highpass', 900, 0, sfxBus); windGain = wind.gain;
+            const wind = loopNoise('highpass', 900, 0, sfxBus); windGain = wind.gain; windFilter = wind.filter;
             const surface = loopNoise('highpass', 1400, 0, sfxBus); surfaceGain = surface.gain; surfaceFilter = surface.filter;
             const spray = loopNoise('highpass', 2600, 0, sfxBus); sprayGain = spray.gain; sprayFilter = spray.filter;
+            driftHum = ctx.createOscillator(); driftHum.type = 'sine'; driftHum.frequency.value = 220;
+            driftHumGain = ctx.createGain(); driftHumGain.gain.value = 0;
+            driftHum.connect(driftHumGain).connect(sfxBus); driftHum.start(); liveNodes.push(driftHum);
 
             music = typeof AD.createMusicEngine === 'function'
                 ? AD.createMusicEngine(ctx, noise, musicBus, bank)
@@ -171,6 +201,7 @@
         }
         function applyBiome(id) {
             music.setBiome(id);
+            if (reverb && ctx) reverb.buffer = makeBiomeImpulse(id);
             if (reverbSend && ctx) reverbSend.gain.setTargetAtTime(REVERB[id] !== undefined ? REVERB[id] : 0.15, ctx.currentTime, 0.4);
             if (bank && BIOME_AMBIENCE[id]) bank.load([BIOME_AMBIENCE[id]], 3);
         }
@@ -438,21 +469,31 @@
             const speed = Math.max(0, v.vx);
             const surface = v.surface || 'asphalt';
             const profile = surfaceProfile(surface);
-            const on = active ? 1 : 0;
-            rollGain.gain.setTargetAtTime(clamp(speed / 90, 0, 1) * 0.05 * profile.level * on, now, 0.06);
-            surfaceGain.gain.setTargetAtTime(clamp(speed / 80, 0, 1) * 0.09 * profile.level * on, now, 0.08);
+            const on = active ? 1 : 0, gnd = v.airborne ? 0 : 1;
+            rollGain.gain.setTargetAtTime(clamp(speed / 90, 0, 1) * 0.05 * profile.level * on * gnd, now, 0.06);
+            surfaceGain.gain.setTargetAtTime(clamp(speed / 80, 0, 1) * 0.09 * profile.level * on * gnd, now, 0.08);
             surfaceFilter.type = profile.type;
-            surfaceFilter.frequency.setTargetAtTime(profile.freq, now, 0.1);
+            surfaceFilter.frequency.setTargetAtTime(profile.freq * (0.72 + clamp(speed / 80, 0, 1.1)), now, 0.08);
             if (surfaceFilter.Q) surfaceFilter.Q.setTargetAtTime(profile.q, now, 0.1);
-            sprayGain.gain.setTargetAtTime(surface === 'wet' ? clamp(speed / 70, 0, 1) * 0.05 * on : 0, now, 0.1);
-            sprayFilter.frequency.setTargetAtTime(1800 + speed * 20, now, 0.1);
-            windGain.gain.setTargetAtTime((clamp(speed / 90, 0, 1) * 0.055 + clamp(v.slipstream || 0, 0, 1) * 0.03) * on, now, 0.1);
+            const wetSpray = gnd * on * ((surface === 'wet' ? clamp(speed / 70, 0, 1) * 0.05 : 0) + clamp(v.planing || 0, 0, 1) * clamp(speed / 50, 0.3, 1) * 0.085);
+            sprayGain.gain.setTargetAtTime(wetSpray, now, 0.06);
+            sprayFilter.frequency.setTargetAtTime(1800 + speed * 20 + (v.planing || 0) * 600, now, 0.1);
+            windGain.gain.setTargetAtTime((clamp(speed / 90, 0, 1) * 0.055 + clamp(v.slipstream || 0, 0, 1) * 0.03 + (v.airborne ? 0.048 : 0)) * on, now, 0.08);
+            if (windFilter) windFilter.frequency.setTargetAtTime(850 + clamp(speed / 90, 0, 1) * 700 + (v.airborne ? 650 : 0), now, 0.1);
+            if (driftHum && driftHumGain) {
+                const lv = v.driftLevel | 0;
+                const dOn = active && gnd && lv > 0 && v.slip > 1.2;
+                driftHumGain.gain.setTargetAtTime(dOn ? 0.022 : 0, now, 0.08);
+                if (dOn) driftHum.frequency.setTargetAtTime(DRIFT_NOTES[clamp(lv - 1, 0, 2)], now, 0.05);
+            }
 
             if (active && !muted && !v.airborne && speed > 10 && race && race.track && typeof AD.sampleTrack === 'function') {
                 const sm = AD.sampleTrack(race.track, v.x, v.y);
                 if (sm && Math.abs(Math.abs(sm.offset) - sm.halfWidth) < 1.15 && now - lastKerbAt > clamp(1.1 / speed, 0.024, 0.075)) {
                     lastKerbAt = now;
-                    bank.tone(68 + speed * 1.1, 0.03, 'sawtooth', 0.04, 52 + speed * 0.8, { dest: sfxBus });
+                    const pan = clamp(Math.sign(sm.offset) * 0.65, -0.75, 0.75);
+                    bank.tone(58 + speed * 0.75, 0.04, 'triangle', 0.045, 42 + speed * 0.6, { dest: sfxBus, pan: pan });
+                    bank.tone(74 + speed * 1.15, 0.03, 'sawtooth', 0.035, 56 + speed * 0.85, { dest: sfxBus, pan: pan });
                 }
             }
             if (active && !muted && race && race.cars && now - lastPassAt > 0.45) {
@@ -562,6 +603,8 @@
                 const speed = Math.max(0, v.vx);
                 const flags = {
                     nitro: !!v.boost,
+                    overdrive: v.overdrive > 0,
+                    airborne: !!v.airborne,
                     finalLap: !!race.laps && player.lap >= race.laps - 1 && race.laps > 1,
                     lastPlace: race.cars.length > 1 && !!race.standings && race.standings[race.standings.length - 1] === player
                 };
@@ -592,6 +635,7 @@
                 if (ctx) { try { ctx.close(); } catch (_) { /* already closed */ } }
                 ctx = null; master = null; comp = null; limiter = null; reverb = null; reverbSend = null;
                 bank = null; engine = null; music = null; voiceBus = null;
+                windFilter = null; driftHum = null; driftHumGain = null; irCache.clear();
                 voiceSpeaking = false; voicesPlaying = 0;
                 loops.squeal = null; loops.scrape = null;
             }

@@ -41,16 +41,23 @@ window.fixtureReviewPlan=__REVIEW__;window.fixtureReviewIssues=__ISSUES__;
 const profile=__PROFILE__,availability={enabled:true,supported:true,image_generation:true,tts:true,music:true},project=__PROJECT__;
 window.fixturePlan=null;window.fixturePlanTag='';window.fixtureIssues=[];window.fixtureAgent=null;window.fixtureGetsAfterStart=null;
 if(params.get('plan')==='review'){window.fixturePlan=structuredClone(window.fixtureReviewPlan);window.fixtureIssues=structuredClone(window.fixtureReviewIssues);window.fixturePlanTag='"p2"';}
-window.fixturePutFailures=0;
+window.fixturePutFailures=0;window.fixtureJobs=[];window.fixtureJobPosts=[];window.fixtureFinishJobs=false;
 if(params.get('agent')==='running')window.fixtureAgent={state:'running',mode:'create',phase:'details',tokens:10,started_at:'2026-11-24T09:00:00Z',finished_at:'0001-01-01T00:00:00Z'};
 const json=(data,status,headers)=>new Response(JSON.stringify(data),{status:status||200,headers:Object.assign({'Content-Type':'application/json'},headers||{})});
 const planBody=()=>({plan:window.fixturePlan,etag:window.fixturePlanTag,issues:window.fixtureIssues,profile,availability,agent:window.fixtureAgent});
 const base='/api/desktop/video-studio',planPath=base+'/projects/p1/plan',originalFetch=window.fetch;
 window.fetch=async(url,options={})=>{const path=String(url),method=String(options.method||'GET').toUpperCase(),headers=new Headers(options.headers||{});window.fixtureCalls.push([method,path]);
- if(path===base+'/status')return json({enabled:true,desktop_enabled:true,ffmpeg_ready:true,read_only:params.has('readonly'),limits:{max_duration_frames:18000,max_duration_seconds:3600,frame_rates:[{fps:24,ntsc:true},{fps:25},{fps:30},{fps:60}],canvas_sizes:[{width:1280,height:720},{width:720,height:1280},{width:720,height:720}]},generation:{enabled:true,configured:true,provider:'minimax',model:'MiniMax-Hailuo-02',durations_seconds:[6,10],image_modes:['first_frame'],profile},plan:availability});
+ if(path===base+'/status')return json({enabled:true,desktop_enabled:true,ffmpeg_ready:true,read_only:params.has('readonly'),limits:{max_duration_frames:18000,max_duration_seconds:3600,frame_rates:[{fps:24,ntsc:true},{fps:25},{fps:30},{fps:60}],canvas_sizes:[{width:1280,height:720},{width:720,height:1280},{width:720,height:720}]},generation:{enabled:true,configured:true,provider:'minimax',model:'MiniMax-Hailuo-02',durations_seconds:[6,10],image_modes:['first_frame'],profile},plan:availability,voiceover:params.has('voice')?{available:true,provider:'openai'}:{available:false,provider:''}});
  if(path===base+'/projects'&&method==='GET')return json({projects:[{id:'p1',project:{name:'Plan fixture'},desktop_path:'Documents/Video Studio/p1/project.json'}]});
  if(path===base+'/projects/p1'&&method==='GET')return json({id:'p1',project,desktop_path:'Documents/Video Studio/p1/project.json'},200,{ETag:'"v1"'});
- if(path===base+'/jobs?project_id=p1')return json({jobs:[]});
+ if(path===base+'/jobs?project_id=p1')return json({jobs:window.fixtureJobs});
+ if(path===base+'/voices')return json({provider:'openai',ready:true,configured_voice:'coral',selectable:true,voices:[{id:'coral',name:'coral'},{id:'nova',name:'nova'}]});
+ if(path===base+'/projects/p1/jobs'&&method==='POST'){const body=JSON.parse(options.body),job={id:'job-vo-'+(window.fixtureJobs.length+1),project_id:'p1',kind:'voiceover',status:'queued',progress:0,created_at:'2026-11-28T09:00:00Z'};window.fixtureJobPosts.push({body,plan:structuredClone(window.fixturePlan),puts:window.fixturePlanPuts.length});window.fixtureJobs.unshift(job);return json({job},202);}
+ if(path.startsWith(base+'/jobs/job-vo-')&&method==='GET'){const job=window.fixtureJobs.find(item=>path.endsWith('/'+item.id));
+  if(job&&window.fixtureFinishJobs&&job.status!=='succeeded'){job.status='succeeded';job.progress=1;job.result={asset:{id:'vo1',kind:'audio',name:'Voiceover - The bay.m4a',duration_us:2400000},provider:'openai',voice:'coral',measured_seconds:2.4,scene_id:'s1',scene_updated:true};
+   const scene=window.fixturePlan.scenes[0];scene.narration=Object.assign({},scene.narration,{asset_id:'vo1',measured_seconds:2.4});window.fixturePlanTag='"pv"';}
+  else if(job&&job.status==='queued')job.status='running';
+  return json({job});}
  if(path===planPath&&method==='GET'){window.fixturePlanGets.push(headers.get('If-None-Match')||'');
   if(window.fixtureGetsAfterStart!==null&&++window.fixtureGetsAfterStart>=2){window.fixturePlan=structuredClone(window.fixtureReviewPlan);window.fixtureIssues=structuredClone(window.fixtureReviewIssues);window.fixtureAgent={state:'done',mode:'create',phase:'check',tokens:1800,started_at:'2026-11-24T09:00:00Z',finished_at:'2026-11-24T09:01:00Z'};window.fixturePlanTag='"p2"';window.fixtureGetsAfterStart=null;}
   if(!window.fixturePlan)return json({error:'plan_not_found',code:'plan_not_found',message:'This project has no plan yet.'},404);
@@ -63,7 +70,9 @@ window.fetch=async(url,options={})=>{const path=String(url),method=String(option
   if(window.fixtureAgent&&window.fixtureAgent.state==='running')return json({error:'plan_agent_running',code:'plan_agent_running',message:'The planning agent is working on this plan.'},409);
   if(!window.fixturePlan)return json({error:'plan_not_found',code:'plan_not_found',message:'This project has no plan yet.'},404);
   if(ifMatch!==window.fixturePlanTag)return json({error:'file_conflict',code:'file_conflict',conflict:{code:'file_conflict',path:'Documents/Video Studio/p1/plan.json',version:window.fixturePlanTag}},412);
-  const stored=window.fixturePlan;window.fixturePlan=Object.assign(JSON.parse(options.body),{id:stored.id,version:stored.version,profile:stored.profile,status:stored.status==='planning'?'review':stored.status,cost:stored.cost});window.fixturePlanTag='"p'+(window.fixturePlanPuts.length+2)+'"';return json(planBody(),200,{ETag:window.fixturePlanTag});}
+  const stored=window.fixturePlan;window.fixturePlan=Object.assign(JSON.parse(options.body),{id:stored.id,version:stored.version,profile:stored.profile,status:stored.status==='planning'?'review':stored.status,cost:stored.cost});
+  // The server's rule: a scene keeps its stored narration asset only while its text is the stored text.
+  window.fixturePlan.scenes.forEach(scene=>{const before=stored.scenes.find(item=>item.id===scene.id),old=before&&before.narration;scene.narration=Object.assign({},scene.narration);delete scene.narration.asset_id;delete scene.narration.measured_seconds;if(old&&old.asset_id&&String(old.text||'').trim()===String(scene.narration.text||'').trim()){scene.narration.asset_id=old.asset_id;scene.narration.measured_seconds=old.measured_seconds;}});window.fixturePlanTag='"p'+(window.fixturePlanPuts.length+2)+'"';return json(planBody(),200,{ETag:window.fixturePlanTag});}
  if(path===planPath+'/agent'&&method==='POST'){const body=JSON.parse(options.body);window.fixtureAgentBodies.push(body);
   if(window.fixtureAgent&&window.fixtureAgent.state==='running')return json({error:'plan_agent_running',code:'plan_agent_running',message:'The planning agent is already working on this project.'},409);
   if(body.mode==='create'&&window.fixturePlan&&!body.replace)return json({error:'plan_exists',code:'plan_exists',message:'This project already has a plan. Confirm to replace it.'},409);
@@ -266,5 +275,36 @@ func TestDesktopVideoStudioPlanFailedSaveBlocksStart(t *testing.T) {
 	got := page.MustEval(`()=>JSON.stringify({agentPosts:window.fixtureAgentBodies.length,title:document.querySelector('[data-plan-card="s1"] [data-plan-field="title"]').value,locked:!!document.querySelector('[data-plan-agent] [data-plan-action="stop"]'),errors:window.fixtureErrors})`).Str()
 	if want := `{"agentPosts":0,"title":"Unsaved title","locked":false,"errors":[]}`; got != want {
 		t.Fatalf("start after a failed save: got %s, want %s", got, want)
+	}
+}
+
+// Voiceover on the plan board: unsaved narration is saved before the job starts (flush on start), the job result
+// (asset and measured length) arrives while another scene title is still unsaved, and nothing is lost or reported as a
+// conflict: the PUT after the job rebases onto the new ETag, or the post-job read merges the narration fields.
+func TestDesktopVideoStudioPlanVoiceoverBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	server := videoStudioPlanFixture(t)
+	page := newSmokeBrowser(t).MustPage().Timeout(90 * time.Second)
+	defer page.MustClose()
+	page.MustSetViewport(1280, 900, 1, false)
+	page.MustNavigate(server.URL + "/fixture?plan=review&voice=1")
+	page.MustWaitLoad()
+	waitForJSBool(t, page, `()=>{const sw=document.querySelector('[data-plan-switch]');return !!sw&&!sw.hidden}`)
+	page.MustElement(`[data-plan-mode="plan"]`).MustClick()
+	waitForJSBool(t, page, `()=>!!document.querySelector('[data-plan-voice="s1"] [data-plan-action="voice"]')&&!!document.querySelector('[data-plan-field="audio.voice"]')`)
+
+	text := "The bay is still asleep at dawn."
+	page.MustEval(`(text)=>{const field=document.querySelector('[data-plan-card="s1"] [data-plan-field="narration.text"]');field.value=text;field.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('[data-plan-voice="s1"] [data-plan-action="voice"]').click()}`, text)
+	waitForJSBool(t, page, `()=>window.fixtureJobPosts.length===1`)
+	want := `[{"kind":"voiceover","scene_id":"s1","text":"The bay is still asleep at dawn.","voice":""},true,"The bay is still asleep at dawn."]`
+	if got := page.MustEval(`()=>{const post=window.fixtureJobPosts[0];return JSON.stringify([post.body,post.puts>=1,post.plan.scenes[0].narration.text])}`).Str(); got != want {
+		t.Fatalf("voiceover request: got %s, want %s", got, want)
+	}
+
+	page.MustEval(`()=>{const input=document.querySelector('[data-plan-card="s2"] [data-plan-field="title"]');input.value='The boat leaves at sunrise';input.dispatchEvent(new Event('input',{bubbles:true}));window.fixtureFinishJobs=true}`)
+	waitForJSBool(t, page, `()=>!!document.querySelector('audio[data-plan-audio="s1"]')&&window.fixturePlan.scenes[1].title==='The boat leaves at sunrise'&&window.fixturePlan.scenes[0].narration.asset_id==='vo1'`)
+	got := page.MustEval(`()=>{const en=window.fixtureLocales,button=document.querySelector('[data-plan-voice="s1"] [data-plan-action="voice"]'),chip=document.querySelector('[data-plan-measured="s1"]');return JSON.stringify({again:!!button&&button.textContent.trim()===en['videoStudio.plan.voiceAgain'],measured:chip?chip.textContent.trim():'',title:document.querySelector('[data-plan-card="s2"] [data-plan-field="title"]').value,conflict:document.querySelector('.vs-app').textContent.includes(en['videoStudio.plan.changedElsewhere']),errors:window.fixtureErrors})}`).Str()
+	if want := `{"again":true,"measured":"2.4 s of 9.5 s","title":"The boat leaves at sunrise","conflict":false,"errors":[]}`; got != want {
+		t.Fatalf("voiced board: got %s, want %s", got, want)
 	}
 }

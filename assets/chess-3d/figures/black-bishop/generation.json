@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "figure": "black-bishop",
+  "date": "2026-11-29",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "161e5cddf5e319c27dc8fb0e2e6d3cb7150c438b67ec3884f39c12afe372d0b8",
+    "prompt_file": "reference-prompt.txt",
+    "generator": "Codex CLI built-in image generation, drawn from the army lineup painting",
+    "lineup_sha256": "38a7603cabebf50f32efdae3b4b05dc2613d3508ae9dd627f1c134110e8d38cf",
+    "preparation": "alpha-trimmed, centred on a transparent 1024 square with a 5 % margin"
+  },
+  "varco": {
+    "flow_id": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+    "image_node_id": "2ca535f2-4d09-473c-a369-ce85e2ddf753",
+    "generate_node_id": "b9613e2c-43ee-4a78-93cd-5cc3fc9c3210",
+    "mesh_task_id": "9a4a2d0e-7524-4209-af80-0add724de06c",
+    "options": {
+      "count": 1,
+      "polygonCount": 50000,
+      "topology": "tri",
+      "tPose": 1,
+      "useAlpha": 1,
+      "usePbrTexture": 0,
+      "textureSize": 2048,
+      "generateTexture": 1,
+      "license": "PRIVATE"
+    },
+    "points": 200,
+    "license": "PRIVATE",
+    "rig_node_id": "65804ffd-96c1-4570-a0d1-b19e24558b7a",
+    "rig_task_id": "79cfab09-875a-4b5f-b572-2312b489db1c",
+    "rigging_mode": "humanoid",
+    "raw_mesh_sha256": "4153c95be06a0b24c9843eaf30317fa613ce499e3e51420bd82f3318459f26a1",
+    "raw_rig_sha256": "24e2105a74ca91975d05d75ab6e50dc194ce491ec2e9298515a86c5e4863fbb6"
+  },
+  "clips": {
+    "walk": {
+      "varco_animation": "walk_looping",
+      "in_place": true,
+      "kept_frames": "all",
+      "node_id": "01e9fb05-d14b-4b7d-b0d2-6259c4784e71",
+      "task_id": "0af3f6da-409d-4e3c-b7f4-78281818b520",
+      "raw_sha256": "8633234b632a5a99ee141ae65f36636d5950172c9f04bb3436cee21cc541ea0d"
+    },
+    "idle": {
+      "varco_animation": "standing_idle_1_looping",
+      "in_place": true,
+      "kept_frames": "all",
+      "node_id": "24bfdf5f-b0c7-4676-b03e-da4b8bc3e177",
+      "task_id": "69e442a1-1cea-4638-8ee5-d783640144ea",
+      "raw_sha256": "739ea84dd87a4be08e083e1eff520f9e19b43427930f4b662576c36d94142763"
+    },
+    "fall": {
+      "varco_animation": "hit_fall",
+      "in_place": true,
+      "kept_frames": "all",
+      "node_id": "0b8ac9ec-26a3-479a-bc7b-836fa5bf324c",
+      "task_id": "55b2902b-8d29-47f6-ba4b-9f7e245407c0",
+      "raw_sha256": "7ac8d94d44aad0fd3a85a48409881b53b9fa2bf879e8bd40f52d98af74b45cf5"
+    }
+  },
+  "local_source_blend_sha256": "210a76fd8ce30d5da4c973f4f02426a62adcd9a32b2029b59c11c1781778f7d8",
+  "note": "Raw VARCO downloads and source.blend are not committed; re-download by node id (no regeneration, no points), run assemble.py, then build.py."
+}

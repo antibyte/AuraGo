@@ -48,7 +48,8 @@ func TestDesktopMainDeduplicatesBootstrapReloads(t *testing.T) {
 	script := readDesktopAssetText(t, "js/desktop/bundles/main.bundle.js")
 	for _, want := range []string{
 		"bootstrapReloadPromise",
-		"async function loadBootstrap()",
+		"async function loadBootstrap(options)",
+		"options.fresh === true && bootstrapReloadPromise",
 		"async function fetchBootstrapState()",
 		"Promise.all([",
 		"loadIconManifest()",

@@ -82,7 +82,7 @@ func (m *Manager) Configure(cfg Config, docker bool) error {
 	if _, err := m.store.db.Exec("UPDATE meshcore_messages SET state='received' WHERE state='pending'"); err != nil {
 		return err
 	}
-	if err := m.store.prune(cfg); err != nil {
+	if err := m.store.pruneDue(cfg, true); err != nil {
 		return err
 	}
 	m.mu.Lock()
@@ -367,7 +367,7 @@ func (m *Manager) receiveBatch(ctx context.Context, c *companion, queue chan Mes
 	m.mu.Lock()
 	cfg := m.cfg
 	m.mu.Unlock()
-	if err := m.store.prune(cfg); err != nil {
+	if err := m.store.pruneDue(cfg, false); err != nil {
 		m.issue("persistence", true)
 	}
 	return nil
@@ -658,7 +658,7 @@ func (m *Manager) Send(ctx context.Context, kind, target, text string, index int
 		msg.State = state
 	}
 	m.save(msg)
-	if err := m.store.prune(cfg); err != nil {
+	if err := m.store.pruneDue(cfg, false); err != nil {
 		m.issue("persistence", true)
 	}
 	return state, err

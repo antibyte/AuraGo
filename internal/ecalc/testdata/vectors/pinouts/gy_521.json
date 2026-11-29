@@ -1,0 +1,6 @@
+{"pinout": "gy_521", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 2, "data": 4}, "pins": [
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Joy-IT SEN-MPU6050 datasheet 2021-11-04, photo: silk VCC at the end of the header next to the regulator, voltage supply 3.3 to 5 V; AZ-Delivery GY-521 Datenblatt, 5. Pin Assignment: Power Supply - VCC, first pin"},
+  {"number": "SCL", "name": "SCL", "type": "data", "ref": "Joy-IT photo: third pin SCL; AZ-Delivery 5. Pin Assignment: I2C Serial Clock Line SCL, third pin"},
+  {"number": "SDA", "name": "SDA", "type": "data", "ref": "Joy-IT photo: fourth pin SDA; AZ-Delivery 5. Pin Assignment: I2C Serial Data Line - SDA, fourth pin"},
+  {"number": "AD0", "name": "AD0", "type": "signal", "ref": "AZ-Delivery 5. Pin Assignment: I2C Address select pin - AD0, seventh pin; InvenSense PS-MPU-6000A-00 rev 3.4 section 9.2: address b1101000 with AD0 low, b1101001 with AD0 high"},
+  {"number": "INT", "name": "INT", "type": "signal", "ref": "Joy-IT photo: last pin INT; AZ-Delivery 5. Pin Assignment: Interrupt Digital Output - INT, eighth pin; InvenSense section 7.1: INT interrupt digital output"}]}]}

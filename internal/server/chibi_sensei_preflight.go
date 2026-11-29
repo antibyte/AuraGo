@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -30,15 +31,24 @@ type chibiTrainingState struct {
 }
 
 // chibiNeedBaseGGUF reports whether a run of prof must also convert the base model: true unless base_gguf holds the
-// GGUF of the profile's base revision made by the pinned converter. A failed lookup counts as needed (the larger
-// estimate).
-func chibiNeedBaseGGUF(ctx context.Context, st *chibisensei.Store, prof *chibisensei.Profile) bool {
+// GGUF of the profile's base revision made by the pinned converter and its file still exists on disk. A failed lookup
+// counts as needed (the larger estimate).
+func chibiNeedBaseGGUF(ctx context.Context, st *chibisensei.Store, dataDir string, prof *chibisensei.Profile) bool {
 	lock, err := trainer.LoadLock()
 	if err != nil {
 		return true
 	}
-	_, found, err := st.GetBaseGGUF(ctx, prof.ID, prof.Base.Revision, chibisensei.BaseGGUFConverter(lock.LlamaCppTag))
-	return err != nil || !found
+	row, found, err := st.GetBaseGGUF(ctx, prof.ID, prof.Base.Revision, chibisensei.BaseGGUFConverter(lock.LlamaCppTag))
+	if err != nil || !found {
+		return true
+	}
+	root, err := os.OpenRoot(chibisensei.ChibiDir(dataDir))
+	if err != nil {
+		return true
+	}
+	defer root.Close()
+	fi, err := root.Lstat(row.RelPath)
+	return err != nil || !fi.Mode().IsRegular()
 }
 
 // chibiValidPreset accepts "" (the project's preset) and the three preset names; otherwise it answers 422.
@@ -66,7 +76,7 @@ func (s *Server) chibiTrainingState(ctx context.Context, r *http.Request, acc *c
 	split := chibiSplitOf(rows, proj)
 	plan, err := chibisensei.ComputePlan(chibisensei.PlanInput{Project: proj, Profile: prof, Rows: rows, Split: split,
 		Preset: preset, RemoteTimeoutMinutes: acc.cfg.Kaggle.RemoteTimeoutMinutes,
-		NeedBaseGGUF: chibiNeedBaseGGUF(ctx, acc.rt.store, prof)})
+		NeedBaseGGUF: chibiNeedBaseGGUF(ctx, acc.rt.store, acc.rt.dataDir, prof)})
 	if err != nil {
 		return nil, err
 	}
@@ -129,6 +139,7 @@ func (s *Server) chibiPreflightInput(ctx context.Context, r *http.Request, acc *
 	}
 
 	in.EstimateMinutes, in.ArtifactsEstimatedMB, in.LargestArtifactMB = plan.EstimateMinutes, plan.ArtifactsEstimatedMB, prof.GGUF.EstimatedMB
+	in.TrainFloorRaised, in.MinRemoteTimeoutMin = plan.TrainFloorRaised, plan.MinRemoteTimeoutMinutes
 	if free, err := s.chibiFreeDisk(chibisensei.ChibiDir(acc.rt.dataDir)); err == nil {
 		in.DiskFreeKnown, in.DiskFreeBytes = true, free
 	}

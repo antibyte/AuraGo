@@ -1,0 +1,8 @@
+{"pinout": "gy_291", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 3, "data": 3}, "pins": [
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "SunFounder ADXL345 module photo: first pad GND, schematic JP2 pin 1 GND; Mischianti GY-291 photo: first pad GND"},
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "SunFounder photo: second pad VCC, schematic JP2 pin 2 VCC_IN to the 3.3V LDO; Mischianti photo: second pad VCC"},
+  {"number": "CS", "name": "CS", "type": "signal", "ref": "SunFounder photo: third pad CS, schematic JP2 pin 3 CS with R1 4.7K to VCC_3.3V; Analog Devices ADXL345 Rev. 0: I2C mode is enabled if the CS pin is tied high"},
+  {"number": "INT1", "name": "INT1", "type": "signal", "ref": "SunFounder photo: fourth pad INT1, schematic JP2 pin 4 A-INT1; Mischianti photo: INT1"},
+  {"number": "SDO", "name": "SDO", "type": "data", "ref": "SunFounder photo: sixth pad SDO, schematic JP2 pin 6 SDO with R2 4.7K to ground; Analog Devices: SDO/ALT ADDRESS high = 0x1D, grounded = 0x53"},
+  {"number": "SDA", "name": "SDA", "type": "data", "ref": "SunFounder photo: seventh pad SDA, schematic JP2 pin 7; Mischianti photo: SDA"},
+  {"number": "SCL", "name": "SCL", "type": "data", "ref": "SunFounder photo: eighth pad SCL, schematic JP2 pin 8; Mischianti photo: SCL"}]}]}

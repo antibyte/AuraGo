@@ -1,0 +1,5 @@
+{"pinout": "uln2003_board", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 4}, "pins": [
+  {"number": "IN1", "name": "IN1", "type": "signal", "ref": "Last Minute Engineers, ULN2003 driver pinout figure: IN1 topmost pin of the left header; SunFounder photo of the ULN2003 board: silk IN1 to IN7 down the left edge"},
+  {"number": "IN4", "name": "IN4", "type": "signal", "ref": "Last Minute Engineers figure: IN4 fourth pin of the left header; SunFounder photo: fourth fitted pin; Joy-IT SBC-Moto1 manual section 2: IN4, control input for motor connection D"},
+  {"number": "-", "name": "-", "type": "ground", "ref": "Last Minute Engineers figure: bottom header, pin marked -, GND; SunFounder photo: silk - + and 5--12V at the bottom header"},
+  {"number": "+", "name": "+", "type": "power", "ref": "Last Minute Engineers figure: bottom header, pin marked +, VCC, next to the jumper; SunFounder photo: silk - + and 5--12V"}]}]}

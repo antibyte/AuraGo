@@ -289,7 +289,8 @@
                 : [el('p', { class: 'csn-diff-text', text: typeof sample.prompt_text === 'string' ? sample.prompt_text : '' })];
             return el('li', { class: 'csn-example', dataset: { csn: 'sample', index: String(samples.offset + position) } },
                 el('div', { class: 'csn-example-head' }, el('h4', { text: t('chibi_sensei.test.sample_title', { n: num }) }),
-                    matchMark('chibi_sensei.run.confusion_base', sample.base_match), matchMark('chibi_sensei.run.confusion_tuned', sample.tuned_match), tryBtn),
+                    matchMark('chibi_sensei.run.confusion_base', sample.base_match), matchMark('chibi_sensei.run.confusion_tuned', sample.tuned_match), tryBtn,
+                    el('span', { class: 'csn-hint', dataset: { csn: 'sample-try-why' } })),
                 el('h5', { text: t('chibi_sensei.test.prompt') }), messages,
                 el('h5', { text: t('chibi_sensei.test.expected') }), el('p', { class: 'csn-diff-text', text: String(sample.expected || '') }),
                 el('div', { class: 'csn-diff' }, answerCol('chibi_sensei.run.confusion_base', sample.base_output, sample.base_ms), answerCol('chibi_sensei.run.confusion_tuned', sample.tuned_output, sample.tuned_ms)),
@@ -300,6 +301,8 @@
             const blocked = inst.readonly || !tunedOk();
             const why = inst.readonly ? t('chibi_sensei.readonly_banner') : (!tunedOk() && data ? t(modelLine('tuned', data.models && data.models.tuned).key) : '');
             samplesList.querySelectorAll('[data-csn="sample-try"]').forEach(btn => { btn.disabled = blocked; btn.title = blocked ? why : ''; });
+            // The reason is visible text next to the button, not only a tooltip.
+            samplesList.querySelectorAll('[data-csn="sample-try-why"]').forEach(note => { setText(note, blocked ? why : ''); note.hidden = !blocked || !why; });
         }
 
         function paintSamples() {
@@ -367,9 +370,11 @@
         function showView(name, opts) {
             if (disposed || VIEWS.indexOf(name) < 0) return;
             view = name;
+            inst.testView = name;
             paintViews();
             if (name === 'samples' && data && !samples.loaded) loadSamples();
             if (name === 'report') maybeSeen();
+            inst.recompute();
             if (opts && opts.focus) {
                 if (!data) pendingFocus = true; else focusView();
             }
@@ -403,6 +408,7 @@
             showView,
             dispose() {
                 disposed = true;
+                inst.testView = '';
                 offs.forEach(off => { if (typeof off === 'function') off(); });
                 if (chatArea) { const old = chatArea; chatArea = null; old.dispose(); }
             }

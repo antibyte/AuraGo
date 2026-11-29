@@ -1,0 +1,6 @@
+{"pinout": "max485_module", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 2, "data": 4}, "pins": [
+  {"number": "RO", "name": "RO", "type": "data", "ref": "ProtoSupplies MAX485 module page, annotated photo: RO top of the left header (Receiver Output), schematic Header1 pin 1; Maxim 19-0122 rev. 9, pin description: pin 1 RO"},
+  {"number": "DE", "name": "DE", "type": "signal", "ref": "ProtoSupplies annotated photo: DE third pin of the left header (Driver Enable), schematic Header1 pin 3; Maxim 19-0122 rev. 9, pin description: DE, driver outputs enabled by bringing DE high"},
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "ProtoSupplies annotated photo: VCC top of the right header, Vcc (5V), schematic Header2 pin 1 = 5V; EstarDyn photo: silk VCC at the screw-terminal end; Maxim pin description: VCC 4.75 V to 5.25 V"},
+  {"number": "B", "name": "B", "type": "data", "ref": "ProtoSupplies annotated photo: B second pin of the right header and upper screw terminal, schematic Header2 pin 2 and Screw Term pin 1; Maxim pin description: pin 7 B, inverting"},
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "ProtoSupplies annotated photo: GND bottom of the right header, schematic Header2 pin 4"}]}]}

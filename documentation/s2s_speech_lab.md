@@ -131,6 +131,11 @@ not establish ownership of the deployment.
 A status repair of an already-running, ready stack leaves inactive optional
 modules stopped, even when an earlier Stop snapshot listed them as running.
 An actual service start or an incomplete startup still resumes its saved modules.
+If the gateway reports that the stack is unready, Start and AutoStart can also
+resume a stopped ASR or TTS container selected by the active stack. This works
+even when the main services are already running and there is no saved Stop
+snapshot. Recovery checks the selected variant and deployment identity before
+starting the existing container.
 
 Chat audio downloads retain the response or URL filename and its actual format,
 including WAV from Speech Lab or Phonon.

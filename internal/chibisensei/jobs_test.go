@@ -149,3 +149,82 @@ func TestRunnerLifecycleAndHub(t *testing.T) {
 		t.Fatalf("buffered = %d", len(full))
 	}
 }
+
+func TestQueuedJobProgressPublishesRunningState(t *testing.T) {
+	ctx := context.Background()
+	st := newTestStore(t)
+	p, err := st.CreateProject(ctx, ProjectInput{Name: "Bot", Recipe: RecipeAssistant})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hub := NewHub()
+	events, cancelSub, err := hub.Subscribe(p.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cancelSub()
+	r := NewRunner(st, hub)
+	defer r.Close()
+
+	block := make(chan struct{})
+	startSlot := func(name string) string {
+		p2, err := st.CreateProject(ctx, ProjectInput{Name: name, Recipe: RecipeAssistant})
+		if err != nil {
+			t.Fatal(err)
+		}
+		j, err := r.Start(ctx, nil, p2.ID, "generate", nil, 0, func(ctx context.Context, _ func(Progress)) (JobResult, error) {
+			select {
+			case <-block:
+			case <-ctx.Done():
+			}
+			return JobResult{}, nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return j.ID
+	}
+	_ = startSlot("A")
+	_ = startSlot("B")
+
+	queuedDone := make(chan struct{})
+	qj, err := r.Start(ctx, nil, p.ID, "generate", nil, 10, func(ctx context.Context, report func(Progress)) (JobResult, error) {
+		time.Sleep(progressInterval + 50*time.Millisecond)
+		report(Progress{Done: 1, Total: 10, Phase: "generating"})
+		close(queuedDone)
+		return JobResult{RowsAdded: 1}, nil
+	})
+	if err != nil || qj.State != JobQueued {
+		t.Fatalf("queued start = %+v %v", qj, err)
+	}
+	close(block)
+	<-queuedDone
+	got := waitJob(t, st, qj.ID)
+	if got.State != JobSucceeded {
+		t.Fatalf("final job = %+v", got)
+	}
+	sawRunningProgress := false
+	for drained := false; !drained; {
+		select {
+		case ev := <-events:
+			if ev.Name != "job" {
+				continue
+			}
+			j, ok := ev.Data.(Job)
+			if !ok || j.ID != qj.ID {
+				continue
+			}
+			if j.Progress.Done > 0 && j.State == JobQueued {
+				t.Fatalf("progress update emitted stale queued state: %+v", j)
+			}
+			if j.Progress.Done > 0 && j.State == JobRunning {
+				sawRunningProgress = true
+			}
+		default:
+			drained = true
+		}
+	}
+	if !sawRunningProgress {
+		t.Fatal("expected at least one running progress event for queued job")
+	}
+}

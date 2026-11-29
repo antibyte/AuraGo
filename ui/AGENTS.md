@@ -70,11 +70,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
   No external service, backend route or capability switch is required.
 <!-- pinball:end -->
 
-- The 27 optional model pets lazily load `js/desktop/core/pet-3d.js` and the local
+- The 31 optional model pets lazily load `js/desktop/core/pet-3d.js` and the local
   Aura Drift Three.js bundle. `PetRuntime.modelAssetFolder(id)` shares the fixed
   ID/folder allowlist with the picker. The allowlist lives in
   `js/desktop/core/pet-model-catalog.js`, bundled before `pet-runtime.js` (its own file keeps
-  the runtime under the desktop JS line budget); authoring IDs are in `assets/desktop-pets/catalog.json`.
+  the runtime under the desktop JS line budget); authoring IDs are in `assets/desktop-pets/catalog.json`. The picker's Weiß/Schwarz toggle on each chess pair and the context menu's colour switch both use the variant map in that file (`PetRuntime.modelVariant`).
   Their fixed model/motion URLs are under `3d/pets/<folder>/`;
   no imported pet can choose model URLs. Keep gaze, animation crossfades, drag,
   reduced motion, hidden-tab suspension, stale-load cancellation and GPU disposal.
@@ -573,7 +573,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Settings picker (`js/desktop/apps/settings.js`): choosing a theme deliberately applies its complete preset in one PUT: `appearance.theme`, `appearance.icon_theme`, `appearance.wallpaper`, empty `appearance.wallpaper_by_space`, enabled `appearance.theme_cursors`, and `sound.theme`. Do not enable sound or motion master switches. Subsequent individual customizations persist until another theme is selected. A failed save changes none of the preset. Verify `TestDesktopExperienceThemeAtomicSelectionBrowser`. The light/dark row shows only for themes with `schemeSetting`; the accent row only for `accent: 'user'`.
 - Thumbnails are `img/themes/<id>.svg`: schematic, at most 8192 bytes, with no script, `foreignObject`, event handler or URL except the XML namespace declarations. Every theme needs `desktop.settings_theme_<id>` and `desktop.settings_theme_<id>_desc` in all 16 `lang/desktop/*.json` files.
 - Standard/Fruity neutrality: a re-key of their shell tokens (the core tokens in `desktop-base.css` and the `--vd-theme-*` bridge in `desktop-shell-overrides.css`) must leave every `reports/desktop-audit-browser/` screenshot from `TestDesktopAuditAppearanceBrowser` pixel-identical. The app material sets in `css/desktop-materials.css` decide how app interiors look in Standard and Fruity, so a change there is a visual change: review it with the survey harness (`reports/desktop-app-materials-2026-10-31/`) instead.
-- Accent (`appearance.accent`, body `data-accent`, desktop only): the default `theme` has no palette rule, so Standard keeps `#E95420`, Fruity `#0a84ff` and Black Gloss `#27c7a6`. `teal`, `orange`, `blue`, `violet` and `green` are rules in `desktop-base.css`, after the Standard and Fruity tokens and before the skins, so they beat those two themes and lose to a fixed-accent skin. Shell CSS paints the accent through `--vd-accent` or `rgba(var(--vd-accent-r), var(--vd-accent-g), var(--vd-accent-b), alpha)`, never a theme's colour as a literal; the Fruity aurora wallpaper gradient is the one exception. A new value needs the Go allowlist, the Settings option, its `desktop.settings_accent_*` label in 16 locales and a rule. Verify `go test ./ui -run DesktopThemeAccent` with `AURAGO_RUN_BROWSER_SMOKE=1`.
+- Accent (`appearance.accent`, body `data-accent`, desktop only): the default `theme` has no palette rule, so Standard keeps `#E95420`, Fruity light `#0066cc`, Fruity dark `#0a84ff` and Black Gloss `#27c7a6`; a rule that sets `--vd-accent` also sets `--vd-accent-r/g/b`. `teal`, `orange`, `blue`, `violet` and `green` are rules in `desktop-base.css`, after the Standard and Fruity tokens and before the skins, so they beat those two themes and lose to a fixed-accent skin. Shell CSS paints the accent through `--vd-accent` or `rgba(var(--vd-accent-r), var(--vd-accent-g), var(--vd-accent-b), alpha)`, never a theme's colour as a literal; the Fruity aurora wallpaper gradient is the one exception. A new value needs the Go allowlist, the Settings option, its `desktop.settings_accent_*` label in 16 locales and a rule. Verify `go test ./ui -run DesktopThemeAccent` with `AURAGO_RUN_BROWSER_SMOKE=1`.
 - Token contrast: `TestDesktopThemeTokenContrastBrowser` (`AURAGO_RUN_BROWSER_SMOKE=1`) measures, in the real shell, every theme, both schemes of a scheme-setting theme and every accent preset of a user-accent theme: the status colours on the app, panel and strong panel surfaces and `--vd-accent-contrast` on `--vd-accent`, at 4.5:1, Standard and Fruity included. Apps paint status text with the shared `--ds-color-*-fg` tokens and the text of a primary button on the raw accent with `--vd-accent-contrast`.
 - Add a theme: (1) descriptor line in `theme-runtime.js`; (2) the id at the same position in `DesktopThemeIDs()`; (3) `css/desktop-theme-<id>.css` and `css/desktop-materials-<id>.css` (every `--vd-mat-*` token; the material file goes after the skins) in the `desktop-shell.bundle.css` entry of `scripts/build-ui-bundles.js`, plus `theme-fx/<id>.js` in the `desktop-theme-fx` bundle when `fx: true`; (4) `img/themes/<id>.svg`; (5) the two locale keys in 16 locales; (6) `npm run build:ui` and `npm run check:ui`, then `go test ./ui -run DesktopTheme -count=1` and `AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_THEME_SWEEP=<id> go test ./ui -run TestDesktopThemeSweepBrowser -timeout 30m`.
 
@@ -596,7 +596,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   owns city exploration, five optimized ThreeDee robots that
   steer around furniture and each other, state-driven effects, a night
   atmosphere (aurora sky, stars, moon, sea, mist, drones, lamp cones,
-  vignette/grain). The moon is drawn in the sky dome, not as a billboard, so it
+  vignette/grain). The street trees and planted beds are rebuilt when the model
+  loads (`sysworld-foliage.js`): the kit GLBs stay as authored and the crowns grow
+  leaf clumps with a bark trunk instead of the city's bronze. The moon is drawn in the sky dome, not as a billboard, so it
   cannot show a square frame. Memory-archive hologram is fed by sanitized excerpts from
   `/api/desktop/system-world/memory-artifacts`, rendered as canvas text only.
   Optional Web Audio ambience pauses with the inactive scene. The same sound
@@ -729,6 +731,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Healthy uncapped stems add a node each server hour. Scheduled snapshots must
   redraw this growth even when no care action changes the revision.
   Drag the pot or its grip with mouse/touch; a click/tap still opens care.
+  The pot may be dragged down to the bottom edge over the dock: the canvas
+  reaches the viewport bottom, the grip stays inside it, and the dock keeps
+  rendering above the foliage.
   Opening care on touch release consumes the same pointer's trailing click in
   capture phase, including when the new panel lies under the finger. Keyboard
   activation and subsequent independent touch gestures remain available.
@@ -1221,8 +1226,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   out while the engine is live. `js/chat/dark-sun-shader.js` is the whole
   engine: `#dark-sun-sky` (WebGL, at most 1280x720: stars, breathing corona,
   prominence loops, the black disc, a travelling diamond-ring glint, the
-  eruption plume and light wave) and `#dark-sun-scene` (2D basalt plain with
-  cached glowing cracks, ridge silhouettes and the 2D eclipse fallback) sit
+  eruption plume and light wave) and `#dark-sun-scene` (2D layered volcanic
+  ridges with a cinder-cone landmark, a basalt plain with cached glowing
+  fissures and the 2D eclipse fallback) sit
   behind the chat; `#dark-sun-overlay` (2D, screen blend) carries embers that
   rise from the cracks, sparks when an ember meets a bubble, pointer heat and
   the light wave over the chat. Pools: 160 embers, 240 sparks; a single RAF

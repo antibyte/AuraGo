@@ -88,9 +88,13 @@ type ProfileTraining struct {
 	GradCheckpointing    bool               `json:"grad_checkpointing"`
 	T4TokensPerSecond    float64            `json:"t4_tokens_per_second"`
 	T4GenTokensPerSecond float64            `json:"t4_gen_tokens_per_second"`
-	MinGPUCapability     string             `json:"min_gpu_capability"`
-	MinVRAMGB            float64            `json:"min_vram_gb"`
-	ExtraPip             []string           `json:"extra_pip"`
+	// OverheadMinutes is the fixed part of a quick run that is neither training nor evaluation, measured in the proof
+	// runs: environment and install, model download and load, merge and GGUF export. The plan adds the evaluation
+	// (eval.avg_answer_tokens_*) and, when needed, the base GGUF.
+	OverheadMinutes  int      `json:"overhead_minutes"`
+	MinGPUCapability string   `json:"min_gpu_capability"`
+	MinVRAMGB        float64  `json:"min_vram_gb"`
+	ExtraPip         []string `json:"extra_pip"`
 }
 
 type ProfileSampling struct {
@@ -104,6 +108,11 @@ type ProfileSampling struct {
 type ProfileEval struct {
 	MaxNewTokensAssistant  int `json:"max_new_tokens_assistant"`
 	MaxNewTokensSpecialist int `json:"max_new_tokens_specialist"`
+	// AvgAnswerTokens* are the generated tokens of one evaluation sample over both passes (base and tuned), by
+	// recipe, from the proof runs (tokens per answer = gen_s * tok_s / answers). 0 = not measured: the plan then
+	// assumes 40 % of max_new_tokens per answer and pass.
+	AvgAnswerTokensAssistant  int `json:"avg_answer_tokens_assistant"`
+	AvgAnswerTokensSpecialist int `json:"avg_answer_tokens_specialist"`
 }
 
 type ProfileGGUF struct {
@@ -294,6 +303,12 @@ func ValidateProfile(p *Profile) error {
 	}
 	if t.T4GenTokensPerSecond <= 0 {
 		return profileErr("training.t4_gen_tokens_per_second", "must be above 0")
+	}
+	if t.OverheadMinutes != 0 && t.OverheadMinutes < 3 {
+		return profileErr("training.overhead_minutes", "must be at least 3")
+	}
+	if p.Eval.AvgAnswerTokensAssistant < 0 || p.Eval.AvgAnswerTokensSpecialist < 0 {
+		return profileErr("eval.avg_answer_tokens", "must not be negative")
 	}
 	if t.LoRA.R < 1 {
 		return profileErr("training.lora.r", "must be at least 1")

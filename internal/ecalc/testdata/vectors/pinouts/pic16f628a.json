@@ -1,0 +1,106 @@
+{
+  "pinout": "pic16f628a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 1,
+        "io": 15
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RA2/AN2/VREF",
+          "type": "io",
+          "ref": "Microchip DS40044G, Pin Diagrams (page 4, PDIP/SOIC) and Table 3-2 (pages 13 and 14)"
+        },
+        {
+          "number": "3",
+          "name": "RA4/T0CKI/CMP2",
+          "type": "io",
+          "ref": "Microchip DS40044G, Pin Diagrams (page 4, PDIP/SOIC) and Table 3-2 (pages 13 and 14)"
+        },
+        {
+          "number": "4",
+          "name": "RA5/MCLR/VPP",
+          "type": "signal",
+          "ref": "Microchip DS40044G, Pin Diagrams (page 4, PDIP/SOIC) and Table 3-2 (pages 13 and 14)"
+        },
+        {
+          "number": "5",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Microchip DS40044G, Pin Diagrams (page 4, PDIP/SOIC) and Table 3-2 (pages 13 and 14)"
+        },
+        {
+          "number": "6",
+          "name": "RB0/INT",
+          "type": "io",
+          "ref": "Microchip DS40044G, Pin Diagrams (page 4, PDIP/SOIC) and Table 3-2 (pages 13 and 14)"
+        },
+        {
+          "number": "7",
+          "name": "RB1/RX/DT",
+          "type": "io",
+          "ref": "Microchip DS40044G, Pin Diagrams (page 4, PDIP/SOIC) and Table 3-2 (pages 13 and 14)"
+        },
+        {
+          "number": "8",
+          "name": "RB2/TX/CK",
+          "type": "io",
+          "ref": "Microchip DS40044G, Pin Diagrams (page 4, PDIP/SOIC) and Table 3-2 (pages 13 and 14)"
+        },
+        {
+          "number": "10",
+          "name": "RB4/PGM",
+          "type": "io",
+          "ref": "Microchip DS40044G, Pin Diagrams (page 4, PDIP/SOIC) and Table 3-2 (pages 13 and 14)"
+        },
+        {
+          "number": "12",
+          "name": "RB6/T1OSO/T1CKI/PGC",
+          "type": "io",
+          "ref": "Microchip DS40044G, Pin Diagrams (page 4, PDIP/SOIC) and Table 3-2 (pages 13 and 14)"
+        },
+        {
+          "number": "13",
+          "name": "RB7/T1OSI/PGD",
+          "type": "io",
+          "ref": "Microchip DS40044G, Pin Diagrams (page 4, PDIP/SOIC) and Table 3-2 (pages 13 and 14)"
+        },
+        {
+          "number": "14",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip DS40044G, Pin Diagrams (page 4, PDIP/SOIC) and Table 3-2 (pages 13 and 14)"
+        },
+        {
+          "number": "15",
+          "name": "RA6/OSC2/CLKOUT",
+          "type": "io",
+          "ref": "Microchip DS40044G, Pin Diagrams (page 4, PDIP/SOIC) and Table 3-2 (pages 13 and 14)"
+        },
+        {
+          "number": "16",
+          "name": "RA7/OSC1/CLKIN",
+          "type": "io",
+          "ref": "Microchip DS40044G, Pin Diagrams (page 4, PDIP/SOIC) and Table 3-2 (pages 13 and 14)"
+        },
+        {
+          "number": "17",
+          "name": "RA0/AN0",
+          "type": "io",
+          "ref": "Microchip DS40044G, Pin Diagrams (page 4, PDIP/SOIC) and Table 3-2 (pages 13 and 14)"
+        },
+        {
+          "number": "18",
+          "name": "RA1/AN1",
+          "type": "io",
+          "ref": "Microchip DS40044G, Pin Diagrams (page 4, PDIP/SOIC) and Table 3-2 (pages 13 and 14)"
+        }
+      ]
+    }
+  ]
+}

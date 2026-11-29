@@ -161,8 +161,11 @@ are removed, the deletion is recorded in the AuraGo log rather than in the ledge
 Homepage Studio distinguishes a running container from an available website.
 The status response's `local_preview` checks the configured local HTTP root,
 reports its HTTP status and saved project directory, and rejects empty or invalid
-documents. An empty HTTP 404 therefore shows an explanation rather than a white
-preview. Refresh checks again and restores the preview when the page recovers.
+documents. When the selected website has no available local publication, Studio
+can show its static output as **Project preview**. This works with a plain HTML
+project or an existing static framework build. It needs no running web server or
+new publication. If neither source is available, Studio shows guidance. Refresh
+checks again and restores the publication preview when it recovers.
 Website selection and deployment provider scope the preview URL; a stored cloud
 URL alone does not establish reachability. These reads never publish a website.
 The "Publication unconfirmed" badge means the ledger has no confirmed publication

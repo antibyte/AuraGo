@@ -1,0 +1,71 @@
+{
+ "pinout": "esp32_c6_devkitc1",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 2,
+    "ground": 4,
+    "signal": 1,
+    "io": 23,
+    "nc": 2
+   },
+   "pins": [
+    {
+     "number": "J1.1",
+     "name": "3V3",
+     "type": "power",
+     "ref": "User guide table J1 No. 1: 3V3, P, 3.3 V power supply; schematic J1 pin 1 ESP_3V3 (module side of J5); pin layout figure: 3V3 top left, antenna up"
+    },
+    {
+     "number": "J1.2",
+     "name": "RST",
+     "type": "signal",
+     "ref": "User guide table J1 No. 2: RST, I, High: enables the chip; Low: disables the chip; schematic J1 pin 2 CHIP_PU"
+    },
+    {
+     "number": "J1.9",
+     "name": "GPIO8",
+     "type": "io",
+     "ref": "User guide table J1 No. 9: 8, GPIO8, notes 2 (RGB LED) and 3 (strapping pin); schematic J1 pin 9 GPIO8, R6 3.3K to VCC_3V3, D6 WS2812B"
+    },
+    {
+     "number": "J1.14",
+     "name": "5V",
+     "type": "power",
+     "ref": "User guide table J1 No. 14: 5V, P, 5 V power supply; schematic J1 pin 14 VCC_5V (D1 and D7 1N5819HW from the two VBUS nets)"
+    },
+    {
+     "number": "J1.16",
+     "name": "NC",
+     "type": "nc",
+     "ref": "User guide table J1 No. 16: NC, No connection; schematic J1 pin 16 open"
+    },
+    {
+     "number": "J3.2",
+     "name": "GPIO16",
+     "type": "io",
+     "ref": "User guide table J3 No. 2: TX, U0TXD, GPIO16, FSPICS0; schematic J3 pin 2 UART_TXD; figure: U0TXD GPIO16"
+    },
+    {
+     "number": "J3.11",
+     "name": "GPIO9",
+     "type": "io",
+     "ref": "User guide table J3 No. 11: 9, GPIO9, note 3 (strapping pin); schematic J3 pin 11 GPIO9, SW1 to GND; datasheet table 3-3: GPIO8 = 1, GPIO9 = 0 is download boot"
+    },
+    {
+     "number": "J3.13",
+     "name": "GPIO13",
+     "type": "io",
+     "ref": "User guide table J3 No. 13: 13, GPIO13, USB_D+; schematic J3 pin 13 GPIO13, also on the USB socket J4"
+    },
+    {
+     "number": "J3.15",
+     "name": "GND",
+     "type": "ground",
+     "ref": "User guide table J3 No. 15: G, Ground; schematic J3 pin 15 GND"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+{"pinout": "l9110s_module", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 8}, "pins": [
+  {"number": "B-IA", "name": "B-IA", "type": "signal", "ref": "SunFounder L9110 module documentation, labelled photo: topmost header pin B-IA; Electrokit data sheet 41035908, pin configuration: 1 B-IA, Motor B Input A"},
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "SunFounder L9110 module documentation, labelled photo: third header pin GND; Electrokit data sheet 41035908, pin configuration: 3 GND"},
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "SunFounder L9110 module documentation, labelled photo: fourth header pin VCC; Electrokit data sheet 41035908, pin configuration: 4 VCC 2.5V-12V DC; ASIC L9110 datasheet: supply 2.5V-12V"},
+  {"number": "A-IB", "name": "A-IB", "type": "signal", "ref": "SunFounder L9110 module documentation, labelled photo: lowest header pin A-IB; Electrokit data sheet 41035908, pin configuration: 6 A-IB"},
+  {"number": "B.OB", "name": "OB", "type": "signal", "ref": "SunFounder L9110 module documentation, labelled photo: top screw of the terminal MOTOR B, OB (B); ASIC L9110 datasheet, pin definitions: 4 OB"},
+  {"number": "A.OA", "name": "OA", "type": "signal", "ref": "SunFounder L9110 module documentation, labelled photo: bottom screw of the terminal MOTOR A, OA (A); ASIC L9110 datasheet, pin definitions: 1 OA"}]}]}

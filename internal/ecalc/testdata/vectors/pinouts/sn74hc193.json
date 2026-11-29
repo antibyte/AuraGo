@@ -1,0 +1,82 @@
+{
+  "pinout": "sn74hc193",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 6,
+        "data": 8
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "B",
+          "type": "data",
+          "ref": "TI SCLS122D, pin figure on page 1 and logic diagram (page 3); TI SCHS163F (CD74HC193), Pinout and Functional Diagram (page 1 and 2)"
+        },
+        {
+          "number": "3",
+          "name": "QA",
+          "type": "data",
+          "ref": "TI SCLS122D, pin figure on page 1 and logic diagram (page 3); TI SCHS163F (CD74HC193), Pinout and Functional Diagram (page 1 and 2)"
+        },
+        {
+          "number": "4",
+          "name": "DOWN",
+          "type": "signal",
+          "ref": "TI SCLS122D, pin figure on page 1 and logic diagram (page 3); TI SCHS163F (CD74HC193), Pinout and Functional Diagram (page 1 and 2)"
+        },
+        {
+          "number": "5",
+          "name": "UP",
+          "type": "signal",
+          "ref": "TI SCLS122D, pin figure on page 1 and logic diagram (page 3); TI SCHS163F (CD74HC193), Pinout and Functional Diagram (page 1 and 2)"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SCLS122D, pin figure on page 1 and logic diagram (page 3); TI SCHS163F (CD74HC193), Pinout and Functional Diagram (page 1 and 2)"
+        },
+        {
+          "number": "11",
+          "name": "LOAD",
+          "type": "signal",
+          "ref": "TI SCLS122D, pin figure on page 1 and logic diagram (page 3); TI SCHS163F (CD74HC193), Pinout and Functional Diagram (page 1 and 2)"
+        },
+        {
+          "number": "12",
+          "name": "CO",
+          "type": "signal",
+          "ref": "TI SCLS122D, pin figure on page 1 and logic diagram (page 3); TI SCHS163F (CD74HC193), Pinout and Functional Diagram (page 1 and 2)"
+        },
+        {
+          "number": "13",
+          "name": "BO",
+          "type": "signal",
+          "ref": "TI SCLS122D, pin figure on page 1 and logic diagram (page 3); TI SCHS163F (CD74HC193), Pinout and Functional Diagram (page 1 and 2)"
+        },
+        {
+          "number": "14",
+          "name": "CLR",
+          "type": "signal",
+          "ref": "TI SCLS122D, pin figure on page 1 and logic diagram (page 3); TI SCHS163F (CD74HC193), Pinout and Functional Diagram (page 1 and 2)"
+        },
+        {
+          "number": "15",
+          "name": "A",
+          "type": "data",
+          "ref": "TI SCLS122D, pin figure on page 1 and logic diagram (page 3); TI SCHS163F (CD74HC193), Pinout and Functional Diagram (page 1 and 2)"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SCLS122D, pin figure on page 1 and logic diagram (page 3); TI SCHS163F (CD74HC193), Pinout and Functional Diagram (page 1 and 2)"
+        }
+      ]
+    }
+  ]
+}

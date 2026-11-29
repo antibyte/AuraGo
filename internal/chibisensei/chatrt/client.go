@@ -22,18 +22,31 @@ const (
 // streamIdleTimeout ends an answer that sends no byte for this long (a variable so tests can shorten it).
 var streamIdleTimeout = 2 * time.Minute
 
-// idleReader resets the idle timer on every read that returns bytes.
+// firstTokenTimeout is the silence limit until the first content delta arrives: a long prompt on a CPU can need
+// minutes before the first token (a variable so tests can shorten it).
+var firstTokenTimeout = 10 * time.Minute
+
+// idleReader resets the idle timer on every read that returns bytes: to firstTokenTimeout until the first content
+// delta, to streamIdleTimeout afterwards.
 type idleReader struct {
-	r io.Reader
-	t *time.Timer
+	r     io.Reader
+	t     *time.Timer
+	first *atomic.Bool // set when the first content delta arrived
 }
 
 func (r *idleReader) Read(p []byte) (int, error) {
 	n, err := r.r.Read(p)
 	if n > 0 {
-		r.t.Reset(streamIdleTimeout)
+		r.t.Reset(r.limit())
 	}
 	return n, err
+}
+
+func (r *idleReader) limit() time.Duration {
+	if r.first.Load() {
+		return streamIdleTimeout
+	}
+	return firstTokenTimeout
 }
 
 // newLoopbackClient builds the client for one loopback child. Redirects are never followed, so the bearer key
@@ -45,7 +58,7 @@ func newLoopbackClient() *http.Client {
 		Transport: &http.Transport{
 			Proxy:                 nil,
 			DialContext:           (&net.Dialer{Timeout: 5 * time.Second}).DialContext,
-			ResponseHeaderTimeout: 5 * time.Minute,
+			ResponseHeaderTimeout: firstTokenTimeout, // llama-server may send headers together with the first token
 			DisableKeepAlives:     true,
 		},
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
@@ -126,12 +139,15 @@ func streamChat(ctx context.Context, c *http.Client, baseURL, key string, req Ch
 	// Idle watchdog: the header wait has its own timeout; from here on silence for streamIdleTimeout cancels the
 	// upstream request. The timer is stopped on every return, so it cannot fire after the call.
 	var stalled atomic.Bool
-	idle := time.AfterFunc(streamIdleTimeout, func() { stalled.Store(true); cancelReq() })
+	var gotDelta atomic.Bool
+	idle := time.AfterFunc(firstTokenTimeout, func() { stalled.Store(true); cancelReq() })
 	defer idle.Stop()
 	var firstDelta time.Time
-	res, err := parseStream(&idleReader{r: resp.Body, t: idle}, func(text string) {
+	res, err := parseStream(&idleReader{r: resp.Body, t: idle, first: &gotDelta}, func(text string) {
 		if firstDelta.IsZero() {
 			firstDelta = time.Now()
+			gotDelta.Store(true)
+			idle.Reset(streamIdleTimeout)
 		}
 		if onDelta != nil {
 			onDelta(text)
@@ -142,7 +158,11 @@ func streamChat(ctx context.Context, c *http.Client, baseURL, key string, req Ch
 			return ChatStats{}, ctx.Err()
 		}
 		if stalled.Load() {
-			return ChatStats{}, fmt.Errorf("%w: no data for %s", ErrStalled, streamIdleTimeout)
+			limit := streamIdleTimeout
+			if !gotDelta.Load() {
+				limit = firstTokenTimeout
+			}
+			return ChatStats{}, fmt.Errorf("%w: no data for %s", ErrStalled, limit)
 		}
 		return ChatStats{}, err
 	}

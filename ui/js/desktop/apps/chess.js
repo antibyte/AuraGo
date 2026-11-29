@@ -16,11 +16,12 @@
         const ctx = normalizeContext(context);
         const state = {
             windowId, container, ctx, disposed: false,
-            vendor: null, game: null, board: null, view3d: null, viewMode: '2d',
+            vendor: null, game: null, board: null, view3d: null, viewMode: (window.ChessViewMode && window.ChessViewMode.load) ? window.ChessViewMode.load() : '3d',
             engine: null, agent: null, audio: null, commentary: null, fx: null,
             resizeObserver: null, resizeHandler: null, keyHandler: null,
             playerColor: 'white', mode: 'computer', opponent: 'computer', strength: 8,
             boardSkin: (window.ChessBoardSkin && window.ChessBoardSkin.load) ? window.ChessBoardSkin.load() : 'green',
+            pieceSet: window.ChessPieceSet ? window.ChessPieceSet.load() : 'figures',
             soundMuted: (window.ChessSoundPref && window.ChessSoundPref.load) ? window.ChessSoundPref.load() : false,
             clockBase: 0, flipped: false, busy: false, pendingMove: null,
             searchToken: 0, hintToken: 0, agentComment: '',
@@ -62,6 +63,7 @@
                     : null;
                 createBoard(state);
                 startNewGame(state);
+                if (state.viewMode === '3d') window.ChessView3D?.setMode(state, '3d');
             })
             .catch(err => {
                 setStatus(state, ctx.t('desktop.chess_load_failed'));
@@ -120,7 +122,10 @@
             soundToggle: q('[data-sound-toggle]'),
             commentaryToggle: q('[data-commentary-toggle]'),
             resetCam: q('[data-chess-reset-cam]'),
+            fullscreen: q('[data-chess-fullscreen]'),
+            table: q('[data-chess-table]'),
             status: q('[data-status]'),
+            statusLabel: q('[data-status] .vd-chess-status-label'),
             comment: q('[data-comment]'),
             mode: q('[data-mode]'),
             strength: q('[data-strength]'),
@@ -129,6 +134,7 @@
             clockWrap: q('[data-clock-wrap]'),
             clockSelect: q('[data-clock-select]'),
             boardSkin: q('[data-board-skin]'),
+            pieceSet: q('[data-piece-set]'),
             moves: q('[data-moves]'),
             movesCount: q('[data-moves-count]'),
             tabs: q('[data-tabs]'),
@@ -186,6 +192,15 @@
                 if (skinApi) { skinApi.save(state.boardSkin); skinApi.apply(state); }
                 updateLastMoveMarkers(state);
                 updateCheckMarkers(state);
+                if (window.ChessView3D) window.ChessView3D.sync(state);
+            });
+        }
+        if (refs.pieceSet) {
+            refs.pieceSet.value = state.pieceSet || 'figures';
+            refs.pieceSet.addEventListener('change', () => {
+                const setApi = window.ChessPieceSet;
+                state.pieceSet = setApi ? setApi.normalize(refs.pieceSet.value) : 'classic';
+                if (setApi) setApi.save(state.pieceSet);
                 if (window.ChessView3D) window.ChessView3D.sync(state);
             });
         }
@@ -247,6 +262,7 @@
     function toggleSound(state) {
         state.soundMuted = !state.soundMuted;
         state.audio?.setMuted?.(state.soundMuted);
+        if (state.soundMuted) window.ChessView3D?.silence?.(state);
         window.ChessChrome?.syncSoundUI?.(state);
         setWindowMenus(state);
         if (!state.soundMuted) state.audio?.select?.();
@@ -1037,7 +1053,7 @@
         if (target && typeof target[legacy] === 'function') return !!target[legacy]();
         return false;
     }
-    function setStatus(state, message) { if (state.refs.status) state.refs.status.textContent = message; }
+    function setStatus(state, message) { if (state.refs.statusLabel) state.refs.statusLabel.textContent = message; else if (state.refs.status) state.refs.status.textContent = message; }
     function notify(state, message) { state.ctx.notify?.({ title: state.ctx.t('desktop.chess_title'), message }); }
 
     function chessErr(code, fallback) {

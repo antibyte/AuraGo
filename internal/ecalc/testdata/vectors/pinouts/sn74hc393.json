@@ -1,0 +1,64 @@
+{
+  "pinout": "sn74hc393",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 4,
+        "data": 8
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1CLK",
+          "type": "signal",
+          "ref": "TI SCLS143E, section 3, Table 3-1 and pin figure (page 3)"
+        },
+        {
+          "number": "2",
+          "name": "1CLR",
+          "type": "signal",
+          "ref": "TI SCLS143E, section 3, Table 3-1 and pin figure (page 3); onsemi MC74HC393A/D Rev. 10, pin assignment: RESET a"
+        },
+        {
+          "number": "3",
+          "name": "1QA",
+          "type": "data",
+          "ref": "TI SCLS143E, section 3, Table 3-1 and pin figure (page 3)"
+        },
+        {
+          "number": "7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SCLS143E, section 3, Table 3-1 and pin figure (page 3)"
+        },
+        {
+          "number": "8",
+          "name": "2QD",
+          "type": "data",
+          "ref": "TI SCLS143E, section 3, Table 3-1 and pin figure (page 3)"
+        },
+        {
+          "number": "11",
+          "name": "2QA",
+          "type": "data",
+          "ref": "TI SCLS143E, section 3, Table 3-1 and pin figure (page 3); onsemi MC74HC393A/D Rev. 10, pin assignment: Q1b"
+        },
+        {
+          "number": "13",
+          "name": "2CLK",
+          "type": "signal",
+          "ref": "TI SCLS143E, section 3, Table 3-1 and pin figure (page 3)"
+        },
+        {
+          "number": "14",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SCLS143E, section 3, Table 3-1 and pin figure (page 3)"
+        }
+      ]
+    }
+  ]
+}

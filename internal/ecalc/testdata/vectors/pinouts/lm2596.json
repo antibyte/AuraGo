@@ -1,0 +1,45 @@
+{
+  "pinout": "lm2596",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VIN",
+          "type": "power",
+          "ref": "TI SNVS124G, Table 6-1 (pin 1 VIN) and Figure 6-1, bottom lead '1 - VIN'; onsemi LM2596/D Rev. 2, page 1, Pin 1 Vin"
+        },
+        {
+          "number": "2",
+          "name": "Output",
+          "type": "signal",
+          "ref": "TI SNVS124G, Table 6-1 (pin 2 Output, internal switch) and Figure 6-1; onsemi LM2596/D, Pin 2 Output"
+        },
+        {
+          "number": "3",
+          "name": "Ground",
+          "type": "ground",
+          "ref": "TI SNVS124G, Table 6-1 (pin 3 Ground) and Figure 6-1, tab labelled GND; onsemi LM2596/D, Pin 3 Ground, heatsink surface connected to Pin 3"
+        },
+        {
+          "number": "4",
+          "name": "Feedback",
+          "type": "signal",
+          "ref": "TI SNVS124G, Table 6-1 (pin 4 Feedback) and Figure 6-1; onsemi LM2596/D, Pin 4 Feedback"
+        },
+        {
+          "number": "5",
+          "name": "ON/OFF",
+          "type": "signal",
+          "ref": "TI SNVS124G, Table 6-1 (pin 5 ON/OFF) and Figure 6-1, top lead; onsemi LM2596/D, Pin 5 ON/OFF"
+        }
+      ]
+    }
+  ]
+}

@@ -23,7 +23,11 @@ func TestDesktopChessAppAssetsAreLocalAndLazy(t *testing.T) {
 		"'/js/desktop/apps/chess-fx.js'",
 		"'/js/desktop/apps/chess-table.js'",
 		"'/js/desktop/apps/chess-3d-stage.js'",
+		"'/js/desktop/apps/chess-3d-sound.js'",
+		"'/js/desktop/apps/chess-3d-queue.js'",
+		"'/js/desktop/apps/chess-3d-figures.js'",
 		"'/js/desktop/apps/chess-3d.js'",
+		"'/js/desktop/apps/chess-3d-mode.js'",
 		"'/js/desktop/apps/chess.js'",
 		"'/js/vendor/three.min.js'",
 		"'/js/vendor/GLTFLoader.min.js'",
@@ -136,7 +140,6 @@ func TestDesktopChessAppAssetsAreLocalAndLazy(t *testing.T) {
 	view3d := readEmbeddedText(t, "js/desktop/apps/chess-3d.js")
 	for _, want := range []string{
 		"window.createChess3D",
-		"window.ChessView3D",
 		"'/3d/chess/v1/'",
 		"GLTFLoader",
 		"OrbitControls",
@@ -253,6 +256,22 @@ func TestDesktopChessBoardLayoutKeepsStatusVisible(t *testing.T) {
 		/* a wrapped head row costs board height and starves the board in a loop */
 		"flex-wrap: nowrap;",
 		".vd-chess-material-bar",
+		/* The turn text sits in its own box: text-overflow only shortens a block
+		   container, so text straight inside the flex pill was cut without an
+		   ellipsis. The label shrinks and shortens instead. */
+		".vd-chess-status-label",
+		/* The pill keeps its word (min-content) and the label has an upper
+		   bound, so a long message shortens with an ellipsis instead of
+		   pushing the window sideways. */
+		"min-width: min-content;",
+		"max-width: 28em;",
+		/* Only a narrow board pane lets the turn text shorten - the pane is the
+		   reference width of the head row. */
+		"container-type: inline-size;",
+		"@container (max-width: 640px)",
+		/* The head keeps its own width, so the pane column must not grow with it -
+		   otherwise the head pushes the pane wider than the window. */
+		"grid-template-columns: minmax(0, 1fr);",
 		"is-capture-fx",
 		"prefers-reduced-motion",
 		/* cm-chessboard context must not own the wood-rim padding */
@@ -293,12 +312,24 @@ func TestDesktopChessBoardLayoutKeepsStatusVisible(t *testing.T) {
 	if !strings.Contains(app, "state.refitBoard") || !strings.Contains(app, "--chess-frame-size") {
 		t.Fatal("chess app must let the 3D view refit the board frame")
 	}
+	mode3d := readEmbeddedText(t, "js/desktop/apps/chess-3d-mode.js")
+	for _, want := range []string{
+		"window.ChessView3D",
+		"classList.toggle('is-3d'",
+		/* the view mode is remembered, 3D is the default, and the table can go fullscreen */
+		"aurago.desktop.chess.viewMode",
+		"requestFullscreen",
+		"webkitfullscreenchange",
+	} {
+		if !strings.Contains(mode3d, want) {
+			t.Fatalf("desktop chess view mode module missing marker %q", want)
+		}
+	}
 	view3d := readEmbeddedText(t, "js/desktop/apps/chess-3d.js")
 	for _, want := range []string{
 		/* the camera fits the projected board, not its circumscribed sphere */
 		"fitCorners",
 		"applyDefaultAngle",
-		"classList.toggle('is-3d'",
 		/* The brass fillet must stay in the board plane: rotateY would tip
 		   this 4-segment ring into a giant square crossing the scene. */
 		"filletRing.rotateZ(Math.PI / 4);",
@@ -323,7 +354,11 @@ func TestDesktopChessAppFilesStaySmall(t *testing.T) {
 		"js/desktop/apps/chess-fx.js",
 		"js/desktop/apps/chess-table.js",
 		"js/desktop/apps/chess-3d-stage.js",
+		"js/desktop/apps/chess-3d-sound.js",
+		"js/desktop/apps/chess-3d-queue.js",
+		"js/desktop/apps/chess-3d-figures.js",
 		"js/desktop/apps/chess-3d.js",
+		"js/desktop/apps/chess-3d-mode.js",
 	} {
 		source := readEmbeddedText(t, path)
 		lines := strings.Count(strings.ReplaceAll(source, "\r\n", "\n"), "\n") + 1
@@ -381,6 +416,11 @@ func TestDesktopChessUsesThemeIcons(t *testing.T) {
 			t.Fatalf("desktop chess template must use theme icon marker %q", want)
 		}
 	}
+	// Every chess glyph is an action icon: the runtime then draws it in the colour of its own
+	// control, while a plain theme image would keep the dark colour of its file.
+	if !strings.Contains(fx, "classes.push('vd-chess-action-icon')") {
+		t.Fatal("desktop chess icons must use the action icon role")
+	}
 	for _, source := range []string{app, fx} {
 		for _, unwanted := range []string{
 			"iconMarkup('rotate'",
@@ -413,6 +453,7 @@ func TestDesktopChessCommentaryAndPolishContracts(t *testing.T) {
 		"data-sound-toggle",
 		"data-commentary-toggle",
 		"data-chess-reset-cam",
+		"data-chess-fullscreen",
 		"data-copy-pgn",
 		"data-copy-fen",
 		"playVoice",
@@ -437,6 +478,8 @@ func TestDesktopChessCommentaryAndPolishContracts(t *testing.T) {
 		"desktop.chess_commentary_speaking",
 		"desktop.chess_commentary_no_audio",
 		"desktop.chess_reset_camera",
+		"desktop.chess_fullscreen",
+		"desktop.chess_fullscreen_exit",
 		"desktop.chess_copy_pgn",
 		"desktop.chess_copy_fen",
 		"desktop.chess_copied",
@@ -447,6 +490,9 @@ func TestDesktopChessCommentaryAndPolishContracts(t *testing.T) {
 		"desktop.chess_you",
 		"desktop.chess_skin_marble",
 		"desktop.chess_skin_slate",
+		"desktop.chess_piece_set",
+		"desktop.chess_piece_set_classic",
+		"desktop.chess_piece_set_figures",
 		"desktop.chess_shortcuts",
 	}
 	for _, lang := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {

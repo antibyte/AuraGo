@@ -1,0 +1,82 @@
+{
+  "pinout": "attiny84",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 1,
+        "io": 11
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Microchip DS40002269A, Figure 1-1 (PDIP/SOIC), Table 10-3 and Table 10-7 (alternate functions)"
+        },
+        {
+          "number": "2",
+          "name": "PB0",
+          "type": "io",
+          "ref": "Microchip DS40002269A, Figure 1-1 (PDIP/SOIC), Table 10-3 and Table 10-7 (alternate functions)"
+        },
+        {
+          "number": "3",
+          "name": "PB1",
+          "type": "io",
+          "ref": "Microchip DS40002269A, Figure 1-1 (PDIP/SOIC), Table 10-3 and Table 10-7 (alternate functions)"
+        },
+        {
+          "number": "4",
+          "name": "PB3/RESET",
+          "type": "signal",
+          "ref": "Microchip DS40002269A, Figure 1-1 (PDIP/SOIC), Table 10-3 and Table 10-7 (alternate functions)"
+        },
+        {
+          "number": "5",
+          "name": "PB2",
+          "type": "io",
+          "ref": "Microchip DS40002269A, Figure 1-1 (PDIP/SOIC), Table 10-3 and Table 10-7 (alternate functions)"
+        },
+        {
+          "number": "6",
+          "name": "PA7",
+          "type": "io",
+          "ref": "Microchip DS40002269A, Figure 1-1 (PDIP/SOIC), Table 10-3 and Table 10-7 (alternate functions)"
+        },
+        {
+          "number": "7",
+          "name": "PA6",
+          "type": "io",
+          "ref": "Microchip DS40002269A, Figure 1-1 (PDIP/SOIC), Table 10-3 and Table 10-7 (alternate functions)"
+        },
+        {
+          "number": "8",
+          "name": "PA5",
+          "type": "io",
+          "ref": "Microchip DS40002269A, Figure 1-1 (PDIP/SOIC), Table 10-3 and Table 10-7 (alternate functions)"
+        },
+        {
+          "number": "9",
+          "name": "PA4",
+          "type": "io",
+          "ref": "Microchip DS40002269A, Figure 1-1 (PDIP/SOIC), Table 10-3 and Table 10-7 (alternate functions)"
+        },
+        {
+          "number": "13",
+          "name": "PA0",
+          "type": "io",
+          "ref": "Microchip DS40002269A, Figure 1-1 (PDIP/SOIC), Table 10-3 and Table 10-7 (alternate functions)"
+        },
+        {
+          "number": "14",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Microchip DS40002269A, Figure 1-1 (PDIP/SOIC), Table 10-3 and Table 10-7 (alternate functions)"
+        }
+      ]
+    }
+  ]
+}

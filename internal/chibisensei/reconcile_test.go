@@ -431,6 +431,13 @@ func TestOrchestratorOutcomes(t *testing.T) {
 				if len(r.Leftovers) != 0 {
 					t.Errorf("leftovers = %v", r.Leftovers)
 				}
+				// A5: the proven-gone save job no longer holds a compute slot.
+				if jobs, _ := fx.f.ActiveComputeJobs(context.Background()); len(jobs) != 0 {
+					t.Errorf("the unknown save job still holds the slot: %+v", jobs)
+				}
+				if saves := fx.f.JobsOf("save_kernel"); len(saves) != 1 || saves[0].Status != KaggleJobResolvedUnknown {
+					t.Errorf("save jobs = %+v, want one resolved_unknown", saves)
+				}
 			}},
 		{name: "download unknown",
 			opts: fixtureOpts{before: func(fx *runFixture) {
@@ -443,10 +450,14 @@ func TestOrchestratorOutcomes(t *testing.T) {
 				fx.f.Script("save_kernel", fakeOutcome{Remote: []string{"RUNNING"}})
 			}},
 			state: RunFailed, code: "remote_timeout",
+			// A session that overran is stopped by deleting the notebook, as before.
 			adj: func(m map[string]int) { m["download_kernel_output"] = 0 },
 			check: func(t *testing.T, fx *runFixture, r Run) {
 				if !strings.Contains(r.Error, KaggleNotebookURL(KaggleRef("tester", r.Remote.NotebookSlug))) {
 					t.Errorf("error %q has no notebook url", r.Error)
+				}
+				if len(r.Leftovers) != 0 {
+					t.Errorf("leftovers = %+v", r.Leftovers)
 				}
 				if r.Remote.LastState != RunRunning {
 					t.Errorf("LastState = %s, want running", r.Remote.LastState)
@@ -638,6 +649,9 @@ func TestOrchestratorCancelAfterSubmit(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := fx.get()
+	if !r.Remote.RemoteStopUnconfirmed || !r.View().Cancel.RemoteStopUnconfirmed {
+		t.Errorf("a cancel Kaggle could not address must say the stop is unconfirmed: %+v", r.View().Cancel)
+	}
 	if r.State != RunRunning || !r.Remote.CancelTried || r.Remote.CancelRemoteStopped || !strings.Contains(r.Remote.CancelError, "session ID") {
 		t.Fatalf("after one step: %s tried=%v stopped=%v err=%q", r.State, r.Remote.CancelTried, r.Remote.CancelRemoteStopped, r.Remote.CancelError)
 	}

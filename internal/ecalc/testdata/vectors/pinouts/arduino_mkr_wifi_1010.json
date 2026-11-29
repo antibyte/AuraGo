@@ -1,0 +1,11 @@
+{"pinout": "arduino_mkr_wifi_1010", "variants": [{"variant": "", "counts": {"power": 3, "ground": 1, "signal": 2, "io": 22}, "pins": [
+  {"number": "1", "name": "AREF", "type": "signal", "ref": "MKR WiFi 1010 full pinout (7/08/2020) p.1 top left: AREF/AIN[1] PA03 AREF; datasheet ABX00023 section 5.2 pin 1 = AREF"},
+  {"number": "2", "name": "A0", "type": "io", "ref": "MKR WiFi 1010 full pinout p.1: DAC0/AIN[0] PA02 A0 D15; datasheet section 5.2 pin 2 = A0/DAC0"},
+  {"number": "14", "name": "D5", "type": "io", "ref": "MKR WiFi 1010 full pinout p.1 bottom left: PB11 D5~; datasheet section 5.2 pin 14 = D5"},
+  {"number": "15", "name": "D6", "type": "io", "ref": "MKR WiFi 1010 full pinout p.1 bottom right: ~D6 PA20; datasheet section 5.2 pin 15 = D6; variant.h PIN_LED 6"},
+  {"number": "20", "name": "D11", "type": "io", "ref": "MKR WiFi 1010 full pinout p.1: D11 PA08 SDA (SC2); datasheet section 5.2 pin 20 = D11/SDA; variant.h PIN_WIRE_SDA 11"},
+  {"number": "23", "name": "D14", "type": "io", "ref": "MKR WiFi 1010 full pinout p.1: D14 PB22 TX (SC5); datasheet section 5.2 pin 23 = D14/TX; variant.h PIN_SERIAL1_TX 14"},
+  {"number": "24", "name": "RESET", "type": "signal", "ref": "MKR WiFi 1010 full pinout p.1 fifth on the right: RESET; datasheet section 5.2 pin 24 = RESETN"},
+  {"number": "25", "name": "GND", "type": "ground", "ref": "MKR WiFi 1010 full pinout p.1 fourth on the right: GND; datasheet section 5.2 pin 25 = GND"},
+  {"number": "27", "name": "VIN", "type": "power", "ref": "MKR WiFi 1010 full pinout p.1 second on the right: VIN; datasheet section 5.2 pin 27 = VIN, section 2.2 maximum 5.5 V"},
+  {"number": "28", "name": "5V", "type": "power", "ref": "MKR WiFi 1010 full pinout p.1 top right: +5V; datasheet section 5.2 pin 28 = +5V"}]}]}

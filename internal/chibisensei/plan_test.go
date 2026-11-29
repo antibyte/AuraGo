@@ -26,19 +26,19 @@ func TestPresetsAndPlan(t *testing.T) {
 	b := plan("balanced")
 	h := b.Hyper
 	if h.MaxSeqLen != 256 || h.Epochs != 2 || h.PerDeviceBatch != 4 || h.GradAccum != 4 || h.LearningRate != 0.0002 ||
-		h.LoRA == nil || *h.LoRA != (LoRAHyper{16, 16, 0.05}) || b.EstimateMinutes != 37 || b.SessionTimeoutMinutes != 60 {
+		h.LoRA == nil || *h.LoRA != (LoRAHyper{16, 16, 0.05}) || b.EstimateMinutes != 13 || b.SessionTimeoutMinutes != 35 {
 		t.Fatalf("balanced = %+v", b)
 	}
 	if !b.Trainable || b.ReasonKey != "" || b.DataRev != 5 || b.EvalSamples != 20 || b.MaxNewTokens != 256 ||
-		b.MaxTrainSeconds != 702 || !b.NeedBaseGGUF || b.ArtifactsEstimatedMB != 1850 {
+		b.MaxTrainSeconds != 1371 || !b.NeedBaseGGUF || b.ArtifactsEstimatedMB != 1850 {
 		t.Fatalf("plan flags = %+v", b)
 	}
 	q := plan("quick")
-	if q.Hyper.Epochs != 1 || *q.Hyper.LoRA != (LoRAHyper{8, 16, 0.05}) || q.EstimateMinutes != 35 || q.MaxTrainSeconds != 702 {
+	if q.Hyper.Epochs != 1 || *q.Hyper.LoRA != (LoRAHyper{8, 8, 0.05}) || q.EstimateMinutes != 11 || q.MaxTrainSeconds != 1191 {
 		t.Fatalf("quick = %+v", q)
 	}
 	th := plan("thorough")
-	if th.Hyper.Epochs != 3 || *th.Hyper.LoRA != (LoRAHyper{32, 32, 0.05}) || th.EstimateMinutes != 39 || th.MaxTrainSeconds != 702 {
+	if th.Hyper.Epochs != 3 || *th.Hyper.LoRA != (LoRAHyper{32, 32, 0.05}) || th.EstimateMinutes != 15 || th.MaxTrainSeconds != 1551 {
 		t.Fatalf("thorough = %+v", th)
 	}
 	short := func() Plan {
@@ -48,15 +48,27 @@ func TestPresetsAndPlan(t *testing.T) {
 		}
 		return pl
 	}()
-	if short.SessionTimeoutMinutes != 30 || short.MaxTrainSeconds != 300 {
+	if short.SessionTimeoutMinutes != 30 || short.MaxTrainSeconds != 1071 || short.TrainFloorRaised {
 		t.Fatalf("30 minute limit = %+v", short)
+	}
+	// A13: a limit that clips the session below the trainer's floor is reported, with the smallest limit that works.
+	tiny, err := ComputePlan(PlanInput{Project: proj, Profile: qwen, Rows: rows, Split: split, RemoteTimeoutMinutes: 10, NeedBaseGGUF: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tiny.SessionTimeoutMinutes != 10 || tiny.MaxTrainSeconds != 300 || !tiny.TrainFloorRaised || tiny.MinRemoteTimeoutMinutes != 18 {
+		t.Fatalf("10 minute limit = %+v", tiny)
+	}
+	at, err := ComputePlan(PlanInput{Project: proj, Profile: qwen, Rows: rows, Split: split, RemoteTimeoutMinutes: tiny.MinRemoteTimeoutMinutes, NeedBaseGGUF: true})
+	if err != nil || at.TrainFloorRaised || at.MaxTrainSeconds < 300 {
+		t.Fatalf("the named minimum must keep the floor: %+v %v", at, err)
 	}
 	proj.Preset = "balanced"
 	noBase, err := ComputePlan(PlanInput{Project: proj, Profile: qwen, Rows: rows, Split: split, RemoteTimeoutMinutes: 60})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if noBase.EstimateMinutes != 34 || noBase.SessionTimeoutMinutes != 60 || noBase.MaxTrainSeconds != 972 ||
+	if noBase.EstimateMinutes != 10 || noBase.SessionTimeoutMinutes != 30 || noBase.MaxTrainSeconds != 1341 ||
 		noBase.ArtifactsEstimatedMB != 950 || noBase.NeedBaseGGUF {
 		t.Fatalf("no base gguf = %+v", noBase)
 	}
@@ -72,7 +84,7 @@ func TestPresetsAndPlan(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if capped.EstimateMinutes != 63 || capped.SessionTimeoutMinutes != 110 || capped.MaxTrainSeconds != 1800 {
+	if capped.EstimateMinutes != 39 || capped.SessionTimeoutMinutes != 74 || capped.MaxTrainSeconds != 1800 {
 		t.Fatalf("quick cap = %+v", capped)
 	}
 

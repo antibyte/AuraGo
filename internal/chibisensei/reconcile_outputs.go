@@ -66,7 +66,7 @@ func (o *Orchestrator) stepDownloading(ctx context.Context, r Run) (stepResult, 
 		return o.fetch(ctx, r, facts, RunOutput{Path: OutStatus, Kind: "status", Bytes: -1},
 			func(ctx context.Context, r Run, t kaggleTurn) (stepResult, error) {
 				return o.fail(ctx, r, "status_missing", msgStatusMissing, t.save)
-			})
+			}, false)
 	}
 	b, err := o.readOutput(r, facts, "status", smallOutputMax)
 	var status Status
@@ -88,7 +88,7 @@ func (o *Orchestrator) stepDownloading(ctx context.Context, r Run) (stepResult, 
 					putOutput(x, RunOutput{Path: OutManifest, Kind: "manifest", Bytes: -1, Missing: true})
 				})
 				return stepResult{progressed: true}, err
-			})
+			}, false)
 	}
 	if !rem.OutputsPlanned {
 		return o.planOutputs(ctx, r, facts, status, *st, *mf)
@@ -97,9 +97,15 @@ func (o *Orchestrator) stepDownloading(ctx context.Context, r Run) (stepResult, 
 		if out.Copied || out.Missing || out.Kind == "status" || out.Kind == "manifest" {
 			continue
 		}
+		// A3b: of a failed run only the metrics are required; every other file is kept when it can be, and skipped
+		// with a warning when it cannot, without changing the run's end state.
+		optional := !status.Succeeded() && out.Kind != "metrics"
 		return o.fetch(ctx, r, facts, out, func(ctx context.Context, r Run, t kaggleTurn) (stepResult, error) {
+			if optional {
+				return o.skipOutput(ctx, r, out, "download_failed", t.save)
+			}
 			return o.fail(ctx, r, "download_failed", msgDownloadFailed, t.save)
-		})
+		}, optional)
 	}
 	return o.finishDownloads(ctx, r, facts, status)
 }
@@ -124,17 +130,42 @@ func (o *Orchestrator) finalLog(ctx context.Context, r Run) (stepResult, error) 
 // stores its request ID; then download_kernel_output into r<run12>-<name>; on completion the copy is verified into
 // Chibi storage, registered and the staged copy removed. failed, unknown or a vanished staged copy → attempt+1
 // (at most 3, then exhausted).
-func (o *Orchestrator) fetch(ctx context.Context, r Run, facts jobFacts, out RunOutput, exhausted exhaustedFunc) (stepResult, error) {
+func (o *Orchestrator) fetch(ctx context.Context, r Run, facts jobFacts, out RunOutput, exhausted exhaustedFunc, optional bool) (stepResult, error) {
 	rem := r.Remote
+	// stop ends the fetch of a file that cannot be kept: an optional file is skipped, any other fails the run.
+	stop := func(code, msg string, save func(*Run)) (stepResult, error) {
+		if optional {
+			return o.skipOutput(ctx, r, out, code, save)
+		}
+		return o.fail(ctx, r, code, msg, save)
+	}
+	// soft handles a call error of an optional file: it is counted per file, and after maxStepAttempts rounds the
+	// file is skipped, so a failed run keeps the trainer's code and never waits on a file it can do without.
+	soft := func(cause error) (stepResult, error) {
+		if ctx.Err() != nil {
+			return stepResult{}, ctx.Err()
+		}
+		key := "output_errors_" + out.Path
+		n := rem.Attempts[key] + 1
+		o.log.Warn("Chibi Sensei optional output call failed", "run", r.ID, "file", out.Path, "round", n, "error", cause)
+		if n >= maxStepAttempts {
+			return o.skipOutput(ctx, r, out, "download_failed", nil)
+		}
+		_, err := o.commit(ctx, r, RunEvent{}, func(x *Run) { setAttempt(x, key, n) })
+		return stepResult{wait: o.iv.errorWait}, err
+	}
 	step := StepDownloadPrefix + out.Path
 	attempt := rem.Attempts[step]
 	id := KaggleRequestID(r.ID, step, attempt)
 	staged := stagedOutputName(r.ID, out.Path)
 	if rec := rem.Step(step); rec == nil || rec.RequestID != id {
 		if code, msg := o.checkRoom(out); code != "" {
-			return o.fail(ctx, r, code, msg, nil)
+			return stop(code, msg, nil)
 		}
 		if err := o.drv.RemoveFile(rem.KaggleProject, staged); err != nil {
+			if optional {
+				return soft(err)
+			}
 			return o.blocked(ctx, r, err)
 		}
 		prep := KaggleStep{Step: step, Attempt: attempt, RequestID: id, File: out.Path, Updated: ts(o.now())}
@@ -147,23 +178,42 @@ func (o *Orchestrator) fetch(ctx context.Context, r Run, facts jobFacts, out Run
 	}
 	t, err := o.kaggleStep(ctx, r, step, "download_kernel_output", rem.KaggleProject, staged, params)
 	if err != nil {
+		if optional {
+			return soft(err)
+		}
 		return o.localError(ctx, r, err)
+	}
+	if optional && t.blocked != nil {
+		return soft(t.blocked)
 	}
 	if res, wait, err := o.pending(ctx, r, t); wait {
 		return res, err
+	}
+	if after, limited := rateLimited(t.job); limited {
+		if n := rem.Attempts[step] + 1; n < maxStepAttempts {
+			_, err := o.commit(ctx, r, NewRunEvent("kaggle", map[string]any{"step": step, "attempt": n, "status": t.job.Status, "reason": "rate_limited"}),
+				func(x *Run) { t.save(x); setAttempt(x, step, n) })
+			if err != nil {
+				return stepResult{}, err
+			}
+			return stepResult{wait: max(after, o.iv.errorWait)}, nil
+		}
 	}
 	if t.job.Status != KaggleJobCompleted {
 		return o.nextOutputAttempt(ctx, r, t, step, exhausted)
 	}
 	rel, err := outputRel(r, facts, out.Kind)
 	if err != nil {
-		return o.fail(ctx, r, "manifest_invalid", msgManifestInvalid, t.save)
+		return stop("manifest_invalid", msgManifestInvalid, t.save)
 	}
 	src, err := o.drv.OpenFile(rem.KaggleProject, staged)
 	if errors.Is(err, fs.ErrNotExist) {
 		return o.nextOutputAttempt(ctx, r, t, step, exhausted)
 	}
 	if err != nil {
+		if optional {
+			return soft(err)
+		}
 		return o.blocked(ctx, r, err)
 	}
 	limit := out.Bytes
@@ -180,9 +230,9 @@ func (o *Orchestrator) fetch(ctx context.Context, r Run, facts jobFacts, out Run
 	root.Close()
 	switch {
 	case errors.Is(err, errChecksumMismatch):
-		return o.fail(ctx, r, "checksum_mismatch", msgChecksum, t.save)
+		return stop("checksum_mismatch", msgChecksum, t.save)
 	case errors.Is(err, errOutputTooLarge):
-		return o.fail(ctx, r, "artifact_too_large", "A result file is larger than its manifest entry.", t.save)
+		return stop("artifact_too_large", "A result file is larger than its manifest entry.", t.save)
 	case err != nil:
 		return o.localError(ctx, r, err)
 	}
@@ -202,6 +252,20 @@ func (o *Orchestrator) fetch(ctx context.Context, r Run, facts jobFacts, out Run
 		o.log.Warn("Chibi Sensei staged download not removed", "run", r.ID, "file", staged, "error", err)
 	}
 	return stepResult{progressed: true}, nil
+}
+
+// skipOutput gives up one optional file of a failed run: it is marked missing and a warning is recorded. The run's
+// state and error stay as the trainer reported them.
+func (o *Orchestrator) skipOutput(ctx context.Context, r Run, out RunOutput, code string, save func(*Run)) (stepResult, error) {
+	skipped := RunOutput{Path: out.Path, Kind: out.Kind, Bytes: out.Bytes, SHA256: out.SHA256, Missing: true}
+	_, err := o.commit(ctx, r, NewRunEvent("warn", map[string]any{"code": "output_skipped", "file": out.Path, "reason": code}),
+		func(x *Run) {
+			if save != nil {
+				save(x)
+			}
+			putOutput(x, skipped)
+		})
+	return stepResult{progressed: true}, err
 }
 
 func (o *Orchestrator) nextOutputAttempt(ctx context.Context, r Run, t kaggleTurn, step string, exhausted exhaustedFunc) (stepResult, error) {
@@ -234,8 +298,12 @@ func (o *Orchestrator) checkRoom(out RunOutput) (string, string) {
 	return "", ""
 }
 
+// failedRunKeeps are the manifest kinds a failed run still downloads: what the trainer produced before it stopped.
+// The base GGUF is a shared, profile-wide file and never comes from a failed run.
+var failedRunKeeps = map[string]bool{"metrics": true, "eval_samples": true, "adapter": true, "adapter_config": true, "gguf_tuned": true}
+
 // planOutputs puts the manifest's files into Outputs: all of them for a succeeded status (gguf_tuned required, the
-// status entry must match the downloaded status), only metrics for a failed one.
+// status entry must match the downloaded status), the failedRunKeeps kinds for a failed one.
 func (o *Orchestrator) planOutputs(ctx context.Context, r Run, facts jobFacts, status Status, st, manifest RunOutput) (stepResult, error) {
 	ok := status.Succeeded()
 	var list []RunOutput
@@ -261,7 +329,7 @@ func (o *Orchestrator) planOutputs(ctx context.Context, r Run, facts jobFacts, s
 				}
 				continue
 			}
-			if !ok && f.Kind != "metrics" {
+			if !ok && !failedRunKeeps[f.Kind] {
 				continue
 			}
 			out := RunOutput{Path: f.Path, Kind: f.Kind, Bytes: f.Bytes, SHA256: f.SHA256}
@@ -365,6 +433,13 @@ func (o *Orchestrator) finishDownloads(ctx context.Context, r Run, facts jobFact
 			return o.localError(ctx, r, err)
 		}
 	}
+	if !status.Succeeded() {
+		if changed, err := o.vetFailedTuned(ctx, r, facts); err != nil {
+			return o.localError(ctx, r, err)
+		} else if changed {
+			return stepResult{progressed: true}, nil
+		}
+	}
 	res := runResult(status)
 	warning := status.WarningCode
 	if warning == "" && status.Train.StopReason == "time_budget" {
@@ -379,6 +454,43 @@ func (o *Orchestrator) finishDownloads(ctx context.Context, r Run, facts jobFact
 		return o.fail(ctx, r, code, scrubText(status.Message, 500), mut)
 	}
 	return o.transition(ctx, r, RunVerifying, map[string]any{"stop_reason": status.Train.StopReason}, mut)
+}
+
+// vetFailedTuned applies the GGUF header check of stepVerifying to the tuned model a failed run kept. A file that
+// fails it is removed again and skipped with a warning; the run stays failed with the trainer's code.
+func (o *Orchestrator) vetFailedTuned(ctx context.Context, r Run, facts jobFacts) (bool, error) {
+	out := findKind(r.Remote.Outputs, "gguf_tuned")
+	if out == nil || !out.Copied {
+		return false, nil
+	}
+	rel, err := outputRel(r, facts, "gguf_tuned")
+	if err != nil {
+		return false, err
+	}
+	root, err := openChibiRoot(o.dataDir)
+	if err != nil {
+		return false, err
+	}
+	defer root.Close()
+	info, err := readGGUFInRoot(root, rel)
+	valid := err == nil
+	if err != nil && !errors.Is(err, ErrGGUFInvalid) && !errors.Is(err, fs.ErrNotExist) {
+		return false, err
+	}
+	if prof, ok := o.cat.Get(r.ProfileID); valid && (!ok || info.Architecture != prof.GGUF.ExpectedArch) {
+		valid = false
+	}
+	if valid {
+		return false, nil
+	}
+	if err := removeQuiet(root, rel); err != nil {
+		return false, err
+	}
+	if err := o.st.deleteArtifact(ctx, ArtifactID(r.ID, "gguf_tuned")); err != nil {
+		return false, err
+	}
+	_, err = o.skipOutput(ctx, r, *out, "gguf_invalid", nil)
+	return true, err
 }
 
 func (o *Orchestrator) readOutput(r Run, facts jobFacts, kind string, limit int64) ([]byte, error) {

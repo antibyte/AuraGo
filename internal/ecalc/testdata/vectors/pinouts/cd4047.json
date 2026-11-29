@@ -1,0 +1,93 @@
+{
+  "pinout": "cd4047",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 12
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "C",
+          "type": "signal",
+          "ref": "TI SCHS044C, page 1, Terminal Diagram (Top View) (rendered image, enlarged)"
+        },
+        {
+          "number": "3",
+          "name": "R-C COMMON",
+          "type": "signal",
+          "ref": "TI SCHS044C, page 1, Terminal Diagram (Top View) (rendered image, enlarged)"
+        },
+        {
+          "number": "4",
+          "name": "~ASTABLE",
+          "type": "signal",
+          "ref": "TI SCHS044C, page 1, Terminal Diagram (Top View) (rendered image, enlarged)"
+        },
+        {
+          "number": "5",
+          "name": "ASTABLE",
+          "type": "signal",
+          "ref": "TI SCHS044C, page 1, Terminal Diagram (Top View) (rendered image, enlarged)"
+        },
+        {
+          "number": "6",
+          "name": "-TRIGGER",
+          "type": "signal",
+          "ref": "TI SCHS044C, page 1, Terminal Diagram (Top View) (rendered image, enlarged)"
+        },
+        {
+          "number": "7",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "TI SCHS044C, page 1, Terminal Diagram (Top View) (rendered image, enlarged)"
+        },
+        {
+          "number": "8",
+          "name": "+TRIGGER",
+          "type": "signal",
+          "ref": "TI SCHS044C, page 1, Terminal Diagram (Top View) (rendered image, enlarged)"
+        },
+        {
+          "number": "9",
+          "name": "EXT RESET",
+          "type": "signal",
+          "ref": "TI SCHS044C, page 1, Terminal Diagram (Top View) (rendered image, enlarged)"
+        },
+        {
+          "number": "10",
+          "name": "Q",
+          "type": "signal",
+          "ref": "TI SCHS044C, page 1, Terminal Diagram (Top View) (rendered image, enlarged)"
+        },
+        {
+          "number": "11",
+          "name": "~Q",
+          "type": "signal",
+          "ref": "TI SCHS044C, page 1, Terminal Diagram (Top View) (rendered image, enlarged)"
+        },
+        {
+          "number": "12",
+          "name": "RETRIGGER",
+          "type": "signal",
+          "ref": "TI SCHS044C, page 1, Terminal Diagram (Top View) (rendered image, enlarged)"
+        },
+        {
+          "number": "13",
+          "name": "OSC OUT",
+          "type": "signal",
+          "ref": "TI SCHS044C, page 1, Terminal Diagram (Top View) (rendered image, enlarged)"
+        },
+        {
+          "number": "14",
+          "name": "VDD",
+          "type": "power",
+          "ref": "TI SCHS044C, page 1, Terminal Diagram (Top View) (rendered image, enlarged)"
+        }
+      ]
+    }
+  ]
+}

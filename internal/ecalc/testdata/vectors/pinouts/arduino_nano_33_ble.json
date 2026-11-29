@@ -1,0 +1,11 @@
+{"pinout": "arduino_nano_33_ble", "variants": [{"variant": "", "counts": {"power": 3, "ground": 2, "signal": 3, "io": 22}, "pins": [
+  {"number": "J2.15", "name": "D13", "type": "io", "ref": "Nano 33 BLE full pinout (16/09/2020) p.1 top left: SCK P0.13 D13~; ArduinoCore-mbed variant.cpp D13/SCK/LED = P0_13"},
+  {"number": "J2.13", "name": "AREF", "type": "signal", "ref": "Nano 33 BLE full pinout p.1 third on the left: AREF, no port name; datasheet ABX00030 header pin 3 = AREF"},
+  {"number": "J2.8", "name": "A4", "type": "io", "ref": "Nano 33 BLE full pinout p.1: SDA P0.31 A4; variant.cpp A4/SDA = P0_31"},
+  {"number": "J2.4", "name": "5V", "type": "power", "ref": "Nano 33 BLE full pinout p.1 +5V and p.2 VBUS solder jumper; datasheet header pin 12 = VUSB"},
+  {"number": "J2.1", "name": "VIN", "type": "power", "ref": "Nano 33 BLE full pinout p.1 bottom left: VIN; datasheet header pin 15 = VIN"},
+  {"number": "J2.2", "name": "GND", "type": "ground", "ref": "Nano 33 BLE full pinout p.1 second from the bottom on the left: GND; datasheet header pin 14 = GND"},
+  {"number": "J1.1", "name": "TX", "type": "io", "ref": "Nano 33 BLE full pinout p.1 bottom right: TX P1.03; datasheet header pin 16 = TX; variant.cpp D0/TX = P1_3"},
+  {"number": "J1.2", "name": "RX", "type": "io", "ref": "Nano 33 BLE full pinout p.1: RX P1.10; datasheet header pin 17 = RX; variant.cpp D1/RX = P1_10"},
+  {"number": "J1.3", "name": "RESET", "type": "signal", "ref": "Nano 33 BLE full pinout p.1 third from the bottom on the right: RESET; datasheet header pin 18 = RST"},
+  {"number": "J1.15", "name": "D12", "type": "io", "ref": "Nano 33 BLE full pinout p.1 top right: ~D12 P1.08 CIPO; variant.cpp D12/MISO = P1_8"}]}]}

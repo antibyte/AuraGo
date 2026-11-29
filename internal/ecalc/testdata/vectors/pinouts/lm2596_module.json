@@ -1,0 +1,5 @@
+{"pinout": "lm2596_module", "variants": [{"variant": "", "counts": {"power": 2, "ground": 2}, "pins": [
+  {"number": "IN+", "name": "IN+", "type": "power", "ref": "AZ-Delivery LM2596S datasheet, schematic: IN+ to VIN (pin 1) of the LM2596S-ADJ; Envistia Mall user guide, photo: IN+ at the input end on the trimmer side; TI SNVS124G section 7.3, supply voltage 4.5 to 40 V"},
+  {"number": "IN-", "name": "IN-", "type": "ground", "ref": "AZ-Delivery datasheet, photo: IN- at the input end on the edge opposite the trimmer, schematic: IN- on GND; Envistia guide: IN- negative input (ground), common with OUT-"},
+  {"number": "OUT+", "name": "OUT+", "type": "power", "ref": "AZ-Delivery datasheet, schematic: OUT+ behind L1; Envistia photo: OUT+ at the output end on the trimmer side; TI SNVS124G, adjustable version 1.2 V to 37 V"},
+  {"number": "OUT-", "name": "OUT-", "type": "ground", "ref": "AZ-Delivery datasheet, schematic: OUT- on GND with IN-; Envistia photo: OUT- at the output end on the edge opposite the trimmer"}]}]}

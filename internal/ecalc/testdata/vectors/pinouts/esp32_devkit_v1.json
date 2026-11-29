@@ -1,0 +1,64 @@
+{
+ "pinout": "esp32_devkit_v1",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 2,
+    "ground": 2,
+    "signal": 1,
+    "io": 25
+   },
+   "pins": [
+    {
+     "number": "J1.1",
+     "name": "VIN",
+     "type": "power",
+     "ref": "DOIT schematic J1 pin 1 VIN (D1 SS14 from VCCUSB, NCP1117 input); CIRCUITSTATE figure: left row pin 1 VIN at the USB end; RNT and LME figures: VIN beside the USB socket"
+    },
+    {
+     "number": "J1.4",
+     "name": "GPIO12",
+     "type": "io",
+     "ref": "DOIT schematic J1 pin 4 GPIO12 (module pin 14 GPIO12/AD2_5/T5); figures: D12 fourth from the USB end; ESP32 datasheet 3.2: MTDI selects VDD_SDIO"
+    },
+    {
+     "number": "J1.14",
+     "name": "GPIO36",
+     "type": "io",
+     "ref": "DOIT schematic J1 pin 14 VP (module pin 4 SENSOR_VP/GPI36); figures: VP = GPIO36 second from the antenna end; datasheet table 2-1: SENSOR_VP GPIO36, type I"
+    },
+    {
+     "number": "J1.15",
+     "name": "EN",
+     "type": "signal",
+     "ref": "DOIT schematic J1 pin 15 EN (R4 10K to VDD3V3, EN button); figures: EN at the antenna end"
+    },
+    {
+     "number": "J2.1",
+     "name": "3V3",
+     "type": "power",
+     "ref": "DOIT schematic J2 pin 1 VDD3V3 (NCP1117 output); CIRCUITSTATE figure: right row pin 1 3.3V at the USB end; RNT and LME figures: 3V3"
+    },
+    {
+     "number": "J2.4",
+     "name": "GPIO2",
+     "type": "io",
+     "ref": "DOIT schematic J2 pin 4 GPIO2, R6 10K to GND, blue LED through R15 1K to GND; pins_arduino.h LED_BUILTIN = 2; figures: D2 fourth from the USB end"
+    },
+    {
+     "number": "J2.6",
+     "name": "GPIO16",
+     "type": "io",
+     "ref": "DOIT schematic J2 pin 6 RX2 = module pin 27 GPIO16/RXD2; figures: RX2 = GPIO16"
+    },
+    {
+     "number": "J2.15",
+     "name": "GPIO23",
+     "type": "io",
+     "ref": "DOIT schematic J2 pin 15 GPIO23; figures: D23 at the antenna end; pins_arduino.h MOSI = 23"
+    }
+   ]
+  }
+ ]
+}

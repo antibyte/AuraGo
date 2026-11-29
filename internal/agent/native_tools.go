@@ -144,6 +144,7 @@ type ToolFeatureFlags struct {
 	RetroGamesEnabled       bool
 	StorymakerEnabled       bool
 	FindItEnabled           bool
+	TubeWatchEnabled        bool
 	ThreeDPrinterEnabled    bool
 	OllamaEnabled           bool
 	TailscaleEnabled        bool

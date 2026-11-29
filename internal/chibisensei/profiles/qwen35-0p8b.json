@@ -11,8 +11,8 @@
    "lora":{"r":16,"alpha":16,"dropout":0.05,"target_modules":["q_proj","k_proj","v_proj","o_proj","gate_proj","up_proj",
      "down_proj","in_proj_qkv","in_proj_z","out_proj"]},
    "lr":{"lora":0.0002},"max_seq_cap":1024,"batch_tokens":1024,"grad_checkpointing":true,
-   "t4_tokens_per_second":500,"t4_gen_tokens_per_second":14,"min_gpu_capability":"7.0","min_vram_gb":14,
+   "t4_tokens_per_second":500,"t4_gen_tokens_per_second":14,"overhead_minutes":4,"min_gpu_capability":"7.0","min_vram_gb":14,
    "extra_pip":[]},
  "sampling":{"temperature":0.7,"top_p":0.8,"top_k":20,"repeat_penalty":1.0,"presence_penalty":1.5},
- "eval":{"max_new_tokens_assistant":256,"max_new_tokens_specialist":64},
+ "eval":{"max_new_tokens_assistant":256,"max_new_tokens_specialist":64,"avg_answer_tokens_assistant":46,"avg_answer_tokens_specialist":52},
  "gguf":{"out_type":"q8_0","expected_arch":"qwen35","estimated_mb":900}}

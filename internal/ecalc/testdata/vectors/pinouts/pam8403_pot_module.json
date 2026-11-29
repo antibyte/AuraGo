@@ -1,0 +1,7 @@
+{"pinout": "pam8403_pot_module", "variants": [{"variant": "", "counts": {"power": 1, "ground": 2, "signal": 6}, "pins": [
+  {"number": "R-", "name": "-OUT_R", "type": "signal", "ref": "AZ-Delivery Mini PAM8403 datasheet, pinout figure: first pad, print rout -, Output R -; ProtoSupplies connections figure: end pad of the row, Right Speaker '-'"},
+  {"number": "L+", "name": "+OUT_L", "type": "signal", "ref": "AZ-Delivery pinout figure: third pad, print lout +, Output L +; ProtoSupplies figure: Left Speaker '+', third pad from that end"},
+  {"number": "P-", "name": "GND", "type": "ground", "ref": "AZ-Delivery pinout figure: fifth pad, print power -, GND; ProtoSupplies figure: Power Ground"},
+  {"number": "P+", "name": "VCC", "type": "power", "ref": "AZ-Delivery pinout figure: sixth pad, print power +, VCC, operating voltage 2.5V - 5.5V; ProtoSupplies figure: Vcc (2.5 - 5.5V)"},
+  {"number": "L", "name": "INL", "type": "signal", "ref": "AZ-Delivery pinout figure: seventh pad, print L, IN L; ProtoSupplies figure: Audio IN - Left Channel"},
+  {"number": "R", "name": "INR", "type": "signal", "ref": "AZ-Delivery pinout figure: ninth pad, IN R; ProtoSupplies figure: Audio IN - Right Channel, end pad next to the potentiometer"}]}]}

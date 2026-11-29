@@ -93,6 +93,12 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 			t.Fatalf("layout issues at %s: %s", label, issues)
 		}
 	}
+	tierOK := func(label string) {
+		t.Helper()
+		if !page.MustEval(`()=>{const g=golfFixture.inspect().graphics,p=g.post,s=g.shadows;const enabled=g.tier==='medium'||g.tier==='high';return ['low','medium','high'].includes(g.tier)&&!!p&&!!s&&p.fxaa===enabled&&p.grade===enabled&&p.bloom===enabled&&s.enabled===enabled;}`).Bool() {
+			t.Fatalf("%s: post-processing and shadows do not match the effective tier: %s", label, page.MustEval(`()=>{const g=golfFixture.inspect().graphics;return JSON.stringify({tier:g.tier,post:g.post,shadows:g.shadows});}`).Str())
+		}
+	}
 	shot := func(name string) {
 		if artifactDir != "" {
 			page.MustScreenshot(filepath.Join(artifactDir, "minigolf-p4-"+name+".png"))
@@ -596,6 +602,7 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 		page.MustElement(`[data-action="start"]`).MustClick()
 		page.Timeout(30*time.Second).MustWait(`id=>{const s=golfFixture.inspect();return !s.loading&&s.course===id&&s.graphics?.geometries>0&&s.graphics?.triangles>0}`, course.ID)
 		page.Timeout(15*time.Second).MustWait(`look=>{const g=golfFixture.inspect().graphics;return g.look===look&&g.props>0&&g.env===true}`, course.World)
+		tierOK(course.ID)
 		worldsSeen[course.World] = true
 		if course.World == "moon" {
 			if !page.MustEval(`()=>{const sky=golfFixture.inspect().graphics?.sky;return !!sky&&sky.stars>=1000&&sky.sparks>0&&sky.meteors>=2}`).Bool() {
@@ -611,6 +618,19 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 			if !page.MustEval(`()=>{const sl=golfFixture.inspect().graphics?.seaLife;return !!sl&&sl.active===false&&sl.drawCalls===0}`).Bool() {
 				t.Fatalf("%s: sea life stayed active outside Pirate Bay: %s", course.ID, page.MustEval(`()=>JSON.stringify(golfFixture.inspect().graphics?.seaLife)`).Str())
 			}
+		}
+		if course.World == "temple" {
+			// The Jungle Temple carries the Desktop pet mascots: Kroko and Rexi stand
+			// beside the lane of the hole, they load and they are drawn.
+			waitOr(30*time.Second, "temple mascots loaded", `()=>{const m=golfFixture.inspect().graphics?.mascots;return !!m&&m.loaded===2&&m.failed===0&&m.total===2}`)
+			if !page.MustEval(`()=>{const m=golfFixture.inspect().graphics?.mascots;return !!m&&m.folders.includes('kroko')&&m.folders.includes('rexi')&&m.spots.length===2}`).Bool() {
+				t.Fatalf("%s: the temple mascots are not on the field: %s", course.ID, page.MustEval(`()=>JSON.stringify(golfFixture.inspect().graphics?.mascots)`).Str())
+			}
+			// visible is recomputed every frame from the camera, which may still be flying the
+			// intro, so a single read right after loading races it: poll until a mascot is in view.
+			waitOr(15*time.Second, "a temple mascot in view", `()=>golfFixture.inspect().graphics?.mascots?.visible>=1`)
+		} else if page.MustEval(`()=>!!golfFixture.inspect().graphics?.mascots`).Bool() {
+			t.Fatalf("%s: mascots are active outside the Jungle Temple: %s", course.ID, page.MustEval(`()=>JSON.stringify(golfFixture.inspect().graphics?.mascots)`).Str())
 		}
 		if !introChecked {
 			if !page.MustEval(`()=>golfFixture.inspect().graphics.intro===true`).Bool() {

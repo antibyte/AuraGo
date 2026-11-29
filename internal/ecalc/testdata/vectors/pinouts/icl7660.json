@@ -1,0 +1,64 @@
+{
+  "pinout": "icl7660",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "ground": 1,
+        "signal": 4,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Renesas (Intersil) FN3072 Rev.7.00 page 1 Pinouts, ICL7660, ICL7660A 8 LD PDIP, SOIC top view: pin 1 NC"
+        },
+        {
+          "number": "2",
+          "name": "CAP+",
+          "type": "signal",
+          "ref": "Renesas (Intersil) FN3072 Rev.7.00 page 1 Pinouts, ICL7660, ICL7660A 8 LD PDIP, SOIC top view: pin 2 CAP+; Figure 11: C1 + at pin 2"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Renesas (Intersil) FN3072 Rev.7.00 page 1 Pinouts, ICL7660, ICL7660A 8 LD PDIP, SOIC top view: pin 3 GND"
+        },
+        {
+          "number": "4",
+          "name": "CAP-",
+          "type": "signal",
+          "ref": "Renesas (Intersil) FN3072 Rev.7.00 page 1 Pinouts, ICL7660, ICL7660A 8 LD PDIP, SOIC top view: pin 4 CAP-; Figure 11: C1 - at pin 4"
+        },
+        {
+          "number": "5",
+          "name": "VOUT",
+          "type": "power",
+          "ref": "Renesas (Intersil) FN3072 Rev.7.00 page 1 Pinouts, ICL7660, ICL7660A 8 LD PDIP, SOIC top view: pin 5 VOUT; Figure 11 labels it -VOUT"
+        },
+        {
+          "number": "6",
+          "name": "LV",
+          "type": "signal",
+          "ref": "Renesas (Intersil) FN3072 Rev.7.00 page 1 Pinouts, ICL7660, ICL7660A 8 LD PDIP, SOIC top view: pin 6 LV; description: LV may be tied to GROUND to improve low voltage operation, left floating at +3.5 V to +10 V"
+        },
+        {
+          "number": "7",
+          "name": "OSC",
+          "type": "signal",
+          "ref": "Renesas (Intersil) FN3072 Rev.7.00 page 1 Pinouts, ICL7660, ICL7660A 8 LD PDIP, SOIC top view: pin 7 OSC; description: external capacitor to the OSC terminal lowers the frequency, or the oscillator may be overdriven by an external clock"
+        },
+        {
+          "number": "8",
+          "name": "V+",
+          "type": "power",
+          "ref": "Renesas (Intersil) FN3072 Rev.7.00 page 1 Pinouts, ICL7660, ICL7660A 8 LD PDIP, SOIC top view: pin 8 V+; absolute maximum ratings page 2 (10.5 V and 13 V)"
+        }
+      ]
+    }
+  ]
+}

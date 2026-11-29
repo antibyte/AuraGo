@@ -1,0 +1,82 @@
+{
+  "pinout": "sn74hc123",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 10,
+        "data": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "~1A",
+          "type": "signal",
+          "ref": "TI SCHS142F (CD74HC123), page 2, Pinout figure and Functional Diagram (read as a rendered image)"
+        },
+        {
+          "number": "3",
+          "name": "~1R",
+          "type": "signal",
+          "ref": "TI SCHS142F (CD74HC123), page 2, Pinout figure and Functional Diagram (read as a rendered image)"
+        },
+        {
+          "number": "4",
+          "name": "~1Q",
+          "type": "data",
+          "ref": "TI SCHS142F (CD74HC123), page 2, Pinout figure and Functional Diagram (read as a rendered image)"
+        },
+        {
+          "number": "5",
+          "name": "2Q",
+          "type": "data",
+          "ref": "TI SCHS142F (CD74HC123), page 2, Pinout figure and Functional Diagram (read as a rendered image)"
+        },
+        {
+          "number": "6",
+          "name": "2CX",
+          "type": "signal",
+          "ref": "TI SCHS142F (CD74HC123), page 2, Pinout figure and Functional Diagram (read as a rendered image)"
+        },
+        {
+          "number": "7",
+          "name": "2RXCX",
+          "type": "signal",
+          "ref": "TI SCHS142F (CD74HC123), page 2, Pinout figure and Functional Diagram (read as a rendered image)"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SCHS142F (CD74HC123), page 2, Pinout figure and Functional Diagram (read as a rendered image)"
+        },
+        {
+          "number": "12",
+          "name": "~2Q",
+          "type": "data",
+          "ref": "TI SCHS142F (CD74HC123), page 2, Pinout figure and Functional Diagram (read as a rendered image)"
+        },
+        {
+          "number": "13",
+          "name": "1Q",
+          "type": "data",
+          "ref": "TI SCHS142F (CD74HC123), page 2, Pinout figure and Functional Diagram (read as a rendered image)"
+        },
+        {
+          "number": "15",
+          "name": "1RXCX",
+          "type": "signal",
+          "ref": "TI SCHS142F (CD74HC123), page 2, Pinout figure and Functional Diagram (read as a rendered image)"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SCHS142F (CD74HC123), page 2, Pinout figure and Functional Diagram (read as a rendered image)"
+        }
+      ]
+    }
+  ]
+}

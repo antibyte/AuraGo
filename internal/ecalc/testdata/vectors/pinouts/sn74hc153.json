@@ -1,0 +1,88 @@
+{
+  "pinout": "sn74hc153",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 4,
+        "data": 10
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1G",
+          "type": "signal",
+          "ref": "TI SCLS112E, section 4, pin figure (page 3, read as a rendered image); TI SCHS151C (CD74HC153), Pinout (page 1)"
+        },
+        {
+          "number": "2",
+          "name": "B",
+          "type": "signal",
+          "ref": "TI SCLS112E, section 4, pin figure (page 3, read as a rendered image); TI SCHS151C (CD74HC153), Pinout (page 1)"
+        },
+        {
+          "number": "3",
+          "name": "1C3",
+          "type": "data",
+          "ref": "TI SCLS112E, section 4, pin figure (page 3, read as a rendered image); TI SCHS151C (CD74HC153), Pinout (page 1)"
+        },
+        {
+          "number": "6",
+          "name": "1C0",
+          "type": "data",
+          "ref": "TI SCLS112E, section 4, pin figure (page 3, read as a rendered image); TI SCHS151C (CD74HC153), Pinout (page 1)"
+        },
+        {
+          "number": "7",
+          "name": "1Y",
+          "type": "data",
+          "ref": "TI SCLS112E, section 4, pin figure (page 3, read as a rendered image); TI SCHS151C (CD74HC153), Pinout (page 1)"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SCLS112E, section 4, pin figure (page 3, read as a rendered image); TI SCHS151C (CD74HC153), Pinout (page 1)"
+        },
+        {
+          "number": "9",
+          "name": "2Y",
+          "type": "data",
+          "ref": "TI SCLS112E, section 4, pin figure (page 3, read as a rendered image); TI SCHS151C (CD74HC153), Pinout (page 1)"
+        },
+        {
+          "number": "10",
+          "name": "2C0",
+          "type": "data",
+          "ref": "TI SCLS112E, section 4, pin figure (page 3, read as a rendered image); TI SCHS151C (CD74HC153), Pinout (page 1)"
+        },
+        {
+          "number": "13",
+          "name": "2C3",
+          "type": "data",
+          "ref": "TI SCLS112E, section 4, pin figure (page 3, read as a rendered image); TI SCHS151C (CD74HC153), Pinout (page 1)"
+        },
+        {
+          "number": "14",
+          "name": "A",
+          "type": "signal",
+          "ref": "TI SCLS112E, section 4, pin figure (page 3, read as a rendered image); TI SCHS151C (CD74HC153), Pinout (page 1)"
+        },
+        {
+          "number": "15",
+          "name": "2G",
+          "type": "signal",
+          "ref": "TI SCLS112E, section 4, pin figure (page 3, read as a rendered image); TI SCHS151C (CD74HC153), Pinout (page 1)"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SCLS112E, section 4, pin figure (page 3, read as a rendered image); TI SCHS151C (CD74HC153), Pinout (page 1)"
+        }
+      ]
+    }
+  ]
+}

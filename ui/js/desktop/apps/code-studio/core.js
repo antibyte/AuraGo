@@ -1,7 +1,10 @@
 (function () {
     const STATE_KEY = 'aurago.codeStudio.state.v1';
     const WORKSPACE_ROOT = '/workspace';
-    const DEFAULT_EDITOR_FONT_SIZE = 12;
+    const DEFAULT_EDITOR_FONT_SIZE = 11;
+    // Sessions written before the explicit-zoom flag always stored the size, so a stored 12px without
+    // that flag is the mirrored former default, never a deliberate choice.
+    const LEGACY_DEFAULT_EDITOR_FONT_SIZE = 12;
     const MIN_EDITOR_FONT_SIZE = 10;
     const MAX_EDITOR_FONT_SIZE = 24;
     const MIN_SIDEBAR_WIDTH = 180;
@@ -498,7 +501,13 @@
             const requestedActiveIndex = Number(saved.activeTabIndex);
             state.sidebarVisible = saved.sidebarVisible !== false;
             state.sidebarWidth = clampDimension(saved.sidebarWidth, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH, 280);
-            state.editorFontSize = clampEditorFontSize(saved.editorFontSize);
+            // Zoom: only an explicit choice is honoured. A legacy stored size equal to the former default
+            // was never a deliberate pick, so it follows the current default instead of pinning the old one.
+            const savedFontSize = Number(saved.editorFontSize);
+            state.editorFontSize = Number.isFinite(savedFontSize)
+                && (saved.editorZoomExplicit === true || savedFontSize !== LEGACY_DEFAULT_EDITOR_FONT_SIZE)
+                ? clampEditorFontSize(savedFontSize)
+                : DEFAULT_EDITOR_FONT_SIZE;
             // Sessions from before the bottom panel keep their terminal visibility.
             state.panelVisible = saved.panelVisible === undefined ? saved.terminalVisible !== false : saved.panelVisible !== false;
             state.terminalVisible = state.panelVisible;
@@ -538,7 +547,8 @@
             activeTabIndex: legacy ? (Number.isInteger(legacy.activeTabIndex) ? legacy.activeTabIndex : -1) : activeIndex,
             sidebarVisible: state.sidebarVisible,
             sidebarWidth: clampDimension(state.sidebarWidth, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH, 280),
-            editorFontSize: state.editorFontSize,
+            // Only an explicit zoom choice is persisted; the default follows code updates instead of pinning itself.
+            ...(state.editorFontSize !== DEFAULT_EDITOR_FONT_SIZE ? { editorFontSize: state.editorFontSize, editorZoomExplicit: true } : {}),
             terminalVisible: state.panelVisible,
             panelVisible: state.panelVisible,
             activePanel: state.activePanel,
@@ -1279,12 +1289,19 @@
         if (lang) rightItems.push(`<span class="cs-status-item" title="${esc(tr('codeStudio.language', 'Language'))}">${esc(lang)}</span>`);
         const lspItem = lspStatusMarkup(tab); // IDE package 2b: the active file's language server
         if (lspItem) rightItems.push(lspItem);
-        rightItems.push(`<span class="cs-status-item" data-clickable title="${esc(tr('codeStudio.zoomReset', 'Reset Zoom'))}" data-status-zoom>${esc(clampEditorFontSize(state.editorFontSize))}px</span>`);
+        // The font size group: minus/plus steppers around the value, which resets the zoom on click.
+        const zoomSize = clampEditorFontSize(state.editorFontSize);
+        const zoomGlyph = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" width="12" height="12"><path d="${path}"/></svg>`;
+        rightItems.push(`<span class="cs-status-item cs-status-zoom" role="group" aria-label="${esc(tr('codeStudio.settingsFontSize', 'Font size'))}"><button type="button" class="cs-status-zoom-btn" data-status-zoom-out title="${esc(tr('codeStudio.zoomOut', 'Zoom Out') + ' (Ctrl+-)')}" aria-label="${esc(tr('codeStudio.zoomOut', 'Zoom Out'))}"${zoomSize <= MIN_EDITOR_FONT_SIZE ? ' disabled' : ''}>${zoomGlyph('M5 12h14')}</button><button type="button" class="cs-status-zoom-value" data-status-zoom title="${esc(tr('codeStudio.zoomReset', 'Reset Zoom') + ' (Ctrl+0)')}"${zoomSize === DEFAULT_EDITOR_FONT_SIZE ? ' disabled' : ''}>${zoomSize}px</button><button type="button" class="cs-status-zoom-btn" data-status-zoom-in title="${esc(tr('codeStudio.zoomIn', 'Zoom In') + ' (Ctrl+=)')}" aria-label="${esc(tr('codeStudio.zoomIn', 'Zoom In'))}"${zoomSize >= MAX_EDITOR_FONT_SIZE ? ' disabled' : ''}>${zoomGlyph('M12 5v14M5 12h14')}</button></span>`);
         rightItems.push(`<span class="cs-status-item cs-status-engine">${esc(state.editorType === 'codemirror' ? 'CodeMirror' : tr('codeStudio.editorFallback', 'Basic'))}</span>`);
         statusEl.innerHTML = leftItems.join('') + '<span class="cs-status-spacer"></span>' + rightItems.join('');
         wireWorkspaceChip(statusEl, chipFocused); // Plan C
         const zoom = statusEl.querySelector('[data-status-zoom]');
         if (zoom) zoom.addEventListener('click', bind(resetEditorZoom));
+        const zoomIn = statusEl.querySelector('[data-status-zoom-in]');
+        if (zoomIn) zoomIn.addEventListener('click', bind(() => adjustEditorZoom(1)));
+        const zoomOut = statusEl.querySelector('[data-status-zoom-out]');
+        if (zoomOut) zoomOut.addEventListener('click', bind(() => adjustEditorZoom(-1)));
         const indent = statusEl.querySelector('[data-status-indent]');
         if (indent) indent.addEventListener('click', bind(() => openEditorSettings())); // IDE package 1A
         const problems = statusEl.querySelector('[data-status-problems]');

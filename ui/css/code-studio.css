@@ -898,7 +898,7 @@ button.cs-sidebar-crumb:focus-visible {
 
 .code-studio-editor .cm-editor {
     height: 100%;
-    font-size: var(--cs-editor-font-size, 12px);
+    font-size: var(--cs-editor-font-size, 11px);
     background: var(--cs-panel-soft);
     color: var(--cs-text);
 }
@@ -976,7 +976,7 @@ button.cs-sidebar-crumb:focus-visible {
     resize: none;
     color: var(--cs-text);
     background: var(--cs-panel-soft);
-    font: var(--cs-editor-font-size, 12px)/1.5 var(--cs-mono-font);
+    font: var(--cs-editor-font-size, 11px)/1.5 var(--cs-mono-font);
     white-space: pre;
     overflow: auto;
 }
@@ -2009,6 +2009,59 @@ button.cs-sidebar-crumb:focus-visible {
 
 .code-studio-statusbar > span[data-clickable]:hover {
     background: var(--vd-mat-hover, rgba(255, 255, 255, 0.06));
+}
+
+/* ── Status Bar Font Size Controls ── */
+.code-studio-statusbar .cs-status-zoom {
+    gap: 2px;
+}
+
+.code-studio-statusbar .cs-status-zoom-btn,
+.code-studio-statusbar .cs-status-zoom-value {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 20px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: var(--ds-radius-xs);
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+    transition: background var(--cs-transition-fast), color var(--cs-transition-fast);
+}
+
+.code-studio-statusbar .cs-status-zoom-btn {
+    min-width: 20px;
+}
+
+.code-studio-statusbar .cs-status-zoom-value {
+    min-width: 34px;
+    font-variant-numeric: tabular-nums;
+}
+
+.code-studio-statusbar .cs-status-zoom-btn svg {
+    display: block;
+}
+
+.code-studio-statusbar .cs-status-zoom-btn:not(:disabled):hover,
+.code-studio-statusbar .cs-status-zoom-value:not(:disabled):hover {
+    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.06));
+    color: var(--cs-text);
+}
+
+.code-studio-statusbar .cs-status-zoom-btn:disabled,
+.code-studio-statusbar .cs-status-zoom-value:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.code-studio-statusbar .cs-status-zoom-btn:focus-visible,
+.code-studio-statusbar .cs-status-zoom-value:focus-visible {
+    outline: 2px solid var(--cs-accent-border);
+    outline-offset: -2px;
 }
 
 /* ── Activity Bar Badges ── */

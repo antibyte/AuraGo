@@ -98,19 +98,20 @@ function renderGo2RTCSection(section) {
     html += '<div class="cfg-group-title cfg-group-title-top">' + t('config.go2rtc.runtime_title') + '</div>';
     // These actions work on the running sidecar: unsaved settings lock them (data-config-action-draft="false").
     html += '<div class="field-group">' + cfgStatusBanner.html('go2rtc-runtime-status', 'unknown', { detail: t('config.go2rtc.status_unknown') });
-    html += '<a class="btn-secondary" href="/desktop?app=network-cameras" target="_blank" rel="noopener">' + t('config.go2rtc.open_camera_app') + '</a> ';
-    html += '<button type="button" class="btn-save" onclick="go2rtcTest()" id="go2rtc-test" data-config-action-draft="false">' + t('config.go2rtc.test') + '</button> ';
-    html += '<button type="button" class="btn-secondary" onclick="go2rtcControl(\'start\')" id="go2rtc-start" data-config-action-draft="false">' + t('config.go2rtc.start') + '</button> ';
-    html += '<button type="button" class="btn-secondary" onclick="go2rtcControl(\'stop\')" id="go2rtc-stop" data-config-action-draft="false">' + t('config.go2rtc.stop') + '</button> ';
+    html += '<div class="cfg-actions-row cfg-actions-content">';
+    html += '<a class="btn-secondary" href="/desktop?app=network-cameras" target="_blank" rel="noopener">' + t('config.go2rtc.open_camera_app') + '</a>';
+    html += '<button type="button" class="btn-save" onclick="go2rtcTest()" id="go2rtc-test" data-config-action-draft="false">' + t('config.go2rtc.test') + '</button>';
+    html += '<button type="button" class="btn-secondary" onclick="go2rtcControl(\'start\')" id="go2rtc-start" data-config-action-draft="false">' + t('config.go2rtc.start') + '</button>';
+    html += '<button type="button" class="btn-secondary" onclick="go2rtcControl(\'stop\')" id="go2rtc-stop" data-config-action-draft="false">' + t('config.go2rtc.stop') + '</button>';
     html += '<button type="button" class="btn-secondary" onclick="go2rtcControl(\'restart\')" id="go2rtc-restart" data-config-action-draft="false">' + t('config.go2rtc.restart') + '</button>';
     if (data.web_ui_enabled === true) {
-        html += ' <a class="btn-secondary" href="/api/go2rtc/proxy/" target="_blank" rel="noopener">' + t('config.go2rtc.open_web_ui') + '</a>';
+        html += '<a class="btn-secondary" href="/api/go2rtc/proxy/" target="_blank" rel="noopener">' + t('config.go2rtc.open_web_ui') + '</a>';
     }
     html += cfgActionResult.html('go2rtc-runtime-result');
-    html += '</div>';
+    html += '</div></div>';
 
     html += '<div class="cfg-group-title cfg-group-title-top">' + t('config.go2rtc.streams_title') + '</div>';
-	 html += '<div class="field-group"><button type="button" class="btn-secondary" onclick="go2rtcTuyaOpen(\'accounts\')">' + t('common.go2rtc_tuya.accounts') + '</button> <button type="button" class="btn-secondary" onclick="go2rtcTuyaOpen(\'setup\')">' + t('common.go2rtc_tuya.add_camera') + '</button></div>';
+	 html += '<div class="field-group"><div class="cfg-actions-row cfg-actions-content"><button type="button" class="btn-secondary" onclick="go2rtcTuyaOpen(\'accounts\')">' + t('common.go2rtc_tuya.accounts') + '</button><button type="button" class="btn-secondary" onclick="go2rtcTuyaOpen(\'setup\')">' + t('common.go2rtc_tuya.add_camera') + '</button></div></div>';
     html += '<div class="field-help">' + t('help.go2rtc.streams') + '</div>';
     streams.forEach((stream, index) => {
         const base = 'go2rtc.streams.' + index;
@@ -140,11 +141,13 @@ function renderGo2RTCSection(section) {
         html += go2rtcToggle(base + '.talk_enabled', stream.talk_enabled === true, 'config.go2rtc.talk_enabled', '');
         html += '</div></details>';
         html += '<div class="field-group">';
-        html += '<button type="button" class="btn-save" id="go2rtc-snapshot-' + index + '" data-config-action-draft="false" onclick="go2rtcSnapshot(' + index + ')">' + t('config.go2rtc.snapshot') + '</button> ';
-        html += '<button type="button" class="btn-secondary" data-config-action-draft="false" onclick="go2rtcOpenViewer(' + index + ')">' + t('config.go2rtc.viewer') + '</button> ';
-        html += '<button type="button" class="btn-secondary" id="go2rtc-diagnose-' + index + '" data-config-action-draft="false" onclick="go2rtcDiagnose(' + index + ')">' + t('config.go2rtc.diagnose') + '</button> ';
+        html += '<div class="cfg-actions-row cfg-actions-content">';
+        html += '<button type="button" class="btn-save" id="go2rtc-snapshot-' + index + '" data-config-action-draft="false" onclick="go2rtcSnapshot(' + index + ')">' + t('config.go2rtc.snapshot') + '</button>';
+        html += '<button type="button" class="btn-secondary" data-config-action-draft="false" onclick="go2rtcOpenViewer(' + index + ')">' + t('config.go2rtc.viewer') + '</button>';
+        html += '<button type="button" class="btn-secondary" id="go2rtc-diagnose-' + index + '" data-config-action-draft="false" onclick="go2rtcDiagnose(' + index + ')">' + t('config.go2rtc.diagnose') + '</button>';
         html += cfgDeleteButton({ label: t('config.go2rtc.remove'), attrs: { onclick: 'go2rtcRemoveStream(' + index + ')' } });
         html += cfgActionResult.html('go2rtc-stream-result-' + index);
+        html += '</div>';
         html += '<div id="go2rtc-stream-preview-' + index + '"></div>';
         html += '</div></div>';
     });

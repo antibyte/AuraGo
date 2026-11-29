@@ -16,7 +16,7 @@
     const STREAM_ERROR_KEYS = {
         start_failed: 'chibi_sensei.chat.error_start_failed', generation_failed: 'chibi_sensei.chat.error_generation_failed',
         context_exceeded: 'chibi_sensei.chat.error_context_exceeded', runtime_busy: 'chibi_sensei.chat.error_runtime_busy',
-        cancelled: 'chibi_sensei.chat.error_cancelled', connection_lost: 'chibi_sensei.chat.error_connection_lost',
+        cancelled: 'chibi_sensei.chat.error_cancelled', readonly: 'chibi_sensei.chat.error_readonly', connection_lost: 'chibi_sensei.chat.error_connection_lost',
         unknown: 'chibi_sensei.chat.error_unknown'
     };
     const RUNTIME_STATE_KEYS = {
@@ -30,7 +30,7 @@
     };
     const INSTALL_FAIL_KEYS = {
         download_failed: 'chibi_sensei.runtime.failed_download_failed', checksum_mismatch: 'chibi_sensei.runtime.failed_checksum_mismatch',
-        disk_full: 'chibi_sensei.runtime.failed_disk_full', unknown: 'chibi_sensei.runtime.failed_unknown'
+        disk_full: 'chibi_sensei.runtime.failed_disk_full', install_cancelled: 'chibi_sensei.runtime.failed_install_cancelled', unknown: 'chibi_sensei.runtime.failed_unknown'
     };
 
     // A literal key map answers only for its own names, never for inherited ones such as constructor.
@@ -84,7 +84,7 @@
             const a = last.answers[kind];
             if (!a) { answers[kind] = a; return; }
             if (isFinal(a)) { answers[kind] = a; return; }
-            answers[kind] = action.aborted ? Object.assign({}, a, { state: 'stopped', code: 'cancelled' }) : Object.assign({}, a, { state: 'error', code: 'connection_lost' });
+            answers[kind] = action.aborted ? Object.assign({}, a, { state: 'stopped', code: action.reason === 'readonly' ? 'readonly' : 'cancelled' }) : Object.assign({}, a, { state: 'error', code: 'connection_lost' });
         });
         return Object.assign({}, state, { streaming: false, turns: state.turns.slice(0, -1).concat([Object.assign({}, last, { answers })]) });
     }
@@ -231,7 +231,7 @@
         const idPrefix = 'csn-chat-' + (++areaCounter);
         let state = initialState();
         let runtime;
-        let disposed = false, visible = false, shown = false, pinned = true, stream = null, rtSeq = 0, timer = 0, raf = 0, liveTimer = 0;
+        let disposed = false, visible = false, shown = false, pinned = true, stream = null, stopReason = '', rtSeq = 0, timer = 0, raf = 0, liveTimer = 0;
         let installBusy = false, stopping = false, turnsSig = null, lastNotice = null;
         const nodes = new Map();
         const offs = [];
@@ -288,13 +288,16 @@
             el('div', { class: 'csn-grid2' }, sampling.temperature.label, sampling.top_p.label, sampling.top_k.label, sampling.max_tokens.label),
             samplingError, resetBtn);
 
+        // The dock (message field, buttons, reason) sticks to the bottom of the main area; the system prompt scrolls away above it.
         const composer = el('div', { class: 'csn-composer' },
             el('label', { class: 'csn-field' }, el('span', { class: 'csn-label', text: t('chibi_sensei.chat.system_label') }), systemInput, el('span', { class: 'csn-hint', text: t('chibi_sensei.chat.system_help') })),
-            el('label', { class: 'csn-field' }, el('span', { class: 'csn-label', text: t('chibi_sensei.chat.input_label') }), input),
-            el('div', { class: 'csn-composer-bar' },
-                el('label', { class: 'csn-check-option' }, compareBox, el('span', { text: t('chibi_sensei.chat.compare') })),
-                compareReason, el('span', { class: 'csn-spacer' }), charsHint, newBtn, stopBtn, sendBtn),
-            reasonLine, advanced,
+            el('div', { class: 'csn-composer-dock', dataset: { csn: 'chat-dock' } },
+                el('label', { class: 'csn-field' }, el('span', { class: 'csn-label', text: t('chibi_sensei.chat.input_label') }), input),
+                el('div', { class: 'csn-composer-bar' },
+                    el('label', { class: 'csn-check-option' }, compareBox, el('span', { text: t('chibi_sensei.chat.compare') })),
+                    compareReason, el('span', { class: 'csn-spacer' }), charsHint, newBtn, stopBtn, sendBtn),
+                reasonLine),
+            advanced,
             el('p', { class: 'csn-muted', text: t('chibi_sensei.chat.not_saved') }));
         const body = el('div', { class: 'csn-chat-body', dataset: { csn: 'chat-body' } }, scroller, composer);
         const live = el('div', { class: 'csn-sr-only', role: 'status', ariaLive: 'polite', ariaAtomic: 'true', dataset: { csn: 'chat-live' } });
@@ -358,6 +361,7 @@
             if (view.card === 'install') {
                 const b = rt.backend && (rt.backend.selected || rt.backend.requested);
                 text = t('chibi_sensei.runtime.install_text', { build: String(rt.build || ''), backend: backendName(b), size: P.format.bytes(dl.bytes), host: String(dl.host || '') });
+                if (dl.error_code === 'install_cancelled') text = t(INSTALL_FAIL_KEYS.install_cancelled) + ' ' + text;
             } else if (view.card === 'ask') text = t('chibi_sensei.runtime.install_ask');
             else if (view.card === 'failed') text = t(own(INSTALL_FAIL_KEYS, dl.error_code) || INSTALL_FAIL_KEYS.unknown);
             else if (view.card === 'disabled') text = t(admin ? 'chibi_sensei.runtime.disabled_admin' : 'chibi_sensei.runtime.disabled_user');
@@ -429,7 +433,7 @@
         }
 
         function answerStats(a) {
-            if (a.state === 'stopped') return t('chibi_sensei.chat.error_cancelled');
+            if (a.state === 'stopped') return t(a.code === 'readonly' ? STREAM_ERROR_KEYS.readonly : STREAM_ERROR_KEYS.cancelled);
             if (a.state !== 'done' || !a.stats) return '';
             const s = a.stats;
             let line = t('chibi_sensei.chat.stats', { tokens: P.format.number(s.completion_tokens), speed: P.format.decimal(s.tok_s, 1), backend: backendName(s.backend) });
@@ -618,7 +622,9 @@
                     stream = null;
                     const r = result || {};
                     const last = state.turns[state.turns.length - 1];
-                    dispatch({ type: 'close', ended: !!r.ended, aborted: !!r.aborted, error: r.error || null });
+                    const reason = stopReason;
+                    stopReason = '';
+                    dispatch({ type: 'close', ended: !!r.ended, aborted: !!r.aborted, error: r.error || null, reason });
                     const now = state.turns[state.turns.length - 1];
                     if (now && last && now.id === last.id) {
                         const list = TARGETS.map(kind => now.answers[kind]).filter(Boolean);
@@ -659,7 +665,7 @@
         scroller.addEventListener('scroll', () => { pinned = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= PIN_SLACK_PX; }, { passive: true });
         offs.push(inst.bus.on('readonly', () => {
             if (disposed) return;
-            if (readonly() && stream) stream.abort();
+            if (readonly() && stream) { stopReason = 'readonly'; stream.abort(); }
             paintRuntime();
         }));
         paintRuntime();
@@ -685,7 +691,8 @@
                 if (disposed) return false;
                 const p = prompt || {};
                 const system = String(p.system || '');
-                if (system) { systemInput.value = system; dispatch({ type: 'system', text: system }); }
+                systemInput.value = system;
+                dispatch({ type: 'system', text: system });
                 input.value = String(p.user || '');
                 dispatch({ type: 'draft', text: input.value });
                 paintComposer();

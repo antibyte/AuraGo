@@ -32,6 +32,18 @@ use optional local frameworks/assets and explicitly finish.
   procedural local `sfx` generation (`vendor/zzfx.js` / `.wav`) and asset packs
   are optional. Their helper contracts apply when used, never as publication
   criteria. Preserve existing runtime versions, source, asset licenses and exports.
+- Asset information reaches the agent in bounded form: `describe_pack` answers
+  `AssetPackOverview` (catalog identity, schema/grid, counts, provenance,
+  license, compact asset index) because complete manifests exceed the tool
+  output limit and Studio runs have no `read_tool_output`; `describe_asset`
+  retains the full per-asset metadata, animations and exact assembly recipes.
+  `reference` for `phaser`/`three` carries the complete sprite/3D asset helper
+  contract (`asset_helper_api`), the presentation wiring (`presentation_api`)
+  and drift-checked members against the vendor helper sources; a `model3d`
+  `import_pack` result repeats the model runtime guide in `guide`. Vendor
+  hints must not claim every `vendor/*.js` is minified: the sprite helper is
+  readable source, the 3D/effects bundles are minified builds. Presentation
+  examples name the live controller API, never the retired `set_design`.
   `add_library` reuses byte-identical files and rejects conflicting paths,
   including the notices file, before replacing the draft snapshot.
 - Explicit finish builds and requests publication of that exact snapshot.

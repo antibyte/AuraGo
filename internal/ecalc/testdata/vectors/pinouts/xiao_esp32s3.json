@@ -1,0 +1,63 @@
+{
+ "pinout": "xiao_esp32s3",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 2,
+    "ground": 1,
+    "io": 11
+   },
+   "pins": [
+    {
+     "number": "1",
+     "name": "D0",
+     "type": "io",
+     "ref": "Seeed front pinout figure: top left D0 / T, ADC1/A0, GPIO1; pinout sheet row GPIO1: TOUCH1, ADC1_CH0, D0, A0; KiCad symbol XIAO-ESP32-S3-SMD pin 1 D0"
+    },
+    {
+     "number": "3",
+     "name": "D2",
+     "type": "io",
+     "ref": "Seeed front pinout figure: third left D2, GPIO3; pinout sheet row GPIO3: D2, A2; ESP32-S3 datasheet v2.2 section 3: strapping pin GPIO3, JTAG signal source"
+    },
+    {
+     "number": "7",
+     "name": "D6",
+     "type": "io",
+     "ref": "Seeed front pinout figure: bottom left D6, GPIO43, UART0_TX; pinout sheet row U0TXD: GPIO43, D6, TX"
+    },
+    {
+     "number": "8",
+     "name": "D7",
+     "type": "io",
+     "ref": "Seeed front pinout figure: bottom right D7, GPIO44, UART0_RX; pinout sheet row U0RXD: GPIO44, D7, RX"
+    },
+    {
+     "number": "11",
+     "name": "D10",
+     "type": "io",
+     "ref": "Seeed front pinout figure: fourth right D10 / T, A10, GPIO9, SPI0_MOSI; pinout sheet row GPIO9: D10, A10, MOSI; Sense figure: GPIO9 D10/A10/SD_MOSI"
+    },
+    {
+     "number": "12",
+     "name": "3V3",
+     "type": "power",
+     "ref": "Seeed front pinout figure: third right 3.3V-OUT; KiCad symbol pin 12 3V3_OUT"
+    },
+    {
+     "number": "13",
+     "name": "GND",
+     "type": "ground",
+     "ref": "Seeed front pinout figure: second right GND; KiCad symbol pin 13 GND"
+    },
+    {
+     "number": "14",
+     "name": "5V",
+     "type": "power",
+     "ref": "Seeed front pinout figure: top right VBUS; KiCad symbol pin 14 VBUS; wiki: 5V is 5 V out from the USB port"
+    }
+   ]
+  }
+ ]
+}

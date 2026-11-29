@@ -341,3 +341,129 @@ func checkDryRunOutputs(t *testing.T, c dryCase, dj dryJob, out string, stdout [
 	}
 	assertDryRunGGUF(t, out, prof.GGUF.ExpectedArch)
 }
+
+// dryRunWithJob builds a valid dry-run job, lets mutate change its JSON object, and runs the script.
+func dryRunWithJob(t *testing.T, env []string, mutate func(map[string]any)) (chibisensei.Status, dryJob, string, []byte, error) {
+	t.Helper()
+	py := findPython(t)
+	cat, err := chibisensei.LoadCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lock, err := trainer.LoadLock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	input := filepath.Join(dir, "input")
+	dj := buildDryJob(t, cat, lock, dryCases[0], input)
+	body, err := dj.job.JSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var obj map[string]any
+	if err := json.Unmarshal(body, &obj); err != nil {
+		t.Fatal(err)
+	}
+	if mutate != nil {
+		mutate(obj)
+	}
+	if body, err = json.Marshal(obj); err != nil {
+		t.Fatal(err)
+	}
+	jobPath, out := filepath.Join(dir, "job.json"), filepath.Join(dir, "out")
+	if err := os.WriteFile(jobPath, body, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stdout, stderr, runErr := runPython(t, py, append([]string{"CHIBI_FAKE_ENV=1"}, env...), writeScript(t), "--dry-run",
+		"--job", jobPath, "--out", out, "--input", input)
+	if runErr != nil && len(stdout) == 0 {
+		t.Fatalf("dry run: %v\nstderr:\n%s", runErr, tail(stderr))
+	}
+	raw, err := os.ReadFile(filepath.Join(out, "chibi-status.json"))
+	if err != nil {
+		t.Fatalf("status file: %v\nstdout:\n%s", err, tail(stdout))
+	}
+	st, err := chibisensei.ParseStatus(raw)
+	if err != nil {
+		t.Fatalf("status of the run is not parseable: %v\n%s", err, raw)
+	}
+	return st, dj, out, stdout, runErr
+}
+
+// A14: a job that fails validation still reports its run id, so the failure is job_invalid and not status_missing.
+func TestTrainerDryRunInvalidJobKeepsRunID(t *testing.T) {
+	st, dj, _, _, err := dryRunWithJob(t, nil, func(job map[string]any) { job["method"] = "qlora" })
+	if err == nil || st.State != "failed" || st.Code != "job_invalid" || st.RunID != dj.runID {
+		t.Fatalf("status %+v, run error %v; want failed/job_invalid with run id %s", st, err, dj.runID)
+	}
+}
+
+// A14: a run id of the wrong form is not copied into the status.
+func TestTrainerDryRunInvalidJobIgnoresBadRunID(t *testing.T) {
+	py := findPython(t)
+	dir := t.TempDir()
+	job := filepath.Join(dir, "job.json")
+	if err := os.WriteFile(job, []byte(`{"v":1,"run_id":"../evil"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(dir, "out")
+	stdout, _, _ := runPython(t, py, []string{"CHIBI_FAKE_ENV=1"}, writeScript(t), "--dry-run", "--job", job, "--out", out)
+	raw, err := os.ReadFile(filepath.Join(out, "chibi-status.json"))
+	if err != nil {
+		t.Fatalf("status file: %v\n%s", err, tail(stdout))
+	}
+	var st map[string]any
+	if err := json.Unmarshal(raw, &st); err != nil || st["run_id"] != "" || st["code"] != "job_invalid" {
+		t.Fatalf("status: %v (%v)", st, err)
+	}
+}
+
+// A3a: a failed tuned evaluation keeps the run alive; the adapter and the GGUF are still produced.
+func TestTrainerDryRunTunedEvalFailureKeepsModel(t *testing.T) {
+	st, dj, out, stdout, err := dryRunWithJob(t, []string{"CHIBI_FAKE_TUNED_EVAL_FAIL=1"}, nil)
+	if err != nil {
+		t.Fatalf("run failed: %v\n%s", err, tail(stdout))
+	}
+	// warning_code keeps the first primary warning (the dry run already has base_gguf_skipped), so look at the list.
+	warned := false
+	if list, ok := st.Discovery["warnings"].([]any); ok {
+		for _, w := range list {
+			warned = warned || w == "tuned_eval_failed"
+		}
+	}
+	if st.State != "succeeded" || !warned || st.RunID != dj.runID {
+		t.Fatalf("status: %+v", st)
+	}
+	man, err := os.ReadFile(filepath.Join(out, "chibi-manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := chibisensei.ParseManifest(man)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kinds := map[string]bool{}
+	for _, f := range m.Files {
+		kinds[f.Kind] = true
+	}
+	for _, k := range []string{"gguf_tuned", "adapter", "adapter_config", "eval_samples"} {
+		if !kinds[k] {
+			t.Fatalf("manifest lacks %s: %v", k, kinds)
+		}
+	}
+	ef, err := os.Open(filepath.Join(out, "chibi-eval_samples.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ef.Close()
+	samples, err := chibisensei.ParseEvalSamples(ef, 1000)
+	if err != nil || len(samples) == 0 {
+		t.Fatalf("samples: %d, %v", len(samples), err)
+	}
+	for _, s := range samples {
+		if s.TunedOutput != nil && *s.TunedOutput != "" {
+			t.Fatalf("tuned answers must be empty after a failed evaluation: %+v", s)
+		}
+	}
+}

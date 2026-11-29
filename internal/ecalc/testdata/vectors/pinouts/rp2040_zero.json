@@ -1,0 +1,69 @@
+{
+ "pinout": "rp2040_zero",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 2,
+    "ground": 1,
+    "io": 20
+   },
+   "pins": [
+    {
+     "number": "1",
+     "name": "GP0",
+     "type": "io",
+     "ref": "Waveshare schematic RP2040_Zero, P1 pin 1 GPIO0; pinout figure: top right pad, silk 0, GP0 SPI0 RX / I2C0 SDA / UART0 TX"
+    },
+    {
+     "number": "9",
+     "name": "GP8",
+     "type": "io",
+     "ref": "Waveshare schematic P1 pin 9 GPIO8; pinout figure: lowest pad of the right edge, silk 8"
+    },
+    {
+     "number": "10",
+     "name": "GP9",
+     "type": "io",
+     "ref": "Waveshare schematic P1 pin 10 GPIO9; pinout figure: rightmost pad of the bottom edge, silk 9"
+    },
+    {
+     "number": "14",
+     "name": "GP13",
+     "type": "io",
+     "ref": "Waveshare schematic P1 pin 14 GPIO13; pinout figure: leftmost pad of the bottom edge, silk 13"
+    },
+    {
+     "number": "15",
+     "name": "GP14",
+     "type": "io",
+     "ref": "Waveshare schematic P1 pin 15 GPIO14; pinout figure: lowest pad of the left edge, silk 14"
+    },
+    {
+     "number": "17",
+     "name": "GP26",
+     "type": "io",
+     "ref": "Waveshare schematic P1 pin 17 GPIO26; pinout figure: left edge, silk 26, ADC0"
+    },
+    {
+     "number": "21",
+     "name": "3V3",
+     "type": "power",
+     "ref": "Waveshare schematic P1 pin 21 3V3 (output of U1 RT9013-33); pinout figure: third pad of the left edge, silk 3V3"
+    },
+    {
+     "number": "22",
+     "name": "GND",
+     "type": "ground",
+     "ref": "Waveshare schematic P1 pin 22 GND; pinout figure: second pad of the left edge, silk GND"
+    },
+    {
+     "number": "23",
+     "name": "5V",
+     "type": "power",
+     "ref": "Waveshare schematic P1 pin 23 VSYS (same net as Type-C VBUS); pinout figure: top left pad, silk 5V; wiki FAQ names it Pin23"
+    }
+   ]
+  }
+ ]
+}

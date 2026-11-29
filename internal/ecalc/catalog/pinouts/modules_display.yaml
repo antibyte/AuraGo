@@ -1,0 +1,590 @@
+# Display, LED and keypad modules of the modules group (OLED, character LCD, TFT, e-paper, LED drivers and displays,
+# keypad). The sources behind every item are in documentation/ecalc-sources/pinouts/modules/; a changed pin updates that
+# record, this file and the item's vector together.
+
+- id: oled_ssd1306_i2c
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "SSD1306 OLED 0.96\" I2C (4 piny)", da: "SSD1306 OLED 0.96\" I2C (4 ben)", de: "SSD1306 OLED 0.96\" I2C (4-polig)", el: "SSD1306 OLED 0.96\" I2C (4 ακίδες)", en: "SSD1306 OLED 0.96\" I2C (4-pin)", es: "SSD1306 OLED 0.96\" I2C (4 pines)", fr: "SSD1306 OLED 0.96\" I2C (4 broches)", hi: "SSD1306 OLED 0.96\" I2C (4-पिन)", it: "SSD1306 OLED 0.96\" I2C (4 pin)", ja: "SSD1306 OLED 0.96\" I2C（4ピン）", nl: "SSD1306 OLED 0.96\" I2C (4-pins)", "no": "SSD1306 OLED 0.96\" I2C (4 pinner)", pl: "SSD1306 OLED 0.96\" I2C (4 piny)", pt: "SSD1306 OLED 0.96\" I2C (4 pinos)", sv: "SSD1306 OLED 0.96\" I2C (4 stift)", zh: "SSD1306 OLED 0.96\" I2C（4 针）"}
+  doc: {en: "The 4-pin I2C header of the common 0.96 inch 128 × 64 OLED modules with the SSD1306 controller. Drawn from the front (display facing you, header at the top); the pins are counted 1 to 4 from the left, as LCDWiki numbers them. Two pin orders are on sale: choose the variant that matches the silkscreen of your board.", de: "Der 4-polige I2C-Anschluss der verbreiteten 0,96-Zoll-OLED-Module mit 128 × 64 Pixeln und SSD1306-Controller. Gezeichnet von vorn (Display zum Betrachter, Stiftleiste oben); die Pins sind von links 1 bis 4 gezählt, wie LCDWiki sie nummeriert. Zwei Pinfolgen sind im Handel: die Variante wählen, die zur Beschriftung der eigenen Platine passt."}
+  notes: {en: "Two pin orders are on sale and the boards look alike: VCC-GND-SCL-SDA and GND-VCC-SCL-SDA. A module of one order on a cable or board made for the other gets its supply reversed, which can destroy it: read the silkscreen every time. Supply at VCC: 3.3 to 5 V according to LCDWiki, Velleman and Joy-IT; the LCDWiki board has a 3.3 V regulator (XC6206) and 4.7 kΩ pull-ups from SCL and SDA to its 3.3 V rail. The SSD1306 itself runs on 1.65 to 3.3 V and allows no more than VDD + 0.3 V at its inputs. The vendors disagree on 5 V bus levels: LCDWiki and Velleman call the module compatible with 3.3 V and 5 V logic, Joy-IT states a 3.3 V logic level and demands a level shifter on a 5 V Arduino. I2C address 0x3C (LCDWiki writes it in the 8-bit form 0x78); a resistor on the back moves it to 0x3D (0x7A). The header has no reset pin. The 1.3 inch modules with the SH1106 controller exist in the same two orders (LCDWiki MC130VX and MC130GX) and need an SH1106 driver. Clones differ; the silkscreen decides.", de: "Zwei Pinfolgen sind im Handel, und die Platinen sehen gleich aus: VCC-GND-SCL-SDA und GND-VCC-SCL-SDA. Ein Modul der einen Folge an einem Kabel oder einer Platine für die andere wird verpolt versorgt und kann dadurch zerstört werden: jedes Mal die Beschriftung lesen. Versorgung an VCC: 3,3 bis 5 V laut LCDWiki, Velleman und Joy-IT; die LCDWiki-Platine hat einen 3,3-V-Regler (XC6206) und 4,7-kΩ-Pull-ups von SCL und SDA an ihre 3,3-V-Schiene. Der SSD1306 selbst läuft mit 1,65 bis 3,3 V und verträgt an den Eingängen höchstens VDD + 0,3 V. Bei 5-V-Buspegeln widersprechen sich die Anbieter: LCDWiki und Velleman nennen das Modul kompatibel mit 3,3-V- und 5-V-Logik, Joy-IT nennt 3,3 V Logikpegel und verlangt an einem 5-V-Arduino einen Pegelwandler. I2C-Adresse 0x3C (LCDWiki schreibt sie in der 8-Bit-Form 0x78); ein Widerstand auf der Rückseite stellt sie auf 0x3D (0x7A) um. Die Stiftleiste hat keinen Reset-Pin. Die 1,3-Zoll-Module mit SH1106-Controller gibt es in denselben zwei Folgen (LCDWiki MC130VX und MC130GX); sie brauchen einen SH1106-Treiber. Nachbauten weichen ab; die Beschriftung der Platine entscheidet."}
+  tags: ["ssd1306", "oled", "0.96", "0,96", "128x64", "i2c", "iic", "twi", "sda", "scl", "sh1106", "1.3", "display", "anzeige", "modul", "module", "4-pin", "4-polig", "pinout", "belegung", "stiftleiste", "0x3c", "0x3d", "0x78", "mc096vx", "mc096gx", "sbc-oled01", "wpi438", "arduino", "esp32", "esp8266"]
+  source: "LCDWiki (QDtech), 0.96inch OLED Module MC096VX and MC096GX (interface definition, schematic of 2018-06-11, size drawing); Velleman, WPI438 manual V. 01 of 22/12/2021 (page 3); Joy-IT, SBC-OLED01 manual of 2024-03-22 (sections 2 and 3) and datasheet of 2022-01-06; Solomon Systech, SSD1306 Advance Information Rev 1.1, April 2008 (features, section 8.1.5, Table 11-1); LCDWiki, 1.3inch IIC OLED Module MC130GX&MC130VX User Manual Rev1.0 (SH1106)"
+  views:
+    plug: {en: "Module seen from the front (display facing you, header at the top)", de: "Modul von vorn gesehen (Display zum Betrachter, Stiftleiste oben)"}
+    socket: {en: "Module seen from the back (component side, header at the top)", de: "Modul von hinten gesehen (Bauteilseite, Stiftleiste oben)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["1", "2", "3", "4"]}
+  variants:
+    - id: vcc_gnd
+      name: {en: "VCC-GND-SCL-SDA", de: "VCC-GND-SCL-SDA"}
+      pins:
+        - {number: "1", name: "VCC", function: {en: "Supply, 3.3 to 5 V (vendor data)", de: "Versorgung, 3,3 bis 5 V (Anbieterangabe)"}, type: power, notes: {en: "On boards of the other variant this position is GND.", de: "Bei Platinen der anderen Variante liegt an dieser Stelle GND."}}
+        - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground, notes: {en: "On boards of the other variant this position is VCC.", de: "Bei Platinen der anderen Variante liegt an dieser Stelle VCC."}}
+        - {number: "3", name: "SCL", function: {en: "I2C clock (D0 of the SSD1306)", de: "I2C-Takt (D0 des SSD1306)"}, type: data}
+        - {number: "4", name: "SDA", function: {en: "I2C data (SDAIN/D1 for input together with SDAOUT/D2 for output of the SSD1306)", de: "I2C-Daten (SDAIN/D1 als Eingang zusammen mit SDAOUT/D2 als Ausgang des SSD1306)"}, type: data}
+    - id: gnd_vcc
+      name: {en: "GND-VCC-SCL-SDA", de: "GND-VCC-SCL-SDA"}
+      pins:
+        - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground, notes: {en: "On boards of the other variant this position is VCC.", de: "Bei Platinen der anderen Variante liegt an dieser Stelle VCC."}}
+        - {number: "2", name: "VCC", function: {en: "Supply, 3.3 to 5 V (vendor data)", de: "Versorgung, 3,3 bis 5 V (Anbieterangabe)"}, type: power, notes: {en: "On boards of the other variant this position is GND.", de: "Bei Platinen der anderen Variante liegt an dieser Stelle GND."}}
+        - {number: "3", name: "SCL", function: {en: "I2C clock (D0 of the SSD1306)", de: "I2C-Takt (D0 des SSD1306)"}, type: data}
+        - {number: "4", name: "SDA", function: {en: "I2C data (SDAIN/D1 for input together with SDAOUT/D2 for output of the SSD1306)", de: "I2C-Daten (SDAIN/D1 als Eingang zusammen mit SDAOUT/D2 als Ausgang des SSD1306)"}, type: data}
+
+- id: lcd1602
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "HD44780 LCD 16×2 / 20×4 (16 pinů)", da: "HD44780 LCD 16×2 / 20×4 (16 ben)", de: "HD44780 LCD 16×2 / 20×4 (16-polig)", el: "HD44780 LCD 16×2 / 20×4 (16 ακίδες)", en: "HD44780 LCD 16×2 / 20×4 (16-pin)", es: "HD44780 LCD 16×2 / 20×4 (16 pines)", fr: "HD44780 LCD 16×2 / 20×4 (16 broches)", hi: "HD44780 LCD 16×2 / 20×4 (16-पिन)", it: "HD44780 LCD 16×2 / 20×4 (16 pin)", ja: "HD44780 LCD 16×2 / 20×4（16ピン）", nl: "HD44780 LCD 16×2 / 20×4 (16-pins)", "no": "HD44780 LCD 16×2 / 20×4 (16 pinner)", pl: "HD44780 LCD 16×2 / 20×4 (16 pinów)", pt: "HD44780 LCD 16×2 / 20×4 (16 pinos)", sv: "HD44780 LCD 16×2 / 20×4 (16 stift)", zh: "HD44780 LCD 16×2 / 20×4（16 针）"}
+  doc: {en: "The 16-pin header of character LCD modules with an HD44780 or compatible controller: 16 × 2 (\"1602\") and 20 × 4 (\"2004\"). Drawn from the front (display facing you, header at the top edge), pin 1 at the left; the numbers are those of the module datasheets.", de: "Die 16-polige Stiftleiste von Zeichen-LCD-Modulen mit HD44780 oder kompatiblem Controller: 16 × 2 (\"1602\") und 20 × 4 (\"2004\"). Gezeichnet von vorn (Display zum Betrachter, Stiftleiste an der Oberkante), Pin 1 links; die Nummern stammen aus den Moduldatenblättern."}
+  notes: {en: "Supply: the usual modules are 5 V types (Tinsharp: 4.8 to 5.2 V; Xiamen Ocular: 5 V, with a separate 3 V version); Hitachi's HD44780U chip covers 2.7 to 5.5 V. Logic level: at a 5 V supply the HD44780U reads 2.2 V as high, but Tinsharp, whose modules use an SPLC780D-type controller, asks for 0.7 × VDD (3.5 V), so 3.3 V signals are not guaranteed on every module. V0 sets the contrast: Tinsharp draws a 20 to 50 kΩ potentiometer between VDD and VSS with the wiper at V0. In 4-bit operation only DB4 to DB7 are used. R/W low means write; when it is high the module drives the data bus. Backlight: Tinsharp gives 4.1 V at 100 mA, Xiamen Ocular 4.2 V at 120 mA, and Tinsharp warns that +5 V directly at the backlight pins ruins it, so use a series resistor unless your board has one. Xiamen Ocular says that, depending on the version, the backlight is fed through pins 15 and 16, through pins 1 and 2 or through separate A and K pads. Tinsharp's 20 × 4 module has the same 16 pins. Other makers and clones may differ: the 1 and 16 printed on the board decide.", de: "Versorgung: Die üblichen Module sind 5-V-Typen (Tinsharp: 4,8 bis 5,2 V; Xiamen Ocular: 5 V, daneben eine eigene 3-V-Ausführung); Hitachis HD44780U deckt 2,7 bis 5,5 V ab. Logikpegel: Bei 5 V Versorgung liest der HD44780U 2,2 V als High, Tinsharp, dessen Module einen Controller vom Typ SPLC780D haben, verlangt aber 0,7 × VDD (3,5 V); 3,3-V-Signale sind also nicht bei jedem Modul garantiert. V0 stellt den Kontrast ein: Tinsharp zeichnet ein Potentiometer mit 20 bis 50 kΩ zwischen VDD und VSS, Schleifer an V0. Im 4-Bit-Betrieb werden nur DB4 bis DB7 benutzt. R/W low heißt Schreiben; bei High treibt das Modul den Datenbus. Hintergrundbeleuchtung: Tinsharp nennt 4,1 V bei 100 mA, Xiamen Ocular 4,2 V bei 120 mA, und Tinsharp warnt, dass +5 V direkt an den Beleuchtungspins sie zerstören: also einen Vorwiderstand vorsehen, wenn die Platine keinen hat. Laut Xiamen Ocular wird die Beleuchtung je nach Ausführung über die Pins 15 und 16, über die Pins 1 und 2 oder über eigene Pads A und K gespeist. Tinsharps 20 × 4-Modul hat dieselben 16 Pins. Andere Hersteller und Nachbauten können abweichen: die auf der Platine gedruckten Ziffern 1 und 16 entscheiden."}
+  tags: ["lcd1602", "1602", "1602a", "lcd2004", "2004", "2004a", "hd44780", "hd44780u", "splc780", "ks0066", "character lcd", "zeichen-lcd", "textdisplay", "lcd", "16x2", "20x4", "parallel", "4-bit", "8-bit", "rs", "rw", "enable", "v0", "contrast", "kontrast", "backlight", "hintergrundbeleuchtung", "tc1602a", "tc2004a", "gdm1602k", "16-pin", "16-polig", "pinout", "belegung", "stiftleiste", "arduino", "liquidcrystal"]
+  source: "Tinsharp Industrial, TC1602A-01T Specification for Approval V00 2009-09-23 (pages 3 to 6) and TC2004A-01 V00 2009-07-07 (pages 4 and 5); Xiamen Ocular, GDM1602K datasheet (pin table, drawing, electrical characteristics); Hitachi, HD44780U (LCD-II) datasheet ADE-207-272(Z) Rev. 0.0, September 1999 (features, table Pin Functions, DC characteristics)"
+  views:
+    plug: {en: "Module seen from the front (display facing you, header at the top edge)", de: "Modul von vorn gesehen (Display zum Betrachter, Stiftleiste an der Oberkante)"}
+    socket: {en: "Module seen from the back (component side, header at the top edge)", de: "Modul von hinten gesehen (Bauteilseite, Stiftleiste an der Oberkante)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"]}
+  pins:
+    - {number: "1", name: "VSS", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "2", name: "VDD", function: {en: "Logic supply, +5 V on the usual modules", de: "Logikversorgung, +5 V bei den üblichen Modulen"}, type: power}
+    - {number: "3", name: "V0", function: {en: "Contrast voltage (LCD drive), from a potentiometer between VDD and VSS", de: "Kontrastspannung (LCD-Ansteuerung), von einem Potentiometer zwischen VDD und VSS"}, type: signal}
+    - {number: "4", name: "RS", function: {en: "Register select: high = data register, low = instruction register", de: "Registerauswahl: high = Datenregister, low = Befehlsregister"}, type: signal}
+    - {number: "5", name: "R/W", function: {en: "Read/write: high = read, low = write", de: "Lesen/Schreiben: high = Lesen, low = Schreiben"}, type: signal}
+    - {number: "6", name: "E", function: {en: "Enable: starts the data read or write", de: "Enable: startet das Lesen oder Schreiben der Daten"}, type: signal}
+    - {number: "7", name: "DB0", function: {en: "Data bus bit 0 (8-bit operation only; unused in 4-bit operation)", de: "Datenbus Bit 0 (nur im 8-Bit-Betrieb; im 4-Bit-Betrieb unbenutzt)"}, type: data}
+    - {number: "8", name: "DB1", function: {en: "Data bus bit 1 (8-bit operation only; unused in 4-bit operation)", de: "Datenbus Bit 1 (nur im 8-Bit-Betrieb; im 4-Bit-Betrieb unbenutzt)"}, type: data}
+    - {number: "9", name: "DB2", function: {en: "Data bus bit 2 (8-bit operation only; unused in 4-bit operation)", de: "Datenbus Bit 2 (nur im 8-Bit-Betrieb; im 4-Bit-Betrieb unbenutzt)"}, type: data}
+    - {number: "10", name: "DB3", function: {en: "Data bus bit 3 (8-bit operation only; unused in 4-bit operation)", de: "Datenbus Bit 3 (nur im 8-Bit-Betrieb; im 4-Bit-Betrieb unbenutzt)"}, type: data}
+    - {number: "11", name: "DB4", function: {en: "Data bus bit 4 (used in 4-bit and 8-bit operation)", de: "Datenbus Bit 4 (im 4-Bit- und 8-Bit-Betrieb genutzt)"}, type: data}
+    - {number: "12", name: "DB5", function: {en: "Data bus bit 5 (used in 4-bit and 8-bit operation)", de: "Datenbus Bit 5 (im 4-Bit- und 8-Bit-Betrieb genutzt)"}, type: data}
+    - {number: "13", name: "DB6", function: {en: "Data bus bit 6 (used in 4-bit and 8-bit operation)", de: "Datenbus Bit 6 (im 4-Bit- und 8-Bit-Betrieb genutzt)"}, type: data}
+    - {number: "14", name: "DB7", function: {en: "Data bus bit 7; also the busy flag when read", de: "Datenbus Bit 7; beim Lesen auch das Busy-Flag"}, type: data}
+    - {number: "15", name: "LED+", function: {en: "Backlight anode (A)", de: "Anode der Hintergrundbeleuchtung (A)"}, type: power, notes: {en: "About 4.1 to 4.2 V at the LED; not +5 V directly (Tinsharp).", de: "Etwa 4,1 bis 4,2 V an der LED; nicht direkt +5 V (Tinsharp)."}}
+    - {number: "16", name: "LED-", function: {en: "Backlight cathode (K)", de: "Kathode der Hintergrundbeleuchtung (K)"}, type: ground}
+
+- id: lcd_i2c_backpack
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "I2C adaptér pro LCD (PCF8574)", da: "I2C-adapter til LCD (PCF8574)", de: "I2C-Adapter für LCD (PCF8574)", el: "Προσαρμογέας I2C για LCD (PCF8574)", en: "I2C LCD backpack (PCF8574)", es: "Adaptador I2C para LCD (PCF8574)", fr: "Adaptateur I2C pour LCD (PCF8574)", hi: "I2C LCD बैकपैक (PCF8574)", it: "Adattatore I2C per LCD (PCF8574)", ja: "I2C LCDバックパック (PCF8574)", nl: "I2C-adapter voor LCD (PCF8574)", "no": "I2C-adapter for LCD (PCF8574)", pl: "Adapter I2C do LCD (PCF8574)", pt: "Adaptador I2C para LCD (PCF8574)", sv: "I2C-adapter för LCD (PCF8574)", zh: "I2C LCD 转接板 (PCF8574)"}
+  doc: {en: "The 4-pin header of the PCF8574 adapter board (\"backpack\") that is soldered to the 16-pin header of an HD44780 character LCD and drives it over I2C. Drawn as on the back of the LCD: adapter facing you, the 16-pin row at the top, the 4-pin header at the right edge. The board prints names, no numbers.", de: "Der 4-polige Anschluss der PCF8574-Adapterplatine (\"Backpack\"), die an die 16-polige Stiftleiste eines HD44780-Zeichen-LCDs gelötet wird und es über I2C ansteuert. Gezeichnet wie auf der Rückseite des LCDs: Adapter zum Betrachter, die 16-polige Reihe oben, die 4-polige Stiftleiste am rechten Rand. Die Platine druckt Namen, keine Nummern."}
+  notes: {en: "Supply: the PCF8574 runs on 2.5 to 6 V, but VCC also feeds the LCD and its backlight, and Handson Technology gives 5 V. The PCF8574's inputs are not overvoltage tolerant and read high from 0.7 × VDD (3.5 V at 5 V), so a 3.3 V bus is outside the guaranteed range of a 5 V backpack. I2C address: A0 to A2 are pulled high and a solder bridge pulls one low. A PCF8574 gives 0x20 to 0x27 (0x27 with all pads open), a PCF8574A 0x38 to 0x3F (0x3F with all pads open): read the chip marking or scan the bus. Bus speed 100 kHz (NXP). Port bits according to the Handson schematic and ProtoSupplies: P0 = RS, P1 = R/W, P2 = E, P3 = backlight (through a transistor), P4 to P7 = D4 to D7; the LCD runs in 4-bit mode and D0 to D3 stay open. The blue trimmer sets the contrast voltage V0: a display that seems dead often only needs it adjusted. The jumper marked LED feeds the backlight; remove it to switch the backlight off or to feed it externally. There is no maker document; clones may use another port mapping, and then the library needs that mapping.", de: "Versorgung: Der PCF8574 läuft mit 2,5 bis 6 V, aber VCC speist auch das LCD und dessen Hintergrundbeleuchtung, und Handson Technology nennt 5 V. Die Eingänge des PCF8574 sind nicht überspannungsfest und lesen High erst ab 0,7 × VDD (3,5 V bei 5 V); ein 3,3-V-Bus liegt bei einem 5-V-Adapter also außerhalb des garantierten Bereichs. I2C-Adresse: A0 bis A2 sind hochgezogen, eine Lötbrücke zieht ein Bit auf low. Ein PCF8574 ergibt 0x20 bis 0x27 (0x27 bei offenen Pads), ein PCF8574A 0x38 bis 0x3F (0x3F bei offenen Pads): die Chipbeschriftung lesen oder den Bus scannen. Busgeschwindigkeit 100 kHz (NXP). Portbits laut Handson-Schaltplan und ProtoSupplies: P0 = RS, P1 = R/W, P2 = E, P3 = Hintergrundbeleuchtung (über einen Transistor), P4 bis P7 = D4 bis D7; das LCD läuft im 4-Bit-Betrieb, D0 bis D3 bleiben offen. Der blaue Trimmer stellt die Kontrastspannung V0 ein: Ein scheinbar totes Display braucht oft nur diese Einstellung. Der mit LED beschriftete Jumper speist die Hintergrundbeleuchtung; abziehen, um sie auszuschalten oder extern zu speisen. Es gibt kein Herstellerdokument; Nachbauten können eine andere Portzuordnung haben, dann braucht die Bibliothek diese Zuordnung."}
+  tags: ["pcf8574", "pcf8574t", "pcf8574a", "pcf8574at", "i2c", "iic", "twi", "lcd", "lcd1602", "lcd2004", "1602", "2004", "hd44780", "backpack", "adapter", "i2c lcd", "serial lcd", "liquidcrystal_i2c", "0x27", "0x3f", "sda", "scl", "contrast", "kontrast", "backlight", "hintergrundbeleuchtung", "4-pin", "4-polig", "pinout", "belegung", "stiftleiste", "modul", "module", "arduino"]
+  source: "Handson Technology, User Guide I2C Serial Interface 1602 LCD Module, SKU DSP-1182 (pages 1 to 3: brief data, address pads, reference circuit diagram, photo); ProtoSupplies, LCD I2C Interface Adapter (pin list and port mapping); Last Minute Engineers, Interfacing an I2C LCD with Arduino (pinout); NXP, PCF8574; PCF8574A Product data sheet Rev. 5, 27 May 2013 (sections 1, 2 and 7.1, Tables 4 and 5, static characteristics)"
+  views:
+    plug: {en: "Adapter seen from its component side (on the back of the LCD, 16-pin row at the top, 4-pin header at the right)", de: "Adapter von der Bauteilseite gesehen (auf der Rückseite des LCDs, 16-polige Reihe oben, 4-polige Stiftleiste rechts)"}
+    socket: {en: "Mirror image: seen through the LCD from its front (4-pin header at the left)", de: "Spiegelbild: von der Vorderseite durch das LCD gesehen (4-polige Stiftleiste links)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["GND"]}
+      - {pins: ["VCC"]}
+      - {pins: ["SDA"]}
+      - {pins: ["SCL"]}
+  pins:
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "VCC", name: "VCC", function: {en: "Supply, 5 V (feeds the PCF8574, the LCD and the backlight)", de: "Versorgung, 5 V (speist PCF8574, LCD und Hintergrundbeleuchtung)"}, type: power}
+    - {number: "SDA", name: "SDA", function: {en: "I2C data", de: "I2C-Daten"}, type: data}
+    - {number: "SCL", name: "SCL", function: {en: "I2C clock", de: "I2C-Takt"}, type: data}
+
+- id: tft_ili9341_spi
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "ILI9341 SPI TFT 2.4\" / 2.8\" / 3.2\" (14 pinů)", da: "ILI9341 SPI TFT 2.4\" / 2.8\" / 3.2\" (14 ben)", de: "ILI9341 SPI TFT 2.4\" / 2.8\" / 3.2\" (14-polig)", el: "ILI9341 SPI TFT 2.4\" / 2.8\" / 3.2\" (14 ακίδες)", en: "ILI9341 SPI TFT 2.4\" / 2.8\" / 3.2\" (14-pin)", es: "ILI9341 SPI TFT 2.4\" / 2.8\" / 3.2\" (14 pines)", fr: "ILI9341 SPI TFT 2.4\" / 2.8\" / 3.2\" (14 broches)", hi: "ILI9341 SPI TFT 2.4\" / 2.8\" / 3.2\" (14-पिन)", it: "ILI9341 SPI TFT 2.4\" / 2.8\" / 3.2\" (14 pin)", ja: "ILI9341 SPI TFT 2.4\" / 2.8\" / 3.2\"（14ピン）", nl: "ILI9341 SPI TFT 2.4\" / 2.8\" / 3.2\" (14-pins)", "no": "ILI9341 SPI TFT 2.4\" / 2.8\" / 3.2\" (14 pinner)", pl: "ILI9341 SPI TFT 2.4\" / 2.8\" / 3.2\" (14 pinów)", pt: "ILI9341 SPI TFT 2.4\" / 2.8\" / 3.2\" (14 pinos)", sv: "ILI9341 SPI TFT 2.4\" / 2.8\" / 3.2\" (14 stift)", zh: "ILI9341 SPI TFT 2.4\" / 2.8\" / 3.2\"（14 针）"}
+  doc: {en: "The red 240 × 320 SPI TFT modules with the ILI9341 controller, an SD card slot and optional resistive touch (2.4, 2.8 and 3.2 inch). Drawn from the back (component side with the SD slot and the printed pin names) with the 14-pin header at the left: pin 1 (VCC) at the bottom, pin 14 (T_IRQ) at the top; the four SD pads are on the opposite edge. The numbers 1 to 14 are those of LCDWiki's tables.", de: "Die roten SPI-TFT-Module mit 240 × 320 Pixeln, ILI9341-Controller, SD-Kartenschacht und optionalem resistivem Touch (2,4, 2,8 und 3,2 Zoll). Gezeichnet von hinten (Bauteilseite mit SD-Schacht und den aufgedruckten Pinnamen) mit der 14-poligen Stiftleiste links: Pin 1 (VCC) unten, Pin 14 (T_IRQ) oben; die vier SD-Pads liegen an der gegenüberliegenden Kante. Die Nummern 1 bis 14 stammen aus den Tabellen von LCDWiki."}
+  notes: {en: "Seen from the display side the board is mirrored: the header is then at the right. Supply at VCC: 3.3 to 5 V (LCDWiki, AZ-Delivery); LCDWiki's schematic has a 3.3 V regulator (XC6206) and a solder bridge J1 that bypasses it. All signals are 3.3 V only: LCDWiki and AZ-Delivery state a 3.3 V logic level, PJRC warns that CS, D/C, SDI, SCK, T_CLK, T_CS and T_DIN are not 5 V tolerant, and Ilitek limits the inputs of the ILI9341 to VDDI + 0.3 V. The board has no level shifter, so a 5 V Arduino needs one. DC low = command, high = data (Ilitek; the pin tables of LCDWiki and AZ-Delivery state the reverse). LED switches the backlight: high = on, tie it to 3.3 V if it is not switched (LCDWiki, whose board has a transistor); PJRC feeds LED from 5 V through 100 Ω instead, so check your board revision. SDO(MISO) may stay open if nothing is read back. The touch controller (XPT2046, only on boards with touch) has its own SPI pins and may share the display's bus with its own chip select; T_IRQ goes low on touch. The SD slot is wired to four separate pads; LCDWiki's schematic has 1 kΩ in series with SD_CS, SD_MOSI and SD_SCK, while SD_MISO is connected directly; PJRC advises against using the slot without a hardware modification. LCDWiki's 2.4 and 3.2 inch modules (MSP2402, MSP3218) have the same 14 pins. Clones and board revisions differ; the silkscreen decides.", de: "Von der Displayseite gesehen ist die Platine gespiegelt: Die Stiftleiste liegt dann rechts. Versorgung an VCC: 3,3 bis 5 V (LCDWiki, AZ-Delivery); der Schaltplan von LCDWiki hat einen 3,3-V-Regler (XC6206) und eine Lötbrücke J1, die ihn überbrückt. Alle Signale nur 3,3 V: LCDWiki und AZ-Delivery nennen 3,3 V Logikpegel, PJRC warnt, dass CS, D/C, SDI, SCK, T_CLK, T_CS und T_DIN nicht 5-V-tolerant sind, und Ilitek begrenzt die Eingänge des ILI9341 auf VDDI + 0,3 V. Die Platine hat keinen Pegelwandler; ein 5-V-Arduino braucht also einen. DC low = Befehl, high = Daten (Ilitek; die Pintabellen von LCDWiki und AZ-Delivery nennen es umgekehrt). LED schaltet die Hintergrundbeleuchtung: high = an, ungeschaltet an 3,3 V legen (LCDWiki, dessen Platine einen Transistor hat); PJRC speist LED stattdessen aus 5 V über 100 Ω, also die eigene Platinenversion prüfen. SDO(MISO) darf offen bleiben, wenn nichts zurückgelesen wird. Der Touch-Controller (XPT2046, nur bei Platinen mit Touch) hat eigene SPI-Pins und darf mit eigenem Chip-Select am Bus des Displays hängen; T_IRQ geht bei Berührung auf low. Der SD-Schacht ist auf vier eigene Pads geführt; im Schaltplan von LCDWiki liegt 1 kΩ in Reihe zu SD_CS, SD_MOSI und SD_SCK, SD_MISO ist direkt verbunden; PJRC rät davon ab, den Schacht ohne Hardware-Änderung zu benutzen. Die 2,4- und 3,2-Zoll-Module von LCDWiki (MSP2402, MSP3218) haben dieselben 14 Pins. Nachbauten und Platinenversionen weichen ab; die Beschriftung entscheidet."}
+  tags: ["ili9341", "tft", "lcd", "spi", "2.8", "2,8", "2.4", "3.2", "240x320", "msp2807", "msp2806", "msp2402", "msp3218", "xpt2046", "touch", "touchscreen", "resistive", "sd", "sd card", "sd-karte", "t_irq", "t_cs", "dc", "rs", "reset", "led", "backlight", "hintergrundbeleuchtung", "display", "anzeige", "modul", "module", "14-pin", "14-polig", "pinout", "belegung", "stiftleiste", "arduino", "esp32", "tft_espi"]
+  source: "LCDWiki (QDtech), 2.8inch SPI Module ILI9341 SKU:MSP2807 (interface definition, user manual CR2018-MI3028 Rev1.0 page 3, schematic of 2019-06-15) and the pages of MSP2402 and MSP3218; AZ-Delivery, 2.8 inch TFT Touch Display datasheet (pages 2 to 4); PJRC, Color 320x240 TFT Touchscreen, ILI9341 Controller Chip (connection table and caution); Ilitek, ILI9341 specification V1.11 (pin descriptions, section 18.1)"
+  shape:
+    type: board
+    connector: none
+    left: ["14", "13", "12", "11", "10", "9", "8", "7", "6", "5", "4", "3", "2", "1"]
+    right: [null, null, null, null, null, "SD_SCK", "SD_MISO", "SD_MOSI", "SD_CS", null, null, null, null, null]
+  pins:
+    - {number: "1", name: "VCC", function: {en: "Supply, 3.3 to 5 V (vendor data)", de: "Versorgung, 3,3 bis 5 V (Anbieterangabe)"}, type: power}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "3", name: "CS", function: {en: "Display chip select, active low", de: "Chip-Select des Displays, aktiv low"}, type: signal}
+    - {number: "4", name: "RESET", function: {en: "Display reset, active low", de: "Reset des Displays, aktiv low"}, type: signal}
+    - {number: "5", name: "DC", function: {en: "Data/command select (also printed DC/RS): low = command, high = data", de: "Daten/Befehl-Auswahl (auch DC/RS beschriftet): low = Befehl, high = Daten"}, type: signal}
+    - {number: "6", name: "SDI(MOSI)", function: {en: "SPI data into the display", de: "SPI-Daten in das Display"}, type: data}
+    - {number: "7", name: "SCK", function: {en: "SPI clock of the display", de: "SPI-Takt des Displays"}, type: data}
+    - {number: "8", name: "LED", function: {en: "Backlight control: high = on", de: "Steuerung der Hintergrundbeleuchtung: high = an"}, type: signal}
+    - {number: "9", name: "SDO(MISO)", function: {en: "SPI data out of the display; may stay open if nothing is read", de: "SPI-Daten aus dem Display; darf offen bleiben, wenn nichts gelesen wird"}, type: data}
+    - {number: "10", name: "T_CLK", function: {en: "Touch controller SPI clock", de: "SPI-Takt des Touch-Controllers"}, type: data}
+    - {number: "11", name: "T_CS", function: {en: "Touch controller chip select, active low", de: "Chip-Select des Touch-Controllers, aktiv low"}, type: signal}
+    - {number: "12", name: "T_DIN", function: {en: "Touch controller SPI data in", de: "SPI-Dateneingang des Touch-Controllers"}, type: data}
+    - {number: "13", name: "T_DO", function: {en: "Touch controller SPI data out", de: "SPI-Datenausgang des Touch-Controllers"}, type: data}
+    - {number: "14", name: "T_IRQ", function: {en: "Touch interrupt output, low while touched", de: "Touch-Interrupt-Ausgang, low bei Berührung"}, type: signal}
+    - {number: "SD_CS", name: "SD_CS", function: {en: "SD card chip select (pad with the square outline)", de: "Chip-Select der SD-Karte (Pad mit quadratischem Umriss)"}, type: signal}
+    - {number: "SD_MOSI", name: "SD_MOSI", function: {en: "SD card SPI data in", de: "SPI-Dateneingang der SD-Karte"}, type: data}
+    - {number: "SD_MISO", name: "SD_MISO", function: {en: "SD card SPI data out", de: "SPI-Datenausgang der SD-Karte"}, type: data}
+    - {number: "SD_SCK", name: "SD_SCK", function: {en: "SD card SPI clock", de: "SPI-Takt der SD-Karte"}, type: data}
+
+- id: tft_st7735_18
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "ST7735 SPI TFT 1.8\" (8 pinů)", da: "ST7735 SPI TFT 1.8\" (8 ben)", de: "ST7735 SPI TFT 1.8\" (8-polig)", el: "ST7735 SPI TFT 1.8\" (8 ακίδες)", en: "ST7735 SPI TFT 1.8\" (8-pin)", es: "ST7735 SPI TFT 1.8\" (8 pines)", fr: "ST7735 SPI TFT 1.8\" (8 broches)", hi: "ST7735 SPI TFT 1.8\" (8-पिन)", it: "ST7735 SPI TFT 1.8\" (8 pin)", ja: "ST7735 SPI TFT 1.8\"（8ピン）", nl: "ST7735 SPI TFT 1.8\" (8-pins)", "no": "ST7735 SPI TFT 1.8\" (8 pinner)", pl: "ST7735 SPI TFT 1.8\" (8 pinów)", pt: "ST7735 SPI TFT 1.8\" (8 pinos)", sv: "ST7735 SPI TFT 1.8\" (8 stift)", zh: "ST7735 SPI TFT 1.8\"（8 针）"}
+  doc: {en: "The red 1.8 inch 128 × 160 SPI TFT module with the ST7735S controller and an SD card slot (silkscreen \"1.8TFT SPI 128*160\"). Drawn from the back (component side with the SD slot and the printed pin names) with the 8-pin header at the left: pin 1 (VCC) at the bottom, pin 8 (LED) at the top; the four SD pads are on the opposite edge. The numbers 1 to 8 are those of LCDWiki's table.", de: "Das rote 1,8-Zoll-SPI-TFT-Modul mit 128 × 160 Pixeln, ST7735S-Controller und SD-Kartenschacht (Aufdruck \"1.8TFT SPI 128*160\"). Gezeichnet von hinten (Bauteilseite mit SD-Schacht und den aufgedruckten Pinnamen) mit der 8-poligen Stiftleiste links: Pin 1 (VCC) unten, Pin 8 (LED) oben; die vier SD-Pads liegen an der gegenüberliegenden Kante. Die Nummern 1 bis 8 stammen aus der Tabelle von LCDWiki."}
+  notes: {en: "Seen from the display side the board is mirrored: the header is then at the right. The labels look like I2C, but the interface is SPI: SDA is the SPI data line (MOSI), SCK the SPI clock and A0 the data/command line that other boards call DC or RS (low = command, high = data according to Sitronix; LCDWiki's table states the reverse). There is no MISO pin: the ST7735S has one bidirectional data line and the display is normally only written. Supply at VCC: 3.3 to 5 V (LCDWiki); LCDWiki's schematic has a regulator (CE6209) from VCC to the 3 V rail of panel and SD card and a solder jumper J1 that bridges it. All signals are 3.3 V only: LCDWiki states 3.3 V logic, Sitronix allows at most 3.7 V I/O supply and VDDI + 0.3 V at the inputs, and the board has no level shifter, so a 5 V Arduino needs one. LED feeds the backlight through 7.5 Ω (LCDWiki's schematic); LCDWiki says to connect it to 3.3 V when it is not switched. The SD slot is wired to four separate pads, with 1 kΩ in series with SD_CS, SD_MOSI and SD_SCK. Other 1.8 inch boards have other headers, for example Joy-IT's RB-TFT1.8 (VCC, GND, SCL, SDA, RS/DC, RES, CS) or Adafruit's breakout. Clones differ; the silkscreen decides.", de: "Von der Displayseite gesehen ist die Platine gespiegelt: Die Stiftleiste liegt dann rechts. Die Beschriftung sieht nach I2C aus, die Schnittstelle ist aber SPI: SDA ist die SPI-Datenleitung (MOSI), SCK der SPI-Takt und A0 die Daten/Befehl-Leitung, die andere Platinen DC oder RS nennen (low = Befehl, high = Daten laut Sitronix; die Tabelle von LCDWiki nennt es umgekehrt). Einen MISO-Pin gibt es nicht: Der ST7735S hat eine bidirektionale Datenleitung, und das Display wird normalerweise nur beschrieben. Versorgung an VCC: 3,3 bis 5 V (LCDWiki); der Schaltplan von LCDWiki hat einen Regler (CE6209) von VCC auf die 3-V-Schiene von Panel und SD-Karte und einen Lötjumper J1, der ihn überbrückt. Alle Signale nur 3,3 V: LCDWiki nennt 3,3-V-Logik, Sitronix erlaubt höchstens 3,7 V I/O-Versorgung und VDDI + 0,3 V an den Eingängen, und die Platine hat keinen Pegelwandler; ein 5-V-Arduino braucht also einen. LED speist die Hintergrundbeleuchtung über 7,5 Ω (Schaltplan von LCDWiki); laut LCDWiki ungeschaltet an 3,3 V legen. Der SD-Schacht ist auf vier eigene Pads geführt, mit 1 kΩ in Reihe zu SD_CS, SD_MOSI und SD_SCK. Andere 1,8-Zoll-Platinen haben andere Stiftleisten, etwa Joy-ITs RB-TFT1.8 (VCC, GND, SCL, SDA, RS/DC, RES, CS) oder Adafruits Breakout. Nachbauten weichen ab; die Beschriftung entscheidet."}
+  tags: ["st7735", "st7735s", "st7735r", "tft", "lcd", "spi", "1.8", "1,8", "128x160", "msp1803", "a0", "dc", "rs", "sda", "sck", "mosi", "reset", "led", "backlight", "hintergrundbeleuchtung", "sd", "sd card", "sd-karte", "display", "anzeige", "modul", "module", "8-pin", "8-polig", "pinout", "belegung", "stiftleiste", "arduino", "esp32", "esp8266"]
+  source: "LCDWiki (QDtech), 1.8inch SPI Module ST7735S SKU:MSP1803 (interface definition, user manual CR2018-MI2778 Rev1.0 page 3, schematic of 15-Oct-2014); Random Nerd Tutorials, Guide to 1.8 TFT Display with Arduino (photo of both sides, wiring tables); Sitronix, ST7735S datasheet Version 1.1, 2011/11 (features, pin description, serial interface, absolute maximum ratings)"
+  shape:
+    type: board
+    connector: none
+    left: ["8", "7", "6", "5", "4", "3", "2", "1"]
+    right: [null, null, "SD_SCK", "SD_MISO", "SD_MOSI", "SD_CS", null, null]
+  pins:
+    - {number: "1", name: "VCC", function: {en: "Supply, 3.3 to 5 V (vendor data)", de: "Versorgung, 3,3 bis 5 V (Anbieterangabe)"}, type: power}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "3", name: "CS", function: {en: "Display chip select, active low", de: "Chip-Select des Displays, aktiv low"}, type: signal}
+    - {number: "4", name: "RESET", function: {en: "Display reset, active low", de: "Reset des Displays, aktiv low"}, type: signal}
+    - {number: "5", name: "A0", function: {en: "Data/command select (DC or RS on other boards; D/CX of the ST7735S): low = command, high = data. Not an address pin", de: "Daten/Befehl-Auswahl (DC oder RS auf anderen Platinen; D/CX des ST7735S): low = Befehl, high = Daten. Kein Adresspin"}, type: signal}
+    - {number: "6", name: "SDA", function: {en: "SPI data into the display (MOSI); not I2C", de: "SPI-Daten in das Display (MOSI); kein I2C"}, type: data}
+    - {number: "7", name: "SCK", function: {en: "SPI clock (SCL of the ST7735S); not I2C", de: "SPI-Takt (SCL des ST7735S); kein I2C"}, type: data}
+    - {number: "8", name: "LED", function: {en: "Backlight supply (through 7.5 Ω on LCDWiki's schematic); 3.3 V for always on", de: "Versorgung der Hintergrundbeleuchtung (im Schaltplan von LCDWiki über 7,5 Ω); 3,3 V für dauernd an"}, type: power}
+    - {number: "SD_CS", name: "SD_CS", function: {en: "SD card chip select (square pad)", de: "Chip-Select der SD-Karte (quadratisches Pad)"}, type: signal}
+    - {number: "SD_MOSI", name: "SD_MOSI", function: {en: "SD card SPI data in", de: "SPI-Dateneingang der SD-Karte"}, type: data}
+    - {number: "SD_MISO", name: "SD_MISO", function: {en: "SD card SPI data out", de: "SPI-Datenausgang der SD-Karte"}, type: data}
+    - {number: "SD_SCK", name: "SD_SCK", function: {en: "SD card SPI clock", de: "SPI-Takt der SD-Karte"}, type: data}
+
+- id: tft_st7789_13
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "ST7789 IPS TFT 1.3\" 240×240 (7 pinů)", da: "ST7789 IPS TFT 1.3\" 240×240 (7 ben)", de: "ST7789 IPS TFT 1.3\" 240×240 (7-polig)", el: "ST7789 IPS TFT 1.3\" 240×240 (7 ακίδες)", en: "ST7789 IPS TFT 1.3\" 240×240 (7-pin)", es: "ST7789 IPS TFT 1.3\" 240×240 (7 pines)", fr: "ST7789 IPS TFT 1.3\" 240×240 (7 broches)", hi: "ST7789 IPS TFT 1.3\" 240×240 (7-पिन)", it: "ST7789 IPS TFT 1.3\" 240×240 (7 pin)", ja: "ST7789 IPS TFT 1.3\" 240×240（7ピン）", nl: "ST7789 IPS TFT 1.3\" 240×240 (7-pins)", "no": "ST7789 IPS TFT 1.3\" 240×240 (7 pinner)", pl: "ST7789 IPS TFT 1.3\" 240×240 (7 pinów)", pt: "ST7789 IPS TFT 1.3\" 240×240 (7 pinos)", sv: "ST7789 IPS TFT 1.3\" 240×240 (7 stift)", zh: "ST7789 IPS TFT 1.3\" 240×240（7 针）"}
+  doc: {en: "The 7-pin header of the 1.3 inch 240 × 240 IPS module with the ST7789 controller and no chip-select pin. Drawn from the front (display facing you, header at the top), pin 1 (GND, square pad) at the left; the numbers are those of LCDWiki's table.", de: "Die 7-polige Stiftleiste des 1,3-Zoll-IPS-Moduls mit 240 × 240 Pixeln, ST7789-Controller und ohne Chip-Select-Pin. Gezeichnet von vorn (Display zum Betrachter, Stiftleiste oben), Pin 1 (GND, quadratisches Pad) links; die Nummern stammen aus der Tabelle von LCDWiki."}
+  notes: {en: "Supply 3.3 V only: LCDWiki gives VCC 3.3 V and its schematic feeds the panel straight from VCC, without a regulator; Sitronix allows 2.4 to 3.3 V and at most VDDI + 0.5 V at the inputs. So neither 5 V at VCC nor 5 V signals: a 5 V Arduino needs a level shifter or dividers on every line. No CS pin: the panel's chip select is tied to ground on the board (LCDWiki's schematic). The display therefore cannot share its SPI lines with other devices, and it often does not work in SPI mode 0: the TFT_eSPI library selects mode 3 for the ST7789 (\"Some ST7789 boards do not work with Mode 0\"). SCL and SDA are the SPI clock and SPI data (MOSI), not I2C, and there is no MISO. DC low = command, high = data. BLK switches the backlight: the board pulls it up, so the backlight is on when BLK is open and off when BLK is low. LCDWiki's 1.54 inch module (MSP1541) has eight pins with CS added: GND, VCC, SCL, SDA, RES, DC, CS, BLK. Boards of Waveshare, Adafruit and others have other orders. Clones differ; the silkscreen decides.", de: "Nur 3,3 V Versorgung: LCDWiki nennt VCC 3,3 V, und der Schaltplan speist das Panel direkt aus VCC, ohne Regler; Sitronix erlaubt 2,4 bis 3,3 V und an den Eingängen höchstens VDDI + 0,5 V. Also weder 5 V an VCC noch 5-V-Signale: Ein 5-V-Arduino braucht an jeder Leitung einen Pegelwandler oder Spannungsteiler. Kein CS-Pin: Das Chip-Select des Panels liegt auf der Platine fest an Masse (Schaltplan von LCDWiki). Das Display kann seine SPI-Leitungen deshalb nicht mit anderen Bausteinen teilen, und im SPI-Modus 0 arbeitet es oft nicht: Die Bibliothek TFT_eSPI wählt für den ST7789 Modus 3 (\"Some ST7789 boards do not work with Mode 0\"). SCL und SDA sind SPI-Takt und SPI-Daten (MOSI), kein I2C, und MISO gibt es nicht. DC low = Befehl, high = Daten. BLK schaltet die Hintergrundbeleuchtung: Die Platine zieht den Pin hoch, die Beleuchtung ist also bei offenem BLK an und bei BLK low aus. Das 1,54-Zoll-Modul von LCDWiki (MSP1541) hat acht Pins mit zusätzlichem CS: GND, VCC, SCL, SDA, RES, DC, CS, BLK. Platinen von Waveshare, Adafruit und anderen haben andere Reihenfolgen. Nachbauten weichen ab; die Beschriftung entscheidet."}
+  tags: ["st7789", "st7789v", "ips", "tft", "lcd", "spi", "1.3", "1,3", "1.54", "240x240", "msp1308", "msp1541", "no cs", "ohne cs", "spi mode 3", "scl", "sda", "res", "dc", "blk", "backlight", "hintergrundbeleuchtung", "display", "anzeige", "modul", "module", "7-pin", "7-polig", "pinout", "belegung", "stiftleiste", "arduino", "esp32", "tft_espi"]
+  source: "LCDWiki (QDtech), 1.3inch IPS Module (interface definition), user manual MSP1308 CR2019-MI4411 Rev1.0 (page 3), schematic 1.3inch IPS of 2019-08-05, and 1.54inch IPS Module MSP1541 (interface definition); Simple Circuit, Interfacing Arduino with ST7789 TFT Display (pin description); Bodmer, TFT_eSPI 2.5.44, TFT_eSPI.h (SPI mode); Sitronix, ST7789V datasheet Version 1.3, 2014/03 (features, pin description, absolute maximum ratings, serial interface)"
+  views:
+    plug: {en: "Module seen from the front (display facing you, header at the top)", de: "Modul von vorn gesehen (Display zum Betrachter, Stiftleiste oben)"}
+    socket: {en: "Module seen from the back (header at the top)", de: "Modul von hinten gesehen (Stiftleiste oben)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["1", "2", "3", "4", "5", "6", "7"]}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "2", name: "VCC", function: {en: "Supply, 3.3 V only (no regulator on the board)", de: "Versorgung, nur 3,3 V (kein Regler auf der Platine)"}, type: power}
+    - {number: "3", name: "SCL", function: {en: "SPI clock; not I2C", de: "SPI-Takt; kein I2C"}, type: data}
+    - {number: "4", name: "SDA", function: {en: "SPI data into the display (MOSI); not I2C", de: "SPI-Daten in das Display (MOSI); kein I2C"}, type: data}
+    - {number: "5", name: "RES", function: {en: "Reset, active low", de: "Reset, aktiv low"}, type: signal}
+    - {number: "6", name: "DC", function: {en: "Data/command select: low = command, high = data", de: "Daten/Befehl-Auswahl: low = Befehl, high = Daten"}, type: signal}
+    - {number: "7", name: "BLK", function: {en: "Backlight control: high or open = on, low = off", de: "Steuerung der Hintergrundbeleuchtung: high oder offen = an, low = aus"}, type: signal}
+
+- id: ws2812b
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "WS2812B (5050)", da: "WS2812B (5050)", de: "WS2812B (5050)", el: "WS2812B (5050)", en: "WS2812B (5050)", es: "WS2812B (5050)", fr: "WS2812B (5050)", hi: "WS2812B (5050)", it: "WS2812B (5050)", ja: "WS2812B (5050)", nl: "WS2812B (5050)", "no": "WS2812B (5050)", pl: "WS2812B (5050)", pt: "WS2812B (5050)", sv: "WS2812B (5050)", zh: "WS2812B (5050)"}
+  doc: {en: "The addressable RGB LED WS2812B of Worldsemi in the 5050 package with four pads. Drawn from above (light-emitting side up) with Worldsemi's pin numbers: 1 and 2 on the left, 3 and 4 on the right. On the real part the cut corner of the package is at pin 3 (VSS), not at pin 1.", de: "Die adressierbare RGB-LED WS2812B von Worldsemi im 5050-Gehäuse mit vier Pads. Gezeichnet von oben (Leuchtseite oben) mit den Pinnummern von Worldsemi: 1 und 2 links, 3 und 4 rechts. Am echten Bauteil liegt die abgeschrägte Ecke des Gehäuses bei Pin 3 (VSS), nicht bei Pin 1."}
+  notes: {en: "The drawing uses the outline of a 4-pin DIP because Worldsemi numbers the pads the same way (1 top left, counter-clockwise in the top view); ignore the pin 1 mark of the outline: the 5050 package marks pin 3 (VSS) with its cut corner. Supply: Worldsemi specifies the part at VDD 4.5 to 5.5 V and lists +3.5 to +5.3 V under the absolute ratings. The input reads high from 0.7 × VDD, that is 3.5 V at 5 V: a 3.3 V data signal is below that, and Adafruit advises a level shifter (for example 74AHCT125) for 3.3 V controllers. Data: one wire, 800 kbit/s, 24 bits per LED in the order green, red, blue, most significant bit first; a low of more than 50 µs latches. DOUT of one LED feeds DIN of the next. Worldsemi's application circuit puts 100 nF between VDD and VSS at every LED. A strip has three connections: +5 V, GND and the data input (DIN or DI); an arrow shows the data direction, and the data output at the far end may stay open. Similar LEDs (WS2812 with six pads, WS2813, SK6812 and RGBW types) have other pinouts: read their datasheets.", de: "Die Zeichnung nutzt den Umriss eines 4-poligen DIP, weil Worldsemi die Pads genauso nummeriert (1 oben links, gegen den Uhrzeigersinn in der Draufsicht); die Pin-1-Markierung des Umrisses ignorieren: Das 5050-Gehäuse markiert mit seiner abgeschrägten Ecke Pin 3 (VSS). Versorgung: Worldsemi spezifiziert das Bauteil bei VDD 4,5 bis 5,5 V und nennt unter den Grenzwerten +3,5 bis +5,3 V. Der Eingang liest High ab 0,7 × VDD, also 3,5 V bei 5 V: Ein 3,3-V-Datensignal liegt darunter, und Adafruit rät bei 3,3-V-Controllern zu einem Pegelwandler (zum Beispiel 74AHCT125). Daten: eine Leitung, 800 kbit/s, 24 Bit je LED in der Reihenfolge Grün, Rot, Blau, höchstwertiges Bit zuerst; ein Low von mehr als 50 µs übernimmt die Daten. DOUT einer LED speist DIN der nächsten. Worldsemis Anwendungsschaltung setzt 100 nF zwischen VDD und VSS an jede LED. Ein LED-Streifen hat drei Anschlüsse: +5 V, GND und den Dateneingang (DIN oder DI); ein Pfeil zeigt die Datenrichtung, und der Datenausgang am fernen Ende darf offen bleiben. Ähnliche LEDs (WS2812 mit sechs Pads, WS2813, SK6812 und RGBW-Typen) haben andere Belegungen: deren Datenblätter lesen."}
+  tags: ["ws2812b", "ws2812", "neopixel", "worldsemi", "5050", "rgb led", "addressable led", "adressierbare led", "led strip", "led-streifen", "pixel", "din", "dout", "di", "do", "vdd", "vss", "grb", "800 khz", "one wire", "smd", "pinout", "belegung", "arduino", "fastled", "esp32", "wled"]
+  source: "Worldsemi, WS2812B Intelligent control LED integrated light source, datasheet (PDF of 2013-05-30; Mechanical Dimensions, PIN configuration, PIN function, ratings, data transfer time, typical application circuit); Adafruit, NeoPixel Überguide, Basic Connections (strip connections, level shifter)"
+  shape:
+    type: dip
+    pins: 4
+  pins:
+    - {number: "1", name: "VDD", function: {en: "Supply of the LED and its control circuit, 5 V", de: "Versorgung der LED und ihrer Steuerschaltung, 5 V"}, type: power}
+    - {number: "2", name: "DOUT", function: {en: "Control data output, to DIN of the next LED", de: "Steuerdaten-Ausgang, an DIN der nächsten LED"}, type: data}
+    - {number: "3", name: "VSS", function: {en: "Ground; the corner with the cut marks this pin", de: "Masse; die abgeschrägte Ecke markiert diesen Pin"}, type: ground}
+    - {number: "4", name: "DIN", function: {en: "Control data input", de: "Steuerdaten-Eingang"}, type: data}
+
+- id: max7219_matrix
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Modul MAX7219 s LED maticí 8×8", da: "MAX7219 8×8 LED-matrixmodul", de: "MAX7219-LED-Matrixmodul 8×8", el: "Μονάδα MAX7219 με μήτρα LED 8×8", en: "MAX7219 8×8 LED matrix module", es: "Módulo MAX7219 con matriz LED 8×8", fr: "Module MAX7219 à matrice LED 8×8", hi: "MAX7219 8×8 LED मैट्रिक्स मॉड्यूल", it: "Modulo MAX7219 con matrice LED 8×8", ja: "MAX7219 8×8 LEDマトリクスモジュール", nl: "MAX7219 8×8 LED-matrixmodule", "no": "MAX7219 8×8 LED-matrisemodul", pl: "Moduł MAX7219 z matrycą LED 8×8", pt: "Módulo MAX7219 com matriz LED 8×8", sv: "MAX7219 8×8 LED-matrismodul", zh: "MAX7219 8×8 LED 点阵模块"}
+  doc: {en: "The 8 × 8 LED matrix module with the MAX7219 driver: a 5-pin input header and a 5-pin output header for chaining. Drawn from above (LED matrix facing you, input header at the left); the board prints names, so the pins are named by header and signal (IN., OUT.).", de: "Das LED-Matrixmodul 8 × 8 mit dem Treiber MAX7219: eine 5-polige Eingangs- und eine 5-polige Ausgangs-Stiftleiste zum Verketten. Gezeichnet von oben (LED-Matrix zum Betrachter, Eingangsleiste links); die Platine druckt Namen, deshalb sind die Pins nach Leiste und Signal benannt (IN., OUT.)."}
+  notes: {en: "Supply 5 V: Maxim specifies 4.0 to 5.5 V. The logic inputs need at least 3.5 V for a high (Maxim), so a 3.3 V controller is outside the specification without a level shifter. Serial interface: 16-bit words, DIN is taken on the rising edge of CLK, the rising edge of CS (LOAD on the chip) latches the word, clock up to 10 MHz. DOUT repeats the data 16.5 clock cycles later and goes to DIN of the next module; VCC, GND, CS and CLK are the same nets on both headers. Feed chains of several modules from a separate 5 V supply, as Last Minute Engineers advises, not from the controller's regulator. The drawing is the common green board with the DIP chip beside the matrix; Last Minute Engineers shows the same two headers for the chainable FC-16 board. No maker document exists for these boards; clones differ and the silkscreen decides.", de: "Versorgung 5 V: Maxim spezifiziert 4,0 bis 5,5 V. Die Logikeingänge brauchen für High mindestens 3,5 V (Maxim); ein 3,3-V-Controller liegt ohne Pegelwandler also außerhalb der Spezifikation. Serielle Schnittstelle: 16-Bit-Worte, DIN wird mit der steigenden Flanke von CLK übernommen, die steigende Flanke von CS (am Chip LOAD) übernimmt das Wort, Takt bis 10 MHz. DOUT gibt die Daten 16,5 Takte später wieder aus und geht an DIN des nächsten Moduls; VCC, GND, CS und CLK sind an beiden Leisten dieselben Netze. Ketten aus mehreren Modulen aus einer eigenen 5-V-Versorgung speisen, wie Last Minute Engineers rät, nicht aus dem Regler des Controllers. Die Zeichnung zeigt die verbreitete grüne Platine mit dem DIP-Chip neben der Matrix; Last Minute Engineers zeigt für die verkettbare FC-16-Platine dieselben zwei Leisten. Für diese Platinen gibt es kein Herstellerdokument; Nachbauten weichen ab, und die Beschriftung entscheidet."}
+  tags: ["max7219", "max7221", "led matrix", "led-matrix", "dot matrix", "punktmatrix", "8x8", "fc-16", "fc16", "1088as", "din", "dout", "cs", "load", "clk", "spi", "daisy chain", "kaskade", "md_parola", "ledcontrol", "display", "anzeige", "modul", "module", "5-pin", "5-polig", "pinout", "belegung", "stiftleiste", "arduino"]
+  source: "Last Minute Engineers, Interfacing MAX7219 LED Dot Matrix Display with Arduino (pinout figure and text); AZ-Delivery, 8x8 1-Dot Matrix MCU LED Anzeigemodul Datenblatt (pinout figure, chaining table); SunFounder, Vincent Kit documentation, LED Matrix Module (photo and pin text); Handson Technology, User Guide MAX7219 8x8 Dot Matrix Display Module, SKU DSP1172 (connecting table); Maxim, MAX7219/MAX7221 datasheet 19-4452 Rev 4, 7/03 (pin description, electrical characteristics)"
+  shape:
+    type: board
+    connector: none
+    left: ["IN.VCC", "IN.GND", "IN.DIN", "IN.CS", "IN.CLK"]
+    right: ["OUT.VCC", "OUT.GND", "OUT.DOUT", "OUT.CS", "OUT.CLK"]
+  pins:
+    - {number: "IN.VCC", name: "VCC", function: {en: "Supply, 5 V (MAX7219: 4.0 to 5.5 V)", de: "Versorgung, 5 V (MAX7219: 4,0 bis 5,5 V)"}, type: power}
+    - {number: "IN.GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "IN.DIN", name: "DIN", function: {en: "Serial data input, taken on the rising edge of CLK", de: "Serieller Dateneingang, Übernahme mit steigender CLK-Flanke"}, type: data}
+    - {number: "IN.CS", name: "CS", function: {en: "Load input (LOAD of the MAX7219): the rising edge latches the last 16 bits", de: "Übernahme-Eingang (LOAD des MAX7219): die steigende Flanke übernimmt die letzten 16 Bit"}, type: signal}
+    - {number: "IN.CLK", name: "CLK", function: {en: "Serial clock input, 10 MHz maximum", de: "Serieller Takteingang, höchstens 10 MHz"}, type: data}
+    - {number: "OUT.VCC", name: "VCC", function: {en: "Supply, passed on to the next module", de: "Versorgung, weiter zum nächsten Modul"}, type: power}
+    - {number: "OUT.GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "OUT.DOUT", name: "DOUT", function: {en: "Serial data output, to DIN of the next module", de: "Serieller Datenausgang, an DIN des nächsten Moduls"}, type: data}
+    - {number: "OUT.CS", name: "CS", function: {en: "Load signal, passed on to the next module", de: "Übernahme-Signal, weiter zum nächsten Modul"}, type: signal}
+    - {number: "OUT.CLK", name: "CLK", function: {en: "Serial clock, passed on to the next module", de: "Serieller Takt, weiter zum nächsten Modul"}, type: data}
+
+- id: tm1637_display
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Modul TM1637, 4místný 7segmentový displej (4 piny)", da: "TM1637-modul, 4-cifret 7-segmentdisplay (4 ben)", de: "TM1637-Modul, 4-stellige 7-Segment-Anzeige (4-polig)", el: "Μονάδα TM1637, 4ψήφια οθόνη 7 τμημάτων (4 ακίδες)", en: "TM1637 4-digit 7-segment module (4-pin)", es: "Módulo TM1637, display de 7 segmentos y 4 dígitos (4 pines)", fr: "Module TM1637, afficheur 7 segments à 4 chiffres (4 broches)", hi: "TM1637 4-अंकीय 7-सेगमेंट मॉड्यूल (4-पिन)", it: "Modulo TM1637, display a 7 segmenti a 4 cifre (4 pin)", ja: "TM1637 4桁7セグメントモジュール（4ピン）", nl: "TM1637-module, 4-cijferig 7-segmentdisplay (4-pins)", "no": "TM1637-modul, 4-sifret 7-segmentdisplay (4 pinner)", pl: "Moduł TM1637, 4-cyfrowy wyświetlacz 7-segmentowy (4 piny)", pt: "Módulo TM1637, display de 7 segmentos e 4 dígitos (4 pinos)", sv: "TM1637-modul, 4-siffrig 7-segmentsdisplay (4 stift)", zh: "TM1637 四位七段数码管模块（4 针）"}
+  doc: {en: "The 4-pin header of the common 4-digit 7-segment LED module with the TM1637 driver (\"4 Digit Display\"). Drawn from the front (display facing you) with the header at the right edge: CLK, DIO, VCC, GND from top to bottom. The board prints names, no numbers.", de: "Die 4-polige Stiftleiste des verbreiteten 4-stelligen 7-Segment-LED-Moduls mit dem Treiber TM1637 (\"4 Digit Display\"). Gezeichnet von vorn (Anzeige zum Betrachter) mit der Stiftleiste am rechten Rand: CLK, DIO, VCC, GND von oben nach unten. Die Platine druckt Namen, keine Nummern."}
+  notes: {en: "Supply: Titan Micro specifies the TM1637 at 5 V (characteristics for 4.5 to 5.5 V) and an input high level from 0.7 × VDD. Last Minute Engineers gives 3.3 to 5 V for the module and uses it with 3.3 V controllers; that is outside the range Titan Micro specifies, so with a 3.3 V controller either feed the module with 3.3 V as well or use a level shifter at 5 V. Current: about 80 mA with all segments at full brightness (Last Minute Engineers). The two-wire interface (CLK, DIO) has start, stop and acknowledge like I2C but no device address: it is not I2C, cannot share an I2C bus and works on any two GPIO pins. DIO is bidirectional: the chip pulls it low to acknowledge each byte. Seen from the back the header is at the left with the same order from top to bottom. No maker document exists for the board; other TM1637 modules (6 digits, Grove connector) differ, and the silkscreen decides.", de: "Versorgung: Titan Micro spezifiziert den TM1637 bei 5 V (Kennwerte für 4,5 bis 5,5 V) und einen High-Pegel am Eingang ab 0,7 × VDD. Last Minute Engineers nennt für das Modul 3,3 bis 5 V und betreibt es an 3,3-V-Controllern; das liegt außerhalb des von Titan Micro spezifizierten Bereichs. An einem 3,3-V-Controller also entweder das Modul ebenfalls mit 3,3 V speisen oder bei 5 V einen Pegelwandler nehmen. Strom: etwa 80 mA, wenn alle Segmente mit voller Helligkeit leuchten (Last Minute Engineers). Die Zweidraht-Schnittstelle (CLK, DIO) hat Start, Stopp und Quittung wie I2C, aber keine Bausteinadresse: Sie ist kein I2C, kann nicht an einem I2C-Bus hängen und läuft an zwei beliebigen GPIO-Pins. DIO ist bidirektional: Der Chip zieht die Leitung zur Quittung jedes Bytes auf low. Von hinten gesehen liegt die Stiftleiste links, mit derselben Reihenfolge von oben nach unten. Für die Platine gibt es kein Herstellerdokument; andere TM1637-Module (6 Stellen, Grove-Stecker) weichen ab, und die Beschriftung entscheidet."}
+  tags: ["tm1637", "titan micro", "7-segment", "7 segment", "sieben segment", "siebensegment", "4-digit", "4-stellig", "led display", "uhr", "clock", "clk", "dio", "two-wire", "zweidraht", "display", "anzeige", "modul", "module", "4-pin", "4-polig", "pinout", "belegung", "stiftleiste", "arduino", "esp32"]
+  source: "Last Minute Engineers, Interfacing TM1637 4-Digit 7-Segment Display with Arduino (pinout figure and text); Random Nerd Tutorials, ESP32 with TM1637 4-Digit LED 7-Segment Display (photo of the back, wiring table); Rajguru Electronics, TM1637 Based 4 Bits Red Digital Tube LED Display Module (hardware connection); Titan Micro Electronics, LED Drive Control Special Circuit TM1637, V2.4 (pin functions, interface, electrical parameters)"
+  views:
+    plug: {en: "Module seen from the front (display facing you, header at the right edge)", de: "Modul von vorn gesehen (Anzeige zum Betrachter, Stiftleiste am rechten Rand)"}
+    socket: {en: "Module seen from the back (component side, header at the left edge)", de: "Modul von hinten gesehen (Bauteilseite, Stiftleiste am linken Rand)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["CLK"]}
+      - {pins: ["DIO"]}
+      - {pins: ["VCC"]}
+      - {pins: ["GND"]}
+  pins:
+    - {number: "CLK", name: "CLK", function: {en: "Clock input of the two-wire interface", de: "Takteingang der Zweidraht-Schnittstelle"}, type: data}
+    - {number: "DIO", name: "DIO", function: {en: "Data input and output (bidirectional); not I2C", de: "Dateneingang und -ausgang (bidirektional); kein I2C"}, type: data}
+    - {number: "VCC", name: "VCC", function: {en: "Supply, 5 V (TM1637: 4.5 to 5.5 V; vendors also state 3.3 V)", de: "Versorgung, 5 V (TM1637: 4,5 bis 5,5 V; Anbieter nennen auch 3,3 V)"}, type: power}
+    - {number: "GND", name: "GND", function: {en: "Ground (square pad)", de: "Masse (quadratisches Pad)"}, type: ground}
+
+- id: oled_ssd1306_spi
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "SSD1306 OLED 0.96\" SPI (7 pinů)", da: "SSD1306 OLED 0.96\" SPI (7 ben)", de: "SSD1306 OLED 0.96\" SPI (7-polig)", el: "SSD1306 OLED 0.96\" SPI (7 ακίδες)", en: "SSD1306 OLED 0.96\" SPI (7-pin)", es: "SSD1306 OLED 0.96\" SPI (7 pines)", fr: "SSD1306 OLED 0.96\" SPI (7 broches)", hi: "SSD1306 OLED 0.96\" SPI (7-पिन)", it: "SSD1306 OLED 0.96\" SPI (7 pin)", ja: "SSD1306 OLED 0.96\" SPI（7ピン）", nl: "SSD1306 OLED 0.96\" SPI (7-pins)", "no": "SSD1306 OLED 0.96\" SPI (7 pinner)", pl: "SSD1306 OLED 0.96\" SPI (7 pinów)", pt: "SSD1306 OLED 0.96\" SPI (7 pinos)", sv: "SSD1306 OLED 0.96\" SPI (7 stift)", zh: "SSD1306 OLED 0.96\" SPI（7 针）"}
+  doc: {en: "The 7-pin header of the 0.96 inch 128 × 64 OLED modules with the SSD1306 controller in the SPI version. Drawn from the front (display facing you, header at the top), pin 1 (GND) at the left; the numbers are those of LCDWiki's table.", de: "Die 7-polige Stiftleiste der 0,96-Zoll-OLED-Module mit 128 × 64 Pixeln und SSD1306-Controller in der SPI-Ausführung. Gezeichnet von vorn (Display zum Betrachter, Stiftleiste oben), Pin 1 (GND) links; die Nummern stammen aus der Tabelle von LCDWiki."}
+  notes: {en: "Supply at VCC: 3.3 to 5 V (LCDWiki, whose schematic has a 3.3 V regulator, XC6206). Logic level: LCDWiki calls the module compatible with 3.3 V and 5 V logic without a level shifter, but the SSD1306 runs on at most 3.3 V and allows no more than VDD + 0.3 V at its inputs, so 5 V signals exceed the chip maker's rating. Delivered as 4-wire SPI: D0 is the clock, D1 the data into the display (MOSI); there is no data output. Data is taken on the rising clock edge, most significant bit first. DC low = command, high = data; CS and RES are active low. The same board can be changed to 3-wire SPI or I2C by moving 4.7 kΩ resistors on the back (LCDWiki: R3 and R4 for 4-wire SPI, R2 and R3 for 3-wire SPI, R1, R4, R6, R7 and R8 for I2C); in I2C mode D0 is SCL, D1 is SDA, RES must be high and DC and CS go to ground. Other boards print SCK or CLK for D0, SDA or MOSI for D1, RST for RES and A0 for DC. Clones may differ; the silkscreen decides.", de: "Versorgung an VCC: 3,3 bis 5 V (LCDWiki, dessen Schaltplan einen 3,3-V-Regler XC6206 hat). Logikpegel: LCDWiki nennt das Modul kompatibel mit 3,3-V- und 5-V-Logik ohne Pegelwandler, der SSD1306 läuft aber mit höchstens 3,3 V und verträgt an den Eingängen höchstens VDD + 0,3 V; 5-V-Signale überschreiten also den Grenzwert des Chipherstellers. Ausgeliefert als 4-Draht-SPI: D0 ist der Takt, D1 die Daten in das Display (MOSI); einen Datenausgang gibt es nicht. Die Daten werden mit der steigenden Taktflanke übernommen, höchstwertiges Bit zuerst. DC low = Befehl, high = Daten; CS und RES sind aktiv low. Dieselbe Platine lässt sich durch Umlöten von 4,7-kΩ-Widerständen auf der Rückseite auf 3-Draht-SPI oder I2C umstellen (LCDWiki: R3 und R4 für 4-Draht-SPI, R2 und R3 für 3-Draht-SPI, R1, R4, R6, R7 und R8 für I2C); im I2C-Betrieb ist D0 SCL und D1 SDA, RES muss high sein, DC und CS kommen an Masse. Andere Platinen drucken SCK oder CLK für D0, SDA oder MOSI für D1, RST für RES und A0 für DC. Nachbauten können abweichen; die Beschriftung entscheidet."}
+  tags: ["ssd1306", "oled", "0.96", "0,96", "128x64", "spi", "4-wire spi", "d0", "d1", "res", "dc", "cs", "sclk", "sdin", "mosi", "msp096x", "display", "anzeige", "modul", "module", "7-pin", "7-polig", "pinout", "belegung", "stiftleiste", "arduino", "esp32", "u8g2"]
+  source: "LCDWiki (QDtech), 0.96inch SPI OLED Module (interface definition, bus mode resistors, schematic of 2019-09-11); Last Minute Engineers, Interface OLED Graphic Display Module with Arduino (SPI pinout figure); components101, SSD1306 OLED display (pin table); Solomon Systech, SSD1306 Advance Information Rev 1.1, April 2008 (sections 8.1.3 to 8.1.5, Table 11-1)"
+  views:
+    plug: {en: "Module seen from the front (display facing you, header at the top)", de: "Modul von vorn gesehen (Display zum Betrachter, Stiftleiste oben)"}
+    socket: {en: "Module seen from the back (component side, header at the top)", de: "Modul von hinten gesehen (Bauteilseite, Stiftleiste oben)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["1", "2", "3", "4", "5", "6", "7"]}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "2", name: "VCC", function: {en: "Supply, 3.3 to 5 V (vendor data)", de: "Versorgung, 3,3 bis 5 V (Anbieterangabe)"}, type: power}
+    - {number: "3", name: "D0", function: {en: "SPI clock (SCLK); SCL in I2C mode", de: "SPI-Takt (SCLK); SCL im I2C-Betrieb"}, type: data}
+    - {number: "4", name: "D1", function: {en: "SPI data into the display (SDIN, MOSI); SDA in I2C mode", de: "SPI-Daten in das Display (SDIN, MOSI); SDA im I2C-Betrieb"}, type: data}
+    - {number: "5", name: "RES", function: {en: "Reset, active low", de: "Reset, aktiv low"}, type: signal}
+    - {number: "6", name: "DC", function: {en: "Data/command select: low = command, high = data (unused in 3-wire SPI)", de: "Daten/Befehl-Auswahl: low = Befehl, high = Daten (bei 3-Draht-SPI unbenutzt)"}, type: signal}
+    - {number: "7", name: "CS", function: {en: "Chip select, active low", de: "Chip-Select, aktiv low"}, type: signal}
+
+- id: nokia5110
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Nokia 5110 LCD (PCD8544) (8 pinů)", da: "Nokia 5110 LCD (PCD8544) (8 ben)", de: "Nokia 5110 LCD (PCD8544) (8-polig)", el: "Nokia 5110 LCD (PCD8544) (8 ακίδες)", en: "Nokia 5110 LCD (PCD8544) (8-pin)", es: "Nokia 5110 LCD (PCD8544) (8 pines)", fr: "Nokia 5110 LCD (PCD8544) (8 broches)", hi: "Nokia 5110 LCD (PCD8544) (8-पिन)", it: "Nokia 5110 LCD (PCD8544) (8 pin)", ja: "Nokia 5110 LCD (PCD8544)（8ピン）", nl: "Nokia 5110 LCD (PCD8544) (8-pins)", "no": "Nokia 5110 LCD (PCD8544) (8 pinner)", pl: "Nokia 5110 LCD (PCD8544) (8 pinów)", pt: "Nokia 5110 LCD (PCD8544) (8 pinos)", sv: "Nokia 5110 LCD (PCD8544) (8 stift)", zh: "Nokia 5110 LCD (PCD8544)（8 针）"}
+  doc: {en: "The 8-pin header of the 84 × 48 pixel Nokia 5110 LCD module with the PCD8544 controller. Drawn from the front (display facing you) with the header at the bottom edge, pin 1 at the left; the numbers 1 to 8 are printed on the boards. Several pin orders are on sale: choose the variant that matches your silkscreen.", de: "Die 8-polige Stiftleiste des Nokia-5110-LCD-Moduls mit 84 × 48 Pixeln und PCD8544-Controller. Gezeichnet von vorn (Display zum Betrachter) mit der Stiftleiste an der Unterkante, Pin 1 links; die Nummern 1 bis 8 sind auf den Platinen aufgedruckt. Mehrere Pinfolgen sind im Handel: die Variante wählen, die zur Beschriftung der eigenen Platine passt."}
+  notes: {en: "At least three pin orders are on sale. Drawn here: RST, CE, DC, DIN, CLK, VCC, BL, GND and VCC, GND, SCE, RST, D/C, DN(MOSI), SCLK, LED. raw.org shows a third one (GND, VCC, CLK, DIN, D/C, CS, RST, LED) that only one source documents. Supply and ground sit at different positions in each order, so a cable made for one board puts the supply on signal pins of another: wire by the printed names. Supply 2.7 to 3.3 V (Philips); the inputs allow at most VDD + 0.5 V, so the module is not 5 V tolerant and a 5 V Arduino needs a level shifter. A board marked \"3V-5V\" still has these logic limits (raw.org). Serial interface, write only (no data output): data is sampled on the rising clock edge, up to 4 Mbit/s; chip enable is active low; D/C low = command, high = data; RES is active low and must be pulsed after power-up. The backlight pin (BL, LIGHT or LED) depends on the board: series resistor and polarity vary, and components101 gives 3.3 V as the maximum. Clones differ; the silkscreen decides.", de: "Mindestens drei Pinfolgen sind im Handel. Hier gezeichnet: RST, CE, DC, DIN, CLK, VCC, BL, GND und VCC, GND, SCE, RST, D/C, DN(MOSI), SCLK, LED. raw.org zeigt eine dritte (GND, VCC, CLK, DIN, D/C, CS, RST, LED), die nur eine Quelle belegt. Versorgung und Masse liegen bei jeder Folge an anderen Stellen; ein Kabel für die eine Platine legt bei einer anderen die Versorgung auf Signalpins: nach den aufgedruckten Namen verdrahten. Versorgung 2,7 bis 3,3 V (Philips); die Eingänge vertragen höchstens VDD + 0,5 V, das Modul ist also nicht 5-V-tolerant, und ein 5-V-Arduino braucht einen Pegelwandler. Auch eine mit \"3V-5V\" bedruckte Platine hat diese Logikgrenzen (raw.org). Serielle Schnittstelle, nur schreibend (kein Datenausgang): Die Daten werden mit der steigenden Taktflanke übernommen, bis 4 Mbit/s; Chip-Enable ist aktiv low; D/C low = Befehl, high = Daten; RES ist aktiv low und muss nach dem Einschalten gepulst werden. Der Beleuchtungspin (BL, LIGHT oder LED) hängt von der Platine ab: Vorwiderstand und Polarität variieren, und components101 nennt höchstens 3,3 V. Nachbauten weichen ab; die Beschriftung entscheidet."}
+  tags: ["nokia 5110", "nokia5110", "nokia 3310", "pcd8544", "philips", "lcd", "84x48", "spi", "rst", "ce", "sce", "dc", "din", "dn", "clk", "sclk", "bl", "light", "led", "backlight", "hintergrundbeleuchtung", "display", "anzeige", "modul", "module", "8-pin", "8-polig", "pinout", "belegung", "stiftleiste", "arduino", "esp32"]
+  source: "Last Minute Engineers, Interface Nokia 5110 Graphic LCD Display with Arduino (pinout figure and text); components101, Nokia 5110 LCD (pin table); raw.org, Arduino Nokia 5110 display (photo of three breakout variants, level statements); kewl.org wiki, interfaces:nokia5110 (pin table); Philips Semiconductors, PCD8544 48 × 84 pixels matrix LCD controller/driver, Product specification 1999 Apr 12 (sections 1, 6.1, 8, 9)"
+  views:
+    plug: {en: "Module seen from the front (display facing you, header at the bottom edge)", de: "Modul von vorn gesehen (Display zum Betrachter, Stiftleiste an der Unterkante)"}
+    socket: {en: "Module seen from the back (header at the bottom edge)", de: "Modul von hinten gesehen (Stiftleiste an der Unterkante)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["1", "2", "3", "4", "5", "6", "7", "8"]}
+  variants:
+    - id: rst_first
+      name: {en: "RST-CE-DC-DIN-CLK-VCC-BL-GND", de: "RST-CE-DC-DIN-CLK-VCC-BL-GND"}
+      pins:
+        - {number: "1", name: "RST", function: {en: "Reset, active low", de: "Reset, aktiv low"}, type: signal}
+        - {number: "2", name: "CE", function: {en: "Chip enable, active low", de: "Chip-Enable, aktiv low"}, type: signal}
+        - {number: "3", name: "DC", function: {en: "Data/command select: low = command, high = data", de: "Daten/Befehl-Auswahl: low = Befehl, high = Daten"}, type: signal}
+        - {number: "4", name: "DIN", function: {en: "Serial data into the display (MOSI)", de: "Serielle Daten in das Display (MOSI)"}, type: data}
+        - {number: "5", name: "CLK", function: {en: "Serial clock", de: "Serieller Takt"}, type: data}
+        - {number: "6", name: "VCC", function: {en: "Supply, 2.7 to 3.3 V", de: "Versorgung, 2,7 bis 3,3 V"}, type: power}
+        - {number: "7", name: "BL", function: {en: "Backlight (also printed LIGHT)", de: "Hintergrundbeleuchtung (auch LIGHT beschriftet)"}, type: power, notes: {en: "The backlight circuit belongs to the board: series resistor and polarity vary. Start with 3.3 V through a resistor.", de: "Die Beleuchtungsschaltung gehört zur Platine: Vorwiderstand und Polarität variieren. Mit 3,3 V über einen Widerstand beginnen."}}
+        - {number: "8", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - id: vcc_first
+      name: {en: "VCC-GND-SCE-RST-D/C-DN-SCLK-LED", de: "VCC-GND-SCE-RST-D/C-DN-SCLK-LED"}
+      pins:
+        - {number: "1", name: "VCC", function: {en: "Supply, 2.7 to 3.3 V", de: "Versorgung, 2,7 bis 3,3 V"}, type: power}
+        - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+        - {number: "3", name: "SCE", function: {en: "Chip enable, active low", de: "Chip-Enable, aktiv low"}, type: signal}
+        - {number: "4", name: "RST", function: {en: "Reset, active low", de: "Reset, aktiv low"}, type: signal}
+        - {number: "5", name: "D/C", function: {en: "Data/command select: low = command, high = data", de: "Daten/Befehl-Auswahl: low = Befehl, high = Daten"}, type: signal}
+        - {number: "6", name: "DN(MOSI)", function: {en: "Serial data into the display", de: "Serielle Daten in das Display"}, type: data}
+        - {number: "7", name: "SCLK", function: {en: "Serial clock", de: "Serieller Takt"}, type: data}
+        - {number: "8", name: "LED", function: {en: "Backlight", de: "Hintergrundbeleuchtung"}, type: power, notes: {en: "The backlight circuit belongs to the board: series resistor and polarity vary. Start with 3.3 V through a resistor.", de: "Die Beleuchtungsschaltung gehört zur Platine: Vorwiderstand und Polarität variieren. Mit 3,3 V über einen Widerstand beginnen."}}
+
+- id: tft_gc9a01
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "GC9A01 kulatý IPS TFT 1.28\" (8 pinů)", da: "GC9A01 rundt IPS TFT 1.28\" (8 ben)", de: "GC9A01 rundes IPS-TFT 1.28\" (8-polig)", el: "GC9A01 στρογγυλό IPS TFT 1.28\" (8 ακίδες)", en: "GC9A01 round IPS TFT 1.28\" (8-pin)", es: "GC9A01 TFT IPS redondo 1.28\" (8 pines)", fr: "GC9A01 TFT IPS rond 1.28\" (8 broches)", hi: "GC9A01 गोल IPS TFT 1.28\" (8-पिन)", it: "GC9A01 TFT IPS rotondo 1.28\" (8 pin)", ja: "GC9A01 円形IPS TFT 1.28\"（8ピン）", nl: "GC9A01 rond IPS-TFT 1.28\" (8-pins)", "no": "GC9A01 rund IPS TFT 1.28\" (8 pinner)", pl: "GC9A01 okrągły IPS TFT 1.28\" (8 pinów)", pt: "GC9A01 TFT IPS redondo 1.28\" (8 pinos)", sv: "GC9A01 rund IPS TFT 1.28\" (8 stift)", zh: "GC9A01 圆形 IPS TFT 1.28\"（8 针）"}
+  doc: {en: "The 8-pin header of the round 1.28 inch 240 × 240 IPS module with the GC9A01 controller, as LCDWiki documents it for the MSP1281. Drawn from the front (display facing you, header at the bottom): pin 1 (GND, square pad) is at the right and pin 8 (BLK) at the left. The numbers are those of LCDWiki's table.", de: "Die 8-polige Stiftleiste des runden 1,28-Zoll-IPS-Moduls mit 240 × 240 Pixeln und GC9A01-Controller, wie LCDWiki sie für das MSP1281 dokumentiert. Gezeichnet von vorn (Display zum Betrachter, Stiftleiste unten): Pin 1 (GND, quadratisches Pad) liegt rechts und Pin 8 (BLK) links. Die Nummern stammen aus der Tabelle von LCDWiki."}
+  notes: {en: "This is one maker's board; round GC9A01 modules of other makers have other headers. AZ-Delivery documents a 7-pin module without a backlight pin in the order VCC, GND, SCL, SDA, DC, CS, RST and for 3.3 V only, and Waveshare's module has its own connector with the names DIN and CLK: wire by the printed names. Supply at VCC: LCDWiki's table says 3.3 V or 5 V, and its schematic has a 3.3 V regulator (XC6206). Signals: the GC9A01A's interface supply is 1.65 to 3.3 V (Galaxycore), and the board has only 100 Ω series resistors in the signal lines, no level shifter, so use 3.3 V logic. SCL and SDA are the SPI clock and SPI data (MOSI), not I2C; there is no MISO pin. DC low = command, high = data; CS is active low. RES is active low; the board has its own reset circuit, so LCDWiki allows leaving RES open. BLK switches the backlight: high or open = on (the board pulls it up), low = off. Clones differ; the silkscreen decides.", de: "Das ist die Platine eines Herstellers; runde GC9A01-Module anderer Hersteller haben andere Stiftleisten. AZ-Delivery dokumentiert ein 7-poliges Modul ohne Beleuchtungspin in der Reihenfolge VCC, GND, SCL, SDA, DC, CS, RST und nur für 3,3 V, und das Modul von Waveshare hat einen eigenen Stecker mit den Namen DIN und CLK: nach den aufgedruckten Namen verdrahten. Versorgung an VCC: Die Tabelle von LCDWiki nennt 3,3 V oder 5 V, und der Schaltplan hat einen 3,3-V-Regler (XC6206). Signale: Die Schnittstellenversorgung des GC9A01A beträgt 1,65 bis 3,3 V (Galaxycore), und die Platine hat in den Signalleitungen nur 100-Ω-Serienwiderstände, keinen Pegelwandler; also 3,3-V-Logik verwenden. SCL und SDA sind SPI-Takt und SPI-Daten (MOSI), kein I2C; einen MISO-Pin gibt es nicht. DC low = Befehl, high = Daten; CS ist aktiv low. RES ist aktiv low; die Platine hat eine eigene Reset-Schaltung, deshalb darf RES laut LCDWiki offen bleiben. BLK schaltet die Hintergrundbeleuchtung: high oder offen = an (die Platine zieht den Pin hoch), low = aus. Nachbauten weichen ab; die Beschriftung entscheidet."}
+  tags: ["gc9a01", "gc9a01a", "galaxycore", "round display", "rundes display", "ips", "tft", "lcd", "spi", "1.28", "1,28", "240x240", "msp1281", "scl", "sda", "res", "dc", "cs", "blk", "backlight", "hintergrundbeleuchtung", "display", "anzeige", "modul", "module", "8-pin", "8-polig", "7-pin", "pinout", "belegung", "stiftleiste", "arduino", "esp32", "tft_espi"]
+  source: "LCDWiki (QDtech), 1.28inch IPS Module (interface definition, front picture MSP1281_003, schematic 1.28inch IPS of 2022/9/28); Galaxycore, GC9A01A Data Sheet Rev.1.0 Preliminary, 2019-07-02 (pin description, interface); AZ-Delivery, 1.28 inch TFT LCD Module datasheet (pin definition of the 7-pin module, for the note)"
+  views:
+    plug: {en: "Module seen from the front (display facing you, header at the bottom)", de: "Modul von vorn gesehen (Display zum Betrachter, Stiftleiste unten)"}
+    socket: {en: "Module seen from the back (header at the bottom)", de: "Modul von hinten gesehen (Stiftleiste unten)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["8", "7", "6", "5", "4", "3", "2", "1"]}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground (square pad)", de: "Masse (quadratisches Pad)"}, type: ground}
+    - {number: "2", name: "VCC", function: {en: "Supply, 3.3 V or 5 V (LCDWiki; 3.3 V regulator on the board)", de: "Versorgung, 3,3 V oder 5 V (LCDWiki; 3,3-V-Regler auf der Platine)"}, type: power}
+    - {number: "3", name: "SCL", function: {en: "SPI clock; not I2C", de: "SPI-Takt; kein I2C"}, type: data}
+    - {number: "4", name: "SDA", function: {en: "SPI data into the display (MOSI); not I2C", de: "SPI-Daten in das Display (MOSI); kein I2C"}, type: data}
+    - {number: "5", name: "RES", function: {en: "Reset, active low; may stay open (reset circuit on the board)", de: "Reset, aktiv low; darf offen bleiben (Reset-Schaltung auf der Platine)"}, type: signal}
+    - {number: "6", name: "DC", function: {en: "Data/command select: low = command, high = data", de: "Daten/Befehl-Auswahl: low = Befehl, high = Daten"}, type: signal}
+    - {number: "7", name: "CS", function: {en: "Chip select, active low", de: "Chip-Select, aktiv low"}, type: signal}
+    - {number: "8", name: "BLK", function: {en: "Backlight control: high or open = on, low = off", de: "Steuerung der Hintergrundbeleuchtung: high oder offen = an, low = aus"}, type: signal}
+
+- id: keypad_4x4
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Membránová klávesnice 4×4 (8 pinů)", da: "Membrantastatur 4×4 (8 ben)", de: "Folientastatur 4×4 (8-polig)", el: "Πληκτρολόγιο μεμβράνης 4×4 (8 ακίδες)", en: "Membrane keypad 4×4 (8-pin)", es: "Teclado de membrana 4×4 (8 pines)", fr: "Clavier à membrane 4×4 (8 broches)", hi: "मेम्ब्रेन कीपैड 4×4 (8-पिन)", it: "Tastiera a membrana 4×4 (8 pin)", ja: "メンブレンキーパッド 4×4（8ピン）", nl: "Membraantoetsenbord 4×4 (8-pins)", "no": "Membrantastatur 4×4 (8 pinner)", pl: "Klawiatura membranowa 4×4 (8 pinów)", pt: "Teclado de membrana 4×4 (8 pinos)", sv: "Membrantangentbord 4×4 (8 stift)", zh: "4×4 薄膜键盘（8 针）"}
+  doc: {en: "The 8-pin connector on the ribbon of the 4 × 4 matrix membrane keypad (keys 0 to 9, A to D, * and #). Drawn with the keypad seen from the front (keys facing you, ribbon pointing down): from left to right four row lines, then four column lines. The connector carries no printed names; the pins are named R1 to R4 and C1 to C4.", de: "Der 8-polige Steckverbinder am Flachband der 4 × 4-Matrix-Folientastatur (Tasten 0 bis 9, A bis D, * und #). Gezeichnet mit der Tastatur von vorn (Tasten zum Betrachter, Flachband nach unten): von links nach rechts vier Zeilenleitungen, dann vier Spaltenleitungen. Der Stecker trägt keine Beschriftung; die Pins heißen hier R1 bis R4 und C1 bis C4."}
+  notes: {en: "The keypad is a passive switch matrix without supply pins: a pressed key connects its row line to its column line. Drive the lines of one group one at a time and read the other group with pull-ups (or pull-downs); which group is driven is the firmware's choice. Parallax's limits are 24 V DC and 30 mA, with a bounce time of 5 ms, so debounce in software. The two sources count the pins in opposite directions: Last Minute Engineers numbers them 1 to 8 from the left (1 = R1, 8 = C4), Parallax numbers them 8 to 1 from the left (its pin 8 = row 1, its pin 1 = column 4). The positions agree; only the numbers differ, which is why this page uses names. Row 1 is the top row (1, 2, 3, A), column 1 the left column (1, 4, 7, *). Keypads of other makers, 3 × 4 keypads and hard-plastic types can be wired differently: check with a continuity tester.", de: "Die Tastatur ist eine passive Schaltermatrix ohne Versorgungspins: Eine gedrückte Taste verbindet ihre Zeilenleitung mit ihrer Spaltenleitung. Die Leitungen der einen Gruppe einzeln treiben und die andere Gruppe mit Pull-ups (oder Pull-downs) lesen; welche Gruppe getrieben wird, entscheidet die Firmware. Parallax nennt als Grenzwerte 24 V DC und 30 mA sowie 5 ms Prellzeit, also in der Software entprellen. Die beiden Quellen zählen die Pins gegenläufig: Last Minute Engineers nummeriert von links 1 bis 8 (1 = R1, 8 = C4), Parallax von links 8 bis 1 (dort ist Pin 8 = Zeile 1 und Pin 1 = Spalte 4). Die Positionen stimmen überein, nur die Nummern nicht; deshalb nutzt diese Seite Namen. Zeile 1 ist die oberste Zeile (1, 2, 3, A), Spalte 1 die linke Spalte (1, 4, 7, *). Tastaturen anderer Hersteller, 3 × 4-Tastaturen und Typen aus Hartplastik können anders verdrahtet sein: mit einem Durchgangsprüfer nachmessen."}
+  tags: ["keypad", "4x4", "membrane keypad", "folientastatur", "tastatur", "matrix keypad", "matrixtastatur", "tastenfeld", "rows", "columns", "zeilen", "spalten", "parallax 27899", "8-pin", "8-polig", "ribbon", "flachband", "pinout", "belegung", "arduino", "keypad library"]
+  source: "Parallax Inc., 4x4 Matrix Membrane Keypad (#27899), product documentation v1.2 of 12/16/2011 (pages 1 and 2, Figure 1); Last Minute Engineers, Interface 4×3 & 4×4 Membrane Keypad with Arduino (4×4 pinout figure and text)"
+  views:
+    plug: {en: "Mirror image: keypad seen from the back (ribbon pointing down)", de: "Spiegelbild: Tastatur von hinten gesehen (Flachband nach unten)"}
+    socket: {en: "Keypad seen from the front (keys facing you, ribbon pointing down)", de: "Tastatur von vorn gesehen (Tasten zum Betrachter, Flachband nach unten)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: socket
+    rows:
+      - {pins: ["R1", "R2", "R3", "R4", "C1", "C2", "C3", "C4"]}
+  pins:
+    - {number: "R1", name: "R1", function: {en: "Row 1: keys 1, 2, 3, A", de: "Zeile 1: Tasten 1, 2, 3, A"}, type: signal}
+    - {number: "R2", name: "R2", function: {en: "Row 2: keys 4, 5, 6, B", de: "Zeile 2: Tasten 4, 5, 6, B"}, type: signal}
+    - {number: "R3", name: "R3", function: {en: "Row 3: keys 7, 8, 9, C", de: "Zeile 3: Tasten 7, 8, 9, C"}, type: signal}
+    - {number: "R4", name: "R4", function: {en: "Row 4: keys *, 0, #, D", de: "Zeile 4: Tasten *, 0, #, D"}, type: signal}
+    - {number: "C1", name: "C1", function: {en: "Column 1: keys 1, 4, 7, *", de: "Spalte 1: Tasten 1, 4, 7, *"}, type: signal}
+    - {number: "C2", name: "C2", function: {en: "Column 2: keys 2, 5, 8, 0", de: "Spalte 2: Tasten 2, 5, 8, 0"}, type: signal}
+    - {number: "C3", name: "C3", function: {en: "Column 3: keys 3, 6, 9, #", de: "Spalte 3: Tasten 3, 6, 9, #"}, type: signal}
+    - {number: "C4", name: "C4", function: {en: "Column 4: keys A, B, C, D", de: "Spalte 4: Tasten A, B, C, D"}, type: signal}
+
+- id: epaper_waveshare
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Modul Waveshare e-Paper (SPI) (8 pinů)", da: "Waveshare e-Paper-modul (SPI) (8 ben)", de: "Waveshare e-Paper-Modul (SPI) (8-polig)", el: "Μονάδα Waveshare e-Paper (SPI) (8 ακίδες)", en: "Waveshare e-Paper module (SPI) (8-pin)", es: "Módulo Waveshare e-Paper (SPI) (8 pines)", fr: "Module Waveshare e-Paper (SPI) (8 broches)", hi: "Waveshare e-Paper मॉड्यूल (SPI) (8-पिन)", it: "Modulo Waveshare e-Paper (SPI) (8 pin)", ja: "Waveshare e-Paperモジュール (SPI)（8ピン）", nl: "Waveshare e-Paper-module (SPI) (8-pins)", "no": "Waveshare e-Paper-modul (SPI) (8 pinner)", pl: "Moduł Waveshare e-Paper (SPI) (8 pinów)", pt: "Módulo Waveshare e-Paper (SPI) (8 pinos)", sv: "Waveshare e-Paper-modul (SPI) (8 stift)", zh: "Waveshare e-Paper 模块 (SPI)（8 针）"}
+  doc: {en: "The 8-pin SPI interface of Waveshare's e-Paper modules and driver boards: VCC, GND, DIN, CLK, CS, DC, RST, BUSY. Drawn as on the back of the 1.54inch e-Paper Module (component side, connector at the left edge): from top to bottom BUSY to VCC, as printed beside the connector. The pins are named by their silkscreen.", de: "Die 8-polige SPI-Schnittstelle der e-Paper-Module und Treiberplatinen von Waveshare: VCC, GND, DIN, CLK, CS, DC, RST, BUSY. Gezeichnet wie auf der Rückseite des 1.54inch e-Paper Module (Bauteilseite, Steckverbinder am linken Rand): von oben nach unten BUSY bis VCC, wie neben dem Stecker aufgedruckt. Die Pins sind nach ihrer Beschriftung benannt."}
+  notes: {en: "Supply 3.3 V or 5 V according to Waveshare; the supply must match the logic voltage of the controller. The panel itself works at 3.3 V (rated 2.3 to 3.6 V); Waveshare says that driver boards from version V2.1 on have a level conversion circuit and can be driven from 5 V. Older boards without it need 3.3 V signals. SPI mode 0 (clock idle low, data taken on the first edge); the interface is write only, DIN is the data into the display (MOSI) and there is no MISO. CS is active low; DC low = command, high = data; RST is the reset input. BUSY is an output that tells when the panel is refreshing; the pages read do not state its polarity, so follow the manual and the example code of the exact panel. A switch or jumper BS on the board selects 4-line SPI (0, the interface described here) or 3-line SPI (1). Newer driver boards and cables carry a ninth line PWR that switches the panel supply. Waveshare's wiki pages do not name the wire colours of the cable, so none are given here. Sizes and revisions differ in the position of the connector: read the silkscreen.", de: "Versorgung 3,3 V oder 5 V laut Waveshare; die Versorgung muss zur Logikspannung des Controllers passen. Das Panel selbst arbeitet mit 3,3 V (Nennbereich 2,3 bis 3,6 V); laut Waveshare haben die Treiberplatinen ab Version V2.1 eine Pegelwandlung und lassen sich mit 5 V ansteuern. Ältere Platinen ohne sie brauchen 3,3-V-Signale. SPI-Modus 0 (Takt in Ruhe low, Übernahme mit der ersten Flanke); die Schnittstelle ist nur schreibend, DIN sind die Daten in das Display (MOSI), MISO gibt es nicht. CS ist aktiv low; DC low = Befehl, high = Daten; RST ist der Reset-Eingang. BUSY ist ein Ausgang, der meldet, wann das Panel aktualisiert; die gelesenen Seiten nennen seine Polarität nicht, also dem Handbuch und dem Beispielcode des genauen Panels folgen. Ein Schalter oder Jumper BS auf der Platine wählt 4-Draht-SPI (0, die hier beschriebene Schnittstelle) oder 3-Draht-SPI (1). Neuere Treiberplatinen und Kabel führen eine neunte Leitung PWR, die die Panelversorgung schaltet. Die Wiki-Seiten von Waveshare nennen die Aderfarben des Kabels nicht, deshalb stehen hier keine. Größen und Revisionen unterscheiden sich in der Lage des Steckers: die Beschriftung lesen."}
+  tags: ["waveshare", "e-paper", "epaper", "e-ink", "eink", "epd", "e-paper hat", "spi", "din", "clk", "cs", "dc", "rst", "busy", "pwr", "ph2.0", "display", "anzeige", "modul", "module", "8-pin", "8-polig", "pinout", "belegung", "arduino", "esp32", "raspberry pi", "gxepd2"]
+  source: "Waveshare, wiki manuals 1.54inch e-Paper Module Manual and 2.13inch e-Paper HAT Manual (pin tables, communication method, parameters, FAQ); Waveshare, photo of the 1.54inch e-Paper Module in the manual's FAQ (silkscreen at the connector); Waveshare, E-Paper Driver HAT wiki and schematic of 2023-04-08 (header P2, BS, level shifter)"
+  views:
+    plug: {en: "Module seen from the back (component side, connector at the left edge)", de: "Modul von hinten gesehen (Bauteilseite, Steckverbinder am linken Rand)"}
+    socket: {en: "Mirror image: module seen from the display side (connector at the right edge)", de: "Spiegelbild: Modul von der Displayseite gesehen (Steckverbinder am rechten Rand)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["BUSY"]}
+      - {pins: ["RST"]}
+      - {pins: ["DC"]}
+      - {pins: ["CS"]}
+      - {pins: ["CLK"]}
+      - {pins: ["DIN"]}
+      - {pins: ["GND"]}
+      - {pins: ["VCC"]}
+  pins:
+    - {number: "VCC", name: "VCC", function: {en: "Supply, 3.3 V or 5 V; must match the logic voltage", de: "Versorgung, 3,3 V oder 5 V; muss zur Logikspannung passen"}, type: power}
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "DIN", name: "DIN", function: {en: "SPI data into the display (MOSI)", de: "SPI-Daten in das Display (MOSI)"}, type: data}
+    - {number: "CLK", name: "CLK", function: {en: "SPI clock (SCK)", de: "SPI-Takt (SCK)"}, type: data}
+    - {number: "CS", name: "CS", function: {en: "Chip select, active low", de: "Chip-Select, aktiv low"}, type: signal}
+    - {number: "DC", name: "DC", function: {en: "Data/command select: low = command, high = data", de: "Daten/Befehl-Auswahl: low = Befehl, high = Daten"}, type: signal}
+    - {number: "RST", name: "RST", function: {en: "Reset input", de: "Reset-Eingang"}, type: signal}
+    - {number: "BUSY", name: "BUSY", function: {en: "Busy output of the panel; for the polarity see the manual of the panel", de: "Busy-Ausgang des Panels; Polarität siehe Handbuch des Panels"}, type: signal}
+
+- id: seven_segment_1digit
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "7segmentový displej 0.56\", 1 číslice (10 pinů)", da: "7-segmentdisplay 0.56\", 1 ciffer (10 ben)", de: "7-Segment-Anzeige 0.56\", 1-stellig (10-polig)", el: "Οθόνη 7 τμημάτων 0.56\", 1 ψηφίο (10 ακίδες)", en: "7-segment display 0.56\", 1 digit (10-pin)", es: "Display de 7 segmentos 0.56\", 1 dígito (10 pines)", fr: "Afficheur 7 segments 0.56\", 1 chiffre (10 broches)", hi: "7-सेगमेंट डिस्प्ले 0.56\", 1 अंक (10-पिन)", it: "Display a 7 segmenti 0.56\", 1 cifra (10 pin)", ja: "7セグメント表示器 0.56\" 1桁（10ピン）", nl: "7-segmentdisplay 0.56\", 1 cijfer (10-pins)", "no": "7-segmentdisplay 0.56\", 1 siffer (10 pinner)", pl: "Wyświetlacz 7-segmentowy 0.56\", 1 cyfra (10 pinów)", pt: "Display de 7 segmentos 0.56\", 1 dígito (10 pinos)", sv: "7-segmentsdisplay 0.56\", 1 siffra (10 stift)", zh: "0.56\" 一位七段数码管（10 针）"}
+  doc: {en: "The single-digit 0.56 inch 7-segment LED display with ten pins in two rows of five: 5161AS (common cathode) and 5161BS (common anode). Drawn from the front (digit facing you, decimal point at the lower right): pins 1 to 5 along the bottom from left to right, pins 6 to 10 along the top from right to left.", de: "Die einstellige 7-Segment-LED-Anzeige 0,56 Zoll mit zehn Pins in zwei Reihen zu je fünf: 5161AS (gemeinsame Kathode) und 5161BS (gemeinsame Anode). Gezeichnet von vorn (Ziffer zum Betrachter, Dezimalpunkt unten rechts): Pins 1 bis 5 unten von links nach rechts, Pins 6 bis 10 oben von rechts nach links."}
+  notes: {en: "Both types have the same pin positions; only the polarity differs. 5161AS: pins 3 and 8 are the common cathode, the segment pins are anodes. 5161BS: pins 3 and 8 are the common anode, the segment pins are cathodes. The display contains bare LEDs without resistors: every segment needs its own series resistor. XLITX gives a forward voltage of 1.8 V (typical, red, at 10 mA), 30 mA continuous and 200 mA peak (duty 1/10) per segment and 5 V reverse voltage. Seen from the pin side (when soldering) the order is mirrored. Displays of other sizes, colours or makers with the same look can have another assignment: check the type printed on the side and its datasheet.", de: "Beide Typen haben dieselben Pinpositionen; nur die Polarität unterscheidet sich. 5161AS: Die Pins 3 und 8 sind die gemeinsame Kathode, die Segmentpins sind Anoden. 5161BS: Die Pins 3 und 8 sind die gemeinsame Anode, die Segmentpins sind Kathoden. Die Anzeige enthält blanke LEDs ohne Widerstände: Jedes Segment braucht einen eigenen Vorwiderstand. XLITX nennt 1,8 V Flussspannung (typisch, rot, bei 10 mA), 30 mA Dauerstrom und 200 mA Spitzenstrom (Tastverhältnis 1/10) je Segment sowie 5 V Sperrspannung. Von der Pinseite gesehen (beim Löten) ist die Reihenfolge gespiegelt. Anzeigen anderer Größen, Farben oder Hersteller mit gleichem Aussehen können anders belegt sein: den seitlich aufgedruckten Typ und sein Datenblatt prüfen."}
+  tags: ["7-segment", "7 segment", "seven segment", "sieben segment", "siebensegment", "siebensegmentanzeige", "5161as", "5161bs", "sc56-11", "sa56-11", "0.56", "0,56", "common cathode", "common anode", "gemeinsame kathode", "gemeinsame anode", "led display", "led-anzeige", "digit", "ziffer", "dp", "10-pin", "10-polig", "pinout", "belegung", "arduino"]
+  source: "XLITX Technology, 5161AS and 5161BS datasheets (PDFs of 2019-04-06; page 2 Dimension & Diagram, page 3 parameters); cross-checked against Kingbright SC56-11EWA datasheet (package dimensions and internal circuit diagram)"
+  views:
+    plug: {en: "Display seen from the front (digit facing you, decimal point at the lower right)", de: "Anzeige von vorn gesehen (Ziffer zum Betrachter, Dezimalpunkt unten rechts)"}
+    socket: {en: "Display seen from the pin side (solder side)", de: "Anzeige von der Pinseite gesehen (Lötseite)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["10", "9", "8", "7", "6"]}
+      - {pins: ["1", "2", "3", "4", "5"]}
+  variants:
+    - id: cc_5161as
+      name: {en: "5161AS (common cathode)", de: "5161AS (gemeinsame Kathode)"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Segment E (lower left), anode", de: "Segment E (unten links), Anode"}, type: signal}
+        - {number: "2", name: "D", function: {en: "Segment D (bottom), anode", de: "Segment D (unten), Anode"}, type: signal}
+        - {number: "3", name: "COM", function: {en: "Common cathode of all segments (pins 3 and 8 are connected); to ground", de: "Gemeinsame Kathode aller Segmente (Pins 3 und 8 sind verbunden); an Masse"}, type: ground}
+        - {number: "4", name: "C", function: {en: "Segment C (lower right), anode", de: "Segment C (unten rechts), Anode"}, type: signal}
+        - {number: "5", name: "DP", function: {en: "Decimal point, anode", de: "Dezimalpunkt, Anode"}, type: signal}
+        - {number: "6", name: "B", function: {en: "Segment B (upper right), anode", de: "Segment B (oben rechts), Anode"}, type: signal}
+        - {number: "7", name: "A", function: {en: "Segment A (top), anode", de: "Segment A (oben), Anode"}, type: signal}
+        - {number: "8", name: "COM", function: {en: "Common cathode of all segments (pins 3 and 8 are connected); to ground", de: "Gemeinsame Kathode aller Segmente (Pins 3 und 8 sind verbunden); an Masse"}, type: ground}
+        - {number: "9", name: "F", function: {en: "Segment F (upper left), anode", de: "Segment F (oben links), Anode"}, type: signal}
+        - {number: "10", name: "G", function: {en: "Segment G (middle), anode", de: "Segment G (Mitte), Anode"}, type: signal}
+    - id: ca_5161bs
+      name: {en: "5161BS (common anode)", de: "5161BS (gemeinsame Anode)"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Segment E (lower left), cathode", de: "Segment E (unten links), Kathode"}, type: signal}
+        - {number: "2", name: "D", function: {en: "Segment D (bottom), cathode", de: "Segment D (unten), Kathode"}, type: signal}
+        - {number: "3", name: "COM", function: {en: "Common anode of all segments (pins 3 and 8 are connected); to the positive supply", de: "Gemeinsame Anode aller Segmente (Pins 3 und 8 sind verbunden); an die positive Versorgung"}, type: power}
+        - {number: "4", name: "C", function: {en: "Segment C (lower right), cathode", de: "Segment C (unten rechts), Kathode"}, type: signal}
+        - {number: "5", name: "DP", function: {en: "Decimal point, cathode", de: "Dezimalpunkt, Kathode"}, type: signal}
+        - {number: "6", name: "B", function: {en: "Segment B (upper right), cathode", de: "Segment B (oben rechts), Kathode"}, type: signal}
+        - {number: "7", name: "A", function: {en: "Segment A (top), cathode", de: "Segment A (oben), Kathode"}, type: signal}
+        - {number: "8", name: "COM", function: {en: "Common anode of all segments (pins 3 and 8 are connected); to the positive supply", de: "Gemeinsame Anode aller Segmente (Pins 3 und 8 sind verbunden); an die positive Versorgung"}, type: power}
+        - {number: "9", name: "F", function: {en: "Segment F (upper left), cathode", de: "Segment F (oben links), Kathode"}, type: signal}
+        - {number: "10", name: "G", function: {en: "Segment G (middle), cathode", de: "Segment G (Mitte), Kathode"}, type: signal}
+
+- id: seven_segment_4digit
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "7segmentový displej 0.56\", 4 číslice (12 pinů)", da: "7-segmentdisplay 0.56\", 4 cifre (12 ben)", de: "7-Segment-Anzeige 0.56\", 4-stellig (12-polig)", el: "Οθόνη 7 τμημάτων 0.56\", 4 ψηφία (12 ακίδες)", en: "7-segment display 0.56\", 4 digits (12-pin)", es: "Display de 7 segmentos 0.56\", 4 dígitos (12 pines)", fr: "Afficheur 7 segments 0.56\", 4 chiffres (12 broches)", hi: "7-सेगमेंट डिस्प्ले 0.56\", 4 अंक (12-पिन)", it: "Display a 7 segmenti 0.56\", 4 cifre (12 pin)", ja: "7セグメント表示器 0.56\" 4桁（12ピン）", nl: "7-segmentdisplay 0.56\", 4 cijfers (12-pins)", "no": "7-segmentdisplay 0.56\", 4 sifre (12 pinner)", pl: "Wyświetlacz 7-segmentowy 0.56\", 4 cyfry (12 pinów)", pt: "Display de 7 segmentos 0.56\", 4 dígitos (12 pinos)", sv: "7-segmentsdisplay 0.56\", 4 siffror (12 stift)", zh: "0.56\" 四位七段数码管（12 针）"}
+  doc: {en: "The 4-digit 0.56 inch 7-segment LED display with twelve pins in two rows of six: 5641AS (common cathode) and 5641BS (common anode). Drawn from the front (digits facing you, decimal points at the bottom): pins 1 to 6 along the bottom from left to right, pins 7 to 12 along the top from right to left.", de: "Die vierstellige 7-Segment-LED-Anzeige 0,56 Zoll mit zwölf Pins in zwei Reihen zu je sechs: 5641AS (gemeinsame Kathode) und 5641BS (gemeinsame Anode). Gezeichnet von vorn (Ziffern zum Betrachter, Dezimalpunkte unten): Pins 1 bis 6 unten von links nach rechts, Pins 7 bis 12 oben von rechts nach links."}
+  notes: {en: "The eight segment lines (A to G and DP) are shared by all four digits; each digit has its own common pin (DIG1 is the leftmost digit). The display must therefore be multiplexed: switch one digit on at a time and present its segments. 5641AS: the DIG pins are common cathodes and the segment pins anodes. 5641BS: the DIG pins are common anodes and the segment pins cathodes. Both types have the same pin positions. The display contains bare LEDs: every segment line needs a series resistor, and a DIG pin carries the current of up to eight segments, which is more than one controller pin should switch directly, so use a transistor or a driver. XLITX gives a forward voltage of 1.8 V (typical, red, at 10 mA), 30 mA continuous and 200 mA peak (duty 1/10) per segment. Seen from the pin side the order is mirrored. Clock displays with a colon and displays of other makers can have another assignment: check the type printed on the side.", de: "Die acht Segmentleitungen (A bis G und DP) sind allen vier Stellen gemeinsam; jede Stelle hat einen eigenen gemeinsamen Pin (DIG1 ist die linke Stelle). Die Anzeige muss deshalb gemultiplext werden: jeweils eine Stelle einschalten und ihre Segmente anlegen. 5641AS: Die DIG-Pins sind gemeinsame Kathoden, die Segmentpins Anoden. 5641BS: Die DIG-Pins sind gemeinsame Anoden, die Segmentpins Kathoden. Beide Typen haben dieselben Pinpositionen. Die Anzeige enthält blanke LEDs: Jede Segmentleitung braucht einen Vorwiderstand, und ein DIG-Pin führt den Strom von bis zu acht Segmenten, mehr als ein Controllerpin direkt schalten sollte; also einen Transistor oder Treiber nehmen. XLITX nennt 1,8 V Flussspannung (typisch, rot, bei 10 mA), 30 mA Dauerstrom und 200 mA Spitzenstrom (Tastverhältnis 1/10) je Segment. Von der Pinseite gesehen ist die Reihenfolge gespiegelt. Uhrenanzeigen mit Doppelpunkt und Anzeigen anderer Hersteller können anders belegt sein: den seitlich aufgedruckten Typ prüfen."}
+  tags: ["7-segment", "7 segment", "seven segment", "sieben segment", "siebensegment", "siebensegmentanzeige", "5641as", "5641bs", "cc56-12", "ca56-12", "0.56", "0,56", "4-digit", "4-stellig", "vierstellig", "common cathode", "common anode", "gemeinsame kathode", "gemeinsame anode", "multiplex", "led display", "led-anzeige", "dig1", "12-pin", "12-polig", "pinout", "belegung", "arduino", "sevseg"]
+  source: "XLITX Technology, 5641AS and 5641BS datasheets (PDFs of 2019-07-16; page 2 Dimension & Diagram, page 3 parameters); cross-checked against Kingbright CC56-12EWA datasheet Ver. 1A (package dimensions and internal circuit diagram)"
+  views:
+    plug: {en: "Display seen from the front (digits facing you, decimal points at the bottom)", de: "Anzeige von vorn gesehen (Ziffern zum Betrachter, Dezimalpunkte unten)"}
+    socket: {en: "Display seen from the pin side (solder side)", de: "Anzeige von der Pinseite gesehen (Lötseite)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["12", "11", "10", "9", "8", "7"]}
+      - {pins: ["1", "2", "3", "4", "5", "6"]}
+  variants:
+    - id: cc_5641as
+      name: {en: "5641AS (common cathode)", de: "5641AS (gemeinsame Kathode)"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Segment E (lower left) of all four digits, anodes", de: "Segment E (unten links) aller vier Stellen, Anoden"}, type: signal}
+        - {number: "2", name: "D", function: {en: "Segment D (bottom) of all four digits, anodes", de: "Segment D (unten) aller vier Stellen, Anoden"}, type: signal}
+        - {number: "3", name: "DP", function: {en: "Decimal points of all four digits, anodes", de: "Dezimalpunkte aller vier Stellen, Anoden"}, type: signal}
+        - {number: "4", name: "C", function: {en: "Segment C (lower right) of all four digits, anodes", de: "Segment C (unten rechts) aller vier Stellen, Anoden"}, type: signal}
+        - {number: "5", name: "G", function: {en: "Segment G (middle) of all four digits, anodes", de: "Segment G (Mitte) aller vier Stellen, Anoden"}, type: signal}
+        - {number: "6", name: "DIG4", function: {en: "Digit 4 (rightmost): common cathode, low = digit on", de: "Stelle 4 (ganz rechts): gemeinsame Kathode, low = Stelle an"}, type: signal}
+        - {number: "7", name: "B", function: {en: "Segment B (upper right) of all four digits, anodes", de: "Segment B (oben rechts) aller vier Stellen, Anoden"}, type: signal}
+        - {number: "8", name: "DIG3", function: {en: "Digit 3 (third from the left): common cathode, low = digit on", de: "Stelle 3 (dritte von links): gemeinsame Kathode, low = Stelle an"}, type: signal}
+        - {number: "9", name: "DIG2", function: {en: "Digit 2 (second from the left): common cathode, low = digit on", de: "Stelle 2 (zweite von links): gemeinsame Kathode, low = Stelle an"}, type: signal}
+        - {number: "10", name: "F", function: {en: "Segment F (upper left) of all four digits, anodes", de: "Segment F (oben links) aller vier Stellen, Anoden"}, type: signal}
+        - {number: "11", name: "A", function: {en: "Segment A (top) of all four digits, anodes", de: "Segment A (oben) aller vier Stellen, Anoden"}, type: signal}
+        - {number: "12", name: "DIG1", function: {en: "Digit 1 (leftmost): common cathode, low = digit on", de: "Stelle 1 (ganz links): gemeinsame Kathode, low = Stelle an"}, type: signal}
+    - id: ca_5641bs
+      name: {en: "5641BS (common anode)", de: "5641BS (gemeinsame Anode)"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Segment E (lower left) of all four digits, cathodes", de: "Segment E (unten links) aller vier Stellen, Kathoden"}, type: signal}
+        - {number: "2", name: "D", function: {en: "Segment D (bottom) of all four digits, cathodes", de: "Segment D (unten) aller vier Stellen, Kathoden"}, type: signal}
+        - {number: "3", name: "DP", function: {en: "Decimal points of all four digits, cathodes", de: "Dezimalpunkte aller vier Stellen, Kathoden"}, type: signal}
+        - {number: "4", name: "C", function: {en: "Segment C (lower right) of all four digits, cathodes", de: "Segment C (unten rechts) aller vier Stellen, Kathoden"}, type: signal}
+        - {number: "5", name: "G", function: {en: "Segment G (middle) of all four digits, cathodes", de: "Segment G (Mitte) aller vier Stellen, Kathoden"}, type: signal}
+        - {number: "6", name: "DIG4", function: {en: "Digit 4 (rightmost): common anode, high = digit on", de: "Stelle 4 (ganz rechts): gemeinsame Anode, high = Stelle an"}, type: signal}
+        - {number: "7", name: "B", function: {en: "Segment B (upper right) of all four digits, cathodes", de: "Segment B (oben rechts) aller vier Stellen, Kathoden"}, type: signal}
+        - {number: "8", name: "DIG3", function: {en: "Digit 3 (third from the left): common anode, high = digit on", de: "Stelle 3 (dritte von links): gemeinsame Anode, high = Stelle an"}, type: signal}
+        - {number: "9", name: "DIG2", function: {en: "Digit 2 (second from the left): common anode, high = digit on", de: "Stelle 2 (zweite von links): gemeinsame Anode, high = Stelle an"}, type: signal}
+        - {number: "10", name: "F", function: {en: "Segment F (upper left) of all four digits, cathodes", de: "Segment F (oben links) aller vier Stellen, Kathoden"}, type: signal}
+        - {number: "11", name: "A", function: {en: "Segment A (top) of all four digits, cathodes", de: "Segment A (oben) aller vier Stellen, Kathoden"}, type: signal}
+        - {number: "12", name: "DIG1", function: {en: "Digit 1 (leftmost): common anode, high = digit on", de: "Stelle 1 (ganz links): gemeinsame Anode, high = Stelle an"}, type: signal}
+
+- id: led_matrix_1088
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "LED matice 8×8 1088AS / 1088BS (16 pinů)", da: "LED-matrix 8×8 1088AS / 1088BS (16 ben)", de: "LED-Matrix 8×8 1088AS / 1088BS (16-polig)", el: "Μήτρα LED 8×8 1088AS / 1088BS (16 ακίδες)", en: "LED matrix 8×8 1088AS / 1088BS (16-pin)", es: "Matriz LED 8×8 1088AS / 1088BS (16 pines)", fr: "Matrice LED 8×8 1088AS / 1088BS (16 broches)", hi: "LED मैट्रिक्स 8×8 1088AS / 1088BS (16-पिन)", it: "Matrice LED 8×8 1088AS / 1088BS (16 pin)", ja: "LEDマトリクス 8×8 1088AS / 1088BS（16ピン）", nl: "LED-matrix 8×8 1088AS / 1088BS (16-pins)", "no": "LED-matrise 8×8 1088AS / 1088BS (16 pinner)", pl: "Matryca LED 8×8 1088AS / 1088BS (16 pinów)", pt: "Matriz LED 8×8 1088AS / 1088BS (16 pinos)", sv: "LED-matris 8×8 1088AS / 1088BS (16 stift)", zh: "8×8 LED 点阵 1088AS / 1088BS（16 针）"}
+  doc: {en: "The 8 × 8 LED dot matrix with 3 mm dots and sixteen pins in two rows of eight (32 × 32 mm): 1088AS (row cathodes) and 1088BS (row anodes). Drawn from the front (LEDs facing you) with pin 1 at the lower left: pins 1 to 8 along the bottom from left to right, pins 9 to 16 along the top from right to left. The package is square, so find out first which edge carries pins 1 to 8 (see the notes).", de: "Die LED-Punktmatrix 8 × 8 mit 3-mm-Punkten und sechzehn Pins in zwei Reihen zu je acht (32 × 32 mm): 1088AS (Zeilen an den Kathoden) und 1088BS (Zeilen an den Anoden). Gezeichnet von vorn (LEDs zum Betrachter) mit Pin 1 unten links: Pins 1 bis 8 unten von links nach rechts, Pins 9 bis 16 oben von rechts nach links. Das Gehäuse ist quadratisch; zuerst klären, an welcher Kante die Pins 1 bis 8 liegen (siehe Hinweise)."}
+  notes: {en: "The pins are not in row or column order: rows 1 to 8 are pins 9, 14, 8, 12, 1, 7, 2, 5 and columns 1 to 8 are pins 13, 3, 4, 10, 6, 11, 15, 16. Row 1 is the top row and column 1 the left column in the drawn view. Both types have the same pin positions and opposite polarity. 1088AS: rows are cathodes and columns anodes, so an LED lights with its column positive and its row negative. 1088BS: rows are anodes and columns cathodes. The package is square, and with the pins on two opposite edges it fits two ways round. TOPLITE's drawing shows the type printed on one side face, but the documents read do not say reliably which edge that is, so find pin 1 with a diode tester: the upper left LED lights with plus on pin 13 and minus on pin 9 on the 1088AS, and with plus on pin 9 and minus on pin 13 on the 1088BS. If nothing lights, turn the matrix by 180 degrees. The matrix contains bare LEDs without resistors and must be multiplexed. TOPLITE gives 2.1 V forward voltage (typical, at 20 mA), 30 mA continuous and 120 mA peak (duty 1/10) per LED and 5 V reverse voltage. Matrices of other sizes or makers can have another assignment.", de: "Die Pins liegen nicht in Zeilen- oder Spaltenfolge: Die Zeilen 1 bis 8 sind die Pins 9, 14, 8, 12, 1, 7, 2, 5 und die Spalten 1 bis 8 die Pins 13, 3, 4, 10, 6, 11, 15, 16. Zeile 1 ist in der gezeichneten Ansicht die oberste Zeile und Spalte 1 die linke Spalte. Beide Typen haben dieselben Pinpositionen und entgegengesetzte Polarität. 1088AS: Die Zeilen sind Kathoden und die Spalten Anoden; eine LED leuchtet also mit ihrer Spalte an Plus und ihrer Zeile an Minus. 1088BS: Die Zeilen sind Anoden und die Spalten Kathoden. Das Gehäuse ist quadratisch und passt mit den Pins an zwei gegenüberliegenden Kanten in zwei Lagen. Die Zeichnung von TOPLITE zeigt den Typ auf einer Seitenfläche, die gelesenen Dokumente sagen aber nicht verlässlich, welche Kante das ist; Pin 1 daher mit einem Diodentester suchen: Die LED oben links leuchtet beim 1088AS mit Plus an Pin 13 und Minus an Pin 9, beim 1088BS mit Plus an Pin 9 und Minus an Pin 13. Leuchtet nichts, die Matrix um 180 Grad drehen. Die Matrix enthält blanke LEDs ohne Widerstände und muss gemultiplext werden. TOPLITE nennt 2,1 V Flussspannung (typisch, bei 20 mA), 30 mA Dauerstrom und 120 mA Spitzenstrom (Tastverhältnis 1/10) je LED sowie 5 V Sperrspannung. Matrizen anderer Größen oder Hersteller können anders belegt sein."}
+  tags: ["1088as", "1088bs", "a-1088bs", "led matrix", "led-matrix", "dot matrix", "punktmatrix", "8x8", "3mm", "row", "column", "zeile", "spalte", "row cathode", "row anode", "common cathode", "common anode", "multiplex", "max7219", "16-pin", "16-polig", "pinout", "belegung", "arduino"]
+  source: "TOPLITE, A-1088BS 3 mm 8×8 1.1 inch Super Red Dot Matrix datasheet (maximum ratings, characteristics, package outline dimensions with circuit); OASIS, LED 8x8 matrix 3mm 1088AS (one-page sheet with circuit); vendor sheet Dot-Matrix 8*8 LED Light Display 3mm Red, 1088BS / 1088AS (pin ordering and pin definition figures); Handson Technology, User Guide MAX7219 8x8 Dot Matrix Display Module (figure with the 1088AS pin numbers)"
+  views:
+    plug: {en: "Matrix seen from the front (LEDs facing you, pin 1 at the lower left)", de: "Matrix von vorn gesehen (LEDs zum Betrachter, Pin 1 unten links)"}
+    socket: {en: "Matrix seen from the pin side (solder side)", de: "Matrix von der Pinseite gesehen (Lötseite)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["16", "15", "14", "13", "12", "11", "10", "9"]}
+      - {pins: ["1", "2", "3", "4", "5", "6", "7", "8"]}
+  variants:
+    - id: as_row_cathode
+      name: {en: "1088AS (rows cathodes, columns anodes)", de: "1088AS (Zeilen Kathoden, Spalten Anoden)"}
+      pins:
+        - {number: "1", name: "ROW5", function: {en: "Row 5: cathodes of its eight LEDs", de: "Zeile 5: Kathoden ihrer acht LEDs"}, type: signal}
+        - {number: "2", name: "ROW7", function: {en: "Row 7: cathodes of its eight LEDs", de: "Zeile 7: Kathoden ihrer acht LEDs"}, type: signal}
+        - {number: "3", name: "COL2", function: {en: "Column 2: anodes of its eight LEDs", de: "Spalte 2: Anoden ihrer acht LEDs"}, type: signal}
+        - {number: "4", name: "COL3", function: {en: "Column 3: anodes of its eight LEDs", de: "Spalte 3: Anoden ihrer acht LEDs"}, type: signal}
+        - {number: "5", name: "ROW8", function: {en: "Row 8 (bottom row): cathodes of its eight LEDs", de: "Zeile 8 (unterste Zeile): Kathoden ihrer acht LEDs"}, type: signal}
+        - {number: "6", name: "COL5", function: {en: "Column 5: anodes of its eight LEDs", de: "Spalte 5: Anoden ihrer acht LEDs"}, type: signal}
+        - {number: "7", name: "ROW6", function: {en: "Row 6: cathodes of its eight LEDs", de: "Zeile 6: Kathoden ihrer acht LEDs"}, type: signal}
+        - {number: "8", name: "ROW3", function: {en: "Row 3: cathodes of its eight LEDs", de: "Zeile 3: Kathoden ihrer acht LEDs"}, type: signal}
+        - {number: "9", name: "ROW1", function: {en: "Row 1 (top row): cathodes of its eight LEDs", de: "Zeile 1 (oberste Zeile): Kathoden ihrer acht LEDs"}, type: signal}
+        - {number: "10", name: "COL4", function: {en: "Column 4: anodes of its eight LEDs", de: "Spalte 4: Anoden ihrer acht LEDs"}, type: signal}
+        - {number: "11", name: "COL6", function: {en: "Column 6: anodes of its eight LEDs", de: "Spalte 6: Anoden ihrer acht LEDs"}, type: signal}
+        - {number: "12", name: "ROW4", function: {en: "Row 4: cathodes of its eight LEDs", de: "Zeile 4: Kathoden ihrer acht LEDs"}, type: signal}
+        - {number: "13", name: "COL1", function: {en: "Column 1 (left column): anodes of its eight LEDs", de: "Spalte 1 (linke Spalte): Anoden ihrer acht LEDs"}, type: signal}
+        - {number: "14", name: "ROW2", function: {en: "Row 2: cathodes of its eight LEDs", de: "Zeile 2: Kathoden ihrer acht LEDs"}, type: signal}
+        - {number: "15", name: "COL7", function: {en: "Column 7: anodes of its eight LEDs", de: "Spalte 7: Anoden ihrer acht LEDs"}, type: signal}
+        - {number: "16", name: "COL8", function: {en: "Column 8 (right column): anodes of its eight LEDs", de: "Spalte 8 (rechte Spalte): Anoden ihrer acht LEDs"}, type: signal}
+    - id: bs_row_anode
+      name: {en: "1088BS (rows anodes, columns cathodes)", de: "1088BS (Zeilen Anoden, Spalten Kathoden)"}
+      pins:
+        - {number: "1", name: "ROW5", function: {en: "Row 5: anodes of its eight LEDs", de: "Zeile 5: Anoden ihrer acht LEDs"}, type: signal}
+        - {number: "2", name: "ROW7", function: {en: "Row 7: anodes of its eight LEDs", de: "Zeile 7: Anoden ihrer acht LEDs"}, type: signal}
+        - {number: "3", name: "COL2", function: {en: "Column 2: cathodes of its eight LEDs", de: "Spalte 2: Kathoden ihrer acht LEDs"}, type: signal}
+        - {number: "4", name: "COL3", function: {en: "Column 3: cathodes of its eight LEDs", de: "Spalte 3: Kathoden ihrer acht LEDs"}, type: signal}
+        - {number: "5", name: "ROW8", function: {en: "Row 8 (bottom row): anodes of its eight LEDs", de: "Zeile 8 (unterste Zeile): Anoden ihrer acht LEDs"}, type: signal}
+        - {number: "6", name: "COL5", function: {en: "Column 5: cathodes of its eight LEDs", de: "Spalte 5: Kathoden ihrer acht LEDs"}, type: signal}
+        - {number: "7", name: "ROW6", function: {en: "Row 6: anodes of its eight LEDs", de: "Zeile 6: Anoden ihrer acht LEDs"}, type: signal}
+        - {number: "8", name: "ROW3", function: {en: "Row 3: anodes of its eight LEDs", de: "Zeile 3: Anoden ihrer acht LEDs"}, type: signal}
+        - {number: "9", name: "ROW1", function: {en: "Row 1 (top row): anodes of its eight LEDs", de: "Zeile 1 (oberste Zeile): Anoden ihrer acht LEDs"}, type: signal}
+        - {number: "10", name: "COL4", function: {en: "Column 4: cathodes of its eight LEDs", de: "Spalte 4: Kathoden ihrer acht LEDs"}, type: signal}
+        - {number: "11", name: "COL6", function: {en: "Column 6: cathodes of its eight LEDs", de: "Spalte 6: Kathoden ihrer acht LEDs"}, type: signal}
+        - {number: "12", name: "ROW4", function: {en: "Row 4: anodes of its eight LEDs", de: "Zeile 4: Anoden ihrer acht LEDs"}, type: signal}
+        - {number: "13", name: "COL1", function: {en: "Column 1 (left column): cathodes of its eight LEDs", de: "Spalte 1 (linke Spalte): Kathoden ihrer acht LEDs"}, type: signal}
+        - {number: "14", name: "ROW2", function: {en: "Row 2: anodes of its eight LEDs", de: "Zeile 2: Anoden ihrer acht LEDs"}, type: signal}
+        - {number: "15", name: "COL7", function: {en: "Column 7: cathodes of its eight LEDs", de: "Spalte 7: Kathoden ihrer acht LEDs"}, type: signal}
+        - {number: "16", name: "COL8", function: {en: "Column 8 (right column): cathodes of its eight LEDs", de: "Spalte 8 (rechte Spalte): Kathoden ihrer acht LEDs"}, type: signal}

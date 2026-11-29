@@ -239,3 +239,13 @@ func TestLintForJobEntryStreakResetsPerScene(t *testing.T) {
 		t.Fatalf("entry_monotony scenes = %v, want s3 twice (two streaks of three) and nothing for two scenes of two", got)
 	}
 }
+
+func TestIssuesHitCodeScene(t *testing.T) {
+	story := &Story{Scenes: []Scene{{ID: "s1"}, {ID: "s2", Kind: "code"}}}
+	if issuesHitCodeScene(story, []Issue{{SceneID: "s1"}, {}}) {
+		t.Error("a storyboard scene is no code scene")
+	}
+	if !issuesHitCodeScene(story, []Issue{{SceneID: "s1"}, {SceneID: "s2", Code: CodeCompileFailed}}) {
+		t.Error("an issue of a code scene must be found")
+	}
+}

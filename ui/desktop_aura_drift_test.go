@@ -121,6 +121,11 @@ func TestAuraDriftAppRegistration(t *testing.T) {
 	if !strings.Contains(css, ".agdrift-load-error") {
 		t.Fatal("Aura Drift stylesheet must style the visible stale-assets error panel")
 	}
+	canvasRuleRe := regexp.MustCompile(`\.agdrift-gl,\s*\.agdrift-world,\s*\.agdrift-hud\s*\{([^}]*)\}`)
+	canvasRule := canvasRuleRe.FindStringSubmatch(css)
+	if len(canvasRule) < 2 || !strings.Contains(canvasRule[1], "width: 100%") || !strings.Contains(canvasRule[1], "height: 100%") {
+		t.Fatal("Aura Drift canvases must declare width: 100% and height: 100% so HiDPI backing stores do not overflow")
+	}
 	uiSource := readDesktopAssetText(t, "js/desktop/apps/aura-drift-ui.js")
 	if !strings.Contains(uiSource, "aria-hidden") {
 		t.Fatal("pointer-only touch controls must be hidden from screen readers")

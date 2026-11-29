@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"slices"
+	"sync"
 	"time"
 
 	"aurago/internal/security"
@@ -34,6 +35,8 @@ const (
 	compileShutdownWait     = 2 * time.Second
 	compileMaxFrames        = math.MaxInt32
 	compileSceneFix         = "Rewrite this scene with patch_scene or put_scene, then check again."
+	compileCodeSceneFix     = "Read the source with storymaker_story operation get_code, fix it, save it with put_code, then check again. patch_scene and put_scene cannot change a code scene's source."
+	compileMaxSceneErrors   = 16
 )
 
 // compileCheckReport is the part of the report a compile check keeps. parseReport validates the same body.
@@ -137,7 +140,9 @@ func (r *Runner) compileInBrowser(ctx, checkCtx context.Context, plan *Plan, bin
 		compileTransport, reportAnswer = TransportScreenshot, ReportAnswer{Start: true}
 	}
 	reports := make(chan []byte, 1)
-	pageErrors := make(chan PageError, 1)
+	// Fatal page errors end the wait at once; errors the page survives are collected and merged into the report.
+	collector := &sceneErrorCollector{}
+	fatal := make(chan struct{}, 1)
 	// No workers: helper workers would only start up for frames that never come.
 	listener, err := StartListener(prefix, snap, PageParams{Width: width, Height: height, FPS: fps, Transport: compileTransport, FrameLimit: frameLimit, FrameDeadlineMS: frameDeadlineMS, Layout: true, Token: token, AudioInfo: plan.AudioJSON},
 		Hooks{
@@ -149,8 +154,11 @@ func (r *Runner) compileInBrowser(ctx, checkCtx context.Context, plan *Plan, bin
 				return reportAnswer
 			},
 			Error: func(e PageError) {
+				if collector.add(e) {
+					return
+				}
 				select {
-				case pageErrors <- e:
+				case fatal <- struct{}{}:
 				default:
 				}
 			},
@@ -192,22 +200,37 @@ func (r *Runner) compileInBrowser(ctx, checkCtx context.Context, plan *Plan, bin
 		ids[i] = plan.Story.Scenes[i].ID
 	}
 	blocks, captionText, maxEvents := planReportBlocks(plan)
-	want := reportExpect{FPS: fps, Width: width, Height: height, MaxFrames: compileMaxFrames, CatalogVersion: r.deps.Catalog.Version(),
+	codeScenes := map[string]bool{}
+	for i := range plan.Story.Scenes {
+		if plan.Story.Scenes[i].Kind == "code" {
+			codeScenes[plan.Story.Scenes[i].ID] = true
+		}
+	}
+	want := reportExpect{CodeScenes: codeScenes, FPS: fps, Width: width, Height: height, MaxFrames: compileMaxFrames, CatalogVersion: r.deps.Catalog.Version(),
 		Catalog: r.deps.Catalog, SFXEvents: sfxEventBound(&plan.Story, r.deps.Catalog), SceneIDs: ids,
 		Blocks: blocks, CaptionText: captionText, MaxEvents: maxEvents, Prefix: prefix, Token: token}
+	// Errors the page collected before it gave up: real findings, so they beat "unavailable".
+	collectedOr := func(reason string) (storymaker.CompileSummary, error) {
+		if err := ctx.Err(); err != nil {
+			return storymaker.CompileSummary{}, err
+		}
+		if found := collector.list(); len(found) > 0 {
+			return mergeSceneErrors(storymaker.CompileSummary{Available: true}, found, want), nil
+		}
+		return compileUnavailable(ctx, reason)
+	}
 	select {
 	case <-checkCtx.Done():
-		return compileUnavailable(ctx, compileReasonTimeout)
+		return collectedOr(compileReasonTimeout)
 	case <-page.Crashed():
-		return compileUnavailable(ctx, compileReasonCrashed)
-	case e := <-pageErrors:
-		sceneID := ""
-		if knownCompileScene(want, e.SceneID) {
-			sceneID = e.SceneID
-		}
-		return compileFailure(sceneID, e.Code+": "+e.Message), nil
+		return collectedOr(compileReasonCrashed)
+	case <-fatal:
+		return mergeSceneErrors(storymaker.CompileSummary{Available: true}, collector.list(), want), nil
 	case body := <-reports:
 		summary := summarizeCompileReport(body, want, frameLimit)
+		if summary.Available {
+			summary = mergeSceneErrors(summary, collector.list(), want)
+		}
 		if summary.LayoutError != "" {
 			r.deps.Logger.Warn("[Storymaker] The layout measurement of the compile check failed", "issue", summary.LayoutError)
 		}
@@ -231,14 +254,14 @@ func (r *Runner) compileInBrowser(ctx, checkCtx context.Context, plan *Plan, bin
 func summarizeCompileReport(body []byte, want reportExpect, frameLimit int) storymaker.CompileSummary {
 	var rep compileCheckReport
 	if err := json.Unmarshal(body, &rep); err != nil {
-		return compileFailure("", "The compile report is not valid JSON.")
+		return compileFailure(want, "", "The compile report is not valid JSON.")
 	}
 	issues := cleanCompileIssues(rep.Issues, want)
 	if storymaker.HasErrors(issues) {
 		return storymaker.CompileSummary{Available: true, Issues: issues}
 	}
 	if _, refusal := parseReport(body, want); refusal != nil {
-		return compileFailure("", refusal.Message)
+		return compileFailure(want, "", refusal.Message)
 	}
 	if frameLimit > 0 && rep.FrameCount > frameLimit {
 		issues = append(issues, storymaker.Issue{
@@ -363,7 +386,7 @@ func cleanCompileIssues(list []storymaker.Issue, want reportExpect) []storymaker
 			is.Message = is.Code + ": " + is.Message
 			is.Code = storymaker.CodeCompileFailed
 			if is.Fix == "" && is.SceneID != "" {
-				is.Fix = compileSceneFix
+				is.Fix = want.sceneFix(is.SceneID)
 			}
 		case storymaker.SeverityWarning, storymaker.SeverityMinor:
 		default:
@@ -374,12 +397,81 @@ func cleanCompileIssues(list []storymaker.Issue, want reportExpect) []storymaker
 	return storymaker.CapIssues(out, storymaker.MaxHTTPIssues)
 }
 
-func compileFailure(sceneID, message string) storymaker.CompileSummary {
+func compileFailure(want reportExpect, sceneID, message string) storymaker.CompileSummary {
 	issue := storymaker.Issue{Severity: storymaker.SeverityError, SceneID: sceneID, Code: storymaker.CodeCompileFailed, Message: message}
 	if sceneID != "" {
-		issue.Fix = compileSceneFix
+		issue.Fix = want.sceneFix(sceneID)
 	}
 	return storymaker.CompileSummary{Available: true, Issues: []storymaker.Issue{issue}}
+}
+
+// sceneFix is the repair hint of a failed scene: a code scene is changed with get_code and put_code only.
+func (e reportExpect) sceneFix(sceneID string) string {
+	if e.CodeScenes[sceneID] {
+		return compileCodeSceneFix
+	}
+	return compileSceneFix
+}
+
+// sceneErrorCollector keeps the page errors of one compile check: the first per scene, at most compileMaxSceneErrors.
+type sceneErrorCollector struct {
+	mu   sync.Mutex
+	errs []PageError
+}
+
+// add records e and reports whether the page goes on after it: only an error marked continues and tied to a scene does.
+// Every other error is fatal, but is still kept so the failure can name it next to the scene errors.
+func (c *sceneErrorCollector) add(e PageError) (continues bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	continues = e.Continues && e.SceneID != ""
+	if len(c.errs) >= compileMaxSceneErrors {
+		return continues
+	}
+	if e.SceneID != "" && slices.ContainsFunc(c.errs, func(o PageError) bool { return o.SceneID == e.SceneID }) {
+		return continues
+	}
+	c.errs = append(c.errs, e)
+	return continues
+}
+
+func (c *sceneErrorCollector) list() []PageError {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return slices.Clone(c.errs)
+}
+
+// mergeSceneErrors adds the page errors to the summary as compile_failed error issues. A scene that already has an error
+// issue keeps it. A page error of an unknown scene becomes an issue without a scene. The text is cleaned like the report's.
+func mergeSceneErrors(summary storymaker.CompileSummary, errs []PageError, want reportExpect) storymaker.CompileSummary {
+	summary.Available = true
+	sceneIndex := map[string]int{}
+	for i, id := range want.SceneIDs {
+		sceneIndex[id] = i
+	}
+	issues := slices.Clone(summary.Issues)
+	for _, e := range errs {
+		sceneID := ""
+		if knownCompileScene(want, e.SceneID) {
+			sceneID = e.SceneID
+		}
+		if sceneID != "" && slices.ContainsFunc(issues, func(is storymaker.Issue) bool {
+			return is.SceneID == sceneID && is.Severity == storymaker.SeverityError
+		}) {
+			continue
+		}
+		is := storymaker.Issue{
+			Severity: storymaker.SeverityError, SceneID: sceneID, Code: storymaker.CodeCompileFailed,
+			Message: want.clean(e.Code+": "+e.Message, 400),
+		}
+		if sceneID != "" {
+			is.Path = fmt.Sprintf("/scenes/%d", sceneIndex[sceneID])
+			is.Fix = want.sceneFix(sceneID)
+		}
+		issues = append(issues, is)
+	}
+	summary.Issues = storymaker.CapIssues(issues, storymaker.MaxHTTPIssues)
+	return summary
 }
 
 func knownCompileScene(want reportExpect, id string) bool {

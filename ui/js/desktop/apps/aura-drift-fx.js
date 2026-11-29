@@ -24,7 +24,7 @@
         scene.add(root);
         const colour = new T.Color();
         const col = (hex, k) => { colour.set(hex); k = k || 1; return [colour.r * k, colour.g * k, colour.b * k]; };
-        const { atlas, frames: F,
+        const { atlas, frames: F, surfaces, skidTints: SKID, motes: MOTES,
             PARTICLE_VS, PARTICLE_FS, RING_VS, RING_FS, BEAM_VS, BEAM_FS, AURA_G_VS, AURA_G_FS } = AD.createFxResources(T);
         const U = {
             uMap: { value: atlas }, uSunDir: { value: new T.Vector3(0, 1, 0) }, uSunCol: { value: new T.Color(1, 1, 1) },
@@ -41,30 +41,8 @@
         const PARTY = ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#b388ff', '#ff9f1c', '#ffffff'].map(h => col(h, 1.1));
         const GOLD = col('#ffd23c', 2.2), ICE0 = col('#d8f2ff', 1.4), ICE1 = col('#8cc8f0'), PURPLE = col('#b34cff', 2.4), PINK = col('#ff5ec4', 2.4);
         const TEAL = col('#5eead4', 2.2), ELEC = col('#9ad8ff', 3), STRAW0 = col('#e8c85c'), STRAW1 = col('#b58a2c'), WOOD = col('#a8743a');
-        const SURF = {
-            asphalt: { c0: SMOKE0, c1: SMOKE1, s0: 1.5, s1: 5.2, life: 1.5, a: 0.7, rate: 80, up: 1.0, sp: 2.2 },
-            salt: { c0: col('#ffffff'), c1: col('#e4e4dc'), s0: 1.5, s1: 5, life: 1.5, a: 0.6, rate: 75, up: 1.0, sp: 2.2 },
-            oil: { c0: col('#555a60'), c1: col('#2c2f33'), s0: 1.4, s1: 4.6, life: 1.4, a: 0.6, rate: 70, up: 1.0, sp: 2.2 },
-            wet: { c0: col('#dfeaf5'), c1: col('#a9c2d8'), s0: 1.5, s1: 4.6, life: 1.2, a: 0.5, rate: 65, up: 1.2, sp: 2.6, spray: true },
-            sand: { c0: col('#f0cf98'), c1: col('#cfa468'), s0: 1.8, s1: 7, life: 2.0, a: 0.7, rate: 85, up: 1.6, sp: 3.4 },
-            gravel: { c0: col('#d2c6b2'), c1: col('#9c917f'), s0: 1.5, s1: 5.4, life: 1.6, a: 0.6, rate: 60, up: 1.2, sp: 2.8, stones: true },
-            snow: { c0: col('#ffffff'), c1: col('#dcebff'), s0: 2.0, s1: 7.5, life: 2.0, a: 0.8, rate: 85, up: 1.8, sp: 3.4, powder: true },
-            mud: { c0: col('#7a6048'), c1: col('#4e3d2d'), s0: 1.2, s1: 3.8, life: 1.2, a: 0.5, rate: 40, up: 0.9, sp: 2.2, clods: true },
-            ice: { c0: col('#e8f6ff'), c1: col('#bfe0f5'), s0: 1.2, s1: 3.8, life: 1.3, a: 0.5, rate: 50, up: 0.9, sp: 1.8, powder: true }
-        };
-        const SKID = { asphalt: [0.012, 0.012, 0.015, 0.55], salt: [0.35, 0.35, 0.33, 0.3], oil: [0.01, 0.01, 0.012, 0.5], wet: [0.015, 0.015, 0.02, 0.25], sand: [0.32, 0.22, 0.11, 0.35], gravel: [0.2, 0.17, 0.13, 0.4], snow: [0.38, 0.45, 0.58, 0.45], mud: [0.05, 0.035, 0.02, 0.55], ice: [0.5, 0.65, 0.8, 0.22] };
-        /* Ambient biome motes: [sprite, colour, fade colour, rate/s, rise, drift, size, life, additive].
-           Quiet, camera-relative dressing: fireflies in the forest, sand in the desert, neon bokeh in the city. */
-        const MOTES = {
-            alpine: [F.DOT, '#ffe9a8', '#fff6dc', 7, 0.5, 1.4, 0.16, 3.2, 1],
-            desert: [F.DOT, '#e8b878', '#f7dcaa', 9, 0.15, 3.2, 0.13, 2.6, 0],
-            harbour: [F.GLOW, '#8ce9ff', '#ff8fd0', 6, 0.7, 1.0, 0.3, 2.2, 1],
-            salt: [F.DOT, '#ffffff', '#dfeaf5', 8, 0.35, 1.1, 0.12, 3.0, 1],
-            forest: [F.GLOW, '#d6ff7a', '#ffe27a', 8, 0.6, 0.8, 0.22, 3.4, 1],
-            industry: [F.DOT, '#ff9a3c', '#ffd27a', 7, 1.6, 0.7, 0.1, 2.0, 1],
-            glacier: [F.STAR, '#e8f6ff', '#a8d4ff', 9, -0.45, 1.6, 0.15, 4.0, 1],
-            metro: [F.GLOW, '#ff6fd0', '#5ff4ff', 7, 0.25, 0.9, 0.34, 2.8, 1]
-        };
+        const SURF = {};
+        for (const key in surfaces) SURF[key] = Object.assign({}, surfaces[key], { c0: col(surfaces[key].c0), c1: col(surfaces[key].c1) });
 
         /* ---- particle store ---------------------------------------------- */
         let S = null, pools = null, dens = 1, curFloor = 0;
@@ -274,7 +252,7 @@
             const i = skid.cur, p = skid.pos.array, k = skid.clr.array, o = i * 12, ko = i * 16, y0 = w.y, y1 = y;
             p[o] = w.lx; p[o + 1] = y0; p[o + 2] = w.lz; p[o + 3] = w.rx; p[o + 4] = y0; p[o + 5] = w.rz;
             p[o + 6] = lx; p[o + 7] = y1; p[o + 8] = lz; p[o + 9] = rx; p[o + 10] = y1; p[o + 11] = rz;
-            for (let v = 0; v < 4; v++) { k[ko + v * 4] = c[0]; k[ko + v * 4 + 1] = c[1]; k[ko + v * 4 + 2] = c[2]; k[ko + v * 4 + 3] = c[3] * (v < 2 ? 0.7 : 1); }
+            for (let v = 0; v < 4; v++) { k[ko + v * 4] = c[0]; k[ko + v * 4 + 1] = c[1]; k[ko + v * 4 + 2] = c[2]; k[ko + v * 4 + 3] = c[3] * (v < 2 ? 0.52 : 1); }
             skid.lo = Math.min(skid.lo, i); skid.hi = Math.max(skid.hi, i);
             skid.cur = (i + 1) % skid.cap;
             if (skid.cur === 0) skid.full = true;
@@ -727,11 +705,11 @@
             }
         }
         function windStreaks(v, n) {
-            const cp = Math.cos(v.psi), sp = Math.sin(v.psi), cy = carY(v);
+            const cp = Math.cos(v.psi), sp = Math.sin(v.psi), cy = carY(v), c0 = v.slipstream > 0.3 ? ICE0 : WHITE;
             curFloor = v.roadZ || 0;
             for (let k = cnt(n); k > 0; k--) {
-                const side = rr(-2.6, 2.6), fwd = rr(-1, 4), sd = Math.abs(v.vx) * rr(0.5, 0.9);
-                spawn(F.STREAK, 1, v.x + cp * fwd - sp * side, cy + rr(0.2, 1.8), v.y + sp * fwd + cp * side, -cp * sd, 0, -sp * sd, rr(0.25, 0.45), 2.2, 2.2, WHITE, WHITE, 0.5, 0.2, 0, 1.5, 0, 0, 0);
+                const side = (rnd() < 0.5 ? -1 : 1) * rr(2.1, 4.4), fwd = rr(0, 5), sd = Math.abs(v.vx) * rr(0.45, 0.85);
+                spawn(F.STREAK, 1, v.x + cp * fwd - sp * side, cy + rr(0.35, 1.9), v.y + sp * fwd + cp * side, -cp * sd, 0, -sp * sd, rr(0.2, 0.36), 0.7, 0.35, c0, WHITE, 0.24, 0.2, 0, 1.2, 0, 0, 0);
             }
         }
         function embers(v, n) {
@@ -826,7 +804,7 @@
                 const spray = (k > 0.2 || speed > 18) ? dens * w : 0;
                 if (spray && prof.stones) for (let c = N(55 * k * spray * dt); c > 0; c--) bit(F.SHARD, wx, cy0 + 0.2, wz, -cp * speed * 0.2 + rx * side * rr(1, 6), rr(3, 7), -sp * speed * 0.2 + rz * side * rr(1, 6), rr(0.5, 0.9), rr(0.1, 0.2), ROCK, ROCK, 17, K_BOUNCE, 0.1);
                 if (spray && prof.clods) for (let c = N(40 * (k + 0.3) * spray * dt); c > 0; c--) bit(F.DROP, wx, cy0 + 0.2, wz, -cp * speed * 0.25 + rx * side * rr(0, 4), rr(4, 9), -sp * speed * 0.25 + rz * side * rr(0, 4), rr(0.6, 1.0), rr(0.25, 0.45), prof.c0, prof.c1, 19, K_DIE, 0.1);
-                if (spray && prof.spray) for (let c = N(90 * (speed / 40) * spray * dt); c > 0; c--) spawn(F.DROP, 0, wx, cy0 + 0.25, wz, -cp * speed * 0.3 + rx * side * rr(1, 5), rr(2, 6), -sp * speed * 0.3 + rz * side * rr(1, 5), rr(0.4, 0.8), 0.28, 0.12, WHITE, prof.c1, 0.55, 0.2, 14, 1.4, 0, 0, K_DIE);
+                if (spray && prof.spray) for (let c = N(90 * (speed / 40 + (v.planing || 0) * 1.4) * spray * dt); c > 0; c--) spawn(F.DROP, 0, wx, cy0 + 0.25, wz, -cp * speed * 0.3 + rx * side * rr(1, 5), rr(2, 6), -sp * speed * 0.3 + rz * side * rr(1, 5), rr(0.4, 0.8), 0.28, 0.12, WHITE, prof.c1, 0.55, 0.2, 14, 1.4, 0, 0, K_DIE);
                 if (spray && prof.powder) for (let c = N(30 * k * spray * dt); c > 0; c--) glow(wx, cy0 + 0.5, wz, rr(-3, 3), rr(1, 4), rr(-3, 3), rr(0.5, 0.9), 0.14, 0.05, WHITE, ICE0, 0.95, 0.5, F.DOT);
                 /* Turbo sparks at the rear wheels, in the colour of the charge level. */
                 if (v.driftLevel > 0 && slideK > 0.08) {
@@ -876,7 +854,7 @@
             if (speed > 46 && gnd && rnd() < 28 * dens * w * dt) {
                 for (const side of [-1, 1]) {
                     const wx = v.x - cp * (g[1] - 0.2) + rx * (g[2] + 0.15) * side, wz = v.y - sp * (g[1] - 0.2) + rz * (g[2] + 0.15) * side;
-                    glow(wx, cy + 0.95, wz, wvx * 0.3 - cp * 6, 0.2, wvz * 0.3 - sp * 6, 0.16, 0.16, 2.2, WHITE, SMOKE0, 0.22 * clamp((speed - 46) / 24, 0, 1), 0, F.STREAK);
+                    glow(wx, cy + 0.95, wz, wvx * 0.3 - cp * 6, 0.2, wvz * 0.3 - sp * 6, 0.14, 0.12, 0.48, WHITE, SMOKE0, 0.18 * clamp((speed - 46) / 24, 0, 1), 0.65, F.STREAK);
                 }
             }
             /* Wall scrape sparks, damage smoke, soot, frost. */

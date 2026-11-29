@@ -259,8 +259,12 @@ const auraDriftSurfaceJS = `()=>{
     const tierDpr=three?AuraDriftCore.QUALITY[s.quality].gl.dpr:2;
     const expected=Math.round(r.width*Math.min(tierDpr,dpr));
     if(canvas.width!==expected)issues.push('canvas '+canvas.width+' != '+expected);
+    const cr=canvas.getBoundingClientRect();
+    if(Math.abs(cr.width-r.width)>1||Math.abs(cr.height-r.height)>1)issues.push('canvas css box '+cr.width+'x'+cr.height+' != '+r.width+'x'+r.height);
     const hud=document.querySelector('.agdrift-hud');
     if(!hud||hud.width!==Math.round(r.width*Math.min(2,dpr)))issues.push('hud canvas width mismatch');
+    const hr=hud?hud.getBoundingClientRect():null;
+    if(hr&&(Math.abs(hr.width-r.width)>1||Math.abs(hr.height-r.height)>1))issues.push('hud css box '+hr.width+'x'+hr.height+' != '+r.width+'x'+r.height);
     if(document.querySelector('.agdrift-post'))issues.push('old post canvas still present');
     return issues.join('; ');
 }`

@@ -51,7 +51,10 @@
             event.preventDefault(); searchInput.focus(); searchInput.select();
         });
         const navFoot = document.createElement('div'); navFoot.className = 'kg-nav-foot';
-        const navChip = document.createElement('a'); navChip.className = 'kg-chip kg-nav-status'; navChip.href = '/config#kaggle'; navChip.target = '_blank'; navChip.rel = 'noopener'; navChip.dataset.tone = 'muted'; navFoot.append(navChip); nav.append(navFoot);
+        const navChip = document.createElement('a'); navChip.className = 'kg-chip kg-nav-status'; navChip.href = '/config#kaggle'; navChip.target = '_blank'; navChip.rel = 'noopener'; navChip.dataset.tone = 'muted';
+        // The status text sits in its own box: a long translation wraps inside the chip instead of running past its border.
+        const navChipLabel = document.createElement('span'); navChipLabel.className = 'kg-nav-status-label'; navChip.append(navChipLabel);
+        navFoot.append(navChip); nav.append(navFoot);
         const main = document.createElement('main'); main.className = 'kg-main'; root.append(main);
         const notice = document.createElement('div'); notice.className = 'kg-notice'; notice.hidden = true;
         const noticeText = document.createElement('p'); noticeText.className = 'kg-notice-text'; noticeText.setAttribute('role', 'status');
@@ -83,7 +86,7 @@
         function syncNavStatus() {
             const label = !status.enabled ? t('disabled') : status.configured ? t('configured') : t('credentials_missing');
             navChip.dataset.tone = !status.enabled ? 'muted' : status.configured ? 'ok' : 'warn';
-            navChip.textContent = label;
+            navChipLabel.textContent = label;
             navChip.setAttribute('aria-label', t('settings') + ': ' + label);
             navChip.title = t('settings');
         }

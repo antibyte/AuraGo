@@ -14,6 +14,17 @@
     const LAYER_RPM = { idle: 1000, low: 2600, mid: 4600, high: 6600 };
     const RIVAL_VOICES = 5;
     const RIVAL_RANGE = 80;
+    const DRIVETRAIN = {
+        vektor:     { turbo: 1.0,  whine: 0.9,  whineBase: 620, blowoff: 1, backfire: 1.0, electric: 0, shiftPitch: 220 },
+        kobalt:     { turbo: 0.95, whine: 0.85, whineBase: 640, blowoff: 1, backfire: 1.0, electric: 0, shiftPitch: 230 },
+        lumen:      { turbo: 0,    whine: 1.15, whineBase: 760, blowoff: 0, backfire: 1.0, electric: 0, shiftPitch: 250 },
+        tundra:     { turbo: 0.8,  whine: 0.65, whineBase: 560, blowoff: 1, backfire: 1.2, electric: 0, shiftPitch: 195 },
+        bertha:     { turbo: 0.85, whine: 0,    whineBase: 480, blowoff: 1, backfire: 0.9, electric: 0, shiftPitch: 125 },
+        couch:      { turbo: 0,    whine: 0,    whineBase: 320, blowoff: 0, backfire: 0,   electric: 1, shiftPitch: 0 },
+        maehkoenig: { turbo: 0,    whine: 0,    whineBase: 420, blowoff: 0, backfire: 0.5, electric: 0, shiftPitch: 165 },
+        softeis:    { turbo: 0,    whine: 0.4,  whineBase: 480, blowoff: 0, backfire: 0,   electric: 0, shiftPitch: 170 }
+    };
+    const DEF_DRIVE = DRIVETRAIN.vektor;
 
     AD.ENGINE_LAYER_RPM = LAYER_RPM;
 
@@ -39,7 +50,7 @@
         const noise = bank.noise;
         let carId = null, disposed = false, checkAt = 0;
         let osc = null, layers = null;         // live stack / sample layers (each null while unused)
-        let limiterPhase = 0, lastGear = 1, lastLoad = 0, wasBoost = false;
+        let limiterPhase = 0, lastGear = 1, lastLoad = 0, wasBoost = false, shiftCutUntil = 0;
         const rivalDistance = new Array(RIVAL_VOICES).fill(RIVAL_RANGE);
         const rivals = [];
         for (let i = 0; i < RIVAL_VOICES; i++) rivals.push({ carId: null, node: null, mode: 'none', asked: false, checkAt: 0 });
@@ -81,7 +92,9 @@
                 src.connect(bp).connect(g).connect(out); src.start();
                 hiss.push({ src: src, filter: bp, gain: g });
             }
-            osc = { out: out, filter: filter, nodes: nodes, hiss: hiss };
+            let rev = null;
+            if (send) { rev = ctx.createGain(); rev.gain.value = 0.16; out.connect(rev); rev.connect(send); }
+            osc = { out: out, filter: filter, nodes: nodes, hiss: hiss, rev: rev };
         }
         function killOsc(fade) {
             if (!osc) return;
@@ -91,6 +104,7 @@
             setTimeout(() => {
                 for (const n of o.nodes) safe(() => n.o.stop());
                 for (const h of o.hiss) safe(() => h.src.stop());
+                if (o.rev) safe(() => o.rev.disconnect());
                 safe(() => o.out.disconnect());
             }, fade * 1000 + 60);
         }
@@ -110,13 +124,15 @@
                 src.start(ctx.currentTime, Math.random() * 0.5);
                 return { src: src, gain: g, rpm: LAYER_RPM[name] };
             });
-            layers = { id: id, out: out, shape: shape, list: list };
+            let rev = null;
+            if (send) { rev = ctx.createGain(); rev.gain.value = 0.16; out.connect(rev); rev.connect(send); }
+            layers = { id: id, out: out, shape: shape, list: list, rev: rev };
         }
         function killLayers(fade) {
             if (!layers) return;
             const l = layers; layers = null;
             safe(() => l.out.gain.setTargetAtTime(0, ctx.currentTime, Math.max(0.01, fade / 3)));
-            setTimeout(() => { for (const n of l.list) safe(() => n.src.stop()); safe(() => l.out.disconnect()); }, fade * 1000 + 60);
+            setTimeout(() => { for (const n of l.list) safe(() => n.src.stop()); if (l.rev) safe(() => l.rev.disconnect()); safe(() => l.out.disconnect()); }, fade * 1000 + 60);
         }
 
         /* ---- drivetrain extras (live) ---- */
@@ -126,25 +142,40 @@
         const whine = ctx.createOscillator(), whineGain = ctx.createGain();
         whine.type = 'triangle'; whine.frequency.value = 900; whineGain.gain.value = 0;
         whine.connect(whineGain).connect(bus); whine.start();
+        const boostNoise = ctx.createBufferSource(); boostNoise.buffer = noise; boostNoise.loop = true;
+        const boostBp = ctx.createBiquadFilter(); boostBp.type = 'bandpass'; boostBp.frequency.value = 380; boostBp.Q.value = 1.2;
+        const boostSub = ctx.createOscillator(); boostSub.type = 'triangle'; boostSub.frequency.value = 72;
+        const boostGain = ctx.createGain(); boostGain.gain.value = 0;
+        boostNoise.connect(boostBp).connect(boostGain).connect(bus);
+        boostSub.connect(boostGain);
+        boostNoise.start(); boostSub.start();
 
-        function gearShift() {
-            bank.tone(210, 0.05, 'square', 0.07, 150);
+        function gearShift(pitch) {
+            if (!pitch) return;
+            bank.tone(pitch, 0.05, 'square', 0.07, pitch * 0.7);
             bank.noiseHit(0.05, 0.05, 2400);
         }
-        function backfire() {
-            bank.noiseHit(0.16, 0.12, 380);
-            bank.tone(140, 0.09, 'triangle', 0.1, 80);
-            setTimeout(() => { if (!disposed) bank.noiseHit(0.09, 0.08, 520); }, 55);
+        function backfire(amt) {
+            if (!amt) return;
+            bank.noiseHit(0.16 * amt, 0.12, 380);
+            bank.tone(140, 0.09, 'triangle', 0.1 * amt, 80);
+            if (amt >= 0.8) setTimeout(() => { if (!disposed) bank.noiseHit(0.09 * amt, 0.08, 520); }, 55);
         }
         /* The turbo dumps its pressure when the throttle closes. */
-        function blowOff() {
+        function blowOff(flutter) {
             const now = ctx.currentTime;
             const src = ctx.createBufferSource(); src.buffer = noise;
             const filter = ctx.createBiquadFilter();
             filter.type = 'bandpass'; filter.frequency.setValueAtTime(4200, now);
             filter.frequency.exponentialRampToValueAtTime(1400, now + 0.22); filter.Q.value = 1.4;
             const gain = ctx.createGain();
-            gain.gain.setValueAtTime(0.11, now); gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+            gain.gain.setValueAtTime(0.11, now);
+            if (flutter) {
+                gain.gain.linearRampToValueAtTime(0.03, now + 0.06);
+                gain.gain.linearRampToValueAtTime(0.08, now + 0.11);
+                gain.gain.linearRampToValueAtTime(0.02, now + 0.17);
+            }
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
             src.connect(filter).connect(gain).connect(bus);
             src.start(now); src.stop(now + 0.3);
             src.onended = () => { safe(() => { src.disconnect(); filter.disconnect(); gain.disconnect(); }); };
@@ -177,16 +208,25 @@
         }
 
         function updatePlayer(v, active, now) {
+            const prof = DRIVETRAIN[carId] || DEF_DRIVE;
             const rpmN = clamp(v.rpm / 7200, 0, 1);
             const load = clamp(v.throttle, 0, 1);
             const speed = Math.max(0, v.vx);
-            if (v.gear !== lastGear && speed > 2) { gearShift(); lastGear = v.gear; }
-            if (lastLoad > 0.55 && load < 0.1 && rpmN > 0.55 && speed > 12) { backfire(); if (rpmN > 0.7) blowOff(); }
-            if (wasBoost && !v.boost && speed > 10) blowOff();
+            if (v.gear !== lastGear && speed > 2) {
+                if (v.gear > lastGear && prof.shiftPitch) shiftCutUntil = now + 0.048;
+                gearShift(prof.shiftPitch);
+                lastGear = v.gear;
+            }
+            if (lastLoad > 0.55 && load < 0.1 && rpmN > 0.55 && speed > 12) {
+                backfire(prof.backfire);
+                if (rpmN > 0.7 && prof.blowoff) blowOff(prof.turbo > 0.7);
+            }
+            if (wasBoost && !v.boost && speed > 10 && prof.blowoff) blowOff(prof.turbo > 0.7);
             lastLoad = load;
-            wasBoost = !!(v.boost || v.burst > 0);
-            let limiter = 1;
-            if (rpmN > 0.965) { limiterPhase += 0.35; limiter = (limiterPhase % 1) > 0.5 ? 0.45 : 1; }
+            const boosting = !!(v.boost || v.burst > 0 || v.overdrive > 0);
+            wasBoost = boosting;
+            let limiter = now < shiftCutUntil ? 0.58 : 1;
+            if (rpmN > 0.965 && !prof.electric) { limiterPhase += 0.35; limiter *= (limiterPhase % 1) > 0.5 ? 0.45 : 1; }
 
             /* Sample layers as soon as the four loops of this car are decoded; the live stack until then. */
             if (now >= checkAt && (!layers || layers.id !== carId)) {
@@ -205,7 +245,7 @@
                     l.src.playbackRate.setTargetAtTime(clamp(v.rpm / l.rpm, 0.7, 1.3), now, 0.04);
                 }
                 layers.shape.frequency.setTargetAtTime(1400 + load * 5500 + rpmN * 3000, now, 0.05);
-                layers.out.gain.setTargetAtTime(active ? (0.34 + load * 0.2) * limiter : 0.03, now, 0.08);
+                layers.out.gain.setTargetAtTime(active ? (0.34 + load * 0.2) * limiter : 0.03, now, 0.06);
             }
             if (osc) {
                 for (const n of osc.nodes) {
@@ -217,13 +257,23 @@
                     h.gain.gain.setTargetAtTime(0.03 + load * 0.12, now, 0.06);
                 }
                 osc.filter.frequency.setTargetAtTime(420 + rpmN * 2600 + load * 500, now, 0.05);
-                osc.out.gain.setTargetAtTime(active ? (0.16 + load * 0.10) * limiter : 0.02, now, 0.08);
+                osc.out.gain.setTargetAtTime(active ? (0.16 + load * 0.10) * limiter : 0.02, now, 0.06);
             }
             const share = samples ? 0.6 : 1;
-            turboGain.gain.setTargetAtTime(active ? clamp((rpmN - 0.42) * 0.5, 0, 1) * load * 0.028 * share : 0, now, 0.08);
-            turbo.frequency.setTargetAtTime(1900 + rpmN * 2400, now, 0.09);
-            whineGain.gain.setTargetAtTime(active ? clamp(rpmN - 0.45, 0, 1) * 0.014 * (v.gear || 1) * share : 0, now, 0.06);
-            whine.frequency.setTargetAtTime(600 + rpmN * 2600, now, 0.06);
+            if (prof.electric) {
+                turboGain.gain.setTargetAtTime(active ? (0.012 + clamp(speed / 65, 0, 1) * (0.014 + load * 0.014)) : 0, now, 0.07);
+                turbo.frequency.setTargetAtTime(prof.whineBase + speed * 26, now, 0.06);
+                whineGain.gain.setTargetAtTime(active ? clamp(speed / 70, 0, 1) * 0.008 : 0, now, 0.07);
+                whine.frequency.setTargetAtTime((prof.whineBase + speed * 26) * 2, now, 0.06);
+            } else {
+                turboGain.gain.setTargetAtTime(active ? clamp((rpmN - 0.42) * 0.5, 0, 1) * load * 0.028 * prof.turbo * share : 0, now, 0.08);
+                turbo.frequency.setTargetAtTime((carId === 'bertha' ? 1100 : 1900) + rpmN * (carId === 'bertha' ? 1200 : 2400), now, 0.09);
+                whineGain.gain.setTargetAtTime(active ? clamp(rpmN - 0.45, 0, 1) * 0.013 * (v.gear || 1) * prof.whine * share : 0, now, 0.06);
+                whine.frequency.setTargetAtTime(prof.whineBase + rpmN * 2400, now, 0.06);
+            }
+            boostGain.gain.setTargetAtTime(active && boosting ? (v.overdrive > 0 ? 0.095 : 0.07) : 0, now, 0.06);
+            boostBp.frequency.setTargetAtTime(320 + rpmN * 420 + (v.overdrive > 0 ? 180 : 0), now, 0.08);
+            boostSub.frequency.setTargetAtTime(58 + speed * 0.65, now, 0.08);
         }
 
         function updateRivals(race, v, active, tick, heading, now) {
@@ -285,6 +335,8 @@
                 killLayers(0); killOsc(0);
                 for (const r of rivals) killRival(r);
                 safe(() => turbo.stop()); safe(() => whine.stop());
+                safe(() => boostNoise.stop()); safe(() => boostSub.stop());
+                safe(() => turboGain.disconnect()); safe(() => whineGain.disconnect()); safe(() => boostGain.disconnect());
             }
         };
     };

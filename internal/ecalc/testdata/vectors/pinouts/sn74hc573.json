@@ -1,0 +1,58 @@
+{
+  "pinout": "sn74hc573",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 2,
+        "data": 16
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "OE",
+          "type": "signal",
+          "ref": "TI SCLS147G, section 5, table Pin Functions and pin figure (page 3)"
+        },
+        {
+          "number": "2",
+          "name": "1D",
+          "type": "data",
+          "ref": "TI SCLS147G, section 5, table Pin Functions and pin figure (page 3)"
+        },
+        {
+          "number": "10",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SCLS147G, section 5, table Pin Functions and pin figure (page 3)"
+        },
+        {
+          "number": "11",
+          "name": "LE",
+          "type": "signal",
+          "ref": "TI SCLS147G, section 5, table Pin Functions and pin figure (page 3); onsemi MC74HC573A/D Rev. 20, pin assignment (page 1)"
+        },
+        {
+          "number": "12",
+          "name": "8Q",
+          "type": "data",
+          "ref": "TI SCLS147G, section 5, table Pin Functions and pin figure (page 3)"
+        },
+        {
+          "number": "19",
+          "name": "1Q",
+          "type": "data",
+          "ref": "TI SCLS147G, section 5, table Pin Functions and pin figure (page 3)"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SCLS147G, section 5, table Pin Functions and pin figure (page 3)"
+        }
+      ]
+    }
+  ]
+}

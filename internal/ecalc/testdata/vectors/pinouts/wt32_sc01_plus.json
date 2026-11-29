@@ -1,0 +1,113 @@
+{
+ "pinout": "wt32_sc01_plus",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 4,
+    "ground": 3,
+    "signal": 12,
+    "data": 21,
+    "io": 8
+   },
+   "pins": [
+    {
+     "number": "J5.1",
+     "name": "+5V",
+     "type": "power",
+     "ref": "Wireless-Tag WT32-SC01 Plus Datasheet, Tab. 2: pin 1 +5V; schematic ZX3D50CE02S-V13-USRC: J5 pin 1 +5V; Fig. 1: circled 1 and silk + at the left end of J5"
+    },
+    {
+     "number": "J5.3",
+     "name": "GPIO10",
+     "type": "io",
+     "ref": "Datasheet Tab. 2: pin 3 EXT_IO1, GPIO 10; schematic IO MAP: EXT_IO1 = IO10; RIOT-OS doc: EXT pin 3 EXT_IO1 (GPIO10)"
+    },
+    {
+     "number": "J5.8",
+     "name": "GPIO21",
+     "type": "io",
+     "ref": "Datasheet Tab. 2: pin 8 EXT_IO6, GPIO 21; schematic IO MAP: EXT_IO6 = IO21; RIOT-OS doc: EXT pin 8 EXT_IO6 (GPIO21)"
+    },
+    {
+     "number": "J3.2",
+     "name": "+3.3V",
+     "type": "power",
+     "ref": "Datasheet Tab. 1: pin 2 +3.3V, For reference, not for power input; schematic: J3 pin 2 +3V3"
+    },
+    {
+     "number": "J3.3",
+     "name": "GPIO43",
+     "type": "io",
+     "ref": "Datasheet Tab. 1: pin 3 ESP_TXD, module pin TXD0; schematic: J3 pin 3 TX0; RIOT-OS doc: UART_DEV(0) TxD GPIO43 on the DEBUG interface"
+    },
+    {
+     "number": "J3.6",
+     "name": "GPIO0",
+     "type": "signal",
+     "ref": "Datasheet Tab. 1: pin 6 BOOT, GPIO 0; schematic: J3 pin 6 IO0, and LCD1_RS = IO0"
+    },
+    {
+     "number": "J7.1",
+     "name": "RS485-A",
+     "type": "data",
+     "ref": "Datasheet Tab. 6: pin 1 RS485-A; schematic: J7 pin 1 RS485_A; Fig. 1: circled 1 at the silk A of the 485 socket"
+    },
+    {
+     "number": "J7.4",
+     "name": "+5V",
+     "type": "power",
+     "ref": "Datasheet Tab. 6: pin 4 +5V, Power supply or output voltage; schematic: J7 pin 4 +5V; Fig. 1: silk + at the far end from the circled 1"
+    },
+    {
+     "number": "J4.1",
+     "name": "SPK+",
+     "type": "signal",
+     "ref": "Datasheet Tab. 3: pin 1 SPK+; schematic: J4 pin 1 SPK1 = VOP of U3 NS4168"
+    },
+    {
+     "number": "LCD.WR",
+     "name": "GPIO47",
+     "type": "data",
+     "ref": "Datasheet Tab. 5: LCD_WR GPIO 47; schematic IO MAP: LCD1_WR&CLK = IO47; openHASP: TFT_WR=47; Arduino_GFX ZX3D50CE02S: 47 /* WR */"
+    },
+    {
+     "number": "LCD.D1",
+     "name": "GPIO46",
+     "type": "data",
+     "ref": "Datasheet Tab. 5: LCD_DB1 GPIO 46; schematic IO MAP: LCD_DB1 = IO46; openHASP: TFT_D1=46; Arduino_GFX: 46 /* D1 */"
+    },
+    {
+     "number": "LCD.BL",
+     "name": "GPIO45",
+     "type": "signal",
+     "ref": "Datasheet Tab. 5: BL_PWM GPIO 45, active high; openHASP: TFT_BCKL=45; Arduino_GFX: GFX_BL 45"
+    },
+    {
+     "number": "CTP.SDA",
+     "name": "GPIO6",
+     "type": "data",
+     "ref": "Datasheet Tab. 5: TP_SDA GPIO 6; schematic IO MAP: TP_SDA = IO6; openHASP: TOUCH_SDA=6; RIOT-OS doc: I2C SDA GPIO6"
+    },
+    {
+     "number": "SD.CS",
+     "name": "GPIO41",
+     "type": "signal",
+     "ref": "Datasheet Tab. 4: SD_CS GPIO 41; schematic IO MAP: SD_CS = IO41; RIOT-OS doc: SPI CS0 GPIO41"
+    },
+    {
+     "number": "I2S.BCLK",
+     "name": "GPIO36",
+     "type": "data",
+     "ref": "Datasheet Tab. 7: BCLK GPIO 36; schematic IO MAP: BCLK = IO36 to U3 NS4168"
+    },
+    {
+     "number": "485.RTS",
+     "name": "GPIO2",
+     "type": "signal",
+     "ref": "Datasheet Tab. 8: RTS GPIO 2; schematic: RTS_IO = IO2 to /RE and DE of U4"
+    }
+   ]
+  }
+ ]
+}

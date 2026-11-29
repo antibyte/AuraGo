@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -71,6 +72,17 @@ func normalizeLabels(taskKind string, labels []string) ([]string, []Issue) {
 			issues = append(issues, issue("labels", "project.labels", "A label needs 1 to 64 characters."))
 			continue
 		}
+		hasControl := false
+		for _, r := range l {
+			if unicode.IsControl(r) {
+				hasControl = true
+				break
+			}
+		}
+		if hasControl {
+			issues = append(issues, issue("labels", "project.labels", "Labels cannot contain control characters or line breaks."))
+			continue
+		}
 		if seen[l] {
 			issues = append(issues, issue("labels", "project.labels", "Labels must be unique."))
 			continue
@@ -123,6 +135,9 @@ func randomSeed() (int64, error) {
 	return n.Int64() + 1, nil // 1..2^31-1
 }
 
+// MaxProjects is the most projects of an installation, archived ones included.
+const MaxProjects = 200
+
 // CreateProject validates the input and inserts a project (rev 1, data_rev 0, preset balanced).
 func (s *Store) CreateProject(ctx context.Context, in ProjectInput) (Project, error) {
 	var p Project
@@ -139,11 +154,26 @@ func (s *Store) CreateProject(ctx context.Context, in ProjectInput) (Project, er
 	now := s.stamp()
 	p.ID, p.SplitSeed, p.Rev, p.DataRev = uuid.NewString(), seed, 1, 0
 	p.Created, p.Updated = now, now
-	_, err = s.db.ExecContext(ctx, `INSERT INTO projects(id,name,recipe,task_kind,labels_json,goal_text,profile_id,preset,overrides_json,
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Project{}, err
+	}
+	defer tx.Rollback()
+	var count int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM projects`).Scan(&count); err != nil {
+		return Project{}, err
+	}
+	if count >= MaxProjects {
+		return Project{}, ErrTooManyProjects
+	}
+	_, err = tx.ExecContext(ctx, `INSERT INTO projects(id,name,recipe,task_kind,labels_json,goal_text,profile_id,preset,overrides_json,
 		split_seed,data_rev,rev,created,updated,archived) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)`,
 		p.ID, p.Name, p.Recipe, p.TaskKind, encodeJSON(p.Labels), p.GoalText, p.ProfileID, p.Preset, encodeJSON(p.Overrides),
 		p.SplitSeed, p.DataRev, p.Rev, p.Created, p.Updated)
 	if err != nil {
+		return Project{}, err
+	}
+	if err := tx.Commit(); err != nil {
 		return Project{}, err
 	}
 	p.Steps = computeSteps(p, 0, sql.NullInt64{}, false, projectRuns{})

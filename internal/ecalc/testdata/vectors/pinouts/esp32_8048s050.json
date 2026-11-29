@@ -1,0 +1,95 @@
+{
+ "pinout": "esp32_8048s050",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 3,
+    "ground": 3,
+    "signal": 11,
+    "data": 28,
+    "io": 14
+   },
+   "pins": [
+    {
+     "number": "P1.1",
+     "name": "5V",
+     "type": "power",
+     "ref": "Maker schematic ESP32-8048S050 V1.1, sheet MCU: P1 pin 1 VIN to Q1 (AO3401) and the 5V rail; esp3d.io: Header P1 ... +5V"
+    },
+    {
+     "number": "P2.1",
+     "name": "GPIO19",
+     "type": "io",
+     "ref": "Maker schematic V1.1, sheet MCU: P2 pin 1 IO19 (SPI); esp3d.io: Header P2 IO13, IO12, IO11, IO19"
+    },
+    {
+     "number": "P4.2",
+     "name": "3V3",
+     "type": "power",
+     "ref": "Maker schematic V1.1, sheet MCU: P4 (HC-1.25-4PWT) pin 2 3.3V; esp3d.io: Header P4 IO18, IO17, +3.3v, Gnd"
+    },
+    {
+     "number": "P6.2",
+     "name": "SPK-",
+     "type": "signal",
+     "ref": "Maker schematic V1.1, sheet LCM: P6 (JST_1.25_2P) pin 2 from OUTN of U4 max98357 through L4; esp3d.io: Header P6 Speaker (+) (-)"
+    },
+    {
+     "number": "LCD.R0",
+     "name": "GPIO45",
+     "type": "data",
+     "ref": "Maker schematic V1.1, sheet LCM: LCD1 pin R3 = IO45; maker HelloWorld.ino: 45 /* R0 */; esp3d.io: GPIO 45 LCD_R0"
+    },
+    {
+     "number": "LCD.G5",
+     "name": "GPIO4",
+     "type": "data",
+     "ref": "Maker schematic V1.1, sheet LCM: LCD1 pin G7 = IO4; maker HelloWorld.ino: 4 /* G5 */; rzeldent esp32-8048S050C.json: DATA_G5=4"
+    },
+    {
+     "number": "LCD.DE",
+     "name": "GPIO40",
+     "type": "signal",
+     "ref": "Maker schematic V1.1, sheet LCM: LCD1 pin DE = IO40; maker HelloWorld.ino: 40 /* DE */; rzeldent: ST7262_PANEL_CONFIG_DE=40"
+    },
+    {
+     "number": "I2S.BCLK",
+     "name": "GPIO0",
+     "type": "data",
+     "ref": "Maker schematic V1.1, sheet LCM: IO0 through R23 0 ohm to BCLK; V1.0 sheet of 2022/11/5: IO19; esp3d.io: GPIO 0 BOOT_BTN / I2S_BCLK (v1.1)"
+    },
+    {
+     "number": "I2S.LRC",
+     "name": "GPIO18",
+     "type": "data",
+     "ref": "Maker schematic V1.1, sheet LCM: IO18 through R22 0 ohm to LRCLK of U4; maker Audio_test I2S_LRC 18; esp3d.io: GPIO 18 CTP_INT / I2S_LRCLK"
+    },
+    {
+     "number": "LCD.BL",
+     "name": "GPIO2",
+     "type": "signal",
+     "ref": "Maker schematic, sheet MCU: IO2 BL_CTR through R13 to EN of the LED driver U5; maker demo TFT_BL 2; rzeldent DISPLAY_BCKL=2"
+    },
+    {
+     "number": "CTP.RST",
+     "name": "GPIO38",
+     "type": "signal",
+     "ref": "Maker schematic: FPC1 pin 4 REST = IO38; maker touch.h TOUCH_GT911_RST 38; rzeldent GT911_TOUCH_CONFIG_RST=38"
+    },
+    {
+     "number": "RTP.CS",
+     "name": "GPIO38",
+     "type": "signal",
+     "ref": "Maker schematic: U1 XPT2046 /CS TP_CS = IO38; rzeldent R board file XPT2046_SPI_CONFIG_CS=38"
+    },
+    {
+     "number": "SD.CS",
+     "name": "GPIO10",
+     "type": "signal",
+     "ref": "Maker schematic, sheet MCU: IO10 TF_CS to TF1 pin 2 CD/DAT3; rzeldent TF_CS=10; esp3d.io: GPIO 10 SD_CS"
+    }
+   ]
+  }
+ ]
+}

@@ -51,6 +51,7 @@ type Service struct {
 	clientFactory  func(Credentials, time.Duration) (*Client, error)
 	storageFactory func(context.Context, string, time.Duration) (*http.Client, error)
 	secrets        SecretStore
+	identity       identityCache
 	// BeginJob attaches the host's global revocation and atomic publication gate.
 	// Set before exposing this service to callers.
 	BeginJob func(context.Context) (context.Context, context.CancelFunc, error)
@@ -145,7 +146,7 @@ func (s *Service) Execute(ctx context.Context, request Request, access Access) (
 		params["kernelExecutionType"] = "QUICK_SAVE"
 	}
 	if err := CheckGrants(snap.Config, access, op, params); err != nil {
-		return Result{}, err
+		return Result{}, &PolicyRefusal{err}
 	}
 	account, err := c.Identity(ctx)
 	if err != nil {
@@ -186,7 +187,7 @@ func (s *Service) Execute(ctx context.Context, request Request, access Access) (
 		}
 	}
 	if err = CheckPolicy(snap.Config, access, op, params, account); err != nil {
-		return Result{}, err
+		return Result{}, &PolicyRefusal{err}
 	}
 	request.Parameters, _ = json.Marshal(params)
 	if request.ID == "" {
@@ -298,6 +299,10 @@ func (s *Service) run(ctx context.Context, j Job, req Request, op Operation, par
 		var apiErr *APIError
 		if errors.As(err, &apiErr) && apiErr.Uncertain {
 			status = "unknown"
+		}
+		if apiErr != nil && apiErr.Status == http.StatusTooManyRequests && !apiErr.Uncertain {
+			// A rate limit is the one failure a caller may retry after a pause; keep its status and wait.
+			data = json.RawMessage(fmt.Sprintf(`{"http_status":429,"retry_after_seconds":%d}`, int(apiErr.RetryAfter/time.Second)))
 		}
 	}
 	if err == nil && (op.Name == "save_kernel" && stringValue(params, "kernelExecutionType") == "SAVE_AND_RUN_ALL" || op.Grant == "execute") {

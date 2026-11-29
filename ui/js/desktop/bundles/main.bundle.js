@@ -4123,6 +4123,7 @@
             'homepage-studio': 'HomepageStudioApp',
             'detective': 'DetectiveApp',
             'newspaper': 'NewspaperApp',
+            tubewatch: 'TubeWatchApp',
             'bookshelf': 'BookshelfApp',
             'local-wikipedia': 'LocalWikipediaApp',
             'retro-games': 'RetroGamesApp',
@@ -6983,11 +6984,33 @@
         'aurago-peacock-3d': 'pavlo',
         'aurago-puppy-3d': 'buddy',
         'aurago-cat-3d': 'minka',
-        'aurago-crocodile-3d': 'kroko'
+        'aurago-crocodile-3d': 'kroko',
+        'aurago-chess-king-white-3d': 'chess-king-white',
+        'aurago-chess-king-black-3d': 'chess-king-black',
+        'aurago-chess-queen-white-3d': 'chess-queen-white',
+        'aurago-chess-queen-black-3d': 'chess-queen-black'
     };
 
     function petModelAssetFolder(id) {
         return Object.hasOwn(petModelFolders, id) ? petModelFolders[id] : '';
+    }
+
+    // White/black pairs: each colour is its own pet ID; the picker and the pet context menu
+    // only switch the active pet between the two IDs of a pair.
+    const petModelVariants = Object.freeze({
+        'chess-king': Object.freeze({ white: 'aurago-chess-king-white-3d', black: 'aurago-chess-king-black-3d' }),
+        'chess-queen': Object.freeze({ white: 'aurago-chess-queen-white-3d', black: 'aurago-chess-queen-black-3d' })
+    });
+
+    function petModelVariant(id) {
+        for (const group of Object.keys(petModelVariants)) {
+            const pair = petModelVariants[group];
+            if (id === pair.white || id === pair.black) {
+                const variant = id === pair.white ? 'white' : 'black';
+                return { group, variant, white: pair.white, black: pair.black, other: variant === 'white' ? pair.black : pair.white };
+            }
+        }
+        return null;
     }
 
 ;
@@ -7966,7 +7989,31 @@
             const actions = [['wave', 'waving'], ['nod', 'nodding'], ['dance', 'dancing'], ['sit', 'sitting'], ['sleep', 'sleeping'], ['stand', 'idle']];
             items.splice(1, 0, ...actions.map(([label, motion]) => ({ label: t('desktop.pet_action_' + label), icon: 'heart', action: () => performModelAction(motion) })));
         }
+        const variant = petModelVariant(activePet() && activePet().id);
+        if (variant) {
+            items.splice(1, 0, {
+                label: t(variant.variant === 'white' ? 'desktop.pet_variant_to_black' : 'desktop.pet_variant_to_white'),
+                icon: 'refresh',
+                action: () => switchPetVariant(variant.other)
+            });
+        }
         showContextMenu(event.clientX, event.clientY, items);
+    }
+
+    async function switchPetVariant(id) {
+        try {
+            const body = await api('/api/desktop/pets?action=activate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id })
+            });
+            const activeId = (body && body.active_pet_id) || id;
+            syncPetBootstrap({ active_pet_id: activeId });
+            loadPet();
+            window.dispatchEvent(new CustomEvent('aurago:pet-active-changed', { detail: { id: activeId } }));
+        } catch (err) {
+            showDesktopNotification({ title: t('desktop.notification'), message: t('desktop.request_failed') });
+        }
     }
 
     function performModelAction(motion) {
@@ -8067,6 +8114,7 @@
         syncBootstrap: syncPetBootstrap,
         inspect3D: () => modelPet ? modelPet.inspect() : null,
         modelAssetFolder: petModelAssetFolder,
+        modelVariant: petModelVariant,
         saveSetting
     };
     initPetRuntime();
@@ -11062,6 +11110,7 @@
             bluetooth: { width: 720, height: 620 },
             openscad: { width: 1240, height: 760 },
             teevee: { width: 1500, height: 845 },
+            tubewatch: { width: 1080, height: 720 },
             gallery: { width: 1040, height: 700 },
             calendar: { width: 950, height: 650 },
             infra: { width: 1280, height: 820 },
@@ -11087,7 +11136,7 @@
             'network-cameras': { width: 1120, height: 720 },
             meshcore: { width: 1080, height: 720 },
             'sip-phone': { width: 420, height: 760 },
-            'live-speech': { width: 440, height: 520 },
+            'live-speech': { width: 520, height: 620 },
             viewer: { width: 900, height: 700 },
             'viewer-3d': { width: 900, height: 700 },
             pixel: { width: 1100, height: 750 },
@@ -21653,7 +21702,10 @@ function updateTaskbarSystemButtonsForMobile() {
         }
 
         function bootMarkup(tr) {
+            const logoPath = '/img/quick-connect-home.webp';
+            const logoSrc = window.AuraLazyAssets?.versionedURL(logoPath) || logoPath;
             return `<div class="vd-qc-placeholder vd-qc-boot" data-qc-boot>
+                <img class="vd-qc-boot-logo" src="${esc(logoSrc)}" alt="" width="768" height="384" decoding="async" draggable="false">
                 <div class="vd-qc-boot-inner">
                     <div class="vd-qc-boot-title">${esc(tr('desktop.qc_title'))}</div>
                     <div class="vd-qc-boot-sub">${esc(tr('desktop.qc_protocol_ssh'))} · ${esc(tr('desktop.qc_protocol_vnc'))} · ${esc(tr('desktop.qc_serial_filter'))}</div>
@@ -23497,6 +23549,9 @@ function updateTaskbarSystemButtonsForMobile() {
                     if (!value) return;
                     requestedScale = value;
                     if (element) element.scale = value;
+                    // The element property alone only swaps the wrapper class; the
+                    // live session applies a scale change through the bridge event.
+                    if (ui) { try { ui.setScale(value); } catch (_) {} }
                 },
                 // Hides or shows the remote desktop without resizing it (Files tab).
                 setVisible(on) {
@@ -25769,6 +25824,13 @@ if (appId === 'pixel') {
             }
             return window.NewspaperApp.render(contentEl(id), id, Object.assign({}, context || {}, { esc, api, t, iconMarkup, readonly: desktopReadonly(), confirmDialog }));
         }
+        if (appId === 'tubewatch') {
+            if (!window.TubeWatchApp) {
+                window.AuraDesktopModules.loadAppScript('tubewatch').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.TubeWatchApp.render(contentEl(id), id, Object.assign({}, context || {}, { esc, api, t, readonly: desktopReadonly(), confirmDialog, showContextMenu }));
+        }
         if (appId === 'bookshelf') {
             if (!window.BookshelfApp) {
                 window.AuraDesktopModules.loadAppScript('bookshelf').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
@@ -27273,6 +27335,18 @@ if (appId === 'pixel') {
     }
 
 
+    // The classic skin is 275 px wide. Double size renders the fixed main and
+    // equalizer windows at 550 px, so a cramped desktop keeps the original size.
+    const WEBAMP_DOUBLE_SIZE_MIN_WIDTH = 640;
+    const WEBAMP_DOUBLE_SIZE_MIN_HEIGHT = 640;
+
+    function webampHasRoomForDoubleSize() {
+        const layer = $('vd-window-layer');
+        const width = (layer && layer.clientWidth) || window.innerWidth;
+        const height = (layer && layer.clientHeight) || window.innerHeight;
+        return width >= WEBAMP_DOUBLE_SIZE_MIN_WIDTH && height >= WEBAMP_DOUBLE_SIZE_MIN_HEIGHT;
+    }
+
     function webampHostNode() {
         const parent = $('vd-window-layer') || document.body;
         let host = $('vd-webamp-host');
@@ -27357,7 +27431,7 @@ if (appId === 'pixel') {
             disposeWebampMusic(current.windowId);
         }
 
-        const webamp = new Webamp({ initialTracks: tracks });
+        const webamp = new Webamp({ initialTracks: tracks, enableDoubleSizeMode: webampHasRoomForDoubleSize() });
         state.webampMusic = { instance: webamp, windowId: ownerWindowId || '', unsubscribeClose: null };
         if (typeof webamp.onClose === 'function') {
             state.webampMusic.unsubscribeClose = webamp.onClose(() => {

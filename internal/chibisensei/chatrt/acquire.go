@@ -78,6 +78,12 @@ func evictable(in *instance) bool {
 	return !in.stopping && isReady(in) && len(in.slot) == 0 && in.waiters == 0
 }
 
+// staleInstance is an instance whose child runs (or starts) with another context size or backend than the
+// current configuration asks for. Called with m.mu held.
+func staleInstance(in *instance, cfg Config, res resolution) bool {
+	return !in.stopping && (in.ctxSize != cfg.ContextSize || in.selected != res.selected)
+}
+
 // Acquire returns a lease on the model of ref, starting it when needed. It waits up to 30 s for a busy
 // instance of the same key and never downloads.
 func (m *Manager) Acquire(ctx context.Context, ref ModelRef) (*Instance, error) {
@@ -130,13 +136,20 @@ func (m *Manager) attach(ref ModelRef) (*instance, error) {
 		m.mu.Unlock()
 		return nil, ErrClosed
 	}
+	var after <-chan struct{} // closed when the instance this start replaces (or evicts) is gone
 	if in, ok := m.instances[ref.Key]; ok {
-		in.waiters++
-		m.mu.Unlock()
-		return in, nil
-	}
-	var evict *instance
-	if len(m.instances)+m.draining >= MaxInstances { // instances being stopped still hold a process
+		if !staleInstance(in, cfg, res) {
+			in.waiters++
+			m.mu.Unlock()
+			return in, nil
+		}
+		// A changed context size or backend does not reach a running child: replace it. The old instance is
+		// retired (counted as draining until its process is gone) and the new start waits for it, so the cap
+		// holds; a busy one ends its request first, a starting one ends its start first.
+		delete(m.instances, ref.Key)
+		after = m.retireLocked(in)
+	} else if len(m.instances)+m.draining >= MaxInstances { // instances being stopped still hold a process
+		var evict *instance
 		for _, in := range m.instances {
 			if evictable(in) && (evict == nil || in.lastUsed.Before(evict.lastUsed)) {
 				evict = in
@@ -146,30 +159,43 @@ func (m *Manager) attach(ref ModelRef) (*instance, error) {
 			m.mu.Unlock()
 			return nil, ErrBusy
 		}
-		evict.stopping = true
 		delete(m.instances, evict.key)
+		after = m.retireLocked(evict)
 	}
 	startCtx, cancel := context.WithTimeout(m.life, startTimeout)
 	now := m.now()
 	in := &instance{
-		key: ref.Key, started: now, lastUsed: now, ready: make(chan struct{}), slot: make(chan struct{}, 1),
-		waiters: 1, cancelStart: cancel,
+		key: ref.Key, started: now, lastUsed: now, ready: make(chan struct{}), startDone: make(chan struct{}), slot: make(chan struct{}, 1),
+		waiters: 1, cancelStart: cancel, selected: res.selected, ctxSize: cfg.ContextSize,
+		gone: make(chan struct{}), kill: make(chan struct{}), retired: make(chan struct{}), predecessor: after,
 	}
 	m.instances[ref.Key] = in
 	m.wg.Add(1)
 	m.mu.Unlock()
-	go m.startInstance(startCtx, in, ref, evict, cfg, res)
+	go m.startInstance(startCtx, in, ref, cfg, res)
 	return in, nil
 }
 
 // startInstance runs in its own goroutine, bounded by startCtx (6 minutes, Close and StopAll cancel it).
-func (m *Manager) startInstance(ctx context.Context, in *instance, ref ModelRef, evict *instance, cfg Config, res resolution) {
+func (m *Manager) startInstance(ctx context.Context, in *instance, ref ModelRef, cfg Config, res resolution) {
 	defer m.wg.Done()
+	defer close(in.startDone)
 	defer in.cancelStart()
-	if evict != nil && evict.proc != nil {
-		_ = evict.proc.Stop()
+	if in.predecessor != nil {
+		select {
+		case <-in.predecessor:
+		case <-ctx.Done():
+		}
 	}
-	proc, backend, verified, err := m.launchWithFallback(ctx, ref, cfg, res)
+	var proc Process
+	var backend string
+	var verified bool
+	var err error
+	if ctx.Err() != nil {
+		err = ctx.Err()
+	} else {
+		proc, backend, verified, err = m.launchWithFallback(ctx, ref, cfg, res)
+	}
 	var late Process // started after the instance was taken out: stopped here, then the drain ends
 	m.mu.Lock()
 	switch {
@@ -187,7 +213,7 @@ func (m *Manager) startInstance(ctx context.Context, in *instance, ref ModelRef,
 	m.mu.Unlock()
 	close(in.ready)
 	if late != nil {
-		_ = late.Stop()
+		stopAndWait(context.Background(), late) // the drain below ends only when the child is really gone
 	}
 	m.mu.Lock()
 	if in.drainStart {
@@ -217,13 +243,18 @@ func (m *Manager) launchWithFallback(ctx context.Context, ref ModelRef, cfg Conf
 			_ = proc.Stop()
 			err = errors.New("no GPU evidence in the server log")
 		}
-		if ctx.Err() != nil {
+		if ctx.Err() != nil || errors.Is(err, context.Canceled) {
 			return nil, "", false, err
 		}
-		m.log.Warn("Chibi Sensei chat runtime fell back to CPU", "backend", res.selected, "error", security.Scrub(err.Error()))
-		m.mu.Lock()
-		m.gpuFailed, m.failedFor = true, res.selected
-		m.mu.Unlock()
+		// Only a GPU failure (or an unknown one) is sticky; a runtime setup problem (unverified archive, link
+		// directory, no binary) says nothing about the GPU, so the next start tries it again.
+		sticky := !errors.Is(err, errRuntimeSetup) && !errors.Is(err, ErrNotInstalled)
+		m.log.Warn("Chibi Sensei chat runtime fell back to CPU", "backend", res.selected, "sticky", sticky, "error", security.Scrub(err.Error()))
+		if sticky {
+			m.mu.Lock()
+			m.gpuFailed, m.failedFor = true, res.selected
+			m.mu.Unlock()
+		}
 	}
 	spec.Backend, spec.Assets = "cpu", res.launchAssets("cpu")
 	proc, err := m.launcher.Launch(ctx, spec)
@@ -253,6 +284,9 @@ func (m *Manager) lease(ctx context.Context, in *instance) (*Instance, error) {
 	defer timer.Stop()
 	select {
 	case in.slot <- struct{}{}:
+	case <-in.retired: // retire takes the slot for good and never gives it back: do not wait for it
+		done()
+		return nil, errRetry
 	case <-timer.C:
 		done()
 		return nil, ErrBusy
@@ -306,14 +340,14 @@ func (i *Instance) Chat(ctx context.Context, req ChatRequest, onDelta func(text 
 	if ctx.Err() != nil {
 		return ChatStats{}, ctx.Err()
 	}
-	i.m.mu.Lock()
-	stopping := i.in.stopping
-	i.m.mu.Unlock()
-	if stopping {
-		return ChatStats{}, ErrStopped
-	}
 	if errors.Is(err, ErrContext) {
 		return ChatStats{}, err
+	}
+	i.m.mu.Lock()
+	stopped := i.in.forceStopped
+	i.m.mu.Unlock()
+	if stopped {
+		return ChatStats{}, ErrStopped
 	}
 	if procDead(i.in) {
 		i.m.mu.Lock()

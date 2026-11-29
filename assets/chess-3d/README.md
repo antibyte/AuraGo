@@ -50,6 +50,14 @@ the two ears are small cones on the crown of the skull. The knight faces the
 opponent: the model is rotated so it looks along +Z in the exported Y-up glTF
 space.
 
+## Living Figures
+
+`figures/` holds a second, optional piece set: twelve rigged human figures that
+walk, strike and fall on the board. It is not part of the MIT kit above. Its
+pipeline, files, regeneration steps and traps are in
+[figures/README.md](figures/README.md).
+
 ## License
 
-MIT, see `LICENSE` and the copy shipped next to the runtime assets.
+MIT, see `LICENSE` and the copy shipped next to the runtime assets. The living
+figures are covered by `ui/3d/chess/figures-v1/NOTICE.txt` instead.

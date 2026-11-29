@@ -109,7 +109,7 @@ function landWith(roll, extra) {
     check('good landing reachable', good.ev && good.ev.quality === 'good');
     check('wobble landing reachable', wobble.ev && wobble.ev.quality === 'wobble');
     check('crash landing reachable', crash.ev && crash.ev.quality === 'crash');
-    check('perfect: nitro bonus and burst 0.5 s', perfect.ev.nitro >= 0.2 && perfect.v.burst > 0.4 && perfect.v.burstPower === 1.25,
+    check('perfect: nitro bonus and burst 0.65 s', perfect.ev.nitro >= 0.2 && perfect.v.burst > 0.55 && perfect.v.burstPower === 1.55,
         'burst=' + perfect.v.burst);
     check('wobble: landWobble 0.9', wobble.v.landWobble > 0.8 && wobble.v.landWobble <= 0.9);
     check('crash: speed x0.7, wobble 1.4, damage, 50 consolation', crash.v.vx < 40 * 0.75 && crash.v.landWobble > 1.3 &&
@@ -176,7 +176,7 @@ function driftRun(seconds, car) {
     return { race, p, v, levelAtEnd };
 }
 {
-    const expect = [[1.1, 1, 0.5, 1.25, 'drift_blue'], [2.4, 2, 0.9, 1.35, 'drift_orange'], [3.8, 3, 1.4, 1.5, 'drift_pink']];
+    const expect = [[1.1, 1, 0.7, 1.65, 'drift_blue'], [2.4, 2, 1.05, 1.95, 'drift_orange'], [3.8, 3, 1.5, 2.3, 'drift_pink']];
     for (const [sec, level, burst, power, id] of expect) {
         const r = driftRun(sec);
         const e = events(r.race, 'turbo_burst')[0];
@@ -186,7 +186,7 @@ function driftRun(seconds, car) {
     const none1 = driftRun(0.8);
     check('a short slide under 1.0 s pays no turbo', events(none1.race, 'turbo_burst').length === 0 && none1.v.burst === 0);
     const lumen = driftRun(1.1, 'lumen');
-    check('Lumen drift turbo lasts x1.2 longer', lumen.v.burst > 0.5 * 1.2 - 0.12, 'burst=' + lumen.v.burst);
+    check('Lumen drift turbo lasts x1.2 longer', lumen.v.burst > 0.7 * 1.2 - 0.12, 'burst=' + lumen.v.burst);
     const levels = events(driftRun(3.8).race, 'drift_level').map(e => e.level).join();
     check('drift_level events step 1,2,3', levels === '1,2,3', levels);
 
@@ -216,7 +216,7 @@ function startRun(holdFrom) {
 {
     const perfect = startRun(0.2);
     check('throttle 0.2 s before GO is a perfect start', events(perfect, 'perfect_start').length === 1 && perfect.cars[0].v.burst > 1.0 &&
-        perfect.cars[0].v.burstPower === 1.3, 'burst=' + perfect.cars[0].v.burst);
+        perfect.cars[0].v.burstPower === 1.65, 'burst=' + perfect.cars[0].v.burst);
     const late = startRun(0.02);
     check('throttle only at GO is no perfect start', events(late, 'perfect_start').length === 0 && late.cars[0].v.burst === 0);
     const mid = startRun(0.5);
@@ -260,7 +260,7 @@ function startRun(holdFrom) {
     check('draft time accumulates', v.draftTime > 1.2);
     v.slipstream = 0;
     AD.updateVehicleTricks(race, p, none(), AD.STEP);
-    check('leaving a 1.2 s draft at speed slings the car', events(race, 'slingshot').length === 1 && v.burst > 0.7 && v.burstPower === 1.25);
+    check('leaving a 1.2 s draft at speed slings the car', events(race, 'slingshot').length === 1 && v.burst > 0.9 && v.burstPower === 1.75);
 
     const r2 = newRace(), p2 = r2.cars[0], v2 = p2.v;
     for (let i = 0; i < 300; i++) { v2.vx = -10; AD.updateVehicleTricks(r2, p2, none(), AD.STEP); }

@@ -67,7 +67,7 @@
             const result = job.result || {};
             return ['renderSegmentFailed', 'Rendering failed between {{from}} and {{to}}. Check the clips there and try again.', { from: clockSeconds(result.failed_from_seconds), to: clockSeconds(result.failed_to_seconds) }];
         }
-        return ({ reverse_range_too_long: ['reverseTooLong', 'Reverse works on up to 5 minutes at a time.'], reverse_failed: ['reverseFailed', 'The clip could not be reversed.'], still_failed: ['stillFailed', 'The frame could not be captured.'], project_size_limit: ['projectStorageFull', 'This project has reached its storage limit. Remove media or use another project.'], asset_size_limit: ['fileTooLarge', 'The file is larger than the server limit.'], generation_import_failed: ['generatedImportFailed', 'The generated clip could not be added to this project.'], insufficient_disk_space: ['diskSpaceLow', 'The server does not have enough free disk space for this export.'], render_too_many_inputs: ['tooManyClipsAtOnce', 'Too many clips play at the same time in one part of the timeline. Remove or shorten some of the overlapping clips.'], render_too_many_luts: ['tooManyLUTsAtOnce', 'Too many LUT effects play at the same time in one part of the timeline. Remove some of them there.'], export_size_limit: ['exportTooLarge', 'The video is larger than the export size limit set in the Video Studio settings.'], duplicate_quota: ['duplicateTooLarge', 'The copy would exceed this project\'s storage limit.'], duplicate_failed: ['duplicateFailed', 'The project could not be copied.'], invalid_range: ['invalidRange', 'The in/out range is not valid.'], media_in_use: ['mediaInUse', 'This media is still in use. Save the project and try again.'], range_render_failed: ['rangeFailed', 'The range could not be rendered. Try again.'], range_too_long: ['rangeTooLong', 'Render range exactly works on up to 60 seconds. Move the in and out points closer together.'], feature_unavailable: ['featureUnavailable', 'The server\'s FFmpeg lacks a filter this project needs. Update FFmpeg or remove that effect or transition.'], source_aspect_extreme: ['sourceAspectExtreme', 'This video is too wide or too tall. Its longer side may be at most 16 times its shorter side.'] })[job.error] || ['jobFailed', 'This task could not be completed.'];
+        return ({ reverse_range_too_long: ['reverseTooLong', 'Reverse works on up to 5 minutes at a time.'], reverse_failed: ['reverseFailed', 'The clip could not be reversed.'], still_failed: ['stillFailed', 'The frame could not be captured.'], project_size_limit: ['projectStorageFull', 'This project has reached its storage limit. Remove media or use another project.'], asset_size_limit: ['fileTooLarge', 'The file is larger than the server limit.'], generation_import_failed: ['generatedImportFailed', 'The generated clip could not be added to this project.'], insufficient_disk_space: ['diskSpaceLow', 'The server does not have enough free disk space for this export.'], render_too_many_inputs: ['tooManyClipsAtOnce', 'Too many clips play at the same time in one part of the timeline. Remove or shorten some of the overlapping clips.'], render_too_many_luts: ['tooManyLUTsAtOnce', 'Too many LUT effects play at the same time in one part of the timeline. Remove some of them there.'], export_size_limit: ['exportTooLarge', 'The video is larger than the export size limit set in the Video Studio settings.'], duplicate_quota: ['duplicateTooLarge', 'The copy would exceed this project\'s storage limit.'], duplicate_failed: ['duplicateFailed', 'The project could not be copied.'], invalid_range: ['invalidRange', 'The in/out range is not valid.'], media_in_use: ['mediaInUse', 'This media is still in use. Save the project and try again.'], range_render_failed: ['rangeFailed', 'The range could not be rendered. Try again.'], range_too_long: ['rangeTooLong', 'Render range exactly works on up to 60 seconds. Move the in and out points closer together.'], feature_unavailable: ['featureUnavailable', 'The server\'s FFmpeg lacks a filter this project needs. Update FFmpeg or remove that effect or transition.'], source_aspect_extreme: ['sourceAspectExtreme', 'This video is too wide or too tall. Its longer side may be at most 16 times its shorter side.'], voiceover_failed: ['voiceover.failed', 'The voiceover could not be created.'], voiceover_provider_failed: ['voiceover.providerFailed', 'The voice provider could not read the text. Try again later or choose another voice.'], voiceover_unavailable: ['voiceover.unavailable', 'Voiceover needs a ready text-to-speech voice.'], voice_unknown: ['voiceover.voiceUnknown', 'The chosen voice is not available. Choose another voice.'], voiceover_too_long: ['voiceover.tooLong', 'The text has too many parts for one voiceover. Shorten it or join short lines.'], invalid_text: ['voiceover.invalidText', 'Enter a text of 1 to 5000 characters.'], asset_count_limit: ['voiceover.assetLimit', 'This project has reached its media limit. Remove media first.'] })[job.error] || ['jobFailed', 'This task could not be completed.'];
     }
     // The download name: the project name, " (in-out)" for a range export, then ".mp4". The job says whether it is a range.
     function exportName(s, job) {
@@ -83,6 +83,12 @@
         else if (job.kind === 'generate' && job.status === 'succeeded') showNotice(s, 'generationReady', 'The generated clip is in your media library.', false);
         else if (job.kind === 'still' && job.status === 'succeeded' && artifact) showNotice(s, 'frameExported', 'Your frame is ready.', false, { href: artifact, download: job.artifact.name || 'frame.png', label: tr(s, 'download', 'Download') });
         else if (job.kind === 'reverse' && job.status === 'succeeded') showNotice(s, 'reverseReady', 'The reversed clip is in your media library.', false);
+        else if (job.kind === 'voiceover' && job.status === 'succeeded') {
+            const scene = job.result && job.result.scene_id;
+            if (scene && job.result.scene_updated) showNotice(s, 'voiceover.sceneReady', 'The scene narration is ready.', false);
+            else if (scene) showNotice(s, 'voiceover.sceneChanged', 'The narration changed in the meantime. The voiceover is in your media library.', false);
+            else showNotice(s, 'voiceover.ready', 'The voiceover is in your media library.', false);
+        }
     }
     // Proxy and range-render jobs belong to the library badge and the compare overlay, not to the jobs list.
     function visibleJobs(s) {
@@ -118,15 +124,18 @@
             const terminal = TERMINAL.includes(job.status);
             const failure = job.status === 'failed' || (job.external_status_unknown && ['cancelled', 'interrupted'].includes(job.status)) ? jobFailure(job) : null;
             const artifact = job.artifact && safeSameOrigin(job.artifact.download_url);
-            const kindIcon = job.kind === 'render' ? 'export' : job.kind === 'generate' ? 'sparkle' : 'film';
+            const kindIcon = job.kind === 'render' ? 'export' : job.kind === 'generate' ? 'sparkle' : job.kind === 'voiceover' ? 'audio' : 'film';
             return `<article class="vs-job vs-job-${esc(s, job.status)}"><div class="vs-job-heading">${icon(kindIcon, 15)}<strong>${esc(s, tr(s, 'job_' + job.kind, job.kind))}</strong><span class="vs-job-state">${esc(s, tr(s, 'job_' + job.status, job.status))}</span></div>${terminal ? '' : `<progress max="100" value="${percent}" aria-label="${esc(s, tr(s, 'job_' + job.kind, job.kind))}"></progress>`}<div class="vs-job-footer"><small>${terminal ? '' : percent + ' %'}</small><span>${artifact ? `<a href="${esc(s, artifact)}" download="${esc(s, job.kind === 'render' ? exportName(s, job) : '')}">${icon('download', 14)} ${esc(s, tr(s, 'download', 'Download'))}</a>` : ''}${!terminal && job.kind !== 'generate' ? `<button type="button" data-cancel-job="${esc(s, job.id)}">${esc(s, tr(s, 'cancelJob', 'Cancel'))}</button>` : ''}${!terminal && job.kind === 'generate' ? `<button type="button" data-stop-watch="${esc(s, job.id)}">${esc(s, tr(s, 'stopTracking', 'Stop tracking'))}</button>` : ''}</span></div>${failure ? '<small class="vs-job-error">' + esc(s, fill(tr(s, failure[0], failure[1]), failure[2])) + '</small>' : ''}</article>`;
         }).join('') : `<p class="vs-hint">${esc(s, tr(s, 'noJobs', 'No tasks right now.'))}</p>`;
         renderJobsButton(s);
+        if (window.VideoStudioPlan && window.VideoStudioPlan.jobsChanged) window.VideoStudioPlan.jobsChanged(s);
     }
     function safeSameOrigin(raw) {
         try { const url = new URL(raw, location.origin); return url.origin === location.origin ? url.href : ''; } catch (_) { return ''; }
     }
-    async function createJob(s, payload, expectedProjectId, expectedEpoch, onSucceeded) {
+    // onFailed(error) runs when the job can no longer be followed (its poll failed, or the server no longer knows it); a job
+    // that ends failed or cancelled is reported by the job list instead.
+    async function createJob(s, payload, expectedProjectId, expectedEpoch, onSucceeded, onFailed) {
         const projectId = expectedProjectId || s.projectId, epoch = expectedEpoch == null ? s.projectEpoch : expectedEpoch;
         if (!projectId || projectId !== s.projectId || epoch !== s.projectEpoch) throw new Error('project_changed');
         const key = idempotencyKey();
@@ -141,7 +150,7 @@
         const job = response.body.job || response.body;
         if (!s.jobs.some(item => item.id === job.id)) s.jobs.unshift(job);
         renderJobs(s);
-        pollJob(s, job.id, projectId, epoch, onSucceeded).catch(() => {});
+        pollJob(s, job.id, projectId, epoch, onSucceeded).catch(error => { if (onFailed && !s.disposed && epoch === s.projectEpoch && projectId === s.projectId) onFailed(error, job); });
         return job;
     }
     async function pollJob(s, jobId, projectId, epoch, onSucceeded) {
@@ -195,7 +204,8 @@
         s.jobHooks.set(job.id, { job, projectId, epoch, hook, waited: false });
     }
     function libraryNotice(s, job) {
-        if (job.kind === 'reverse') showNotice(s, 'reverseReady', 'The reversed clip is in your media library.', false);
+        if (job.kind === 'voiceover') showNotice(s, 'voiceover.ready', 'The voiceover is in your media library.', false);
+        else if (job.kind === 'reverse') showNotice(s, 'reverseReady', 'The reversed clip is in your media library.', false);
         else showNotice(s, 'frameInLibrary', 'The captured frame is in your media library.', false);
     }
     function runJobHooks(s) {
@@ -353,6 +363,93 @@
         });
     }
 
+    // Voiceover (Vertonung). GET .../voices is cached per window for a minute; the dialog and the plan board share it.
+    const VOICEOVER_MAX = 5000;
+    const VOICEOVER_WPS = 2.3;
+    function loadVoices(s, force) {
+        const now = Date.now();
+        if (!force && s.voiceList && now - s.voiceList.at < 60000) return s.voiceList.promise;
+        const promise = request(API + '/voices', { signal: s.abort.signal }).then(response => {
+            const body = response.body || {};
+            const voices = Array.isArray(body.voices) ? body.voices.filter(voice => voice && voice.id).map(voice => ({ id: String(voice.id), name: String(voice.name || voice.id), language: String(voice.language || '') })) : [];
+            return { provider: String(body.provider || ''), ready: !!body.ready, configured_voice: String(body.configured_voice || ''), selectable: !!body.selectable, voices };
+        });
+        s.voiceList = { at: now, promise };
+        promise.catch(() => { if (s.voiceList && s.voiceList.promise === promise) s.voiceList = null; });
+        return promise;
+    }
+    function openVoiceover(s) {
+        const info = s.status && s.status.voiceover;
+        if (!info || !info.available || s.readonly || !s.projectId || !s.project) return showNotice(s, 'voiceover.unavailable', 'Voiceover needs a ready text-to-speech voice.', true);
+        const projectId = s.projectId, epoch = s.projectEpoch, title = esc(s, 'vs-voiceover-title-' + s.id);
+        const text = (key, fallback) => esc(s, tr(s, key, fallback));
+        const host = openModal(s, `<form class="vs-modal vs-voiceover-modal" data-voiceover-form role="dialog" aria-modal="true" aria-labelledby="${title}">`
+            + `<button type="button" class="vs-modal-close" data-modal-close aria-label="${text('close', 'Close')}">${icon('close', 18)}</button>`
+            + `<span class="vs-modal-icon">${icon('audio', 22)}</span><h2 id="${title}">${text('voiceover.title', 'Create a voiceover')}</h2>`
+            + `<p>${text('voiceover.intro', 'The active text-to-speech voice reads your text. The result is one audio file in the media library.')}</p>`
+            + `<label class="vs-field vs-field-wide"><span>${text('voiceover.text', 'Text')}</span><textarea data-voiceover-text rows="7" maxlength="${VOICEOVER_MAX}" required placeholder="${text('voiceover.textHint', 'What should be read aloud? A blank line makes a longer pause.')}"></textarea></label>`
+            + `<div class="vs-voiceover-meta"><span data-voiceover-count></span><span data-voiceover-estimate></span></div>`
+            + `<label class="vs-field vs-field-wide" data-voiceover-voice-field hidden><span>${text('voiceover.voice', 'Voice')}</span><select data-voiceover-voice></select></label>`
+            + `<p class="vs-ai-provider" data-voiceover-provider>${icon('info', 13)} <span>${text('voiceover.loadingVoices', 'Loading voices…')}</span></p>`
+            + `<p class="vs-hint" data-voiceover-note hidden></p>`
+            + `<label class="vs-check"><input type="checkbox" data-voiceover-place checked><span>${text('voiceover.place', 'Place at the playhead')}</span></label>`
+            + `<div class="vs-modal-actions"><button type="button" data-modal-close>${text('cancel', 'Cancel')}</button><button type="submit" class="vs-primary" data-voiceover-submit>${icon('audio', 16)}<span>${text('voiceover.submit', 'Create voiceover')}</span></button></div></form>`);
+        const form = host.querySelector('[data-voiceover-form]');
+        const field = form.querySelector('[data-voiceover-text]'), select = form.querySelector('[data-voiceover-voice]');
+        const providerLine = (provider, voice) => { form.querySelector('[data-voiceover-provider] span').textContent = fill(tr(s, 'voiceover.provider', 'Voice: {{provider}} · {{voice}}'), { provider: provider || '–', voice: voice || '–' }); };
+        const meta = () => {
+            const value = field.value, words = value.trim() ? value.trim().split(/\s+/).length : 0;
+            form.querySelector('[data-voiceover-count]').textContent = fill(tr(s, 'voiceover.count', '{{used}} / {{max}} characters'), { used: String(value.length), max: String(VOICEOVER_MAX) });
+            form.querySelector('[data-voiceover-estimate]').textContent = words ? fill(tr(s, 'voiceover.estimate', 'About {{duration}}'), { duration: clockSeconds(Math.max(1, Math.round(words / VOICEOVER_WPS))) }) : '';
+        };
+        field.addEventListener('input', meta);
+        meta();
+        loadVoices(s).then(list => {
+            if (!form.isConnected) return;
+            providerLine(list.provider || info.provider, list.configured_voice);
+            if (list.selectable) {
+                select.innerHTML = `<option value="">${esc(s, fill(tr(s, 'voiceover.voiceDefault', 'Configured voice ({{voice}})'), { voice: list.configured_voice || list.provider }))}</option>` + list.voices.map(voice => `<option value="${esc(s, voice.id)}">${esc(s, voice.language ? voice.name + ' (' + voice.language + ')' : voice.name)}</option>`).join('');
+                form.querySelector('[data-voiceover-voice-field]').hidden = false;
+            }
+            if (!list.ready) {
+                const note = form.querySelector('[data-voiceover-note]');
+                note.textContent = tr(s, 'voiceover.notReady', 'The voice is not ready. Check the text-to-speech settings.');
+                note.hidden = false;
+                form.querySelector('[data-voiceover-submit]').disabled = true;
+            }
+        }).catch(() => { if (form.isConnected) providerLine(info.provider, ''); });
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const value = field.value.trim();
+            if (!value) return;
+            if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) { host.replaceChildren(); return; }
+            const voice = form.querySelector('[data-voiceover-voice-field]').hidden ? '' : select.value;
+            // The playhead when the job starts: the result lands there even after the playhead moved on.
+            const frame = s.frame, place = form.querySelector('[data-voiceover-place]').checked;
+            host.replaceChildren();
+            s.app.focus({ preventScroll: true });
+            try {
+                await createJob(s, { kind: 'voiceover', text: value, voice }, projectId, epoch, place ? job => placeVoiceover(s, job, frame) : undefined);
+                if (epoch === s.projectEpoch && projectId === s.projectId) showNotice(s, 'voiceover.started', 'Voiceover started. You can keep editing while it runs.', false);
+            } catch (error) {
+                if (epoch !== s.projectEpoch || projectId !== s.projectId) return;
+                const failure = jobFailure({ status: 'failed', error: error.body && error.body.code });
+                if (failure[0] === 'jobFailed') showNotice(s, 'voiceover.startFailed', 'Could not start the voiceover.', true); else showNotice(s, failure[0], failure[1], true);
+            }
+        });
+    }
+    // The job hook (runJobHooks): it runs after a refresh that loaded the asset, and only in the project and epoch the job
+    // started in. A refused placement already explained itself (addAssetToTrack's notices), so the generic toast stays off.
+    function placeVoiceover(s, job, frame) {
+        const assetId = job.result && job.result.asset && job.result.asset.id;
+        if (!assetId) return true;
+        // addAssetToTrack refuses silently while read-only or during a timeline drag: the asset is in the library all the same.
+        if (s.readonly || s.timelineDragging || !s.project) { showNotice(s, 'voiceover.ready', 'The voiceover is in your media library.', false); return false; }
+        if (!P.addAssetToTrack(s, assetId, '', frame)) return false;
+        showNotice(s, 'voiceover.placed', 'The voiceover is in your media library and on the timeline at the playhead.', false);
+        return false;
+    }
+
     // Preview proxies (2a). A video that finishes importing gets the server's preview job (at most 960x540, at the source
     // frame rate). The one job worker also runs exports and range renders, so the editor keeps at most one preview job of
     // the project queued or running, and waits while the job list shows another one (another tab). The store belongs to
@@ -477,5 +574,5 @@
     // A paused stage repaints so it picks up the proxy (or the original again); a playing one picks it up on its next frame.
     function repaintPaused(s) { if (s.preview && s.project && !s.preview.isPlaying()) s.preview.seek(s.frame); }
 
-    Object.assign(P, { installEmailExports, loadJobs, fill, jobFailure, exportName, announceJob, visibleJobs, renderJobsButton, renderJobs, safeSameOrigin, createJob, pollJob, cancelJob, refreshProject, openModal, openExport, enabledEnd, openAI, queueProxy, pumpProxies, proxyState, previewMediaURL, noteFinishedJob });
+    Object.assign(P, { installEmailExports, loadJobs, fill, jobFailure, exportName, announceJob, visibleJobs, renderJobsButton, renderJobs, safeSameOrigin, createJob, pollJob, cancelJob, refreshProject, openModal, openExport, enabledEnd, openAI, loadVoices, openVoiceover, queueProxy, pumpProxies, proxyState, previewMediaURL, noteFinishedJob });
 })();

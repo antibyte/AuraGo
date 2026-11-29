@@ -93,6 +93,8 @@ func (k *chibiStubKaggle) ReadKernelLog(context.Context, string, string, int64) 
 	return nil, nil
 }
 
+func (k *chibiStubKaggle) ResolveUnknown(context.Context, string) error { return errChibiStubRefused }
+
 func (k *chibiStubKaggle) Cancel(context.Context, string) error { return errChibiStubRefused }
 
 // chibiUseStubKaggle installs the stub, keeps the orchestrator off and reports 100 GiB of free disk. Call it before the

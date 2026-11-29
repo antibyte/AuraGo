@@ -1,0 +1,63 @@
+{
+  "pinout": "sn74hc125",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 12
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1OE",
+          "type": "signal",
+          "ref": "TI SCLS104F, section 5, table Pin Functions, column D/DB/N/NS/PW/J, and Figure 5-1 (page 3)"
+        },
+        {
+          "number": "2",
+          "name": "1A",
+          "type": "signal",
+          "ref": "TI SCLS104F, section 5, table Pin Functions, column D/DB/N/NS/PW/J, and Figure 5-1 (page 3)"
+        },
+        {
+          "number": "3",
+          "name": "1Y",
+          "type": "signal",
+          "ref": "TI SCLS104F, section 5, table Pin Functions, column D/DB/N/NS/PW/J, and Figure 5-1 (page 3)"
+        },
+        {
+          "number": "7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SCLS104F, section 5, table Pin Functions, column D/DB/N/NS/PW/J, and Figure 5-1 (page 3)"
+        },
+        {
+          "number": "8",
+          "name": "3Y",
+          "type": "signal",
+          "ref": "TI SCLS104F, section 5, table Pin Functions, column D/DB/N/NS/PW/J (page 3); onsemi MC74HC125A/D Rev. 18, Figure 2 (page 2)"
+        },
+        {
+          "number": "10",
+          "name": "3OE",
+          "type": "signal",
+          "ref": "TI SCLS104F, section 5, table Pin Functions, column D/DB/N/NS/PW/J (page 3); onsemi MC74HC125A/D Rev. 18, Figure 2 (page 2)"
+        },
+        {
+          "number": "13",
+          "name": "4OE",
+          "type": "signal",
+          "ref": "TI SCLS104F, section 5, table Pin Functions, column D/DB/N/NS/PW/J, and Figure 5-1 (page 3)"
+        },
+        {
+          "number": "14",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SCLS104F, section 5, table Pin Functions, column D/DB/N/NS/PW/J, and Figure 5-1 (page 3)"
+        }
+      ]
+    }
+  ]
+}

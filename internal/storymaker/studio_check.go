@@ -277,6 +277,39 @@ func (s *Studio) Progress(ctx context.Context) (StudioProgress, error) {
 	return out, nil
 }
 
+// checkNextWithCodeScene is the next_action when an issue points at a code scene: patch_scene cannot change its source.
+const checkNextWithCodeScene = "Fix each issue: for a storyboard scene use storymaker_story operation patch_scene; for a code scene read its source with get_code and save the fixed source with put_code (patch_scene cannot change code). Then call storymaker_check again."
+
+// issuesHitCodeScene reports whether an issue names a code scene of the stored story.
+func (s *Studio) issuesHitCodeScene(ctx context.Context, issues []Issue) bool {
+	if !slices.ContainsFunc(issues, func(is Issue) bool { return is.SceneID != "" }) {
+		return false
+	}
+	raw, _, err := s.deps.Projects.LoadStory(ctx, s.job.ProjectID)
+	if err != nil {
+		return false
+	}
+	story, _, err := DecodeStory(raw, s.deps.Limits)
+	if err != nil {
+		return false
+	}
+	return issuesHitCodeScene(&story, issues)
+}
+
+func issuesHitCodeScene(story *Story, issues []Issue) bool {
+	for _, is := range issues {
+		if is.SceneID == "" {
+			continue
+		}
+		for i := range story.Scenes {
+			if story.Scenes[i].ID == is.SceneID && story.Scenes[i].Kind == "code" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // studioValidateOp runs storymaker_check. Studio.Call has checked the phase and the read-only gate.
 // The handler runs with s.mu held, so it calls runCheck and not Check.
 func studioValidateOp(ctx context.Context, s *Studio, _ map[string]any) StudioResult {
@@ -303,6 +336,9 @@ func studioValidateOp(ctx context.Context, s *Studio, _ map[string]any) StudioRe
 		scenes = append(scenes, checkSceneAnswer{ID: sc.ID, NarrationSeconds: sc.NarrationSeconds, EndSeconds: sc.EndSeconds, CueTimes: sc.CueTimes})
 	}
 	next := "Fix each issue with storymaker_story operation patch_scene, then call storymaker_check again."
+	if !clean && s.issuesHitCodeScene(ctx, report.Issues) {
+		next = checkNextWithCodeScene
+	}
 	if clean {
 		if len(report.Advice) > 0 {
 			next = "No blocking issues remain. If any advice item can be improved with patch_scene, patch it now and call storymaker_check again; otherwise answer with one short sentence and stop."

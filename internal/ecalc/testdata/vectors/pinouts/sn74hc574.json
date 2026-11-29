@@ -1,0 +1,64 @@
+{
+  "pinout": "sn74hc574",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 1,
+        "data": 17
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "OE",
+          "type": "signal",
+          "ref": "TI SCLS148H, section 4, pin figure (page 3); onsemi MC74HC574A/D Rev. 19, pin assignment: OUTPUT ENABLE"
+        },
+        {
+          "number": "2",
+          "name": "1D",
+          "type": "data",
+          "ref": "TI SCLS148H, section 4, pin figure (page 3); onsemi MC74HC574A/D Rev. 19, pin assignment: D0"
+        },
+        {
+          "number": "9",
+          "name": "8D",
+          "type": "data",
+          "ref": "TI SCLS148H, section 4, pin figure (page 3); onsemi MC74HC574A/D Rev. 19, pin assignment: D7"
+        },
+        {
+          "number": "10",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SCLS148H, section 4, pin figure (page 3)"
+        },
+        {
+          "number": "11",
+          "name": "CLK",
+          "type": "data",
+          "ref": "TI SCLS148H, section 4, pin figure (page 3); onsemi MC74HC574A/D Rev. 19, pin assignment: CLOCK"
+        },
+        {
+          "number": "12",
+          "name": "8Q",
+          "type": "data",
+          "ref": "TI SCLS148H, section 4, pin figure (page 3); onsemi MC74HC574A/D Rev. 19, pin assignment: Q7"
+        },
+        {
+          "number": "19",
+          "name": "1Q",
+          "type": "data",
+          "ref": "TI SCLS148H, section 4, pin figure (page 3); onsemi MC74HC574A/D Rev. 19, pin assignment: Q0"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SCLS148H, section 4, pin figure (page 3)"
+        }
+      ]
+    }
+  ]
+}

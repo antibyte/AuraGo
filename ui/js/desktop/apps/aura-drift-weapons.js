@@ -23,12 +23,12 @@
         weapon('shield', 1, 1.2, 0, false, '#5eead4', 16, 6, 4, null),
         weapon('ducks', 1, 1.4, 80, false, '#fde047', 6, 8, 6, 'item-rubber_duck'),
         weapon('railgun', 1, 2.0, 220, false, '#a5f3fc', 0, 3, 6, null),
-        weapon('flamethrower', 1, 0.5, 18, true, '#fb923c', 2, 8, 6, null),
+        weapon('flamethrower', 1, 0.5, 24, true, '#fb923c', 2, 8, 6, null),
         weapon('frost', 1, 1.2, 30, false, '#bae6fd', 8, 6, 2, 'item-frost_grenade'),
         weapon('air_horn', 1, 1.0, 18, false, '#fbbf24', 10, 6, 2, 'item-air_horn'),
         weapon('black_hole', 1, 1.8, 45, false, '#7c3aed', 0, 2, 7, null),
         weapon('disco', 1, 1.4, 20, false, '#f472b6', 8, 6, 4, 'item-disco_ball'),
-        weapon('glove', 1, 1.0, 7, false, '#ef4444', 0, 5, 6, 'item-boxing_glove'),
+        weapon('glove', 1, 1.0, 11, false, '#ef4444', 0, 5, 6, 'item-boxing_glove'),
         weapon('harpoon', 1, 1.6, 60, false, '#94a3b8', 0, 2, 8, 'item-harpoon'),
         weapon('cow', 1, 2.0, 180, false, '#f5f5f4', 0, 2, 7, null),
         weapon('cloak', 1, 1.2, 0, false, '#99f6e4', 0, 2, 6, null),
@@ -140,21 +140,22 @@
             for (const other of kit.rivals(race, car)) {
                 const r = kit.rel(v, other.v);
                 if (!other.v.airborne && r.dist <= AD.WEAPONS.popcorn.range && r.ang < 0.55) {
-                    AD.applyHit(race, other, { by: car.index, weapon: 'popcorn', speed: 0.88, launch: 6.4, shock: true });
+                    const spin = ((other.index + Math.floor(race.time * 10)) % 2 ? 1 : -1) * 0.6;
+                    AD.applyHit(race, other, { by: car.index, weapon: 'popcorn', damage: 4, speed: 0.76, launch: 6.8, spin: spin, shock: true });
                 }
             }
         },
         bubblegum(race, car, v) {
             const b = behind(v, 4);
-            race.hazards.push({ type: 'bubblegum', x: b.x, y: b.y, r: 2.7, ttl: 9, age: 0, owner: car.index });
+            race.hazards.push({ type: 'bubblegum', x: b.x, y: b.y, r: 3.6, ttl: 12, age: 0, owner: car.index });
         },
         oil(race, car, v) {
             const b = behind(v, 3.2);
-            race.hazards.push({ type: 'oil', x: b.x, y: b.y, r: 7, ttl: 6, age: 0, owner: car.index });
+            race.hazards.push({ type: 'oil', x: b.x, y: b.y, r: 7, ttl: 9, age: 0, owner: car.index });
         },
         gnome_mine(race, car, v) {
             const b = behind(v, 3.2);
-            race.hazards.push({ type: 'gnome_mine', x: b.x, y: b.y, r: 3.4, ttl: 12, arm: 0.45, age: 0, owner: car.index });
+            race.hazards.push({ type: 'gnome_mine', x: b.x, y: b.y, r: 3.4, ttl: 12, arm: 0.15, age: 0, owner: car.index });
         },
         emp(race, car, v) {
             AD.emit(race, 'emp_charge', { car: car.index, x: v.x, y: v.y });
@@ -163,13 +164,15 @@
         rocket(race, car, v) {
             const pick = kit.nearest(race, car, 120, 1.05, true) || kit.nearest(race, car, 40, Math.PI, false);
             const n = nose(v, 3);
-            race.projectiles.push(projectile('rocket', n.x, n.y, v.psi, 62, 6, car.index, { target: pick ? pick.car.index : null }));
+            const speed = Math.max(82, Math.max(0, v.vx) + 34);
+            race.projectiles.push(projectile('rocket', n.x, n.y, v.psi, speed, 6, car.index, { target: pick ? pick.car.index : null }));
             if (pick) AD.emit(race, 'rocket_lock', { car: car.index, target: pick.car.index });
         },
         mg(race, car, v) {
             const n = nose(v, 3);
+            const baseSpeed = Math.max(0, v.vx) + 105;
             for (let i = -2; i <= 2; i++) {
-                race.projectiles.push(projectile('bullet', n.x, n.y, v.psi + i * 0.055, 105 * (0.97 + race.rng() * 0.06), 0.65, car.index));
+                race.projectiles.push(projectile('bullet', n.x, n.y, v.psi + i * 0.055, baseSpeed * (0.97 + race.rng() * 0.06), 0.65, car.index));
             }
         },
         shield(race, car, v) {
@@ -180,11 +183,12 @@
         ducks(race, car, v) {
             const pick = kit.nearest(race, car, 80, Math.PI / 2, true);
             const cos = Math.cos(v.psi), sin = Math.sin(v.psi);
+            const speed = Math.max(76, Math.max(0, v.vx) + 24);
             AD.emit(race, 'duck_launch', { car: car.index, count: 5 });
             for (let i = -2; i <= 2; i++) {
                 const side = i * 0.9;
                 race.projectiles.push(projectile('duck', v.x + cos * 3 - sin * side, v.y + sin * 3 + cos * side,
-                    v.psi + i * 0.2, 34, 7, car.index, { target: pick ? pick.car.index : null, wob: race.rng() * 6.28, look: 0 }));
+                    v.psi + i * 0.11, speed, 7, car.index, { target: pick ? pick.car.index : null, wob: race.rng() * 6.28, look: 0 }));
             }
         },
         railgun(race, car, v) {
@@ -211,8 +215,15 @@
             for (const other of kit.rivals(race, car)) {
                 const dx = other.v.x - v.x, dy = other.v.y - v.y, d = Math.hypot(dx, dy);
                 if (d >= R) continue;
-                const ux = d > 0.01 ? dx / d : Math.cos(v.psi), uy = d > 0.01 ? dy / d : Math.sin(v.psi);
-                if (AD.applyHit(race, other, { by: car.index, quiet: true, shock: true, weapon: 'air_horn', push: { x: ux, y: uy, m: 14 } })) victims.push(other.index);
+                const r = kit.rel(v, other.v);
+                if (r.fwd < -1) {
+                    const ux = d > 0.01 ? dx / d : -Math.cos(v.psi), uy = d > 0.01 ? dy / d : -Math.sin(v.psi);
+                    if (AD.applyHit(race, other, { by: car.index, quiet: true, shock: true, weapon: 'air_horn', push: { x: ux, y: uy, m: 14 } })) victims.push(other.index);
+                } else {
+                    const side = Math.abs(r.lat) > 0.3 ? Math.sign(r.lat) : (other.index % 2 ? 1 : -1);
+                    const ux = -Math.sin(v.psi) * side, uy = Math.cos(v.psi) * side;
+                    if (AD.applyHit(race, other, { by: car.index, quiet: true, shock: true, weapon: 'air_horn', speed: 0.78, spin: side * 0.9, push: { x: ux, y: uy, m: 14 } })) victims.push(other.index);
+                }
             }
             AD.emit(race, 'horn', { car: car.index, x: v.x, y: v.y, r: R, cleared: cleared, victims: victims });
         },
@@ -221,13 +232,17 @@
             const ahead = [];
             for (const other of kit.rivals(race, car)) {
                 const r = kit.rel(v, other.v);
-                if (r.fwd > 0 && r.dist <= 80) ahead.push(kit.predict(race, other.v, flight));
+                if (r.fwd > 0 && r.dist <= 80) ahead.push({ car: other, pos: kit.predict(race, other.v, flight) });
             }
             let t;
             if (ahead.length >= 2) {
                 let sx = 0, sy = 0;
-                for (const p of ahead) { sx += p.x; sy += p.y; }
+                for (const p of ahead) { sx += p.pos.x; sy += p.pos.y; }
                 t = kit.snap(race, sx / ahead.length, sy / ahead.length);
+            } else if (ahead.length === 1) {
+                const tv = ahead[0].car.v;
+                const lead = tv.vx > 10 ? Math.max(0, tv.vx) * flight + 10 : Math.max(0, tv.vx) * flight - 6;
+                t = kit.alongTrack(race, tv, lead);
             } else {
                 t = kit.alongTrack(race, v, 45 + Math.max(0, v.vx) * flight);
             }
@@ -235,19 +250,20 @@
         },
         disco(race, car, v) {
             const flight = 0.5;
-            const t = kit.alongTrack(race, v, 20 + Math.max(0, v.vx) * flight);
+            const pick = kit.nearest(race, car, 60, 1.1, true);
+            const t = pick ? kit.predict(race, pick.car.v, flight) : kit.alongTrack(race, v, 20 + Math.max(0, v.vx) * flight);
             if (car.tally) car.tally.discoFired++;
             lob(race, car, 'disco_shot', t.x, t.y, flight, 2.5);
         },
         glove(race, car, v) {
-            const pick = kit.nearest(race, car, 7, 0.7, true);
+            const pick = kit.nearest(race, car, 11, 0.75, true);
             race.projectiles.push(projectile('glove', v.x, v.y, v.psi, 0, 0.12, car.index, { target: pick ? pick.car.index : null }));
         },
         harpoon(race, car, v) {
             const pick = kit.nearest(race, car, 60, 0.5236, true);
             const n = nose(v, 2.6);
             AD.emit(race, 'harpoon_fire', { car: car.index, target: pick ? pick.car.index : -1 });
-            race.projectiles.push(projectile('harpoon', n.x, n.y, v.psi, 120, 0.6, car.index, { target: pick ? pick.car.index : null }));
+            race.projectiles.push(projectile('harpoon', n.x, n.y, v.psi, Math.max(0, v.vx) + 120, 0.65, car.index, { target: pick ? pick.car.index : null }));
         },
         cow(race, car, v) {
             const pick = kit.nearest(race, car, 180, Math.PI / 2, true);
@@ -302,7 +318,7 @@
 
     function burn(race, car, dt) {
         const v = car.v, cos = Math.cos(v.psi), sin = Math.sin(v.psi);
-        const RANGE = 18, HALF = 0.2443;     /* 14 degrees */
+        const RANGE = 24, HALF = 0.2967;     /* 17 degrees */
         const flameBeam = race.beams.find(b => b.type === 'flame' && b.car === car.index);
         if (flameBeam) flameBeam.ttl = 0.15;
         else race.beams.push({ type: 'flame', car: car.index, ttl: 0.15 });
@@ -318,7 +334,8 @@
                 continue;
             }
             other.v.damage = clamp(other.v.damage + 14 * dt, 0, 100);
-            other.v.heat = Math.min(1.5, other.v.heat + 1.2 * dt);
+            other.v.heat = Math.min(1.5, other.v.heat + 2.2 * dt);
+            if (other.v.vx > 10) other.v.vx *= Math.exp(-0.55 * dt);
             if (race.time - (other.flameHitAt === undefined ? -9 : other.flameHitAt) > 0.3) {
                 other.flameHitAt = race.time;
                 if (other.tally) other.tally.hitsTaken++;
@@ -346,7 +363,7 @@
         }
         if (car.flame === 1) {
             car.flameT += dt;
-            if (car.flameT < 0.2) return;      /* pilot flame: the telegraph */
+            if (car.flameT < 0.12) return;      /* pilot flame: the telegraph */
             car.flame = 2;
         }
         car.fuel = Math.max(0, car.fuel - dt);
@@ -430,12 +447,12 @@
         shield: (race, car) => car.v.shield <= 0 && (threatened(race, car) || car.v.damage > 50),
         ducks: (race, car) => any(race, car, r => r.fwd > 0 && r.dist <= 80 && Math.abs(r.lat) < 30),
         railgun: (race, car) => any(race, car, r => r.fwd > 0 && r.dist <= 150 && r.ang <= 5 * DEG),
-        flamethrower: (race, car) => any(race, car, r => r.fwd > 0 && r.dist <= 18 && r.ang <= 14 * DEG),
+        flamethrower: (race, car) => any(race, car, r => r.fwd > 0 && r.dist <= 24 && r.ang <= 17 * DEG),
         frost: (race, car) => any(race, car, r => r.fwd > 0 && r.dist <= 45 && Math.abs(r.lat) < 20),
         air_horn: (race, car) => hostileNear(race, car, 12) || any(race, car, r => r.dist <= 12),
         black_hole: (race, car) => count(race, car, r => r.fwd > 0 && r.dist <= 80) >= 2,
         disco: (race, car) => any(race, car, r => r.dist <= 50 && r.fwd > -5),
-        glove: (race, car) => any(race, car, r => r.dist <= 7 && r.ang <= 40 * DEG),
+        glove: (race, car) => any(race, car, r => r.dist <= 11 && r.ang <= 42 * DEG),
         harpoon: (race, car) => any(race, car, r => r.fwd > 0 && r.dist <= 60 && r.ang <= 30 * DEG),
         cow: (race, car) => any(race, car, r => r.fwd > 0 && r.dist <= 180),
         cloak: (race, car) => threatened(race, car) || (race.laps < 99

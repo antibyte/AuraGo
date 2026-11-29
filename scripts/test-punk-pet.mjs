@@ -10,7 +10,8 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),ui=resolve(root
 const catalog=JSON.parse(readFileSync(resolve(root,'assets/desktop-pets/catalog.json'),'utf8'));
 const pet=process.argv[2]?.replace(/^--pet=/,'')||'punk';
 assert.ok(process.argv.length<=3&&Object.hasOwn(catalog,pet),'Unknown pet test argument');
-const {sprite_id:spritePetId,id:modelPetId,joints:jointCount,kind,name}=catalog[pet];
+const {id:modelPetId,joints:jointCount,kind,name}=catalog[pet];
+const spritePetId=catalog[pet].sprite_id||'openpets-default';
 const humanoid=kind==='humanoid';
 const scratch=resolve(root,'disposable/_'+pet+'-pet');mkdirSync(scratch,{recursive:true});
 const model=readFileSync(resolve(ui,'3d/pets',pet,'model.glb'));
@@ -154,7 +155,7 @@ let delay=0,fail=false;
 const server=http.createServer((request,response)=>{
     try{const pathname=new URL(request.url,'http://localhost').pathname;
         if(pathname==='/'){response.setHeader('Content-Type','text/html; charset=utf-8');response.end(html);return;}
-        if(pathname.includes('/files/desktop/Pets/')){response.setHeader('Content-Type','image/webp');response.end(readFileSync(resolve(root,'internal/desktop/pets_assets',spritePetId,'spritesheet.webp')));return;}
+        if(pathname.includes('/files/desktop/Pets/')){response.setHeader('Content-Type','image/webp');const requested=decodeURIComponent(pathname.split('/files/desktop/Pets/')[1]?.split('/')[0]||'');let sheet=resolve(root,'internal/desktop/pets_assets',spritePetId,'spritesheet.webp');if(/^[a-z0-9-]+$/.test(requested)){const own=resolve(root,'internal/desktop/pets_assets',requested,'spritesheet.webp');if(existsSync(own))sheet=own;}response.end(readFileSync(sheet));return;}
         const file=resolve(ui,'.'+decodeURIComponent(pathname));if(!file.startsWith(ui+sep))throw Error('path');
         const send=()=>{if(fail&&pathname.endsWith('motions.json')){response.statusCode=503;response.end();return;}response.setHeader('Content-Type',{'.json':'application/json','.js':'text/javascript','.css':'text/css','.png':'image/png'}[extname(file)]||'application/octet-stream');response.end(readFileSync(file));};
         if(delay&&pathname.endsWith('motions.json'))setTimeout(send,delay);else send();
@@ -317,6 +318,10 @@ try{
     })()`);
     for(const [folder,item] of Object.entries(catalog)){const poster=posters.find(p=>p.id===item.id);assert.ok(poster.model&&poster.image.includes('/3d/pets/'+folder+'/thumbnail.png'));}
     assert.ok(!posters.at(-1).model&&posters.at(-1).image.includes('/files/desktop/Pets/constructor/'));
+    const chessPets=Object.values(catalog).filter(p=>p.id.startsWith('aurago-chess-'));
+    const variants=await evaluate(`${JSON.stringify(chessPets.map(p=>p.id))}.map(id=>PetRuntime.modelVariant(id))`);
+    chessPets.forEach((item,i)=>{const colour=item.id.includes('-white-')?'white':'black',other=colour==='white'?'black':'white';const v=variants[i];assert.ok(v&&v.variant===colour&&v.other===item.id.replace('-'+colour+'-','-'+other+'-')&&v[other]===v.other,'Chess variant pair for '+item.id);});
+    assert.equal(await evaluate(`PetRuntime.modelVariant('constructor')`),null,'Prototype IDs must not resolve to a variant');
     assert.deepEqual(errors,[]);
     assert.deepEqual(inputChecks,{clickDoesNotStartDrag:true,captureLoss:true,outsideRelease:true,blur:true,missingRelease:true,loadingHidesSprite:true});
     console.log(JSON.stringify({passed:true,initial,inputChecks,roaming,gazeRange:right-left,checks:['actual skin render','normalized weights','connected anatomical skeleton',humanoid?'30 pinned Mesh2Motion clips':'30 original creature motions','3D and sprite foreground toggles in Standard and Fruity','desktop pet hit testing','pointer gaze without drift','agent reactions','manual gestures','greeting without position jump','pickup and drop','real fall and landing','no landing on grounded refresh or dock width change','speech bubbles','hidden-tab pause and resume','reduced motion','GPU disposal','late-load cancellation','asset failure fallback','context loss fallback']},null,2));

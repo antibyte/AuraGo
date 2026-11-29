@@ -266,7 +266,8 @@
 
 /* ── start screen ───────────────────────────────────────────────────────────── */
 .cydc-app .cydc-home-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
-.cydc-app .cydc-home { max-width: 980px; margin: 0 auto; padding: 28px 24px 40px; display: grid; gap: 20px; }
+.cydc-app .cydc-home { box-sizing: border-box; min-height: 100%; max-width: 980px; margin: 0 auto; padding: 28px 24px 40px; display: flex; flex-direction: column; gap: 20px; }
+.cydc-app .cydc-home-logo { width: min(54%, 384px); height: auto; margin: auto; }
 .cydc-app .cydc-home-title { margin: 0; color: var(--vd-mat-heading-color, inherit); font-family: var(--vd-mat-heading-font, inherit); font-weight: var(--vd-mat-heading-weight, bold); letter-spacing: var(--vd-mat-heading-tracking, normal); text-transform: var(--vd-mat-heading-transform, none); font-size: 26px; }
 .cydc-app .cydc-home-lead { margin: 6px 0 0; color: var(--cc-muted); font-size: 14px; max-width: 64ch; }
 .cydc-app .cydc-home > .cydc-banner, .cydc-app .cydc-home-toolchain .cydc-banner { margin: 0; }

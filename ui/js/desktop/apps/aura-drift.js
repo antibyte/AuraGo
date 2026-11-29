@@ -183,6 +183,7 @@
         const governor = AD.createQualityGovernor(settings.quality === 'auto' ? 'high' : settings.quality);
         if (settings.quality !== 'auto') governor.lock(settings.quality);
         const pressed = new Set();
+        let rawSteer = 0;
         const wordingHistory = new Map();
         let finishes = 0, sidelines = [];
         let race = null, banter = null, cupIndex = 0, currentConfig = null, ui = null;
@@ -366,6 +367,7 @@
         }
 
         function beginRace(track, config, opts) {
+            rawSteer = 0;
             ui.trackCamera?.reset();
             const best = bests[track.id];
             const mode = config.mode || 'quick';
@@ -475,6 +477,7 @@
 
         function showMenu() {
             startToken++;
+            rawSteer = 0;
             audio.stopWorld();
             if (voice) voice.setRacing(false);
             race = null;
@@ -493,7 +496,7 @@
         function setPaused(value) {
             paused = value;
             if (value) {
-                pressed.clear();
+                pressed.clear(); rawSteer = 0;
                 audio.suspend();
                 ui.showPause();
             } else {
@@ -515,8 +518,9 @@
             const direction = ((key('ArrowRight') || key('KeyD') || touch.right) ? 1 : 0) -
                 ((key('ArrowLeft') || key('KeyA') || touch.left) ? 1 : 0);
             /* Digital keys ramp fast; the progressive ratio keeps a short tap
-               gentle while a held key still winds on the full wheel lock. */
-            input.steer = AD.steerCurve(AD.digitalSteer(input.steer, direction, step));
+               gentle while holding the key winds rawSteer up to the full +-1 lock. */
+            rawSteer = AD.digitalSteer(rawSteer, direction, step);
+            input.steer = AD.steerCurve(rawSteer);
             input.handbrake = (key('ShiftLeft') || key('ShiftRight') || touch.handbrake) ? 1 : 0;
             input.fire = (key('Space') || touch.fire) ? 1 : 0;
             /* Ctrl+W closes a browser tab, so nitro is also on E (D6). */
@@ -660,7 +664,7 @@
 
         /* Another desktop window took the focus: fires neither blur nor visibilitychange. */
         function onInactive() {
-            pressed.clear();
+            pressed.clear(); rawSteer = 0;
             if (playing() && !paused && race.state !== 'finished') setPaused(true);
             else audio.suspend();
         }
@@ -922,12 +926,12 @@
             },
             onKeyUp(event) { pressed.delete(event.code); },
             onBlur() {
-                pressed.clear();
+                pressed.clear(); rawSteer = 0;
                 if (playing() && !paused && race.state !== 'finished') setPaused(true);
             },
             onVisibility() {
                 if (document.hidden) {
-                    pressed.clear();
+                    pressed.clear(); rawSteer = 0;
                     if (playing() && !paused && race.state !== 'finished') setPaused(true);
                     else audio.suspend();
                 } else {

@@ -227,6 +227,22 @@ try {
             await page.locator('[data-load-more]').click();
             await page.waitForFunction(()=>document.querySelector('[data-load-more]').hidden);
             assert.equal(await page.locator('[data-thread-id]').count(),40,'cursor pagination duplicated the previous page');
+            // A background reload with unchanged data must not flash the list or
+            // the reader: no skeleton, no row rebuild, no mail frame reload.
+            await page.evaluate(()=>{
+                const list=document.querySelector('[data-thread-list]');
+                window.__listWatch={skeleton:0,row:list.querySelector('[data-thread-id="thread-5"]')};
+                window.__readerFrame=document.querySelector('[data-reader] iframe');
+                new MutationObserver(records=>{for(const record of records)if(Array.from(record.addedNodes).some(node=>node.querySelector?.('.vd-mailer-skeleton')))window.__listWatch.skeleton++;}).observe(list,{childList:true});
+            });
+            const reloadRows=page.waitForResponse(response=>response.url().includes('/api/desktop/mailer/threads?')&&response.request().method()==='GET');
+            const reloadThread=page.waitForResponse(response=>response.url().includes('/api/desktop/mailer/threads/thread-1'));
+            await page.evaluate(()=>document.dispatchEvent(new CustomEvent('aurago:mailer-change',{detail:{type:'mailer_changed',payload:{type:'account_sync',account_id:'email:work',status:'ok'}}})));
+            await reloadRows; await reloadThread;
+            await page.locator('[data-mailer-workspace][aria-busy="false"]').waitFor();
+            assert.equal(await page.evaluate(()=>window.__listWatch.skeleton),0,'a background reload must not flash the list skeleton');
+            assert.equal(await page.evaluate(()=>window.__listWatch.row.isConnected),true,'a background reload with unchanged rows must not rebuild the list');
+            assert.equal(await page.evaluate(()=>document.querySelector('[data-reader] iframe')===window.__readerFrame),true,'a background reload with an unchanged thread must not rebuild the reader or reload the mail frame');
             await page.locator('[data-folder-id="email:work:archive"]').click();
             await page.locator('[data-search]').fill('project');
             await page.locator('[data-provider-search]').waitFor({state:'visible'});

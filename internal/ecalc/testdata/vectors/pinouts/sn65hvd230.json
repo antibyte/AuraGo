@@ -1,0 +1,64 @@
+{
+  "pinout": "sn65hvd230",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 2,
+        "data": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D",
+          "type": "data",
+          "ref": "Texas Instruments SLOS346O (April 2018), section 7 Pin Configuration and Functions (page 5), SN65HVD230D/231D Top View and Pin Functions table"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments SLOS346O (April 2018), section 7 Pin Configuration and Functions (page 5), SN65HVD230D/231D Top View and Pin Functions table"
+        },
+        {
+          "number": "3",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Texas Instruments SLOS346O (April 2018), section 7 Pin Configuration and Functions (page 5), SN65HVD230D/231D Top View and Pin Functions table"
+        },
+        {
+          "number": "4",
+          "name": "R",
+          "type": "data",
+          "ref": "Texas Instruments SLOS346O (April 2018), section 7 Pin Configuration and Functions (page 5), SN65HVD230D/231D Top View and Pin Functions table"
+        },
+        {
+          "number": "5",
+          "name": "Vref",
+          "type": "signal",
+          "ref": "Texas Instruments SLOS346O (April 2018), section 7 Pin Configuration and Functions (page 5), SN65HVD230D/231D Top View and Pin Functions table"
+        },
+        {
+          "number": "6",
+          "name": "CANL",
+          "type": "data",
+          "ref": "Texas Instruments SLOS346O (April 2018), section 7 Pin Configuration and Functions (page 5), SN65HVD230D/231D Top View and Pin Functions table"
+        },
+        {
+          "number": "7",
+          "name": "CANH",
+          "type": "data",
+          "ref": "Texas Instruments SLOS346O (April 2018), section 7 Pin Configuration and Functions (page 5), SN65HVD230D/231D Top View and Pin Functions table"
+        },
+        {
+          "number": "8",
+          "name": "RS",
+          "type": "signal",
+          "ref": "Texas Instruments SLOS346O (April 2018), section 7 Pin Configuration and Functions (page 5), SN65HVD230D/231D Top View and Pin Functions table"
+        }
+      ]
+    }
+  ]
+}

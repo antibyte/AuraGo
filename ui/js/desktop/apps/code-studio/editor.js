@@ -200,7 +200,7 @@
             cm.EditorView.domEventHandlers({ focus: (_event, view) => { tab.focusedView = view; } }),
             cm.EditorView.theme({
                 '&': {
-                    fontSize: 'var(--cs-editor-font-size, 12px)',
+                    fontSize: 'var(--cs-editor-font-size, 11px)',
                     fontFamily: 'var(--cs-mono-font)',
                     backgroundColor: 'var(--cs-panel-soft)',
                     color: 'var(--cs-text)'

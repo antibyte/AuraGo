@@ -1,0 +1,94 @@
+{
+  "pinout": "attiny2313",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 1,
+        "io": 17
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PA2/RESET",
+          "type": "signal",
+          "ref": "Microchip/Atmel 8246B-AVR-09/11, Figure 1-1 (PDIP/SOIC), Tables 10-3, 10-5 and 10-8 (alternate functions)"
+        },
+        {
+          "number": "2",
+          "name": "PD0",
+          "type": "io",
+          "ref": "Microchip/Atmel 8246B-AVR-09/11, Figure 1-1 (PDIP/SOIC), Tables 10-3, 10-5 and 10-8 (alternate functions)"
+        },
+        {
+          "number": "3",
+          "name": "PD1",
+          "type": "io",
+          "ref": "Microchip/Atmel 8246B-AVR-09/11, Figure 1-1 (PDIP/SOIC), Tables 10-3, 10-5 and 10-8 (alternate functions)"
+        },
+        {
+          "number": "4",
+          "name": "PA1",
+          "type": "io",
+          "ref": "Microchip/Atmel 8246B-AVR-09/11, Figure 1-1 (PDIP/SOIC), Tables 10-3, 10-5 and 10-8 (alternate functions)"
+        },
+        {
+          "number": "5",
+          "name": "PA0",
+          "type": "io",
+          "ref": "Microchip/Atmel 8246B-AVR-09/11, Figure 1-1 (PDIP/SOIC), Tables 10-3, 10-5 and 10-8 (alternate functions)"
+        },
+        {
+          "number": "6",
+          "name": "PD2",
+          "type": "io",
+          "ref": "Microchip/Atmel 8246B-AVR-09/11, Figure 1-1 (PDIP/SOIC), Tables 10-3, 10-5 and 10-8 (alternate functions)"
+        },
+        {
+          "number": "10",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Microchip/Atmel 8246B-AVR-09/11, Figure 1-1 (PDIP/SOIC), Tables 10-3, 10-5 and 10-8 (alternate functions)"
+        },
+        {
+          "number": "11",
+          "name": "PD6",
+          "type": "io",
+          "ref": "Microchip/Atmel 8246B-AVR-09/11, Figure 1-1 (PDIP/SOIC), Tables 10-3, 10-5 and 10-8 (alternate functions)"
+        },
+        {
+          "number": "12",
+          "name": "PB0",
+          "type": "io",
+          "ref": "Microchip/Atmel 8246B-AVR-09/11, Figure 1-1 (PDIP/SOIC), Tables 10-3, 10-5 and 10-8 (alternate functions)"
+        },
+        {
+          "number": "17",
+          "name": "PB5",
+          "type": "io",
+          "ref": "Microchip/Atmel 8246B-AVR-09/11, Figure 1-1 (PDIP/SOIC), Tables 10-3, 10-5 and 10-8 (alternate functions)"
+        },
+        {
+          "number": "18",
+          "name": "PB6",
+          "type": "io",
+          "ref": "Microchip/Atmel 8246B-AVR-09/11, Figure 1-1 (PDIP/SOIC), Tables 10-3, 10-5 and 10-8 (alternate functions)"
+        },
+        {
+          "number": "19",
+          "name": "PB7",
+          "type": "io",
+          "ref": "Microchip/Atmel 8246B-AVR-09/11, Figure 1-1 (PDIP/SOIC), Tables 10-3, 10-5 and 10-8 (alternate functions)"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Microchip/Atmel 8246B-AVR-09/11, Figure 1-1 (PDIP/SOIC), Tables 10-3, 10-5 and 10-8 (alternate functions)"
+        }
+      ]
+    }
+  ]
+}

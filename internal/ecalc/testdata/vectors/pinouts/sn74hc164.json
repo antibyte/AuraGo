@@ -1,0 +1,58 @@
+{
+  "pinout": "sn74hc164",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 1,
+        "data": 11
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "data",
+          "ref": "TI SCLS115G, section 6, table Pin Functions and pin figure (page 4)"
+        },
+        {
+          "number": "3",
+          "name": "QA",
+          "type": "data",
+          "ref": "TI SCLS115G, section 6, table Pin Functions and pin figure (page 4)"
+        },
+        {
+          "number": "7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SCLS115G, section 6, table Pin Functions and pin figure (page 4)"
+        },
+        {
+          "number": "8",
+          "name": "CLK",
+          "type": "data",
+          "ref": "TI SCLS115G, section 6, table Pin Functions (page 4); onsemi MC74HC164A/D Rev. 10, pin assignment (page 1)"
+        },
+        {
+          "number": "9",
+          "name": "CLR",
+          "type": "signal",
+          "ref": "TI SCLS115G, section 6, table Pin Functions (page 4); onsemi MC74HC164A/D Rev. 10, pin assignment (page 1)"
+        },
+        {
+          "number": "13",
+          "name": "QH",
+          "type": "data",
+          "ref": "TI SCLS115G, section 6, table Pin Functions and pin figure (page 4)"
+        },
+        {
+          "number": "14",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SCLS115G, section 6, table Pin Functions and pin figure (page 4)"
+        }
+      ]
+    }
+  ]
+}

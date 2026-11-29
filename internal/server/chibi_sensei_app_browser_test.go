@@ -172,6 +172,11 @@ func TestChibiSenseiAppRealServerBrowser(t *testing.T) {
 	// 1. Open the app and wait for the start view.
 	page.MustEval(`()=>auditTest.openApp('chibi-sensei')`)
 	csnbWait(t, page, "the project list opens", `()=>!!document.querySelector('[data-csn="new-project"]')`)
+	const homeLogo = `()=>{
+		const logo=document.querySelector('.csn-start-logo');
+		return logo?.naturalWidth>0 && logo.alt==='' && getComputedStyle(logo).pointerEvents==='none' && getComputedStyle(logo).zIndex==='-1';
+	}`
+	csnbWait(t, page, "the home logo loads behind the project list", homeLogo)
 
 	// 2. Create a project: recipe assistant, a name.
 	csnbClick(t, page, "the new-project button opens the dialog", `[data-csn="new-project"]`)
@@ -273,6 +278,7 @@ func TestChibiSenseiAppRealServerBrowser(t *testing.T) {
 	csnbClick(t, page, "the back button leads to the project list", `[data-csn="back"]`)
 	card := `[data-csn="project-card"][data-id="` + project2.ID + `"]`
 	csnbWait(t, page, "the seeded project is listed", `()=>!!document.querySelector(`+csnbJS(card)+`)`)
+	csnbWait(t, page, "the populated list keeps its backdrop", homeLogo)
 	csnbClick(t, page, "the seeded project opens", card)
 	csnbWait(t, page, "the seeded project is open", `()=>document.querySelector('[data-csn="project-name"]')?.textContent==='Test project'`)
 

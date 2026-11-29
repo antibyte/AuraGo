@@ -1,0 +1,56 @@
+AuraGo living chess figures (figures-v1)
+
+These twelve figures are NOT covered by the MIT license that applies to the
+classic piece kit in ui/3d/chess/v1/ (see ../v1/LICENSE.txt).
+
+Provenance
+
+- Reference art: the army lineup paintings and the single-figure A-pose
+  references were made with the Codex CLI built-in image generation. The
+  prompts are kept next to the references in
+  assets/chess-3d/figures/<figure>/reference-prompt.txt.
+- Models and rigs: each figure is an image-to-3D model with a humanoid rig,
+  generated with VARCO 3D at PRIVATE visibility. Flow, node and task IDs and
+  the SHA-256 hashes of the raw downloads are kept in
+  assets/chess-3d/figures/<figure>/generation.json.
+- Animations: idle, walk, fall and attack are VARCO catalog motions
+  (standing_idle_1_looping, walk_looping, feminine_walk_looping, hit_fall and
+  sword_slash), retargeted to each rig by VARCO.
+
+Sounds
+
+The 22 Ogg Vorbis files in sounds/ are the sound layer of the living figures.
+Each kind below lists its sources. Parts made from Kenney's CC0 recordings
+are CC0. The synthesized parts are AuraGo-made, using the earshot forge DSP
+(modal synthesis) and the earshot sound bank.
+
+- step-armor-1..3: Kenney "footstep_wood_000" (CC0, Kenney Impact Sounds),
+  taken from internal/gamemaker/asset_packs/aurago-sounds/sounds/step-wood.wav,
+  which records its provenance. It is pitched down, plus a synthesized low
+  thump and a synthesized plate-armour and mail rattle.
+- step-boots-1..3: Kenney "footstep_wood_000" or "footstep_concrete_000" (CC0),
+  re-pitched and EQed, plus a synthesized low thump.
+- step-soft-1..4: earshot bank "swipe/cloth" (code-synthesized), plus the CC0
+  Kenney wooden footstep, low-passed.
+- swing-1..3: earshot bank "swish/blade" (code-synthesized).
+- hit-armor-1..2: fully synthesized (earshot forge DSP modal synthesis).
+- hit-cloth-1..3: Kenney "impactPunch_heavy_000" (CC0), re-pitched, plus the
+  earshot bank "swipe/cloth".
+- fall-armor-1..2: fully synthesized (earshot forge DSP modal synthesis).
+- fall-cloth-1..2: Kenney "impactPunch_heavy_000" (CC0), pitched down three
+  times, plus synthesized floor thumps and the earshot bank "swipe/velvet".
+
+A CC0 recording is used only where the synthesized version measured clearly
+less real. The source take of each file is recorded in
+assets/chess-3d/figures/sounds/sounds.json.
+
+Terms
+
+No open-source license is granted for these files. PRIVATE visibility on
+VARCO 3D does not by itself grant rights beyond the terms of service of VARCO
+3D and of the Codex CLI image generation under which the files were made.
+Check those terms before the figures are distributed outside this repository.
+
+The GLBs and manifest.json are built by assets/chess-3d/figures/build.py and
+the sounds/ files by assets/chess-3d/figures/sounds/package.py. Do not edit
+the built files by hand; this notice is maintained by hand.

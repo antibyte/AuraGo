@@ -72,9 +72,10 @@ function renderLocalLLMSection(section) {
     html += localLLMPromptCacheStatus(status);
     if (status.acknowledgement_required) {
         html += '<div class="cfg-note-banner cfg-note-banner-warning">' + t('config.local_llm.ack_warning') + '</div>';
-        html += '<button type="button" class="btn-secondary" data-local-llm-saved-action data-local-llm-ack data-policy-disabled="false" onclick="localLLMAcknowledge()">' + t('config.local_llm.ack') + '</button> ';
+        html += '<button type="button" class="btn-secondary" data-local-llm-saved-action data-local-llm-ack data-policy-disabled="false" onclick="localLLMAcknowledge()">' + t('config.local_llm.ack') + '</button>';
     }
     html += '<div class="field-group">';
+    html += '<div class="cfg-actions-row cfg-actions-content">';
     html += localLLMActionButton('probe', 'config.local_llm.probe', false);
     html += localLLMActionButton('install', 'config.local_llm.install', !status.release_manifest_ready);
     html += localLLMActionButton('start', 'config.local_llm.start', false);
@@ -83,7 +84,7 @@ function renderLocalLLMSection(section) {
     html += localLLMActionButton('smoke_test', 'config.local_llm.smoke_test', false);
     html += localLLMActionButton('benchmark', 'config.local_llm.benchmark', false);
     html += cfgActionResult.html('local-llm-action-result');
-    html += '</div>';
+    html += '</div></div>';
     if (status.release_manifest_ready === false) {
         html += '<div class="cfg-note-banner cfg-note-banner-warning">' + t('config.local_llm.release_gate') + '</div>';
     }
@@ -237,7 +238,7 @@ function localLLMActionButton(action, labelKey, disabled) {
     const primary = action === 'install' || action === 'smoke_test';
     return '<button type="button" class="' + (primary ? 'btn-save' : 'btn-secondary') +
         '" data-local-llm-saved-action data-policy-disabled="' + (disabled ? 'true' : 'false') +
-        '" data-local-llm-action="' + action + '" onclick="localLLMAction(\'' + action + '\')"' + (disabled ? ' disabled' : '') + '>' + t(labelKey) + '</button> ';
+        '" data-local-llm-action="' + action + '" onclick="localLLMAction(\'' + action + '\')"' + (disabled ? ' disabled' : '') + '>' + t(labelKey) + '</button>';
 }
 
 function localLLMUpdateSavedActionState() {

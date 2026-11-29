@@ -806,6 +806,9 @@
    selector at the specificity of the accent presets ([data-accent], later in this file), so a chosen accent still wins. */
 .desktop-body[data-theme="fruity"]:where([data-fruity-mode="dark"]) {
     --vd-accent: #0a84ff;
+    --vd-accent-r: 10;
+    --vd-accent-g: 132;
+    --vd-accent-b: 255;
     --vd-accent-contrast: #0d0f14;
 }
 

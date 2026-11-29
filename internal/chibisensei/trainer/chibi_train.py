@@ -11,6 +11,7 @@ inside the stages, so --selftest and the dry run work without them.
   CHIBI_FAKE_ENV=1 chibi_train.py --dry-run --job job.json --out DIR --input DIR
 """
 import argparse
+import contextlib
 import gc
 import hashlib
 import importlib.metadata
@@ -40,6 +41,7 @@ MAX_LINE_BYTES = 4096
 DEFAULT_INPUT = "/kaggle/input"
 WORK_ROOT = "/tmp/chibi/work"
 SESSION_LEAD_S = 90          # kernel start and notebook cell before this script began
+MIN_TRAIN_S = 300            # the smallest training budget the planner allows
 SAVE_GGUF_RESERVE_S = 420    # merge, save, tuned conversion, manifest
 BASE_GGUF_MIN_S = 360        # contract: skip the base GGUF below six spare minutes
 TAIL_LINES = 40
@@ -50,6 +52,7 @@ NON_TEXT_MARKERS = ("vision", "visual", "audio", "mm_projector", "multi_modal_pr
 TOKENIZER_FILES = ("tokenizer.json", "tokenizer_config.json", "tokenizer.model", "special_tokens_map.json",
                    "vocab.json", "merges.txt", "added_tokens.json", "chat_template.jinja", "chat_template.json")
 SNAPSHOT_IGNORE = ["*.gguf", "*.onnx", "*.msgpack", "*.h5", "*.ot", "*.pth", "original/*", "onnx/*"]
+RUN_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 MANIFEST_NAME = "chibi-manifest.json"
 MANIFEST_KINDS = ("gguf_tuned", "gguf_base", "adapter", "adapter_config", "metrics", "eval_samples", "status")
 
@@ -329,6 +332,17 @@ def generation_plan(n, max_new, gen_tps, available_s):
     per = max(15.0, 3.0 * max_new / gen_tps)
     want = 1.5 * n * max_new / gen_tps + 60.0
     return per, max(0.0, min(want, available_s))
+
+
+def base_eval_budget(remaining_s, max_train_s):
+    """Seconds the base evaluation may take so that the full training window stays available.
+    Training reserves 1.2 * base_eval_s after the run for the tuned evaluation, so every base second costs 2.2."""
+    return max(0.0, (remaining_s - max_train_s - SAVE_GGUF_RESERVE_S - 30) / 2.2)
+
+
+def answer_cap(per_cap, total_cap, elapsed):
+    """Seconds one answer may run: the per-answer cap, but never past the total cap (at least one second)."""
+    return max(1.0, min(per_cap, total_cap - elapsed))
 
 
 def lr_factor(step, warmup, total):
@@ -900,6 +914,8 @@ class Ctx:
         self.snapshot_dir, self.llama_root, self.conv, self.pinned, self.help_cache = None, None, None, None, {}
         self.linear_leaves, self.pad_id, self.stop_ids, self.stop_strings = {}, 0, [], []
         self.base_eval_s, self.gen_manual = 0.0, False
+        self.pinned_time_skip = False
+        self.trained = False  # set when stage_train returns; the pinned environment reserve depends on it
         self.merged_dir = os.path.join(self.work, "merged")
         os.makedirs(self.out, exist_ok=True)
         os.makedirs(self.work, exist_ok=True)
@@ -1023,6 +1039,9 @@ def stage_boot(ctx):
         job = read_json(ctx.args.job)
     except (OSError, ValueError) as e:
         raise StageError("job_invalid", "job.json cannot be read: %s" % exc_summary(e))
+    raw_id = job.get("run_id") if isinstance(job, dict) else None
+    if isinstance(raw_id, str) and RUN_ID_RE.match(raw_id):
+        ctx.status["run_id"] = raw_id  # A14: a job that fails validation still reports which run it was
     problems = validate_job(job)
     if problems:
         raise StageError("job_invalid", "; ".join(problems[:6]))
@@ -1477,6 +1496,15 @@ def system_env():
     return {"name": "system", "python": sys.executable, "env": {}, "detail": "notebook"}
 
 
+def pinned_pip_timeout(ctx):
+    """Seconds one pip run of the pinned environment may take: 1500 at most. Before training only the save reserve
+    and the smallest training budget the planner allows (300 s) must still fit afterwards, max_train_s is the
+    largest window and not a need; after training only 60 s stay free."""
+    if ctx.trained:  # the converter fallback after training: only the manifest still has to fit
+        return min(1500, ctx.budget.remaining() - 60)
+    return min(1500, ctx.budget.remaining() - SAVE_GGUF_RESERVE_S - MIN_TRAIN_S)
+
+
 def build_pinned_env(ctx):
     """Virtual environment from the tarball's converter requirements; pip --target when venv is unavailable."""
     root = ctx.llama_root
@@ -1491,7 +1519,12 @@ def build_pinned_env(ctx):
     rc, out, _ = run_cmd([sys.executable, "-m", "venv", venv], timeout=300)
     if rc == 0:
         py = os.path.join(venv, "Scripts" if os.name == "nt" else "bin", "python")
-        rc, out, _ = run_cmd([py, "-m", "pip", "install", "-q", "-r", req_path, gguf_py], timeout=1500)
+        pip_s = pinned_pip_timeout(ctx)
+        if pip_s < 120:
+            ctx.warn("pinned_env_skipped", "too little session time to build the pinned converter environment")
+            ctx.pinned_time_skip = True
+            return None
+        rc, out, _ = run_cmd([py, "-m", "pip", "install", "-q", "-r", req_path, gguf_py], timeout=pip_s)
         if rc == 0:
             return {"name": "pinned", "python": py, "env": {}, "detail": "venv"}
         ctx.log.raw("pinned venv pip", tail_lines(out))
@@ -1499,8 +1532,13 @@ def build_pinned_env(ctx):
     else:
         ctx.warn("venv_unavailable", "python -m venv failed: %s" % last_line(out))
     target = os.path.join(ctx.work, "convlib")
+    pip_s = pinned_pip_timeout(ctx)
+    if pip_s < 120:
+        ctx.warn("pinned_env_skipped", "too little session time to build the pinned converter environment")
+        ctx.pinned_time_skip = True
+        return None
     rc, out, _ = run_cmd([sys.executable, "-m", "pip", "install", "-q", "--target", target, "-r", req_path, gguf_py],
-                         timeout=1500)
+                         timeout=pip_s)
     if rc == 0:
         return {"name": "pinned", "python": sys.executable, "env": {"PYTHONPATH": target}, "detail": "target"}
     ctx.log.raw("pinned target pip", tail_lines(out))
@@ -1511,12 +1549,16 @@ def build_pinned_env(ctx):
 def ensure_pinned_env(ctx):
     if ctx.pinned is not None:
         return ctx.pinned or None
-    if ctx.budget.remaining() < 600:
+    if (not ctx.trained and ctx.budget.remaining() < 600) or pinned_pip_timeout(ctx) < 120:
+        # a skip for lack of time is not remembered: after training the fallback may try again
         ctx.warn("pinned_env_skipped", "too little session time to build the pinned converter environment")
-        ctx.pinned = False
         return None
     t0 = time.monotonic()
-    ctx.pinned = build_pinned_env(ctx) or False
+    ctx.pinned_time_skip = False
+    env = build_pinned_env(ctx)
+    if env is None and ctx.pinned_time_skip:
+        return None
+    ctx.pinned = env or False
     ctx.log.info("pinned_env", ok=bool(ctx.pinned), detail=(ctx.pinned or {}).get("detail"),
                  seconds=rnd(time.monotonic() - t0, 1))
     return ctx.pinned or None
@@ -1740,19 +1782,26 @@ def check_loss_path(ctx, model):
     ctx.discovery["loss_path"] = loss.path
 
 
-def eval_loss(ctx, model, examples, batch_size):
+def eval_loss(ctx, model, examples, batch_size, deadline=None):
+    """Mean token loss over the eval rows; with a monotonic deadline the pass stops after the batch that
+    crosses it (at least one batch runs) and returns the mean over the rows seen."""
     if not examples:
         return None
     model.eval()
     for size in (batch_size, 1):
-        total, count, oom = 0.0, 0, False
+        total, count, oom, seen = 0.0, 0, False, 0
         try:
             with ctx.torch.no_grad():
                 for idxs in plan_batches([len(e[0]) for e in examples], size, 0, shuffle=False):
                     s, n = ctx.loss.sum_loss(*to_tensors(ctx, examples, idxs), grad=False)
+                    seen += len(idxs)
                     if n:
                         total += float(s.item())
                         count += n
+                    if deadline is not None and seen < len(examples) and time.monotonic() >= deadline:
+                        ctx.warn("eval_loss_partial", "eval loss stopped by the time budget after %d of %d rows"
+                                 % (seen, len(examples)), rows_seen=seen, rows=len(examples))
+                        break
         except Exception as e:
             if not is_oom(e) or size == 1:
                 raise
@@ -1807,7 +1856,7 @@ def run_eval(ctx, model, which, available_s):
         ctx.warn("no_eval_rows", "the snapshot has no eval split; %s evaluation skipped" % which)
         return result
     t0 = time.monotonic()
-    result["loss"] = eval_loss(ctx, model, examples, ctx.job["hyper"]["per_device_batch"])
+    result["loss"] = eval_loss(ctx, model, examples, ctx.job["hyper"]["per_device_batch"], deadline=t0 + available_s)
     loss_s = time.monotonic() - t0
     max_new = ctx.job["budget"]["max_new_tokens"]
     per_cap, total_cap = generation_plan(len(ctx.samples), max_new,
@@ -1821,7 +1870,8 @@ def run_eval(ctx, model, which, available_s):
                 ctx.warn("eval_samples_shortened", "%s answers stopped after %d of %d samples (cap %d s)"
                          % (which, i, len(ctx.samples), total_cap))
                 break
-            text, ms, truncated, n = greedy_answer(ctx, model, s["_prompt_ids"], max_new, per_cap)
+            text, ms, truncated, n = greedy_answer(ctx, model, s["_prompt_ids"], max_new,
+                                                    answer_cap(per_cap, total_cap, time.monotonic() - g0))
             s[which + "_output"], s[which + "_ms"] = text, ms
             s["truncated"] = bool(s["truncated"] or truncated)
             tokens += n
@@ -1854,7 +1904,13 @@ def stage_base_eval(ctx):
     ctx.loss = LossFn(ctx, ctx.model)
     check_loss_path(ctx, ctx.model)
     t0 = time.monotonic()
-    available = ctx.budget.remaining() - ctx.budget.max_train_s - SAVE_GGUF_RESERVE_S - 60
+    available = base_eval_budget(ctx.budget.remaining(), ctx.budget.max_train_s)
+    ctx.log.info("base_eval_budget", seconds=int(available), remaining_s=int(ctx.budget.remaining()))
+    if available < 30:
+        ctx.warn("base_eval_skipped", "only %d s of session time are spare for the base answers; skipped to keep "
+                 "the training window" % int(available), primary=True)
+        write_samples(ctx)
+        return
     res = run_eval(ctx, ctx.model, "base", available)
     ctx.base_eval_s = time.monotonic() - t0
     ctx.status["train"]["eval_loss_base"] = rnd(res["loss"])
@@ -1862,19 +1918,36 @@ def stage_base_eval(ctx):
     write_samples(ctx)
 
 
-def stage_tuned_eval(ctx):
-    if ctx.fake:
-        fake_eval(ctx, "tuned")
-        write_samples(ctx)
-        return
-    try:
-        ctx.model.gradient_checkpointing_disable()
-    except Exception:
-        pass
-    res = run_eval(ctx, ctx.model, "tuned", ctx.budget.remaining() - SAVE_GGUF_RESERVE_S - 30)
-    ctx.status["train"]["eval_loss_tuned"] = rnd(res["loss"])
-    ctx.discovery["gen_tok_s_tuned"] = rnd(res["tok_s"], 1)
+def tuned_eval_failed(ctx, exc):
+    """A3a: a failed tuned evaluation must not throw the trained model away; save and conversion go on."""
+    ctx.warn("tuned_eval_failed", "the tuned evaluation failed, the model is saved without it: %s" % exc_summary(exc),
+             primary=True)
+    ctx.status["train"]["eval_loss_tuned"] = None
+    for s in ctx.samples:
+        s["tuned_output"], s["tuned_ms"] = None, None
+    set_use_cache(ctx.model, True)
+    release(ctx)
     write_samples(ctx)
+
+
+def stage_tuned_eval(ctx):
+    try:
+        if ctx.fake:
+            if os.environ.get("CHIBI_FAKE_TUNED_EVAL_FAIL") == "1":
+                raise RuntimeError("injected tuned evaluation failure")
+            fake_eval(ctx, "tuned")
+            write_samples(ctx)
+            return
+        try:
+            ctx.model.gradient_checkpointing_disable()
+        except Exception:
+            pass
+        res = run_eval(ctx, ctx.model, "tuned", ctx.budget.remaining() - SAVE_GGUF_RESERVE_S - 30)
+        ctx.status["train"]["eval_loss_tuned"] = rnd(res["loss"])
+        ctx.discovery["gen_tok_s_tuned"] = rnd(res["tok_s"], 1)
+        write_samples(ctx)
+    except Exception as e:  # Interrupted and KeyboardInterrupt are BaseExceptions and still end the run
+        tuned_eval_failed(ctx, e)
 
 
 def record_targets(ctx, wanted, resolved, missing, fallback):
@@ -1976,6 +2049,27 @@ def fake_train(ctx):
     ctx.discovery["train_tok_s"] = 1000.0
 
 
+def rescue_adapter(ctx, model, step):
+    """A3c: training aborts after it made progress; keep the adapter, best effort. The manifest that finalize
+    writes lists whatever exists in the output folder."""
+    if step < 1 or ctx.job["method"] != "lora":
+        return False
+    try:
+        adir = os.path.join(ctx.work, "adapter-rescue")
+        shutil.rmtree(adir, ignore_errors=True)
+        model.save_pretrained(adir)
+        for src, kind in (("adapter_model.safetensors", "adapter"), ("adapter_config.json", "adapter_config")):
+            shutil.copyfile(os.path.join(adir, src), ctx.path(kind))
+        ctx.log.info("adapter_rescued", step=step)
+        return True
+    except Exception as e:
+        for kind in ("adapter", "adapter_config"):
+            if os.path.isfile(ctx.path(kind)):
+                os.remove(ctx.path(kind))
+        ctx.warn("adapter_rescue_failed", "the adapter could not be saved after the abort: %s" % exc_summary(e))
+        return False
+
+
 def stage_train(ctx):
     h, lora = ctx.job["hyper"], ctx.job["method"] == "lora"
     resolved = []
@@ -1985,6 +2079,7 @@ def stage_train(ctx):
         record_targets(ctx, wanted, resolved, missing, fallback)
     if ctx.fake:
         fake_train(ctx)
+        ctx.trained = True
         return
     torch = ctx.torch
     random.seed(h["seed"])
@@ -2006,6 +2101,7 @@ def stage_train(ctx):
     ctx.loss = LossFn(ctx, model)
     if ctx.loss.path == "chunked_head":
         ctx.loss.path = path
+    model.train()
     pdb, ga = probe_batch(ctx, model, params, h["per_device_batch"], h["grad_accum"])
     opt = torch.optim.AdamW(params, lr=h["learning_rate"], weight_decay=float(h.get("weight_decay") or 0.0))
     examples = ctx.examples["train"]
@@ -2022,7 +2118,6 @@ def stage_train(ctx):
                  post_reserve_s=int(post), trainable_params=ctx.discovery["trainable_params"], loss_path=ctx.loss.path)
     if deadline - time.monotonic() < 60:
         raise StageError("time_budget", "only %d s are left for training" % int(deadline - time.monotonic()))
-    model.train()
     step, stop_reason, oom_skips, rates = 0, "done", 0, []
     win_loss, win_tok, win_t, last_loss, gn, lr_now = [], 0, time.monotonic(), None, None, 0.0
     t_train = time.monotonic()
@@ -2072,6 +2167,7 @@ def stage_train(ctx):
                 ctx.warn("oom_step_skipped", "step %d ran out of memory (width %d); skipped"
                          % (step + 1, max(lengths[i] for b in group for i in b)))
                 if oom_skips > 3:
+                    rescue_adapter(ctx, model, step)
                     raise StageError("oom", "training ran out of memory %d times; choose preset quick or a lower "
                                      "max_seq_len" % oom_skips)
                 continue
@@ -2093,7 +2189,7 @@ def stage_train(ctx):
         if stop_reason == "time_budget":
             break
         if ctx.examples.get("val") and time.monotonic() < deadline:
-            vl = eval_loss(ctx, model, ctx.examples["val"], pdb)
+            vl = eval_loss(ctx, model, ctx.examples["val"], pdb, deadline=deadline)
             ctx.log.metric(kind="eval", step=step, max_steps=max_steps, epoch=epoch + 1, loss=rnd(vl), eval_loss=rnd(vl),
                            elapsed_s=int(time.monotonic() - t_train), vram_gb=vram_gb(torch))
             model.train()
@@ -2109,6 +2205,7 @@ def stage_train(ctx):
     if stop_reason == "time_budget":
         ctx.warn("time_budget", "training stopped at step %d of %d by the time budget" % (step, max_steps), primary=True)
     model.eval()
+    ctx.trained = True
 
 
 def copy_tokenizer_files(src, dst):
@@ -2518,6 +2615,156 @@ def st_budget():
     expect(generation_plan(10, 64, 32.0, 30.0)[1] == 30.0, "generation capped by available time")
 
 
+def st_base_budget():
+    # A2: a 50-minute session with a 12-minute training budget gives the base answers at most about 14 minutes.
+    now = [0.0]
+    b = Budget(3000, 720, clock=lambda: now[0])
+    base_s = base_eval_budget(b.remaining(), b.max_train_s)
+    expect(700 < base_s <= 14 * 60, "base budget of a 50 minute session: %r" % base_s)
+    expect(base_eval_budget(1000, 720) == 0.0 and base_eval_budget(-5, 720) == 0.0, "a short session gives zero")
+    # the training window after a base evaluation that used its whole budget is still max_train_s
+    now[0] = base_s
+    window = b.train_deadline(SAVE_GGUF_RESERVE_S + 1.2 * base_s + 30) - now[0]
+    expect(window >= b.max_train_s - 1e-6, "training window after the base evaluation: %r" % window)
+    now[0] = 0.0
+    old_s = b.remaining() - b.max_train_s - SAVE_GGUF_RESERVE_S - 60
+    now[0] = old_s
+    expect(b.train_deadline(SAVE_GGUF_RESERVE_S + 1.2 * old_s + 30) - now[0] < b.max_train_s,
+           "the old budget did eat the training window")
+
+
+class _Scalar:
+    def __init__(self, v):
+        self.v = v
+
+    def item(self):
+        return self.v
+
+
+class _Torch:
+    @staticmethod
+    def no_grad():
+        return contextlib.nullcontext()
+
+    @staticmethod
+    def tensor(x, device=None):
+        return x
+
+
+class _EvalCtx:
+    """The smallest stand-in of Ctx that eval_loss, pinned_pip_timeout and rescue_adapter need."""
+
+    def __init__(self, clock=time.monotonic):
+        self.torch, self.device, self.pad_id, self.warnings, self.trained = _Torch(), "cpu", 0, [], False
+        self.pinned, self.pinned_time_skip = None, False
+        self.budget = Budget(3600, 1800, clock=clock)
+        self.ticks = 0
+        self.job = {"method": "lora"}
+        self.work = tempfile.mkdtemp(prefix="chibi-st-")
+        self.out = tempfile.mkdtemp(prefix="chibi-st-out-")
+        ctx = self
+
+        class _Loss:
+            def sum_loss(self, ids, mask, labels, grad):
+                ctx.ticks += 1
+                return _Scalar(2.0 * len(ids)), len(ids)
+
+        class _Log:
+            def info(self, *a, **k):
+                pass
+
+        self.loss, self.log = _Loss(), _Log()
+
+    def path(self, kind):
+        return os.path.join(self.out, output_names("q8_0")[kind])
+
+    def warn(self, code, message, primary=False, **fields):
+        self.warnings.append((code, fields))
+
+
+class _Model:
+    def eval(self):
+        pass
+
+
+def st_eval_loss():
+    ex = [([1, 2, 3], [-100, 2, 3], False)] * 6
+    ctx = _EvalCtx()
+    expect(eval_loss(ctx, _Model(), ex, 2) == 2.0 and not ctx.warnings, "full pass: %r" % ctx.warnings)
+    ctx = _EvalCtx()
+    got = eval_loss(ctx, _Model(), ex, 2, deadline=time.monotonic() - 1)
+    expect(got == 2.0 and ctx.ticks == 1, "an expired deadline still runs one batch: %r, %d" % (got, ctx.ticks))
+    expect(ctx.warnings == [("eval_loss_partial", {"rows_seen": 2, "rows": 6})], "partial warning: %r" % ctx.warnings)
+    ctx = _EvalCtx()
+    eval_loss(ctx, _Model(), ex, 2, deadline=time.monotonic() + 3600)
+    expect(ctx.ticks == 3 and not ctx.warnings, "a far deadline changes nothing")
+
+
+def st_pinned_and_rescue():
+    now = [0.0]
+    ctx = _EvalCtx(clock=lambda: now[0])
+    ctx.budget = Budget(7200, 1800, clock=lambda: now[0])
+    expect(pinned_pip_timeout(ctx) == 1500, "long session: %r" % pinned_pip_timeout(ctx))
+    # before training only the save reserve and the smallest training budget must still fit, not max_train_s
+    now[0] = 7200 - SESSION_LEAD_S - SAVE_GGUF_RESERVE_S - MIN_TRAIN_S - 300
+    expect(pinned_pip_timeout(ctx) == 300, "the pip run is bounded by the spare time: %r" % pinned_pip_timeout(ctx))
+    now[0] += 250
+    expect(pinned_pip_timeout(ctx) < 120, "below 120 s the pinned environment is skipped")
+    # a quick preset (30 min session, max_train_s 1346) still builds it when the converter stage starts
+    quick = _EvalCtx(clock=lambda: 500.0)
+    quick.budget = Budget(1800, 1346, clock=lambda: 500.0, t0=0.0)
+    expect(pinned_pip_timeout(quick) >= 120, "quick preset: %r" % pinned_pip_timeout(quick))
+    # after training only the manifest has to fit: 400 s remaining leave 340 s for pip
+    ctx.trained = True
+    now[0] = 7200 - SESSION_LEAD_S - 400
+    expect(pinned_pip_timeout(ctx) == 340, "after training: %r" % pinned_pip_timeout(ctx))
+    ctx.trained = False
+    expect(pinned_pip_timeout(ctx) < 120, "the same time before training is skipped")
+    ctx.trained = True
+    now[0] = 0
+    expect(pinned_pip_timeout(ctx) == 1500, "after training with plenty of time")
+    ctx.trained = False
+    # skipped for time before training is not remembered; after training the environment is built
+    now[0] = 7200 - SESSION_LEAD_S - 800
+    built = []
+    saved = globals()["build_pinned_env"]
+    globals()["build_pinned_env"] = lambda c: built.append(1) or {"name": "pinned", "python": "p", "env": {}, "detail": "venv"}
+    try:
+        expect(ensure_pinned_env(ctx) is None and ctx.pinned is None and not built, "time skip before training")
+        ctx.trained = True
+        now[0] = 7200 - SESSION_LEAD_S - 360
+        got = ensure_pinned_env(ctx)
+        expect(got is not None and got["name"] == "pinned" and len(built) == 1, "built after training below 600s: %r" % got)
+    finally:
+        globals()["build_pinned_env"] = saved
+    ctx.trained = False
+
+    class SavingModel:
+        def save_pretrained(self, d):
+            os.makedirs(d, exist_ok=True)
+            write_safetensors_empty(os.path.join(d, "adapter_model.safetensors"), {"format": "pt"})
+            write_json_atomic(os.path.join(d, "adapter_config.json"), {"peft_type": "LORA"})
+
+    expect(not rescue_adapter(ctx, SavingModel(), 0) and not os.path.isfile(ctx.path("adapter")), "no step, no adapter")
+    expect(rescue_adapter(ctx, SavingModel(), 3) and os.path.isfile(ctx.path("adapter"))
+           and os.path.isfile(ctx.path("adapter_config")), "adapter written after progress")
+
+    class BrokenModel:
+        def save_pretrained(self, d):
+            raise RuntimeError("disk full")
+
+    expect(not rescue_adapter(ctx, BrokenModel(), 3), "a failing save is swallowed")
+    expect(not os.path.isfile(ctx.path("adapter")) and ctx.warnings[-1][0] == "adapter_rescue_failed", "partial files removed")
+    shutil.rmtree(ctx.work, ignore_errors=True)
+    shutil.rmtree(ctx.out, ignore_errors=True)
+
+
+def st_answer_cap():
+    expect(answer_cap(55.0, 600.0, 10.0) == 55.0, "far from the total cap the per-answer cap holds")
+    expect(answer_cap(55.0, 600.0, 580.0) == 20.0, "an answer near the total cap is cut to what is left")
+    expect(answer_cap(55.0, 600.0, 599.9) == 1.0 and answer_cap(55.0, 600.0, 700.0) == 1.0, "at least one second")
+
+
 def st_answers():
     tok = StubTokenizer()
     expect(decode_answer(tok, encode(tok, "yes<|im_end|>more"), [4], ["<|im_end|>"]) == ("yes", True), "stop id")
@@ -2548,7 +2795,8 @@ def st_samples():
 SELFTESTS = (("log encoder", st_log), ("job schema", st_job), ("marker and sha256", st_marker),
              ("masking", st_masking), ("batching", st_batching), ("lora targets", st_targets),
              ("status and manifest", st_outputs), ("converter requirements", st_requirements),
-             ("budget", st_budget), ("answers", st_answers), ("eval samples", st_samples))
+             ("budget", st_budget), ("base budget", st_base_budget), ("answer cap", st_answer_cap), ("eval loss", st_eval_loss),
+             ("pinned env and adapter rescue", st_pinned_and_rescue), ("answers", st_answers), ("eval samples", st_samples))
 
 
 def selftest():

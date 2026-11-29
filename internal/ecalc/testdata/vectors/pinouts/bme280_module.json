@@ -1,0 +1,5 @@
+{"pinout": "bme280_module", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "data": 2}, "pins": [
+  {"number": "VIN", "name": "VIN", "type": "power", "ref": "AZ-Delivery GY-BME280 Datenblatt, 2. Pinout photo: silk VIN at the first pad, text: on-board LM6206 3.3V regulator; Last Minute Engineers BME280 pinout: VIN supplies power, 3.3V to 5V"},
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "AZ-Delivery 2. Pinout photo: second pad GND; Last Minute Engineers pinout: GND is the ground pin"},
+  {"number": "SCL", "name": "SCL", "type": "data", "ref": "AZ-Delivery 2. Pinout photo: third pad SCL, 3. Connection Diagram SCL to A5; Last Minute Engineers pinout: SCL serial clock pin for the I2C interface"},
+  {"number": "SDA", "name": "SDA", "type": "data", "ref": "AZ-Delivery 2. Pinout photo: fourth pad SDA, 3. Connection Diagram SDA to A4; Last Minute Engineers pinout: SDA serial data pin for the I2C interface"}]}]}

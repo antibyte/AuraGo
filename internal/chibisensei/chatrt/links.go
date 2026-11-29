@@ -15,6 +15,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 
 	"aurago/internal/llamacpp"
 	"aurago/internal/onnxrt"
@@ -41,6 +42,17 @@ type linksMarker struct {
 	Links  int    `json:"links"`
 }
 
+// linkLocks serializes ensureArchiveLinksFor per link root: two model starts of one comparison chat must not build
+// and replace the same link directory at once. One process owns the cache, so an in-process lock is enough.
+var linkLocks sync.Map // link root -> *sync.Mutex
+
+func lockLinkRoot(linkRoot string) func() {
+	mu, _ := linkLocks.LoadOrStore(linkRoot, &sync.Mutex{})
+	m := mu.(*sync.Mutex)
+	m.Lock()
+	return m.Unlock
+}
+
 // ensureArchiveLinks recreates, in its own directory, the link entries of a verified tar.gz runtime archive that
 // the shared extractor skips, so the dynamic loader finds the library names it asks for (for example
 // libllama-common.so.0). It returns "" when the platform or the archive needs none.
@@ -57,6 +69,8 @@ func ensureArchiveLinksFor(ctx context.Context, goos, cacheDir string, spec llam
 	}
 	linksDir := filepath.Join(cacheDir, "links")
 	linkRoot := filepath.Join(linksDir, spec.ID)
+	unlock := lockLinkRoot(linkRoot)
+	defer unlock()
 	if linkRootIsCurrent(linkRoot, spec, runtimeRoot) {
 		return linkRoot, nil
 	}
@@ -92,6 +106,9 @@ func ensureArchiveLinksFor(ctx context.Context, goos, cacheDir string, spec llam
 	}
 	if err := os.Rename(tmp, linkRoot); err != nil {
 		cleanup()
+		if linkRootIsCurrent(linkRoot, spec, runtimeRoot) { // another valid link root appeared meanwhile
+			return linkRoot, nil
+		}
 		return "", fmt.Errorf("archive links of %s: publish link directory: %w", spec.ID, err)
 	}
 	return linkRoot, nil

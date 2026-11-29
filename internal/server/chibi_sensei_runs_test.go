@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -33,6 +34,7 @@ func chibiPrepare(t *testing.T, s *Server, token, pid string) string {
 
 func TestChibiSenseiRunPrepareAndStart(t *testing.T) {
 	s, readToken, token := chibiAPIFixture(t)
+	token = chibiAdminToken(t, s) // starting a run needs the admin scope (F1)
 	chibiUseStubKaggle(t, s)
 	chibiReadyKaggle(t, s)
 	pid := chibiReadyProject(t, s, token)
@@ -122,6 +124,7 @@ func TestChibiSenseiRunPrepareAndStart(t *testing.T) {
 
 func TestChibiSenseiRunPreflightRefusal(t *testing.T) {
 	s, _, token := chibiAPIFixture(t)
+	token = chibiAdminToken(t, s)
 	chibiUseStubKaggle(t, s)
 	pid := chibiReadyProject(t, s, token)
 	w := chibiDo(t, s, token, http.MethodPost, "/projects/"+pid+"/runs/prepare", map[string]any{"preset": "quick"})
@@ -282,6 +285,19 @@ func TestChibiSenseiRunReadsAndDelete(t *testing.T) {
 	if _, err := os.Stat(chibisensei.RunDir(rt.dataDir, other)); !os.IsNotExist(err) {
 		t.Fatalf("the run files of the deleted project survived: %v", err)
 	}
+
+	// If file removal fails on project delete, the project row stays so the user can retry.
+	pidFail := chibiNewProject(t, s, token, map[string]any{"name": "Keep", "recipe": "assistant", "profile_id": "qwen35-0p8b"})
+	runFail := chibiStoredRun(t, rt, pidFail)
+	_ = runFail
+	chibiWant(t, chibiDo(t, s, token, http.MethodPost, "/projects/"+pidFail+"/archive", map[string]any{"archived": true}), http.StatusOK, "")
+	origRemove := chibiRemoveRunFiles
+	chibiRemoveRunFiles = func(string, string) error { return errors.New("locked") }
+	t.Cleanup(func() { chibiRemoveRunFiles = origRemove })
+	chibiWant(t, chibiDo(t, s, token, http.MethodPost, "/projects/"+pidFail+"/delete", map[string]any{"confirm_name": "Keep"}), http.StatusInternalServerError, "storage_failed")
+	chibiRemoveRunFiles = origRemove
+	chibiWant(t, chibiDo(t, s, token, http.MethodGet, "/projects/"+pidFail, nil), http.StatusOK, "")
+	chibiWant(t, chibiDo(t, s, token, http.MethodPost, "/projects/"+pidFail+"/delete", map[string]any{"confirm_name": "Keep"}), http.StatusNoContent, "")
 }
 
 func TestChibiSenseiEventsSendActiveRun(t *testing.T) {

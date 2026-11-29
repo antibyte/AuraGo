@@ -1,0 +1,57 @@
+{
+  "pinout": "mc34063",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 6
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "Switch Collector",
+          "type": "signal",
+          "ref": "onsemi MC34063A/D Rev. 27, Figure 2 (Switch Collector 1); TI SLLS636N, section 6 figure and table Pin Functions (Switch Collector 1)"
+        },
+        {
+          "number": "2",
+          "name": "Switch Emitter",
+          "type": "signal",
+          "ref": "onsemi MC34063A/D Rev. 27, Figure 2 (Switch Emitter 2); TI SLLS636N, section 6 (Switch Emitter 2)"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "onsemi MC34063A/D Rev. 27, Figure 2 (GND 4); TI SLLS636N, section 6 (GND 4)"
+        },
+        {
+          "number": "5",
+          "name": "Comparator Inv. Input",
+          "type": "signal",
+          "ref": "onsemi MC34063A/D Rev. 27, Figure 2 (Comparator Inverting Input 5); TI SLLS636N, section 6 (Comparator Inverting Input 5)"
+        },
+        {
+          "number": "6",
+          "name": "VCC",
+          "type": "power",
+          "ref": "onsemi MC34063A/D Rev. 27, Figure 2 (VCC 6); TI SLLS636N, section 6 (VCC 6)"
+        },
+        {
+          "number": "7",
+          "name": "Ipk Sense",
+          "type": "signal",
+          "ref": "onsemi MC34063A/D Rev. 27, Figure 2 (Ipk Sense 7); TI SLLS636N, section 6 (Ipk 7)"
+        },
+        {
+          "number": "8",
+          "name": "Driver Collector",
+          "type": "signal",
+          "ref": "onsemi MC34063A/D Rev. 27, Figure 2 (Driver Collector 8); TI SLLS636N, section 6 (Driver Collector 8)"
+        }
+      ]
+    }
+  ]
+}

@@ -50,7 +50,8 @@
                 drift: driver ? driver.drift : 0.5,
                 lane: (rng() - 0.5) * track.width * 0.3,
                 fireTimer: 3 + rng() * 5,
-                stuckTime: 0, recover: 0, respawns: 0, catchup: false
+                stuckTime: 0, recover: 0, respawns: 0, catchup: false,
+                steerCmd: 0, wallSeen: 0, wallJolt: 0
             },
             tape: [], ghost: null
         };
@@ -228,10 +229,10 @@
 
         const effective = AD.copyInput(input);
         if (v.disabled > 0) { effective.throttle = 0; effective.boost = 0; }
-        if (v.frozen > 0) { effective.throttle = 0; effective.steer *= 0.2; }
+        if (v.frozen > 0) { effective.throttle = 0; effective.boost = 0; effective.steer *= 0.2; }
         if (v.steerWobble > 0) {
-            v.wobblePhase += dt * 11;
-            effective.steer = clamp(effective.steer + 0.45 * Math.sin(v.wobblePhase), -1, 1);
+            v.wobblePhase += dt * 5.2;
+            effective.steer = clamp(effective.steer + 0.85 * Math.sin(v.wobblePhase), -1, 1);
         }
         if (v.airborne) {
             v.planing = 0; v.oilFilm = 0; v.oilSide = 0;
@@ -239,7 +240,8 @@
         } else AD.stepVehicle(v, effective, dt, env);
 
         const contacts = v.wallContacts;
-        AD.resolveWall(v, env.sample, dt);
+        const wallSample = AD.sampleTrack(race.track, v.x, v.y);
+        AD.resolveWall(v, wallSample, dt);
         if (v.wallContacts > contacts) {
             if (actor.tally) actor.tally.wallHits += v.wallContacts - contacts;
             if (v.impact > 0.12 && race.time - (actor.wallEventAt || -1) > 0.2) {
@@ -310,10 +312,11 @@
             if (v.vx > OUTRO_SPEED) input.throttle = 0;
             const env = environmentAt(race, car);
             AD.stepVehicle(v, input, dt, env);
-            AD.resolveWall(v, env.sample, dt);
-            v.roadZ = env.sample && env.sample.z ? env.sample.z : 0;
-            const slopeAlong = env.sample && env.sample.slope
-                ? env.sample.slope * (Math.cos(v.psi) * env.sample.tx + Math.sin(v.psi) * env.sample.ty) : 0;
+            const wallSample = AD.sampleTrack(race.track, v.x, v.y);
+            AD.resolveWall(v, wallSample, dt);
+            v.roadZ = wallSample && wallSample.z ? wallSample.z : 0;
+            const slopeAlong = wallSample && wallSample.slope
+                ? wallSample.slope * (Math.cos(v.psi) * wallSample.tx + Math.sin(v.psi) * wallSample.ty) : 0;
             v.pitch = AD.smooth(v.pitch, Math.atan(slopeAlong), 14, dt);
             v.roll = AD.smooth(v.roll, 0, 10, dt);
             car.tally = tally;

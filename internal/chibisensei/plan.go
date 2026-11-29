@@ -6,6 +6,8 @@ const (
 	minMaxTrainSeconds   = 300  // the trainer always gets five minutes
 	quickMaxTrainSeconds = 1800 // preset quick trains at most 30 minutes
 	artifactSlackMB      = 50   // adapter, metrics, samples, status and manifest
+	baseGGUFMinutes      = 3    // converting and downloading the base GGUF
+	defaultOverheadMin   = 11   // non-training minutes (without evaluation) of a profile without a measured overhead_minutes
 )
 
 type PlanSplit struct {
@@ -30,6 +32,11 @@ type Plan struct {
 	DataRev               int64     `json:"data_rev"`
 	Trainable             bool      `json:"trainable"`
 	ReasonKey             string    `json:"reason_key"`
+	// TrainFloorRaised is set when the remote timeout clips the session so far that the training budget fell below
+	// the 300 s floor and was raised to it. MinRemoteTimeoutMinutes is the smallest kaggle.remote_timeout_minutes
+	// under which the budget keeps the floor (0 when the plan did not need to raise it).
+	TrainFloorRaised        bool `json:"train_floor_raised"`
+	MinRemoteTimeoutMinutes int  `json:"min_remote_timeout_minutes"`
 }
 
 type PlanInput struct {
@@ -40,6 +47,18 @@ type PlanInput struct {
 	Preset               string // "" = the project's preset
 	RemoteTimeoutMinutes int
 	NeedBaseGGUF         bool
+}
+
+// evalMinutes is the time of both evaluation passes: samples x tokens per sample over both passes / generation speed.
+func evalMinutes(p *Profile, recipe string, samples, maxNew int) float64 {
+	tokens := p.Eval.AvgAnswerTokensAssistant
+	if recipe == RecipeSpecialist {
+		tokens = p.Eval.AvgAnswerTokensSpecialist
+	}
+	if tokens <= 0 {
+		tokens = 2 * int(math.Ceil(0.4*float64(maxNew)))
+	}
+	return float64(samples) * float64(tokens) / p.Training.T4GenTokensPerSecond / 60
 }
 
 // ComputePlan derives the training plan; a computed plan is trainable. Overrides that do not fit the profile
@@ -84,10 +103,16 @@ func ComputePlan(in PlanInput) (Plan, error) {
 	if preset == "quick" && trainMin > 30 {
 		trainMin = 30
 	}
-	evalMin := float64(samples) * 2 * float64(maxNew) / p.Training.T4GenTokensPerSecond / 60
-	nonTrain := 8 + 3 + evalMin + 6 // environment and install, base download and load, evaluation, merge and GGUF
+	// Non-training time: one measured overhead per profile (environment, download and load, merge, GGUF; proof runs of
+	// 2026-11-25), the evaluation from the measured answer length and generation speed, and the base GGUF when this
+	// run has to produce it.
+	nonTrain := float64(p.Training.OverheadMinutes)
+	if nonTrain < 3 {
+		nonTrain = defaultOverheadMin
+	}
+	nonTrain += evalMinutes(p, in.Project.Recipe, samples, maxNew)
 	if in.NeedBaseGGUF {
-		nonTrain += 3
+		nonTrain += baseGGUFMinutes
 	}
 	estimate := int(math.Ceil(nonTrain + trainMin - 1e-9))
 	session := int(math.Ceil(1.5*float64(estimate) + 15))
@@ -97,12 +122,16 @@ func ComputePlan(in PlanInput) (Plan, error) {
 	if in.RemoteTimeoutMinutes > 0 && session > in.RemoteTimeoutMinutes {
 		session = in.RemoteTimeoutMinutes
 	}
-	maxTrain := session*60 - int(math.Ceil(1.5*nonTrain*60-1e-6))
+	reserve := int(math.Ceil(1.5*nonTrain*60 - 1e-6)) // seconds kept for everything after training
+	maxTrain := session*60 - reserve
 	if preset == "quick" && maxTrain > quickMaxTrainSeconds {
 		maxTrain = quickMaxTrainSeconds
 	}
+	raised := false
+	minTimeout := 0
 	if maxTrain < minMaxTrainSeconds {
-		maxTrain = minMaxTrainSeconds
+		maxTrain, raised = minMaxTrainSeconds, true
+		minTimeout = (minMaxTrainSeconds + reserve + 59) / 60
 	}
 	artifacts := p.GGUF.EstimatedMB + artifactSlackMB
 	if in.NeedBaseGGUF {
@@ -112,5 +141,6 @@ func ComputePlan(in PlanInput) (Plan, error) {
 		Split:           PlanSplit{Train: in.Split.Counts.Train, Val: in.Split.Counts.Val, Eval: in.Split.Counts.Eval},
 		EstimateMinutes: estimate, SessionTimeoutMinutes: session, EvalSamples: samples, MaxNewTokens: maxNew,
 		MaxTrainSeconds: maxTrain, NeedBaseGGUF: in.NeedBaseGGUF, ArtifactsEstimatedMB: artifacts,
-		DataRev: in.Project.DataRev, Trainable: true, ReasonKey: ""}, nil
+		DataRev: in.Project.DataRev, Trainable: true, ReasonKey: "",
+		TrainFloorRaised: raised, MinRemoteTimeoutMinutes: minTimeout}, nil
 }

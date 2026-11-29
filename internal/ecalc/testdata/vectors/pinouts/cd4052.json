@@ -1,0 +1,70 @@
+{
+  "pinout": "cd4052",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "ground": 1,
+        "signal": 3,
+        "io": 10
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "Y CH 0 IN/OUT",
+          "type": "io",
+          "ref": "TI SCHS047O, section 4, Table 4-2 and Figure 4-2 (pages 3 and 4)"
+        },
+        {
+          "number": "3",
+          "name": "Y COM OUT/IN",
+          "type": "io",
+          "ref": "TI SCHS047O, section 4, Table 4-2 and Figure 4-2 (pages 3 and 4)"
+        },
+        {
+          "number": "6",
+          "name": "INH",
+          "type": "signal",
+          "ref": "TI SCHS047O, section 4, Table 4-2 and Figure 4-2 (pages 3 and 4)"
+        },
+        {
+          "number": "7",
+          "name": "VEE",
+          "type": "power",
+          "ref": "TI SCHS047O, section 4, Table 4-2 and Figure 4-2 (pages 3 and 4)"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "TI SCHS047O, section 4, Table 4-2 and Figure 4-2 (pages 3 and 4)"
+        },
+        {
+          "number": "9",
+          "name": "B",
+          "type": "signal",
+          "ref": "TI SCHS047O, section 4, Table 4-2 and Figure 4-2 (pages 3 and 4)"
+        },
+        {
+          "number": "10",
+          "name": "A",
+          "type": "signal",
+          "ref": "TI SCHS047O, section 4, Table 4-2 and Figure 4-2 (pages 3 and 4)"
+        },
+        {
+          "number": "13",
+          "name": "X COM IN/OUT",
+          "type": "io",
+          "ref": "TI SCHS047O, section 4, Table 4-2 and Figure 4-2 (pages 3 and 4)"
+        },
+        {
+          "number": "16",
+          "name": "VDD",
+          "type": "power",
+          "ref": "TI SCHS047O, section 4, Table 4-2 and Figure 4-2 (pages 3 and 4)"
+        }
+      ]
+    }
+  ]
+}

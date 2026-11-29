@@ -1,0 +1,122 @@
+{
+  "pinout": "lm3914",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "signal": 16
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "LED 1",
+          "type": "signal",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 1 LED NO. 1"
+        },
+        {
+          "number": "2",
+          "name": "V-",
+          "type": "power",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 2 V-"
+        },
+        {
+          "number": "3",
+          "name": "V+",
+          "type": "power",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 3 V+; electrical characteristics supply voltage range; absolute maximum ratings supply voltage 25 V"
+        },
+        {
+          "number": "4",
+          "name": "RLO",
+          "type": "signal",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 4 DIVIDER (LOW END)"
+        },
+        {
+          "number": "5",
+          "name": "SIG",
+          "type": "signal",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 5 SIGNAL INPUT; absolute maximum ratings note (4) on pin 5"
+        },
+        {
+          "number": "6",
+          "name": "RHI",
+          "type": "signal",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 6 DIVIDER (HIGH END)"
+        },
+        {
+          "number": "7",
+          "name": "REF OUT",
+          "type": "signal",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 7 REFERENCE OUTPUT; functional description: 1.25 V between REF OUT (pin 7) and REF ADJ (pin 8)"
+        },
+        {
+          "number": "8",
+          "name": "REF ADJ",
+          "type": "signal",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 8 REFERENCE ADJUST"
+        },
+        {
+          "number": "9",
+          "name": "MODE",
+          "type": "signal",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 9 MODE SELECT; functional description 'Mode pin use'"
+        },
+        {
+          "number": "10",
+          "name": "LED 10",
+          "type": "signal",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 10 LED NO. 10"
+        },
+        {
+          "number": "11",
+          "name": "LED 9",
+          "type": "signal",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 11 LED NO. 9"
+        },
+        {
+          "number": "12",
+          "name": "LED 8",
+          "type": "signal",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 12 LED NO. 8"
+        },
+        {
+          "number": "13",
+          "name": "LED 7",
+          "type": "signal",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 13 LED NO. 7"
+        },
+        {
+          "number": "14",
+          "name": "LED 6",
+          "type": "signal",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 14 LED NO. 6"
+        },
+        {
+          "number": "15",
+          "name": "LED 5",
+          "type": "signal",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 15 LED NO. 5"
+        },
+        {
+          "number": "16",
+          "name": "LED 4",
+          "type": "signal",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 16 LED NO. 4"
+        },
+        {
+          "number": "17",
+          "name": "LED 3",
+          "type": "signal",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 17 LED NO. 3"
+        },
+        {
+          "number": "18",
+          "name": "LED 2",
+          "type": "signal",
+          "ref": "TI SNVS761B (March 2013) page 22 Connection Diagram, Figure 29 PDIP Package Top View (NFK0018A): pin 18 LED NO. 2"
+        }
+      ]
+    }
+  ]
+}

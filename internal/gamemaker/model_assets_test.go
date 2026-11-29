@@ -182,6 +182,9 @@ func TestModelSelectionImportPreservationAndExport(t *testing.T) {
 		if len(pack.AssetIDs) != 3 || len(pack.Manifests) != 3 || !strings.Contains(pack.ThreeExample, "disposeInstance") {
 			return fmt.Errorf("missing model import contract")
 		}
+		if pack.Guide != ModelRuntimeGuide || !strings.Contains(pack.Guide, "loadAsset") {
+			return fmt.Errorf("model import lost the runtime guide")
+		}
 		before, err := s.ListJobFiles(ctx, run.Job.ID)
 		if err != nil {
 			return err

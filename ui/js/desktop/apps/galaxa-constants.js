@@ -407,6 +407,28 @@
     // Rage aura + biome tint colours for enemy motion FX / auras (galaxa-enemy-fx.js).
     GC.ENEMY_RAGE_COL = '#ff4a2a';
     GC.ENEMY_BIOME_TINT = { nebula: '#88ccff', asteroid: '#ffaa66', crystal: '#aaffee', storm: '#ffe066', blackhole: '#c59bff', void: '#ff88ff' };
+    // Muzzle charge tint per species: the converging bloom at a charging
+    // attacker's muzzle uses it so the tell reads as belonging to that species.
+    GC.ENEMY_CHARGE_TINT = {
+        default: '#ffd27a', sniper: '#7ce8ff', spinner: '#44ffff', bomber: '#cc66ff',
+        lasher: '#44ff88', weaver: '#ff9955', splitter: '#aaff66', shield_bee: '#ffd86b',
+        carrier: '#d6a4ff', teleporter: '#66eeff', stalker: '#aa66ee', hunter: '#ff9944'
+    };
+
+    // NEW: Attacker telegraph tuning (polish round 2026-11). These shape the
+    // feedback and the fairness of the attacker's tells; the decisions stay on
+    // the seeded ctx.random so a fixed seed still replays identically.
+    // Shot-charge bloom: the converging ring at the muzzle of a charging
+    // attacker. `radius` is the ring size when the charge starts.
+    GC.MUZZLE_CHARGE = { radius: 13, coreR: 2.6, tickCount: 3 };
+    // Quirk "fakeout": the tell runs longer than a normal shot (so the
+    // displaced muzzle stays readable) while the aim itself is harder to read.
+    GC.FAKEOUT = { warningMult: 1.6, jitterPx: 36 };
+    // Quirk "shy": the enemy holds back until the player is this close, then
+    // peeks for `noticeMs` before it commits to the dive.
+    GC.SHY = { noticeMs: 420, radius: 120, commitChance: 0.25 };
+    // Quirk "berserk": the overdrive flare at low hull.
+    GC.BERSERK = { hpFrac: 0.6, rageMs: 2400, speedMult: 1.4, shotUrgentMs: 260 };
 
     // Smoldering crash dives (galaxa-enemy-fx.js): a hit enemy sometimes does
     // not explode at once but tumbles toward the player, trailing smoke and
@@ -458,9 +480,9 @@
     // NEW: FX module tuning (galaxa-fx.js) — per-particle-setting caps so every
     // new effect scales with the PARTICLES setting (low/medium/high).
     GC.FX_CAPS = {
-        low: { sparkCone: 4, sparkle: 8, glint: 3, ghost: 4, streak: 10, ring: 2, graze: 2, fireTrail: 4, confetti: 8, deathFlash: 2, muzzle: 2, respawn: 6, telegraph: 2, enemyMarks: 10, chain: 4, smolder: 2, dust: 4, afterimage: 3 },
-        medium: { sparkCone: 7, sparkle: 14, glint: 5, ghost: 6, streak: 18, ring: 3, graze: 4, fireTrail: 8, confetti: 16, deathFlash: 3, muzzle: 3, respawn: 10, telegraph: 3, enemyMarks: 18, chain: 6, smolder: 4, dust: 9, afterimage: 6 },
-        high: { sparkCone: 10, sparkle: 20, glint: 8, ghost: 8, streak: 26, ring: 3, graze: 6, fireTrail: 12, confetti: 28, deathFlash: 5, muzzle: 4, respawn: 14, telegraph: 4, enemyMarks: 28, chain: 8, smolder: 6, dust: 14, afterimage: 10 }
+        low: { sparkCone: 4, sparkle: 8, glint: 3, ghost: 4, streak: 10, ring: 2, graze: 2, fireTrail: 4, confetti: 8, deathFlash: 2, muzzle: 2, respawn: 6, telegraph: 2, enemyMarks: 10, chain: 4, smolder: 2, dust: 4, afterimage: 3, charge: 3 },
+        medium: { sparkCone: 7, sparkle: 14, glint: 5, ghost: 6, streak: 18, ring: 3, graze: 4, fireTrail: 8, confetti: 16, deathFlash: 3, muzzle: 3, respawn: 10, telegraph: 3, enemyMarks: 18, chain: 6, smolder: 4, dust: 9, afterimage: 6, charge: 5 },
+        high: { sparkCone: 10, sparkle: 20, glint: 8, ghost: 8, streak: 26, ring: 3, graze: 6, fireTrail: 12, confetti: 28, deathFlash: 5, muzzle: 4, respawn: 14, telegraph: 4, enemyMarks: 28, chain: 8, smolder: 6, dust: 14, afterimage: 10, charge: 8 }
     };
     GC.FX_WARP_DUR = 1400;      // ms warp speed-line streaks stay active after a stage advance
     GC.FX_GHOST_INTERVAL = 90;  // ms between ship afterimage snapshots

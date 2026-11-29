@@ -72,6 +72,9 @@ func TestEvaluatePreflightCases(t *testing.T) {
 		{"delete not granted", func(in *PreflightInput) { in.AllowDelete = false }, []string{"kaggle_allow_delete"}, true},
 		{"quota unknown", func(in *PreflightInput) { in.QuotaKnown = false }, []string{"kaggle_quota"}, true},
 		{"timeout short", func(in *PreflightInput) { in.RemoteTimeoutMinutes = 60 }, []string{"kaggle_timeout"}, true},
+		{"timeout clips the trainer below its floor", func(in *PreflightInput) {
+			in.RemoteTimeoutMinutes, in.TrainFloorRaised, in.MinRemoteTimeoutMin = 10, true, 16
+		}, []string{"kaggle_timeout"}, false},
 		{"active run", func(in *PreflightInput) { in.ActiveRunID = "r" }, []string{"run_active"}, false},
 		{"read only", func(in *PreflightInput) { in.KaggleReadOnly = true }, []string{"kaggle_not_readonly", "kaggle_connection"}, false},
 		{"no create", func(in *PreflightInput) { in.AllowCreate = false }, []string{"kaggle_allow_create", "kaggle_connection"}, false},
@@ -109,6 +112,29 @@ func TestEvaluatePreflightCases(t *testing.T) {
 				t.Fatalf("failing %v ready %v, want %v %v", got, p.Ready, want, c.ready)
 			}
 		})
+	}
+}
+
+// A13: the timeout item names the minimum limit when it blocks, and stays a warning otherwise.
+func TestPreflightTimeoutBlockerNamesTheMinimum(t *testing.T) {
+	item := func(p Preflight, id string) PreflightItem {
+		for _, it := range p.Items {
+			if it.ID == id {
+				return it
+			}
+		}
+		t.Fatalf("no item %s", id)
+		return PreflightItem{}
+	}
+	in := okPreflightInput()
+	in.RemoteTimeoutMinutes, in.TrainFloorRaised, in.MinRemoteTimeoutMin = 10, true, 16
+	it := item(EvaluatePreflight(in), "kaggle_timeout")
+	if it.Level != PreflightBlock || it.OK || it.Args["min_minutes"] != 16 {
+		t.Fatalf("clipped plan: %+v", it)
+	}
+	in.TrainFloorRaised = false
+	if it := item(EvaluatePreflight(in), "kaggle_timeout"); it.Level != PreflightWarn || it.Args["min_minutes"] != nil {
+		t.Fatalf("short but not clipped below the floor: %+v", it)
 	}
 }
 

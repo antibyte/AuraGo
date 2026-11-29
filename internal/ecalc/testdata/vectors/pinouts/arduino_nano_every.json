@@ -1,0 +1,11 @@
+{"pinout": "arduino_nano_every", "variants": [{"variant": "", "counts": {"power": 3, "ground": 2, "signal": 3, "io": 22}, "pins": [
+  {"number": "J2.15", "name": "D13", "type": "io", "ref": "Nano Every full pinout (15/12/2021) p.1 top left: SCK PE2 D13; datasheet ABX00028 section 6.2 pin 1 = D13"},
+  {"number": "J2.14", "name": "3V3", "type": "power", "ref": "Nano Every full pinout p.1 second on the left: +3V3; datasheet section 6.2 pin 2 = +3V3"},
+  {"number": "J2.13", "name": "AREF", "type": "signal", "ref": "Nano Every full pinout p.1 third on the left: PD7 AREF; datasheet section 6.2 pin 3 = AREF"},
+  {"number": "J2.8", "name": "A4", "type": "io", "ref": "Nano Every full pinout p.1: SDA PA2/PF2 A4 D18; pins_arduino.h (nona4809) PIN_WIRE_SDA 22 = PA2, pin 18 = PF2"},
+  {"number": "J2.1", "name": "VIN", "type": "power", "ref": "Nano Every full pinout p.1 bottom left: VIN; datasheet section 6.2 pin 15 = VIN"},
+  {"number": "J2.2", "name": "GND", "type": "ground", "ref": "Nano Every full pinout p.1 second from the bottom on the left: GND; datasheet section 6.2 pin 14 = GND"},
+  {"number": "J1.1", "name": "D1", "type": "io", "ref": "Nano Every full pinout p.1 bottom right: TX PC4; datasheet section 6.2 pin 16 = TX; pins_arduino.h pin 1 = PC4/USART1_Tx"},
+  {"number": "J1.3", "name": "RESET", "type": "signal", "ref": "Nano Every full pinout p.1 third from the bottom on the right: RESET; datasheet section 6.2 pin 18 = RST"},
+  {"number": "J1.6", "name": "D3", "type": "io", "ref": "Nano Every full pinout p.1: ~D3 PF5; pins_arduino.h pin 3 = PF5, TIMERB1"},
+  {"number": "J1.15", "name": "D12", "type": "io", "ref": "Nano Every full pinout p.1 top right: D12 PE1 CIPO; datasheet section 6.2 pin 30 = D12/MISO"}]}]}

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="TubeWatch">
+  <defs>
+    <linearGradient id="twbg" x1="14" y1="10" x2="112" y2="118" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff7a5c"/>
+      <stop offset="1" stop-color="#6d1d58"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="27" fill="url(#twbg)"/>
+  <rect x="21" y="33" width="86" height="58" rx="12" fill="#1c1230" stroke="#ffd9cf" stroke-width="3"/>
+  <path d="M46 98h36" stroke="#ffd9cf" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="49" cy="62" r="15" fill="#ff7a5c"/>
+  <path d="M44 54.5v15l12.5-7.5z" fill="#ffffff"/>
+  <path d="M72 52h24M72 62h19M72 72h24" stroke="#ffd9cf" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="99" cy="28" r="10" fill="#ffcb47" stroke="#ffffff" stroke-width="2.5"/>
+  <path d="M99 22.5v6l3.5 2.5" fill="none" stroke="#6d1d58" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

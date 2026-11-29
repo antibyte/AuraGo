@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"aurago/internal/chibisensei/trainer"
+	"aurago/internal/kaggle"
 )
 
 var errSnapshotChanged = errors.New("chibisensei: the frozen snapshot changed")
@@ -165,6 +166,9 @@ func (o *Orchestrator) stepUploading(ctx context.Context, r Run) (stepResult, er
 		if res, wait, err := o.pending(ctx, r, t); wait {
 			return res, err
 		}
+		if after, limited := rateLimited(t.job); limited {
+			return o.retryRateLimited(ctx, r, t, step, "upload_failed", msgUploadFailed, after)
+		}
 		switch t.job.Status {
 		case KaggleJobCompleted:
 			ref := jobFields(t.job).UploadRef
@@ -210,6 +214,9 @@ func (o *Orchestrator) stepCreatingDataset(ctx context.Context, r Run) (stepResu
 	}
 	if res, wait, err := o.pending(ctx, r, t); wait {
 		return res, err
+	}
+	if after, limited := rateLimited(t.job); limited {
+		return o.retryRateLimited(ctx, r, t, StepCreateDataset, "dataset_failed", msgDatasetFailed, after)
 	}
 	switch t.job.Status {
 	case KaggleJobCompleted:
@@ -314,15 +321,18 @@ func (o *Orchestrator) stepStarting(ctx context.Context, r Run) (stepResult, err
 		case err == nil:
 			return o.startRunning(ctx, r, t, true, 1, sessionStatus(data))
 		case IsKaggleNotFound(err) && r.CancelRequested:
-			return o.endRun(ctx, r, RunCancelled, codeCancelled, "", t.save)
+			return o.endRun(ctx, r, RunCancelled, codeCancelled, "", saveGone(t))
 		case IsKaggleNotFound(err):
-			return o.fail(ctx, r, "kaggle_submit_unknown", "Kaggle did not confirm the notebook start. Nothing was sent again.", t.save)
+			return o.fail(ctx, r, "kaggle_submit_unknown", "Kaggle did not confirm the notebook start. Nothing was sent again.", saveGone(t))
 		}
 		return o.blocked(ctx, r, err)
 	case t.job.Status == KaggleJobRemoteRunning || t.job.Status == KaggleJobCancelRequested || f.VersionNumber > 0:
 		return o.startRunning(ctx, r, t, false, f.VersionNumber, f.RemoteStatus)
 	case r.CancelRequested:
 		return o.endRun(ctx, r, RunCancelled, codeCancelled, "", t.save)
+	case isRateLimited(t.job):
+		after, _ := rateLimited(t.job)
+		return o.retryRateLimited(ctx, r, t, StepSaveKernel, "submit_failed", "Kaggle refused the notebook start.", after)
 	case t.job.Error == "concurrent Kaggle compute limit reached":
 		return o.fail(ctx, r, "kaggle_slot_busy", "Another Kaggle notebook run holds the compute slot.", t.save)
 	}
@@ -344,4 +354,15 @@ func (o *Orchestrator) startRunning(ctx context.Context, r Run, t kaggleTurn, un
 		x.Remote.Untracked, x.Remote.KernelVersion, x.Remote.KernelID = untracked, version, kernelID
 		x.Remote.RemoteStatus, x.Remote.RemoteStarted, x.Deadline = status, ts(now), ts(deadline)
 	})
+}
+
+func isRateLimited(j kaggle.Job) bool { _, ok := rateLimited(j); return ok }
+
+// saveGone stores the receipt and the proof that the unknown save job has no notebook session (the status read found
+// nothing), so cleaning can release its compute slot.
+func saveGone(t kaggleTurn) func(*Run) {
+	return func(x *Run) {
+		t.save(x)
+		x.Remote.SubmitGone = true
+	}
 }

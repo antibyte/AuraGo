@@ -100,6 +100,57 @@
         return `<label class="vs-field vs-field-wide"><span>${label(s, 'plan.idea', 'Idea')}</span><textarea data-plan-idea rows="5" maxlength="4000" required placeholder="${label(s, 'plan.ideaHint', '30 seconds: a fisherman heads out at dawn and the day wakes over the bay')}">${esc(s, idea)}</textarea></label>`
             + `<label class="vs-field vs-field-wide"><span>${label(s, 'plan.target', 'Target length')}</span><select data-plan-target>${values.map(value => option(s, value, secondsLabel(s, value), value === target)).join('')}</select></label>`;
     }
+    // Narration voice (plan.audio.voice): the active provider's voices, or its configured voice as text.
+    function voiceField(s, view, dis) {
+        if (!view.voice.available) return '';
+        const list = view.voice.list, chosen = String(view.plan.audio.voice || ''), name = label(s, 'plan.voiceLabel', 'Narration voice');
+        if (!list || !list.selectable) {
+            const text = fill(tr(s, 'voiceover.provider', 'Voice: {{provider}} · {{voice}}'), { provider: (list && list.provider) || view.voice.provider || '–', voice: (list && list.configured_voice) || '–' });
+            return `<div class="vs-field"><span>${name}</span><p class="vs-plan-fixed" data-plan-voice-fixed>${icon('audio', 14)} ${esc(s, text)}</p></div>`;
+        }
+        const options = [option(s, '', fill(tr(s, 'voiceover.voiceDefault', 'Configured voice ({{voice}})'), { voice: list.configured_voice || list.provider }), !chosen)]
+            .concat(list.voices.map(voice => option(s, voice.id, voice.language ? `${voice.name} (${voice.language})` : voice.name, voice.id === chosen)));
+        if (chosen && !list.voices.some(voice => voice.id === chosen)) options.push(option(s, chosen, fill(tr(s, 'plan.voiceMissing', '{{voice}} (not available)'), { voice: chosen }), true));
+        return `<label class="vs-field"><span>${name}</span><select data-plan-field="audio.voice" data-plan-key="plan:voice"${dis}>${options.join('')}</select></label>`;
+    }
+    // A scene's voiceover controls: Read aloud / Read again (only while the board can be edited), the stored narration's player
+    // and its measured length against the scene (red past the validator's limit: 0.3 s start + measured > use + 1 s).
+    function voiceSlot(s, view, scene) {
+        const narration = scene.narration || {}, id = esc(s, scene.id), asset = String(narration.asset_id || ''), busy = view.voicing.has(scene.id);
+        let html = '';
+        if (view.voice.available && !view.locked && (String(narration.text || '').trim() || busy)) {
+            const [key, fallback] = busy ? ['plan.voicing', 'Reading aloud…'] : asset ? ['plan.voiceAgain', 'Read again'] : ['plan.voiceScene', 'Read aloud'];
+            html += `<button type="button" class="vs-chip-button" data-plan-action="voice" data-plan-scene="${id}"${view.voiceBusy ? ' disabled' : ''}>${busy ? icon('spinner', 14, 'vs-icon vs-spin') : icon('audio', 14)}<span>${label(s, key, fallback)}</span></button>`;
+        }
+        if (asset) {
+            const measured = Number(narration.measured_seconds) || 0, use = Number(scene.use_seconds) || 0;
+            html += `<audio controls preload="none" src="${esc(s, view.mediaURL(asset))}" data-plan-audio="${id}" aria-label="${label(s, 'plan.voicePlay', 'Play narration')}"></audio>`;
+            if (measured > 0) html += `<span class="vs-plan-chip${0.3 + measured > use + 1 + 1e-9 ? ' is-over' : ''}" data-plan-measured="${id}">${esc(s, fill(tr(s, 'plan.voiceMeasured', '{{measured}} s of {{use}} s'), { measured: num(measured), use: num(use) }))}</span>`;
+        }
+        return html;
+    }
+    function voiceSig(view, scene) {
+        const narration = scene.narration || {};
+        return JSON.stringify([view.voice.available, view.locked, view.voiceBusy, view.voicing.has(scene.id), !!String(narration.text || '').trim(), narration.asset_id || '', Number(narration.measured_seconds) || 0, Number(scene.use_seconds) || 0]);
+    }
+    function voiceAllButton(s, view) {
+        if (view.phase !== 'review' || view.locked || !view.voice.available) return '';
+        const pending = (view.plan.scenes || []).some(scene => String((scene.narration && scene.narration.text) || '').trim() && !(scene.narration && scene.narration.asset_id));
+        const sig = esc(s, JSON.stringify([pending, view.voiceBusy]));
+        return `<div class="vs-plan-head-actions" data-plan-head-voice="${sig}"><button type="button" class="vs-chip-button" data-plan-action="voice-all" data-plan-voice-all${pending && !view.voiceBusy ? '' : ' disabled'}>${view.voiceBusy ? icon('spinner', 14, 'vs-icon vs-spin') : icon('audio', 14)}<span>${label(s, 'plan.voiceAll', 'Read all aloud')}</span></button></div>`;
+    }
+    // Live voice parts only: a slot whose state did not change keeps its <audio> (a playing narration keeps playing).
+    function syncVoice(s, view) {
+        const host = s.q('[data-plan-board]');
+        if (!host || !view.plan) return;
+        (view.plan.scenes || []).forEach(scene => {
+            const slot = host.querySelector(`[data-plan-voice="${CSS.escape(String(scene.id))}"]`), sig = voiceSig(view, scene);
+            if (slot && slot.dataset.planVoiceSig !== sig) { slot.dataset.planVoiceSig = sig; slot.innerHTML = voiceSlot(s, view, scene); }
+        });
+        const actions = host.querySelector('[data-plan-head-voice]'), next = voiceAllButton(s, view);
+        if (actions && !next) actions.remove();
+        else if (actions && next) { const box = document.createElement('div'); box.innerHTML = next; if (actions.dataset.planHeadVoice !== box.firstElementChild.dataset.planHeadVoice) actions.replaceWith(box.firstElementChild); }
+    }
     function head(s, view) {
         const plan = view.plan, agent = view.agent;
         const profile = view.profileLine ? `<small>${esc(s, view.profileLine)}</small>` : '';
@@ -115,7 +166,7 @@
             const ended = stopped ? label(s, 'plan.agentStopped', 'Planning was stopped. The plan keeps what was planned so far.') : failed ? label(s, 'plan.agentFailed', 'Planning ended early. The plan keeps what was planned so far.') : '';
             status = `${icon('sparkle', 15)}${profile}${ended ? `<span class="vs-plan-ended">${ended}</span>` : ''}`;
         }
-        return `<header class="vs-plan-head"><div class="vs-plan-idea"><p class="vs-eyebrow">${label(s, 'plan.idea', 'Idea')}</p><p>${esc(s, plan.idea || '')}</p></div><div class="vs-plan-agent" data-plan-agent role="status">${status}</div>${view.readonly ? `<p class="vs-hint">${label(s, 'plan.readonlyHint', 'Read-only: the storyboard can be viewed but not changed.')}</p>` : ''}<div data-plan-issues="plan:general"></div></header>`;
+        return `<header class="vs-plan-head"><div class="vs-plan-idea"><p class="vs-eyebrow">${label(s, 'plan.idea', 'Idea')}</p><p>${esc(s, plan.idea || '')}</p></div><div class="vs-plan-agent" data-plan-agent role="status">${status}</div>${voiceAllButton(s, view)}${view.readonly ? `<p class="vs-hint">${label(s, 'plan.readonlyHint', 'Read-only: the storyboard can be viewed but not changed.')}</p>` : ''}<div data-plan-issues="plan:general"></div></header>`;
     }
     function settings(s, view) {
         const plan = view.plan, dis = view.locked ? ' disabled' : '';
@@ -131,7 +182,7 @@
         return `<details class="vs-plan-settings" data-plan-settings${view.settingsOpen ? ' open' : ''}><summary>${icon('sliders', 15)}<span>${label(s, 'plan.planSettings', 'Style and sound')}</span></summary>`
             + `<label class="vs-field"><span>${label(s, 'plan.style', 'Style')}</span><textarea data-plan-field="style" data-plan-key="plan:style" rows="3" maxlength="2000"${dis}>${esc(s, plan.style || '')}</textarea></label><div data-plan-issues="plan:style"></div>`
             + `<div class="vs-plan-characters"><p class="vs-plan-label">${label(s, 'plan.characters', 'Characters')}</p>${rows}${add}<div data-plan-issues="plan:characters"></div></div>`
-            + musicField
+            + musicField + voiceField(s, view, dis)
             + `<label class="vs-field"><span>${label(s, 'plan.clipAudio', 'Clip sound')}</span><select data-plan-field="clip_audio" data-plan-key="plan:clip_audio"${dis}>${Object.keys(CLIP_AUDIO).map(value => option(s, value, tr(s, 'plan.clipAudio.' + value, CLIP_AUDIO[value]), value === clip)).join('')}</select></label><div data-plan-issues="plan:clip_audio"></div></details>`;
     }
     function scenes(s, view) {
@@ -185,7 +236,7 @@
             + `<details class="vs-plan-neg" data-plan-negative="${id}"${view.openNegative.has(scene.id) ? ' open' : ''}><summary>${negative}</summary><textarea ${attrs('negative_prompt')} rows="2" maxlength="${view.maxPrompt}" aria-label="${negative}"${dis}>${esc(s, scene.negative_prompt || '')}</textarea></details><div data-plan-issues="${id}:negative_prompt"></div>`
             + `<div class="vs-plan-grid"><label class="vs-field"><span>${label(s, 'plan.generateSeconds', 'Generate')}</span><select ${attrs('generate_seconds')}${dis}>${generate ? '' : option(s, '', '–', true, true)}${durations.map(value => option(s, value, secondsLabel(s, value), value === generate)).join('')}</select></label><label class="vs-field"><span>${label(s, 'plan.useSeconds', 'Use (s)')}</span><input type="number" min="0.5" step="0.5"${generate ? ` max="${generate}"` : ''} ${attrs('use_seconds')} value="${esc(s, Number(scene.use_seconds) || '')}"${dis}></label></div><div data-plan-issues="${id}:timing"></div>`
             + keyframeField(s, view, scene, index, dis) + `<div data-plan-issues="${id}:keyframe"></div>`
-            + narrationField
+            + narrationField + (narrationField ? `<div class="vs-plan-voice" data-plan-voice="${id}" data-plan-voice-sig="${esc(s, voiceSig(view, scene))}">${voiceSlot(s, view, scene)}</div>` : '')
             + `<div data-plan-issues="${id}:card"></div>${actions}</article>`;
     }
     // Start image: a seamless or bridge scene shows its source read-only ("continues from scene n"); otherwise a choice of
@@ -237,6 +288,7 @@
             const chip = host.querySelector(`[data-plan-duration="${CSS.escape(String(scene.id))}"]`);
             if (chip) chip.textContent = durationText(s, scene);
         });
+        syncVoice(s, view);
     }
     function renderIssues(s, view) {
         const host = s.q('[data-plan-board]');
@@ -292,5 +344,5 @@
         });
     }
 
-    window.VideoStudioPlanBoard = { shellMarkup, render, refresh, renderIssues, openStart, openRevise };
+    window.VideoStudioPlanBoard = { shellMarkup, render, refresh, renderIssues, openStart, openRevise, syncVoice };
 })();

@@ -121,6 +121,7 @@ type videoStudioWork struct {
 	request        videoStudioJobRequest
 	admittedConfig *config.Config
 	admittedEpoch  uint64
+	voiceProvider  string // the speech provider a voiceover was admitted for
 }
 
 type videoStudioJobRequest struct {
@@ -146,6 +147,10 @@ type videoStudioJobRequest struct {
 	// render.
 	Name  string            `json:"name,omitempty"`
 	Range *videoStudioRange `json:"range,omitempty"`
+	// Text, Voice and SceneID are a voiceover's text, its voice ("" = configured) and its plan scene.
+	Text    string `json:"text,omitempty"`
+	Voice   string `json:"voice,omitempty"`
+	SceneID string `json:"scene_id,omitempty"`
 }
 
 // videoStudioRange is a render range in timeline frames: [Start, End).
@@ -1202,6 +1207,18 @@ func videoStudioJobFailure(kind string, err error, ctx context.Context) (string,
 			return "failed", "generation_provider_failed", providerFailure.Error()
 		}
 		return "failed", "generation_failed", "The configured video provider could not complete this request."
+	case "voiceover":
+		if errors.Is(err, errVideoStudioVoiceoverUnavailable) {
+			return "failed", "voiceover_unavailable", "The speech provider is not ready or changed after the job was queued."
+		}
+		var providerErr *videoStudioVoiceoverProviderError
+		if errors.As(err, &providerErr) {
+			return "failed", "voiceover_provider_failed", providerErr.Error()
+		}
+		if err.Error() == "asset_count_limit" { // importDerivedMedia's plain error
+			return "failed", "asset_count_limit", "The project has reached its asset limit."
+		}
+		return "failed", "voiceover_failed", "The voiceover could not be created."
 	default:
 		return "failed", "job_failed", "The video job failed."
 	}

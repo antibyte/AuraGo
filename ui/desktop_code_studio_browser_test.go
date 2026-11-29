@@ -373,9 +373,18 @@ func TestDesktopCodeStudioBrowser(t *testing.T) {
 
 	// Zoom shortcuts advertised in the menus must work.
 	page.MustEval(`()=>{csRoot().querySelector('.cm-content').focus();csKey(csRoot().querySelector('.cm-content'),{key:'=',ctrlKey:true});}`)
-	check("Ctrl+= zooms the editor", `()=>csState().editorFontSize===13`)
+	check("Ctrl+= zooms the editor", `()=>csState().editorFontSize===12`)
 	page.MustEval(`()=>{csKey(csRoot().querySelector('.cm-content'),{key:'0',ctrlKey:true});}`)
-	check("Ctrl+0 resets zoom", `()=>csState().editorFontSize===12`)
+	check("Ctrl+0 resets zoom", `()=>csState().editorFontSize===11`)
+
+	// The status bar font size buttons must step and reset the editor zoom.
+	check("status bar shows the font size steppers", `()=>{const g=csRoot().querySelector('.cs-status-zoom');return !!g&&!!g.querySelector('[data-status-zoom-out]')&&!!g.querySelector('[data-status-zoom-in]')&&g.querySelector('[data-status-zoom]').textContent==='11px';}`)
+	page.MustEval(`()=>{csRoot().querySelector('[data-status-zoom-out]').click();}`)
+	check("status bar zoom out button shrinks the editor font", `()=>csState().editorFontSize===10`)
+	page.MustEval(`()=>{csRoot().querySelector('[data-status-zoom-in]').click();csRoot().querySelector('[data-status-zoom-in]').click();}`)
+	check("status bar zoom in button grows the editor font", `()=>csState().editorFontSize===12`)
+	page.MustEval(`()=>{csRoot().querySelector('[data-status-zoom]').click();}`)
+	check("status bar font size value resets the zoom", `()=>csState().editorFontSize===11`)
 
 	// Zen mode must be exitable through its own button.
 	page.MustEval(`()=>{csKey(csRoot().querySelector('.cm-content'),{key:'k',ctrlKey:true});}`)

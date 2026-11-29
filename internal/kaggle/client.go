@@ -72,6 +72,20 @@ func NewClient(c Credentials, timeout time.Duration) (*Client, error) {
 	return &Client{http: h, base: apiBase, credentials: c}, nil
 }
 
+func parseRetryAfter(resp *http.Response) time.Duration {
+	if resp == nil {
+		return 0
+	}
+	seconds, _ := strconv.Atoi(resp.Header.Get("Retry-After"))
+	if seconds < 0 {
+		seconds = 0
+	}
+	if seconds > 300 {
+		seconds = 300
+	}
+	return time.Duration(seconds) * time.Second
+}
+
 func (c *Client) request(ctx context.Context, op Operation, body any) (*http.Response, error) {
 	b, err := json.Marshal(body)
 	if err != nil {
@@ -98,11 +112,7 @@ func (c *Client) request(ctx context.Context, op Operation, body any) (*http.Res
 	if resp.StatusCode >= 400 {
 		defer resp.Body.Close()
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
-		seconds, _ := strconv.Atoi(resp.Header.Get("Retry-After"))
-		if seconds > 300 {
-			seconds = 300
-		}
-		return nil, &APIError{Status: resp.StatusCode, RetryAfter: time.Duration(seconds) * time.Second, Uncertain: resp.StatusCode >= 500 && op.Grant != "read" && op.Grant != "download"}
+		return nil, &APIError{Status: resp.StatusCode, RetryAfter: parseRetryAfter(resp), Uncertain: resp.StatusCode >= 500 && op.Grant != "read" && op.Grant != "download"}
 	}
 	return resp, nil
 }

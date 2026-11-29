@@ -1,0 +1,23 @@
+{"pinout": "esp32_wroom_32", "variants": [
+ {"variant": "wroom_32e", "counts": {"power": 1, "ground": 4, "signal": 1, "io": 26, "nc": 7}, "pins": [
+  {"number": "1", "name": "GND", "type": "ground", "ref": "Espressif ESP32-WROOM-32E & 32UE Datasheet v2.1, figure 3 (pin 1 top left) and table 3: GND, 1, P, Ground"},
+  {"number": "2", "name": "3V3", "type": "power", "ref": "Datasheet v2.1 table 3: 3V3, 2, P, Power supply; table 14: VDD33 3.0 / 3.3 / 3.6 V, 0.5 A"},
+  {"number": "3", "name": "EN", "type": "signal", "ref": "Datasheet v2.1 table 3: EN, 3, I, High: On; Low: Off; do not leave the pin floating"},
+  {"number": "4", "name": "SENSOR_VP", "type": "io", "ref": "Datasheet v2.1 table 3: SENSOR_VP, 4, I, GPIO36, ADC1_CH0, RTC_GPIO0"},
+  {"number": "14", "name": "IO12", "type": "io", "ref": "Datasheet v2.1 table 3: IO12, 14, I/O, GPIO12 ... MTDI; section 4.2: MTDI = 1 selects the 1.8 V LDO"},
+  {"number": "17", "name": "NC", "type": "nc", "ref": "Datasheet v2.1 table 3: NC, 17, see note 2 (GPIO6 to GPIO11 are connected to the SPI flash and are not led out); figure 3 bottom row"},
+  {"number": "25", "name": "IO0", "type": "io", "ref": "Datasheet v2.1 table 3: IO0, 25, I/O, GPIO0; figure 3 lower right; table 6 boot mode"},
+  {"number": "32", "name": "NC", "type": "nc", "ref": "Datasheet v2.1 table 3: NC, 32; figure 3 right side between IO21 (33) and IO19 (31)"},
+  {"number": "35", "name": "TXD0", "type": "io", "ref": "Datasheet v2.1 table 3: TXD0, 35, I/O, GPIO1, U0TXD, CLK_OUT3"},
+  {"number": "39", "name": "GND", "type": "ground", "ref": "Datasheet v2.1 figure 3: pad 39 GND in the middle of the module"}]},
+ {"variant": "wroom_32d", "counts": {"power": 1, "ground": 4, "signal": 1, "data": 6, "io": 26, "nc": 1}, "pins": [
+  {"number": "1", "name": "GND", "type": "ground", "ref": "Espressif ESP32-WROOM-32D & 32U Datasheet v2.8, figure 1 (pin 1 top left) and table 3: GND, 1, P, Ground"},
+  {"number": "3", "name": "EN", "type": "signal", "ref": "Datasheet v2.8 table 3: EN, 3, I, Module-enable signal. Active high."},
+  {"number": "17", "name": "SHD/SD2", "type": "data", "ref": "Datasheet v2.8 table 3: SHD/SD2, 17, I/O, GPIO9, SD_DATA2, SPIHD; note 2: connected to the SPI flash, not recommended for other uses"},
+  {"number": "19", "name": "SCS/CMD", "type": "data", "ref": "Datasheet v2.8 table 3: SCS/CMD, 19, I/O, GPIO11, SD_CMD, SPICS0"},
+  {"number": "20", "name": "SCK/CLK", "type": "data", "ref": "Datasheet v2.8 table 3: SCK/CLK, 20, I/O, GPIO6, SD_CLK, SPICLK"},
+  {"number": "22", "name": "SDI/SD1", "type": "data", "ref": "Datasheet v2.8 table 3: SDI/SD1, 22, I/O, GPIO8, SD_DATA1, SPID"},
+  {"number": "27", "name": "IO16", "type": "io", "ref": "Datasheet v2.8 table 3: IO16, 27, I/O, GPIO16, HS1_DATA4, U2RXD"},
+  {"number": "32", "name": "NC", "type": "nc", "ref": "Datasheet v2.8 table 3: NC, 32"},
+  {"number": "38", "name": "GND", "type": "ground", "ref": "Datasheet v2.8 table 3: GND, 38, P, Ground; figure 1 top right"},
+  {"number": "39", "name": "GND", "type": "ground", "ref": "Datasheet v2.8 figure 1: 39 GND pad in the middle of the module"}]}]}

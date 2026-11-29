@@ -201,6 +201,7 @@ func checkTokens(toks []srcTok) (errs []BundleError, hasDefault bool) {
 			}
 		}
 	}
+	errs = append(errs, checkFacade(toks)...)
 	return errs, hasDefault
 }
 

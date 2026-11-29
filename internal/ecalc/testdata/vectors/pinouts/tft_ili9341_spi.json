@@ -1,0 +1,9 @@
+{"pinout": "tft_ili9341_spi", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 7, "data": 9}, "pins": [
+  {"number": "1", "name": "VCC", "type": "power", "ref": "LCDWiki MSP2807 interface definition 1 = VCC, schematic Header 14 pin 1 = VCC, manual page 3 picture: lowest pin VCC; AZ-Delivery datasheet page 3 photo, VCC at the end of the header"},
+  {"number": "3", "name": "CS", "type": "signal", "ref": "LCDWiki interface definition 3 = CS, low level enable; schematic pin 3 = TFT_CS; AZ-Delivery photo CS; Ilitek ILI9341 V1.11 CSX low enable"},
+  {"number": "5", "name": "DC", "type": "signal", "ref": "LCDWiki interface definition 5 = DC/RS, schematic pin 5 = TFT_RS; AZ-Delivery photo DC; Ilitek: DCX = 1 selects data"},
+  {"number": "8", "name": "LED", "type": "signal", "ref": "LCDWiki interface definition 8 = LED backlight control, schematic pin 8 = TFT_BL; AZ-Delivery photo LED; PJRC table LED"},
+  {"number": "9", "name": "SDO(MISO)", "type": "data", "ref": "LCDWiki interface definition 9 = SDO(MISO), schematic pin 9 = TFT_SDO; AZ-Delivery photo SDO(MISO)"},
+  {"number": "14", "name": "T_IRQ", "type": "signal", "ref": "LCDWiki interface definition 14 = T_IRQ, schematic pin 14 = TP_IRQ, manual page 3 picture: top pin T_IRQ; AZ-Delivery photo, T_IRQ at the other end of the header"},
+  {"number": "SD_CS", "name": "SD_CS", "type": "signal", "ref": "LCDWiki manual page 3 picture, pad SD_CS, and schematic Header 4 pin 1 = SD_CS; AZ-Delivery page 3 photo, square pad SD_CS"},
+  {"number": "SD_SCK", "name": "SD_SCK", "type": "data", "ref": "LCDWiki manual page 3 picture, pad SD_SCK (schematic Header 4 pin 4 = SD_CLK); AZ-Delivery page 3 photo SD_SCK"}]}]}

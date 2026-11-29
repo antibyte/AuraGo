@@ -80,7 +80,13 @@ type Leftover struct {
 	Kind string `json:"kind"` // dataset | notebook
 	Ref  string `json:"ref"`  // owner/slug
 	URL  string `json:"url"`
+	// Note: LeftoverStillRunning = the notebook was still running when the run ended (and nobody asked to stop it),
+	// so it was kept. Empty otherwise.
+	Note string `json:"note,omitempty"`
 }
+
+// LeftoverStillRunning is the Leftover.Note of a notebook that was kept because its session still ran.
+const LeftoverStillRunning = "still_running"
 
 // RunStage is the latest trainer stage seen in the log or the status file.
 type RunStage struct {
@@ -176,8 +182,10 @@ type RunRemote struct {
 	Jobs          []KaggleStep `json:"jobs"`
 	KernelVersion int          `json:"kernel_version"` // save_kernel versionNumber; 0 = unknown
 	KernelID      int64        `json:"kernel_id"`
-	RemoteStatus  string       `json:"remote_status"` // last Kaggle session status (upper case)
-	Untracked     bool         `json:"untracked"`     // running without a usable save_kernel receipt (status reads only)
+	RemoteStatus           string `json:"remote_status"` // last Kaggle session status (upper case)
+	Untracked              bool   `json:"untracked"`     // running without a usable save_kernel receipt (status reads only)
+	UntrackedNotFoundCount int    `json:"untracked_not_found_count,omitempty"`
+	UntrackedNotFoundSince string `json:"untracked_not_found_since,omitempty"`
 
 	// Timeline (RFC 3339; "" = not yet).
 	Submitted          string `json:"submitted"`            // save_kernel admitted
@@ -192,6 +200,10 @@ type RunRemote struct {
 	Stage      *RunStage `json:"stage"`
 	Live       string    `json:"live"`         // yes | no | unknown
 	LastLogSeq int64     `json:"last_log_seq"` // highest @@chibi seq stored
+	// LastLogBytes is the size of the log at the last read and LogGrew whether it was larger than at the read before;
+	// a log that did not grow is read less often.
+	LastLogBytes int64 `json:"last_log_bytes,omitempty"`
+	LogGrew      bool  `json:"log_grew,omitempty"`
 
 	// Outcome.
 	Result      *RunResult  `json:"result"`
@@ -201,6 +213,9 @@ type RunRemote struct {
 	// Cancel.
 	CancelRemoteStopped bool   `json:"cancel_remote_stopped"`
 	CancelError         string `json:"cancel_error"`
+	// RemoteStopUnconfirmed: the cancel was tried and Kaggle did not confirm the stop (no session id to address it, or
+	// the call failed); the notebook keeps running until Kaggle ends it or the user stops it on Kaggle.
+	RemoteStopUnconfirmed bool `json:"remote_stop_unconfirmed,omitempty"`
 
 	// Attempts counts tries per state or step name (for example "downloading": at most 3).
 	Attempts map[string]int `json:"attempts"`
@@ -218,6 +233,7 @@ type RunRemote struct {
 	GGUF           *GGUFInfo         `json:"gguf,omitempty"`            // verified header of the tuned model
 	Smoke          *SmokeResult      `json:"smoke,omitempty"`           // short generation check of the tuned model (verifying)
 	ReportSeen     bool              `json:"report_seen,omitempty"`     // the report card of this succeeded run was opened
+	SubmitGone     bool              `json:"submit_gone,omitempty"`     // the unknown save job is proven to have no notebook session (its slot may be released)
 }
 
 // Step returns the receipt of a step, or nil.
@@ -303,9 +319,11 @@ type KaggleJobRef struct {
 
 // RunCancelView is the "cancel" object, present once cancel_requested is true.
 type RunCancelView struct {
-	RemoteStopped    bool   `json:"remote_stopped"`
-	StopURL          string `json:"stop_url"` // "" before the notebook was submitted
-	TimeLimitMinutes int    `json:"time_limit_minutes"`
+	RemoteStopped bool `json:"remote_stopped"`
+	// RemoteStopUnconfirmed is true when the cancel was tried and Kaggle did not confirm the stop.
+	RemoteStopUnconfirmed bool   `json:"remote_stop_unconfirmed"`
+	StopURL               string `json:"stop_url"` // "" before the notebook was submitted
+	TimeLimitMinutes      int    `json:"time_limit_minutes"`
 }
 
 // RunRemoteView is the "remote" object.
@@ -385,7 +403,8 @@ func (r Run) view(full bool) RunView {
 		v.Remote.NotebookURL = KaggleNotebookURL(notebook)
 	}
 	if r.CancelRequested {
-		c := &RunCancelView{RemoteStopped: rem.CancelRemoteStopped, TimeLimitMinutes: rem.SessionTimeoutMinutes}
+		c := &RunCancelView{RemoteStopped: rem.CancelRemoteStopped, RemoteStopUnconfirmed: rem.RemoteStopUnconfirmed,
+			TimeLimitMinutes: rem.SessionTimeoutMinutes}
 		if notebook != "" && (rem.Submitted != "" || rem.Untracked) {
 			c.StopURL = KaggleNotebookURL(notebook)
 		}

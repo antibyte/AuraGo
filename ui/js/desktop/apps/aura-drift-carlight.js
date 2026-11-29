@@ -136,7 +136,7 @@
         return new T.CanvasTexture(c);
     }
 
-    /* Beam pool: u runs forward from the lamps, v across the road. A narrow neck that opens into a soft cone. */
+    /* Beam pool: u runs forward from the lamps, v across the road. Smooth near fade avoids hood glare, focused core + soft spill. */
     function beamTexture(T) {
         const W = 128, H = 64;
         const c = document.createElement('canvas');
@@ -146,9 +146,11 @@
         for (let y = 0; y < H; y++) {
             for (let x = 0; x < W; x++) {
                 const u = x / (W - 1), v = (y / (H - 1) - 0.5) * 2;
-                const half = 0.16 + 0.84 * Math.pow(u, 0.7);
+                const half = 0.22 + 0.78 * Math.pow(u, 0.75);
                 const edge = clamp(1 - Math.abs(v) / half, 0, 1);
-                const a = Math.pow(edge, 1.5) * Math.pow(1 - u, 1.2) * clamp(u * 14, 0, 1) * 0.7;
+                const nearIn = clamp(u / 0.14, 0, 1);
+                const prof = 0.54 * Math.pow(edge, 3.0) + 0.26 * Math.pow(edge, 1.4);
+                const a = Math.min(0.46, prof * Math.pow(1 - u, 1.7) * nearIn * nearIn * (3 - 2 * nearIn));
                 const i = (y * W + x) * 4;
                 img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
                 img.data[i + 3] = Math.round(a * 255);
@@ -170,7 +172,7 @@
         const glowGeo = new T.PlaneGeometry(1, 1);
         const beamGeo = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
         const glows = new T.InstancedMesh(glowGeo, glowMat, MAX * 6);
-        const beams = new T.InstancedMesh(beamGeo, beamMat, MAX * 2);
+        const beams = new T.InstancedMesh(beamGeo, beamMat, MAX * 5);
         for (const m of [glows, beams]) {
             m.frustumCulled = false; m.count = 0; m.renderOrder = 4;
             m.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -179,7 +181,7 @@
             m.name = 'agdrift-carlights';
             scene.add(m);
         }
-        const o = new T.Object3D(), col = new T.Color(), q0 = new T.Quaternion(), e0 = new T.Euler(0, 0, 0, 'YXZ');
+        const o = new T.Object3D(), col = new T.Color(), q0 = new T.Quaternion(), qB = new T.Quaternion(), e0 = new T.Euler(0, 0, 0, 'YXZ');
         const sc = new T.Vector3(), pos = new T.Vector3();
 
         function put(mesh, i, x, y, z, qt, sx, sy, sz, r, g, b) {
@@ -193,13 +195,15 @@
             update(race, halfOf) {
                 let gi = 0, bi = 0;
                 const eye = camera.position;
-                for (const car of race.cars) {
-                    const v = car.v, idx = race.cars.indexOf(car);
+                const wetBase = look && look.wet ? look.wet : 0;
+                const wetNow = clamp(wetBase + (race.conditions && race.conditions.state ? race.conditions.state.wetness || 0 : 0), 0, 1);
+                for (let idx = 0; idx < race.cars.length; idx++) {
+                    const car = race.cars[idx], v = car.v;
                     if (v.out || v.cloak > 0 || gi + 6 > MAX * 6) continue;
                     const dx = v.x - eye.x, dz = v.y - eye.z;
                     if (dx * dx + dz * dz > 190 * 190) continue;
                     const c = Math.cos(v.psi), s = Math.sin(v.psi);
-                    const half = halfOf ? halfOf(idx) : 2.2, wid = half * 0.2;
+                    const half = halfOf ? halfOf(idx) : 2.2, wid = half * 0.24;
                     const braking = v.brake > 0.1 || v.handbrake || v.vx < -0.5;
                     const reversing = v.vx < -0.5;
                     const baseZ = (v.roadZ || 0) + v.z;
@@ -211,9 +215,9 @@
                     for (const side of [-1, 1]) {
                         /* Lamps: left of the car is -z_local; in sim space the side vector is (-s, c). */
                         const lx = -s * wid * side, lz = c * wid * side;
-                        if (night) put(glows, gi++, v.x + c * (half + 0.12) + lx, lift, v.y + s * (half + 0.12) + lz, camera.quaternion, 0.8, 0.8, 1, 1.9 * headK * headK2, 1.75 * headK * headK2, 1.35 * headK * headK2);
+                        if (night) put(glows, gi++, v.x + c * (half + 0.12) + lx, lift, v.y + s * (half + 0.12) + lz, camera.quaternion, 0.68, 0.68, 1, 1.8 * headK * headK2, 1.65 * headK * headK2, 1.3 * headK * headK2);
                         if (night || braking) {
-                            const big = braking ? 0.95 : 0.55;
+                            const big = braking ? 0.9 : 0.52;
                             put(glows, gi++, v.x - c * (half + 0.1) + lx, lift, v.y - s * (half + 0.1) + lz, camera.quaternion, big, big, 1, (braking ? 2.4 : 1.5) * tailK, (braking ? 0.18 : 0.09) * tailK, (braking ? 0.1 : 0.05) * tailK);
                         }
                         if (reversing && tailK > 0.05 && gi < MAX * 6) {
@@ -229,14 +233,26 @@
                         e0.set(0, -v.psi, v.pitch || 0);
                         q0.setFromEuler(e0);
                         const hasUnder = v.overdrive > 0 || v.boost || v.burst > 0 || v.shield > 0 || (v.driftLevel > 0 && v.slip > 1.1);
-                        if (hasUnder && bi < MAX * 2) {
+                        if (hasUnder && bi < MAX * 5) {
                             const ur = v.overdrive > 0 ? 1.35 : v.shield > 0 ? 0.25 : v.driftLevel === 3 ? 1.35 : v.driftLevel === 2 ? 1.25 : 0.2;
                             const ug = v.overdrive > 0 ? 0.48 : v.shield > 0 ? 1.15 : v.driftLevel === 3 ? 0.22 : v.driftLevel === 2 ? 0.82 : 0.95;
                             const ub = v.overdrive > 0 ? 0.12 : v.shield > 0 ? 0.85 : v.driftLevel === 3 ? 0.88 : v.driftLevel === 2 ? 0.18 : 1.35;
                             put(beams, bi++, v.x - c * half * 0.85, baseZ + 0.08, v.y - s * half * 0.85, q0, half * 1.9, 1, half * 1.45, ur, ug, ub);
                         }
-                        if (useBeams && bi < MAX * 2) {
-                            put(beams, bi++, v.x + c * (half - 0.2), baseZ + 0.09, v.y + s * (half - 0.2), q0, 12 + 8 * headK, 1, 8.5, 0.95, 0.85, 0.6);
+                        if (useBeams && bi + 2 <= MAX * 5) {
+                            const bk = clamp(0.45 + headK * 0.25, 0.4, 0.9);
+                            for (const side of [-1, 1]) {
+                                const lat = half * 0.36 * side;
+                                e0.set(0, -v.psi - side * 0.035, v.pitch || 0);
+                                qB.setFromEuler(e0);
+                                put(beams, bi++, v.x + c * (half + 0.25) - s * lat, baseZ + 0.085, v.y + s * (half + 0.25) + c * lat, qB, 16 + 9 * headK, 1, 2.35, 0.56 * bk, 0.52 * bk, 0.42 * bk);
+                            }
+                        }
+                        if ((night || braking) && bi < MAX * 5) {
+                            const rk = (braking ? 0.82 : 0.34) * (0.65 + 0.65 * wetNow);
+                            e0.set(0, -v.psi + Math.PI, -(v.pitch || 0));
+                            qB.setFromEuler(e0);
+                            put(beams, bi++, v.x - c * (half + 0.06), baseZ + 0.075, v.y - s * (half + 0.06), qB, braking ? 5.6 : 3.2, 1, half * 1.45, 0.88 * rk, 0.09 * rk, 0.05 * rk);
                         }
                     }
                 }

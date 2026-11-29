@@ -1,0 +1,88 @@
+{
+ "pinout": "feather_rp2040",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 4,
+    "ground": 1,
+    "signal": 2,
+    "io": 21
+   },
+   "pins": [
+    {
+     "number": "JP1.16",
+     "name": "RST",
+     "type": "signal",
+     "ref": "Adafruit schematic Feather RP2040 rev D, JP1 pin 16 RESET (to /RUN); pinout diagram: top left RESET, silk Rst"
+    },
+    {
+     "number": "JP1.15",
+     "name": "3.3V",
+     "type": "power",
+     "ref": "Adafruit schematic JP1 pin 15 +3V3; pinout diagram 3.3V; guide: output from the 3.3V regulator, 500mA peak"
+    },
+    {
+     "number": "JP1.13",
+     "name": "GND",
+     "type": "ground",
+     "ref": "Adafruit schematic JP1 pin 13 GND; pinout diagram GND"
+    },
+    {
+     "number": "JP1.12",
+     "name": "A0",
+     "type": "io",
+     "ref": "Adafruit schematic JP1 pin 12 A0 = GPIO26/AD0; pinout diagram A0, GPIO26, ADC0"
+    },
+    {
+     "number": "JP1.6",
+     "name": "SCK",
+     "type": "io",
+     "ref": "Adafruit schematic JP1 pin 6 SCK = GPIO18; pinout diagram SCK, GPIO18, SCK0"
+    },
+    {
+     "number": "JP1.2",
+     "name": "TX",
+     "type": "io",
+     "ref": "Adafruit schematic JP1 pin 2 TX = GPIO0; pinout diagram TX, GPIO0"
+    },
+    {
+     "number": "JP1.1",
+     "name": "D4",
+     "type": "io",
+     "ref": "Adafruit schematic JP1 pin 1 D4 = GPIO6; pinout diagram bottom left D4, GPIO6"
+    },
+    {
+     "number": "JP3.1",
+     "name": "BAT",
+     "type": "power",
+     "ref": "Adafruit schematic JP3 pin 1 VBAT; pinout diagram VBAT, level with A0"
+    },
+    {
+     "number": "JP3.2",
+     "name": "EN",
+     "type": "signal",
+     "ref": "Adafruit schematic JP3 pin 2 EN (regulator enable with pull-up); pinout diagram EN"
+    },
+    {
+     "number": "JP3.3",
+     "name": "USB",
+     "type": "power",
+     "ref": "Adafruit schematic JP3 pin 3 VBUS; pinout diagram VBUS"
+    },
+    {
+     "number": "JP3.9",
+     "name": "D6",
+     "type": "io",
+     "ref": "Adafruit schematic JP3 pin 9 D6 = GPIO8; pinout diagram D6, GPIO8"
+    },
+    {
+     "number": "JP3.12",
+     "name": "SDA",
+     "type": "io",
+     "ref": "Adafruit schematic JP3 pin 12 SDA = GPIO2; pinout diagram bottom right SDA, GPIO2"
+    }
+   ]
+  }
+ ]
+}

@@ -61,6 +61,9 @@ func (m *videoStudioManager) process(ctx context.Context, job *videoStudioJob, w
 	if work.kind == "generate" {
 		return m.processGenerate(ctx, svc, job, work, cfg)
 	}
+	if work.kind == "voiceover" {
+		return m.processVoiceover(ctx, svc, job, work, cfg)
+	}
 	return nil, nil, fmt.Errorf("unsupported video studio job")
 }
 

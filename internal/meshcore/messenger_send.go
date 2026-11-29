@@ -138,7 +138,7 @@ func (m *Manager) SendManual(ctx context.Context, id, conversation, text string)
 		m.mu.Lock()
 		cfg := m.cfg
 		m.mu.Unlock()
-		if err := m.store.prune(cfg); err != nil {
+		if err := m.store.pruneDue(cfg, false); err != nil {
 			m.issue("persistence", true)
 		}
 	}()
@@ -188,29 +188,58 @@ func (m *Manager) lateACK(c *companion, tag, millis uint32) {
 	}
 }
 
-func (s *store) loadParts(msg *ChatMessage) error {
-	rows, err := s.db.Query("SELECT number,state,route,ack_millis FROM meshcore_send_parts WHERE message=? ORDER BY number", msg.ID)
+// loadPartsBatch loads the packet states of every message with one query.
+// Reading them per message made one screen of chat history cost up to fifty
+// round trips to the database.
+func (s *store) loadPartsBatch(msgs []ChatMessage) error {
+	if len(msgs) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(msgs))
+	seen := make(map[string]bool, len(msgs))
+	for _, msg := range msgs {
+		if seen[msg.ID] {
+			continue
+		}
+		seen[msg.ID] = true
+		ids = append(ids, msg.ID)
+	}
+	args := make([]any, len(ids))
+	for i, id := range ids {
+		args[i] = id
+	}
+	rows, err := s.db.Query("SELECT message,number,state,route,ack_millis FROM meshcore_send_parts WHERE message IN ("+strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")+") ORDER BY message,number", args...)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
-	parts := []SendPart{}
+	parts := make(map[string][]SendPart, len(ids))
 	for rows.Next() {
+		var id string
 		var p SendPart
-		if err = rows.Scan(&p.Number, &p.State, &p.Route, &p.ACKMillis); err != nil {
+		if err = rows.Scan(&id, &p.Number, &p.State, &p.Route, &p.ACKMillis); err != nil {
 			return err
 		}
-		parts = append(parts, p)
+		parts[id] = append(parts[id], p)
 	}
 	if err = rows.Err(); err != nil {
 		return err
 	}
+	for i := range msgs {
+		applyPartState(&msgs[i], parts[msgs[i].ID])
+	}
+	return nil
+}
+
+// applyPartState attaches the packet states to a message and derives the
+// overall send state from them.
+func applyPartState(msg *ChatMessage, parts []SendPart) {
 	if len(parts) == 0 {
-		return nil
+		return
 	}
 	msg.Parts = parts
 	if msg.SendState == "sending" {
-		return nil
+		return
 	}
 	allDelivered, allAccepted, anySent := true, true, false
 	for _, p := range parts {
@@ -228,5 +257,4 @@ func (s *store) loadParts(msg *ChatMessage) error {
 	} else {
 		msg.SendState = "not_sent"
 	}
-	return nil
 }

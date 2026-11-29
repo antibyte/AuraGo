@@ -77,6 +77,10 @@ func roleToolRestriction(tc ToolCall, dc *DispatchContext) string {
 			return `Tool Output: {"status": "policy_denied", "message": "Agent Workspaces are controlled only by the AuraGo main agent."}`
 		case "code_studio_workspace":
 			return `Tool Output: {"status": "policy_denied", "message": "Code Studio SSH workspaces are reserved for the owner's own Code Studio chat."}`
+		case "tubewatch":
+			if !oneOf(tc.Operation, "list_new", "list_channels") {
+				return `Tool Output: {"status": "policy_denied", "message": "Co-Agents cannot change TubeWatch or start summaries. Only list_new and list_channels are allowed."}`
+			}
 		case "follow_up":
 			return `Tool Output: {"status": "policy_denied", "message": "Co-Agents cannot schedule follow-ups."}`
 		case "wait_for_event":
@@ -246,6 +250,11 @@ func a2aDesktopWrite(tc ToolCall) bool {
 		// status and list only read. create, revise, render and open change the owner's desktop or start
 		// paid jobs. An empty or unknown operation fails closed like the desktop tools.
 		return !oneOf(tc.Operation, "status", "list")
+	case "tubewatch":
+		// list_new and list_channels only read. The other operations change the
+		// owner's channel list or start a summary that spends model tokens; an
+		// empty or unknown operation fails closed like the desktop tools.
+		return !oneOf(tc.Operation, "list_new", "list_channels")
 	case "virtual_desktop_app_install":
 		return true // The dispatcher forces the operation to install_app.
 	case "code_studio_workspace":

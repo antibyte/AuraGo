@@ -80,7 +80,8 @@ func TestHomepageStudioUsesStatusPreviewURL(t *testing.T) {
 
 	for _, want := range []string{
 		"function homepageStatusPreviewURL(data, target)",
-		"state.previewUrl = homepageStatusPreviewURL(data, state.target);",
+		"const url = homepageStatusPreviewURL(data, state.target);",
+		"state.previewUrl = url || draftUrl;",
 		"id=\"hp-url-${windowId}\"",
 		"class=\"vd-hp-preview-url\"",
 		"previewPanel.insertBefore(iframe, previewLoading);",
@@ -474,6 +475,17 @@ func TestHomepageStudioNewTranslations(t *testing.T) {
 		"homepage_studio.sites_drift_clean",
 		"homepage_studio.sites_drift_not_deployed",
 		"homepage_studio.readonly_hint",
+		"homepage_studio.local_not_published",
+		"homepage_studio.local_other_site",
+		"homepage_studio.local_stopped",
+		"homepage_studio.local_not_published_hint",
+		"homepage_studio.local_other_site_hint",
+		"homepage_studio.local_stopped_hint",
+		"homepage_studio.local_broken_hint",
+		"homepage_studio.local_publish_action",
+		"homepage_studio.local_restart_action",
+		"homepage_studio.local_publish_prompt",
+		"homepage_studio.local_restart_prompt",
 	}
 	for _, lang := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
 		lang := lang
@@ -951,6 +963,34 @@ assert.equal(sitesList.attrs['role'], 'listbox');
 	runHomepageStudioNode(t, script)
 }
 
+// TestHomepageStudioLocalPreviewIssue executes the local preview diagnosis.
+func TestHomepageStudioLocalPreviewIssue(t *testing.T) {
+	t.Parallel()
+
+	script := homepageStudioNodeScript(t, `
+const P = loadModule(SRC.preview, 'HomepageStudioPreview');
+const site = { name: 'Blog', project_dir: 'blog' };
+const status = (local, running) => ({ local_preview: local, web_container: { running: !!running }, python_server: { running: false } });
+assert.equal(P.localPreviewIssue({}, site), null);
+assert.deepEqual(P.localPreviewIssue(status({ available: false, project_dir: '  ' }), site), { reason: 'not_published', published: '', httpStatus: 0, action: 'publish' });
+const other = P.localPreviewIssue(status({ available: true, project_dir: 'shop' }, true), site);
+assert.equal(other.reason, 'other_site');
+assert.equal(other.published, 'shop');
+assert.equal(other.action, 'publish');
+const stopped = P.localPreviewIssue(status({ available: false, project_dir: 'blog' }, false), site);
+assert.equal(stopped.reason, 'stopped');
+assert.equal(stopped.action, 'restart');
+const broken = P.localPreviewIssue(status({ available: false, project_dir: 'blog', http_status: 404 }, true), site);
+assert.equal(broken.reason, 'broken');
+assert.equal(broken.httpStatus, 404);
+assert.equal(broken.action, 'publish');
+assert.equal(P.localPreviewIssue(status({ available: false, project_dir: '', http_status: 404 }, true), site).httpStatus, 404);
+assert.equal(P.localPreviewIssue(status({ available: false, project_dir: '' }, true), null).action, '');
+assert.equal(P.localPreviewIssue(status({ available: false, project_dir: 'blog', http_status: 404 }, true), null).action, '');
+`)
+	runHomepageStudioNode(t, script)
+}
+
 // TestHomepageStudioAnnotateHelpers executes the annotate module's pure helpers.
 func TestHomepageStudioAnnotateHelpers(t *testing.T) {
 	t.Parallel()
@@ -1030,7 +1070,7 @@ func TestHomepageStudioAnnotateWiring(t *testing.T) {
 		"state.modules.annotate.takeForSend(message)",
 		"state.modules.annotate.attachThumbnail(chatLog, marks)",
 		"...(marks ? marks.context : {})",
-		"state.modules.annotate.setAvailable(hasUrl)",
+		"state.modules.annotate.setAvailable(hasUrl && !state.projectPreview)",
 		"state.modules.annotate.contextChanged()",
 		"state.modules.annotate.count()",
 	} {

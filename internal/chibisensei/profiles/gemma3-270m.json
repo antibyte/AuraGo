@@ -8,7 +8,7 @@
  "training":{"method_default":"full","methods":["full","lora"],"dtype":"float32",
    "lora":{"r":16,"alpha":32,"dropout":0.05,"target_modules":["q_proj","k_proj","v_proj","o_proj","gate_proj","up_proj","down_proj"]},
    "lr":{"full":0.00005,"lora":0.0002},"max_seq_cap":2048,"batch_tokens":4096,"grad_checkpointing":false,
-   "t4_tokens_per_second":2100,"t4_gen_tokens_per_second":24,"min_gpu_capability":"7.0","min_vram_gb":12,"extra_pip":[]},
+   "t4_tokens_per_second":2100,"t4_gen_tokens_per_second":24,"overhead_minutes":5,"min_gpu_capability":"7.0","min_vram_gb":12,"extra_pip":[]},
  "sampling":{"temperature":1.0,"top_p":0.95,"top_k":64,"repeat_penalty":1.0,"presence_penalty":0},
- "eval":{"max_new_tokens_assistant":256,"max_new_tokens_specialist":64},
+ "eval":{"max_new_tokens_assistant":256,"max_new_tokens_specialist":64,"avg_answer_tokens_assistant":206,"avg_answer_tokens_specialist":5},
  "gguf":{"out_type":"q8_0","expected_arch":"gemma3","estimated_mb":300}}

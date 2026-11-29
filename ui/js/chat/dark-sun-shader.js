@@ -7,8 +7,9 @@
     //  Layers (back to front, see css/chat-themes.css):
     //    #dark-sun-sky       WebGL  stars, corona, prominences, the dark disc,
     //                               diamond-ring glint, eruption plume, light wave
-    //    #dark-sun-scene     2D     basalt plain with glowing cracks, ridge
-    //                               silhouettes, crack pulse, 2D eclipse fallback
+    //    #dark-sun-scene     2D     layered volcanic ridges with a cinder-cone
+    //                               landmark, basalt slab plain with glowing
+    //                               fissures and vents, 2D eclipse fallback
     //    (chat content)
     //    #dark-sun-overlay   2D     embers, sparks, pointer heat and the light
     //                               wave over the chat (screen blend)
@@ -269,7 +270,7 @@
     let crackCache = null;        // glow layer drawn over the plain
     let crackPoints = [];         // spawn points for embers
     let coronaCache = null;       // 2D fallback streamers
-    const ridgePhases = new Float32Array(6);
+    const ridgePhases = new Float32Array(12); // 4 ridges x 3 harmonics, reseeded per start()
     let emberSprites = [];
 
     // ─── Bubble tracking ───
@@ -508,24 +509,181 @@
     }
 
     // ═══════════════════════════════════════════════════════════════
-    //  SCENE: BASALT PLAIN, CRACKS, RIDGES, 2D CORONA (cached per resize)
+    //  SCENE: LAYERED VOLCANIC SKYLINE, BASALT PLAIN, FISSURES (cached per resize)
     // ═══════════════════════════════════════════════════════════════
 
+    // Layered volcanic skyline: farthest caldera rim, far fault mesas, mid crags
+    // and the near scarp, each with faulted harmonics plus rare sharpened dikes.
     const RIDGES = [
-        { crest: 184, amp: [15, 7], wave: [620, 230], fillTop: '#160b12', fillBot: '#0c0508', edgeWarm: '255, 168, 86', edgeCool: '164, 58, 34', edgeAlpha: 0.24 },
-        { crest: 122, amp: [22, 10], wave: [490, 185], fillTop: '#110709', fillBot: '#070305', edgeWarm: '255, 152, 68', edgeCool: '198, 66, 28', edgeAlpha: 0.38 },
-        { crest: 58, amp: [27, 13], wave: [410, 148], fillTop: '#0a0406', fillBot: '#030102', edgeWarm: '255, 194, 112', edgeCool: '224, 82, 32', edgeAlpha: 0.56 }
+        { crest: 224, amp: [8, 4, 2.5], wave: [780, 320, 140], fillTop: '#1c0e15', fillBot: '#0b0609', edgeWarm: '236, 128, 84', edgeCool: '142, 62, 46', edgeAlpha: 0.15 },
+        { crest: 184, amp: [15, 7, 4], wave: [620, 230, 104], fillTop: '#160b12', fillBot: '#0c0508', edgeWarm: '255, 168, 86', edgeCool: '164, 58, 34', edgeAlpha: 0.24 },
+        { crest: 122, amp: [22, 10, 6], wave: [490, 185, 84], fillTop: '#110709', fillBot: '#070305', edgeWarm: '255, 152, 68', edgeCool: '198, 66, 28', edgeAlpha: 0.38 },
+        { crest: 58, amp: [27, 13, 8], wave: [410, 148, 66], fillTop: '#0a0406', fillBot: '#030102', edgeWarm: '255, 194, 112', edgeCool: '224, 82, 32', edgeAlpha: 0.56 }
     ];
 
     function ridgeProfile(index, x) {
         const r = RIDGES[index];
         let y = 0;
-        for (let k = 0; k < 2; k++) {
-            const t = (x / r.wave[k]) * Math.PI * 2 + ridgePhases[index * 2 + k];
-            // Volcanic caldera silhouettes: sculpted faulted crags rather than uniform sine waves.
-            y += r.amp[k] * (Math.abs(Math.sin(t)) * 1.38 - 0.68 + 0.32 * Math.sin(2.0 * t + 0.65));
+        for (let k = 0; k < r.amp.length; k++) {
+            const t = (x / r.wave[k]) * Math.PI * 2 + ridgePhases[index * r.amp.length + k];
+            if (k === 2) {
+                // Lone volcanic dikes: rare sharpened spires breaking the crest line.
+                const spike = Math.sin(t);
+                y += r.amp[k] * (spike > 0 ? Math.pow(spike, 3.2) * 1.9 : spike * 0.18);
+            } else {
+                // Volcanic caldera silhouettes: sculpted faulted crags rather than uniform sine waves.
+                y += r.amp[k] * (Math.abs(Math.sin(t)) * 1.38 - 0.68 + 0.32 * Math.sin(2.0 * t + 0.65));
+            }
         }
         return y;
+    }
+
+    // The cinder-cone landmark rises behind the mid crags, left of the eclipse.
+    // Its crater smoulders on the glow cache so it breathes with the fissures.
+    function drawCinderCone(c, g, sunX, width, crestScale, top, footY) {
+        const coneX = sunX - width * 0.085;
+        const coneH = Math.max(46, Math.round(86 * crestScale));
+        const coneW = coneH * 2.3;
+        const apexY = footY - coneH;
+        const rimX0 = coneX - coneW * 0.5;
+        const rimX1 = coneX + coneW * 0.5;
+        // Asymmetric flanks with a truncated crater notch.
+        const pts = [
+            [rimX0, footY + 26],
+            [coneX - coneW * 0.18, apexY + coneH * 0.34],
+            [coneX - coneW * 0.05, apexY],
+            [coneX + coneW * 0.01, apexY + 7],
+            [coneX + coneW * 0.07, apexY - 2],
+            [coneX + coneW * 0.22, apexY + coneH * 0.42],
+            [rimX1, footY + 26]
+        ];
+        c.beginPath();
+        c.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+        c.closePath();
+        const coneGrad = c.createLinearGradient(0, apexY, 0, footY + 26);
+        coneGrad.addColorStop(0, '#150a0f');
+        coneGrad.addColorStop(1, '#060306');
+        c.fillStyle = coneGrad;
+        c.fill();
+
+        // Sunward rim: the right flank and crater lip catch the eclipse light.
+        const rim = c.createLinearGradient(rimX0, 0, rimX1, 0);
+        rim.addColorStop(0, 'rgba(120, 52, 38, 0.05)');
+        rim.addColorStop(0.62, 'rgba(214, 96, 44, 0.22)');
+        rim.addColorStop(1, 'rgba(255, 176, 92, 0.5)');
+        c.beginPath();
+        c.moveTo(pts[1][0], pts[1][1]);
+        for (let i = 2; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+        c.strokeStyle = rim;
+        c.lineWidth = 1.3;
+        c.shadowBlur = 12;
+        c.shadowColor = 'rgba(255, 148, 62, 0.5)';
+        c.stroke();
+        c.shadowBlur = 0;
+
+        if (!g) return;
+        const craterX = coneX + coneW * 0.01;
+        const craterY = apexY + 5;
+        const crater = g.createRadialGradient(craterX, craterY, 0, craterX, craterY, 14);
+        crater.addColorStop(0, 'rgba(255, 236, 190, 0.85)');
+        crater.addColorStop(0.3, 'rgba(255, 158, 66, 0.45)');
+        crater.addColorStop(1, 'rgba(200, 60, 24, 0)');
+        g.fillStyle = crater;
+        g.beginPath();
+        g.arc(craterX, craterY, 14, 0, Math.PI * 2);
+        g.fill();
+        // Embers occasionally escape the crater, tying the cone to the rising glow.
+        for (let k = 0; k < 3; k++) crackPoints.push([craterX + rand(-2, 2), craterY + rand(-3, 2) + top]);
+    }
+
+    // Receding slab seams: terraced basalt plates with a sunward magma bleed.
+    function drawPlateSeams(c, g, sunX, width, plainTop, imgH) {
+        const seamCount = 8;
+        const seamBase = plainTop + 14;
+        const span = Math.max(30, imgH - seamBase - 6);
+        for (let s = 0; s < seamCount; s++) {
+            const depth = Math.pow((s + 1) / (seamCount + 1), 1.55);
+            const y0 = seamBase + span * depth;
+            const pts = [];
+            const step = Math.max(16, 30 + depth * 34);
+            let ph = rand(0, Math.PI * 2);
+            for (let x = -12; x <= width + 12; x += step) {
+                ph += 0.55;
+                pts.push([x, y0 + Math.sin(ph) * (2.5 + depth * 5) + rand(-1.2, 1.2)]);
+            }
+            c.beginPath();
+            c.moveTo(pts[0][0], pts[0][1]);
+            for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+            c.lineWidth = 0.9 + depth * 2.6;
+            c.strokeStyle = `rgba(3, 1, 3, ${0.3 + depth * 0.22})`;
+            c.stroke();
+
+            // Cross joints break the seams into receding slabs.
+            const joints = 2 + Math.floor(rand(0, 3));
+            const nextDepth = Math.pow((s + 2) / (seamCount + 1), 1.55);
+            for (let j = 0; j < joints; j++) {
+                const jx = rand(0, width);
+                const jy = y0 + rand(-2, 2);
+                c.beginPath();
+                c.moveTo(jx, jy);
+                c.lineTo(jx + rand(-8, 8), jy + span * Math.max(0.12, nextDepth - depth) * rand(0.7, 1));
+                c.lineWidth = 0.8 + depth * 1.4;
+                c.strokeStyle = `rgba(3, 1, 3, ${0.24 + depth * 0.16})`;
+                c.stroke();
+            }
+
+            if (!g) continue;
+            // Warm hairline where the seam passes beneath the eclipse column.
+            const glintPts = pts.filter((p) => Math.abs(p[0] - sunX) < width * 0.16);
+            if (glintPts.length < 2) continue;
+            g.beginPath();
+            g.moveTo(glintPts[0][0], glintPts[0][1]);
+            for (let i = 1; i < glintPts.length; i++) g.lineTo(glintPts[i][0], glintPts[i][1]);
+            g.lineWidth = 1 + depth * 1.2;
+            g.strokeStyle = `rgba(255, 116, 40, ${0.07 + depth * 0.07})`;
+            g.shadowBlur = 5;
+            g.shadowColor = 'rgba(255, 116, 40, 0.5)';
+            g.stroke();
+            g.shadowBlur = 0;
+        }
+    }
+
+    // Foreground boulders: fractured clinker blocks with sunward rim light.
+    function drawBoulders(c, sunX, width, imgH, groundLine) {
+        const count = 5;
+        for (let b = 0; b < count; b++) {
+            const depth = rand(0.4, 1);
+            const bx = rand(width * 0.06, width * 0.94);
+            const bottomSpan = Math.max(10, imgH - groundLine - 12);
+            const by = groundLine + rand(-16, bottomSpan);
+            const r = 6 + depth * 15;
+            const verts = [];
+            const n = 7 + Math.floor(rand(0, 3));
+            const a0 = rand(0, Math.PI * 2);
+            for (let v = 0; v < n; v++) {
+                const a = a0 + (v / n) * Math.PI * 2;
+                const rr = r * rand(0.72, 1.18);
+                verts.push([bx + Math.cos(a) * rr, by + Math.sin(a) * rr * 0.72]);
+            }
+            c.beginPath();
+            c.moveTo(verts[0][0], verts[0][1]);
+            for (let i = 1; i < verts.length; i++) c.lineTo(verts[i][0], verts[i][1]);
+            c.closePath();
+            const body = c.createRadialGradient(bx - r * 0.3, by - r * 0.4, r * 0.1, bx, by, r * 1.25);
+            body.addColorStop(0, '#0d0709');
+            body.addColorStop(1, '#030103');
+            c.fillStyle = body;
+            c.fill();
+            const rim = c.createLinearGradient(bx - r, 0, bx + r, 0);
+            const lit = bx < sunX;
+            rim.addColorStop(lit ? 1 : 0, 'rgba(255, 176, 92, 0.34)');
+            rim.addColorStop(0.5, 'rgba(150, 66, 40, 0.1)');
+            rim.addColorStop(lit ? 0 : 1, 'rgba(90, 44, 34, 0.06)');
+            c.strokeStyle = rim;
+            c.lineWidth = 1 + depth * 0.8;
+            c.stroke();
+        }
     }
 
     function buildPlain(width, height, dpr) {
@@ -533,7 +691,9 @@
         crackCache = null;
         crackPoints = [];
         if (!sctx) return;
-        const top = Math.max(0, Math.floor(groundLine - RIDGES[0].crest - 64));
+        // Compress the skyline on short panes so the foreground plain keeps its room.
+        const crestScale = Math.max(0.6, Math.min(1, groundLine / 520));
+        const top = Math.max(0, Math.floor(groundLine - RIDGES[0].crest * crestScale - 64));
         const imgH = Math.max(1, height - top);
 
         const image = document.createElement('canvas');
@@ -543,18 +703,42 @@
         if (!c) return;
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const sunX = width * SUN_X;
+        // The glow cache carries every emissive vein; the static cache carries the rock.
+        const glow = document.createElement('canvas');
+        glow.width = image.width;
+        glow.height = image.height;
+        const g = glow.getContext('2d');
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        if (g) {
+            g.setTransform(dpr, 0, 0, dpr, 0, 0);
+            g.lineCap = 'round';
+            g.lineJoin = 'round';
+        }
 
-        // Atmospheric mist between distant volcanic ridges, lit from the eclipse azimuth.
+        const sunX = width * SUN_X;
+        const groundCache = groundLine - top;
+
+        // Warm aerial haze: ember-red light pools at the horizon while the zenith
+        // above the far rim stays astronomical.
+        const hazeTop = Math.max(0, groundCache - RIDGES[0].crest * crestScale - 58);
+        const haze = c.createLinearGradient(0, hazeTop, 0, groundCache);
+        haze.addColorStop(0, 'rgba(58, 22, 20, 0)');
+        haze.addColorStop(0.55, 'rgba(74, 26, 20, 0.07)');
+        haze.addColorStop(1, 'rgba(96, 32, 22, 0.13)');
+        c.fillStyle = haze;
+        c.fillRect(0, hazeTop, width, groundCache - hazeTop);
+
+        // Ridge bands, farthest first; mist pockets gather in the draws between them.
         for (let r = 0; r < RIDGES.length; r++) {
             const ridge = RIDGES[r];
-            const crest = groundLine - ridge.crest - top;
+            const crest = groundCache - ridge.crest * crestScale;
 
             if (r > 0) {
                 const hazeY = crest - 26;
                 const mist = c.createRadialGradient(sunX, crest + 18, 10, sunX, crest + 24, width * 0.62);
-                mist.addColorStop(0, `rgba(255, 118, 46, ${0.06 + r * 0.025})`);
-                mist.addColorStop(0.5, `rgba(128, 36, 22, ${0.035 + r * 0.015})`);
+                mist.addColorStop(0, `rgba(255, 118, 46, ${0.05 + r * 0.02})`);
+                mist.addColorStop(0.5, `rgba(128, 36, 22, ${0.03 + r * 0.012})`);
                 mist.addColorStop(1, 'rgba(20, 8, 12, 0)');
                 c.fillStyle = mist;
                 c.fillRect(0, Math.max(0, hazeY), width, imgH - Math.max(0, hazeY));
@@ -585,15 +769,18 @@
             rimGrad.addColorStop(sunStop, `rgba(${ridge.edgeWarm}, ${ridge.edgeAlpha})`);
             rimGrad.addColorStop(1, `rgba(${ridge.edgeCool}, ${ridge.edgeAlpha * 0.54})`);
             c.strokeStyle = rimGrad;
-            c.lineWidth = r === 2 ? 1.45 : 1.15;
-            c.shadowBlur = r === 2 ? 10 : 6;
+            c.lineWidth = r === RIDGES.length - 1 ? 1.45 : 1.15;
+            c.shadowBlur = r === RIDGES.length - 1 ? 10 : 6;
             c.shadowColor = `rgba(${ridge.edgeWarm}, ${ridge.edgeAlpha * 0.65})`;
             c.stroke();
             c.shadowBlur = 0;
+
+            // The cinder cone rises out of the far band, behind the mid crags.
+            if (r === 1) drawCinderCone(c, g, sunX, width, crestScale, top, crest + 18);
         }
 
         // Cooled obsidian plain below the foreground ridge.
-        const plainTop = groundLine - RIDGES[RIDGES.length - 1].crest - top + 8;
+        const plainTop = groundCache - RIDGES[RIDGES.length - 1].crest * crestScale + 8;
         const basalt = c.createLinearGradient(0, plainTop, 0, imgH);
         basalt.addColorStop(0, 'rgba(18, 9, 10, 0)');
         basalt.addColorStop(0.32, 'rgba(13, 7, 8, 0.92)');
@@ -601,24 +788,37 @@
         c.fillStyle = basalt;
         c.fillRect(0, plainTop, width, imgH - plainTop);
 
-        // Cracks: perspective-foreshortened magma fissures across the basalt plates.
-        const glow = document.createElement('canvas');
-        glow.width = image.width;
-        glow.height = image.height;
-        const g = glow.getContext('2d');
-        if (!g) {
-            plainCache = { image: image, top: top, height: imgH };
-            return;
-        }
-        g.setTransform(dpr, 0, 0, dpr, 0, 0);
-        g.lineCap = 'round';
-        g.lineJoin = 'round';
-        c.lineCap = 'round';
-        c.lineJoin = 'round';
+        // Baked ember wash: the plain catches a broad reflection of the corona.
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        const wash = c.createRadialGradient(sunX, groundCache, 12, sunX, groundCache, width * 0.55);
+        wash.addColorStop(0, 'rgba(255, 108, 40, 0.085)');
+        wash.addColorStop(0.45, 'rgba(196, 58, 24, 0.035)');
+        wash.addColorStop(1, 'rgba(120, 32, 16, 0)');
+        c.fillStyle = wash;
+        c.fillRect(0, plainTop, width, imgH - plainTop);
+        c.restore();
+
+        drawPlateSeams(c, g, sunX, width, plainTop, imgH);
+        drawBoulders(c, sunX, width, imgH, groundLine);
+
+        // Cracks: perspective-foreshortened magma fissures across the basalt plates,
+        // denser beneath the eclipse where the magma column feeds them.
         const bandTop = plainTop + 12;
+        const stroke = (pts, widthPx, color, blur) => {
+            if (!g) return;
+            g.beginPath();
+            g.moveTo(pts[0][0], pts[0][1]);
+            for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+            g.lineWidth = widthPx;
+            g.strokeStyle = color;
+            g.shadowBlur = blur;
+            g.shadowColor = color;
+            g.stroke();
+        };
         for (let n = 0; n < CRACK_COUNT; n++) {
             const points = [];
-            let x = rand(-20, width + 20);
+            let x = Math.random() > 0.45 ? sunX + rand(-width * 0.24, width * 0.24) : rand(-20, width + 20);
             let y = rand(bandTop, imgH - 4);
             const dir = Math.random() > 0.5 ? 1 : -1;
             const segments = 8 + Math.floor(rand(0, 16));
@@ -642,16 +842,6 @@
             c.strokeStyle = 'rgba(2, 1, 2, 0.72)';
             c.stroke();
 
-            const stroke = (pts, widthPx, color, blur) => {
-                g.beginPath();
-                g.moveTo(pts[0][0], pts[0][1]);
-                for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
-                g.lineWidth = widthPx;
-                g.strokeStyle = color;
-                g.shadowBlur = blur;
-                g.shadowColor = color;
-                g.stroke();
-            };
             stroke(points, 2.8 + depth * 2.8, 'rgba(224, 62, 18, 0.36)', 16);
             stroke(points, 1.5 + depth * 1.6, 'rgba(255, 118, 38, 0.62)', 8);
             stroke(points, 0.65 + depth * 0.75, 'rgba(255, 232, 182, 0.92)', 3);
@@ -668,9 +858,54 @@
                 stroke(branch, 0.5, 'rgba(255, 218, 158, 0.72)', 2);
             }
         }
-        g.shadowBlur = 0;
+
+        // Master fissures: the two great magma veins beneath the eclipse run the
+        // whole plain, wider and hotter than the ordinary field cracks.
+        for (let f = 0; f < 2; f++) {
+            const points = [];
+            let x = sunX + (f === 0 ? -1 : 1) * rand(width * 0.05, width * 0.17);
+            let y = bandTop + rand(4, 18);
+            const dir = x > sunX ? -1 : 1;
+            const segments = 24 + Math.floor(rand(0, 12));
+            points.push([x, y]);
+            for (let i = 0; i < segments; i++) {
+                const depthStep = (y - bandTop) / Math.max(1, imgH - bandTop);
+                const len = rand(13, 34) * (0.7 + depthStep * 0.85);
+                const angle = rand(-0.26, 0.26) + (Math.random() > 0.82 ? rand(-0.6, 0.6) : 0);
+                x += Math.cos(angle) * len * dir;
+                y += Math.sin(angle) * len * (0.3 + depthStep * 0.42);
+                y = Math.max(bandTop, Math.min(imgH - 2, y));
+                points.push([x, y]);
+                if (i % 2 === 0) crackPoints.push([x, y + top]);
+            }
+            const depth = (y - bandTop) / Math.max(1, imgH - bandTop);
+            c.beginPath();
+            c.moveTo(points[0][0], points[0][1]);
+            for (let i = 1; i < points.length; i++) c.lineTo(points[i][0], points[i][1]);
+            c.lineWidth = 4.2 + depth * 3.4;
+            c.strokeStyle = 'rgba(2, 1, 2, 0.78)';
+            c.stroke();
+            stroke(points, 4.2 + depth * 3.4, 'rgba(224, 62, 18, 0.4)', 18);
+            stroke(points, 2.2 + depth * 2.1, 'rgba(255, 118, 38, 0.66)', 9);
+            stroke(points, 1 + depth * 0.9, 'rgba(255, 236, 190, 0.95)', 3);
+        }
+
+        // Junction knots: branch and bend points smoulder brighter than the veins.
+        if (g && crackPoints.length) {
+            g.fillStyle = 'rgba(255, 222, 150, 0.55)';
+            g.shadowBlur = 7;
+            g.shadowColor = 'rgba(255, 140, 56, 0.8)';
+            for (let n = 0; n < 12; n++) {
+                const p = crackPoints[Math.floor(rand(0, crackPoints.length))];
+                g.beginPath();
+                g.arc(p[0], p[1] - top, rand(1.1, 2.3), 0, Math.PI * 2);
+                g.fill();
+            }
+            g.shadowBlur = 0;
+        }
+
         plainCache = { image: image, top: top, height: imgH };
-        crackCache = glow;
+        crackCache = g ? glow : null;
     }
 
     function buildCorona(height, dpr) {
@@ -735,8 +970,8 @@
     function drawPlain(width, height) {
         if (!sctx || !plainCache) return;
         sctx.drawImage(plainCache.image, 0, plainCache.top, width, plainCache.height);
-        // Directional corona reflection + magma heat breathing above the caldera.
-        const glowTop = groundLine - 155;
+        // Directional corona reflection + magma heat breathing across the skyline stack.
+        const glowTop = groundLine - 185;
         const glow = sctx.createLinearGradient(0, glowTop, 0, groundLine + 24);
         const strength = 0.09 + 0.035 * Math.sin(sceneTime * 0.5) + flareIntensity * 0.22 + afterglow * 0.06;
         glow.addColorStop(0, 'rgba(255, 96, 30, 0)');

@@ -19,6 +19,9 @@ var (
 	healthInterval = 250 * time.Millisecond
 	healthLimit    = 3 * time.Minute
 	stopWait       = 10 * time.Second
+	// healthGrace is how long a 200 from /health must keep the child alive before it counts: a port taken by a
+	// stranger answers 200 while our child dies of the bind error a moment later.
+	healthGrace = 300 * time.Millisecond
 )
 
 // procHandle is the OS-specific handle of a started child: done closes when it exited, kill ends it.
@@ -111,7 +114,19 @@ func waitHealthy(ctx context.Context, done <-chan struct{}, baseURL string, logT
 			}
 			_ = resp.Body.Close()
 			if resp.StatusCode == http.StatusOK {
-				return nil
+				// The answer only counts when this child is alive after it (F4): otherwise a stranger on the
+				// port answered, and the key must never go there.
+				grace := time.NewTimer(healthGrace)
+				select {
+				case <-done:
+					grace.Stop()
+					return fmt.Errorf("llama-server exited: %w: %s", errProcessExited, tail())
+				case <-ctx.Done():
+					grace.Stop()
+					return ctx.Err()
+				case <-grace.C:
+					return nil
+				}
 			}
 		}
 	}

@@ -1,0 +1,7 @@
+{"pinout": "inmp441_module", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 1, "data": 3}, "pins": [
+  {"number": "SCK", "name": "SCK", "type": "data", "ref": "Random Nerd Tutorials photo of the labelled side, upper row left SCK; components101 pinout figure (component side), upper row right SCK; INMP441 datasheet rev. 1.1 table 6, SCK = serial-data clock"},
+  {"number": "WS", "name": "WS", "type": "data", "ref": "Random Nerd Tutorials photo, upper row centre WS; components101 figure, upper row centre WS; datasheet table 6, WS = serial data-word select"},
+  {"number": "L/R", "name": "L/R", "type": "signal", "ref": "Random Nerd Tutorials photo, upper row right L/R; components101 figure, upper row left L/R; datasheet table 6, low = left channel, high = right channel"},
+  {"number": "SD", "name": "SD", "type": "data", "ref": "Random Nerd Tutorials photo, lower row left SD; components101 figure, lower row right SD; datasheet table 6, SD = serial-data output, tri-state"},
+  {"number": "VDD", "name": "VDD", "type": "power", "ref": "Random Nerd Tutorials photo, lower row centre VDD; components101 figure, lower row centre VDD; datasheet table 6, power 1.8 V to 3.3 V, table 4 maximum 3.63 V"},
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Random Nerd Tutorials photo, lower row right GND; components101 figure, lower row left GND; datasheet table 6, ground"}]}]}

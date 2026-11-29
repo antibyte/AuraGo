@@ -201,3 +201,9 @@ terminals/
 # AI-generated intro videos (AuraGo) — large binaries, local use only.
 # These never go to GitHub: the public intro is published via GitHub Releases.
 /assets/video/
+
+# Living chess figures: editable sources stay local (rebuild via assemble.py, see assets/chess-3d/figures/README.md)
+assets/chess-3d/figures/*/source.blend
+# Chess king/queen desktop pets: the finger rig download and Blender source stay local (rebuild via build_zombert.py, see their generation.json)
+assets/desktop-pets/chess-*/source.blend
+assets/desktop-pets/chess-*/varco-rigged.glb

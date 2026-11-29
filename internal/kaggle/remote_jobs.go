@@ -2,12 +2,48 @@ package kaggle
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 )
+
+// identityTTL is how long the account name of one credential set is reused by the status poll and the log read.
+const identityTTL = 5 * time.Minute
+
+// identityCache keeps the last identity answer. The key hashes the credentials, so a credentials change misses.
+type identityCache struct {
+	mu      sync.Mutex
+	key     string
+	account string
+	at      time.Time
+}
+
+// cachedIdentity returns the account of the current credentials, asking Kaggle at most every identityTTL.
+// Only the poll and the log read use it; a mutation always asks Kaggle itself.
+func (s *Service) cachedIdentity(ctx context.Context, snap Snapshot, c *Client) (string, error) {
+	sum := sha256.Sum256([]byte(snap.Config.AuthMode + "|" + snap.Config.Token + "|" + snap.Config.Username + "|" + snap.Config.LegacyKey))
+	key := hex.EncodeToString(sum[:])
+	s.identity.mu.Lock()
+	if s.identity.key == key && s.identity.account != "" && time.Since(s.identity.at) < identityTTL {
+		account := s.identity.account
+		s.identity.mu.Unlock()
+		return account, nil
+	}
+	s.identity.mu.Unlock()
+	account, err := c.Identity(ctx)
+	if err != nil {
+		return "", err
+	}
+	s.identity.mu.Lock()
+	s.identity.key, s.identity.account, s.identity.at = key, account, time.Now()
+	s.identity.mu.Unlock()
+	return account, nil
+}
 
 func (s *Service) pollRemote() {
 	ctx, cancel := context.WithTimeout(s.ctx, 45*time.Second)
@@ -30,7 +66,7 @@ func (s *Service) pollRemote() {
 	if err != nil || !snap.Access.Network {
 		return
 	}
-	account, err := c.Identity(ctx)
+	account, err := s.cachedIdentity(ctx, snap, c)
 	if err != nil {
 		return
 	}
@@ -76,6 +112,9 @@ func (s *Service) pollRemote() {
 			state := strings.ToUpper(stringValue(response, "status"))
 			status := remoteState(state)
 			r["remote_status"] = state
+			// Any answered status read ends a run of "not found" answers.
+			delete(r, notFoundCountKey)
+			delete(r, notFoundSinceKey)
 			b, _ := json.Marshal(r)
 			if status != "" {
 				s.Store.update(ctx, j.ID, status, j.Progress, cleanOutput(b), "")
@@ -142,6 +181,25 @@ func (s *Service) pollRemote() {
 // notebookGoneGrace is how old a notebook job must be before a 403 for the own notebook means it was deleted.
 var notebookGoneGrace = 2 * time.Minute
 
+// A single 403 is not proof: Kaggle has answered one for a live notebook. The own notebook counts as gone only after
+// notFoundNeeded not-found answers in a row that span at least notFoundSpan. The run is kept in the stored job result
+// (not_found_count, not_found_since), so a restart does not lose it; a status read that answers resets it.
+var (
+	notFoundNeeded = 3
+	notFoundSpan   = 60 * time.Second
+)
+
+// The messages of a job that endMissingNotebook ends. Other packages tell the two endings apart by them.
+const (
+	NotebookGoneMessage  = "The Kaggle notebook no longer exists"
+	NotebookNoRunMessage = "Kaggle reports no run for this notebook"
+)
+
+const (
+	notFoundCountKey = "not_found_count"
+	notFoundSinceKey = "not_found_since"
+)
+
 // notebookRef splits a Kaggle notebook reference into owner and slug. save_kernel answers "/code/<owner>/<slug>",
 // get_kernel and the request slug use "<owner>/<slug>".
 func notebookRef(ref string) (owner, slug string, ok bool) {
@@ -154,8 +212,9 @@ func notebookRef(ref string) (owner, slug string, ok bool) {
 	return parts[0], parts[1], true
 }
 
-// endMissingNotebook ends a notebook job whose status read answered 403 or 404 for good: the own notebook is gone
-// (403 past the grace), or Kaggle shows no run for it past the remote timeout. Otherwise the job keeps waiting.
+// endMissingNotebook handles a not-found status read of a notebook job. The own notebook is gone when the 403 repeats
+// (see notFoundNeeded) past the grace; Kaggle shows no run for it once the job is older than the remote timeout (any
+// 403 or 404). Otherwise the answer is only counted and the job keeps waiting.
 func (s *Service) endMissingNotebook(ctx context.Context, j Job, r map[string]any, owner, account string, readErr error, timeoutMinutes int) {
 	created, err := time.Parse(time.RFC3339Nano, j.Created)
 	if err != nil {
@@ -165,18 +224,44 @@ func (s *Service) endMissingNotebook(ctx context.Context, j Job, r map[string]an
 	var api *APIError
 	errors.As(readErr, &api)
 	message := ""
-	switch {
-	case api != nil && api.Status == 403 && strings.EqualFold(owner, account) && age >= notebookGoneGrace:
-		message = "The Kaggle notebook no longer exists"
-	case timeoutMinutes > 0 && age >= time.Duration(timeoutMinutes)*time.Minute:
-		message = "Kaggle reports no run for this notebook"
-	default:
+	counted := false
+	if api != nil && api.Status == 403 && strings.EqualFold(owner, account) {
+		now := time.Now().UTC()
+		count := 0.0
+		switch v := r[notFoundCountKey].(type) {
+		case float64:
+			count = v
+		case json.Number:
+			count, _ = v.Float64()
+		}
+		since, perr := time.Parse(time.RFC3339Nano, stringValue(r, notFoundSinceKey))
+		if count < 1 || perr != nil {
+			count, since = 0, now
+		}
+		count++
+		if int(count) >= notFoundNeeded && now.Sub(since) >= notFoundSpan && age >= notebookGoneGrace {
+			message = NotebookGoneMessage
+		} else {
+			r[notFoundCountKey], r[notFoundSinceKey] = count, since.Format(time.RFC3339Nano)
+			counted = true
+		}
+	}
+	if message == "" && timeoutMinutes > 0 && age >= time.Duration(timeoutMinutes)*time.Minute {
+		message = NotebookNoRunMessage
+	}
+	if message == "" {
+		if counted {
+			b, _ := json.Marshal(r)
+			s.Store.update(ctx, j.ID, j.Status, j.Progress, cleanOutput(b), j.Error)
+		}
 		return
 	}
 	status := "failed"
 	if j.Status == "cancel_requested" {
 		status = "cancelled"
 	}
+	delete(r, notFoundCountKey)
+	delete(r, notFoundSinceKey)
 	r["remote_status"] = "NOT_FOUND"
 	b, _ := json.Marshal(r)
 	s.Store.update(ctx, j.ID, status, j.Progress, cleanOutput(b), message)

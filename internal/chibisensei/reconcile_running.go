@@ -11,13 +11,17 @@ const (
 	// lateReadGrace is how long past the deadline a failing status read keeps the run waiting before it times out:
 	// one refused or failed read says nothing about whether the session finished.
 	lateReadGrace = 30 * time.Minute
+
+	untrackedNotFoundNeeded = 3
+	untrackedNotFoundSpan   = 60 * time.Second
 )
 
 type remoteView struct {
-	status  string // upper-case Kaggle session status
-	final   string // completed | failed | cancelled; "" while running
-	polled  bool   // a read happened
-	untrack bool   // the tracked job lost its outcome: switch to status reads
+	status   string // upper-case Kaggle session status
+	final    string // completed | failed | cancelled; "" while running
+	polled   bool   // a read happened
+	notFound bool   // untracked session read answered 403/404
+	untrack  bool   // the tracked job lost its outcome: switch to status reads
 }
 
 // readRemote reads the tracked save_kernel job, or (untracked) get_kernel_session_status at most every 10 s
@@ -48,7 +52,7 @@ func (o *Orchestrator) readRemote(ctx context.Context, r Run, force bool) (remot
 	data, err := o.readOp(ctx, "get_kernel_session_status", map[string]any{"userName": rem.Owner,
 		"kernelSlug": rem.NotebookSlug})
 	if IsKaggleNotFound(err) {
-		return remoteView{status: "NOT_FOUND", final: KaggleJobFailed, polled: true}, nil
+		return remoteView{status: "NOT_FOUND", notFound: true, polled: true}, nil
 	}
 	if err != nil {
 		return remoteView{}, err
@@ -76,6 +80,33 @@ func (o *Orchestrator) stepRunning(ctx context.Context, r Run) (stepResult, erro
 		_, err := o.commit(ctx, r, NewRunEvent("kaggle", map[string]any{"step": StepSaveKernel, "untracked": true}),
 			func(x *Run) { x.Remote.Untracked, x.Remote.KernelVersion = true, max(x.Remote.KernelVersion, 1) })
 		return stepResult{progressed: true}, err
+	case v.notFound:
+		count := rem.UntrackedNotFoundCount + 1
+		since := rem.UntrackedNotFoundSince
+		sinceTime, perr := time.Parse(time.RFC3339, since)
+		if perr != nil || since == "" {
+			since = ts(now)
+			sinceTime = now
+		}
+		if count >= untrackedNotFoundNeeded && now.Sub(sinceTime) >= untrackedNotFoundSpan {
+			setStatus := func(x *Run) {
+				x.Remote.RemoteStatus = "NOT_FOUND"
+				x.Remote.UntrackedNotFoundCount = count
+				x.Remote.UntrackedNotFoundSince = since
+			}
+			if r.CancelRequested {
+				return o.endRun(ctx, r, RunCancelled, codeCancelled, "", setStatus)
+			}
+			return o.transition(ctx, r, RunDownloading, map[string]any{"remote": KaggleJobFailed, "remote_status": "NOT_FOUND"}, setStatus)
+		}
+		if _, cerr := o.commit(ctx, r, RunEvent{}, func(x *Run) {
+			x.Remote.LastPolled = ts(now)
+			x.Remote.UntrackedNotFoundCount = count
+			x.Remote.UntrackedNotFoundSince = since
+		}); cerr != nil {
+			return stepResult{}, cerr
+		}
+		return stepResult{wait: o.iv.untrackedPoll}, nil
 	case v.final != "":
 		setStatus := func(x *Run) {
 			if v.status != "" {
@@ -92,14 +123,18 @@ func (o *Orchestrator) stepRunning(ctx context.Context, r Run) (stepResult, erro
 	var muts []func(*Run)
 	ev := RunEvent{}
 	if v.polled && rem.Untracked {
-		muts = append(muts, func(x *Run) { x.Remote.LastPolled = ts(now) })
+		muts = append(muts, func(x *Run) {
+			x.Remote.LastPolled = ts(now)
+			x.Remote.UntrackedNotFoundCount = 0
+			x.Remote.UntrackedNotFoundSince = ""
+		})
 	}
 	if v.status != "" && v.status != rem.RemoteStatus {
 		muts = append(muts, func(x *Run) { x.Remote.RemoteStatus = v.status })
 		ev = NewRunEvent("kaggle", map[string]any{"remote_status": v.status})
 	}
 	var logged *logOutcome
-	if last, perr := time.Parse(time.RFC3339, rem.LastLogRead); perr != nil || now.Sub(last) >= o.iv.logRead {
+	if last, perr := time.Parse(time.RFC3339, rem.LastLogRead); perr != nil || now.Sub(last) >= logReadInterval(o.iv.logRead, rem) {
 		out, err := o.readLog(ctx, r)
 		if err != nil {
 			return stepResult{}, err
@@ -135,7 +170,17 @@ func (o *Orchestrator) timedOut(ctx context.Context, r Run) (stepResult, error) 
 	return o.fail(ctx, r, "remote_timeout", "The Kaggle session did not end in time. Stop it on Kaggle: "+url, nil)
 }
 
+// logReadInterval is the pause between two log reads: the base interval while the log grows (and until it has shown
+// its first bytes), three times as long once a read found it unchanged. The final read in downloading is not paced.
+func logReadInterval(base time.Duration, rem RunRemote) time.Duration {
+	if rem.LastLogBytes > 0 && !rem.LogGrew {
+		return 3 * base
+	}
+	return base
+}
+
 type logOutcome struct {
+	size    int64 // bytes of the log body
 	readAt  string
 	events  []LogEvent // new events (seq > last stored)
 	metrics []Metric
@@ -157,8 +202,10 @@ func (o *Orchestrator) readLog(ctx context.Context, r Run) (logOutcome, error) {
 		if err != nil {
 			o.log.Info("Chibi Sensei kernel log not readable", "run", r.ID, "error", err)
 		}
+		out.size = -1 // nothing read: the size and the growth stay as they were
 		return out, nil
 	}
+	out.size = int64(len(body))
 	if err := writeLogTail(o.dataDir, r.ID, body); err != nil {
 		o.log.Warn("Chibi Sensei log tail not stored", "run", r.ID, "error", err)
 	}
@@ -198,6 +245,9 @@ func (o *Orchestrator) readLog(ctx context.Context, r Run) (logOutcome, error) {
 // apply: live is yes after the first parsed line, no after three reads without one (unless already yes).
 func (l logOutcome) apply(x *Run) {
 	x.Remote.LastLogRead = l.readAt
+	if l.size >= 0 {
+		x.Remote.LogGrew, x.Remote.LastLogBytes = l.size > x.Remote.LastLogBytes, l.size
+	}
 	if l.parsed {
 		x.Remote.Live, x.Remote.EmptyLogReads = LiveYes, 0
 	} else {

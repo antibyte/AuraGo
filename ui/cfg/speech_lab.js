@@ -54,12 +54,12 @@ async function renderSpeechLabSection(section) {
     html += speechLabField('speech_lab.timeout_seconds', data.timeout_seconds, 'number', 'config.speech_lab.timeout', 'config.speech_lab.timeout_help', ' min="1" max="60"');
     html += '<div class="cfg-group-title cfg-group-title-top">' + escapeHtml(t('config.speech_lab.runtime')) + '</div>';
     html += '<div id="speech-lab-status" class="cfg-note-banner">' + escapeHtml(t('config.speech_lab.checking')) + '</div>';
-    html += '<div class="field-group"><button id="speech-lab-refresh" type="button" class="btn-secondary" onclick="speechLabRefresh()">' + escapeHtml(t('config.speech_lab.refresh')) + '</button>';
+    html += '<div class="cfg-actions-row speech-lab-actions"><button id="speech-lab-refresh" type="button" class="btn-secondary" onclick="speechLabRefresh()">' + escapeHtml(t('config.speech_lab.refresh')) + '</button>';
     const browserURL = speechLabBrowserURL(data.advanced_ui_url);
     if (browserURL) {
-        html += ' <a id="speech-lab-advanced-link" class="btn-secondary btn-speech-lab" href="' + escapeAttr(browserURL) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(t('config.speech_lab.open_advanced')) + '</a>';
+        html += '<a id="speech-lab-advanced-link" class="btn-secondary btn-speech-lab" href="' + escapeAttr(browserURL) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(t('config.speech_lab.open_advanced')) + '</a>';
     } else {
-        html += ' <button id="speech-lab-advanced-link" type="button" class="btn-secondary btn-speech-lab" disabled>' + escapeHtml(t('config.speech_lab.open_advanced')) + '</button>';
+        html += '<button id="speech-lab-advanced-link" type="button" class="btn-secondary btn-speech-lab" disabled>' + escapeHtml(t('config.speech_lab.open_advanced')) + '</button>';
     }
     html += '</div>';
     html += '<div id="speech-lab-action-status" class="cfg-note-banner" role="status" aria-live="polite" hidden></div>';
@@ -382,7 +382,7 @@ function speechLabRenderDeployment() {
 		html += '<p class="field-help">' + escapeHtml(t('config.speech_lab.external_hardware_help')) + '</p>';
         html += '<p class="speech-lab-command"><code>S2S_GPU=auto</code> <span>/</span> <code>S2S_GPU=vulkan</code> <span>·</span> <code>GGML_BACKEND</code> ' + escapeHtml(t('config.speech_lab.external_hardware_unset')) + '</p>';
 		html += '<p class="field-help">' + escapeHtml(t('config.speech_lab.external_hardware_linux')) + '</p>';
-		html += '<div class="field-group"><button type="button" class="btn-secondary" ' + (speechLabPendingAction || speechLabSavingProfile ? 'disabled' : '') + ' onclick="speechLabDeploymentAction(\'remove\')">' + escapeHtml(t('config.speech_lab.deployment_remove')) + '</button></div></div>';
+		html += '<div class="cfg-actions-row speech-lab-actions"><button type="button" class="btn-secondary" ' + (speechLabPendingAction || speechLabSavingProfile ? 'disabled' : '') + ' onclick="speechLabDeploymentAction(\'remove\')">' + escapeHtml(t('config.speech_lab.deployment_remove')) + '</button></div></div>';
 		node.innerHTML = html;
 		return;
 	}
@@ -399,11 +399,11 @@ function speechLabRenderDeployment() {
     }
 	html += '</div>';
 	html += '<div class="field-group"><button type="button" class="btn-save btn-speech-lab-apply" ' + (busy ? 'disabled' : '') + ' onclick="speechLabApplyHardwareProfile()">' + escapeHtml(t('config.speech_lab.hardware_apply')) + '</button></div>';
-    html += '<div class="field-group">';
-    html += '<button type="button" class="btn-secondary" ' + (busy ? 'disabled' : '') + ' onclick="speechLabDeploymentAction(\'install\')">' + escapeHtml(t('config.speech_lab.deployment_install')) + '</button> ';
-    html += '<button type="button" class="btn-secondary" ' + (busy ? 'disabled' : '') + ' onclick="speechLabDeploymentAction(\'start\')">' + escapeHtml(t('config.speech_lab.deployment_start')) + '</button> ';
-    html += '<button type="button" class="btn-secondary" ' + (busy ? 'disabled' : '') + ' onclick="speechLabDeploymentAction(\'update\')">' + escapeHtml(t('config.speech_lab.deployment_update')) + '</button> ';
-    html += '<button type="button" class="btn-secondary" ' + (busy ? 'disabled' : '') + ' onclick="speechLabDeploymentAction(\'stop\')">' + escapeHtml(t('config.speech_lab.deployment_stop')) + '</button> ';
+    html += '<div class="cfg-actions-row speech-lab-actions">';
+    html += '<button type="button" class="btn-secondary" ' + (busy ? 'disabled' : '') + ' onclick="speechLabDeploymentAction(\'install\')">' + escapeHtml(t('config.speech_lab.deployment_install')) + '</button>';
+    html += '<button type="button" class="btn-secondary" ' + (busy ? 'disabled' : '') + ' onclick="speechLabDeploymentAction(\'start\')">' + escapeHtml(t('config.speech_lab.deployment_start')) + '</button>';
+    html += '<button type="button" class="btn-secondary" ' + (busy ? 'disabled' : '') + ' onclick="speechLabDeploymentAction(\'update\')">' + escapeHtml(t('config.speech_lab.deployment_update')) + '</button>';
+    html += '<button type="button" class="btn-secondary" ' + (busy ? 'disabled' : '') + ' onclick="speechLabDeploymentAction(\'stop\')">' + escapeHtml(t('config.speech_lab.deployment_stop')) + '</button>';
     html += '<button type="button" class="btn-secondary" ' + (busy ? 'disabled' : '') + ' onclick="speechLabDeploymentAction(\'remove\')">' + escapeHtml(t('config.speech_lab.deployment_remove')) + '</button>';
     html += '</div></div>';
     node.innerHTML = html;

@@ -9,7 +9,7 @@
 
     // ---- pure state ------------------------------------------------------------------------------------------------------------
 
-    const PAGE_SIZE = 50, BULK_TOKEN_LIMIT = 50;
+    const PAGE_SIZE = 50, BULK_TOKEN_LIMIT = 50, REMOTE_RELOAD_MS = 400;
     const FILTER_KEYS = ['q', 'split', 'source', 'flag', 'label', 'batch'];
     const emptyFilter = () => ({ q: '', split: '', source: '', flag: '', label: '', batch: '' });
     const closedEditor = () => ({ state: 'closed', rowId: null, draft: null, baseRev: 0, serverRow: null, issues: [], dirty: false, error: null });
@@ -23,6 +23,11 @@
         const base = { split: row.split || 'auto', tags: Array.isArray(row.tags) ? row.tags.slice() : [] };
         return row.kind === 'text' ? Object.assign(base, { text: String(row.text || '') }) : Object.assign(base, { messages: (row.messages || []).map(m => ({ role: m.role, content: String(m.content || '') })) });
     }
+    // The same page again keeps its array, so the table is not rebuilt (and focus stays) when a reload brings nothing new.
+    function sameRows(a, b) {
+        if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+        try { return JSON.stringify(a) === JSON.stringify(b); } catch (_) { return false; }
+    }
     function sortedIds(list) { return Array.from(new Set(list.filter(n => Number.isInteger(n)))).sort((a, b) => a - b); }
     function reduce(state, action) {
         const s = state || initialState(), a = action || {}, set = patch => Object.assign({}, s, patch);
@@ -31,7 +36,8 @@
         case 'load_ok': {
             const total = Math.max(0, Number(a.total) || 0), last = lastOffset(total, s.limit), rev = Number(a.data_rev) || s.dataRev;
             if (s.offset > last) return set({ status: 'idle', total, rows: [], offset: last, dataRev: rev, needsReload: true });
-            return set({ status: 'idle', total, rows: Array.isArray(a.rows) ? a.rows : [], dataRev: rev, needsReload: false });
+            const rows = Array.isArray(a.rows) ? a.rows : [];
+            return set({ status: 'idle', total, rows: sameRows(s.rows, rows) ? s.rows : rows, dataRev: rev, needsReload: false });
         }
         case 'load_error': return set({ status: 'error', error: a.error || null });
         case 'page': return set({ offset: Math.min(Math.max(0, Math.floor((Number(a.offset) || 0) / s.limit) * s.limit), lastOffset(s.total, s.limit)), needsReload: true });
@@ -92,16 +98,18 @@
     const FLAG_KEYS = {
         duplicate: 'chibi_sensei.flag.duplicate', too_long: 'chibi_sensei.flag.too_long', structure: 'chibi_sensei.flag.structure',
         short_answer: 'chibi_sensei.flag.short_answer', conflict: 'chibi_sensei.flag.conflict',
-        json_invalid: 'chibi_sensei.flag.json_invalid', invalid_json: 'chibi_sensei.flag.json_invalid'
+        json_invalid: 'chibi_sensei.flag.json_invalid', invalid_json: 'chibi_sensei.flag.json_invalid',
+        rare_label: 'chibi_sensei.checks.name_label_balance'
     };
+    const FLAG_FILTER_IDS = ['structure', 'short_answer', 'duplicates', 'conflicts', 'too_long', 'label_balance', 'json_valid'];
     const SPLIT_IDS = ['auto', 'train', 'eval', 'exclude'];
     const SPLIT_KEYS = {
         auto: 'chibi_sensei.split.auto', train: 'chibi_sensei.split.train', eval: 'chibi_sensei.split.eval', exclude: 'chibi_sensei.split.exclude'
     };
-    const SOURCE_IDS = ['manual', 'file', 'generated', 'cleaned', 'hf', 'sensei'];
+    const SOURCE_IDS = ['manual', 'file', 'generated', 'cleaned', 'sensei'];
     const SOURCE_KEYS = {
         manual: 'chibi_sensei.source.manual', file: 'chibi_sensei.source.file', generated: 'chibi_sensei.source.generated',
-        cleaned: 'chibi_sensei.source.cleaned', hf: 'chibi_sensei.source.hf', sensei: 'chibi_sensei.source.sensei'
+        cleaned: 'chibi_sensei.source.cleaned', sensei: 'chibi_sensei.source.sensei'
     };
     const ROLE_IDS = ['system', 'user', 'assistant'];
     const ROLE_KEYS = { system: 'chibi_sensei.editor.role_system', user: 'chibi_sensei.editor.role_user', assistant: 'chibi_sensei.editor.role_assistant' };
@@ -141,17 +149,28 @@
         const opener = document.activeElement;
         const content = el('div', { class: 'csn-dialog-form' }, el('h3', { text: titleText }));
         const node = el('dialog', { class: 'csn-dialog', ariaLabel: titleText, dataset: { csn: name, wide: wide ? '1' : '0' } }, content);
+        let suspended = false;
         const handle = {
             node, content, onClose: null,
-            close() { if (node.open) node.close(); },
-            open() { (inst.root || inst.host || document.body).appendChild(node); node.showModal(); }
+            close() { suspended = false; if (node.open) node.close(); },
+            open() { if (!node.isConnected) (inst.root || inst.host || document.body).appendChild(node); if (!node.open) node.showModal(); },
+            async outside(fn) {
+                suspended = true;
+                if (node.open) node.close();
+                try { return await fn(); } finally {
+                    suspended = false;
+                    if (!inst.disposed && node.isConnected && !node.open) node.showModal();
+                }
+            }
         };
+        const cleanup = inst.bag.add(() => { node.remove(); });
         node.addEventListener('close', () => {
+            if (suspended) return;
             node.remove();
+            if (typeof inst.bag.remove === 'function') inst.bag.remove(cleanup);
             if (handle.onClose) handle.onClose();
             if (opener && typeof opener.focus === 'function' && opener.isConnected) opener.focus();
         });
-        inst.bag.add(() => { node.remove(); });
         return handle;
     }
 
@@ -193,7 +212,7 @@
         const anyOption = { value: '', label: t('chibi_sensei.table.filter_any') };
         const splitFilter = selectEl([anyOption].concat(SPLIT_IDS.map(id => ({ value: id, label: t(SPLIT_KEYS[id]) }))), '', { ariaLabel: t('chibi_sensei.table.filter_split'), dataset: { csn: 'filter-split' } });
         const sourceFilter = selectEl([anyOption].concat(SOURCE_IDS.map(id => ({ value: id, label: t(SOURCE_KEYS[id]) }))), '', { ariaLabel: t('chibi_sensei.table.filter_source'), dataset: { csn: 'filter-source' } });
-        const flagFilter = selectEl([anyOption].concat(P.CHECK_IDS.map(id => ({ value: id, label: t(CHECK_NAME_KEYS[id]) }))), '', { ariaLabel: t('chibi_sensei.table.filter_flag'), dataset: { csn: 'filter-flag' } });
+        const flagFilter = selectEl([anyOption].concat(FLAG_FILTER_IDS.map(id => ({ value: id, label: t(CHECK_NAME_KEYS[id]) }))), '', { ariaLabel: t('chibi_sensei.table.filter_flag'), dataset: { csn: 'filter-flag' } });
         const sortSelect = selectEl([{ value: 'seq', label: t('chibi_sensei.table.sort_seq') }, { value: 'est_tokens', label: t('chibi_sensei.table.sort_tokens') }], 'seq', { ariaLabel: t('chibi_sensei.table.sort_label'), dataset: { csn: 'sort' } });
         const sendSearch = P.debounce(() => dispatch({ type: 'filter', patch: { q: search.value.trim() } }), 300);
         search.addEventListener('input', sendSearch);
@@ -201,16 +220,19 @@
         sourceFilter.addEventListener('change', () => dispatch({ type: 'filter', patch: { source: sourceFilter.value } }));
         flagFilter.addEventListener('change', () => dispatch({ type: 'filter', patch: { flag: flagFilter.value } }));
         sortSelect.addEventListener('change', () => dispatch({ type: 'sort', sort: sortSelect.value, dir: sortSelect.value === 'est_tokens' ? 'desc' : 'asc' }));
-        const head = el('div', { class: 'csn-table-head' }, search, splitFilter, sourceFilter, flagFilter, sortSelect);
+        // Each dropdown has a short visible label above it; the controls keep their accessible names.
+        const labeled = (key, control) => el('label', { class: 'csn-field csn-filter' }, el('span', { class: 'csn-label', text: t(key) }), control);
+        const head = el('div', { class: 'csn-table-head' }, search, labeled('chibi_sensei.table.filter_split', splitFilter), labeled('chibi_sensei.table.filter_source', sourceFilter),
+            labeled('chibi_sensei.table.filter_flag', flagFilter), labeled('chibi_sensei.table.sort_label', sortSelect));
         const batchChip = el('div', { class: 'csn-chip csn-batch-chip', role: 'status', dataset: { csn: 'batch-chip' } },
             el('span', { text: t('chibi_sensei.table.batch_filter') }),
-            el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'batch-clear' }, text: t('chibi_sensei.table.batch_clear'), onClick: () => dispatch({ type: 'filter', patch: { batch: '' } }) }));
+            el('button', { type: 'button', class: 'csn-btn csn-btn-quiet csn-btn-link', dataset: { csn: 'batch-clear' }, text: t('chibi_sensei.table.batch_clear'), onClick: () => dispatch({ type: 'filter', patch: { batch: '' } }) }));
         batchChip.hidden = true;
 
         // selection bar and undo bar
         const selCount = el('span', { class: 'csn-selcount', dataset: { csn: 'sel-count' } });
-        const selAll = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'select-filter' }, onClick: () => dispatch({ type: 'select_filter' }) });
-        const selClear = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'select-clear' }, text: t('chibi_sensei.table.clear_selection'), onClick: () => dispatch({ type: 'select_clear' }) });
+        const selAll = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet csn-btn-link', dataset: { csn: 'select-filter' }, onClick: () => dispatch({ type: 'select_filter' }) });
+        const selClear = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet csn-btn-link', dataset: { csn: 'select-clear' }, text: t('chibi_sensei.table.clear_selection'), onClick: () => dispatch({ type: 'select_clear' }) });
         const setSplit = selectEl([{ value: '', label: t('chibi_sensei.bulk.set_split') }].concat(SPLIT_IDS.map(id => ({ value: id, label: t(SPLIT_KEYS[id]) }))), '', { ariaLabel: t('chibi_sensei.bulk.set_split'), dataset: { csn: 'bulk-split' } });
         setSplit.addEventListener('change', () => { const v = setSplit.value; setSplit.value = ''; if (v) runBulk('set_split', v); });
         const addTag = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'bulk-add-tag' }, text: t('chibi_sensei.bulk.add_tag'), onClick: () => tagBulk('add_tag') });
@@ -273,7 +295,11 @@
             inst.editorDirty = state.editor.state !== 'closed' && state.editor.dirty;
             if (action.type === 'filter' || action.type === 'sort') { paintFilterControls(); }
             if (!quiet) {
-                if (before.rows !== state.rows || before.total !== state.total || before.status !== state.status || before.error !== state.error) paintRows();
+                const rowsSame = before.rows === state.rows && before.total === state.total && before.error === state.error;
+                const calm = s => s === 'idle' || s === 'loading';
+                // idle <-> loading with the same rows only flips the busy mark: the rows on screen stay until the answer arrives.
+                if (rowsSame && before.status !== state.status && calm(before.status) && calm(state.status)) paintBusy();
+                else if (!rowsSame || before.status !== state.status) paintRows();
                 paintPager();
                 if (before.selection !== state.selection) paintSelection();
             }
@@ -328,10 +354,15 @@
                 el('td', { class: 'csn-col-index' }, editBtn),
                 el('td', { class: 'csn-cell', text: pv.prompt }),
                 el('td', { class: 'csn-cell csn-col-answer', text: pv.answer }),
-                el('td', { class: 'csn-col-source' }, el('span', { text: SOURCE_KEYS[row.source] ? t(SOURCE_KEYS[row.source]) : String(row.source || '') }), splitNote, flagChips(row)));
+                el('td', { class: 'csn-col-source' }, el('div', { class: 'csn-source-cell' }, el('span', { text: SOURCE_KEYS[row.source] ? t(SOURCE_KEYS[row.source]) : String(row.source || '') }), splitNote, flagChips(row))));
             tr.addEventListener('click', () => openEditor(row));
             rowViews.set(row.id, { tr, cb });
             return tr;
+        }
+
+        function paintBusy() {
+            table.setAttribute('aria-busy', state.status === 'loading' ? 'true' : 'false');
+            emptyNote.hidden = state.rows.length > 0 || state.status === 'loading';
         }
 
         function paintRows() {
@@ -373,7 +404,7 @@
             selbar.hidden = count <= 0;
             selCount.textContent = t('chibi_sensei.table.selected', { count: P.format.number(count) });
             selAll.hidden = all || state.total <= count;
-            selAll.textContent = t('chibi_sensei.table.select_all_matching', { count: P.format.number(state.total) });
+            selAll.textContent = P.plural(t, 'chibi_sensei.table.select_all_matching', state.total, { count: P.format.number(state.total) });
         }
 
         function paintReadonly() {
@@ -391,7 +422,7 @@
             const batch = inst.lastBatch;
             undoBar.hidden = !batch || !batch.batch_id;
             if (undoBar.hidden) return;
-            undoText.textContent = t(kindKey(batch.kind)) + ' · ' + t('chibi_sensei.history.rows', { count: P.format.number(batch.count || 0) });
+            undoText.textContent = t(kindKey(batch.kind)) + ' · ' + P.plural(t, 'chibi_sensei.history.rows', batch.count || 0, { count: P.format.number(batch.count || 0) });
             undoBtn.disabled = inst.readonly;
             undoBtn.title = inst.readonly ? t('chibi_sensei.readonly_banner') : '';
         }
@@ -401,7 +432,7 @@
             const count = res && res.affected != null ? res.affected : selectionCount(state);
             inst.lastBatch = { batch_id: res && res.batch_id, kind, count };
             inst.bus.emit('batch', inst.lastBatch);
-            inst.notify(t(noteKey, { count: P.format.number(count) }), 'info');
+            inst.notify(P.plural(t, noteKey, count, { count: P.format.number(count) }), 'info');
             dispatch({ type: 'select_clear' });
             reload();
             afterWrite(inst);
@@ -433,7 +464,7 @@
                 token = pre.token;
                 n = pre.count;
             }
-            const ok = await inst.askConfirm(t('chibi_sensei.bulk.delete_title'), t('chibi_sensei.bulk.delete_text', { count: P.format.number(n) }));
+            const ok = await inst.askConfirm(t('chibi_sensei.bulk.delete_title'), P.plural(t, 'chibi_sensei.bulk.delete_text', n, { count: P.format.number(n) }));
             if (!ok || disposed) return null;
             return api.bulk(pid, spec, 'delete', '', token);
         }
@@ -454,7 +485,7 @@
                 const res = await api.undo(pid, batchId);
                 if (disposed) return;
                 if (inst.lastBatch && inst.lastBatch.batch_id === batchId) { inst.lastBatch = null; inst.bus.emit('batch', null); }
-                inst.notify(t('chibi_sensei.undo.done', { count: P.format.number(res.restored || 0) }), 'info');
+                inst.notify(P.plural(t, 'chibi_sensei.undo.done', res.restored || 0, { count: P.format.number(res.restored || 0) }), 'info');
                 if (closeHistory) closeHistory();
                 reload();
                 afterWrite(inst);
@@ -472,7 +503,7 @@
                 undo.disabled = inst.readonly;
                 list.appendChild(el('li', { class: 'csn-history-item' },
                     el('span', { class: 'csn-history-kind', text: t(kindKey(b.kind)) }),
-                    el('span', { class: 'csn-muted', text: t('chibi_sensei.history.rows', { count: P.format.number(b.rows || 0) }) + ' · ' + P.format.dateTime(b.created) }),
+                    el('span', { class: 'csn-muted', text: P.plural(t, 'chibi_sensei.history.rows', b.rows || 0, { count: P.format.number(b.rows || 0) }) + ' · ' + P.format.dateTime(b.created) }),
                     undo));
             });
             dlg.content.appendChild(batches.length ? list : el('p', { class: 'csn-muted', text: t('chibi_sensei.history.empty') }));
@@ -637,7 +668,10 @@
         }
 
         // ---- wiring ----
-        offs.push(inst.bus.on('rows', body => dispatch({ type: 'remote_rev', data_rev: body && body.data_rev })));
+        // A burst of row events (a generation job adds rows one batch after another) gives one reload, not one per event.
+        let remoteRev = 0;
+        const remoteReload = P.debounce(() => { const rev = remoteRev; remoteRev = 0; if (!disposed) dispatch({ type: 'remote_rev', data_rev: rev }); }, REMOTE_RELOAD_MS);
+        offs.push(inst.bus.on('rows', body => { remoteRev = Math.max(remoteRev, Number(body && body.data_rev) || 0); remoteReload(); }));
         offs.push(inst.bus.on('batch', () => paintUndo()));
         offs.push(inst.bus.on('readonly', () => { paintReadonly(); paintNotice(); paintUndo(); }));
         paintFilterControls();
@@ -656,6 +690,7 @@
             dispose() {
                 disposed = true;
                 sendSearch.cancel();
+                remoteReload.cancel();
                 offs.forEach(off => { if (typeof off === 'function') off(); });
                 inst.editorDirty = false;
             }

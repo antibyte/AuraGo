@@ -399,24 +399,44 @@ func containsString(list []string, s string) bool {
 	return false
 }
 
-// LoadCheckRows reads the project and its rows in one read transaction, paged by seq.
+// checkPageHook is called after every page of LoadCheckRows (a test changes the data in it).
+var checkPageHook func()
+
+// LoadCheckRows reads the project and its rows in pages by seq. It holds no transaction, so the single connection is
+// free between pages; the project's data_rev is compared before and after, and when it moved the read starts over
+// once, then answers ErrDataChanged.
 func (s *Store) LoadCheckRows(ctx context.Context, projectID string) ([]CheckRow, Project, error) {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, Project{}, err
+	for attempt := 0; attempt < 2; attempt++ {
+		p, err := loadProject(ctx, s.db, projectID)
+		if err != nil {
+			return nil, Project{}, err
+		}
+		out, err := s.loadCheckPages(ctx, projectID)
+		if err != nil {
+			return nil, Project{}, err
+		}
+		var rev int64
+		if err := s.db.QueryRowContext(ctx, `SELECT data_rev FROM projects WHERE id=?`, projectID).Scan(&rev); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil, Project{}, ErrNotFound
+			}
+			return nil, Project{}, err
+		}
+		if rev == p.DataRev {
+			return out, p, nil
+		}
 	}
-	defer tx.Rollback()
-	p, err := loadProject(ctx, tx, projectID)
-	if err != nil {
-		return nil, Project{}, err
-	}
+	return nil, Project{}, ErrDataChanged
+}
+
+func (s *Store) loadCheckPages(ctx context.Context, projectID string) ([]CheckRow, error) {
 	out := []CheckRow{}
 	var last int64
 	for {
-		rows, err := tx.QueryContext(ctx, `SELECT id, seq, kind, messages_json, text, label, split, content_hash, prompt_hash, est_tokens
+		rows, err := s.db.QueryContext(ctx, `SELECT id, seq, kind, messages_json, text, label, split, content_hash, prompt_hash, est_tokens
 			FROM dataset_rows WHERE project_id=? AND seq>? ORDER BY seq LIMIT 1000`, projectID, last)
 		if err != nil {
-			return nil, Project{}, err
+			return nil, err
 		}
 		n := 0
 		for rows.Next() {
@@ -424,7 +444,7 @@ func (s *Store) LoadCheckRows(ctx context.Context, projectID string) ([]CheckRow
 			var mj, text sql.NullString
 			if err := rows.Scan(&r.ID, &r.Seq, &r.Kind, &mj, &text, &r.Label, &r.Split, &r.ContentHash, &r.PromptHash, &r.EstTokens); err != nil {
 				rows.Close()
-				return nil, Project{}, err
+				return nil, err
 			}
 			if mj.Valid {
 				_ = json.Unmarshal([]byte(mj.String), &r.Messages)
@@ -440,10 +460,13 @@ func (s *Store) LoadCheckRows(ctx context.Context, projectID string) ([]CheckRow
 		err = rows.Err()
 		rows.Close()
 		if err != nil {
-			return nil, Project{}, err
+			return nil, err
 		}
 		if n == 0 {
-			return out, p, nil
+			return out, nil
+		}
+		if checkPageHook != nil {
+			checkPageHook()
 		}
 	}
 }

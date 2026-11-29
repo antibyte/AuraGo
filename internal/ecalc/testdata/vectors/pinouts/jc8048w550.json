@@ -1,0 +1,101 @@
+{
+ "pinout": "jc8048w550",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 4,
+    "ground": 4,
+    "signal": 11,
+    "data": 28,
+    "io": 14
+   },
+   "pins": [
+    {
+     "number": "P2.1",
+     "name": "GPIO19",
+     "type": "io",
+     "ref": "Maker schematic ESP32-8048S050 V1.2 (JC8048W550 package), sheet 2: P2 pin 1 IO19; maker drawing Dimensions.png: silk IO19 at the dot end of P2"
+    },
+    {
+     "number": "P2.2",
+     "name": "GPIO11",
+     "type": "io",
+     "ref": "Maker schematic V1.2, sheet 2: P2 pin 2 IO11 (MCU_MOSI to CMD of TF1); maker drawing: silk IO19, IO11, IO12, IO13"
+    },
+    {
+     "number": "P3.1",
+     "name": "GPIO17",
+     "type": "io",
+     "ref": "Maker schematic V1.2, sheet 2: P3 pin 1 IO17; sheet 1: IO17 through R21 to DIN and through R31 to the battery divider; maker drawing: silk IO17, IO18, IO19, IO20"
+    },
+    {
+     "number": "P3.4",
+     "name": "GPIO20",
+     "type": "io",
+     "ref": "Maker schematic V1.2, sheet 2: P3 pin 4 IO20; sheet 1: IO20 TP_SCL with 4.7 kOhm pull-up; maker drawing: silk IO20 at the fourth pin of P3"
+    },
+    {
+     "number": "P4.2",
+     "name": "3V3",
+     "type": "power",
+     "ref": "Maker schematic V1.2, sheet 2: P4 1 GND, 2 3.3V, 3 IO17, 4 IO18; maker drawing: silk GND, 3.3V, IO17, IO18 from the dot"
+    },
+    {
+     "number": "P5.4",
+     "name": "GPIO18",
+     "type": "io",
+     "ref": "Maker schematic V1.2, sheet 2: P5 (SH-1.0-4PWB) pin 4 IO18; maker drawing: silk IO18 at the fourth pin of P5"
+    },
+    {
+     "number": "P1.1",
+     "name": "+5V",
+     "type": "power",
+     "ref": "Maker schematic V1.2, sheet 2: P1 pin 1 VIN, through Q1 to 5V; maker drawing: silk +5V at the dot end of P1"
+    },
+    {
+     "number": "P7.BAT+",
+     "name": "BAT+",
+     "type": "power",
+     "ref": "Maker drawing Dimensions.png: silk BAT+ under the right contact of P7 (landscape); maker schematic sheet 1: P7 pin 2 BAT+"
+    },
+    {
+     "number": "LCD.R0",
+     "name": "GPIO45",
+     "type": "data",
+     "ref": "Maker schematic V1.2, sheet 1: LCD1 R3 = IO45; maker demo HelloWorld.ino: 45 /* R0 */; Arduino_GFX block JC8048W550: 45 /* R0 */"
+    },
+    {
+     "number": "LCD.BL",
+     "name": "GPIO2",
+     "type": "signal",
+     "ref": "Maker schematic V1.2, sheet 2: IO2 BL_CTR through R13 to EN of the LED driver U5; maker demo: TFT_BL 2; Arduino_GFX: GFX_BL 2; openHASP: TFT_BCKL=2"
+    },
+    {
+     "number": "CTP.SDA",
+     "name": "GPIO19",
+     "type": "data",
+     "ref": "Maker schematic V1.2, sheet 1: FPC1 pin 2 SDA = IO19, IO19 TP_SDA; maker demo touch.h: TOUCH_GT911_SDA 19; openHASP: TOUCH_SDA=19"
+    },
+    {
+     "number": "RTP.CS",
+     "name": "GPIO38",
+     "type": "signal",
+     "ref": "Maker schematic V1.2, sheet 1: XPT2046 /CS = IO38 (TP_CS); maker demo touch.h (commented block): TOUCH_XPT2046_CS 38"
+    },
+    {
+     "number": "SD.CS",
+     "name": "GPIO10",
+     "type": "signal",
+     "ref": "Maker schematic V1.2, sheet 2: IO10 TF_CS to CD/DAT3 of TF1; rzeldent JC8048W550C: TF_CS=10"
+    },
+    {
+     "number": "I2S.BCLK",
+     "name": "GPIO0",
+     "type": "data",
+     "ref": "Maker schematic V1.2, sheet 1: IO0 through R23 to BCLK of U4; vendor IO table: IO0 BOOT, I2S-BCLK (the Audio_test sketch still has 19)"
+    }
+   ]
+  }
+ ]
+}

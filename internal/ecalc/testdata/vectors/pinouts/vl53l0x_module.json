@@ -1,0 +1,7 @@
+{"pinout": "vl53l0x_module", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 2, "data": 2}, "pins": [
+  {"number": "VIN", "name": "VIN", "type": "power", "ref": "SunFounder Universal Maker Sensor Kit, VL53L0X module photo: silk VIN at the end of the header (sensor side); AZ-Delivery VL53L0X Datenblatt, 2. Pinout drawing: Power Supply - VCC, first pin, 2.6V to 5.5V"},
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "SunFounder photo: second pin GND; AZ-Delivery drawing: Ground - GND, second pin"},
+  {"number": "SCL", "name": "SCL", "type": "data", "ref": "SunFounder photo: third pin SCL; AZ-Delivery drawing: I2C Serial Clock Line - SCL, third pin"},
+  {"number": "SDA", "name": "SDA", "type": "data", "ref": "SunFounder photo: fourth pin SDA; AZ-Delivery drawing: I2C Serial Data Line - SDA, fourth pin"},
+  {"number": "GPIO1", "name": "GPIO1", "type": "signal", "ref": "SunFounder photo: fifth pin GPIO1, text: programmable interrupt output, not level-shifted; AZ-Delivery drawing: Programmable Interrupt Output - GPIO1; ST DocID029104 Rev 2 device pinout: GPIO1 interrupt output, open drain"},
+  {"number": "XSHUT", "name": "XSHUT", "type": "signal", "ref": "SunFounder photo: sixth pin XSHUT, text: active-low shutdown input, not level-shifted; AZ-Delivery drawing: Shutdown Input - XSHUT; ST device pinout: Xshutdown pin, active LOW"}]}]}

@@ -1,0 +1,21 @@
+{"pinout": "stepstick", "variants": [{"variant": "a4988", "counts": {"power": 2, "ground": 2, "signal": 12}, "pins": [
+  {"number": "L1", "name": "ENABLE", "type": "signal", "ref": "Pololu product page 1182 (A4988 carrier), minimal wiring diagram: left column, first pin from the top, ENABLE with overbar"},
+  {"number": "L5", "name": "RESET", "type": "signal", "ref": "Pololu product page 1182 (A4988 carrier), minimal wiring diagram: left column, fifth pin, RESET; page text: RST pin is floating"},
+  {"number": "L8", "name": "DIR", "type": "signal", "ref": "Pololu product page 1182 (A4988 carrier), minimal wiring diagram: left column, last pin, DIR"},
+  {"number": "R1", "name": "VMOT", "type": "power", "ref": "Pololu product page 1182 (A4988 carrier), minimal wiring diagram: right column, first pin, VMOT, motor power supply 8 to 35 V"},
+  {"number": "R7", "name": "VDD", "type": "power", "ref": "Pololu product page 1182 (A4988 carrier), minimal wiring diagram: right column, seventh pin, VDD, logic power supply 3 to 5.5 V"},
+  {"number": "R8", "name": "GND", "type": "ground", "ref": "Pololu product page 1182 (A4988 carrier), minimal wiring diagram: right column, last pin, GND"}]},
+ {"variant": "drv8825", "counts": {"power": 1, "ground": 2, "signal": 13}, "pins": [
+  {"number": "L2", "name": "M0", "type": "signal", "ref": "Pololu product page 2133 (DRV8825 carrier), minimal wiring diagram: left column, second pin, M0"},
+  {"number": "L6", "name": "SLEEP", "type": "signal", "ref": "Pololu product page 2133 (DRV8825 carrier), minimal wiring diagram: left column, sixth pin, SLEEP with overbar; page text: must be high, 2.2 to 5.25 V"},
+  {"number": "R1", "name": "VMOT", "type": "power", "ref": "Pololu product page 2133 (DRV8825 carrier), minimal wiring diagram: right column, first pin, VMOT, motor power supply 8.2 to 45 V"},
+  {"number": "R3", "name": "B2", "type": "signal", "ref": "Pololu product page 2133 (DRV8825 carrier), minimal wiring diagram: right column, third pin, B2"},
+  {"number": "R7", "name": "FAULT", "type": "signal", "ref": "Pololu product page 2133 (DRV8825 carrier), minimal wiring diagram: right column, seventh pin, FAULT with overbar; page text: the pin that supplies logic voltage to the A4988 is the FAULT output of the DRV8825"},
+  {"number": "R8", "name": "GND", "type": "ground", "ref": "Pololu product page 2133 (DRV8825 carrier), minimal wiring diagram: right column, last pin, GND"}]},
+ {"variant": "tmc2208", "counts": {"power": 2, "ground": 2, "signal": 9, "data": 2, "nc": 1}, "pins": [
+  {"number": "L1", "name": "EN", "type": "signal", "ref": "Watterott SilentStepStick documentation, pin configuration TMC2208, figure (view from the top side): left column, first pin, EN; table: Enable Motor Outputs (GND=on, VIO=off)"},
+  {"number": "L4", "name": "PDN_UART", "type": "data", "ref": "Watterott SilentStepStick documentation, pin configuration TMC2208, figure (view from the top side): left column, fourth pin, PDN_UART, depending on jumper position; table: UART and Auto Power Down Control"},
+  {"number": "L6", "name": "NC", "type": "nc", "ref": "Watterott SilentStepStick documentation, pin configuration TMC2208, figure (view from the top side): left column, sixth pin, drawn without a label"},
+  {"number": "R1", "name": "VM", "type": "power", "ref": "Watterott SilentStepStick documentation, pin configuration TMC2208, figure (view from the top side): right column, first pin, VM; table: Motor Supply Voltage (5.5-35V)"},
+  {"number": "R7", "name": "VIO", "type": "power", "ref": "Watterott SilentStepStick documentation, pin configuration TMC2208, figure (view from the top side): right column, seventh pin, VIO; table: Logic Supply Voltage (3.3-5V)"},
+  {"number": "R8", "name": "GND", "type": "ground", "ref": "Watterott SilentStepStick documentation, pin configuration TMC2208, figure (view from the top side): right column, last pin, GND"}]}]}

@@ -1,0 +1,7 @@
+Draw exactly the KING from the attached lineup image again, alone and large: the same person, the same face, the same clothing, colours, materials and details. Army colour palette: ivory and cream-white cloth, polished bright silver steel, pale gold trim, small sky-blue accents.
+
+Pose for 3D rigging: full body, straight front view facing the viewer, standing upright in a neutral A-pose: both arms hang straight and are held about 25 degrees away from the body, elbows almost straight, hands relaxed and open, clearly separated from the hips and the clothing with a visible gap on both sides; legs straight, feet slightly apart and flat. Every limb is clearly visible, nothing is cropped. Hands are empty; the sword stays in its scabbard at the belt. The robe falls to the ankles and the shoes just show at the hem; the crown with its small cross is clearly readable.
+
+Style: realistic, photo-real painted figure with realistic human anatomy and proportions, natural skin, realistic fabric and steel; soft even studio light from the front, no strong cast shadows on the figure, no rim glow.
+
+Background: genuinely transparent alpha background (a real alpha channel, not a painted checkerboard, not grey). No ground, no floor shadow, no base or pedestal, no text, no labels, no frame. The figure is centred and fills about 92 percent of the image height. Portrait 2:3 (1024 x 1536).

@@ -120,6 +120,10 @@
                 fns.push(fn);
                 return fn;
             },
+            remove(fn) {
+                const i = fns.indexOf(fn);
+                if (i >= 0) fns.splice(i, 1);
+            },
             on(target, type, fn, opts) {
                 if (!target || typeof target.addEventListener !== 'function') return () => {};
                 target.addEventListener(type, fn, opts);
@@ -242,6 +246,43 @@
         }
     };
 
+    // ---- plural forms -------------------------------------------------------------------------------------------------------
+
+    const PLURAL_CATEGORIES = ['zero', 'one', 'two', 'few', 'many'];
+    // pluralKey(key, count, category, has): key + '_' + category when the locale has that text, else the plain key. has(k) tells
+    // whether a key is known. 'other' is always the plain key.
+    function pluralKey(key, count, category, has) {
+        const cat = PLURAL_CATEGORIES.indexOf(category) >= 0 ? category : 'other';
+        if (cat === 'other') return key;
+        const specific = key + '_' + cat;
+        return typeof has === 'function' && has(specific) ? specific : key;
+    }
+    // plural(t, key, count, vars): the text of key in the plural category of count for the app's locale (key_one, key_few, ...),
+    // falling back to the plain key. {count} is added to vars when the caller gave none.
+    function plural(t, key, count, vars) {
+        const n = Number(count);
+        let category = 'other';
+        try { category = new Intl.PluralRules(locale()).select(Number.isFinite(n) ? n : 0); } catch (_) { category = 'other'; }
+        const v = Object.assign({}, vars || {});
+        const has = k => { const text = t(k, v); return typeof text === 'string' && text !== '' && text !== k; };
+        return t(pluralKey(key, n, category, has), v);
+    }
+
+    // ---- change signatures (a poll tick that changes nothing emits nothing) --------------------------------------------------------
+
+    // jobSignature / runSignature: the fields the views show; two snapshots with the same signature need no repaint.
+    function jobSignature(job) {
+        const j = job || {};
+        const p = j.progress && typeof j.progress === 'object' ? j.progress : {};
+        return JSON.stringify([j.id, j.kind, j.state, j.error_code, j.error, j.result, p.done, p.total, p.phase]);
+    }
+    function runSignature(run) {
+        const r = run || {};
+        const s = r.stage && typeof r.stage === 'object' ? r.stage : {};
+        return JSON.stringify([r.id, r.state, r.last_state, r.error_code, r.error, r.warning_code, r.cancel_requested, r.report_seen, r.live, r.remote_started, r.finished, r.estimate_minutes,
+            s.name, s.state, s.step, s.max_steps, s.epoch, s.eta_s, r.result, r.remote && r.remote.status, r.remote && r.remote.notebook_url, r.remote && r.remote.kaggle_jobs, r.cancel, r.leftovers, r.preset, r.created]);
+    }
+
     // ---- errors -------------------------------------------------------------------------------------------------------------
 
     // normalize turns whatever a request threw into {status, code, message, issues, network}. Server answers are flat:
@@ -274,7 +315,7 @@
         };
     }
 
-    const ERROR_CODES = ['network', 'unauthorized', 'desktop_scope_required', 'desktop_readonly', 'chibi_disabled', 'desktop_disabled', 'not_found', 'conflict', 'validation_failed', 'dataset_full', 'import_failed', 'job_active', 'not_archived', 'budget_exceeded', 'provider_unavailable', 'too_large', 'busy', 'precondition_required', 'confirmation_required', 'confirmation_invalid', 'generator_daily_limit', 'storage_full', 'data_changed', 'already_undone', 'file_too_large', 'unsupported_file', 'profile_unknown', 'job_not_found', 'undo_conflict', 'bad_response', 'prompt_withheld', 'output_cut', 'invalid_answer', 'model_error', 'interrupted', 'internal', 'too_many_rows', 'job_not_finished', 'timeout', 'too_many_streams', 'preflight_failed', 'plan_expired', 'run_active', 'run_not_terminal', 'run_not_found', 'artifact_not_found', 'admin_required', 'kaggle_unavailable', 'license_consent_required', 'runtime_unavailable', 'runtime_not_installed', 'runtime_busy', 'model_missing', 'run_not_succeeded', 'samples_missing'];
+    const ERROR_CODES = ['network', 'unauthorized', 'desktop_scope_required', 'desktop_readonly', 'chibi_disabled', 'desktop_disabled', 'not_found', 'conflict', 'validation_failed', 'dataset_full', 'import_failed', 'job_active', 'not_archived', 'budget_exceeded', 'provider_unavailable', 'too_large', 'busy', 'precondition_required', 'confirmation_required', 'confirmation_invalid', 'generator_daily_limit', 'storage_full', 'data_changed', 'already_undone', 'file_too_large', 'unsupported_file', 'profile_unknown', 'job_not_found', 'undo_conflict', 'bad_response', 'prompt_withheld', 'output_cut', 'invalid_answer', 'model_error', 'interrupted', 'internal', 'too_many_rows', 'job_not_finished', 'timeout', 'too_many_streams', 'preflight_failed', 'plan_expired', 'run_active', 'run_not_terminal', 'run_not_found', 'artifact_not_found', 'admin_required', 'kaggle_unavailable', 'license_consent_required', 'runtime_unavailable', 'runtime_not_installed', 'runtime_busy', 'streaming_unsupported', 'model_missing', 'run_not_succeeded', 'samples_missing', 'too_many_projects', 'storage_failed'];
     const CHECK_IDS = ['count_min', 'structure', 'short_answer', 'duplicates', 'conflicts', 'too_long', 'label_balance', 'json_valid', 'split_sizes', 'language_fit'];
 
     function describeError(t, err) {
@@ -309,7 +350,7 @@
     function checkText(t, check) {
         const c = check || {};
         const id = CHECK_IDS.indexOf(c.id) >= 0 ? c.id : 'unknown';
-        return t('chibi_sensei.check.' + id, { value: format.number(c.value), threshold: format.number(c.threshold), count: format.number(c.row_count) });
+        return plural(t, 'chibi_sensei.check.' + id, c.value, { value: format.number(c.value), threshold: format.number(c.threshold), count: format.number(c.row_count) });
     }
 
     // ---- constant lists and literal key maps (literal keys stay scannable by the guard test) ---------------------------------
@@ -418,6 +459,10 @@
     P.format = format;
     P.errors = { normalize: normalizeError, fromResponse: errorFromResponse, describe: describeError, knownKey };
     P.checkText = checkText;
+    P.plural = plural;
+    P.pluralKey = pluralKey;
+    P.jobSignature = jobSignature;
+    P.runSignature = runSignature;
     P.ERROR_CODES = ERROR_CODES;
     P.pruneMissingJob = pruneMissingJob;
     P.CHECK_IDS = CHECK_IDS;

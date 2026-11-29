@@ -9,6 +9,8 @@ feed. It does not post the research into the ordinary Desktop chat.
 Open **Detective** from the Desktop app menu, enter a question, and choose an
 effort. Advanced options include scope, report language, starting URLs and an
 existing provider/model. The app lists the research tools enabled on this server.
+The form reveals the automatic update settings only after the switch is turned on,
+and **Start research** stays reachable while the form scrolls.
 
 | Effort | Active time | Research tool calls | Agent iterations |
 | --- | ---: | ---: | ---: |
@@ -57,6 +59,34 @@ time counters; tokens appear as input, output and cached counts, concise plans,
 retrieved sources and recorded findings — and a clarification answer appears in the
 activity feed.
 Private model continuation never appears in the activity feed or exports.
+
+### Reading the case header
+
+The header of a case carries four things: the topic, the run status, the spent
+budget and the available actions. Elapsed time and tool calls are shown as two
+meters against the accepted budget of the case, so a running research visibly
+advances instead of only reporting counters. Retrieved sources and the token counts
+sit next to them as plain figures. The list of cases on the left shows the same
+budget as a thin bar for every running case.
+
+Only one action is the primary one: **Start**, **Continue** or **Finish**, depending
+on the state. **Deepen**, **Change model** and **Delete** are secondary, and
+**Delete** is separated from them.
+
+### Answering a question
+
+When the agent needs a clarification, the case stops and asks for it. The question
+gets its own panel above the actions, with the answer field and a **Answer and
+continue** button that sends the reply and resumes the run. The field is required:
+an empty answer keeps the run waiting and marks the field instead of failing.
+The same answer can still be sent with **Continue** in the action row.
+
+### Before the first report exists
+
+The **Report** tab is empty until the first report is finished. Until then it
+shows the live research state instead: the newest entries of the activity feed and
+the number of sources recorded so far. **Sources**, **Activity** and **Archive**
+remain available as separate tabs throughout.
 
 ## Automatic Update
 

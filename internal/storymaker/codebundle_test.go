@@ -202,3 +202,40 @@ func TestPrecheckNeverPanicsOrHangs(t *testing.T) {
 		t.Fatal("the pre-check did not finish")
 	}
 }
+
+func TestBundleFacadeMisuse(t *testing.T) {
+	bad := "export default function scene(api) {\n  api.onFrame(function (t, g) { g.fill($bg); g.fillRect(0,0,100,100); g.fillStyle = fg; g.beginPath(); g.moveTo(1,2); g.lineTo(3,4); g.stroke(); g.globalAlpha = 0.5; g.arc(1,2,3,0,6); });\n}\n"
+	res := BundleCodeScene([]byte(bad), "s1", 0)
+	var all []string
+	for _, e := range res.Errors {
+		all = append(all, e.Message)
+	}
+	joined := strings.Join(all, "\n")
+	for _, want := range []string{"g.fillRect", "g.fillStyle = ... does nothing", "g.beginPath", "g.arc", "g.globalAlpha", "$bg is a colour name"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("missing %q in:\n%s", want, joined)
+		}
+	}
+	arrow := "export default function scene(api) {\n  api.onFrame((t, ctx) => {\n    ctx.fillRect(0, 0, 1, 1);\n  });\n}\n"
+	res = BundleCodeScene([]byte(arrow), "s1", 0)
+	if len(res.Errors) != 1 || res.Errors[0].Line != 3 || res.Errors[0].Column != 9 || !strings.Contains(res.Errors[0].Message, "ctx.fillRect") {
+		t.Fatalf("arrow: %+v", res.Errors)
+	}
+}
+
+func TestBundleFacadeAccepts(t *testing.T) {
+	cases := map[string]string{
+		"all members":                "export default function scene(api) {\n  api.shape('rect', {fill: '$accent'});\n  api.onFrame(function (t, g) {\n    g.save(); g.translate(1,2); g.rotate(1); g.scale(1,1); g.alpha(0.5);\n    g.fill('$accent'); g.stroke('$fg', 2); g.rect(0,0,1,1); g.strokeRect(0,0,1,1); g.circle(1,1,1); g.line(0,0,1,1);\n    g.path('M 0 0 L 1 1', 'both'); g.text('hi', 1, 2, {size: 20, color: '$text'}); g.restore();\n  });\n}\n",
+		"in string and comment":      "export default function scene(api) {\n  api.onFrame(function (t, g) {\n    // g.fillRect(0,0,1,1)\n    const s = 'g.fillRect' + `g.arc`;\n    g.text(s, 1, 2);\n  });\n}\n",
+		"declared palette name":      "export default function scene(api) {\n  const $bg = '#fff';\n  api.onFrame(function (t, g) { g.fill($bg); });\n}\n",
+		"other object and named ref": "export default function scene(api) {\n  const o = {};\n  function draw(t, g) { g.fill('$bg'); }\n  api.onFrame(draw);\n  api.onFrame(function (t, g) { o.g.x = 1; o.fillRect = 2; });\n}\n",
+		"object key":                 "export default function scene(api) {\n  api.shape('rect', {$bg: 1});\n}\n",
+	}
+	for name, src := range cases {
+		t.Run(name, func(t *testing.T) {
+			if res := BundleCodeScene([]byte(src), "s1", 0); len(res.Errors) != 0 {
+				t.Fatalf("errors: %+v", res.Errors)
+			}
+		})
+	}
+}

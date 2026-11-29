@@ -35,6 +35,7 @@ import { createSealife } from './sysworld-sealife.js';
 import { createParticles } from './sysworld-particles.js';
 import { createSoundFrame } from './sysworld-sound-frame.js';
 import { createFurnitureSets, setDesigns, FURNITURE_LOD } from './sysworld-furniture-lod.js';
+import { createFoliage, treeScale, foliageTint, isFoliage } from './sysworld-foliage.js';
 export { createCityAmbience } from './sysworld-audio.js';
 
 // Metres, Y up. Stable district anchors are shared with the accessible map.
@@ -90,7 +91,9 @@ export function sharedMaterialKey(material) { return material.name + (material.v
 // Kit v3 placements, instanced like `placements` but loaded from ui/3d/system-world/v3/: the street modules (fixed
 // length, never stretched; sysworld-ground.js) and the phase 4 furniture and signs (sysworld-furnishing.js).
 export const streetPlacements = streetModules().map(m => ({ asset: m.id, x: m.x, z: m.z, y: 0, angle: m.angle, scale: [1, 1, 1] }));
-export const kitPlacements = [...streetPlacements, ...furnishing().map(f => ({ asset: f.asset, x: f.x, z: f.z, y: f.y, angle: f.angle, scale: [1, 1, 1], area: f.area }))];
+// A tree grows: every placement gets its own size, so a row of trees is not a row of clones.
+// The size belongs to the placement, so the crown, the trunk and the shadow grow together.
+export const kitPlacements = [...streetPlacements, ...furnishing().map(f => ({ asset: f.asset, x: f.x, z: f.z, y: f.y, angle: f.angle, scale: isFoliage(f.asset) ? treeScale(f.x, f.z) : [1, 1, 1], area: f.area }))];
 const FURNISHED = new Map();   // phase 6: furniture design -> piece count; the worthwhile ones get near and far sets (setDesigns)
 for (const f of furnishing()) if (f.asset !== 'banner-mast') FURNISHED.set(f.asset, (FURNISHED.get(f.asset) || 0) + 1);
 // Designs kit v3 took over from v1 in phase 2. Wherever both kits ship an id, v3 wins: districts,
@@ -169,6 +172,8 @@ export async function createCity(host, options) {
   const reportProgress = () => { const s = surfaces?.progress(); options.onProgress?.(loadBytes + (s?.bytes || 0), expectedBytes + (s?.expected || 0)); };
   const surfaces = createSurfaces(renderer, { url: file => options.resourceURL('/3d/system-world/textures/v1/' + file), onProgress: () => reportProgress(),
     shelters: interiors.map(r => [r.x - r.width / 2, r.z - r.depth / 2, r.x + r.width / 2, r.z + r.depth / 2]) });
+  // Runtime foliage: the street trees get their own canopy and bark (sysworld-foliage.js).
+  const foliage = createFoliage({ surfaces });
   // Kit v3 window panes share one interior-mapped glass material (sysworld-windows.js).
   const windows = createWindows();
   // Resident and furniture sprites behind the panes (medium and up): loaded once, lazily, after first display, outside the byte accounting.
@@ -244,9 +249,9 @@ export async function createCity(host, options) {
   world.add(plots);
   // Lawn and paving over the purpose plots (backlog item 7): 2 cm instanced slabs, one draw each, surface maps of
   // the leaf and setts kinds (the lawn is not `city.leaf`, so it never sways).
-  const lawnMaterial = new THREE.MeshStandardMaterial({ name: 'lawn', color: 0x2a5230, metalness: 0, roughness: .9 });
+  const lawnMaterial = new THREE.MeshStandardMaterial({ name: 'lawn', color: 0x33502f, metalness: 0, roughness: .92 });
   const pavingMaterial = new THREE.MeshStandardMaterial({ name: 'paving', color: 0x6f6a62, metalness: .05, roughness: .75 });
-  matSet.add(lawnMaterial); matSet.add(pavingMaterial); surfaces.apply(lawnMaterial, 'world', 'city.leaf'); surfaces.apply(pavingMaterial, 'world', 'city.setts');
+  matSet.add(lawnMaterial); matSet.add(pavingMaterial); surfaces.apply(lawnMaterial, 'world', 'lawn'); surfaces.apply(pavingMaterial, 'world', 'city.setts');
   const groundCover = [['lawn', lawnMaterial], ['paving', pavingMaterial]].map(([kind, material]) => {
     const rects = SURFACES.filter(s => s.kind === kind), mesh = new THREE.InstancedMesh(slabGeometry, material, Math.max(1, rects.length));
     rects.forEach((s, i) => mesh.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3((s.x0 + s.x1) / 2, .01, (s.z0 + s.z1) / 2), new THREE.Quaternion(), new THREE.Vector3(s.x1 - s.x0, .02, s.z1 - s.z0))));
@@ -373,6 +378,9 @@ export async function createCity(host, options) {
           n.material = Array.isArray(n.material) ? shared : shared[0];
           surfaces.prepare(n);
         });
+        // The street trees: a rebuilt canopy and a bark trunk (sysworld-foliage.js). The kit file
+        // itself is untouched, so the manifest, its hashes and the asset pipeline stay as they are.
+        if (kit === 'v3') foliage.upgrade(gltf.scene, id, lod);
         return gltf.scene;
       } finally { clearTimeout(timer); requests.delete(controller); }
     })().catch(e => { cache.delete(key); throw e; }));
@@ -409,19 +417,28 @@ export async function createCity(host, options) {
           new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.angle), new THREE.Vector3(...p.scale));
         template.traverse(n => {
           if (!n.isMesh || (p.asset === 'banner-mast' && partOf(n, ['banner']))) return;
-          if (!batches.has(n.uuid)) batches.set(n.uuid, { node: n, matrices: [], near: NEAR.has(p.asset) });
-          batches.get(n.uuid).matrices.push(new THREE.Matrix4().multiplyMatrices(matrix, n.matrixWorld));
+          if (!batches.has(n.uuid)) batches.set(n.uuid, { node: n, matrices: [], colours: [], near: NEAR.has(p.asset) });
+          const batch = batches.get(n.uuid);
+          batch.matrices.push(new THREE.Matrix4().multiplyMatrices(matrix, n.matrixWorld));
+          // A grove is not one green: the leaves of every tree get their own tone (sysworld-foliage.js).
+          const colour = foliageTint(p.asset, n.material?.name, p.x, p.z);
+          batch.colours.push(colour || [1, 1, 1]);
         });
       };
       for (const p of placements) add(p, (p.z < -100 ? distant : loaded).get(p.asset));
       for (const p of kitPlacements) if (kit.has(p.asset) && !farKit.has(p.asset)) add(p, kit.get(p.asset));
-      for (const { node, matrices, near } of batches.values()) {
+      for (const { node, matrices, colours, near } of batches.values()) {
         const mesh = new THREE.InstancedMesh(node.geometry, node.material, matrices.length);
         matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
+        if (colours.some(c => c[0] !== 1 || c[1] !== 1 || c[2] !== 1)) {
+          const buffer = new Float32Array(matrices.length * 3);
+          colours.forEach((c, i) => buffer.set(c, i * 3));
+          mesh.instanceColor = new THREE.InstancedBufferAttribute(buffer, 3); mesh.instanceColor.needsUpdate = true;
+        }
         mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.near = near; staticCity.add(mesh);
       }
       // Furniture (phase 6): near and far sets per design instead of one city-wide batch (sysworld-furniture-lod.js).
-      furnitureSets = farKit.size ? createFurnitureSets({ pieces: kitPlacements.filter(p => farKit.has(p.asset)), near: kit, far: farKit, isNear: id => NEAR.has(id) }) : null;
+      furnitureSets = farKit.size ? createFurnitureSets({ pieces: kitPlacements.filter(p => farKit.has(p.asset)), near: kit, far: farKit, isNear: id => NEAR.has(id), tint: (asset, material, p) => foliageTint(asset, material, p.x, p.z) }) : null;
       if (furnitureSets) { furnitureSets.meshes.forEach(m => staticCity.add(m)); furnitureSets.sync(camera.position, 0, true); }
       // The banner cloth gets its own instances (sysworld-parts.js); the mast stays in the static batch.
       const masts = kitPlacements.filter(p => p.asset === 'banner-mast' && kit.has(p.asset));
@@ -740,7 +757,7 @@ export async function createCity(host, options) {
     if (disposed) return; disposed = true; generation++; abort.abort(); clearTimeout(lifeTimer); requests.forEach(c => c.abort());
     keys.clear(); if(document.pointerLockElement === canvas) document.exitPointerLock();
     options.signal?.removeEventListener('abort', dispose); cleanup.forEach(fn => fn()); observer?.disconnect(); controls.dispose();
-    life?.dispose();companion?.dispose();experience?.dispose();weather.dispose(); hologram.dispose(); drones.dispose();contact.dispose();traffic.dispose(); atmosphere.dispose(); surfaces.dispose(); windows.dispose(); lobbyRender.dispose(); harbour.dispose(); gulls.dispose(); sealife.dispose(); particles.dispose(); flow.dispose(); clearGroup(staticCity); clearGroup(landmarks); beacons.dispose(); plots.dispose(); groundCover.forEach(m => m.dispose());
+    life?.dispose();companion?.dispose();experience?.dispose();weather.dispose(); hologram.dispose(); drones.dispose();contact.dispose();traffic.dispose(); atmosphere.dispose(); surfaces.dispose(); foliage.dispose(); windows.dispose(); lobbyRender.dispose(); harbour.dispose(); gulls.dispose(); sealife.dispose(); particles.dispose(); flow.dispose(); clearGroup(staticCity); clearGroup(landmarks); beacons.dispose(); plots.dispose(); groundCover.forEach(m => m.dispose());
     geoSet.forEach(g => g.dispose()); matSet.forEach(m => m.dispose());
     composer.passes.forEach(p => p.dispose?.()); composer.dispose(); environment.dispose(); sun.shadow.dispose();
     renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); cache.clear(); materials.clear();

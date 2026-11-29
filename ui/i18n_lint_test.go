@@ -1124,7 +1124,8 @@ var desktopLocalI18nHelpers = map[string]localI18nHelper{
 	"js/desktop/apps/chibi-sensei/chibi-sensei-chat.js":     {name: "t", prefix: "chibi_sensei."},
 	"js/desktop/apps/chibi-sensei/chibi-sensei-test.js":     {name: "t", prefix: "chibi_sensei."},
 	"js/desktop/apps/chibi-sensei/chibi-sensei.js":          {name: "t", prefix: "chibi_sensei."},
-	"cfg/ruview.js": {name: "tr", prefix: "ruview."},
+	"js/desktop/apps/tubewatch.js":                          {name: "tr", prefix: "tubewatch."},
+	"cfg/ruview.js":                                         {name: "tr", prefix: "ruview."},
 }
 
 // desktopDynamicI18nPrefixes registers locale key prefixes that the Desktop
@@ -1187,6 +1188,13 @@ var desktopDynamicI18nPrefixes = []string{
 	"homedash.device_class.",
 	"homedash.action.",
 	"homedash.icon.",
+	"tubewatch.error.",
+	"tubewatch.st_",
+	"tubewatch.r_",
+	"tubewatch.mode_",
+	"tubewatch.len_",
+	"tubewatch.model_",
+	"tubewatch.no_",
 }
 
 // desktopDynamicI18nPrefixKeys returns every merged English key that belongs to

@@ -127,6 +127,8 @@ type playOptions struct {
 	framesSent  *atomic.Int64
 	skipReport  bool
 	reportTwice bool
+	// errorsBeforeReport are POSTed to /error before the report, as the page does for a scene it survives.
+	errorsBeforeReport []string
 }
 
 func httpDo(ctx context.Context, method, url, contentType string, header map[string]string, body []byte) ([]byte, int, error) {
@@ -187,6 +189,9 @@ func play(t *testing.T, o playOptions) func(ctx context.Context, base string) {
 			o.mutateRep(rep)
 		}
 		body, _ := json.Marshal(rep)
+		for _, eb := range o.errorsBeforeReport {
+			httpDo(ctx, "POST", base+"/error?t="+boot.Token, "application/json", nil, []byte(eb))
+		}
 		if !o.skipReport {
 			out, st, err := httpDo(context.WithoutCancel(ctx), "POST", base+"/report?t="+boot.Token, "application/json", nil, body)
 			if err != nil || st != 200 {

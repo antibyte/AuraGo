@@ -1,0 +1,83 @@
+{
+ "pinout": "feather_huzzah32",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 3,
+    "ground": 1,
+    "signal": 2,
+    "io": 21,
+    "nc": 1
+   },
+   "pins": [
+    {
+     "number": "JP1.16",
+     "name": "RST",
+     "type": "signal",
+     "ref": "Adafruit schematic ESP32 rev C, JP1 pin 16 RESET; pinout diagram: top left RESET, silk RST"
+    },
+    {
+     "number": "JP1.15",
+     "name": "3V",
+     "type": "power",
+     "ref": "Adafruit schematic JP1 pin 15 3.3V (AP2112-3.3 output); pinout diagram 3.3V; guide: 3V is the output from the 3.3V regulator"
+    },
+    {
+     "number": "JP1.14",
+     "name": "NC",
+     "type": "nc",
+     "ref": "Adafruit schematic JP1 pin 14 without a net; pinout diagram N/C"
+    },
+    {
+     "number": "JP1.12",
+     "name": "A0",
+     "type": "io",
+     "ref": "Adafruit schematic JP1 pin 12 A0_DAC2 = IO26; pinout diagram A0, 26, ADC2_CH9, DAC2; guide: A0 is GPIO #26, DAC2"
+    },
+    {
+     "number": "JP1.10",
+     "name": "A2",
+     "type": "io",
+     "ref": "Adafruit schematic JP1 pin 10 A2_I34; pinout diagram A2, 34, Input Only; guide: A2 is GPIO #34, not an output-capable pin"
+    },
+    {
+     "number": "JP1.6",
+     "name": "SCK",
+     "type": "io",
+     "ref": "Adafruit schematic JP1 pin 6 SCK = IO5; pinout diagram SCK, 5, VSPICS0; ESP32 datasheet v5.3 section 3: GPIO5 strapping pin"
+    },
+    {
+     "number": "JP1.1",
+     "name": "21",
+     "type": "io",
+     "ref": "Adafruit schematic JP1 pin 1 IO21; pinout diagram bottom left D21, 21"
+    },
+    {
+     "number": "JP3.1",
+     "name": "BAT",
+     "type": "power",
+     "ref": "Adafruit schematic JP3 pin 1 VBAT; pinout diagram VBAT, level with A0; guide: BAT is the positive voltage to/from the JST jack"
+    },
+    {
+     "number": "JP3.3",
+     "name": "USB",
+     "type": "power",
+     "ref": "Adafruit schematic JP3 pin 3 VBUS; pinout diagram VBUS; guide: USB is the positive voltage to/from the micro USB jack"
+    },
+    {
+     "number": "JP3.5",
+     "name": "12",
+     "type": "io",
+     "ref": "Adafruit schematic JP3 pin 5 IO12_A11; pinout diagram D12, 12, MTDI; guide: pull-down, output only recommended; ESP32 datasheet v5.3 table 3-1 MTDI"
+    },
+    {
+     "number": "JP3.12",
+     "name": "SDA",
+     "type": "io",
+     "ref": "Adafruit schematic JP3 pin 12 SDA = IO23; pinout diagram bottom right SDA, 23"
+    }
+   ]
+  }
+ ]
+}

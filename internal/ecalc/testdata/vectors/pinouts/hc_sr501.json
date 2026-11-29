@@ -1,0 +1,4 @@
+{"pinout": "hc_sr501", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 1}, "pins": [
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Handson Technology HC-SR501 user guide, pin outs and controls figure: Power at the left of the header (component side, header at the bottom), 5 to 20 VDC; Joy-IT SEN-HC-SR501 manual 2024-04-16 connection figure: VCC left; Last Minute Engineers figure (lens side): VCC = pin 3 at the right"},
+  {"number": "OUT", "name": "OUT", "type": "signal", "ref": "Handson figure: Output in the middle, high is 3.3V; Joy-IT figure: DATA in the middle; Last Minute Engineers figure: OUT = pin 2"},
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Handson figure: Ground at the right; Joy-IT figure: GND right; Last Minute Engineers figure (lens side): GND = pin 1 at the left"}]}]}

@@ -1,0 +1,8 @@
+{"pinout": "tft_gc9a01", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 4, "data": 2}, "pins": [
+  {"number": "1", "name": "GND", "type": "ground", "ref": "LCDWiki 1.28inch IPS Module interface definition 1 = GND; picture MSP1281_003, rightmost pad GND (square); schematic J1 pin 1 = GND"},
+  {"number": "2", "name": "VCC", "type": "power", "ref": "LCDWiki interface definition 2 = VCC (3.3V/5V); picture, second pad from the right VCC; schematic J1 pin 2 = VCC to the XC6206"},
+  {"number": "3", "name": "SCL", "type": "data", "ref": "LCDWiki interface definition 3 = SCL (SPI bus clock signal); picture SCL; schematic J1 pin 3 = SCL"},
+  {"number": "4", "name": "SDA", "type": "data", "ref": "LCDWiki interface definition 4 = SDA (SPI bus write data signal); picture SDA; schematic J1 pin 4 = SDA"},
+  {"number": "6", "name": "DC", "type": "signal", "ref": "LCDWiki interface definition 6 = DC; picture DC; schematic J1 pin 6 = RS; Galaxycore GC9A01A Rev.1.0, DCX = 0 command, 1 data"},
+  {"number": "7", "name": "CS", "type": "signal", "ref": "LCDWiki interface definition 7 = CS (low level enable); picture CS; schematic J1 pin 7 = CS"},
+  {"number": "8", "name": "BLK", "type": "signal", "ref": "LCDWiki interface definition 8 = BLK; picture, leftmost pad BLK; schematic J1 pin 8 = TFT_BL"}]}]}

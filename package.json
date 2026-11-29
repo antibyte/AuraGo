@@ -67,6 +67,7 @@
     "build:storymaker-ranges": "node scripts/build-storymaker-ranges.mjs",
     "check:storymaker-ranges": "node scripts/build-storymaker-ranges.mjs --check",
     "build:pinball": "node scripts/build-pinball-assets.mjs && node scripts/build-pinball.mjs",
+    "test:chess-figures": "node scripts/test-chess-figures.mjs",
     "test:pinball": "node scripts/test-pinball.mjs"
   },
   "dependencies": {

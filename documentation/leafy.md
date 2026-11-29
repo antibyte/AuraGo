@@ -21,7 +21,9 @@ press Esc to put the scissors away.
 **Trim to pot** cuts all vines after confirmation. A cut can be undone for
 30 seconds; healthy cut stems produce new shoots after six biological hours.
 Drag the pot or the grip below it with mouse or
-touch to reposition the plant. A short click or tap on the pot opens care.
+touch to reposition the plant. The pot can be dragged all the way down to the
+bottom edge of the screen, so the plant may stand over the dock. A short click
+or tap on the pot opens care.
 You can also focus the grip and use arrow keys to move the plant.
 
 **Vacation** freezes growth and care, including while the desktop is closed.
@@ -35,7 +37,9 @@ one plant; pot placement is saved separately in each browser.
 - Existing local Three.js 0.186.1, loaded only with the widget. Botanical leaf textures on eight curved
   mesh variations, tapered stems, ceramic pot, moss, tendrils and seasonal flowers.
   Fruity light uses ivory ceramic; dark themes use graphite.
-- One transparent canvas inside the workspace, above icons/widgets and below windows. Ordinary
+- One transparent canvas inside the workspace, above icons/widgets and below windows. The canvas
+  reaches the viewport bottom, so a pot dragged down may overlap the dock; the dock and open
+  windows stay above the foliage. Ordinary
   foliage is click-through; scissors explicitly capture canvas input.
 - A maximum of 64 branches, 36 nodes per branch, 960 sampled leaves and 80
   flowers. Stable sampling distributes leaves across the complete plant.

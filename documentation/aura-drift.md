@@ -12,11 +12,12 @@ the earlier top-down plan `plans/2026-11-04-aura-drift-racing-plan.md`, which is
 - **The first human play-test happened:** the owner reported that every opponent was slower
   than the player, which made races dull. `aura-drift-ai.js` now shares the player's
   full-throttle ceiling and brakes against the track radius; `scripts/test-aura-drift-balance.mjs`
-  pins that parity. A later play-test found the steering too strong: the control axis is now
-  progressive and the wheel lock wider (see "Control feel" below). Sound mix, visual taste and
-  the rest of the driving feel are still unverified by a person, and nobody has listened to the
-  pack yet. The tests below check contracts and numbers, not enjoyment; further tuning waits for
-  more play feedback.
+  pins that parity. Later play-tests tuned steering progression/wheel lock (see "Control feel"
+  below) and added post-step impact-scaled barrier deceleration with subtle human-like AI line/pace
+  variation and post-wall-hit recovery while keeping vehicle physics identical between player and AI.
+  Sound mix, visual taste and the rest of the driving feel are still unverified by a person, and
+  nobody has listened to the pack yet. The tests below check contracts and numbers, not enjoyment;
+  further tuning waits for more play feedback.
 - **Frame cost is measured on one GPU only:** an Intel Arc B580 at the High tier, 1536×1152,
   during the countdown only: about 13 ms median per frame (about 4 ms JavaScript, 9 ms GPU).
   Nothing has been measured on an integrated GPU, and nothing during a full race.
@@ -95,12 +96,12 @@ garage.
 | --- | --- | --- | --- | --- | --- |
 | Vektor | wedge | 1.00 | 1.00 | 1.00 | Slipstream pulls 25 % harder |
 | Kobalt | GT | 0.96 | 1.02 | 1.06 | 6 % more grip on wet roads |
-| Lumen | muscle | 1.08 | 1.12 | 0.95 | Drift turbo lasts 20 % longer |
+| Lumen | muscle | 1.08 | 1.12 | 0.99 | Drift turbo lasts 20 % longer |
 | Tundra | rally | 0.92 | 0.92 | 1.04 | 18 % more grip on loose ground |
-| Softeis | van | 1.10 | 1.35 | 0.92 | Boost pads last 40 % longer |
-| Mähkönig | mower | 0.72 | 0.50 | 1.12 | Smashable things do not slow it |
-| Couch-Potato | sofa | 0.90 | 0.72 | 0.88 | Trick points ×1.25, more drift nitro |
-| Big Bertha | truck | 1.25 | 1.60 | 0.98 | Mines and shocks push 40 % less; crates and small animals do not slow it |
+| Softeis | van | 1.10 | 1.35 | 0.99 | Boost pads last 40 % longer |
+| Mähkönig | mower | 0.72 | 0.50 | 1.10 | Smashable things do not slow it |
+| Couch-Potato | sofa | 0.90 | 0.72 | 0.98 | Trick points ×1.25, more drift nitro |
+| Big Bertha | truck | 1.25 | 1.60 | 1.02 | Mines and shocks push 40 % less; crates and small animals do not slow it |
 
 Tall cars (Big Bertha, Softeis) raise the chase camera and back it off from their manifest
 heights, so they do not fill the screen.
@@ -168,12 +169,12 @@ while Space is held.
 | Bubble Shield | `shield` | 1 | 1.2 | 0 | no | Blocks hits for four seconds and repairs a little |
 | Rubber Ducks | `ducks` | 1 | 1.4 | 80 | no | Five ducks chase a rival |
 | Railgun | `railgun` | 1 | 2.0 | 220 | no | Charges, then a beam; breaks shields |
-| Toast Torch | `flamethrower` | 1 | 0.5 | 18 | yes | Fire ahead; melts frost |
+| Toast Torch | `flamethrower` | 1 | 0.5 | 24 | yes | Fire ahead; melts frost |
 | Frost Grenade | `frost` | 1 | 1.2 | 30 | no | Ice patch that freezes cars; flames melt it |
 | Air Horn | `air_horn` | 1 | 1.0 | 18 | no | Shoves rivals away and clears projectiles |
 | Black Hole | `black_hole` | 1 | 1.8 | 45 | no | Sucks in everything nearby, you included |
 | Disco Ball | `disco` | 1 | 1.4 | 20 | no | Rivals wobble in time while steering |
-| Boxing Glove | `glove` | 1 | 1.0 | 7 | no | Punches whoever is right in front |
+| Boxing Glove | `glove` | 1 | 1.0 | 11 | no | Punches whoever is right in front |
 | Harpoon | `harpoon` | 1 | 1.6 | 60 | no | Tows you to the next rival on a rope |
 | Cow Catapult | `cow` | 1 | 2.0 | 180 | no | Lobs a cow in front of a rival; she lands softly |
 | Cloak | `cloak` | 1 | 1.2 | 0 | no | Three seconds invisible and untouchable, no firing |
@@ -272,23 +273,7 @@ weather motion are removed by reduced motion.
   rigid accessory joints, audience animation and placement bounds. Colours are baked into
   vertices; car budgets are 30000 triangles/1.25 MiB each, within the unchanged 18 MiB pack cap.
   The complete selection and reproduction checks are in `assets/aura-drift/README.md`.
-- Look: golden-hour diorama lighting, hemisphere and sun, a sky shader with the biome palette,
-  shadow maps by tier, weather (rain, snow, fog, haze) drawn in the sky, terrain and props,
-  instanced car lamps, reverse lights, softeis roof beacon, road underglow pools, exhaust
-  backfire pops and wingtip aero vortex streaks. A quiet camera-relative mote layer gives each
-  biome its own air (pollen, sand, sea spray, fireflies, embers, ice crystals, neon bokeh);
-  it is scaled by the quality tier and switched off by reduced motion. Near misses, style banks,
-  sector splits, cloak changes, bomb ticks and high-speed driving also have their own particle
-  feedback. The weather round ties the effects to the conditions state: the sky shader crossfades
-  between the two scheduled kinds, leans its precipitation with the gust, whitens the dome on a
-  strike and briefly lifts the hemisphere light; the mote layer and the rain in the Canvas 2D view
-  lean the same way, wet roads throw headlamp-lit spray and splash sounds, and a strike adds a
-  full-screen flash plus a ground ring. Three further layers answer the player's own driving:
-  rain leaves short-lived ripple rings, but only where `AD.sampleTrack` still finds tarmac around
-  the camera; a drifting car carries a teal-to-turbo sigil on the road (radius follows the yaw
-  rate, the palette the drift level, OVER_CORE the overdrive); a gust
-  sweeps a broad wave of biome motes with leaves past the camera and hard braking above 30 units
-  leaves glowing brake dust at the rear wheels.
+- Look: biome-aware PMREM reflections and golden-hour/nocturnal diorama lighting (`sun`/`hemi`/IBL react dynamically to weather dimming, glare and lightning), a dual-layer cumulus + cirrus sky shader with biome palette, tinted twinkling stars and harbour wave-crest glints, shadow maps by tier, macro-blended hillside textures (eliminating 32 m tiling repetition), road micro-relief `bumpMap`s, 3D beveled kerbs, instanced outer-corner apex chevrons, reflective `MeshPhysicalMaterial` puddles, weather (rain, snow, fog, haze) drawn in the sky, terrain and props, start-gantry lamps sorted left-to-right in sync with the HUD countdown, twin front projector headlight beams, ruby rear brake-light road bounce, reverse lights, softeis roof beacon, road underglow pools, exhaust backfire pops and sleek off-car wind ribbons + wingtip aero streaks. When motion effects are enabled, the chase camera adds subtle corner banking, boost surge and landing suspension dip alongside horizon-aligned post radial blur, car idle/upshift chassis response and outer-rim HUD speed lines. A quiet camera-relative mote layer gives each biome its own air (pollen, sand, sea spray, fireflies, embers, ice crystals, neon bokeh); it is scaled by the quality tier and switched off by reduced motion. Near misses, style banks, sector splits, cloak changes, bomb ticks and high-speed driving also have their own particle feedback. The weather round ties the effects to the conditions state: the sky shader crossfades between the two scheduled kinds, leans its precipitation with the gust, whitens the dome on a strike and briefly lifts the hemisphere light; the mote layer and the rain in the Canvas 2D view lean the same way, wet roads throw headlamp-lit spray and splash sounds, and a strike adds a full-screen flash plus a ground ring. Three further layers answer the player's own driving: rain leaves short-lived ripple rings, but only where `AD.sampleTrack` still finds tarmac around the camera; a drifting car carries a teal-to-turbo sigil on the road (radius follows the yaw rate, the palette the drift level, OVER_CORE the overdrive); a gust sweeps a broad wave of biome motes with leaves past the camera and hard braking above 30 units leaves glowing brake dust at the rear wheels.
 - The 3D view needs WebGL2. Without it the game falls back to the Canvas 2D view.
 - On `auto`, a software GL renderer (the renderer string matches SwiftShader, llvmpipe or
   software) is rejected and the 2D view is used. An explicit graphics tier still accepts it.
@@ -372,9 +357,10 @@ A later play-test found the steering too intense: a short key press threw the no
 while a held key had little wheel angle left for a tight corner. The answer splits the two
 complaints without giving the rivals a different solver:
 
-- `readInput` (`aura-drift.js`) maps the digital key ramp through `AD.steerCurve`
-  (`AD.STEER_LINEAR` = 0.60). Light input is damped, ±1 still reaches full scale, so a held
-  key winds on the complete lock. The AI writes its controller output straight into
+- `readInput` (`aura-drift.js`) advances an uncurved `rawSteer` state through `AD.digitalSteer`
+  and maps it via `AD.steerCurve` (`AD.STEER_LINEAR` = 0.60). Light input is damped, ±1 reaches
+  full scale without feedback clipping, and longitudinal load transfer is clamped so cars keep
+  front steering bite under throttle and boost. The AI writes its controller output straight into
   `stepVehicle`: it shares the physics, not the keyboard ramp.
 - `aura-drift-physics.js` raises `MAX_STEER` from 0.50 to 0.58 rad and keeps the 0.018 speed
   taper: the wider lock is the same percentage at every speed, which leaves the drift mode's
@@ -387,8 +373,9 @@ complaints without giving the rivals a different solver:
   A key held for half a second still reaches the same heading change.
   `scripts/test-aura-drift-physics.mjs` pins the tap, the ratio, both wheel angles and the
   one-g corner; the camera checks above still own the direction.
-- Recorded tapes from the old response cannot replay: `AD.GHOST_HANDLING` moved from 3 to 4.
-  Bump it with every further handling change.
+- Recorded tapes from older handling versions cannot replay: `AD.GHOST_HANDLING` sits at 7
+  after adding post-step wall resolution and impact-scaled barrier slowdown. Bump it with
+  every further handling or elevation change.
 
 ## Physics, tracks and style
 
@@ -445,12 +432,15 @@ complaints without giving the rivals a different solver:
   6 m/s relative speed or more, then separate cleanly. Each driver earns 80 points times their
   own multiplier once per pass. Contact cancels that pair's bonus. The HUD shows pending
   points, the multiplier and the drift link timer.
-- **AI and balance:** opponents use the identical solver, so their straight-line ceiling is
-  the car's full-throttle force-balance speed (`AD.aiTerminalSpeed`), exactly what a player in
-  the same car reaches; weather, surface rolling resistance, damage, toast, hot-potato thrust
-  and nitro are included. A short fixed-window pure-pursuit aim keeps them on the racing line,
-  and a braking envelope over the track radius (rad/m) at fixed metre distances sets corner
-  speeds from grip, car handling and driver skill. Grip never reduces straight-line speed.
+- **AI and balance:** opponents use the identical solver and identical barrier physics
+  (post-step `resolveWall` with impact-scaled deceleration and continuous scrape drag), so their
+  straight-line ceiling is the car's full-throttle force-balance speed (`AD.aiTerminalSpeed`),
+  exactly what a player in the same car reaches; weather, surface rolling resistance, damage,
+  toast, hot-potato thrust, boost pads, overdrive and nitro are included. A short fixed-window
+  pure-pursuit aim keeps them on the racing line with subtle deterministic line/pace variation,
+  smoothed steering and a brief recovery pause after barrier impacts, while a braking envelope
+  over the track radius (rad/m) at fixed metre distances sets corner speeds from grip, car
+  handling and driver skill. Grip never reduces straight-line speed.
   Catch-up stays bounded and disclosed (at most 6 % target speed, never grip, in all sixteen
   languages), nitro is spent only on clean straights, and a two-stage recovery (brief reverse,
   then a deterministic marshal respawn) clears pinned cars.
@@ -462,7 +452,7 @@ complaints without giving the rivals a different solver:
   during overdrive. Reduced motion hides both effects. Deep water reduces front grip and throws spray, while
   an oil slick releases the rear more strongly on the side that touched it. The tyres recover
   progressively after leaving either. Keyboard and touch steering ease into short taps. A boost
-  pad gives an immediate forward nudge and a second of extra thrust. The narrow gold lightning
+  pad gives a crisp forward kick (+16 km/h) and 1.2 seconds of strong extra thrust. The narrow gold lightning
   plate sits on the inside of a sustained bend. Enter it pointing downtrack for an immediate
   kick of up to 54 km/h and 1.15 seconds of extra thrust. The first hit each lap banks
   500 style points. Shallow circuits skip this plate.
@@ -495,8 +485,13 @@ described by its `manifest.json`, which marks each file `own-synthesis` or with 
   `sfx-weather.mjs`: `weather.thunder` (3, delayed by the strike distance), `weather.gust` (3),
   `weather.splash` (3, wet-road spray at speed) and `weather.shift` (2, the sky changing).
 - **Engines (about 0.66 MB):** eight cars times four layers (idle, low, mid, high), two seconds,
-  mono and seamless. The player's engine crossfades the four layers by rpm with equal power;
-  each rival plays the mid layer of its own car, spatialised.
+  mono and seamless. The player's engine crossfades the four layers by rpm with equal power and feeds
+  the biome reverb bus alongside rivals, layered with car-specific `DRIVETRAIN` synthesis (turbo spool
+  & fluttering blow-off, straight-cut gear whine, upshift throttle cut, boost/overdrive afterburner
+  sub+noise, electric inverter drive on `couch`); each rival plays the mid layer of its own car,
+  spatialised. Live surface audio pairs stereo-panned kerb rumble strips, speed-pitched grit,
+  `v.planing`-driven hydro spray, airborne wind rush, subtle drift-charge harmonic hum and a biome
+  stereo convolver IR cache; the music bus adds a gentle airborne lowpass lift (`scoreFilter`).
 - **Music (about 9.7 MB):** per biome ONE generated instrumental song (`music/<biome>-song.ogg`,
   44 to 116 s, stereo Ogg Vorbis 96 kbps, equal-power loop crossfade baked in), plus the synthesised
   menu and results loops. The songs were generated locally with YuE2 Studio; their licence terms
@@ -571,9 +566,10 @@ The Desktop module loader loads the game modules and the three.js runtime (`ui/j
 FX atlas and shader definitions live in `aura-drift-fx-resources.js`; each FX instance
 creates and disposes its own atlas. The particle update and event mapping stay in `aura-drift-fx.js`.
 `aura-drift-env-fx.js` adds instanced ground contact shadows and biome optical highlights
-(sunbeams, animated alpine cable-cars, harbour lighthouse beam and water wakes, salt UFO tractor beam
-and geysers, industry power lines and plumes, glacier floodlights, and metro street-lamp cones and
-sky searchlights), scaled by quality tier and frozen under reduced motion.
+(sunbeams, circling sky birds, drifting valley mist ribbons, animated alpine cable-cars, harbour
+lighthouse beam, storm-lantern cones/pools and water wakes, salt UFO tractor beam and geysers,
+industry power lines and plumes, glacier floodlights, and metro street-lamp cones and sky
+searchlights), scaled by quality tier, reactive to `gust`/`wetness`, and frozen/hidden under reduced motion.
 `window.AuraDriftApp.stats()` is a read-only per-window diagnostic: race state, time, speed,
 pause, quality, renderer kind and caches, post status and audio status.
 

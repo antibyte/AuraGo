@@ -1,0 +1,7 @@
+{"pinout": "ftdi_basic", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 2, "data": 2}, "pins": [
+  {"number": "1", "name": "GND", "type": "ground", "ref": "SparkFun FTDI Basic-5V.brd: signal GND on JP1 pad 1; top silk GND and BLK at y = 13.97 mm"},
+  {"number": "2", "name": "CTS", "type": "signal", "ref": "SparkFun FTDI Basic-5V.brd: signal CTS on JP1 pad 2 and U1 (FT232RL) pad 11; top silk CTS at y = 11.11 mm"},
+  {"number": "3", "name": "5V", "type": "power", "ref": "SparkFun FTDI Basic-5V.brd: signal POWER on JP1 pad 3 and U1 pad 4; top silk 5V at y = 9.18 mm; product page: ships configured for 5 V, power and logic"},
+  {"number": "4", "name": "TXO", "type": "data", "ref": "SparkFun FTDI Basic-5V.brd: signal TXO on JP1 pad 4 and U1 pad 1; top silk TXO at y = 6.62 mm"},
+  {"number": "5", "name": "RXI", "type": "data", "ref": "SparkFun FTDI Basic-5V.brd: signal RXI on JP1 pad 5 and U1 pad 5; top silk RXI at y = 4.20 mm"},
+  {"number": "6", "name": "DTR", "type": "signal", "ref": "SparkFun FTDI Basic-5V.brd: signal DTR on JP1 pad 6 and U1 pad 2; top silk DTR and GRN at y = 1.27 mm; product page: the board breaks out DTR, not RTS"}]}]}

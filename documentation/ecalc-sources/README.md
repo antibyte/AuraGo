@@ -26,7 +26,8 @@ cross-check and notes.
   `typical values`.
 - **UNVERIFIED** marks a value that could not be confirmed. Transcribed standard values need two independent sources.
   Definitional data and binding legal text need one authoritative source. A search excerpt does not count as read.
-- Sources were accessed on 2026-11-02 (pinouts: 2026-11-04) and have not been rechecked since. Most standards themselves are paywalled, so the
+- Sources were accessed on 2026-11-02 (pinouts: 2026-11-04) and have not been rechecked since. The pinout items added later carry their own
+  access date in each record (2026-11-29 for the ICs and boards added in the second round). Most standards themselves are paywalled, so the
   values usually come from maker documents and published reproductions, as each file says.
 
 ## How the catalog uses this data

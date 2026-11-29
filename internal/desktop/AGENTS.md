@@ -86,7 +86,10 @@ The Service owns authorization, read-only state, mutation locks and cache invali
 - Pet lookups validate ids against `petIDPattern` and resolve manifest paths (`spritesheetPath`) only as relative, slash-separated paths without `..`, `:` or `\`, through an `os.Root` at `Pets` with every component Lstat-checked (real directories, regular final file, no links). Bundled-pet repair reinstalls only missing files (created with `O_EXCL`) and replaces a manifest only when it cannot be parsed, so customised bundled pets survive; it never writes through a link, and a pet refused for another reason (link, special file, missing custom spritesheet) is logged and skipped. Lookup, listing and repair errors name the pet id or "pets directory", never a host path (the OS error is logged server-side); user `InstallPet`/`DeletePet` errors still wrap OS errors.
 - Twenty-seven of the 31 sprite pets have separate bundled entries with subcategory `3d`
   and ordinary OpenPets fallbacks. Their IDs, anatomical kinds and joint counts
-  are listed in `assets/desktop-pets/catalog.json`.
+  are listed in `assets/desktop-pets/catalog.json`. The four chess King and Queen
+  entries (white and black) have no sprite counterpart: they are model-only and
+  fall back to their own model-rendered sheets. Each white/black pair is one picker
+  card with a Weiß/Schwarz toggle backed by `PetRuntime.modelVariant`.
   The browser maps only the reviewed id/subcategory pairs
   to fixed version-bound 3D assets; this adds no manifest-supplied model URL or
   server-side execution. Preserve the sprite pets and the current active pet.

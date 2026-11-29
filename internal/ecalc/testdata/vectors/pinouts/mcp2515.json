@@ -1,0 +1,88 @@
+{
+  "pinout": "mcp2515",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 10,
+        "data": 6
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "TXCAN",
+          "type": "data",
+          "ref": "Microchip DS20001801J, Table 1-1 (page 4) and Package Types (page 1)"
+        },
+        {
+          "number": "2",
+          "name": "RXCAN",
+          "type": "data",
+          "ref": "Microchip DS20001801J, Table 1-1 (page 4) and Package Types (page 1)"
+        },
+        {
+          "number": "3",
+          "name": "CLKOUT/SOF",
+          "type": "signal",
+          "ref": "Microchip DS20001801J, Table 1-1 (page 4) and Package Types (page 1)"
+        },
+        {
+          "number": "8",
+          "name": "OSC1",
+          "type": "signal",
+          "ref": "Microchip DS20001801J, Table 1-1 (page 4) and Package Types (page 1)"
+        },
+        {
+          "number": "9",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Microchip DS20001801J, Table 1-1 (page 4) and Package Types (page 1)"
+        },
+        {
+          "number": "12",
+          "name": "INT",
+          "type": "signal",
+          "ref": "Microchip DS20001801J, Table 1-1 (page 4) and Package Types (page 1)"
+        },
+        {
+          "number": "13",
+          "name": "SCK",
+          "type": "data",
+          "ref": "Microchip DS20001801J, Table 1-1 (page 4) and Package Types (page 1)"
+        },
+        {
+          "number": "14",
+          "name": "SI",
+          "type": "data",
+          "ref": "Microchip DS20001801J, Table 1-1 (page 4) and Package Types (page 1)"
+        },
+        {
+          "number": "15",
+          "name": "SO",
+          "type": "data",
+          "ref": "Microchip DS20001801J, Table 1-1 (page 4) and Package Types (page 1)"
+        },
+        {
+          "number": "16",
+          "name": "CS",
+          "type": "data",
+          "ref": "Microchip DS20001801J, Table 1-1 (page 4) and Package Types (page 1)"
+        },
+        {
+          "number": "17",
+          "name": "RESET",
+          "type": "signal",
+          "ref": "Microchip DS20001801J, Table 1-1 (page 4) and Package Types (page 1)"
+        },
+        {
+          "number": "18",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip DS20001801J, Table 1-1 (page 4) and Package Types (page 1)"
+        }
+      ]
+    }
+  ]
+}

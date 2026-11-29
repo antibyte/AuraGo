@@ -67,6 +67,10 @@ func handleVideoStudio(s *Server) http.HandlerFunc {
 			handleVideoStudioStatus(s, w, r)
 			return
 		}
+		if len(parts) == 1 && parts[0] == "voices" {
+			handleVideoStudioVoices(s, w, r)
+			return
+		}
 		if len(parts) == 3 && parts[0] == "luts" && parts[1] == "builtin" {
 			handleVideoStudioBuiltinLUT(s, w, r, parts[2])
 			return
@@ -254,6 +258,10 @@ func handleVideoStudioStatus(s *Server, w http.ResponseWriter, r *http.Request) 
 		"unavailable":     unavailable,
 		"encoder":         encoder,
 		"plan":            videoStudioPlanAvailabilityFor(cfg, videoStudioGenerationProfile(cfg, "")),
+		"voiceover": map[string]interface{}{
+			"available": runtime.Ready && tools.TTSReady(cfg, videoStudioPlanTTSRoute),
+			"provider":  videoStudioVoiceoverProvider(cfg),
+		},
 	})
 }
 
@@ -870,12 +878,15 @@ func handleVideoStudioJobCreate(s *Server, w http.ResponseWriter, r *http.Reques
 		Purpose           string            `json:"purpose,omitempty"`
 		Name              string            `json:"name,omitempty"`
 		Range             *videoStudioRange `json:"range,omitempty"`
+		Text              string            `json:"text,omitempty"`
+		Voice             string            `json:"voice,omitempty"`
+		SceneID           string            `json:"scene_id,omitempty"`
 	}
 	if err := decodeVideoStudioJSON(w, r, &body, desktopSmallJSONBodyLimit); err != nil {
 		writeVideoStudioError(w, http.StatusBadRequest, "invalid_job", "Job request is invalid.")
 		return
 	}
-	request = videoStudioJobRequest{AssetID: body.AssetID, Prompt: body.Prompt, NegativePrompt: body.NegativePrompt, DurationSeconds: body.DurationSeconds, Resolution: body.Resolution, AspectRatio: body.AspectRatio, FirstFrameAssetID: body.FirstFrameAssetID, LastFrameAssetID: body.LastFrameAssetID, ReferenceAssetIDs: body.ReferenceAssetIDs, IdempotencyKey: body.IdempotencyKey, Offset: body.Offset, Duration: body.Duration, Frame: body.Frame, ClipFrame: body.ClipFrame, Speed: body.Speed, Purpose: body.Purpose, Name: strings.TrimSpace(body.Name), Range: body.Range}
+	request = videoStudioJobRequest{AssetID: body.AssetID, Prompt: body.Prompt, NegativePrompt: body.NegativePrompt, DurationSeconds: body.DurationSeconds, Resolution: body.Resolution, AspectRatio: body.AspectRatio, FirstFrameAssetID: body.FirstFrameAssetID, LastFrameAssetID: body.LastFrameAssetID, ReferenceAssetIDs: body.ReferenceAssetIDs, IdempotencyKey: body.IdempotencyKey, Offset: body.Offset, Duration: body.Duration, Frame: body.Frame, ClipFrame: body.ClipFrame, Speed: body.Speed, Purpose: body.Purpose, Name: strings.TrimSpace(body.Name), Range: body.Range, Text: body.Text, Voice: strings.TrimSpace(body.Voice), SceneID: strings.TrimSpace(body.SceneID)}
 	if request.IdempotencyKey == "" {
 		request.IdempotencyKey = r.Header.Get("Idempotency-Key")
 	}
@@ -885,8 +896,8 @@ func handleVideoStudioJobCreate(s *Server, w http.ResponseWriter, r *http.Reques
 		return
 	}
 	kind := strings.ToLower(strings.TrimSpace(body.Kind))
-	if kind != "render" && kind != "preview" && kind != "probe" && kind != "generate" && kind != "reverse" && kind != "still" && kind != "duplicate" && kind != "range_render" {
-		writeVideoStudioError(w, http.StatusBadRequest, "invalid_job_kind", "Supported jobs are probe, preview, render, range_render, generate, reverse, still, and duplicate.")
+	if kind != "render" && kind != "preview" && kind != "probe" && kind != "generate" && kind != "reverse" && kind != "still" && kind != "duplicate" && kind != "range_render" && kind != "voiceover" {
+		writeVideoStudioError(w, http.StatusBadRequest, "invalid_job_kind", "Supported jobs are probe, preview, render, range_render, generate, reverse, still, duplicate, and voiceover.")
 		return
 	}
 	if kind == "generate" && !authenticateDesktopPermission(s, w, r, desktopScopeAdmin) {
@@ -906,6 +917,29 @@ func handleVideoStudioJobCreate(s *Server, w http.ResponseWriter, r *http.Reques
 		return
 	}
 	r = r.WithContext(manager.publicationContext(r.Context(), ""))
+	// The voice list is read before the project lock: Piper and Supertonic answer over the network (5 s bound).
+	var voiceList videoStudioVoiceList
+	if kind == "voiceover" {
+		if !tools.TTSReady(cfg, videoStudioPlanTTSRoute) {
+			writeVideoStudioError(w, http.StatusConflict, "voiceover_unavailable", "Text to speech is not set up for Video Studio.")
+			return
+		}
+		// Cloud speech bills per use: admin scope, as for generate.
+		if videoStudioVoiceoverIsCloud(videoStudioVoiceoverProvider(cfg)) && !authenticateDesktopPermission(s, w, r, desktopScopeAdmin) {
+			return
+		}
+		// Cheap text checks first, so an invalid request never asks piper or supertonic for a list.
+		if request.SceneID == "" {
+			if status, code, message := videoStudioVoiceoverTextCheck(strings.TrimSpace(request.Text), videoStudioVoiceoverProvider(cfg)); code != "" {
+				writeVideoStudioError(w, status, code, message)
+				return
+			}
+		}
+		if voiceList = s.videoStudioVoices(r.Context(), cfg); !voiceList.Ready {
+			writeVideoStudioError(w, http.StatusConflict, "voiceover_unavailable", "The active speech provider is not ready.")
+			return
+		}
+	}
 	var renderPrecondition desktop.FileWritePrecondition
 	// A range check renders the saved project like an export, so it binds to the saved ETag the same way.
 	if kind == "render" || kind == "range_render" {
@@ -1034,6 +1068,12 @@ func handleVideoStudioJobCreate(s *Server, w http.ResponseWriter, r *http.Reques
 			}
 		}
 	}
+	if kind == "voiceover" {
+		if status, code, message := s.videoStudioVoiceoverAdmission(r.Context(), svc, manager, projectID, &request, voiceList); code != "" {
+			writeVideoStudioError(w, status, code, message)
+			return
+		}
+	}
 	if kind == "preview" || kind == "probe" {
 		if !validVideoStudioAssetID(request.AssetID) {
 			writeVideoStudioError(w, http.StatusBadRequest, "invalid_asset_id", "A project asset_id is required.")
@@ -1093,6 +1133,7 @@ func handleVideoStudioJobCreate(s *Server, w http.ResponseWriter, r *http.Reques
 	work := &videoStudioWork{project: project, revision: revision, request: request}
 	work.admittedConfig = admittedConfig
 	work.admittedEpoch = manager.admissionEpoch()
+	work.voiceProvider = voiceList.Provider
 	if kind == "probe" {
 		record, _ := manager.mediaRecord(projectID, request.AssetID)
 		work.assetID, work.mediaPath = request.AssetID, record.Path
