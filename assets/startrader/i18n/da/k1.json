@@ -2,11 +2,14 @@
   "startrader.view3d.fallback.software": "Ingen hardware-3D fundet: taktisk visning.",
   "startrader.view3d.fallback.lost": "3D-billedet gik tabt: skiftet til taktisk visning.",
   "startrader.view3d.fallback.error": "3D-visning mislykkedes: skiftet til taktisk visning.",
+  "startrader.view3d.fallback.webgl2": "Ingen WebGL 2 fundet: taktisk visning.",
   "startrader.view3d.restored": "3D-visning genoprettet.",
   "startrader.view3d.tier.auto": "Auto",
   "startrader.view3d.tier.low": "Lav",
   "startrader.view3d.tier.medium": "Mellem",
   "startrader.view3d.tier.high": "Høj",
   "startrader.view3d.tier.ultra": "Ultra",
-  "startrader.view3d.tierChanged": "Grafikkvalitet: {tier}"
+  "startrader.view3d.tierChanged": "Grafikkvalitet: {tier}",
+  "startrader.view3d.unavailable.software": "3D-visning tilbydes ikke her: maskinen har ingen hardwareaccelereret grafik, kun softwaregengivelse. Den taktiske visning bruges.",
+  "startrader.view3d.unavailable.webgl2": "3D-visning tilbydes ikke her: browseren har ingen WebGL 2. Den taktiske visning bruges."
 }

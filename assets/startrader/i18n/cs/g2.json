@@ -1,6 +1,6 @@
 {
   "startrader.cantina.talk": "Promluvit",
-  "startrader.cantina.rumours": "Zvěsti",
+  "startrader.cantina.rumours": "Drby",
   "startrader.cantina.no_talk": "Barman má právě plno práce.",
   "startrader.cantina.bartender_idle": "{name} leští sklenici.",
   "startrader.cantina.bartender_role": "Barman",
@@ -103,6 +103,8 @@
   "startrader.comm.end": "Ukončit přenos",
   "startrader.comm.you_have": "Máš {credits}",
   "startrader.comm.hail_from": "Volání od {name}",
+  "startrader.comm.sender_derelict": "Opuštěný vrak",
+  "startrader.comm.sender_unknown": "Neznámá loď",
   "startrader.comm.port_with": "V rozhovoru: {name}",
   "startrader.end.victory_line": "Tvá listina je podepsána a obchodní koridory nesou tvé jméno.",
   "startrader.end.cause_unknown": "Příčina tvé ztráty není známa.",

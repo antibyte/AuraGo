@@ -4,5 +4,15 @@
   "startrader.music.blocked": "De muziek wacht op een klik",
   "startrader.music.unavailable": "Muziek is niet beschikbaar",
   "startrader.music.error": "Muziek gestopt: {message}",
-  "startrader.sfx.test": "Testgeluid"
+  "startrader.sfx.test": "Testgeluid",
+  "startrader.flow.view3dSlow": "Het 3D-beeld draait te traag op dit apparaat: overgeschakeld naar het tactisch beeld.",
+  "startrader.flow.launching": "De vlucht wordt voorbereid...",
+  "startrader.flow.launchingHint": "Schepen en stations worden geladen. Een ogenblik.",
+  "startrader.flow.strainTitle": "De aandrijving overbelasten?",
+  "startrader.flow.strainOk": "Aandrijving overbelasten",
+  "startrader.flow.strainText": "Voor deze sprong is er niet genoeg brandstof. Een geforceerde sprong leegt de tank en beschadigt de romp met {points} punten ({percent}%), en de reis duurt {days}.",
+  "startrader.flow.replaceAutoBroken": "Je autosave kan niet worden gelezen. Een nieuwe loopbaan overschrijft hem. Je genummerde sloten blijven ongemoeid.",
+  "startrader.flow.otherWindow": "StarTrader draait al in een ander venster",
+  "startrader.flow.otherWindowHint": "Twee vensters zouden elkaars opslagen overschrijven. Sluit het andere venster of ga er weer naartoe.",
+  "startrader.flow.otherWindowShow": "Dit venster tonen"
 }

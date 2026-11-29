@@ -1,5 +1,5 @@
 {
-  "startrader.boot.loading": "正在启动 StarTrader…",
+  "startrader.boot.loading": "正在启动 StarTrader……",
   "startrader.error.modules": "StarTrader 无法启动，因为部分组件未能加载。",
   "startrader.error.screen": "{name}界面不可用。",
   "startrader.error.sim": "飞行中出了问题。游戏已暂停。",
@@ -48,6 +48,7 @@
   "startrader.hub.cargo": "货物",
   "startrader.hub.fuel": "燃料",
   "startrader.hub.news": "新闻",
+  "startrader.hub.stardate": "星历",
   "startrader.hub.noNews": "暂无新闻",
   "startrader.hub.nextHop": "下一跃迁：{system}",
   "startrader.hub.nextGate": "下一站：通往{galaxy}的星门",

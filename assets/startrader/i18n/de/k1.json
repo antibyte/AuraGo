@@ -2,11 +2,14 @@
   "startrader.view3d.fallback.software": "Keine Hardware-3D gefunden: taktische Ansicht.",
   "startrader.view3d.fallback.lost": "3D-Kontext verloren: auf taktische Ansicht umgeschaltet.",
   "startrader.view3d.fallback.error": "3D-Ansicht fehlgeschlagen: auf taktische Ansicht umgeschaltet.",
+  "startrader.view3d.fallback.webgl2": "Kein WebGL 2 gefunden: taktische Ansicht.",
   "startrader.view3d.restored": "3D-Ansicht wiederhergestellt.",
   "startrader.view3d.tier.auto": "Auto",
   "startrader.view3d.tier.low": "Niedrig",
   "startrader.view3d.tier.medium": "Mittel",
   "startrader.view3d.tier.high": "Hoch",
   "startrader.view3d.tier.ultra": "Ultra",
-  "startrader.view3d.tierChanged": "Grafikqualität: {tier}"
+  "startrader.view3d.tierChanged": "Grafikqualität: {tier}",
+  "startrader.view3d.unavailable.software": "Die 3D-Ansicht gibt es hier nicht: Dieser Rechner hat keine Hardware-Grafikbeschleunigung, nur Software-Rendering. Es wird die taktische Ansicht verwendet.",
+  "startrader.view3d.unavailable.webgl2": "Die 3D-Ansicht gibt es hier nicht: Dieser Browser hat kein WebGL 2. Es wird die taktische Ansicht verwendet."
 }

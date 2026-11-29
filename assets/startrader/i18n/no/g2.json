@@ -103,6 +103,8 @@
   "startrader.comm.end": "Avslutt sendingen",
   "startrader.comm.you_have": "Du har {credits}",
   "startrader.comm.hail_from": "Anrop fra {name}",
+  "startrader.comm.sender_derelict": "Drivende vrak",
+  "startrader.comm.sender_unknown": "Ukjent skip",
   "startrader.comm.port_with": "Samtale med {name}",
   "startrader.end.victory_line": "Brevet ditt er undertegnet, og handelsrutene bærer navnet ditt.",
   "startrader.end.cause_unknown": "Årsaken til tapet ditt er ukjent.",

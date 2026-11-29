@@ -4,5 +4,15 @@
   "startrader.music.blocked": "音乐正等待一次点击",
   "startrader.music.unavailable": "音乐不可用",
   "startrader.music.error": "音乐已停止：{message}",
-  "startrader.sfx.test": "测试音效"
+  "startrader.sfx.test": "测试音效",
+  "startrader.flow.view3dSlow": "3D视图在这台设备上运行太慢，已切换为战术视图。",
+  "startrader.flow.launching": "正在准备飞行……",
+  "startrader.flow.launchingHint": "正在加载飞船和空间站。请稍候。",
+  "startrader.flow.strainTitle": "强行驱动引擎？",
+  "startrader.flow.strainOk": "强行驱动",
+  "startrader.flow.strainText": "燃料不足以完成这一跳。强行跃迁会耗尽油箱，并使船体受损{points}点（{percent}%），航程需要{days}。",
+  "startrader.flow.replaceAutoBroken": "你的自动存档无法读取。开始新生涯会将其覆盖。编号存档不受影响。",
+  "startrader.flow.otherWindow": "StarTrader已在另一个窗口中运行",
+  "startrader.flow.otherWindowHint": "两个窗口会互相覆盖对方的存档。请关闭另一个窗口，或切回那个窗口。",
+  "startrader.flow.otherWindowShow": "显示那个窗口"
 }

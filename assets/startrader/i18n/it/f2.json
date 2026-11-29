@@ -48,6 +48,7 @@
   "startrader.hub.cargo": "Carico",
   "startrader.hub.fuel": "Carburante",
   "startrader.hub.news": "Notizie",
+  "startrader.hub.stardate": "Data stellare",
   "startrader.hub.noNews": "Ancora nessuna notizia",
   "startrader.hub.nextHop": "Prossimo salto: {system}",
   "startrader.hub.nextGate": "Prossimo: portale per {galaxy}",

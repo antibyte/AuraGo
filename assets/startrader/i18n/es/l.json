@@ -4,5 +4,15 @@
   "startrader.music.blocked": "La música espera un clic",
   "startrader.music.unavailable": "La música no está disponible",
   "startrader.music.error": "La música se detuvo: {message}",
-  "startrader.sfx.test": "Probar sonido"
+  "startrader.sfx.test": "Probar sonido",
+  "startrader.flow.view3dSlow": "La vista 3D va demasiado lenta en este dispositivo: se ha cambiado a la vista táctica.",
+  "startrader.flow.launching": "Preparando el vuelo...",
+  "startrader.flow.launchingHint": "Cargando naves y estaciones. Un momento.",
+  "startrader.flow.strainTitle": "¿Forzar el motor?",
+  "startrader.flow.strainOk": "Forzar el motor",
+  "startrader.flow.strainText": "No hay combustible suficiente para este salto. Un salto forzado vacía el depósito y daña el casco en {points} puntos ({percent}%), y el viaje dura {days}.",
+  "startrader.flow.replaceAutoBroken": "No se puede leer tu autoguardado. Empezar una carrera nueva lo sobrescribe. Tus ranuras numeradas no se tocan.",
+  "startrader.flow.otherWindow": "StarTrader ya se está ejecutando en otra ventana",
+  "startrader.flow.otherWindowHint": "Dos ventanas se pisarían los guardados. Cierra la otra ventana o vuelve a ella.",
+  "startrader.flow.otherWindowShow": "Mostrar esa ventana"
 }

@@ -48,6 +48,7 @@
   "startrader.hub.cargo": "Last",
   "startrader.hub.fuel": "Drivstoff",
   "startrader.hub.news": "Nyheter",
+  "startrader.hub.stardate": "Stjernedato",
   "startrader.hub.noNews": "Ingen nyheter ennå",
   "startrader.hub.nextHop": "Neste hopp: {system}",
   "startrader.hub.nextGate": "Neste: gate til {galaxy}",

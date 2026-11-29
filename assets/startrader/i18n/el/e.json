@@ -15,11 +15,13 @@
   "startrader.sim.reason.no_dock": "Δεν υπάρχει θύρα πρόσδεσης εδώ.",
   "startrader.sim.reason.no_target": "Δεν έχει επιλεγεί στόχος.",
   "startrader.sim.reason.not_disabled": "Ο στόχος δεν είναι αχρηστευμένος.",
-  "startrader.sim.reason.busy": "Μια μετάδοση είναι ήδη ανοιχτή.",
+  "startrader.sim.reason.busy": "Όχι τώρα: μια μετάδοση, μια πρόσδεση ή μια φόρτιση άλματος βρίσκεται σε εξέλιξη.",
   "startrader.sim.reason.unsafe": "Η επιτάχυνση χρόνου δεν είναι ασφαλής τώρα.",
   "startrader.sim.reason.no_nav": "Δεν έχει οριστεί σημείο πλοήγησης.",
   "startrader.sim.reason.docking": "Η διαδικασία πρόσδεσης εκτελείται.",
   "startrader.sim.reason.ended": "Η πτήση τελείωσε.",
+  "startrader.sim.reason.full": "Η δεξαμενή είναι ήδη γεμάτη.",
+  "startrader.sim.reason.cooldown": "Δεν απάντησε κανείς ακόμη. Περίμενε λίγα λεπτά πριν καλέσεις ξανά.",
   "startrader.sim.reason.fire": "Η κρουαζιέρα σταμάτησε: βολή όπλων.",
   "startrader.sim.reason.hit": "Η κρουαζιέρα σταμάτησε: το πλοίο χτυπήθηκε.",
   "startrader.sim.reason.gravity": "Η κρουαζιέρα σταμάτησε: βαρυτικό πεδίο.",
@@ -60,7 +62,7 @@
   "startrader.sim.role.navy": "Ναυτικό",
   "startrader.sim.role.hunter": "Κυνηγός επικηρυγμένων",
   "startrader.sim.role.civ": "Πολίτης",
-  "startrader.sim.stance.hostile": "Εχθρικό",
-  "startrader.sim.stance.neutral": "Ουδέτερο",
-  "startrader.sim.stance.friendly": "Φιλικό"
+  "startrader.sim.stance.hostile": "Εχθρική",
+  "startrader.sim.stance.neutral": "Ουδέτερη",
+  "startrader.sim.stance.friendly": "Φιλική"
 }

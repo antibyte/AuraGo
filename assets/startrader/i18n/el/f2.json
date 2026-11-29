@@ -23,7 +23,7 @@
   "startrader.flow.toGate": "Ο αυτόματος πιλότος σε πηγαίνει στην πύλη.",
   "startrader.flow.massLocked": "Κλείδωμα μάζας: εδώ δεν γίνεται επιτάχυνση χρόνου.",
   "startrader.flow.rescued": "Διασώθηκες και ρυμουλκήθηκες στο λιμάνι. Το τέλος ήταν {cr}.",
-  "startrader.flow.podded": "Δραπέτευσες με κάψουλα και έφτασες στο λιμάνι.",
+  "startrader.flow.podded": "Δραπέτευσες με κάψουλα διαφυγής και έφτασες στο λιμάνι.",
   "startrader.flow.cause.killedBy": "Καταστράφηκες από {name}",
   "startrader.flow.cause.lost": "Χάθηκες στο βαθύ διάστημα",
   "startrader.flow.cause.abandoned": "Εγκατάλειψη εν πτήσει",
@@ -31,7 +31,7 @@
   "startrader.hub.tab.shipyard": "Ναυπηγείο",
   "startrader.hub.tab.outfitter": "Εξοπλιστήριο",
   "startrader.hub.tab.cantina": "Καντίνα",
-  "startrader.hub.tab.admin": "Γραφείο διοίκησης",
+  "startrader.hub.tab.admin": "Διοίκηση",
   "startrader.hub.tab.map": "Χάρτης άστρων",
   "startrader.hub.tab.status": "Πλοίο",
   "startrader.hub.tabShort.market": "Αγορά",
@@ -48,6 +48,7 @@
   "startrader.hub.cargo": "Φορτίο",
   "startrader.hub.fuel": "Καύσιμο",
   "startrader.hub.news": "Νέα",
+  "startrader.hub.stardate": "Αστρική ημερομηνία",
   "startrader.hub.noNews": "Κανένα νέο ακόμη",
   "startrader.hub.nextHop": "Επόμενο άλμα: {system}",
   "startrader.hub.nextGate": "Επόμενο: πύλη προς {galaxy}",
@@ -69,6 +70,6 @@
   "startrader.market.bestSell": "Καλύτερη πώληση: {cr} στο {place} ({ago})",
   "startrader.market.fuel": "Καύσιμο {have}/{cap} · {price} cr ανά μονάδα",
   "startrader.market.fillUp": "Γέμισμα",
-  "startrader.market.refuelled": "Φόρτωσες καύσιμο ({n}) για {cr}.",
+  "startrader.market.refuelled": "Φόρτωσες {n} μονάδες καυσίμου για {cr}.",
   "startrader.market.empty": "Δεν υπάρχει τίποτα προς εμπόριο εδώ."
 }

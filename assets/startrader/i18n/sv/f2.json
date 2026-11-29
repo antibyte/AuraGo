@@ -36,7 +36,7 @@
   "startrader.hub.tab.status": "Skepp",
   "startrader.hub.tabShort.market": "Handel",
   "startrader.hub.tabShort.shipyard": "Varv",
-  "startrader.hub.tabShort.outfitter": "Utrust.",
+  "startrader.hub.tabShort.outfitter": "Utrust",
   "startrader.hub.tabShort.cantina": "Bar",
   "startrader.hub.tabShort.admin": "Kontor",
   "startrader.hub.tabShort.map": "Karta",
@@ -48,6 +48,7 @@
   "startrader.hub.cargo": "Last",
   "startrader.hub.fuel": "Bränsle",
   "startrader.hub.news": "Nyheter",
+  "startrader.hub.stardate": "Stjärndatum",
   "startrader.hub.noNews": "Inga nyheter än",
   "startrader.hub.nextHop": "Nästa hopp: {system}",
   "startrader.hub.nextGate": "Nästa: port till {galaxy}",
@@ -68,7 +69,7 @@
   "startrader.market.priceLong": "Köp {buy} · Sälj {sell}",
   "startrader.market.bestSell": "Bäst pris: {cr} vid {place} ({ago})",
   "startrader.market.fuel": "Bränsle {have}/{cap} · {price} cr per enhet",
-  "startrader.market.fillUp": "Tanka full",
+  "startrader.market.fillUp": "Fyll på",
   "startrader.market.refuelled": "Tankade {n} bränsle för {cr}.",
   "startrader.market.empty": "Inget att handla med här."
 }

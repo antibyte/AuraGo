@@ -103,6 +103,8 @@
   "startrader.comm.end": "Termina la trasmissione",
   "startrader.comm.you_have": "Hai {credits}",
   "startrader.comm.hail_from": "Chiamata da {name}",
+  "startrader.comm.sender_derelict": "Relitto alla deriva",
+  "startrader.comm.sender_unknown": "Nave sconosciuta",
   "startrader.comm.port_with": "In conversazione con {name}",
   "startrader.end.victory_line": "La tua carta è firmata e le rotte commerciali portano il tuo nome.",
   "startrader.end.cause_unknown": "La causa della tua perdita è ignota.",

@@ -2,11 +2,14 @@
   "startrader.view3d.fallback.software": "Hardwarové 3D nenalezeno: taktický pohled.",
   "startrader.view3d.fallback.lost": "Kontext 3D ztracen: přepnuto na taktický pohled.",
   "startrader.view3d.fallback.error": "3D pohled selhal: přepnuto na taktický pohled.",
+  "startrader.view3d.fallback.webgl2": "WebGL 2 nenalezeno: taktický pohled.",
   "startrader.view3d.restored": "3D pohled obnoven.",
   "startrader.view3d.tier.auto": "Auto",
   "startrader.view3d.tier.low": "Nízká",
   "startrader.view3d.tier.medium": "Střední",
   "startrader.view3d.tier.high": "Vysoká",
   "startrader.view3d.tier.ultra": "Ultra",
-  "startrader.view3d.tierChanged": "Kvalita grafiky: {tier}"
+  "startrader.view3d.tierChanged": "Kvalita grafiky: {tier}",
+  "startrader.view3d.unavailable.software": "3D pohled tu není nabízen: tento počítač nemá hardwarovou grafickou akceleraci, jen softwarové vykreslování. Použit taktický pohled.",
+  "startrader.view3d.unavailable.webgl2": "3D pohled tu není nabízen: tento prohlížeč nemá WebGL 2. Použit taktický pohled."
 }

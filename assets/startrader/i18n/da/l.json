@@ -4,5 +4,15 @@
   "startrader.music.blocked": "Musikken venter på et klik",
   "startrader.music.unavailable": "Musik er ikke tilgængelig",
   "startrader.music.error": "Musikken stoppede: {message}",
-  "startrader.sfx.test": "Test lyd"
+  "startrader.sfx.test": "Test lyd",
+  "startrader.flow.view3dSlow": "3D-visningen kører for langsomt på denne enhed: skiftet til den taktiske visning.",
+  "startrader.flow.launching": "Gør flyvningen klar ...",
+  "startrader.flow.launchingHint": "Henter skibe og stationer. Et øjeblik.",
+  "startrader.flow.strainTitle": "Overbelaste drevet?",
+  "startrader.flow.strainOk": "Overbelast drevet",
+  "startrader.flow.strainText": "Der er ikke brændstof nok til dette spring. Et overbelastet spring tømmer tanken og skader skroget med {points} point ({percent} %), og turen varer {days}.",
+  "startrader.flow.replaceAutoBroken": "Din autosave kan ikke læses. En ny karriere overskriver den. Dine nummererede pladser berøres ikke.",
+  "startrader.flow.otherWindow": "StarTrader kører allerede i et andet vindue",
+  "startrader.flow.otherWindowHint": "To vinduer ville overskrive hinandens gemmefiler. Luk det andet vindue, eller gå tilbage til det.",
+  "startrader.flow.otherWindowShow": "Vis det vindue"
 }

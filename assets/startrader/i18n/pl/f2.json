@@ -48,6 +48,7 @@
   "startrader.hub.cargo": "Ładunek",
   "startrader.hub.fuel": "Paliwo",
   "startrader.hub.news": "Wieści",
+  "startrader.hub.stardate": "Data gwiezdna",
   "startrader.hub.noNews": "Jeszcze brak wieści",
   "startrader.hub.nextHop": "Następny skok: {system}",
   "startrader.hub.nextGate": "Dalej: brama do {galaxy}",
@@ -60,7 +61,7 @@
   "startrader.market.total": "Razem",
   "startrader.market.haggle": "Targuj się",
   "startrader.market.noSell": "Ten port nie kupi takiego ładunku.",
-  "startrader.market.hot": "Kradz.",
+  "startrader.market.hot": "Gorący",
   "startrader.market.hold": "Ładownia: {qty} po {avg}",
   "startrader.market.reserved": "Zarezerwowane na zlecenia: {n}",
   "startrader.market.stock": "Zapas {n}",
@@ -69,6 +70,6 @@
   "startrader.market.bestSell": "Najlepsza sprzedaż: {cr} w {place} ({ago})",
   "startrader.market.fuel": "Paliwo {have}/{cap} · {price} cr za jednostkę",
   "startrader.market.fillUp": "Zatankuj",
-  "startrader.market.refuelled": "Zatankowano paliwo: {n} za {cr}.",
+  "startrader.market.refuelled": "Zatankowano {n} jedn. paliwa za {cr}.",
   "startrader.market.empty": "Nie ma tu czym handlować."
 }

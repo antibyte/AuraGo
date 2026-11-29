@@ -48,6 +48,7 @@
   "startrader.hub.cargo": "貨物",
   "startrader.hub.fuel": "燃料",
   "startrader.hub.news": "ニュース",
+  "startrader.hub.stardate": "宇宙暦",
   "startrader.hub.noNews": "ニュースはまだありません",
   "startrader.hub.nextHop": "次のジャンプ：{system}",
   "startrader.hub.nextGate": "次：{galaxy}へのゲート",
