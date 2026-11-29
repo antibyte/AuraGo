@@ -53,7 +53,7 @@
         };
     }
 
-    // createActor({id, cast, character, params, x, y, scale, facing, pose, expression, hidden, phase})
+    // createActor({id, cast, character, params, x, y, scale, facing, pose, expression, hidden, phase, v3})
     function createActor(def) {
         var t = T(), e = base('actor', def.id, def.x, def.y);
         e.cast = def.cast;
@@ -70,6 +70,7 @@
         e.speech = new t.Intervals();
         e.highlights = new t.Intervals();
         e.phase = def.phase || 0;
+        e.v3 = !!def.v3;   // a v3 story: evalEntity gives walkCycles and walkWeight (SM.walk)
         if (def.hidden) e.alpha.init = 0;
         return e;
     }
@@ -139,6 +140,7 @@
             s.facing = e.facing.at(t);
             s.look = e.look.at(t);
             s.walkTime = walk ? t - walk.t0 : null;
+            if (e.v3) { s.walkCycles = SM.walk.cycles(e, t); s.walkWeight = SM.walk.weight(e, t); }
             s.phase = e.phase;
             var speaking = e.speech ? e.speech.active(t) : null;
             s.mouth = speaking ? SM.lipsync.mouthAt(speaking, t) : null;

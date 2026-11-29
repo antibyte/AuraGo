@@ -264,9 +264,10 @@
             bone.quaternion.fromArray(va.q).slerp(rig.quaternion.fromArray(vb.q),u);
             bone.scale.fromArray(rig.pack.rest[name].s);
         });
-        var walking=state.walkTime!==null&&state.walkTime!==undefined;
-        if(walking){var clip=rig.clips['walk-happy'],at=((state.walkTime%clip.duration)+clip.duration)%clip.duration;
-            var walk=entity&&entity.walks&&entity.walks.active(time),blend=walk?smooth((time-walk.t0)/.18)*smooth((walk.t1-time)/.18):1;
+        // v3: the clip follows the distance (walkCycles x clip duration), not the time; without v3 walkTime drives it as before
+        var clock=state.walkCycles!==null&&state.walkCycles!==undefined,walking=clock?state.walkWeight>0:state.walkTime!==null&&state.walkTime!==undefined;
+        if(walking){var clip=rig.clips['walk-happy'],at=clock?SM.walk.phase(state.walkCycles)*clip.duration:((state.walkTime%clip.duration)+clip.duration)%clip.duration;
+            var walk=entity&&entity.walks&&entity.walks.active(time),blend=clock?state.walkWeight:walk?smooth((time-walk.t0)/.18)*smooth((walk.t1-time)/.18):1;
             clip.tracks.forEach(function(track){var object=rig.objects.get(track.name);if(!object)return;var v=track.sample.evaluate(at);
                 if(track.property==='quaternion')object.quaternion.slerp(rig.quaternion.fromArray(v),blend);else object.position.lerp(rig.vector.fromArray(v),blend);
             });
@@ -1955,7 +1956,7 @@
         };
     }
 
-    // createActor({id, cast, character, params, x, y, scale, facing, pose, expression, hidden, phase})
+    // createActor({id, cast, character, params, x, y, scale, facing, pose, expression, hidden, phase, v3})
     function createActor(def) {
         var t = T(), e = base('actor', def.id, def.x, def.y);
         e.cast = def.cast;
@@ -1972,6 +1973,7 @@
         e.speech = new t.Intervals();
         e.highlights = new t.Intervals();
         e.phase = def.phase || 0;
+        e.v3 = !!def.v3;   // a v3 story: evalEntity gives walkCycles and walkWeight (SM.walk)
         if (def.hidden) e.alpha.init = 0;
         return e;
     }
@@ -2041,6 +2043,7 @@
             s.facing = e.facing.at(t);
             s.look = e.look.at(t);
             s.walkTime = walk ? t - walk.t0 : null;
+            if (e.v3) { s.walkCycles = SM.walk.cycles(e, t); s.walkWeight = SM.walk.weight(e, t); }
             s.phase = e.phase;
             var speaking = e.speech ? e.speech.active(t) : null;
             s.mouth = speaking ? SM.lipsync.mouthAt(speaking, t) : null;
@@ -2105,6 +2108,88 @@
         indexCatalog: indexCatalog, sfxEntry: sfxEntry, base: base, createActor: createActor, createProp: createProp, createText: createText,
         createShape: createShape, createBubble: createBubble, evalEntity: evalEntity, entityEnd: entityEnd
     };
+})(typeof globalThis !== 'undefined' ? globalThis : self);
+
+;
+/* ui/js/storymaker/walk.js */
+// Storymaker player: the walk clock of a v3 story (film feel part B). Every walking interval (enter, exit, walk, code-scene
+// walkTo) carries `stride`, the design pixels that one cycle of the legs covers. The legs then follow the distance that the
+// actor's own x/y tracks have covered, not the time, so a stance foot moves with the ground at any speed, ease, rhythm or
+// explicit duration. Classic script; publishes StorymakerCore.walk.
+//
+// Determinism: cycles and weight are pure functions of t, the entity's x/y tracks and its walk intervals. Nothing is kept
+// between calls, so a frame renders the same in any order, after a seek, and in any worker.
+(function (root) {
+    'use strict';
+    var SM = root.StorymakerCore || (root.StorymakerCore = {});
+
+    // Design px per cycle for the fallback: the walk cycle's speed (percent of the width per second) x its period.
+    var FALLBACK_STRIDE = 307.2;
+
+    // strideOf(entry, cycle, depth, scale): the stride of a walk, design px per cycle. entry is the character's catalog entry
+    // (its `walk.stride_px` is design px per cycle at depth 1 and scale 1), cycle the catalog's walk cycle, depth the mean
+    // depth scale of the walk and scale the actor's own scale.
+    function strideOf(entry, cycle, depth, scale) {
+        var w = entry && entry.walk, base = w && w.stride_px > 0 ? w.stride_px : 0;
+        if (!(base > 0) && cycle && cycle.speed > 0 && cycle.period > 0) base = cycle.speed / 100 * SM.stage.DESIGN_W * cycle.period;
+        if (!(base > 0)) base = FALLBACK_STRIDE;
+        return base * (depth > 0 ? depth : 1) * (scale > 0 ? scale : 1);
+    }
+
+    // planner({stage, cat, v3, f}): the walk geometry of a storyboard scene (beats.js). seconds(from, to) is the walk time of a
+    // distance at the catalog speed, data(actor, from, to) the data of a walking interval (v3: its stride, at the mean depth
+    // scale that seconds uses), enterSeconds(b) and exitSeconds(b, t0, actor) the v3 length of an enter or an exit,
+    // clamp(seconds, 0.6, 2) x f. They read the geometry of the beats without their warnings: a position that does not
+    // resolve falls back as the beat does.
+    function planner(o) {
+        var stage = o.stage, cat = o.cat, f = o.f;
+        function meanDepth(from, to) { return (stage.depthScale(from.y, from.depth) + stage.depthScale(to.y, to.depth)) / 2; }
+        function seconds(from, to) {
+            var cyc = cat.cycles.walk, speed = cyc && cyc.speed > 0 ? cyc.speed : 12;
+            var dx = to.x - from.x, dy = to.y - from.y, dist = Math.sqrt(dx * dx + dy * dy);
+            return Math.max(0.3, dist / (speed / 100 * SM.stage.DESIGN_W * meanDepth(from, to)));
+        }
+        function data(a, from, to) {
+            return o.v3 ? { stride: strideOf(cat.byId[a.character], cat.cycles.walk, meanDepth(from, to), a.baseScale) } : {};
+        }
+        function clamped(from, to) { return Math.min(2, Math.max(0.6, seconds(from, to))) * f; }
+        function enterSeconds(b) {
+            var to = stage.resolve(b.to) || stage.resolve('center'), d = b.from === 'door' ? stage.spot('door') : null, from;
+            if (b.from === 'right' || (b.from === 'door' && !d)) from = { x: stage.offRight(), y: to.y };
+            else if (d) from = { x: d.x, y: d.y };
+            else from = { x: stage.offLeft(), y: to.y };
+            from.depth = to.depth;
+            return clamped(from, to);
+        }
+        function exitSeconds(b, t0, a) {
+            var from = a ? { x: a.x.at(t0), y: a.y.at(t0), depth: a.depth } : { x: stage.offLeft(), y: stage.resolve('center').y };
+            var to = (b.to ? stage.resolve(b.to) || stage.resolve('door') : null) || { x: stage.offRight(), y: from.y };
+            return clamped(from, to);
+        }
+        return { seconds: seconds, data: data, enterSeconds: enterSeconds, exitSeconds: exitSeconds };
+    }
+
+    // intervalAt(entity, t): the walking interval (with a stride) that runs at t, or null.
+    function intervalAt(entity, t) {
+        var iv = entity && entity.walks ? entity.walks.active(t) : null;
+        return iv && iv.data && iv.data.stride > 0 ? iv : null;
+    }
+
+    // cycles(entity, t): the cycles walked since the start of the walk running at t, |P(t) - P(t0)| / stride, or null.
+    function cycles(entity, t) {
+        var iv = intervalAt(entity, t);
+        if (!iv) return null;
+        var dx = entity.x.at(t) - entity.x.at(iv.t0), dy = entity.y.at(t) - entity.y.at(iv.t0);
+        return Math.sqrt(dx * dx + dy * dy) / iv.data.stride;
+    }
+
+    // weight(entity, t): how much of the walk the legs show, 0 to 1.
+    function weight(entity, t) { return intervalAt(entity, t) ? 1 : 0; }
+
+    // phase(c): the position in the cycle, 0 up to 1.
+    function phase(c) { return c - Math.floor(c); }
+
+    SM.walk = { FALLBACK_STRIDE: FALLBACK_STRIDE, strideOf: strideOf, planner: planner, intervalAt: intervalAt, cycles: cycles, weight: weight, phase: phase };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 
 ;
@@ -4426,7 +4511,7 @@
             var expr = nameOr(cat.expressions, P.KNOWN.expressions, def.expression || 'neutral', 'neutral', path + '/expression', 'Expression');
             var e = S.createActor({
                 id: def.cast, cast: def.cast, character: member.character, params: ch.params || {}, x: pos.x, y: pos.y,
-                scale: def.scale, facing: facing, pose: pose, expression: expr, hidden: hidden, depth: pos.depth, phase: k * 0.37
+                scale: def.scale, facing: facing, pose: pose, expression: expr, hidden: hidden, depth: pos.depth, phase: k * 0.37, v3: composeV3
             });
             register(e, null);
             placed++;
@@ -4480,28 +4565,8 @@
         cam.cy.init = startShot.y;
 
         // ---- beats
-        function walkSeconds(from, to) {
-            var cyc = cat.cycles.walk, speed = cyc && cyc.speed > 0 ? cyc.speed : 12;
-            var dx = to.x - from.x, dy = to.y - from.y, dist = Math.sqrt(dx * dx + dy * dy);
-            var depth = (stage.depthScale(from.y, from.depth) + stage.depthScale(to.y, to.depth)) / 2;
-            return Math.max(0.3, dist / (speed / 100 * SM.stage.DESIGN_W * depth));
-        }
-
-        // v3 length of an enter or an exit: the walk time of its distance, clamped to 0.6..2 s (v2 and older: 0.6 s). The
-        // geometry is the one of run() read without warnings: a position that does not resolve falls back as it does there.
-        function enterSeconds(b) {
-            var to = stage.resolve(b.to) || stage.resolve('center'), d = b.from === 'door' ? stage.spot('door') : null, from;
-            if (b.from === 'right' || (b.from === 'door' && !d)) from = { x: stage.offRight(), y: to.y };
-            else if (d) from = { x: d.x, y: d.y };
-            else from = { x: stage.offLeft(), y: to.y };
-            from.depth = to.depth;
-            return clamp(walkSeconds(from, to), 0.6, 2.0) * f;
-        }
-        function exitSeconds(b, t0, a) {
-            var from = a ? { x: a.x.at(t0), y: a.y.at(t0), depth: a.depth } : { x: stage.offLeft(), y: stage.resolve('center').y };
-            var to = (b.to ? stage.resolve(b.to) || stage.resolve('door') : null) || { x: stage.offRight(), y: from.y };
-            return clamp(walkSeconds(from, to), 0.6, 2.0) * f;
-        }
+        // walking: seconds, stride data and the v3 enter/exit length (SM.walk.planner)
+        var W = SM.walk.planner({ stage: stage, cat: cat, v3: composeV3, f: f }), walkSeconds = W.seconds, walkData = W.data;
 
         function easeOf(b) { return SM.isEase(b.ease) ? b.ease : SM.motion.defaultEase(b, composeV3); }
 
@@ -4598,7 +4663,7 @@
 
         var kinds = {
             enter: {
-                dur: function (b) { return composeV3 ? enterSeconds(b) : DEF.enter * f; },
+                dur: function (b) { return composeV3 ? W.enterSeconds(b) : DEF.enter * f; },
                 run: function (b, j, t0, dur) {
                     var a = actorOf(b.who, beatPath(j, 'who'));
                     if (!a) return;
@@ -4611,21 +4676,22 @@
                     a.alpha.add(t0, t0, 1, 'linear');
                     a.facing.set(t0, to.x >= from.x ? 1 : -1);
                     a.look.set(t0, null);
-                    a.walks.add(t0, t0 + dur, {});
+                    a.walks.add(t0, t0 + dur, walkData(a, from, to));
                     if (to.face) a.facing.set(t0 + dur, to.face === 'left' ? -1 : 1);
                     a.depth = typeof to.depth === 'number' ? to.depth : null;
                 }
             },
             exit: {
-                dur: function (b, floor, tgt) { return composeV3 ? exitSeconds(b, floor, tgt && tgt.type === 'actor' ? tgt : null) : DEF.exit * f; },
+                dur: function (b, floor, tgt) { return composeV3 ? W.exitSeconds(b, floor, tgt && tgt.type === 'actor' ? tgt : null) : DEF.exit * f; },
                 run: function (b, j, t0, dur) {
                     var a = actorOf(b.who, beatPath(j, 'who'));
                     if (!a) return;
                     var to = b.to ? resolveAt(b.to, beatPath(j, 'to'), 'door') : { x: stage.offRight(), y: a.y.at(t0) };
                     faceToward(a, t0, to.x);
                     a.look.set(t0, null);
+                    var start = { x: a.x.at(t0), y: a.y.at(t0), depth: a.depth };
                     moveTo(a, t0, t0 + dur, to, easeOf(b));
-                    a.walks.add(t0, t0 + dur, {});
+                    a.walks.add(t0, t0 + dur, walkData(a, start, to));
                     a.alpha.add(t0 + dur - Math.min(0.2, dur), t0 + dur, 0, 'ease-in');
                 }
             },
@@ -4818,7 +4884,7 @@
             if (e.type === 'actor' && walking) {
                 faceToward(e, t0, to.x);
                 e.look.set(t0, null);
-                e.walks.add(t0, t0 + dur, {});
+                e.walks.add(t0, t0 + dur, walkData(e, { x: e.x.at(t0), y: e.y.at(t0), depth: e.depth }, to));
                 if (to.face) e.facing.set(t0 + dur, to.face === 'left' ? -1 : 1);
             }
             e.depth = typeof to.depth === 'number' ? to.depth : null;
@@ -5582,9 +5648,11 @@
         var bones = rg.lerpBones(poseA.bones, poseB.bones, u);
         var drop = rg.poseDrop(rig, poseA) * (1 - u) + rg.poseDrop(rig, poseB) * u;
         var hands = u >= 0.5 ? poseB.hands : poseA.hands;
-        var walking = st.walkTime !== null && st.walkTime !== undefined;
+        // v3: the legs follow the distance (walkCycles), not the time; without v3 walkTime drives the cycle as before
+        var clock = st.walkCycles !== null && st.walkCycles !== undefined;
+        var walking = clock ? st.walkWeight > 0 : st.walkTime !== null && st.walkTime !== undefined;
         var cyc = walking ? cat.cycles.walk : cat.cycles.idle;
-        var cd = cyc ? rg.sampleKeys(cyc.keys, rg.cyclePhase(cyc, walking ? st.walkTime : t + st.phase)) : { bones: {}, offset_y: 0 };
+        var cd = cyc ? rg.sampleKeys(cyc.keys, clock && walking ? SM.walk.phase(st.walkCycles) : rg.cyclePhase(cyc, walking ? st.walkTime : t + st.phase)) : { bones: {}, offset_y: 0 };
         var gd = { bones: {}, offset_y: 0 }, gestureHands = null;
         if (st.gesture) {
             var ge = cat.gestures[st.gesture.name];
@@ -6425,7 +6493,7 @@
                 if (Math.abs(pos.x - from.x) > 1) e.facing.set(t.start, pos.x > from.x ? 1 : -1);
                 e.x.add(t.start, t.end, pos.x, t.ease);
                 e.y.add(t.start, t.end, pos.y, t.ease);
-                e.walks.add(t.start, t.end, {});
+                e.walks.add(t.start, t.end, opts.v3 ? { stride: SM.walk.strideOf(cat.byId[e.character], cat.cycles.walk, (stage.depthScale(from.y) + stage.depthScale(pos.y)) / 2, e.baseScale) } : {});
                 return h;
             };
             h.pose = function (name, o) {
@@ -6523,7 +6591,7 @@
                 if (rigFile) state.needs['catalog:' + rigFile] = true;
                 if (entry.file) state.needs['catalog:' + entry.file] = true;
                 var facing = o.facing === 'left' ? -1 : (o.facing === 'right' ? 1 : (pos.face === 'left' ? -1 : (pos.face === 'right' ? 1 : (pos.x <= stage.focusX ? 1 : -1))));
-                var a = S.createActor({ id: nextId('actor'), cast: id, character: id, params: entry.params || {}, x: pos.x, y: pos.y, scale: o.scale, facing: facing, pose: pose, expression: 'neutral', phase: state.counter * 0.37 });
+                var a = S.createActor({ id: nextId('actor'), cast: id, character: id, params: entry.params || {}, x: pos.x, y: pos.y, scale: o.scale, facing: facing, pose: pose, expression: 'neutral', phase: state.counter * 0.37, v3: !!opts.v3 });
                 return actorHandle(addEntity(a));
             }
             if (entry.kind === 'prop') {

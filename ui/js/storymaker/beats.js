@@ -114,7 +114,7 @@
             var expr = nameOr(cat.expressions, P.KNOWN.expressions, def.expression || 'neutral', 'neutral', path + '/expression', 'Expression');
             var e = S.createActor({
                 id: def.cast, cast: def.cast, character: member.character, params: ch.params || {}, x: pos.x, y: pos.y,
-                scale: def.scale, facing: facing, pose: pose, expression: expr, hidden: hidden, depth: pos.depth, phase: k * 0.37
+                scale: def.scale, facing: facing, pose: pose, expression: expr, hidden: hidden, depth: pos.depth, phase: k * 0.37, v3: composeV3
             });
             register(e, null);
             placed++;
@@ -168,28 +168,8 @@
         cam.cy.init = startShot.y;
 
         // ---- beats
-        function walkSeconds(from, to) {
-            var cyc = cat.cycles.walk, speed = cyc && cyc.speed > 0 ? cyc.speed : 12;
-            var dx = to.x - from.x, dy = to.y - from.y, dist = Math.sqrt(dx * dx + dy * dy);
-            var depth = (stage.depthScale(from.y, from.depth) + stage.depthScale(to.y, to.depth)) / 2;
-            return Math.max(0.3, dist / (speed / 100 * SM.stage.DESIGN_W * depth));
-        }
-
-        // v3 length of an enter or an exit: the walk time of its distance, clamped to 0.6..2 s (v2 and older: 0.6 s). The
-        // geometry is the one of run() read without warnings: a position that does not resolve falls back as it does there.
-        function enterSeconds(b) {
-            var to = stage.resolve(b.to) || stage.resolve('center'), d = b.from === 'door' ? stage.spot('door') : null, from;
-            if (b.from === 'right' || (b.from === 'door' && !d)) from = { x: stage.offRight(), y: to.y };
-            else if (d) from = { x: d.x, y: d.y };
-            else from = { x: stage.offLeft(), y: to.y };
-            from.depth = to.depth;
-            return clamp(walkSeconds(from, to), 0.6, 2.0) * f;
-        }
-        function exitSeconds(b, t0, a) {
-            var from = a ? { x: a.x.at(t0), y: a.y.at(t0), depth: a.depth } : { x: stage.offLeft(), y: stage.resolve('center').y };
-            var to = (b.to ? stage.resolve(b.to) || stage.resolve('door') : null) || { x: stage.offRight(), y: from.y };
-            return clamp(walkSeconds(from, to), 0.6, 2.0) * f;
-        }
+        // walking: seconds, stride data and the v3 enter/exit length (SM.walk.planner)
+        var W = SM.walk.planner({ stage: stage, cat: cat, v3: composeV3, f: f }), walkSeconds = W.seconds, walkData = W.data;
 
         function easeOf(b) { return SM.isEase(b.ease) ? b.ease : SM.motion.defaultEase(b, composeV3); }
 
@@ -286,7 +266,7 @@
 
         var kinds = {
             enter: {
-                dur: function (b) { return composeV3 ? enterSeconds(b) : DEF.enter * f; },
+                dur: function (b) { return composeV3 ? W.enterSeconds(b) : DEF.enter * f; },
                 run: function (b, j, t0, dur) {
                     var a = actorOf(b.who, beatPath(j, 'who'));
                     if (!a) return;
@@ -299,21 +279,22 @@
                     a.alpha.add(t0, t0, 1, 'linear');
                     a.facing.set(t0, to.x >= from.x ? 1 : -1);
                     a.look.set(t0, null);
-                    a.walks.add(t0, t0 + dur, {});
+                    a.walks.add(t0, t0 + dur, walkData(a, from, to));
                     if (to.face) a.facing.set(t0 + dur, to.face === 'left' ? -1 : 1);
                     a.depth = typeof to.depth === 'number' ? to.depth : null;
                 }
             },
             exit: {
-                dur: function (b, floor, tgt) { return composeV3 ? exitSeconds(b, floor, tgt && tgt.type === 'actor' ? tgt : null) : DEF.exit * f; },
+                dur: function (b, floor, tgt) { return composeV3 ? W.exitSeconds(b, floor, tgt && tgt.type === 'actor' ? tgt : null) : DEF.exit * f; },
                 run: function (b, j, t0, dur) {
                     var a = actorOf(b.who, beatPath(j, 'who'));
                     if (!a) return;
                     var to = b.to ? resolveAt(b.to, beatPath(j, 'to'), 'door') : { x: stage.offRight(), y: a.y.at(t0) };
                     faceToward(a, t0, to.x);
                     a.look.set(t0, null);
+                    var start = { x: a.x.at(t0), y: a.y.at(t0), depth: a.depth };
                     moveTo(a, t0, t0 + dur, to, easeOf(b));
-                    a.walks.add(t0, t0 + dur, {});
+                    a.walks.add(t0, t0 + dur, walkData(a, start, to));
                     a.alpha.add(t0 + dur - Math.min(0.2, dur), t0 + dur, 0, 'ease-in');
                 }
             },
@@ -506,7 +487,7 @@
             if (e.type === 'actor' && walking) {
                 faceToward(e, t0, to.x);
                 e.look.set(t0, null);
-                e.walks.add(t0, t0 + dur, {});
+                e.walks.add(t0, t0 + dur, walkData(e, { x: e.x.at(t0), y: e.y.at(t0), depth: e.depth }, to));
                 if (to.face) e.facing.set(t0 + dur, to.face === 'left' ? -1 : 1);
             }
             e.depth = typeof to.depth === 'number' ? to.depth : null;

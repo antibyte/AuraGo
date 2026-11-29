@@ -2,7 +2,10 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
-import { loadPlayer } from '../storymaker-test-support.mjs';
+import path from 'node:path';
+import * as THREE from 'three';
+import { loadSkeleton } from '../pet-skeleton.mjs';
+import { loadPlayer, readJSON, root } from '../storymaker-test-support.mjs';
 import { t } from '../storymaker-test-context.mjs';
 
 const { check, near, catalog, firewall, bundleScene } = t;
@@ -105,4 +108,62 @@ check('v3 enter and exit last as long as their walk, clamped to 0.6..2 s; v2 kee
     near(x.t1 - x.t0, Math.min(2, Math.max(0.6, Math.abs(x.to - x.from) / (0.12 * 1920 * 0.97))), 0.06, 'enter length follows the distance');
     const bo = actor(v3, 'bo').walks.list[0], boV2 = actor(v2, 'bo').walks.list[0];
     near(bo.t1 - bo.t0, boV2.t1 - boV2.t0, 1e-9, 'walk keeps walkSeconds in v3');
+});
+
+const dist = (e, a, b) => Math.hypot(e.x.at(b) - e.x.at(a), e.y.at(b) - e.y.at(a));
+
+check('v3 walk clock: walkCycles x stride is the distance covered, for ramp, linear and a calm rhythm; v2 has no walkCycles', () => {
+    const beats = [{ do: 'enter', who: 'anna', to: 'left' }, { do: 'walk', who: 'anna', to: 'right' }, { do: 'walk', who: 'bo', to: 'left', ease: 'ease-in-out', duration: 3 }];
+    for (const style of [{}, { rhythm: 'calm' }]) {
+        const out = compile(film('v3', beats, style));
+        for (const id of ['anna', 'bo']) {
+            const e = actor(out, id);
+            assert.ok(e.walks.list.length >= 1 && e.walks.list.every(w => w.data.stride > 0), 'every walking interval carries a stride');
+            for (const w of e.walks.list) for (let k = 0; k <= 8; k++) {
+                const at = w.t0 + (w.t1 - w.t0) * k / 8 - (k === 8 ? 1e-9 : 0), s = SM.scene.evalEntity(e, at);
+                near(s.walkCycles * w.data.stride, dist(e, w.t0, at), 1e-6, id + ' distance at ' + at);
+                assert.equal(s.walkWeight, 1);
+            }
+        }
+    }
+    // the speed of the legs stays today's: a linear walk at the default speed makes one cycle per second (decision 9)
+    const lin = actor(compile(film('v3', [{ do: 'walk', who: 'bo', to: 'left', ease: 'linear' }])), 'bo'), w = lin.walks.list[0];
+    for (const k of [0.25, 0.5, 0.9]) near(SM.scene.evalEntity(lin, w.t0 + (w.t1 - w.t0) * k).walkCycles, (w.t1 - w.t0) * k, 1e-6, 'one cycle per second at k=' + k);
+    // the stride is the catalog's cycle (16 % of 1920 px x 1 s = 307.2 px) at the mean depth scale of the walk
+    assert.ok(w.data.stride > 150 && w.data.stride <= 307.2, 'stride ' + w.data.stride);
+    // ramp: the legs stand at both ends of the walk and run faster in between
+    const ramp = actor(compile(film('v3', [{ do: 'walk', who: 'bo', to: 'left' }])), 'bo'), r = ramp.walks.list[0], d = r.t1 - r.t0;
+    const c = k => SM.scene.evalEntity(ramp, r.t0 + d * k).walkCycles;
+    assert.ok(c(0.02) < c(0.999) * 0.02, 'slow start');
+    assert.ok(c(0.5) - c(0.4) > c(0.1) - c(0), 'faster in the middle');
+    // v2: no clock
+    const v2 = actor(compile(film('v2', beats)), 'anna');
+    const s2 = SM.scene.evalEntity(v2, v2.walks.list[1].t0 + 0.2);
+    assert.equal(s2.walkCycles, undefined); assert.equal(s2.walkWeight, undefined); assert.ok(s2.walkTime > 0);
+    assert.equal(JSON.stringify(v2.walks.list[0].data), '{}');
+});
+
+check('the 2D rig samples cycle.walk at frac(walkCycles) in v3 and at walkTime otherwise', () => {
+    const core = loadPlayer().StorymakerCore, cyc = core.scene.indexCatalog(catalog).cycles.walk;
+    const rc = { cat: core.scene.indexCatalog(catalog) }, base = { pose: { a: 'stand', b: 'stand', u: 1 }, facing: 1, look: null, expression: 'neutral', phase: 0, gesture: null, mouth: null };
+    const offsets = st => JSON.stringify(core.render.rigState(st, 0, rc, {}).offsets);
+    const round = v => JSON.stringify(v, (k, x) => typeof x === 'number' ? Math.round(x * 1e6) / 1e6 : x);
+    const v3 = Object.assign({}, base, { walkTime: 7.3, walkCycles: 12.3, walkWeight: 1 }), v2 = Object.assign({}, base, { walkTime: 0.3 * cyc.period });
+    assert.equal(round(core.render.rigState(v3, 0, rc, {}).offsets), round(core.render.rigState(v2, 0, rc, {}).offsets), 'the clock replaces the time');
+    assert.notEqual(round(core.render.rigState(v3, 0, rc, {}).offsets), round(core.render.rigState(Object.assign({}, v3, { walkCycles: 12.8 }), 0, rc, {}).offsets));
+});
+
+check('the 3D rig samples walk-happy at frac(walkCycles) x clip duration in v3 and at walkTime otherwise', async () => {
+    const core = loadPlayer({ StorymakerVendor: { THREE }, TextDecoder }).StorymakerCore;
+    const { gltf } = await loadSkeleton(path.join(root, 'assets/storymaker/models/hoodie.glb'));
+    const pack = readJSON('assets/storymaker/models/hoodie-motions.json'), rig = core.modelRig.create(gltf.scene, pack), dur = rig.clips['walk-happy'].duration;
+    const snap = () => JSON.stringify([...rig.objects.values()].map(o => [o.name, o.position.toArray(), o.quaternion.toArray()]));
+    const state = extra => Object.assign({ pose: { a: 'stand', b: 'stand', u: 1 }, walkTime: null, phase: 0, expression: 'neutral', facing: 1 }, extra);
+    const pres = { view: 'profile', mouth: 'rest' };
+    core.modelRig.apply(rig, state({ walkTime: 0.3 * dur + 5 * dur }), 3, pres); // the clock of the old path, a whole blend (no entity)
+    const old = snap();
+    core.modelRig.apply(rig, state({ walkTime: 99, walkCycles: 7.3, walkWeight: 1 }), 3, pres);
+    assert.equal(snap(), old, 'walkCycles 7.3 shows the clip at 0.3 of its duration');
+    core.modelRig.apply(rig, state({ walkTime: 99, walkCycles: 7.6, walkWeight: 1 }), 3, pres);
+    assert.notEqual(snap(), old);
 });

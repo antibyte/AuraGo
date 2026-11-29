@@ -40,9 +40,10 @@
             bone.quaternion.fromArray(va.q).slerp(rig.quaternion.fromArray(vb.q),u);
             bone.scale.fromArray(rig.pack.rest[name].s);
         });
-        var walking=state.walkTime!==null&&state.walkTime!==undefined;
-        if(walking){var clip=rig.clips['walk-happy'],at=((state.walkTime%clip.duration)+clip.duration)%clip.duration;
-            var walk=entity&&entity.walks&&entity.walks.active(time),blend=walk?smooth((time-walk.t0)/.18)*smooth((walk.t1-time)/.18):1;
+        // v3: the clip follows the distance (walkCycles x clip duration), not the time; without v3 walkTime drives it as before
+        var clock=state.walkCycles!==null&&state.walkCycles!==undefined,walking=clock?state.walkWeight>0:state.walkTime!==null&&state.walkTime!==undefined;
+        if(walking){var clip=rig.clips['walk-happy'],at=clock?SM.walk.phase(state.walkCycles)*clip.duration:((state.walkTime%clip.duration)+clip.duration)%clip.duration;
+            var walk=entity&&entity.walks&&entity.walks.active(time),blend=clock?state.walkWeight:walk?smooth((time-walk.t0)/.18)*smooth((walk.t1-time)/.18):1;
             clip.tracks.forEach(function(track){var object=rig.objects.get(track.name);if(!object)return;var v=track.sample.evaluate(at);
                 if(track.property==='quaternion')object.quaternion.slerp(rig.quaternion.fromArray(v),blend);else object.position.lerp(rig.vector.fromArray(v),blend);
             });

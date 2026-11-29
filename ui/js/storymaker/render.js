@@ -105,9 +105,11 @@
         var bones = rg.lerpBones(poseA.bones, poseB.bones, u);
         var drop = rg.poseDrop(rig, poseA) * (1 - u) + rg.poseDrop(rig, poseB) * u;
         var hands = u >= 0.5 ? poseB.hands : poseA.hands;
-        var walking = st.walkTime !== null && st.walkTime !== undefined;
+        // v3: the legs follow the distance (walkCycles), not the time; without v3 walkTime drives the cycle as before
+        var clock = st.walkCycles !== null && st.walkCycles !== undefined;
+        var walking = clock ? st.walkWeight > 0 : st.walkTime !== null && st.walkTime !== undefined;
         var cyc = walking ? cat.cycles.walk : cat.cycles.idle;
-        var cd = cyc ? rg.sampleKeys(cyc.keys, rg.cyclePhase(cyc, walking ? st.walkTime : t + st.phase)) : { bones: {}, offset_y: 0 };
+        var cd = cyc ? rg.sampleKeys(cyc.keys, clock && walking ? SM.walk.phase(st.walkCycles) : rg.cyclePhase(cyc, walking ? st.walkTime : t + st.phase)) : { bones: {}, offset_y: 0 };
         var gd = { bones: {}, offset_y: 0 }, gestureHands = null;
         if (st.gesture) {
             var ge = cat.gestures[st.gesture.name];

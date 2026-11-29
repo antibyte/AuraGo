@@ -117,7 +117,7 @@
                 if (Math.abs(pos.x - from.x) > 1) e.facing.set(t.start, pos.x > from.x ? 1 : -1);
                 e.x.add(t.start, t.end, pos.x, t.ease);
                 e.y.add(t.start, t.end, pos.y, t.ease);
-                e.walks.add(t.start, t.end, {});
+                e.walks.add(t.start, t.end, opts.v3 ? { stride: SM.walk.strideOf(cat.byId[e.character], cat.cycles.walk, (stage.depthScale(from.y) + stage.depthScale(pos.y)) / 2, e.baseScale) } : {});
                 return h;
             };
             h.pose = function (name, o) {
@@ -215,7 +215,7 @@
                 if (rigFile) state.needs['catalog:' + rigFile] = true;
                 if (entry.file) state.needs['catalog:' + entry.file] = true;
                 var facing = o.facing === 'left' ? -1 : (o.facing === 'right' ? 1 : (pos.face === 'left' ? -1 : (pos.face === 'right' ? 1 : (pos.x <= stage.focusX ? 1 : -1))));
-                var a = S.createActor({ id: nextId('actor'), cast: id, character: id, params: entry.params || {}, x: pos.x, y: pos.y, scale: o.scale, facing: facing, pose: pose, expression: 'neutral', phase: state.counter * 0.37 });
+                var a = S.createActor({ id: nextId('actor'), cast: id, character: id, params: entry.params || {}, x: pos.x, y: pos.y, scale: o.scale, facing: facing, pose: pose, expression: 'neutral', phase: state.counter * 0.37, v3: !!opts.v3 });
                 return actorHandle(addEntity(a));
             }
             if (entry.kind === 'prop') {
