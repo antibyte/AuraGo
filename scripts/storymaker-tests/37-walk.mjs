@@ -122,7 +122,7 @@ check('v3 walk clock: walkCycles x stride is the distance covered, for ramp, lin
             for (const w of e.walks.list) for (let k = 0; k <= 8; k++) {
                 const at = w.t0 + (w.t1 - w.t0) * k / 8 - (k === 8 ? 1e-9 : 0), s = SM.scene.evalEntity(e, at);
                 near(s.walkCycles * w.data.stride, dist(e, w.t0, at), 1e-6, id + ' distance at ' + at);
-                assert.equal(s.walkWeight, 1);
+                assert.ok(s.walkWeight >= 0 && s.walkWeight <= 1);
             }
         }
     }
@@ -166,4 +166,43 @@ check('the 3D rig samples walk-happy at frac(walkCycles) x clip duration in v3 a
     assert.equal(snap(), old, 'walkCycles 7.3 shows the clip at 0.3 of its duration');
     core.modelRig.apply(rig, state({ walkTime: 99, walkCycles: 7.6, walkWeight: 1 }), 3, pres);
     assert.notEqual(snap(), old);
+});
+
+check('walkWeight: rises over 0.18 s, stays 1 while the legs run, settles 1 to 0 over 0.35 s after the end; a new walk wins', () => {
+    const out = compile(film('v3', [{ do: 'walk', who: 'bo', to: 'left', ease: 'linear' }, { do: 'wait', seconds: 3 }, { do: 'walk', who: 'bo', to: 'right', ease: 'linear' }]));
+    const bo = actor(out, 'bo'), [a, c] = bo.walks.list, ev = s => SM.scene.evalEntity(bo, s);
+    near(ev(a.t0).walkWeight, 0, 1e-12, 'zero at the start');
+    near(ev(a.t0 + 0.09).walkWeight, 0.5, 1e-9, 'half way through the start blend');
+    near(ev(a.t0 + 0.18).walkWeight, 1, 1e-12); near(ev(a.t1 - 0.01).walkWeight, 1, 1e-12, 'no end blend inside the walk');
+    near(ev(a.t1).walkWeight, 1, 1e-12, 'the settle starts at full weight');
+    near(ev(a.t1 + 0.175).walkWeight, 0.5, 1e-9, 'half way through the settle');
+    near(ev(a.t1 + 0.35).walkWeight, 0, 1e-12); assert.equal(ev(a.t1 + 0.35).walkCycles, null, 'then the clock is gone');
+    let last = 1;
+    for (let k = 0; k <= 35; k++) { const w = ev(a.t1 + k * 0.01).walkWeight; assert.ok(w <= last + 1e-12); last = w; }
+    // the cycle holds its phase at t1 while the actor stands
+    const held = ev(a.t1).walkCycles;
+    for (const dt of [0.05, 0.2, 0.34]) near(ev(a.t1 + dt).walkCycles, held, 1e-12, 'held phase');
+    assert.ok(held > 0.5);
+    assert.equal(ev(c.t0 - 0.5).walkWeight, 0, 'long after, the legs are idle');
+    // a new walk inside the settle wins: its own clock, its own start blend
+    const chain = actor(compile(film('v3', [{ do: 'walk', who: 'bo', to: 'left', ease: 'linear' }, { do: 'walk', who: 'bo', to: 'right', ease: 'linear', delay: 0.15 }])), 'bo');
+    const [w1, w2] = chain.walks.list;
+    assert.ok(w2.t0 > w1.t1 && w2.t0 < w1.t1 + 0.35, 'the second walk starts inside the settle: ' + (w2.t0 - w1.t1));
+    const e1 = SM.scene.evalEntity(chain, (w1.t1 + w2.t0) / 2), e2 = SM.scene.evalEntity(chain, w2.t0 + 0.05);
+    near(e1.walkCycles, SM.scene.evalEntity(chain, w1.t1).walkCycles, 1e-12, 'still the first walk');
+    near(e2.walkCycles * w2.data.stride, Math.hypot(chain.x.at(w2.t0 + 0.05) - chain.x.at(w2.t0), chain.y.at(w2.t0 + 0.05) - chain.y.at(w2.t0)), 1e-6, 'the new walk counts from its own start');
+    assert.ok(e2.walkWeight < 0.5);
+    // the settle adds no scene time
+    const plain = compile(film('v3', [{ do: 'walk', who: 'bo', to: 'left' }]));
+    assert.equal(SM.scene.entityEnd(actor(plain, 'bo')), actor(plain, 'bo').walks.list[0].t1);
+});
+
+check('v3 turning follows the weight: the 2D view switches at 0.5, the 3D yaw is interpolated, the cycle blends with the idle', () => {
+    const core = loadPlayer().StorymakerCore, cat = core.scene.indexCatalog(catalog), rc = { cat };
+    const base = { pose: { a: 'stand', b: 'stand', u: 1 }, facing: 1, look: null, expression: 'neutral', phase: 0, gesture: null, mouth: null, walkTime: 0, walkCycles: 0.3 };
+    const rs = w => core.render.rigState(Object.assign({}, base, { walkWeight: w }), 0, rc, {});
+    assert.equal(rs(0.49).view, 'three_quarter'); assert.equal(rs(0.5).view, 'profile'); assert.equal(rs(0).walkWeight, 0);
+    assert.equal(JSON.stringify(rs(0).offsets), JSON.stringify(core.render.rigState(Object.assign({}, base, { walkTime: null, walkCycles: null, walkWeight: 0 }), 0, rc, {}).offsets), 'weight 0 is the idle');
+    assert.equal(rs(0.5).idleView, 'three_quarter');
+    assert.ok(Math.abs(rs(0.5).offsets.upper_leg_l) < Math.abs(rs(1).offsets.upper_leg_l), 'half the amplitude');
 });

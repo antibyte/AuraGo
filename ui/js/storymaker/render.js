@@ -105,11 +105,16 @@
         var bones = rg.lerpBones(poseA.bones, poseB.bones, u);
         var drop = rg.poseDrop(rig, poseA) * (1 - u) + rg.poseDrop(rig, poseB) * u;
         var hands = u >= 0.5 ? poseB.hands : poseA.hands;
-        // v3: the legs follow the distance (walkCycles), not the time; without v3 walkTime drives the cycle as before
-        var clock = st.walkCycles !== null && st.walkCycles !== undefined;
-        var walking = clock ? st.walkWeight > 0 : st.walkTime !== null && st.walkTime !== undefined;
+        // v3: the legs follow the distance (walkCycles) and blend in and out with walkWeight (idle cycle <-> walk cycle); without
+        // v3 walkTime drives the cycle as before
+        var clock = st.walkCycles !== null && st.walkCycles !== undefined, ww = clock ? st.walkWeight : 0, none = { bones: {}, offset_y: 0 };
+        var walking = clock ? ww > 0 : st.walkTime !== null && st.walkTime !== undefined;
         var cyc = walking ? cat.cycles.walk : cat.cycles.idle;
-        var cd = cyc ? rg.sampleKeys(cyc.keys, clock && walking ? SM.walk.phase(st.walkCycles) : rg.cyclePhase(cyc, walking ? st.walkTime : t + st.phase)) : { bones: {}, offset_y: 0 };
+        var cd = cyc ? rg.sampleKeys(cyc.keys, clock && walking ? SM.walk.phase(st.walkCycles) : rg.cyclePhase(cyc, walking ? st.walkTime : t + st.phase)) : none;
+        if (clock && walking && ww < 1) {
+            var ci = cat.cycles.idle ? rg.sampleKeys(cat.cycles.idle.keys, rg.cyclePhase(cat.cycles.idle, t + st.phase)) : none;
+            cd = { bones: rg.lerpBones(ci.bones, cd.bones, ww), offset_y: (ci.offset_y || 0) * (1 - ww) + (cd.offset_y || 0) * ww };
+        }
         var gd = { bones: {}, offset_y: 0 }, gestureHands = null;
         if (st.gesture) {
             var ge = cat.gestures[st.gesture.name];
@@ -121,15 +126,19 @@
         var handsOut = {};
         if (hands) { if (hands.l) handsOut.l = hands.l; if (hands.r) handsOut.r = hands.r; }
         if (gestureHands) { if (gestureHands.l) handsOut.l = gestureHands.l; if (gestureHands.r) handsOut.r = gestureHands.r; }
-        var view = walking ? 'profile' : (st.look === 'camera' ? 'front' : (poseB.view || 'three_quarter'));
+        var idleView = st.look === 'camera' ? 'front' : (poseB.view || 'three_quarter');
+        // v3: the 2D rig turns into profile at weight 0.5; the 3D renderer interpolates its rotation from idleView by walkWeight
+        var view = walking && !(clock && ww < 0.5) ? 'profile' : idleView;
         var expr = cat.expressions[st.expression] || cat.expressions.neutral || {};
-        return {
+        var out = {
             expression: st.expression,
             basePoseBones: bones,
             view: view, offsets: rg.addBones(bones, cd.bones, gd.bones), hands: handsOut, expr: expr,
             mouth: st.mouth || null, blink: ((t + st.phase * 3) % 3.6) < 0.12,
             offsetY: drop + (cd.offset_y || 0) + (gd.offset_y || 0)
         };
+        if (clock) { out.walkWeight = ww; out.idleView = idleView; }
+        return out;
     }
 
     function drawActor(ctx, st, t, rc, stage, Mv) {

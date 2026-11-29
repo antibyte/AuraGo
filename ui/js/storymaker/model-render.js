@@ -28,7 +28,10 @@
         instance.group.position.set(0,0,0);instance.group.rotation.set(0,0,0);instance.group.scale.setScalar(2/1.75);
         this.scene.updateMatrixWorld(true);
         var floor=SM.modelRig.apply(instance.rig,state,time,presentation,entity);instance.group.position.y=-floor;
-        instance.group.rotation.y=(presentation.view==='front'?0:presentation.view==='profile'?Math.PI/2:.5)*(state.facing<0?-1:1);
+        var turn=function(view){return view==='front'?0:view==='profile'?Math.PI/2:.5;};
+        // v3: the turn into and out of profile follows the walk weight; before, the view switches at once
+        var yaw=presentation.walkWeight===undefined?turn(presentation.view):turn(presentation.idleView)+(Math.PI/2-turn(presentation.idleView))*presentation.walkWeight;
+        instance.group.rotation.y=yaw*(state.facing<0?-1:1);
         this.renderer.render(this.scene,this.camera);
         instance.ctx.clearRect(0,0,768,768);instance.ctx.drawImage(this.canvas,0,0);instance.texture.source.update();
         return instance;

@@ -55,25 +55,50 @@
         return { seconds: seconds, data: data, enterSeconds: enterSeconds, exitSeconds: exitSeconds };
     }
 
-    // intervalAt(entity, t): the walking interval (with a stride) that runs at t, or null.
-    function intervalAt(entity, t) {
-        var iv = entity && entity.walks ? entity.walks.active(t) : null;
-        return iv && iv.data && iv.data.stride > 0 ? iv : null;
+    var START = 0.18;    // seconds: the weight of a walk rises over its first START seconds
+    var SETTLE = 0.35;   // seconds: after the end of a walk the weight falls to 0 over SETTLE seconds while the actor stands
+
+    function smooth(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
+    function hasStride(iv) { return iv.data && iv.data.stride > 0; }
+
+    // walkAt(entity, t): the walk that shapes the legs at t, {iv, settling}, or null. A walking interval that runs at t wins,
+    // also over a settle that is still falling. Otherwise it is the walk that ended last, while it is less than SETTLE ago.
+    function walkAt(entity, t) {
+        if (!entity || !entity.walks) return null;
+        var iv = entity.walks.active(t);
+        if (iv && hasStride(iv)) return { iv: iv, settling: false };
+        var list = entity.walks.list, best = null;
+        for (var i = 0; i < list.length; i++) {
+            var it = list[i];
+            if (hasStride(it) && t >= it.t1 && t < it.t1 + SETTLE && (!best || it.t1 >= best.t1)) best = it;
+        }
+        return best ? { iv: best, settling: true } : null;
     }
 
-    // cycles(entity, t): the cycles walked since the start of the walk running at t, |P(t) - P(t0)| / stride, or null.
-    function cycles(entity, t) {
-        var iv = intervalAt(entity, t);
-        if (!iv) return null;
+    // distance(entity, iv, t): the way from the start of the walk, |P(t) - P(t0)|, read from the actor's own tracks.
+    function distance(entity, iv, t) {
         var dx = entity.x.at(t) - entity.x.at(iv.t0), dy = entity.y.at(t) - entity.y.at(iv.t0);
-        return Math.sqrt(dx * dx + dy * dy) / iv.data.stride;
+        return Math.sqrt(dx * dx + dy * dy);
     }
 
-    // weight(entity, t): how much of the walk the legs show, 0 to 1.
-    function weight(entity, t) { return intervalAt(entity, t) ? 1 : 0; }
+    // cycles(entity, t): the cycles walked since the start of the walk, |P(t) - P(t0)| / stride, or null when no walk shapes
+    // the legs at t. While the actor settles after the walk, the cycle holds its phase at t1.
+    function cycles(entity, t) {
+        var w = walkAt(entity, t);
+        return w ? distance(entity, w.iv, w.settling ? w.iv.t1 : t) / w.iv.data.stride : null;
+    }
+
+    // weight(entity, t): how much of the walk the legs show, 0 to 1. It rises over the first START seconds of a walk, stays 1,
+    // and falls to 0 over SETTLE seconds after the walk. The end of a walk has no blend of its own in the walk.
+    function weight(entity, t) {
+        var w = walkAt(entity, t);
+        if (!w) return 0;
+        var iv = w.iv, rise = function (at) { return smooth((at - iv.t0) / START); };
+        return w.settling ? rise(iv.t1) * (1 - smooth((t - iv.t1) / SETTLE)) : rise(t);
+    }
 
     // phase(c): the position in the cycle, 0 up to 1.
     function phase(c) { return c - Math.floor(c); }
 
-    SM.walk = { FALLBACK_STRIDE: FALLBACK_STRIDE, strideOf: strideOf, planner: planner, intervalAt: intervalAt, cycles: cycles, weight: weight, phase: phase };
+    SM.walk = { FALLBACK_STRIDE: FALLBACK_STRIDE, strideOf: strideOf, planner: planner, walkAt: walkAt, START: START, SETTLE: SETTLE, cycles: cycles, weight: weight, phase: phase };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
