@@ -562,6 +562,38 @@
                 beep('sine', 780 * _p, 1180 * _p, 0.07, 0.15 * _v, panX, { detune: -14, reverb: 0.14 });
                 beep('triangle', 780 * _p, 1180 * _p, 0.07, 0.13 * _v, panX, { detune: 14 });
             },
+            // NEW: Shot-charge tell under the muzzle bloom - a short rising
+            // blip so the tell is audible as well as visible. Rate limited:
+            // a whole wave can charge at once and the cue must not pile up
+            // into a wall of sound.
+            muzzleCharge(panX) { if (ctx.G.muted) return;
+                const _p = pv(), _v = vv();
+                const a = audio();
+                const now = a ? a.currentTime : 0;
+                if (now && now - (ctx._lastChargeCue || 0) < 0.12) return;
+                ctx._lastChargeCue = now;
+                beep('triangle', 430 * _p, 940 * _p, 0.07, 0.09 * _v, panX, { q: 2.0, reverb: 0.1 });
+            },
+            // NEW: Shy enemy "spotted you" chirp - hesitant, wavering, quiet
+            shyPeek(panX) { if (ctx.G.muted) return;
+                const _p = pv(), _v = vv();
+                beep('triangle', 760 * _p, 1160 * _p, 0.06, 0.1 * _v, panX, { q: 1.8, reverb: 0.14 });
+                ctx.scheduleSfx(() => beep('triangle', 1160 * _p, 620 * _p, 0.09, 0.07 * _v, panX, { q: 1.6, reverb: 0.12 }), 110);
+            },
+            // NEW: Return volley - a sharp retaliatory snap with a bite
+            volleyReturn(panX) { if (ctx.G.muted) return;
+                const _p = pv(), _v = vv();
+                ctx.fm(1520 * _p, 420 * _p, 0.08, 0.24 * _v, panX, 2.4, { reverb: 0.16 });
+                beep('square', 1760 * _p, 720 * _p, 0.05, 0.13 * _v, panX, { q: 2.4 });
+                noise(0.03, 0.07 * _v, 5200, panX, { filterType: 'bandpass', q: 2.0 });
+            },
+            // NEW: Berserk overdrive flare - a snarling rising growl
+            berserkFlare(panX) { if (ctx.G.muted) return;
+                const _p = pv(), _v = vv();
+                beep('sawtooth', 180 * _p, 520 * _p, 0.28, 0.26 * _v, panX, { q: 2.6, reverb: 0.2 });
+                beep('square', 120 * _p, 300 * _p, 0.22, 0.14 * _v, panX, { q: 1.8 });
+                ctx.scheduleSfx(() => noise(0.22, 0.18 * _v, 2600, panX, { reverb: 0.18 }), 60);
+            },
             // NEW: Asteroid non-lethal chip & material-aware shatter
             asteroidHit(size, panX) { if (ctx.G.muted) return;
                 const _p = pv(), _v = vv();

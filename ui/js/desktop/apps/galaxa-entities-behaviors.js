@@ -8,8 +8,15 @@
             if (!e.shotReady) {
                 if (e.shotPending) return;
                 e.shotPending = true; e.attackAnim = 1000;
-                e.shotWarning = ctx.settings.diff === 'hard' ? 300 : 500;
+                // Quirk "fakeout": the tell runs longer than a normal shot, so
+                // the displaced muzzle stays readable while the aim itself is
+                // harder to read. The bloom reads its progress from this
+                // warning, so the tell can never drift away from the shot.
+                const baseWarn = ctx.settings.diff === 'hard' ? 300 : 500;
+                e.shotWarning = e.quirk === 'fakeout' ? Math.round(baseWarn * ((GC.FAKEOUT && GC.FAKEOUT.warningMult) || 1)) : baseWarn;
+                e.shotWarnTotal = e.shotWarning;
                 if (e.type === 'sniper' && ctx.SFX && ctx.SFX.sniperCharge) ctx.SFX.sniperCharge(e.x);
+                else if (ctx.SFX && ctx.SFX.muzzleCharge) ctx.SFX.muzzleCharge(e.x);
                 ctx.scheduleGame(() => {
                     e.shotPending = false; e.shotWarning = 0;
                     if (e.st !== 'DEAD' && e.st !== 'SMOLDER' && ctx.G.freezeT <= 0) { e.shotReady = true; enemyFire(e); e.shotReady = false; }
@@ -21,7 +28,7 @@
             const spd = ctx.EB_SPEED * ctx.diffMod('ebSpd');
             // Quirk "fakeout": the tell is longer and the shot leaves from a
             // laterally jittered muzzle, so the aim is harder to read.
-            const _fake = e.quirk === 'fakeout' ? (ctx.random() - 0.5) * 36 : 0;
+            const _fake = e.quirk === 'fakeout' ? (ctx.random() - 0.5) * ((GC.FAKEOUT && GC.FAKEOUT.jitterPx) || 36) : 0;
             const px = e.x + _fake, py = e.y + 8;
 
             function mirrorBullet(b) {
@@ -144,20 +151,21 @@
                     }
                     break;
                 default:
-                    if (e.type === 'bee') {
-                        // Quirk "volley": an otherwise harmless bee returns fire once.
-                        if (e.quirk === 'volley' && ctx.G.p.alive) {
-                            const dx = ctx.G.p.x - px, dy = ctx.G.p.y - py, dist = Math.hypot(dx, dy) || 1;
-                            ctx.G.ebul.push({ x: px, y: py, w: 2, h: 6, vx: (dx / dist) * spd * 0.5, vy: (dy / dist) * spd * 0.5, kind: 'hunter' });
-                            if (ctx.SFX.hunterShot) ctx.SFX.hunterShot(e.x);
-                        }
-                        break;
-                    }
+                    if (e.type === 'bee') break;
                     if (e.type === 'butterfly' && player.alive && variant(3, 0.3)) { if (ctx.SFX.pincerShot) ctx.SFX.pincerShot(e.x); ctx.G.ebul.push(...P.pincer(e, 0.4, spd, player.x)); break; }
                     ctx.G.ebul.push({ x: px, y: py, w: 2, h: 6 });
                     if (ctx.G.stage >= 5 && e.type === 'boss') { ctx.G.ebul.push({ x: px - 8, y: py, w: 2, h: 6 }); ctx.G.ebul.push({ x: px + 8, y: py, w: 2, h: 6 }); }
                     if (ctx.G.stage >= 8 && e.type === 'boss') { for (let k = 0; k < 3; k++) ctx.scheduleGame(() => { if (!ctx.state.disposed && e.st === 'DIVING') pushEbul({ x: e.x, y: e.y + 8, w: 2, h: 6 }); }, k * 150); }
                     if (e.type === 'miniboss') { ctx.G.ebul.push({ x: px - 10, y: py, w: 2, h: 6 }); ctx.G.ebul.push({ x: px + 10, y: py, w: 2, h: 6 }); for (let k = 0; k < 2; k++) ctx.scheduleGame(() => { if (!ctx.state.disposed && e.st === 'DIVING') { pushEbul({ x: e.x - 6, y: e.y + 8, w: 2, h: 6 }); pushEbul({ x: e.x + 6, y: e.y + 8, w: 2, h: 6 }); } }, k * 180); }
+            }
+            // Quirk "volley": a normally harmless type returns fire exactly once.
+            // The shot is spent after the first bullet, so the quirk stays the
+            // "one answered shot" it promises instead of a permanent stream.
+            if (e.quirk === 'volley' && !e.volleySpent && ctx.G.p.alive) {
+                e.volleySpent = true;
+                const vdx = ctx.G.p.x - px, vdy = ctx.G.p.y - py, vdist = Math.hypot(vdx, vdy) || 1;
+                ctx.G.ebul.push({ x: px, y: py, w: 2, h: 6, vx: (vdx / vdist) * spd * 0.5, vy: (vdy / vdist) * spd * 0.5, kind: 'hunter' });
+                if (ctx.fxVolleyReturn) ctx.fxVolleyReturn(e.x, e.y);
             }
             if (ctx.modesIsMirrorPermanent && ctx.modesIsMirrorPermanent()) {
                 for (let _mi = _ebStart; _mi < ctx.G.ebul.length; _mi++) {
@@ -267,7 +275,7 @@
             const warnMs = opts && opts.fast ? GC.REVENGE_DIVE.telegraphMs : 500;
             if (!e.diveReady) {
                 if (e.divePending) return;
-                e.divePending = true; e.shotWarning = warnMs; e.attackAnim = 1000;
+                e.divePending = true; e.shotWarning = warnMs; e.shotWarnTotal = warnMs; e.attackAnim = 1000;
                 ctx.scheduleGame(() => { e.divePending = false; if (e.st === 'FORM') { e.diveReady = true; startDive(e, opts); } }, warnMs);
                 return;
             }
@@ -399,6 +407,15 @@
                                 }
                             }
                         }
+                        // Quirk "shy": the "spotted you" notice ran out, so the
+                        // enemy finally commits to the dive.
+                        if (e.quirk === 'shy' && e.shyNoticeT > 0) {
+                            e.shyNoticeT -= dtMs;
+                            if (e.shyNoticeT <= 0) {
+                                e.shyNoticeT = 0;
+                                if (e.st === 'FORM') ctx.startDive(e, { noQuirk: true });
+                            }
+                        }
                         // Quirk "sidestep": quantum lateral dodge when a shot enters the lane
                         if (e.quirk === 'sidestep' && GC.SIDESTEP) {
                             e.dodgeCd = Math.max(0, (e.dodgeCd || 0) - dtMs);
@@ -460,7 +477,7 @@
                             e.sTmr = 1500 + ctx.random() * 1000;
                         }
                     }
-                    if ((e.type === 'sniper' || e.type === 'spinner' || e.type === 'bomber' || e.type === 'lasher' || e.type === 'weaver' || e.type === 'splitter' || e.type === 'shield_bee' || e.type === 'carrier' || e.type === 'teleporter' || e.st === 'DIVING' || e.st === 'FEINT' || e.quirk === 'volley') && ctx.G.p.alive && ctx.G.freezeT <= 0) {
+                    if ((e.type === 'sniper' || e.type === 'spinner' || e.type === 'bomber' || e.type === 'lasher' || e.type === 'weaver' || e.type === 'splitter' || e.type === 'shield_bee' || e.type === 'carrier' || e.type === 'teleporter' || e.st === 'DIVING' || e.st === 'FEINT' || (e.quirk === 'volley' && !e.volleySpent)) && ctx.G.p.alive && ctx.G.freezeT <= 0) {
                         e.sTmr -= _sTmrDt;
                         if (e.sTmr <= 0) {
                             ctx.enemyFire(e);
@@ -568,11 +585,15 @@
                 const fe = ctx.G.enemies.filter(e => e.st === 'FORM' && !e.sectorBoss);
                 if (fe.length) {
                     let launched = false;
+                    // Quirk "shy": a shy enemy attacks only after it has noticed
+                    // the player up close, so it is never part of a formation
+                    // attack. It may still shuffle its slot.
+                    const attackable = fe.filter(e => e.quirk !== 'shy');
                     // Squad dive: a whole formation row attacks in a staggered wave.
-                    if (ctx.G.stage >= GC.SQUAD_DIVE.stageMin && fe.length >= GC.SQUAD_DIVE.minSize
+                    if (ctx.G.stage >= GC.SQUAD_DIVE.stageMin && attackable.length >= GC.SQUAD_DIVE.minSize
                         && ctx.random() < Math.min(0.75, GC.SQUAD_DIVE.chance * ctx.diffMod('diveRate'))) {
                         const byRow = {};
-                        for (const e of fe) { (byRow[e.r] = byRow[e.r] || []).push(e); }
+                        for (const e of attackable) { (byRow[e.r] = byRow[e.r] || []).push(e); }
                         let group = null;
                         for (const k in byRow) { if (byRow[k].length >= GC.SQUAD_DIVE.minSize) { group = byRow[k]; break; } }
                         if (group) {
@@ -587,8 +608,8 @@
                         }
                     }
                     // Pincer dive: two outer flankers launch simultaneously on mirrored swoops.
-                    if (!launched && GC.PINCER_DIVE && ctx.G.stage >= GC.PINCER_DIVE.stageMin && fe.length >= 4 && ctx.random() < GC.PINCER_DIVE.chance) {
-                        const sorted = fe.slice().sort((a, b) => a.x - b.x);
+                    if (!launched && GC.PINCER_DIVE && ctx.G.stage >= GC.PINCER_DIVE.stageMin && attackable.length >= 4 && ctx.random() < GC.PINCER_DIVE.chance) {
+                        const sorted = attackable.slice().sort((a, b) => a.x - b.x);
                         const leftE = sorted[0], rightE = sorted[sorted.length - 1];
                         if (leftE !== rightE && rightE.x - leftE.x > 110) {
                             ctx.startDive(leftE, { noQuirk: true, forcePath: 'swoop', forceVx: 92 });
@@ -614,22 +635,33 @@
                         }
                     }
                     if (!launched) {
-                        const hunters = fe.filter(e => e.type === 'hunter' || e.type === 'stalker');
-                        const pick = hunters.length && ctx.random() < 0.45 ? hunters[Math.floor(ctx.random() * hunters.length)] : fe[Math.floor(ctx.random() * fe.length)];
-                        ctx.startDive(pick);
+                        // Quirk "shy": a shy enemy only joins the attack once the
+                        // player is close, so the generic formation launcher
+                        // must never pick it - it dives through its own notice.
+                        if (attackable.length) {
+                            const hunters = attackable.filter(e => e.type === 'hunter' || e.type === 'stalker');
+                            const pick = hunters.length && ctx.random() < 0.45 ? hunters[Math.floor(ctx.random() * hunters.length)] : attackable[Math.floor(ctx.random() * attackable.length)];
+                            ctx.startDive(pick);
+                        }
                     }
                 }
                 ctx.G.dTmr = Math.max(500, (2000 - ctx.G.stage * 100) / ctx.diffMod('diveRate'));
             }
-            // Quirk "shy": only joins the attack once the player is nearby.
+            // Quirk "shy": only joins the attack once the player is nearby. It
+            // peeks first - a visible iris plus a sound - and only dives after
+            // the notice ran out, so the strike is never a blind surprise.
             if (ctx.G.st === 'PLAYING' && !ctx.G.chal && ctx.G.p.alive) {
+                const shyCfg = GC.SHY || {};
                 ctx._shyT = (ctx._shyT || 0) + dtMs;
                 if (ctx._shyT >= 600) {
                     ctx._shyT = 0;
                     for (const e of ctx.G.enemies) {
-                        if (e.st !== 'FORM' || e.quirk !== 'shy' || e.sectorBoss) continue;
+                        if (e.st !== 'FORM' || e.quirk !== 'shy' || e.sectorBoss || e.shyNoticeT > 0) continue;
                         const dist = Math.hypot(e.x - ctx.G.p.x, e.y - ctx.G.p.y);
-                        if (dist < 120 && ctx.random() < 0.25) ctx.startDive(e, { noQuirk: true });
+                        if (dist < (shyCfg.radius || 120) && ctx.random() < (shyCfg.commitChance || 0.25)) {
+                            e.shyNoticeT = shyCfg.noticeMs || 420;
+                            if (ctx.fxShyPeek) ctx.fxShyPeek(e.x, e.y);
+                        }
                     }
                 }
             }
@@ -700,6 +732,9 @@
             const cands = [];
             for (const e of G.enemies) {
                 if (e.st !== 'FORM' || e.sectorBoss || e.type === 'boss' || e.type === 'miniboss') continue;
+                // Quirk "shy": a shy enemy stays back even here - it attacks only
+                // after it has noticed the player up close.
+                if (e.quirk === 'shy') continue;
                 if (Math.abs(e.x - x) < GC.REVENGE_DIVE.radius && Math.abs(e.y - y) < GC.REVENGE_DIVE.radius) cands.push(e);
             }
             if (!cands.length) return;

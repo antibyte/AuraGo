@@ -236,6 +236,68 @@
             }
         }
 
+        // --- Shy enemy "spotted you" iris ------------------------------------
+        // A hesitant attacker first shows that it noticed the player: two arcs
+        // open like a watching eye before it commits to the dive. The cue is
+        // what makes the shy quirk fair instead of a surprise hit.
+        function fxShyPeek(x, y) {
+            if (x == null || y == null) return;
+            addMark({ kind: 'shyPeek', x, y, t: 0, dur: 460, col: '#9fe8ff', r: 16 });
+            if (ctx.SFX && ctx.SFX.shyPeek) ctx.SFX.shyPeek(x);
+            if (ctx.settings.particles === 'low' || reducedMotion()) return;
+            const n = ctx.settings.particles === 'medium' ? 2 : 3;
+            for (let i = 0; i < n; i++) {
+                const a = Math.PI + (i / n) * Math.PI;
+                const sp = 22 + Math.random() * 26;
+                ctx.G.part.push(ctx.getParticle({
+                    x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+                    life: 220 + Math.random() * 120, t: 0, col: i % 2 ? '#9fe8ff' : '#ffffff',
+                    size: 1.1, spark: true, shape: 'diamond'
+                }));
+            }
+        }
+
+        // --- Return-volley muzzle flare -------------------------------------
+        // The one-shot retaliatory shot of the "volley" quirk gets its own
+        // hard four-point star so a returning bee reads differently from a
+        // regular shot.
+        function fxVolleyReturn(x, y) {
+            if (x == null || y == null) return;
+            addMark({ kind: 'volleyFlare', x, y: y + 8, t: 0, dur: 260, col: '#ffb347', r: 16 });
+            if (ctx.SFX && ctx.SFX.volleyReturn) ctx.SFX.volleyReturn(x);
+            if (ctx.settings.particles === 'low' || reducedMotion()) return;
+            const n = ctx.settings.particles === 'medium' ? 3 : 5;
+            for (let i = 0; i < n; i++) {
+                const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.2;
+                const sp = 70 + Math.random() * 90;
+                ctx.G.part.push(ctx.getParticle({
+                    x, y: y + 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+                    life: 130 + Math.random() * 90, t: 0, col: i % 2 ? '#ffd27a' : '#ff7a33',
+                    size: 1.3, spark: true, shape: 'diamond'
+                }));
+            }
+        }
+
+        // --- Berserk overdrive flare ----------------------------------------
+        // The hull-drop rage of the "berserk" quirk gets a real detonation
+        // instead of a bare blink ring: a shock ring plus radial spikes.
+        function fxBerserkFlare(x, y) {
+            if (x == null || y == null) return;
+            addMark({ kind: 'berserk', x, y, t: 0, dur: 520, col: GC.ENEMY_RAGE_COL || '#ff4a2a', r: 30 });
+            if (ctx.SFX && ctx.SFX.berserkFlare) ctx.SFX.berserkFlare(x);
+            if (ctx.settings.particles === 'low' || reducedMotion()) return;
+            const n = ctx.settings.particles === 'medium' ? 5 : 9;
+            for (let i = 0; i < n; i++) {
+                const a = (i / n) * Math.PI * 2 + Math.random() * 0.4;
+                const sp = 85 + Math.random() * 110;
+                ctx.G.part.push(ctx.getParticle({
+                    x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+                    life: 280 + Math.random() * 200, t: 0, col: i % 3 === 0 ? '#ffd27a' : '#ff4a2a',
+                    size: 1.6, spark: true, fireTrail: true, shape: 'diamond'
+                }));
+            }
+        }
+
         // --- Charge-up telegraph glint in front of an attacker ---------------
         function telegraphGlint(e) {
             if (reducedMotion() || !e) return;
@@ -594,6 +656,62 @@
             c.globalAlpha = 1;
         }
 
+        // --- Muzzle charge bloom --------------------------------------------
+        // Every ranged attacker telegraphs its shot with a converging ring at
+        // the muzzle: the ring starts wide and faint and contracts onto the
+        // muzzle while a core dot swells. The progress is read from the live
+        // shot warning, so the bloom always matches the real delay before the
+        // bullet leaves - the tell can never drift away from the attack.
+        function chargeTint(e) {
+            const map = GC.ENEMY_CHARGE_TINT || {};
+            return map[e && e.type] || map.default || '#ffd27a';
+        }
+
+        function drawMuzzleCharge(c, e, time) {
+            if (!e || !e.shotPending) return;
+            const total = e.shotWarnTotal || 0;
+            if (!total) return;
+            const cfg = GC.MUZZLE_CHARGE || {};
+            const remain = Math.max(0, e.shotWarning || 0);
+            const p = Math.min(1, Math.max(0, 1 - remain / total));
+            if (p <= 0) return;
+            const mx = e.x, my = e.y + 8;
+            c.save();
+            c.globalCompositeOperation = 'lighter';
+            if (reducedMotion()) {
+                // Reduced motion keeps a single static readiness dot instead of
+                // the contracting bloom: the tell survives without movement.
+                c.globalAlpha = 0.35 + p * 0.3;
+                c.fillStyle = chargeTint(e);
+                c.beginPath(); c.arc(mx, my, 1.6 + p * 1.6, 0, Math.PI * 2); c.fill();
+                c.restore();
+                c.globalAlpha = 1;
+                return;
+            }
+            const r = (cfg.radius || 13) * (1 - p * 0.82) + 2;
+            const a = 0.2 + p * 0.62;
+            c.globalAlpha = a;
+            c.strokeStyle = chargeTint(e);
+            c.lineWidth = 1.2 + p * 1.6;
+            c.beginPath(); c.arc(mx, my, r, 0, Math.PI * 2); c.stroke();
+            // Counter-rotating ticks read as a capacitor winding up.
+            c.globalAlpha = a * 0.5;
+            c.lineWidth = 1.1;
+            const ticks = cfg.tickCount || 3;
+            for (let i = 0; i < ticks; i++) {
+                const ang = time * 0.012 + i * (Math.PI * 2 / ticks);
+                c.beginPath();
+                c.arc(mx, my, r + 3.5, ang, ang + 0.5);
+                c.stroke();
+            }
+            // Bright core that swells right before the shot leaves.
+            c.globalAlpha = 0.3 + p * 0.7;
+            c.fillStyle = '#ffffff';
+            c.beginPath(); c.arc(mx, my, 1 + p * (cfg.coreR || 2.6), 0, Math.PI * 2); c.fill();
+            c.restore();
+            c.globalAlpha = 1;
+        }
+
         // --- Draw world-space enemy FX (inside the camera transform) ---------
         function drawEnemyFxWorld(c) {
             const G = ctx.G;
@@ -613,6 +731,15 @@
                     c.stroke();
                 }
                 c.restore();
+            }
+            // 1b. Muzzle charge blooms on charging attackers (capped per setting)
+            const chargeCap = caps().charge || 4;
+            let chargeDrawn = 0;
+            for (let i = 0; i < G.enemies.length && chargeDrawn < chargeCap; i++) {
+                const e = G.enemies[i];
+                if (e.st === 'DEAD' || !e.shotPending) continue;
+                drawMuzzleCharge(c, e, time);
+                chargeDrawn++;
             }
             // 2. Smoldering crash divers: gently rotating/banking sprite + fire glow + fuse telegraph
             for (let i = 0; i < G.enemies.length; i++) {
@@ -716,6 +843,61 @@
                         c.moveTo(m.x - mw, m.y - 6 - p * 10);
                         c.quadraticCurveTo(m.x, m.y + 8 + p * 6, m.x + mw, m.y - 6 - p * 10);
                         c.stroke();
+                    } else if (m.kind === 'shyPeek') {
+                        // A hesitant iris: two arcs opening like a watching eye.
+                        c.globalAlpha = a * 0.9;
+                        c.strokeStyle = m.col;
+                        c.lineWidth = 1.6;
+                        const open = 0.35 + p * 0.65;
+                        c.beginPath();
+                        c.arc(m.x, m.y, m.r * open, Math.PI * 1.12, Math.PI * 1.88);
+                        c.stroke();
+                        c.beginPath();
+                        c.arc(m.x, m.y, m.r * open, Math.PI * 0.12, Math.PI * 0.88);
+                        c.stroke();
+                        c.globalAlpha = a * 0.5;
+                        c.fillStyle = '#ffffff';
+                        c.beginPath(); c.arc(m.x, m.y, 1.6 + (1 - p) * 2.4, 0, Math.PI * 2); c.fill();
+                    } else if (m.kind === 'volleyFlare') {
+                        // A hard four-point star: the retaliatory shot leaving.
+                        c.globalAlpha = a;
+                        c.strokeStyle = m.col;
+                        c.lineWidth = 1.6;
+                        const arm = m.r * (1 - p * 0.5);
+                        c.beginPath();
+                        c.moveTo(m.x, m.y - arm);
+                        c.lineTo(m.x + arm * 0.32, m.y - arm * 0.32);
+                        c.lineTo(m.x + arm, m.y);
+                        c.lineTo(m.x + arm * 0.32, m.y + arm * 0.32);
+                        c.lineTo(m.x, m.y + arm);
+                        c.lineTo(m.x - arm * 0.32, m.y + arm * 0.32);
+                        c.lineTo(m.x - arm, m.y);
+                        c.lineTo(m.x - arm * 0.32, m.y - arm * 0.32);
+                        c.closePath(); c.stroke();
+                        c.globalAlpha = a * 0.8;
+                        c.fillStyle = '#fff3c4';
+                        c.beginPath(); c.arc(m.x, m.y, 2 + p * 2, 0, Math.PI * 2); c.fill();
+                    } else if (m.kind === 'berserk') {
+                        // An overdrive burst: shock ring plus radial spikes.
+                        c.globalAlpha = a * 0.95;
+                        c.strokeStyle = m.col;
+                        c.lineWidth = 2.6 * (1 - p * 0.5);
+                        c.beginPath(); c.arc(m.x, m.y, 5 + p * m.r, 0, Math.PI * 2); c.stroke();
+                        c.globalAlpha = a * 0.6;
+                        c.strokeStyle = '#ffd27a';
+                        c.lineWidth = 1.4;
+                        c.beginPath(); c.arc(m.x, m.y, 9 + p * m.r * 0.72, 0, Math.PI * 2); c.stroke();
+                        c.globalAlpha = a * 0.75;
+                        c.strokeStyle = '#ffffff';
+                        c.lineWidth = 1.5;
+                        for (let s = 0; s < 6; s++) {
+                            const ang = s * Math.PI / 3 + p * 0.6;
+                            const r0 = 6 + p * m.r * 0.5, r1 = r0 + 9 - p * 6;
+                            c.beginPath();
+                            c.moveTo(m.x + Math.cos(ang) * r0, m.y + Math.sin(ang) * r0);
+                            c.lineTo(m.x + Math.cos(ang) * r1, m.y + Math.sin(ang) * r1);
+                            c.stroke();
+                        }
                     } else {
                         // Feint / shuffle: iris ring plus a diamond core marker.
                         c.globalAlpha = a * 0.6;
@@ -804,6 +986,10 @@
         ctx.fxAfterburnerSurge = fxAfterburnerSurge;
         ctx.fxPincerCue = fxPincerCue;
         ctx.fxAsteroidChip = fxAsteroidChip;
+        ctx.fxShyPeek = fxShyPeek;
+        ctx.fxVolleyReturn = fxVolleyReturn;
+        ctx.fxBerserkFlare = fxBerserkFlare;
+        ctx.drawMuzzleCharge = drawMuzzleCharge;
         ctx.maybeSmolder = maybeSmolder;
         ctx.igniteSmolder = igniteSmolder;
         ctx.smolderDetonate = smolderDetonate;

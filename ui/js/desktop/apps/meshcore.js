@@ -136,7 +136,7 @@
 
     function render(host, windowId, context) {
         dispose(windowId);
-        const s = { host, windowId, context, requests: new Set(), conversations: [], messages: [], revealed: new Map(), selected: '', filter: 'all', search: '', query: '', status: {}, generation: 0, disposed: false, sending: false, readSeq: 0, loaded: false };
+        const s = { host, windowId, context, requests: new Set(), conversations: [], messages: [], revealed: new Map(), selected: '', filter: 'all', search: '', query: '', status: {}, generation: 0, disposed: false, sending: false, readSeq: 0, loaded: false, listSig: '', messagesSig: '' };
         instances.set(windowId, s);
         host.innerHTML = `<div class="vd-meshcore mc-no-chat">
             <header class="mc-toolbar">
@@ -221,7 +221,19 @@
         }
     }
 
+    // The poll rebuilds the sidebar every cycle. A signature of the rendered
+    // rows lets an unchanged poll keep the existing DOM instead of recreating
+    // every avatar, badge and icon.
+    function listSignature(s) {
+        let sig = s.filter + '|' + s.search + '|' + s.selected + '|' + (s.settings?.enabled === false ? 'off' : 'on') + '|' + (s.canManage ? 'm' : '-') + '|';
+        for (const c of s.conversations) sig += c.id + ':' + c.name + ':' + c.target + ':' + c.preview + ':' + c.last_at + ':' + c.unread + ':' + (c.favorite ? 1 : 0) + (c.muted ? 1 : 0) + (c.active ? 1 : 0) + (c.protected ? 1 : 0) + (c.can_send ? 1 : 0) + ';';
+        return sig;
+    }
+
     function renderList(s) {
+        const signature = listSignature(s);
+        if (signature === s.listSig) return;
+        s.listSig = signature;
         const list = s.el('conversations'), focused = list.contains(document.activeElement) ? document.activeElement.closest('.mc-conversation')?.dataset.conversation : null;
         list.replaceChildren();
         const needle = s.search.toLocaleLowerCase();
@@ -346,7 +358,24 @@
         else { box.scrollTop = oldTop; s.root.querySelector('[data-mc="latest"]').hidden = false; }
     }
 
+    // Rebuilding the message bubbles recreates every icon on every poll. The
+    // signature covers everything the bubbles render, so an unchanged poll
+    // leaves the DOM, the scroll position and the focus untouched.
+    function messagesSignature(s) {
+        let sig = s.selected + '|' + s.query + '|' + (s.hasOlder ? 1 : 0) + '|';
+        for (const m of s.messages) {
+            const reception = m.details?.reception;
+            sig += m.id + ':' + m.seq + ':' + m.direction + ':' + m.origin + ':' + m.at + ':' + (m.protected ? 1 : 0) + ':' + (m.send_state || '') + ':' + (m.text || '') + ':' + (s.revealed.get(m.id) ?? '') + ':' + (reception?.snr_db ?? '') + ':' + (reception?.path?.hops ?? '') + ':';
+            if (m.parts?.length) for (const part of m.parts) sig += part.number + ',' + (part.state || '') + ',';
+            sig += ';';
+        }
+        return sig;
+    }
+
     function renderMessages(s) {
+        const signature = messagesSignature(s);
+        if (signature === s.messagesSig) return;
+        s.messagesSig = signature;
         const box = s.el('messages'); box.replaceChildren();
         if (s.hasOlder) { const more = node('button', tr(s, 'older'), 'mc-load-more'); more.type = 'button'; more.addEventListener('click', () => { more.disabled = true; loadMessages(s, true).catch(error => { more.disabled = false; showError(s, error); }); }); box.append(more); }
         if (!s.messages.length) {
@@ -390,7 +419,7 @@
             }
             const tools = node('span', undefined, 'mc-message-actions');
             const action = (label, iconName, fn) => { const btn = node('button'); btn.type = 'button'; btn.title = tr(s, label); btn.append(iconEl(iconName), node('span', tr(s, label), 'mc-sr-only')); btn.addEventListener('click', () => fn(btn).catch(error => showError(s, error))); tools.append(btn); };
-            if (msg.protected && !s.revealed.has(msg.id)) action('reveal', 'eye', async btn => { btn.disabled = true; try { const data = await request(s, 'reveal', { id: msg.id }); if (!s.disposed && row.isConnected) { s.revealed.set(msg.id, data.text); body.textContent = data.text; btn.hidden = true; } } finally { btn.disabled = false; } });
+            if (msg.protected && !s.revealed.has(msg.id)) action('reveal', 'eye', async btn => { btn.disabled = true; try { const data = await request(s, 'reveal', { id: msg.id }); if (!s.disposed && row.isConnected) { s.revealed.set(msg.id, data.text); body.textContent = data.text; btn.hidden = true; s.messagesSig = messagesSignature(s); } } finally { btn.disabled = false; } });
             else action('copy', 'copy', async () => { await navigator.clipboard.writeText(s.revealed.get(msg.id) ?? msg.text); });
             action('details', 'info', async () => s.deviceUI.messageDetails(msg));
             if (msg.origin === 'manual' && ['not_sent', 'outcome_unknown', 'device_accepted'].includes(msg.send_state)) action('retry', 'refresh', async () => confirmAction(s, 'retry_warning', async () => { s.pendingSend = null; try { localStorage.removeItem('aurago.meshcore.pending.' + s.selected); } catch (_) { /* Optional browser storage. */ } s.el('compose').value = msg.text; saveDraft(s); updateComposer(s); await send(s); }));

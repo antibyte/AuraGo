@@ -5018,9 +5018,26 @@ registration lives in `internal/desktop/types.go`.
   delay. It is
   drawn by `ctx.drawEnemyFxWorld(c)` between `fxDrawWorld` and `renderDangers`, and
   ticked by `ctx.updateEnemyFx(dt)` from `updateExp`. Pools are bounded by
-  `GC.FX_CAPS` (`telegraph`, `enemyMarks`, `chain`, `smolder`, `dust`, `afterimage`) via `ctx.settings.particles`,
+  `GC.FX_CAPS` (`telegraph`, `enemyMarks`, `chain`, `smolder`, `dust`, `afterimage`, `charge`) via `ctx.settings.particles`,
   honour `ctx.settings.reducedMotion`/`prefers-reduced-motion`, and are cleared
   whenever the game leaves `PLAYING`/`STAGE_INTRO` so no mark freezes over menus.
+- Attacker polish round (2026-11, second pass) adds the muzzle charge bloom
+  (`drawMuzzleCharge` in `galaxa-enemy-fx.js`, tint from `GC.ENEMY_CHARGE_TINT`,
+  cap `GC.FX_CAPS.*.charge`): every charging attacker grows a converging ring
+  at its muzzle, and its progress is read from the live `e.shotWarning` against
+  `e.shotWarnTotal`, so the tell can never drift away from the shot it warns
+  about. Reduced motion keeps a static readiness dot instead of the bloom. The
+  same round adds the shy peek iris (`fxShyPeek`), the return-volley flare
+  (`fxVolleyReturn`), the berserk overdrive flare (`fxBerserkFlare`) and the
+  mute-guarded `muzzleCharge`, `shyPeek`, `volleyReturn` and `berserkFlare`
+  SFX. Tuning lives in `GC.MUZZLE_CHARGE`, `GC.FAKEOUT`, `GC.SHY`
+  and `GC.BERSERK` in `galaxa-constants.js`.
+- The quirk contracts are strict and are pinned by
+  `scripts/test-galaxa-attacker-polish.mjs`: the "volley" quirk answers with
+  exactly one shot (`e.volleySpent`), the "fakeout" quirk runs a longer tell
+  than an ordinary shot (`GC.FAKEOUT.warningMult`) and displaces its muzzle,
+  and the "shy" quirk never dives from the generic formation launcher - it
+  peeks for `GC.SHY.noticeMs` first and only then commits.
 - Enemy unpredictability (quirks, feints, squad/revenge/pincer dives, dive path
   profiles, species abilities) lives in `galaxa-entities-behaviors.js` with tuning in
   `galaxa-constants.js` (`GC.ENEMY_QUIRKS`, `GC.QUIRK_CHANCE`, `GC.FEINT`,
@@ -5618,10 +5635,18 @@ registration lives in `internal/desktop/types.go`.
   delay through `onThunder`. Clamp every
   `pow()` base: multisampled edge extrapolation yields NaN otherwise, and bloom
   smears one NaN over the whole frame.
+- The sea's own height function in `sysworld-atmosphere.js` (`float height(vec2 p)`) is a
+  contract with the harbour: it must stay in step with `seaHeight()` in
+  `sysworld-harbour.js`, or the boats float above the waves or sink into them
+  (`node scripts/test-system-world-harbour.mjs`). The surface shading is a separate layer on
+  top of that height: a Schlick fresnel against the sky's own gradient, an analytic chop that
+  fades with the distance, hash-based glitter instead of a sine grid, a foam lace along the
+  shore and the city's lights at night. Keep the shading free of `pow()` bases that can go
+  negative, and never name a GLSL variable `patch` (a reserved word).
 - `sysworld-surfaces.js` gives the UV-less kit surface detail: six generated tileable maps
   (`ui/3d/system-world/textures/v1/`, R albedo / G roughness / B height) projected triplanar
   through `onBeforeCompile` on materials matched by name (`city.road|stone|graphite|titanium|
-  bronze|ceramic|leaf` and the island ground). Emissive glass and signals
+  bronze|ceramic|leaf|bark` and the island ground). Emissive glass and signals
   (`city.glass|garden-glass|cyan|jade|lantern-glow`) stay deliberately untextured;
   `test-system-world-surfaces.mjs` asserts no kit material is left unmapped.
   Static geometry uses world space; moving or
@@ -5635,6 +5660,16 @@ registration lives in `internal/desktop/types.go`.
   individually by time of day; larger lit parts and horizontal fixtures only dim. Pane light
   is decorative, never telemetry. Static walls darken towards their foot and the quay wall
   carries a wet waterline (world space only). Verify `node scripts/test-system-world-surfaces.mjs`.
+- `sysworld-foliage.js` rebuilds the street trees and the planted beds when the model is
+  loaded: the kit's soft part (`crown` for the trees, `foliage` for the beds) is replaced by a
+  cluster of leaf clumps - a few in the heart of the crown, many on its skin - with a
+  sun-above gradient and a per-clump tone in COLOR_0, and the trunk gets the matte `city.bark`
+  material instead of the city's `city.bronze`. The kit GLBs stay exactly as authored: never
+  rebuild them for a look change, the manifest and its hashes are the asset contract. Every
+  rebuilt crown stays inside the envelope and the triangle budget the kit spent on it, the
+  clumps are deterministic, and the per-tree variation comes from the instance colour and the
+  placement scale, never from new geometry. Verify
+  `node scripts/test-system-world-foliage.mjs`.
 - Look by time of day: bloom and exposure rise towards night; the day keeps thin fog, low
   sea mist and restrained ambient fill for readable shadows. The spire reactor keeps a dim
   idle glow between jobs (the busy pulse stays the signal; reduced motion switches both off),
@@ -5951,7 +5986,7 @@ registration lives in `internal/desktop/types.go`.
   asserts live hologram/atmosphere/drone stats without text leaks, captures
   Three.js console errors, and fails when the canvas renders flat (blank
   post-processing). Screenshot/performance reports stay ignored.
-- Phase 6 checks: `node scripts/test-system-world-{picture-checks,aviation,view,furniture-lod,patrol-label,visitor-placement}.mjs`,
+- Phase 6 checks: `node scripts/test-system-world-{picture-checks,aviation,view,furniture-lod,foliage,patrol-label,visitor-placement}.mjs`,
   and the picture and budget tools `node scripts/system-world-picture-checks.mjs sheet|compare|lit-compare|budget-init|budget-check`
   (the frame-time gate is `budget-check --budget scripts/system-world-budget.json --reports <dir,dir>` over the reports of
   `node scripts/system-world-survey.mjs --out <dir> --tier <tier> --timing`; see `assets/system-world/README.md`).
@@ -5994,10 +6029,11 @@ registration lives in `internal/desktop/types.go`.
   gates the one-shot super-ready cue in `updateFX`. Menu states (SHOP, evo
   choice) tick `updateFX` so leftover gameplay FX decay instead of freezing
   as artifacts over the menu panels.
-- Enemy-behaviour pass (2026-10) and polish pass (2026-11) add `feintWhistle`,
+- Enemy-behaviour pass (2026-10) and polish passes (2026-11) add `feintWhistle`,
   `squadDive`, `rageGrowl`, `shuffleRumble`, `smolderIgnite`, `smolderBlast`,
   `phaseShift`, `shieldGuard`, `carrierDeploy`, `sniperCharge`, `afterburner`,
-  `helixShot`, `asteroidHit` and `asteroidShatter` SFX (mute-guarded), three
+  `helixShot`, `asteroidHit`, `asteroidShatter`, `muzzleCharge`, `shyPeek`,
+  `volleyReturn` and `berserkFlare` SFX (mute-guarded), three
   eager 12-frame non-expansion FX sheets (`fx-warp-rift.webp`,
   `fx-aegis-hex.webp`, `fx-sonic-surge.webp` -> `fx.warp_rift`, `fx.aegis_hex`,
   `fx.sonic_surge`), plus the `galaxa-enemy-fx.js` effects
@@ -6406,7 +6442,9 @@ registration lives in `internal/desktop/types.go`.
   drawing passes or ordinary-hit hitstop. Respect particles, shake and
   reduced-motion settings. No child DOX file needed.
 - `galaxa-enemy-fx.js` owns the enemy-side FX (telegraph glints, feint/shuffle
-  rings, rage auras, kill chains, hit pops) via `GC.createEnemyFx`, drawn between
+  rings, rage auras, kill chains, hit pops, the muzzle charge bloom, the shy
+  peek iris, the return-volley flare and the berserk flare) via
+  `GC.createEnemyFx`, drawn between
   `fxDrawWorld` and `renderDangers` and ticked from `updateExp`. Keep its pools
   bounded by `GC.FX_CAPS` and clear them outside `PLAYING`/`STAGE_INTRO`.
   No child DOX file needed.
@@ -6823,6 +6861,8 @@ registration lives in `internal/desktop/types.go`.
   atmosphere post chain, camera modes and disposal. Build to
   `ui/js/vendor/system-world/`; never classic-script load this source.
 - `sysworld-furniture-lod.js` - Furniture near and far instance sets: the thresholds (`FURNITURE_LOD`, `nearFlag`), the designs that get sets (`setDesigns`) and the instanced sets `sysworld-scene.js` syncs.
+- `sysworld-foliage.js` - Runtime foliage: the leaf clumps, the bark material, the per-tree
+  tone and scale, and the model upgrade that replaces the kit's soft part with them.
 - `sysworld-windows.js` - The shared `city.window` material: interior-mapped rooms, wall tones (`WINDOW_TONES`), the glass's own environment intensity (`WINDOW_ENV`) and the lit-room cap.
 - `sysworld-footing.js` - Pure footing: the critically damped height spring, the visitor's street hop (`HOP_SPEED`, `hopStep`), the two-bone leg solve, the stance weight and `adaptFeet` with the optional stair `snap`.
 - `sysworld-lobbies.js` - The lobby registry (podiums, stairs, halls, doors, wall and solid boxes) with `treadCentre` and `FOOT_HALF` for the feet on the flights.
