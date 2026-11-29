@@ -2273,6 +2273,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `window.CYDCreatorApp = { render, dispose, instances }` through `appGlobalName`. Each shell module stays
   below 1100 lines and starts with a purpose comment, `'use strict'` and `window.CYDCreatorParts`
   (`checkCYDCreatorModule`; `knownOversizedContinuations` does not exempt them; `app.js` is near 900 lines).
+- `cyd-creator-home.js` loads the versioned, transparent ImageGen logo from `ui/img/cyd-creator-home.webp`.
+  Center it below recent projects within the scroll flow. Keep the alt text empty because the heading names the app.
 - `cyd-creator-app.js` builds one `inst` per window and composes dock, code, agent, home and, when
   `P.designer` exists, the designer. `inst.flushAll()` → Promise<boolean> saves layout and code. `inst.api` is
   `Object.create(P.api)` whose `startJob` flushes first and throws the save error when that fails (override

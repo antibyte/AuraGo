@@ -72,6 +72,7 @@
         const list = el('ul', { class: 'cydc-project-list', dataset: { ccProjects: '' } });
         const listEmpty = el('p', { class: 'cydc-empty', text: t('cyd_creator.home.no_projects') });
         const readonlyNote = el('p', { class: 'cydc-banner', hidden: true, text: t('cyd_creator.app.readonly_hint') });
+        const logoPath = '/img/cyd-creator-home.webp';
         const root = el('div', { class: 'cydc-home', dataset: { ccHome: '' } },
             el('header', { class: 'cydc-home-hero' },
                 el('h2', { class: 'cydc-home-title', text: t('cyd_creator.home.title') }),
@@ -81,7 +82,11 @@
             el('div', { class: 'cydc-home-actions' }, agentCard, designerCard, importCard),
             el('section', { class: 'cydc-home-recent', 'aria-labelledby': inst.domId('home-recent') },
                 el('h3', { id: inst.domId('home-recent'), text: t('cyd_creator.home.recent') }),
-                listEmpty, list));
+                listEmpty, list),
+            el('img', {
+                class: 'cydc-home-logo', src: window.AuraLazyAssets?.versionedURL(logoPath) || logoPath,
+                alt: '', width: 768, height: 384, decoding: 'async', draggable: 'false'
+            }));
 
         function boardLabel(id) {
             const board = ((inst.caps && inst.caps.boards) || []).find(x => x.id === id);
