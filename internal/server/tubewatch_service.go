@@ -60,12 +60,15 @@ func (s *Server) initTubeWatch(ctx context.Context) {
 	}
 	service.Start(ctx)
 	s.TubeWatch = service
+	publishTubeWatchTool(s.TubeWatch)
 }
 
 func (s *Server) closeTubeWatch() {
 	if s == nil || s.TubeWatch == nil {
 		return
 	}
+	// Withdraw first so no tool call reaches a closing store.
+	withdrawTubeWatchTool(s.TubeWatch)
 	if err := s.TubeWatch.Close(); err != nil && s.Logger != nil {
 		s.Logger.Warn("[TubeWatch] Store did not close cleanly", "error", err)
 	}
