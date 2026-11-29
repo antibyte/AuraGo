@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "character": "Chess Queen Black",
+  "date": "2026-11-29",
+  "pet_id": "aurago-chess-queen-black-3d",
+  "variant_of": "chess-queen",
+  "variant": "black",
+  "kind": "humanoid",
+  "category": "mascot",
+  "reference": {
+    "file": "assets/chess-3d/figures/black-queen/reference.png",
+    "sha256": "9518edd568465338d2ff75e720dcac2a92a32bc6a2f547de70d54403550fef0f",
+    "prompt_file": "assets/chess-3d/figures/black-queen/reference-prompt.txt",
+    "generator": "Codex CLI built-in image generation, drawn from the army lineup painting",
+    "note": "Same character as the chess living-figures piece; provenance and prompt stay with the chess figure."
+  },
+  "model_created": true,
+  "rig_created": true,
+  "desktop_integrated": true,
+  "retained_sources": {
+    "varco-rigged.glb": {
+      "bytes": 10798400,
+      "sha256": "17c3b2ff9635c9d66d368bf3d27944ec493bcf85b1ab49ca40e0e9b65065ccdc"
+    },
+    "source.blend": {
+      "bytes": 11052332,
+      "sha256": "6cd859e23e2388f4d98c02245a004aac57eb9f763f8cad080354bad1892b794d"
+    },
+    "storage": "local checkout only (git-ignored, like the chess source.blend files); rebuild from the VARCO flow below"
+  },
+  "varco": {
+    "flow_id": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+    "generate_node_id": "fb85617e-6d1c-4fd2-9181-2756cf9b8d7c",
+    "mesh_task_id": "23fd0460-99a1-4aa6-80da-1a7085549d69",
+    "raw_mesh_sha256": "21421f9908600a1d5b094d116033f82c823084bbb19e09086b1b423ee096782e",
+    "rig_node_id": "ceed88d7-2a72-4fc3-b959-03e432d35771",
+    "rig_task_id": "db9260d6-b688-43ae-bb66-d95ba643388a",
+    "rigging_mode": "humanoid-fingers",
+    "points": {
+      "generate3d": 200,
+      "rig": 0,
+      "note": "the Generate3D mesh is shared with the chess figure; the finger rig is a separate free Rig run"
+    },
+    "license": "PRIVATE",
+    "polygon_count": 50000,
+    "texture_size": 2048
+  },
+  "rig_authoring": "assets/desktop-pets/build_zombert.py: Blender T-bind with retained VARCO finger weights",
+  "runtime": {
+    "pet_id": "aurago-chess-queen-black-3d",
+    "folder": "ui/3d/pets/chess-queen-black",
+    "triangles": 50000,
+    "joints": 53,
+    "texture_max_size": 1024,
+    "animations": 30,
+    "animation_source": "Pinned Mesh2Motion movements (CC0)",
+    "model_sha256": "267b10368411fd60f68a6ae4d61aed84e9369004fa83d13916a5f8aa8fd27469",
+    "motions_sha256": "bb078378602c9dc7e502ce9ffec30646383077631c8cf3fd79e0e0a8280a5ae6"
+  },
+  "fallback_sheet": {
+    "file": "internal/desktop/pets_assets/aurago-chess-queen-black-3d/spritesheet.webp",
+    "sha256": "d3efdfc49c091782a120abd38f7ea1c64324909ca838b569c0787fde844bff45",
+    "generator": "assets/desktop-pets/render_fallback_sheet.mjs (model.glb + motions.json rendered with the packaged three.js runtime, pet-3d.js camera and lights, 1.14x wider frame)",
+    "rows": [
+      {
+        "state": "idle",
+        "clip": "idle-a",
+        "frames": 6
+      },
+      {
+        "state": "running-right",
+        "clip": "walk-female",
+        "frames": 8
+      },
+      {
+        "state": "running-left",
+        "clip": "walk-female",
+        "frames": 8
+      },
+      {
+        "state": "waving",
+        "clip": "greeting",
+        "frames": 4
+      },
+      {
+        "state": "jumping",
+        "clip": "jump-2",
+        "frames": 5
+      },
+      {
+        "state": "failed",
+        "clip": "reject",
+        "frames": 8
+      },
+      {
+        "state": "waiting",
+        "clip": "idle-listening",
+        "frames": 6
+      },
+      {
+        "state": "running",
+        "clip": "interact",
+        "frames": 6
+      },
+      {
+        "state": "review",
+        "clip": "confused",
+        "frames": 6
+      }
+    ]
+  }
+}

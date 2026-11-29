@@ -1,0 +1,9 @@
+{
+  "source_sha256": "181d297f56dbfe631ac5f3beb0ff70d91c13a5df7b0225dfc90b60b6098fbab9",
+  "triangles": 50000,
+  "vertices": 40162,
+  "deform_joints": 53,
+  "texture_max_size": 1024,
+  "model_sha256": "812a3364477e5c6f0c28b7ffdb15161b8f2268158657a9419fa9a3ee866a9efb",
+  "kind": "humanoid"
+}

@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "character": "Chess King Black",
+  "date": "2026-11-29",
+  "pet_id": "aurago-chess-king-black-3d",
+  "variant_of": "chess-king",
+  "variant": "black",
+  "kind": "humanoid",
+  "category": "mascot",
+  "reference": {
+    "file": "assets/chess-3d/figures/black-king/reference.png",
+    "sha256": "7502776f2c01cb1eb1b3755303b8d03b8a1b1ca6dbde63c83aba143812ff0359",
+    "prompt_file": "assets/chess-3d/figures/black-king/reference-prompt.txt",
+    "generator": "Codex CLI built-in image generation, drawn from the army lineup painting",
+    "note": "Same character as the chess living-figures piece; provenance and prompt stay with the chess figure."
+  },
+  "model_created": true,
+  "rig_created": true,
+  "desktop_integrated": true,
+  "retained_sources": {
+    "varco-rigged.glb": {
+      "bytes": 14247088,
+      "sha256": "349b0ed6af4d780bf2a6250629875980ff72b7a0644373a0c8ad13804b2c16ff"
+    },
+    "source.blend": {
+      "bytes": 14399513,
+      "sha256": "73fb57c1080a3c32e81cbd2d34365c839aea51057a4f1b59670df28546e91abc"
+    },
+    "storage": "local checkout only (git-ignored, like the chess source.blend files); rebuild from the VARCO flow below"
+  },
+  "varco": {
+    "flow_id": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+    "generate_node_id": "83d9e6c0-d3ee-473a-a741-314793450504",
+    "mesh_task_id": "9d83c0af-cf41-47a4-9088-7c00f6809f38",
+    "raw_mesh_sha256": "74b694b5ff92233114dd899341f370cac0f07b5958cecd7b1f9b4d6a490ef14f",
+    "rig_node_id": "7d827336-b8f7-4c86-9c95-a84be172f281",
+    "rig_task_id": "a89f00c1-3e66-4f78-a276-ff4db31c0bc1",
+    "rigging_mode": "humanoid-fingers",
+    "points": {
+      "generate3d": 200,
+      "rig": 0,
+      "note": "the Generate3D mesh is shared with the chess figure; the finger rig is a separate free Rig run"
+    },
+    "license": "PRIVATE",
+    "polygon_count": 50000,
+    "texture_size": 2048
+  },
+  "rig_authoring": "assets/desktop-pets/build_zombert.py: Blender T-bind with retained VARCO finger weights",
+  "runtime": {
+    "pet_id": "aurago-chess-king-black-3d",
+    "folder": "ui/3d/pets/chess-king-black",
+    "triangles": 50000,
+    "joints": 53,
+    "texture_max_size": 1024,
+    "animations": 30,
+    "animation_source": "Pinned Mesh2Motion movements (CC0)",
+    "model_sha256": "59446b51a87bcea5b7678eca16f282044fafed6c138287a5f172365ec47f0401",
+    "motions_sha256": "394749da0faa908174b28ac204fa37c9b2aa8feb14ab41aced7ded38856726ca"
+  },
+  "fallback_sheet": {
+    "file": "internal/desktop/pets_assets/aurago-chess-king-black-3d/spritesheet.webp",
+    "sha256": "fcd8730d20560afe39cbc84c1bd2ebe7aa3e32c4291fab4b17847c0f36152b14",
+    "generator": "assets/desktop-pets/render_fallback_sheet.mjs (model.glb + motions.json rendered with the packaged three.js runtime, pet-3d.js camera and lights, 1.14x wider frame)",
+    "rows": [
+      {
+        "state": "idle",
+        "clip": "idle-a",
+        "frames": 6
+      },
+      {
+        "state": "running-right",
+        "clip": "walk-female",
+        "frames": 8
+      },
+      {
+        "state": "running-left",
+        "clip": "walk-female",
+        "frames": 8
+      },
+      {
+        "state": "waving",
+        "clip": "greeting",
+        "frames": 4
+      },
+      {
+        "state": "jumping",
+        "clip": "jump-2",
+        "frames": 5
+      },
+      {
+        "state": "failed",
+        "clip": "reject",
+        "frames": 8
+      },
+      {
+        "state": "waiting",
+        "clip": "idle-listening",
+        "frames": 6
+      },
+      {
+        "state": "running",
+        "clip": "interact",
+        "frames": 6
+      },
+      {
+        "state": "review",
+        "clip": "confused",
+        "frames": 6
+      }
+    ]
+  }
+}
