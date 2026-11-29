@@ -13,7 +13,11 @@ import (
 	"time"
 )
 
-const previewTTL = 15 * time.Minute
+const (
+	previewTTL      = 15 * time.Minute
+	maxChannels     = 1000
+	maxResolveSlots = 2
+)
 
 type preview struct {
 	avatarURL string
@@ -29,6 +33,7 @@ type Service struct {
 	now        func() time.Time
 	log        *slog.Logger
 	workerWake chan struct{}
+	resolveSem chan struct{}
 
 	mu       sync.Mutex
 	previews map[string]preview
@@ -63,7 +68,7 @@ func New(opts Options) (*Service, error) {
 	}
 	rv := &resolver{fetch: opts.Fetcher, fallback: opts.ResolveFallback}
 	thumbs := &thumbCache{dir: opts.ThumbDir, fetch: opts.Fetcher, log: opts.Logger}
-	s := &Service{opts: opts, store: store, resolver: rv, thumbs: thumbs, now: opts.Now, log: opts.Logger, workerWake: make(chan struct{}, 1), previews: map[string]preview{}}
+	s := &Service{opts: opts, store: store, resolver: rv, thumbs: thumbs, now: opts.Now, log: opts.Logger, workerWake: make(chan struct{}, 1), previews: map[string]preview{}, resolveSem: make(chan struct{}, maxResolveSlots)}
 	s.poller = &poller{store: store, fetch: opts.Fetcher, rv: rv, thumbs: thumbs, now: opts.Now, policy: opts.Policy, lang: opts.DefaultLanguage,
 		notify: opts.Notify, log: opts.Logger, wake: make(chan struct{}, 1), gap: time.Second}
 	return s, nil
@@ -240,11 +245,23 @@ func (s *Service) Video(ctx context.Context, id string) (Video, error) {
 	return s.store.Video(ctx, id)
 }
 
+// resolve runs the resolver under the service-wide gate (two at a time); when both slots are busy it
+// answers ErrRateLimited at once instead of queueing page, feed and yt-dlp work.
+func (s *Service) resolve(ctx context.Context, input string) (resolved, error) {
+	select {
+	case s.resolveSem <- struct{}{}:
+		defer func() { <-s.resolveSem }()
+	default:
+		return resolved{}, ErrRateLimited
+	}
+	return s.resolver.resolve(ctx, input)
+}
+
 func (s *Service) Resolve(ctx context.Context, input string) (ChannelPreview, error) {
 	if err := s.checkEnabled(); err != nil {
 		return ChannelPreview{}, err
 	}
-	r, err := s.resolver.resolve(ctx, input)
+	r, err := s.resolve(ctx, input)
 	if err != nil {
 		return ChannelPreview{}, err
 	}
@@ -264,7 +281,12 @@ func (s *Service) AddChannel(ctx context.Context, req AddChannelRequest) (Channe
 	if err != nil {
 		return Channel{}, err
 	}
-	r, err := s.resolver.resolve(ctx, req.Input)
+	if n, err := s.store.CountChannels(ctx); err != nil {
+		return Channel{}, err
+	} else if n >= maxChannels {
+		return Channel{}, fmt.Errorf("%w: at most %d channels", ErrTooLarge, maxChannels)
+	}
+	r, err := s.resolve(ctx, req.Input)
 	if err != nil {
 		return Channel{}, err
 	}
@@ -281,7 +303,7 @@ func (s *Service) ImportTakeout(ctx context.Context, r io.Reader) (ImportResult,
 	if err := s.checkWrite(); err != nil {
 		return ImportResult{}, err
 	}
-	res, err := importTakeout(ctx, s.store, r, s.now())
+	res, err := importTakeout(ctx, s.store, r, s.now(), maxChannels)
 	if res.Added > 0 {
 		s.poller.kick()
 	}
@@ -295,28 +317,15 @@ func (s *Service) UpdateChannel(ctx context.Context, id string, p ChannelPatch) 
 	if !ValidChannelID(id) {
 		return Channel{}, fmt.Errorf("%w: channel id", ErrInvalidInput)
 	}
-	ch, err := s.store.Channel(ctx, id)
-	if err != nil {
-		return Channel{}, err
-	}
+	u := ChannelSettingsUpdate{IncludeShorts: p.IncludeShorts, Paused: p.Paused}
 	if p.Mode != nil {
-		if ch.Mode, err = normalizeMode(*p.Mode); err != nil {
+		m, err := normalizeMode(*p.Mode)
+		if err != nil {
 			return Channel{}, err
 		}
+		u.Mode = &m
 	}
-	if p.IncludeShorts != nil {
-		if *p.IncludeShorts && !ch.IncludeShorts {
-			ch.Status, ch.NextPollAt = ChannelPending, s.now()
-		}
-		ch.IncludeShorts = *p.IncludeShorts
-	}
-	if p.Paused != nil {
-		if ch.Paused && !*p.Paused {
-			ch.NextPollAt = s.now()
-		}
-		ch.Paused = *p.Paused
-	}
-	if err := s.store.SaveChannelSettings(ctx, ch); err != nil {
+	if err := s.store.UpdateChannelSettings(ctx, id, u, s.now()); err != nil {
 		return Channel{}, err
 	}
 	s.poller.kick()

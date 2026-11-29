@@ -102,12 +102,16 @@ func takeoutColumns(records [][]string) (int, int) {
 	return idCol, titleCol
 }
 
-func importTakeout(ctx context.Context, st *Store, r io.Reader, now time.Time) (ImportResult, error) {
+func importTakeout(ctx context.Context, st *Store, r io.Reader, now time.Time, capacity int) (ImportResult, error) {
 	rows, rowErrs, err := parseTakeout(r)
 	if err != nil {
 		return ImportResult{}, err
 	}
 	res := ImportResult{Failed: len(rowErrs), Errors: rowErrs}
+	total, err := st.CountChannels(ctx)
+	if err != nil {
+		return ImportResult{}, err
+	}
 	seen := map[string]bool{}
 	for _, row := range rows {
 		if err := ctx.Err(); err != nil {
@@ -118,6 +122,20 @@ func importTakeout(ctx context.Context, st *Store, r io.Reader, now time.Time) (
 			continue
 		}
 		seen[row.ChannelID] = true
+		if total >= capacity {
+			exists, err := st.ChannelExists(ctx, row.ChannelID)
+			switch {
+			case err != nil:
+				res.Failed++
+				res.Errors = append(res.Errors, ImportError{Row: row.Row, Reason: "store_failed"})
+			case exists:
+				res.Duplicates++
+			default:
+				res.Failed++
+				res.Errors = append(res.Errors, ImportError{Row: row.Row, Reason: "channel_limit"})
+			}
+			continue
+		}
 		title := row.Title
 		if title == "" {
 			title = row.ChannelID
@@ -131,6 +149,7 @@ func importTakeout(ctx context.Context, st *Store, r io.Reader, now time.Time) (
 			res.Errors = append(res.Errors, ImportError{Row: row.Row, Reason: "store_failed"})
 		default:
 			res.Added++
+			total++
 		}
 	}
 	if len(res.Errors) > maxImportErrors {

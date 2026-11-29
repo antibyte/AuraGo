@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 )
 
 var imageTypes = map[string]bool{"image/jpeg": true, "image/png": true, "image/webp": true}
@@ -18,6 +19,22 @@ type thumbCache struct {
 	dir   string
 	fetch Fetcher
 	log   *slog.Logger
+
+	slotsOnce sync.Once
+	slots     chan struct{}
+}
+
+const maxThumbFetches = 4
+
+// acquire waits for one of maxThumbFetches outbound fetch slots; callers are queued, not rejected.
+func (c *thumbCache) acquire(ctx context.Context) (func(), error) {
+	c.slotsOnce.Do(func() { c.slots = make(chan struct{}, maxThumbFetches) })
+	select {
+	case c.slots <- struct{}{}:
+		return func() { <-c.slots }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 // thumbURL returns "" unless videoID is a valid video id.
@@ -85,7 +102,12 @@ func (c *thumbCache) get(ctx context.Context, file, src string) ([]byte, string,
 			_ = os.Remove(file)
 		}
 	}
+	release, err := c.acquire(ctx)
+	if err != nil {
+		return nil, "", err
+	}
 	res, err := c.fetch.Get(ctx, src, ImageLimit, nil, nil)
+	release()
 	switch {
 	case errors.Is(err, ErrTooLarge):
 		return nil, "", ErrTooLarge

@@ -218,10 +218,47 @@ func (s *Store) SetAvatarURL(ctx context.Context, id, avatarURL string) error {
 	return err
 }
 
+// SaveChannelSettings writes only the user-editable settings (mode, include_shorts, paused); the
+// poller-owned status, error and schedule columns are never touched.
 func (s *Store) SaveChannelSettings(ctx context.Context, c Channel) error {
-	res, err := s.db.ExecContext(ctx, "UPDATE channels SET mode=?, include_shorts=?, paused=?, status=?, next_poll_at=? WHERE id=?",
-		string(c.Mode), boolInt(c.IncludeShorts), boolInt(c.Paused), string(c.Status), unixOf(c.NextPollAt), c.ID)
+	res, err := s.db.ExecContext(ctx, "UPDATE channels SET mode=?, include_shorts=?, paused=? WHERE id=?",
+		string(c.Mode), boolInt(c.IncludeShorts), boolInt(c.Paused), c.ID)
 	return affected(res, err, ErrNotFound)
+}
+
+// ChannelSettingsUpdate is a partial settings change; nil fields stay as stored.
+type ChannelSettingsUpdate struct {
+	Mode          *Mode
+	IncludeShorts *bool
+	Paused        *bool
+}
+
+// UpdateChannelSettings applies u in one statement. Turning include_shorts on re-seeds the channel
+// (status pending, due now) and unpausing makes it due now; both are decided against the stored row, so a
+// concurrent poller result in status/next_poll_at is never overwritten by a stale snapshot.
+func (s *Store) UpdateChannelSettings(ctx context.Context, id string, u ChannelSettingsUpdate, now time.Time) error {
+	var mode, shorts, paused any
+	if u.Mode != nil {
+		mode = string(*u.Mode)
+	}
+	if u.IncludeShorts != nil {
+		shorts = boolInt(*u.IncludeShorts)
+	}
+	if u.Paused != nil {
+		paused = boolInt(*u.Paused)
+	}
+	res, err := s.db.ExecContext(ctx, `UPDATE channels SET
+ status = CASE WHEN ?2 = 1 AND include_shorts = 0 THEN 'pending' ELSE status END,
+ next_poll_at = CASE WHEN (?2 = 1 AND include_shorts = 0) OR (?3 = 0 AND paused = 1) THEN ?4 ELSE next_poll_at END,
+ mode = COALESCE(?1, mode), include_shorts = COALESCE(?2, include_shorts), paused = COALESCE(?3, paused)
+ WHERE id = ?5`, mode, shorts, paused, unixOf(now), id)
+	return affected(res, err, ErrNotFound)
+}
+
+func (s *Store) CountChannels(ctx context.Context) (int, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM channels").Scan(&n)
+	return n, err
 }
 
 func (s *Store) SaveChannelPoll(ctx context.Context, c Channel) error {

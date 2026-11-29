@@ -21,7 +21,7 @@ func TestTakeoutGermanHeadersAndDuplicates(t *testing.T) {
 	}
 	csv := "\xef\xbb\xbfKanal-ID,Kanal-URL,Kanaltitel\n" + row(testChannel, "Erster Kanal") + row(testChannel2, `"Zweiter, Kanal"`) +
 		row(testChannel, "Erster Kanal") + row(existing, "Old") + "kaputt,http://www.youtube.com/,Kaputt\n\n"
-	res, err := importTakeout(ctx, st, strings.NewReader(csv), now)
+	res, err := importTakeout(ctx, st, strings.NewReader(csv), now, maxChannels)
 	if err != nil || res.Added != 2 || res.Duplicates != 2 || res.Failed != 1 || len(res.Errors) != 1 || res.Errors[0].Row != 6 {
 		t.Fatalf("result = %+v, %v", res, err)
 	}
@@ -30,7 +30,7 @@ func TestTakeoutGermanHeadersAndDuplicates(t *testing.T) {
 	if first.Title != "Erster Kanal" || first.Status != ChannelPending || first.Mode != ModeList || second.Title != "Zweiter, Kanal" || !second.NextPollAt.After(first.NextPollAt) {
 		t.Fatalf("channels = %+v / %+v", first, second)
 	}
-	if _, err := importTakeout(ctx, st, strings.NewReader("name,url\nfoo,bar\n"), now); !errors.Is(err, ErrInvalidInput) {
+	if _, err := importTakeout(ctx, st, strings.NewReader("name,url\nfoo,bar\n"), now, maxChannels); !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("no id column: %v", err)
 	}
 }
