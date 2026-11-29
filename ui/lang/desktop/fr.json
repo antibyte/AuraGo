@@ -13587,7 +13587,7 @@
   "tubewatch.error.consent_required": "YouTube demande un consentement aux cookies. Réessayez plus tard.",
   "tubewatch.error.read_only": "Le bureau est en lecture seule.",
   "tubewatch.error.disabled": "TubeWatch est désactivé.",
-  "tubewatch.error.rate_limited": "YouTube limite les requêtes. Réessayez plus tard.",
+  "tubewatch.error.rate_limited": "Trop de requêtes en ce moment. Veuillez réessayer dans quelques minutes.",
   "tubewatch.error.too_large": "Le fichier est trop volumineux (max. 1 Mio).",
   "tubewatch.error.not_listed": "Cette vidéo n'est plus dans la liste.",
   "tubewatch.error.unavailable": "TubeWatch est injoignable pour le moment.",

@@ -13587,7 +13587,7 @@
   "tubewatch.error.consent_required": "YouTube vraagt om cookietoestemming. Probeer het later opnieuw.",
   "tubewatch.error.read_only": "Het bureaublad is alleen-lezen.",
   "tubewatch.error.disabled": "TubeWatch staat uit.",
-  "tubewatch.error.rate_limited": "YouTube beperkt verzoeken. Probeer het later opnieuw.",
+  "tubewatch.error.rate_limited": "Momenteel te veel verzoeken. Probeer het over een paar minuten opnieuw.",
   "tubewatch.error.too_large": "Het bestand is te groot (max. 1 MiB).",
   "tubewatch.error.not_listed": "Deze video staat niet meer in de lijst.",
   "tubewatch.error.unavailable": "TubeWatch is nu niet bereikbaar.",

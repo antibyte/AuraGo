@@ -13587,7 +13587,7 @@
   "tubewatch.error.consent_required": "YouTube ने कुकी सहमति माँगी है। बाद में फिर कोशिश करें।",
   "tubewatch.error.read_only": "डेस्कटॉप केवल-पढ़ने के लिए है।",
   "tubewatch.error.disabled": "TubeWatch बंद है।",
-  "tubewatch.error.rate_limited": "YouTube अनुरोध सीमित कर रहा है। बाद में फिर कोशिश करें।",
+  "tubewatch.error.rate_limited": "इस समय बहुत अधिक अनुरोध हैं। कृपया कुछ मिनट बाद फिर कोशिश करें।",
   "tubewatch.error.too_large": "फ़ाइल बहुत बड़ी है (अधिकतम 1 MiB)।",
   "tubewatch.error.not_listed": "यह वीडियो अब सूची में नहीं है।",
   "tubewatch.error.unavailable": "TubeWatch अभी उपलब्ध नहीं है।",

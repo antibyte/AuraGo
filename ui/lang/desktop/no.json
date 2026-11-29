@@ -13587,7 +13587,7 @@
   "tubewatch.error.consent_required": "YouTube ber om samtykke til informasjonskapsler. Prøv igjen senere.",
   "tubewatch.error.read_only": "Skrivebordet er skrivebeskyttet.",
   "tubewatch.error.disabled": "TubeWatch er slått av.",
-  "tubewatch.error.rate_limited": "YouTube begrenser forespørsler. Prøv igjen senere.",
+  "tubewatch.error.rate_limited": "For mange forespørsler akkurat nå. Prøv igjen om noen minutter.",
   "tubewatch.error.too_large": "Filen er for stor (maks. 1 MiB).",
   "tubewatch.error.not_listed": "Denne videoen er ikke lenger i listen.",
   "tubewatch.error.unavailable": "TubeWatch kan ikke nås akkurat nå.",

@@ -13587,7 +13587,7 @@
   "tubewatch.error.consent_required": "YouTube ber om samtycke till cookies. Försök igen senare.",
   "tubewatch.error.read_only": "Skrivbordet är skrivskyddat.",
   "tubewatch.error.disabled": "TubeWatch är avstängt.",
-  "tubewatch.error.rate_limited": "YouTube begränsar förfrågningar. Försök igen senare.",
+  "tubewatch.error.rate_limited": "För många förfrågningar just nu. Försök igen om några minuter.",
   "tubewatch.error.too_large": "Filen är för stor (max. 1 MiB).",
   "tubewatch.error.not_listed": "Den här videon finns inte längre i listan.",
   "tubewatch.error.unavailable": "TubeWatch går inte att nå just nu.",

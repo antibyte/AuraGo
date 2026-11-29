@@ -13587,7 +13587,7 @@
   "tubewatch.error.consent_required": "YouTube が Cookie への同意を求めています。後でもう一度お試しください。",
   "tubewatch.error.read_only": "デスクトップは読み取り専用です。",
   "tubewatch.error.disabled": "TubeWatch はオフになっています。",
-  "tubewatch.error.rate_limited": "YouTube がリクエストを制限しています。後でもう一度お試しください。",
+  "tubewatch.error.rate_limited": "現在リクエストが多すぎます。数分後にもう一度お試しください。",
   "tubewatch.error.too_large": "ファイルが大きすぎます（最大 1 MiB）。",
   "tubewatch.error.not_listed": "この動画はリストにありません。",
   "tubewatch.error.unavailable": "現在 TubeWatch に接続できません。",

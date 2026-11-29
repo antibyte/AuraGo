@@ -13587,7 +13587,7 @@
   "tubewatch.error.consent_required": "YouTube prosi o zgodę na pliki cookie. Spróbuj później.",
   "tubewatch.error.read_only": "Pulpit jest tylko do odczytu.",
   "tubewatch.error.disabled": "TubeWatch jest wyłączony.",
-  "tubewatch.error.rate_limited": "YouTube ogranicza żądania. Spróbuj później.",
+  "tubewatch.error.rate_limited": "Zbyt wiele żądań w tej chwili. Spróbuj ponownie za kilka minut.",
   "tubewatch.error.too_large": "Plik jest za duży (maks. 1 MiB).",
   "tubewatch.error.not_listed": "Tego filmu nie ma już na liście.",
   "tubewatch.error.unavailable": "TubeWatch jest teraz niedostępny.",

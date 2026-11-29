@@ -35,7 +35,7 @@ var tubeWatchErrors = []struct {
 	{tubewatch.ErrResolveFailed, http.StatusUnprocessableEntity, "resolve_failed", "The channel could not be resolved."},
 	{tubewatch.ErrReadOnly, http.StatusForbidden, "read_only", "The desktop is read-only."},
 	{tubewatch.ErrDisabled, http.StatusForbidden, "disabled", "TubeWatch is disabled."},
-	{tubewatch.ErrRateLimited, http.StatusTooManyRequests, "rate_limited", "YouTube is rate limiting requests."},
+	{tubewatch.ErrRateLimited, http.StatusTooManyRequests, "rate_limited", "Too many requests right now. Try again in a few minutes."},
 	{tubewatch.ErrTooLarge, http.StatusRequestEntityTooLarge, "too_large", "The request or response is too large."},
 	{tubewatch.ErrNotListed, http.StatusNotFound, "not_listed", "The video is not in the list."},
 	{tubewatch.ErrNoTranscript, http.StatusServiceUnavailable, "unavailable", "No transcript is available."},

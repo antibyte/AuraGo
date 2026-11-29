@@ -13587,7 +13587,7 @@
   "tubewatch.error.consent_required": "YouTube 要求同意 Cookie。请稍后重试。",
   "tubewatch.error.read_only": "桌面为只读。",
   "tubewatch.error.disabled": "TubeWatch 已关闭。",
-  "tubewatch.error.rate_limited": "YouTube 正在限制请求。请稍后重试。",
+  "tubewatch.error.rate_limited": "当前请求过多。请几分钟后重试。",
   "tubewatch.error.too_large": "文件过大（最大 1 MiB）。",
   "tubewatch.error.not_listed": "该视频已不在列表中。",
   "tubewatch.error.unavailable": "暂时无法连接 TubeWatch。",

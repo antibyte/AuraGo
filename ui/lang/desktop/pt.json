@@ -13587,7 +13587,7 @@
   "tubewatch.error.consent_required": "O YouTube pediu consentimento de cookies. Tente mais tarde.",
   "tubewatch.error.read_only": "O ambiente de trabalho é só de leitura.",
   "tubewatch.error.disabled": "O TubeWatch está desligado.",
-  "tubewatch.error.rate_limited": "O YouTube está a limitar pedidos. Tente mais tarde.",
+  "tubewatch.error.rate_limited": "Demasiados pedidos neste momento. Tente novamente dentro de alguns minutos.",
   "tubewatch.error.too_large": "O ficheiro é demasiado grande (máx. 1 MiB).",
   "tubewatch.error.not_listed": "Este vídeo já não está na lista.",
   "tubewatch.error.unavailable": "O TubeWatch não está acessível neste momento.",

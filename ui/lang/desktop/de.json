@@ -13587,7 +13587,7 @@
   "tubewatch.error.consent_required": "YouTube verlangt eine Cookie-Zustimmung. Bitte später erneut versuchen.",
   "tubewatch.error.read_only": "Der Desktop ist schreibgeschützt.",
   "tubewatch.error.disabled": "TubeWatch ist ausgeschaltet.",
-  "tubewatch.error.rate_limited": "YouTube begrenzt Anfragen. Bitte später erneut versuchen.",
+  "tubewatch.error.rate_limited": "Gerade zu viele Anfragen. Bitte in ein paar Minuten erneut versuchen.",
   "tubewatch.error.too_large": "Die Datei ist zu groß (max. 1 MiB).",
   "tubewatch.error.not_listed": "Dieses Video ist nicht mehr in der Liste.",
   "tubewatch.error.unavailable": "TubeWatch ist gerade nicht erreichbar.",

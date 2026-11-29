@@ -13587,7 +13587,7 @@
   "tubewatch.error.consent_required": "YouTube požaduje souhlas s cookies. Zkuste to později.",
   "tubewatch.error.read_only": "Plocha je jen pro čtení.",
   "tubewatch.error.disabled": "TubeWatch je vypnutý.",
-  "tubewatch.error.rate_limited": "YouTube omezuje požadavky. Zkuste to později.",
+  "tubewatch.error.rate_limited": "Právě je příliš mnoho požadavků. Zkuste to prosím znovu za několik minut.",
   "tubewatch.error.too_large": "Soubor je příliš velký (max. 1 MiB).",
   "tubewatch.error.not_listed": "Toto video už v seznamu není.",
   "tubewatch.error.unavailable": "TubeWatch je teď nedostupný.",
