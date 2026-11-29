@@ -165,7 +165,7 @@
         });
         return {
             fps: fmt.fps, width: fmt.width, height: fmt.height, aspect: fmt.aspect, scenes: scenes, issues: issues,
-            palette: pickPalette(story, cat, []), fontFamilies: fontFamilies(cat), styleFont: story.style && story.style.font || 'default',
+            palette: pickPalette(story, cat, []), fontFamilies: fontFamilies(cat), styleFont: story.style && story.style.font || 'default', v3: SM.compose.isV3(story),
             language: story.voice && story.voice.language || '', fontChain: glyphIdx ? SM.glyphs.chain(glyphIdx, '$style') : undefined
         };
     }

@@ -44,7 +44,7 @@
         var placed = 0;
         // f scales compile defaults only; explicit durations, delays, wait and cue times stay as written.
         var f = SM.motion.factor(c.story && c.story.style), DEF = SM.motion.DEFAULTS;
-        var composeV2 = SM.compose.isV2(c.story), hero = null;   // hero: the prop that composition v2 enlarges
+        var composeV2 = SM.compose.isV2(c.story), composeV3 = SM.compose.isV3(c.story), hero = null;   // hero: the prop that composition v2 enlarges
 
         function warn(severity, path, code, message) { issues.push(P.issue(severity, sid, path, code, message)); }
         function beatPath(j, field) { return '/scenes/' + index + '/beats/' + j + (field ? '/' + field : ''); }
@@ -175,7 +175,7 @@
             return Math.max(0.3, dist / (speed / 100 * SM.stage.DESIGN_W * depth));
         }
 
-        function easeOf(b) { return SM.isEase(b.ease) ? b.ease : SM.motion.defaultEase(b); }
+        function easeOf(b) { return SM.isEase(b.ease) ? b.ease : SM.motion.defaultEase(b, composeV3); }
 
         function moveTo(e, t0, t1, to, ease) {
             e.x.add(t0, t1, to.x, ease);
@@ -519,7 +519,7 @@
             // a cut is instant: it has no duration (the validator warns about one) and no lead
             var dur = SM.shots.isCut(b) ? 0 : (typeof b.duration === 'number' && b.duration >= 0 ? b.duration : spec.dur(b, floor, tgt));
             // impact: the chosen take's impact for an sfx, 0 for a sound the catalog lacks and for every other beat
-            var delay = b.delay > 0 ? b.delay : 0, lead = SM.motion.leadOf(b, dur), impact = b.do === 'sfx' ? sfxImpact(b, j) : 0, cueT, byPrev = false, t;
+            var delay = b.delay > 0 ? b.delay : 0, lead = SM.motion.leadOf(b, dur, composeV3), impact = b.do === 'sfx' ? sfxImpact(b, j) : 0, cueT, byPrev = false, t;
             if (b.cue !== undefined && b.cue !== null) {
                 cueT = plan.narration.cues[b.cue];
                 if (cueT === undefined) warn('warning', beatPath(j, 'cue'), 'unknown_cue', 'Narration has no cue marker {' + b.cue + '}; the beat follows the previous one.');

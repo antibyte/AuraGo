@@ -384,6 +384,16 @@
         return 1 - Math.exp(-a * u) * (Math.cos(SPRING_WD * u) + (a / SPRING_WD) * Math.sin(SPRING_WD * u));
     }
 
+    // ramp(u): the walk speed of the stickman skill. The speed rises linearly over the first r of the time, cruises, and falls
+    // linearly over the last r, so a walk starts and stops at speed 0. Internal: a story cannot name it (isEase).
+    var RAMP_R = 0.14, RAMP_V = 1 / (1 - RAMP_R);
+    function ramp(u) {
+        if (u < RAMP_R) return RAMP_V * u * u / (2 * RAMP_R);
+        if (u <= 1 - RAMP_R) return RAMP_V * (RAMP_R / 2 + u - RAMP_R);
+        var w = 1 - u;
+        return 1 - RAMP_V * w * w / (2 * RAMP_R);
+    }
+
     var FNS = {
         'linear': function (t) { return t; },
         'ease-in': function (t) { return t * t * t; },
@@ -401,7 +411,8 @@
         // Internal curves: compile picks them by role, and a story or a code scene cannot name them (isEase below).
         'quart-out': function (t) { var u = 1 - t; return 1 - u * u * u * u; },
         'expo-out': function (t) { return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t); },
-        'spring': spring
+        'spring': spring,
+        'ramp': ramp
     };
 
     // ease(name, t): t is clamped to 0..1; an unknown name is linear.
@@ -2540,7 +2551,7 @@
         });
         return {
             fps: fmt.fps, width: fmt.width, height: fmt.height, aspect: fmt.aspect, scenes: scenes, issues: issues,
-            palette: pickPalette(story, cat, []), fontFamilies: fontFamilies(cat), styleFont: story.style && story.style.font || 'default',
+            palette: pickPalette(story, cat, []), fontFamilies: fontFamilies(cat), styleFont: story.style && story.style.font || 'default', v3: SM.compose.isV3(story),
             language: story.voice && story.voice.language || '', fontChain: glyphIdx ? SM.glyphs.chain(glyphIdx, '$style') : undefined
         };
     }
@@ -2568,7 +2579,7 @@
     // Fraction of the duration until the value first reaches 0.9, or for spring until it first crosses 1.
     var LEAD = {
         'linear': 0.9, 'ease-in': 0.9655, 'ease-out': 0.5358, 'ease-in-out': 0.7076, 'bounce-out': 0.3450,
-        'quart-out': 0.4377, 'expo-out': 0.3322, 'spring': 0.4812, 'back-out': 0.2955
+        'quart-out': 0.4377, 'expo-out': 0.3322, 'spring': 0.4812, 'back-out': 0.2955, 'ramp': 0.844
     };
     var OVERLAP = 0.4;
     var SECONDARY_HOLD = 1.2;
@@ -2596,12 +2607,14 @@
 
     function isTextShow(b) { return b.text !== undefined && b.text !== null && b.item === undefined; }
 
-    // defaultEase(b): the ease by role of a beat that sets no explicit ease. Walking (enter, exit, walk) is linear.
-    function defaultEase(b) {
+    // defaultEase(b, v3): the ease by role of a beat that sets no explicit ease. Walking (enter, exit, walk) is linear, and
+    // the ramp of the stickman skill in a v3 story.
+    function defaultEase(b, v3) {
         if (b.do === 'move') return 'quart-out';
         if (b.do === 'hide') return 'ease-in';
         if (b.do === 'camera') return b.op === 'focus' ? 'expo-out' : 'ease-in-out';
         if (b.do === 'show') return b.entry === 'pop' && !isTextShow(b) ? 'spring' : 'quart-out';
+        if (v3 && (b.do === 'enter' || b.do === 'exit' || b.do === 'walk')) return 'ramp';
         return 'linear';
     }
 
@@ -2621,13 +2634,13 @@
     }
 
     // landingEase(b): the ease the landing is read from. A fade reads its alpha, the others their moving track.
-    function landingEase(b) {
+    function landingEase(b, v3) {
         if (b.do === 'show' && b.entry !== 'slide' && !(b.entry === 'pop' && !isTextShow(b))) return fadeEase(b);
-        return SM.isEase(b.ease) ? b.ease : defaultEase(b);
+        return SM.isEase(b.ease) ? b.ease : defaultEase(b, v3);
     }
 
     // leadOf(b, dur): the seconds from the start of an arrival to its landing, 0 for every other beat.
-    function leadOf(b, dur) { return isArrival(b) ? leadFraction(landingEase(b)) * dur : 0; }
+    function leadOf(b, dur, v3) { return isArrival(b) ? leadFraction(landingEase(b, v3)) * dur : 0; }
 
     SM.motion = {
         RHYTHM: RHYTHM, DEFAULTS: DEFAULTS, OVERLAP: OVERLAP, factor: factor, leadFraction: leadFraction, holdSeconds: holdSeconds,
@@ -4343,7 +4356,7 @@
         var placed = 0;
         // f scales compile defaults only; explicit durations, delays, wait and cue times stay as written.
         var f = SM.motion.factor(c.story && c.story.style), DEF = SM.motion.DEFAULTS;
-        var composeV2 = SM.compose.isV2(c.story), hero = null;   // hero: the prop that composition v2 enlarges
+        var composeV2 = SM.compose.isV2(c.story), composeV3 = SM.compose.isV3(c.story), hero = null;   // hero: the prop that composition v2 enlarges
 
         function warn(severity, path, code, message) { issues.push(P.issue(severity, sid, path, code, message)); }
         function beatPath(j, field) { return '/scenes/' + index + '/beats/' + j + (field ? '/' + field : ''); }
@@ -4474,7 +4487,7 @@
             return Math.max(0.3, dist / (speed / 100 * SM.stage.DESIGN_W * depth));
         }
 
-        function easeOf(b) { return SM.isEase(b.ease) ? b.ease : SM.motion.defaultEase(b); }
+        function easeOf(b) { return SM.isEase(b.ease) ? b.ease : SM.motion.defaultEase(b, composeV3); }
 
         function moveTo(e, t0, t1, to, ease) {
             e.x.add(t0, t1, to.x, ease);
@@ -4818,7 +4831,7 @@
             // a cut is instant: it has no duration (the validator warns about one) and no lead
             var dur = SM.shots.isCut(b) ? 0 : (typeof b.duration === 'number' && b.duration >= 0 ? b.duration : spec.dur(b, floor, tgt));
             // impact: the chosen take's impact for an sfx, 0 for a sound the catalog lacks and for every other beat
-            var delay = b.delay > 0 ? b.delay : 0, lead = SM.motion.leadOf(b, dur), impact = b.do === 'sfx' ? sfxImpact(b, j) : 0, cueT, byPrev = false, t;
+            var delay = b.delay > 0 ? b.delay : 0, lead = SM.motion.leadOf(b, dur, composeV3), impact = b.do === 'sfx' ? sfxImpact(b, j) : 0, cueT, byPrev = false, t;
             if (b.cue !== undefined && b.cue !== null) {
                 cueT = plan.narration.cues[b.cue];
                 if (cueT === undefined) warn('warning', beatPath(j, 'cue'), 'unknown_cue', 'Narration has no cue marker {' + b.cue + '}; the beat follows the previous one.');
@@ -6310,7 +6323,7 @@
         return { start: start, end: start + dur, dur: dur, ease: ease };
     }
 
-    // build(sceneFn, opts): opts = {sceneId, catalog, aspect, width, height, fps, cues, palette, families, styleFont, safe,
+    // build(sceneFn, opts): opts = {sceneId, catalog, aspect, width, height, fps, cues, palette, families, styleFont, safe, v3 (a v3 story),
     // language, fontChain}.
     function build(sceneFn, opts) {
         var cat = SM.scene.indexCatalog(opts.catalog), S = SM.scene, DW = SM.stage.DESIGN_W, DH = SM.stage.DESIGN_H;
@@ -6392,6 +6405,7 @@
                 var dist = Math.sqrt(Math.pow(pos.x - from.x, 2) + Math.pow(pos.y - from.y, 2));
                 var dur = o && o.dur !== undefined ? finite(o.dur, 'dur') : Math.max(0.3, dist / (speed / 100 * DW * stage.depthScale(pos.y)));
                 var t = timing({ start: start, dur: dur, ease: o && o.ease || 'linear' }, dur);
+                if (opts.v3 && !(o && o.ease)) t.ease = 'ramp';   // the internal walk ramp; an explicit ease wins
                 if (Math.abs(pos.x - from.x) > 1) e.facing.set(t.start, pos.x > from.x ? 1 : -1);
                 e.x.add(t.start, t.end, pos.x, t.ease);
                 e.y.add(t.start, t.end, pos.y, t.ease);

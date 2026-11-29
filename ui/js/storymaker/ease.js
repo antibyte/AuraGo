@@ -28,6 +28,16 @@
         return 1 - Math.exp(-a * u) * (Math.cos(SPRING_WD * u) + (a / SPRING_WD) * Math.sin(SPRING_WD * u));
     }
 
+    // ramp(u): the walk speed of the stickman skill. The speed rises linearly over the first r of the time, cruises, and falls
+    // linearly over the last r, so a walk starts and stops at speed 0. Internal: a story cannot name it (isEase).
+    var RAMP_R = 0.14, RAMP_V = 1 / (1 - RAMP_R);
+    function ramp(u) {
+        if (u < RAMP_R) return RAMP_V * u * u / (2 * RAMP_R);
+        if (u <= 1 - RAMP_R) return RAMP_V * (RAMP_R / 2 + u - RAMP_R);
+        var w = 1 - u;
+        return 1 - RAMP_V * w * w / (2 * RAMP_R);
+    }
+
     var FNS = {
         'linear': function (t) { return t; },
         'ease-in': function (t) { return t * t * t; },
@@ -45,7 +55,8 @@
         // Internal curves: compile picks them by role, and a story or a code scene cannot name them (isEase below).
         'quart-out': function (t) { var u = 1 - t; return 1 - u * u * u * u; },
         'expo-out': function (t) { return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t); },
-        'spring': spring
+        'spring': spring,
+        'ramp': ramp
     };
 
     // ease(name, t): t is clamped to 0..1; an unknown name is linear.

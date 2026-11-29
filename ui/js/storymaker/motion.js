@@ -10,7 +10,7 @@
     // Fraction of the duration until the value first reaches 0.9, or for spring until it first crosses 1.
     var LEAD = {
         'linear': 0.9, 'ease-in': 0.9655, 'ease-out': 0.5358, 'ease-in-out': 0.7076, 'bounce-out': 0.3450,
-        'quart-out': 0.4377, 'expo-out': 0.3322, 'spring': 0.4812, 'back-out': 0.2955
+        'quart-out': 0.4377, 'expo-out': 0.3322, 'spring': 0.4812, 'back-out': 0.2955, 'ramp': 0.844
     };
     var OVERLAP = 0.4;
     var SECONDARY_HOLD = 1.2;
@@ -38,12 +38,14 @@
 
     function isTextShow(b) { return b.text !== undefined && b.text !== null && b.item === undefined; }
 
-    // defaultEase(b): the ease by role of a beat that sets no explicit ease. Walking (enter, exit, walk) is linear.
-    function defaultEase(b) {
+    // defaultEase(b, v3): the ease by role of a beat that sets no explicit ease. Walking (enter, exit, walk) is linear, and
+    // the ramp of the stickman skill in a v3 story.
+    function defaultEase(b, v3) {
         if (b.do === 'move') return 'quart-out';
         if (b.do === 'hide') return 'ease-in';
         if (b.do === 'camera') return b.op === 'focus' ? 'expo-out' : 'ease-in-out';
         if (b.do === 'show') return b.entry === 'pop' && !isTextShow(b) ? 'spring' : 'quart-out';
+        if (v3 && (b.do === 'enter' || b.do === 'exit' || b.do === 'walk')) return 'ramp';
         return 'linear';
     }
 
@@ -63,13 +65,13 @@
     }
 
     // landingEase(b): the ease the landing is read from. A fade reads its alpha, the others their moving track.
-    function landingEase(b) {
+    function landingEase(b, v3) {
         if (b.do === 'show' && b.entry !== 'slide' && !(b.entry === 'pop' && !isTextShow(b))) return fadeEase(b);
-        return SM.isEase(b.ease) ? b.ease : defaultEase(b);
+        return SM.isEase(b.ease) ? b.ease : defaultEase(b, v3);
     }
 
     // leadOf(b, dur): the seconds from the start of an arrival to its landing, 0 for every other beat.
-    function leadOf(b, dur) { return isArrival(b) ? leadFraction(landingEase(b)) * dur : 0; }
+    function leadOf(b, dur, v3) { return isArrival(b) ? leadFraction(landingEase(b, v3)) * dur : 0; }
 
     SM.motion = {
         RHYTHM: RHYTHM, DEFAULTS: DEFAULTS, OVERLAP: OVERLAP, factor: factor, leadFraction: leadFraction, holdSeconds: holdSeconds,

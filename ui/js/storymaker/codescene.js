@@ -31,7 +31,7 @@
         return { start: start, end: start + dur, dur: dur, ease: ease };
     }
 
-    // build(sceneFn, opts): opts = {sceneId, catalog, aspect, width, height, fps, cues, palette, families, styleFont, safe,
+    // build(sceneFn, opts): opts = {sceneId, catalog, aspect, width, height, fps, cues, palette, families, styleFont, safe, v3 (a v3 story),
     // language, fontChain}.
     function build(sceneFn, opts) {
         var cat = SM.scene.indexCatalog(opts.catalog), S = SM.scene, DW = SM.stage.DESIGN_W, DH = SM.stage.DESIGN_H;
@@ -113,6 +113,7 @@
                 var dist = Math.sqrt(Math.pow(pos.x - from.x, 2) + Math.pow(pos.y - from.y, 2));
                 var dur = o && o.dur !== undefined ? finite(o.dur, 'dur') : Math.max(0.3, dist / (speed / 100 * DW * stage.depthScale(pos.y)));
                 var t = timing({ start: start, dur: dur, ease: o && o.ease || 'linear' }, dur);
+                if (opts.v3 && !(o && o.ease)) t.ease = 'ramp';   // the internal walk ramp; an explicit ease wins
                 if (Math.abs(pos.x - from.x) > 1) e.facing.set(t.start, pos.x > from.x ? 1 : -1);
                 e.x.add(t.start, t.end, pos.x, t.ease);
                 e.y.add(t.start, t.end, pos.y, t.ease);
