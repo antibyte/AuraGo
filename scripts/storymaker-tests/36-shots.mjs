@@ -104,3 +104,29 @@ check('cutTimes lists the scene-local zero-length camera segments; the compiled 
     near(sc.beatTimes[0].start, cueT(out, 1), 1e-9);
     assert.ok(!JSON.stringify(out.report).includes('beatTimes') && !JSON.stringify(out.schedule).includes('beatTimes'), 'not in the report or the schedule');
 });
+
+check('compose v3: a two-actor scene goes wide, medium, wide at the talking stretch; v2 has no cuts and keeps the push-in', () => {
+    const v3 = compile(film({ compose: 'v3' }));
+    const sc = sceneOf(v3), n = sc.narration, zoom = s => SM.camera.at(sc.camera, s).zoom;
+    const from = n.start + 2.5, to = n.start + n.seconds - 1;
+    assert.equal(sc.cuts.length, 2);
+    near(sc.cuts[0], from, 1e-9); near(sc.cuts[1], to, 1e-9);
+    near(zoom(from - 0.01), 1, 1e-9, 'wide establishing shot'); near(zoom(from + 0.01), 1.35, 1e-9, 'medium on the speaker'); near(zoom(to + 0.01), 1, 1e-9, 'back to wide');
+    const anna = sc.entities.find(e => e.id === 'anna');
+    near(SM.camera.at(sc.camera, from + 0.01).cx, anna.x.at(0), 1e-6, 'on the speaker');
+
+    const v2 = compile(film({ compose: 'v2' })), sc2 = sceneOf(v2);
+    assert.equal(sc2.cuts.length, 0, 'no cuts at v2');
+    near(SM.camera.at(sc2.camera, 60).zoom, 1.08, 1e-6, 'the push-in stays');
+
+    // a walk inside the stretch splits it; the longer half wins. A block, one actor or an own camera keep the push-in.
+    const walk = compile(film({ compose: 'v3' }, { beats: [{ do: 'walk', who: 'bo', to: 'center', cue: 1 }] }));
+    const w = sceneOf(walk);
+    assert.equal(w.cuts.length, 2);
+    assert.ok(w.cuts[0] > cueT(walk, 1) || w.cuts[1] < cueT(walk, 1), 'the stretch does not overlap the walk');
+    const block = compile(film({ compose: 'v3' }, { beats: [{ do: 'show', icon: 'icon.lock', at: 'center', cue: 1 }] }));
+    assert.equal(sceneOf(block).cuts.length, 0, 'a block keeps the push-in');
+    const one = film({ compose: 'v3' }); one.scenes[0].actors.pop();
+    assert.equal(sceneOf(compile(one)).cuts.length, 0, 'one actor');
+    assert.equal(sceneOf(compile(film({ compose: 'v3' }, { camera: { framing: 'wide', target: 'left' } }))).cuts.length, 0, 'an own camera');
+});

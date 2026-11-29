@@ -161,7 +161,7 @@
         for (var q = 0; q < entities.length; q++) if (entities[q].type === 'actor') { firstActor = entities[q]; break; }
         // The starting camera and the cut ops share SM.shots.shotFocus. The start keeps its own subject rule: the camera target,
         // else the first actor (a wide start without a target stays on the stage centre).
-        var shotCtx = { stage: stage, focusOf: focusOf, find: find, fallback: firstActor ? firstActor.id : null, composeV2: composeV2, speaker: speakerActor, firstActor: firstActor };
+        var shotCtx = { stage: stage, focusOf: focusOf, find: find, fallback: firstActor ? firstActor.id : null, composeV2: composeV2, speaker: speakerActor && speakerActor.type === 'actor' ? speakerActor : null, firstActor: firstActor };
         var startShot = SM.shots.shotFocus(framing, scene.camera && scene.camera.target ? scene.camera.target : null, 0, shotCtx);
         cam.zoom.init = startShot.zoom;
         cam.cx.init = startShot.x;
@@ -556,7 +556,10 @@
         if (popEntry) sfxEvents = sfxEvents.concat(SM.motion.autoSfxEvents({ sceneId: sid, log: log, beats: beats, entry: popEntry, lastTake: lastTake }));
 
         // composition v2: a scene without its own camera pushes in slowly onto the speaker (or the hero prop)
-        if (composeV2 && !SM.compose.hasOwnCamera(scene)) {
+        // composition v3: the automatic cut plan (medium on the speaker while they talk, then wide) replaces the push-in
+        var autoPlan = SM.compose.isV3(c.story) ? SM.shots.autoCuts(scene, log, { T: plan.T, narrationEnd: plan.narration.start + plan.narration.seconds, speaker: shotCtx.speaker, placed: placed }) : null;
+        if (autoPlan) autoPlan.forEach(function (cut) { SM.shots.applyCut(cam, { op: cut.op }, cut.t, shotCtx); });
+        if (composeV2 && !autoPlan && !SM.compose.hasOwnCamera(scene)) {
             var pushEnd = Math.max(beatsEnd, plan.narration.start + plan.narration.seconds), pushRef = speakerActor || hero;
             var pushFocus = pushRef ? focusOf(pushRef.id, 0) : null;
             if (pushEnd > 0) {

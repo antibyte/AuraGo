@@ -45,5 +45,38 @@
         return shot;
     }
 
-    SM.shots = { CUT_OPS: CUT_OPS, MIN_SHOT: MIN_SHOT, isCut: isCut, shotFocus: shotFocus, applyCut: applyCut };
+    // ---- the automatic cut plan (compose v3)
+    var AUTO_FROM = 2.5, AUTO_TAIL = 1.0, AUTO_MIN = 3, AUTO_PAD = 0.3;
+    // These beats move or change the picture, so a close shot during them can hide what happens. Pose, gesture, emote, look,
+    // sfx and wait do not.
+    var BLOCKING = { show: true, hide: true, enter: true, exit: true, walk: true, move: true, highlight: true, camera: true, say: true };
+
+    // autoCuts(scene, log, ctx) = [{t, op: 'medium'}, {t, op: 'wide'}] or null. ctx: {T, narrationEnd, speaker, placed}.
+    // It applies when the scene has no own camera, the speaker is a placed actor, at least two actors are placed and the scene
+    // has no block and no chart. The talking stretch is the longest interval inside [T + 2.5, narrationEnd - 1] that overlaps
+    // no [start, end + 0.3] of a blocking beat; at 3 s or more the plan is medium at its start and wide at its end. A pure
+    // function of the scene and the beat log.
+    function autoCuts(scene, log, ctx) {
+        if (!ctx.speaker || ctx.placed < 2 || SM.compose.hasOwnCamera(scene)) return null;
+        var beats = scene.beats || [], i;
+        for (i = 0; i < beats.length; i++) if (SM.beatBlocks.isBlockBeat(beats[i])) return null;
+        var lo = ctx.T + AUTO_FROM, hi = ctx.narrationEnd - AUTO_TAIL;
+        if (!(hi - lo >= AUTO_MIN)) return null;
+        var busy = [];
+        (log || []).forEach(function (l) { if (BLOCKING[l.kind]) busy.push([l.start, l.end + AUTO_PAD]); });
+        busy.sort(function (a, b) { return a[0] - b[0]; });
+        var best = null, from = lo;
+        function consider(a, b) { if (b - a > (best ? best[1] - best[0] : 0)) best = [a, b]; }
+        for (i = 0; i < busy.length; i++) {
+            if (busy[i][1] <= from) continue;
+            if (busy[i][0] >= hi) break;
+            if (busy[i][0] > from) consider(from, busy[i][0]);
+            from = Math.max(from, busy[i][1]);
+        }
+        if (from < hi) consider(from, hi);
+        if (!best || best[1] - best[0] < AUTO_MIN - 1e-9) return null;
+        return [{ t: best[0], op: 'medium' }, { t: best[1], op: 'wide' }];
+    }
+
+    SM.shots = { CUT_OPS: CUT_OPS, MIN_SHOT: MIN_SHOT, isCut: isCut, shotFocus: shotFocus, applyCut: applyCut, autoCuts: autoCuts };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
