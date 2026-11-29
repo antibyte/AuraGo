@@ -50,7 +50,7 @@ func (f *workerFakeStore) DueJobs(_ context.Context, now time.Time, limit int) (
 	var out []Job
 	for _, id := range f.sortedIDs() {
 		j := f.jobs[id]
-		if (j.State == JobQueued || j.State == JobTranscript || j.State == JobSummarizing) && !j.NextRunAt.After(now) && len(out) < limit {
+		if j.State == JobQueued && !j.NextRunAt.After(now) && len(out) < limit {
 			out = append(out, j)
 		}
 	}
@@ -245,4 +245,18 @@ func TestTubeWatchWorkerResumesInterruptedJobs(t *testing.T) {
 	if st.jobs["BBBBBBBBBBB"].Attempts != 1 || st.jobs["CCCCCCCCCCC"].State != JobFailed {
 		t.Fatalf("resume changed more than the state: %+v", st.jobs)
 	}
+}
+
+func (f *workerFakeStore) RequeueStale(_ context.Context, olderThan, now time.Time) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	n := 0
+	for id, j := range f.jobs {
+		if (j.State == JobTranscript || j.State == JobSummarizing) && j.UpdatedAt.Before(olderThan) {
+			j.State, j.NextRunAt, j.UpdatedAt = JobQueued, now, now
+			f.jobs[id] = j
+			n++
+		}
+	}
+	return n, nil
 }

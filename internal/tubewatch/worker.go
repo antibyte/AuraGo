@@ -14,7 +14,8 @@ const (
 	workerTick           = 5 * time.Second // manual "Summarize now" jobs start within one tick
 	workerBatch          = 10
 	workerMaxAttempts    = 3
-	workerSummaryTimeout = 10 * time.Minute
+	workerSummaryTimeout = 45 * time.Minute // backstop over all LLM calls; each call has its own timeout
+	workerStaleMargin    = 5 * time.Minute
 	workerDeliverTimeout = 2 * time.Minute
 	workerDeliveryRetry  = 2 * time.Minute
 	workerCacheSize      = 8
@@ -33,6 +34,7 @@ type workerStore interface {
 	DueJobs(ctx context.Context, now time.Time, limit int) ([]Job, error)
 	UpdateJob(ctx context.Context, j Job) error
 	PendingDeliveries(ctx context.Context, limit int) ([]Job, error)
+	RequeueStale(ctx context.Context, olderThan, now time.Time) (int, error)
 	SetSummary(ctx context.Context, videoID string, s Summary) error
 	IncrementSummariesToday(ctx context.Context, now time.Time) (int, error)
 	SummariesToday(ctx context.Context, now time.Time) (int, error)
@@ -118,7 +120,13 @@ func (w *worker) tick(ctx context.Context) {
 	if ctx.Err() != nil || (w.policy != nil && !w.policy().Enabled) {
 		return
 	}
-	jobs, err := w.store.DueJobs(ctx, w.now(), workerBatch)
+	now := w.now()
+	if n, err := w.store.RequeueStale(ctx, now.Add(-(workerSummaryTimeout + workerStaleMargin)), now); err != nil {
+		w.logger.Warn("TubeWatch stale job sweep failed", "error", err)
+	} else if n > 0 {
+		w.logger.Info("TubeWatch requeued stale jobs", "count", n)
+	}
+	jobs, err := w.store.DueJobs(ctx, now, workerBatch)
 	if err != nil {
 		w.logger.Warn("TubeWatch due jobs failed", "error", err)
 	}
@@ -178,6 +186,9 @@ func (w *worker) process(ctx context.Context, j Job) {
 	now := w.now()
 	v, ch, err := w.store.VideoWithChannel(ctx, j.VideoID)
 	if errors.Is(err, ErrNotFound) || errors.Is(err, ErrNotListed) { // Plan A's Store.Video returns ErrNotListed
+		delete(w.cache, j.VideoID)
+		j.State, j.Reason, j.UpdatedAt = JobFailed, "transcript_failed", now
+		w.save(ctx, j)
 		return
 	}
 	if err == nil && w.settings == nil {
@@ -198,23 +209,31 @@ func (w *worker) process(ctx context.Context, j Job) {
 		j.State, j.Reason, j.UpdatedAt = state, reason, w.now()
 		w.save(ctx, j)
 	}
+	// capped reports (and records) that an automatic job is over today's cap; retries count too.
+	capped := func() bool {
+		if j.Manual {
+			return false
+		}
+		n, err := w.store.SummariesToday(ctx, w.now())
+		if err != nil {
+			w.logger.Warn("TubeWatch daily counter unavailable", "error", err)
+			j.NextRunAt, j.UpdatedAt = w.now().Add(time.Minute), w.now()
+			w.save(ctx, j)
+			return true
+		}
+		if set.DailyCap <= 0 || n >= set.DailyCap {
+			finish(JobSkipped, "daily_limit")
+			return true
+		}
+		return false
+	}
 	if !j.Manual {
 		if ch.Mode != ModeSummarize {
 			finish(JobSkipped, "disabled")
 			return
 		}
-		if j.Attempts == 0 {
-			n, err := w.store.SummariesToday(ctx, now)
-			if err != nil {
-				w.logger.Warn("TubeWatch daily counter unavailable", "error", err)
-				j.NextRunAt, j.UpdatedAt = now.Add(time.Minute), now
-				w.save(ctx, j)
-				return
-			}
-			if set.DailyCap <= 0 || n >= set.DailyCap {
-				finish(JobSkipped, "daily_limit")
-				return
-			}
+		if capped() { // before the transcript fetch, so a capped job costs nothing
+			return
 		}
 	}
 	if w.summarize == nil {
@@ -246,6 +265,9 @@ func (w *worker) process(ctx context.Context, j Job) {
 	j.Source = tr.Source
 	if transcriptTooLong(tr) {
 		finish(JobSkipped, "too_long")
+		return
+	}
+	if capped() { // again right before the call: the counter may have moved since the first check
 		return
 	}
 	j.State, j.UpdatedAt = JobSummarizing, w.now()
@@ -363,6 +385,9 @@ func (w *worker) deliverPending(ctx context.Context) {
 		}
 		v, ch, err := w.store.VideoWithChannel(ctx, j.VideoID)
 		if errors.Is(err, ErrNotFound) || errors.Is(err, ErrNotListed) { // Plan A's Store.Video returns ErrNotListed
+			j.Delivery, j.DeliveryError = DeliveryFailed, "video not found"
+			delete(w.retryAt, j.VideoID)
+			w.save(ctx, j)
 			continue
 		}
 		if err != nil {
@@ -385,6 +410,9 @@ func (w *worker) deliverPending(ctx context.Context) {
 			return
 		}
 		msg := workerShort(err.Error(), 300)
+		if msg == "" {
+			msg = "delivery failed" // an empty text would make the second failure look like the first
+		}
 		if j.DeliveryError == "" {
 			j.DeliveryError = msg
 			w.retryAt[j.VideoID] = now.Add(workerDeliveryRetry)
