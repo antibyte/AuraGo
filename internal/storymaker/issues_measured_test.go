@@ -45,3 +45,16 @@ func TestMeasuredCodesClassification(t *testing.T) {
 		}
 	}
 }
+
+// The film-feel codes are advice: not model-fixable, never an error.
+func TestFilmFeelCodesAreAdvice(t *testing.T) {
+	for _, code := range []string{CodePop, CodeShotMonotony, CodeEstablishingMissing} {
+		is := Issue{Severity: SeverityWarning, Code: code, SceneID: "s1"}
+		if !IssueAdvisory(code) {
+			t.Errorf("%s must be advice", code)
+		}
+		if IssueModelFixable(is) || HasErrors([]Issue{is}) {
+			t.Errorf("%s is a warning that is not a hard finding", code)
+		}
+	}
+}

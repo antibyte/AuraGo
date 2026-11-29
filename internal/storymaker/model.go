@@ -114,6 +114,10 @@ const (
 	CodeFlash           = "flash"            // warning, hard: more than 3 flashes in a second (page probe)
 	CodeFlashUnverified = "flash_unverified" // warning, open check: the probe did not reach every frame
 	CodeSlowHook        = "slow_hook"        // warning, advice: scene 1 is silent or lands after 0.5 s (player lint)
+
+	CodePop                 = "pop"                  // warning, advice: the picture jumps between two frames without a cut (page probe)
+	CodeShotMonotony        = "shot_monotony"        // warning, advice: every shot of a scene is about the same length (player lint)
+	CodeEstablishingMissing = "establishing_missing" // warning, advice: a new place starts without a wide shot (player lint)
 )
 
 // CodeScenesLookAlike is the layout finding of the stills: three or more consecutive scenes show nearly the same picture.

@@ -146,8 +146,9 @@ func TestCompileCheckKeepsTheProbeFindings(t *testing.T) {
 		rep["checks"] = []any{
 			map[string]any{"severity": "warning", "scene_id": "s1", "path": "/scenes/0", "code": "flash", "message": "flashes", "at_seconds": 0.3, "fix": "slow it down"},
 			map[string]any{"severity": "warning", "scene_id": "s1", "path": "/scenes/0", "code": "flash_unverified", "message": "not checked"},
-			// the page is trusted for these four codes only, and only as warnings
+			// the page is trusted for these five codes only, and only as warnings
 			map[string]any{"severity": "error", "scene_id": "s1", "path": "/scenes/0", "code": "flash", "message": "an error"},
+			map[string]any{"severity": "error", "scene_id": "s1", "path": "/scenes/0", "code": "pop", "message": "the picture jumps"},
 			map[string]any{"severity": "warning", "scene_id": "s1", "path": "/scenes/0", "code": "compile_failed", "message": "not a probe code"},
 			map[string]any{"severity": "warning", "scene_id": "elsewhere", "path": "/scenes/7", "code": "first_frame_empty", "message": "unknown scene"},
 		}
@@ -170,7 +171,7 @@ func TestCompileCheckKeepsTheProbeFindings(t *testing.T) {
 			t.Errorf("a scene the story does not have must be dropped: %+v", is)
 		}
 	}
-	want := []string{storymaker.CodeDeadStretch, storymaker.CodeFlash, storymaker.CodeFlashUnverified, storymaker.CodeFlash, storymaker.CodeFirstFrameEmpty}
+	want := []string{storymaker.CodeDeadStretch, storymaker.CodeFlash, storymaker.CodeFlashUnverified, storymaker.CodeFlash, storymaker.CodePop, storymaker.CodeFirstFrameEmpty}
 	if !reflect.DeepEqual(codes, want) {
 		t.Errorf("issue codes = %v, want %v", codes, want)
 	}

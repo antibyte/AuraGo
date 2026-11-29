@@ -353,7 +353,7 @@ func cleanLayoutScene(block storymaker.LayoutScene, want reportExpect) storymake
 
 // probeCodes are the codes the frame probe of the page may report. The page is trusted for measurements only: any other
 // code is dropped, and a probe finding is always a warning, never an error that fails the check.
-var probeCodes = []string{storymaker.CodeFlash, storymaker.CodeFlashUnverified, storymaker.CodeDeadStretch, storymaker.CodeFirstFrameEmpty}
+var probeCodes = []string{storymaker.CodeFlash, storymaker.CodeFlashUnverified, storymaker.CodeDeadStretch, storymaker.CodeFirstFrameEmpty, storymaker.CodePop}
 
 // cleanProbeFindings keeps the page's probe findings that have a probe code, as warnings, cleaned like the other issues.
 func cleanProbeFindings(list []storymaker.Issue, want reportExpect) []storymaker.Issue {
