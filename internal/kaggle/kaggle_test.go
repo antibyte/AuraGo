@@ -370,7 +370,7 @@ func TestKaggleRemoveFilePathSafety(t *testing.T) {
 	if err = s.RemoveFile(p.ID, name); err != nil {
 		t.Fatalf("missing file must not be an error: %v", err)
 	}
-	for _, bad := range []string{"", ".", "..", "../secret", "a/b", "a\b", ".hidden", "CON", "C:x"} {
+	for _, bad := range []string{"", ".", "..", "../secret", "a/b", "a\\b", ".hidden", "CON", "C:x"} {
 		if s.RemoveFile(p.ID, bad) == nil {
 			t.Fatalf("unsafe name %q accepted", bad)
 		}

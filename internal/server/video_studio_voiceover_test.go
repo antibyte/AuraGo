@@ -146,15 +146,17 @@ func TestVideoStudioVoiceoverAdmission(t *testing.T) {
 	if got := post(adminToken, `{"kind":"voiceover","text":"Hallo Welt.","voice":"x"}`); got.Code != http.StatusBadRequest || !strings.Contains(got.Body, "voice_unknown") {
 		t.Errorf("elevenlabs voice: %d %s", got.Code, got.Body)
 	}
-	next.TTS.Provider = ""
-	next.TTS.Piper.Enabled = false
-	s.replaceConfigSnapshot(&next)
+	noProvider := next
+	noProvider.TTS.Provider = ""
+	noProvider.TTS.Piper.Enabled = false
+	s.replaceConfigSnapshot(&noProvider)
 	if got := post(adminToken, `{"kind":"voiceover","text":"Hallo Welt."}`); got.Code != http.StatusConflict || !strings.Contains(got.Body, "voiceover_unavailable") {
 		t.Errorf("no provider: %d %s", got.Code, got.Body)
 	}
-	next.TTS.Provider = "openai"
-	next.VideoStudio.ReadOnly = true
-	s.replaceConfigSnapshot(&next)
+	readOnly := noProvider
+	readOnly.TTS.Provider = "openai"
+	readOnly.VideoStudio.ReadOnly = true
+	s.replaceConfigSnapshot(&readOnly)
 	if got := post(adminToken, `{"kind":"voiceover","text":"Hallo Welt."}`); got.Code != http.StatusForbidden {
 		t.Errorf("read-only: %d %s", got.Code, got.Body)
 	}

@@ -3,6 +3,7 @@ package ui
 import (
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/proto"
@@ -12,7 +13,8 @@ func TestDesktopAuraDriftRoadsideBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	for _, tc := range []struct{ renderer, omit string }{{"three", ""}, {"canvas2d", "aura-drift-render3d.js"}} {
 		t.Run(tc.renderer, func(t *testing.T) {
-			page := auraDriftFixtureWithout(t, tc.omit)
+			// The many race restarts need more than the shared 3-minute budget on CI.
+			page := auraDriftFixtureWithout(t, tc.omit).CancelTimeout().Timeout(6 * time.Minute)
 			if tc.renderer == "three" {
 				requireWebGL2(t, page)
 			}
