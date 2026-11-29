@@ -373,6 +373,8 @@ type Server struct {
 	// Video Studio plan agent: the lazily created job manager (see videoStudioPlanAgents).
 	videoStudioPlanAgentsOnce sync.Once
 	videoStudioPlanAgentsMgr  *videoStudioPlanAgents
+	// videoStudioSynthOverride replaces the provider call of a voiceover job in tests.
+	videoStudioSynthOverride func(ctx context.Context, cfg tools.TTSConfig, text string) ([]byte, string, error)
 
 	// Storymaker: the lazily created runtime (project store, catalog, render jobs). storymakerUI is
 	// the ui tree it reads; nil selects the embedded asset set (tests inject a tree).

@@ -329,7 +329,7 @@ func (m *videoStudioManager) sweepProjectMedia(ctx context.Context, svc *desktop
 	for _, record := range m.markedMediaRecords(projectID) {
 		m.finishMarkedRemovalLocked(ctx, svc, projectID, record.Asset.ID)
 	}
-	if m.projectHasActiveJobs(projectID, "generate", "reverse", "still") {
+	if m.projectHasActiveJobs(projectID, "generate", "reverse", "still", "voiceover") {
 		return
 	}
 	project, _, _, err := readVideoStudioProject(ctx, svc, videoStudioProjectPath(projectID))

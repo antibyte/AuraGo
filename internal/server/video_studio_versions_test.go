@@ -178,7 +178,7 @@ func TestVideoStudioVersionRestoreRefusesDirtyStateAndRemovedMedia(t *testing.T)
 	}
 	restore := path + "/" + saved.Version.ID + "/restore"
 	before := len(videoStudioVersionsOf(t, s, readToken, project.ID))
-	for _, kind := range []string{"probe", "generate", "reverse", "still"} {
+	for _, kind := range []string{"probe", "generate", "reverse", "still", "voiceover"} {
 		for _, status := range []string{"queued", "running"} {
 			_, remove := videoStudioFakeJob(t, s, project.ID, kind, status)
 			dirty := videoStudioAPIRequest(s, writeToken, http.MethodPost, restore, nil, map[string]string{"If-Match": etag})

@@ -343,7 +343,7 @@ func handleVideoStudioVersionRestore(s *Server, w http.ResponseWriter, r *http.R
 		writeVideoStudioFileError(w, err)
 		return
 	}
-	if manager.projectHasActiveJobs(projectID, "probe", "generate", "reverse", "still") {
+	if manager.projectHasActiveJobs(projectID, "probe", "generate", "reverse", "still", "voiceover") {
 		writeVideoStudioError(w, http.StatusConflict, "version_restore_dirty", "Media is still being imported. Restore a version when the import has finished.")
 		return
 	}

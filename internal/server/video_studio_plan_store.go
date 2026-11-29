@@ -250,7 +250,7 @@ func videoStudioPlanEnv(ctx context.Context, s *Server, cfg *config.Config, mana
 // mergeVideoStudioPlanServerFields returns incoming with every server-owned field taken from stored:
 //   - the plan's id, version, profile, status and cost, and the music asset;
 //   - per scene: the state, the produced clip and still, the timeline clip, the cost, the error and the narration
-//     asset and measurement.
+//     asset and measurement (kept only while the narration text is the stored text).
 //
 // Scenes are matched by id. A new scene gets empty server fields, and so does a second scene with an id already used.
 // The keyframe asset is the user's choice only for a library keyframe; otherwise it is the stored scene's
@@ -283,8 +283,7 @@ func mergeVideoStudioPlanServerFields(stored, incoming storyplan.Plan) storyplan
 		scene.TimelineClipID = previous.TimelineClipID
 		scene.Cost = previous.Cost
 		scene.Error = previous.Error
-		scene.Narration.AssetID = previous.Narration.AssetID
-		scene.Narration.MeasuredSeconds = previous.Narration.MeasuredSeconds
+		videoStudioPlanKeepNarration(&scene.Narration, previous.Narration)
 		if strings.TrimSpace(scene.Keyframe.Source) != storyplan.KeyframeLibrary {
 			scene.Keyframe.AssetID = ""
 			if previous.Keyframe.Source != storyplan.KeyframeLibrary {
@@ -294,4 +293,14 @@ func mergeVideoStudioPlanServerFields(stored, incoming storyplan.Plan) storyplan
 		merged.Scenes[i] = scene
 	}
 	return merged
+}
+
+// videoStudioPlanKeepNarration takes the stored narration asset and measurement into n while n's text is the stored text
+// (compared trimmed, as Normalize stores it); a changed text clears both, since the audio no longer says it. PUT merges
+// and planning-agent writes share this rule.
+func videoStudioPlanKeepNarration(n *storyplan.Narration, stored storyplan.Narration) {
+	n.AssetID, n.MeasuredSeconds = "", 0
+	if strings.TrimSpace(n.Text) == strings.TrimSpace(stored.Text) {
+		n.AssetID, n.MeasuredSeconds = stored.AssetID, stored.MeasuredSeconds
+	}
 }

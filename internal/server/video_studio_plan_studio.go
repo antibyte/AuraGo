@@ -365,7 +365,7 @@ func videoStudioPlanStudioSceneIDs(plan storyplan.Plan) string {
 }
 
 // videoStudioPlanStudioAdopt copies the server-owned fields of stored into scene: state, asset ids, timeline clip,
-// narration measurement, cost and error. A scene without a stored counterpart (nil) gets them empty. The agent never
+// narration asset and measurement while the text is unchanged, cost and error. A scene without a stored counterpart (nil) gets them empty. The agent never
 // sets an asset id.
 func videoStudioPlanStudioAdopt(scene *storyplan.Scene, stored *storyplan.Scene) {
 	var keep storyplan.Scene
@@ -381,7 +381,7 @@ func videoStudioPlanStudioAdopt(scene *storyplan.Scene, stored *storyplan.Scene)
 	if (keep.Keyframe.Source == storyplan.KeyframeLibrary) == (strings.TrimSpace(scene.Keyframe.Source) == storyplan.KeyframeLibrary) {
 		scene.Keyframe.AssetID = keep.Keyframe.AssetID
 	}
-	scene.Narration.AssetID, scene.Narration.MeasuredSeconds = keep.Narration.AssetID, keep.Narration.MeasuredSeconds
+	videoStudioPlanKeepNarration(&scene.Narration, keep.Narration)
 }
 
 // videoStudioPlanStudioScenes is a written scene list with the server-owned fields of the stored scene of the same

@@ -253,9 +253,9 @@ func TestVideoStudioPlanMergeServerFields(t *testing.T) {
 		cost, measured                                                     float64
 	}{
 		{"Pick moved first", storyplan.SceneFailed, "", "", "", "provider_failed", "", "", 0, 0}, // a library pick is no server keyframe
-		{"New title", storyplan.SceneReady, "clip-1", "still-1", "tl-1", "", "kf-1", "nar-1", 0.2, 2.5},
-		{"Added", "", "", "", "", "", "lib-2", "", 0, 0}, // a new scene keeps the user's library pick
-		{"Second s1", "", "", "", "", "", "", "", 0, 0},  // a repeated id counts as a new scene
+		{"New title", storyplan.SceneReady, "clip-1", "still-1", "tl-1", "", "kf-1", "", 0.2, 0}, // the narration text changed, so its audio no longer fits
+		{"Added", "", "", "", "", "", "lib-2", "", 0, 0},                                         // a new scene keeps the user's library pick
+		{"Second s1", "", "", "", "", "", "", "", 0, 0},                                          // a repeated id counts as a new scene
 	} {
 		scene := got.Scenes[i]
 		if scene.Title != want.title || scene.State != want.state || scene.ClipAssetID != want.clip || scene.StillAssetID != want.still ||
@@ -264,6 +264,28 @@ func TestVideoStudioPlanMergeServerFields(t *testing.T) {
 			scene.Narration.Text != "New words" {
 			t.Errorf("scene %d = %+v, want %+v", i, scene, want)
 		}
+	}
+}
+
+// A narration keeps its stored audio only while its text is the stored text; the planning agent's adopt follows the rule.
+func TestVideoStudioPlanMergeKeepsNarrationForSameText(t *testing.T) {
+	stored := storyplan.Plan{Scenes: []storyplan.Scene{{ID: "s1", Narration: storyplan.Narration{Text: "Die Bucht schläft noch.", AssetID: "nar-1", MeasuredSeconds: 1.8}}}}
+	merge := func(text string) storyplan.Narration {
+		incoming := storyplan.Plan{Scenes: []storyplan.Scene{{ID: "s1", Narration: storyplan.Narration{Text: text, AssetID: "forged", MeasuredSeconds: 9}}}}
+		return mergeVideoStudioPlanServerFields(stored, incoming).Scenes[0].Narration
+	}
+	if got := merge("  Die Bucht schläft noch.  "); got.AssetID != "nar-1" || got.MeasuredSeconds != 1.8 {
+		t.Errorf("same text lost its audio: %+v", got)
+	}
+	for _, text := range []string{"Die Bucht erwacht.", ""} {
+		if got := merge(text); got.AssetID != "" || got.MeasuredSeconds != 0 {
+			t.Errorf("text %q kept audio: %+v", text, got)
+		}
+	}
+	scene := storyplan.Scene{Narration: storyplan.Narration{Text: "Die Bucht erwacht.", AssetID: "forged", MeasuredSeconds: 9}}
+	videoStudioPlanStudioAdopt(&scene, &stored.Scenes[0])
+	if scene.Narration.AssetID != "" || scene.Narration.MeasuredSeconds != 0 {
+		t.Errorf("an agent write with a changed text kept audio: %+v", scene.Narration)
 	}
 }
 
