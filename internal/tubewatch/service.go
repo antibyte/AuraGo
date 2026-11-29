@@ -110,8 +110,14 @@ func (s *Service) Close() error {
 
 func (s *Service) Store() *Store { return s.store }
 
+func (s *Service) isClosed() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.closed
+}
+
 func (s *Service) checkEnabled() error {
-	if !s.opts.Policy().Enabled {
+	if s.isClosed() || !s.opts.Policy().Enabled {
 		return ErrDisabled
 	}
 	return nil
@@ -119,7 +125,7 @@ func (s *Service) checkEnabled() error {
 
 func (s *Service) checkWrite() error {
 	p := s.opts.Policy()
-	if !p.Enabled {
+	if s.isClosed() || !p.Enabled {
 		return ErrDisabled
 	}
 	if p.ReadOnly {
@@ -248,13 +254,13 @@ func (s *Service) Video(ctx context.Context, id string) (Video, error) {
 }
 
 // resolve runs the resolver under the service-wide gate (two at a time); when both slots are busy it
-// answers ErrRateLimited at once instead of queueing page, feed and yt-dlp work.
+// answers ErrResolveBusy at once instead of queueing page, feed and yt-dlp work.
 func (s *Service) resolve(ctx context.Context, input string) (resolved, error) {
 	select {
 	case s.resolveSem <- struct{}{}:
 		defer func() { <-s.resolveSem }()
 	default:
-		return resolved{}, ErrRateLimited
+		return resolved{}, ErrResolveBusy
 	}
 	return s.resolver.resolve(ctx, input)
 }
@@ -375,6 +381,7 @@ const manualSummaryCooldown = 10 * time.Minute
 
 // RequestSummary creates or resets a manual job (also replacing a notify delivery row); an active job
 // is returned unchanged and a job that finished less than manualSummaryCooldown ago answers ErrRateLimited.
+// At most ManualSummaryDailyLimit requests are queued per local day (ErrManualLimit afterwards).
 func (s *Service) RequestSummary(ctx context.Context, videoID string) (Job, error) {
 	if err := s.checkWrite(); err != nil {
 		return Job{}, err
@@ -398,12 +405,20 @@ func (s *Service) RequestSummary(ctx context.Context, videoID string) (Job, erro
 			}
 		}
 	}
+	if n, err := s.store.ManualSummariesToday(ctx, now); err != nil {
+		return Job{}, err
+	} else if n >= ManualSummaryDailyLimit {
+		return Job{}, ErrManualLimit
+	}
 	job := Job{VideoID: videoID, State: JobQueued, Manual: true, NextRunAt: now, CreatedAt: now, UpdatedAt: now}
 	if v.Job != nil && !v.Job.CreatedAt.IsZero() {
 		job.CreatedAt = v.Job.CreatedAt
 	}
 	if err := s.store.PutJob(ctx, job); err != nil {
 		return Job{}, err
+	}
+	if _, err := s.store.IncrementManualSummariesToday(ctx, now); err != nil {
+		s.log.Warn("tubewatch: manual summary counter", "error", err)
 	}
 	s.wakeWorker()
 	return s.store.Job(ctx, videoID)

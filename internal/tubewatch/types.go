@@ -3,6 +3,7 @@ package tubewatch
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"regexp"
 	"slices"
@@ -222,7 +223,15 @@ var (
 	ErrNotListed       = errors.New("tubewatch: video not listed")
 	ErrNoTranscript    = errors.New("tubewatch: no transcript")
 	ErrNotYetAvailable = errors.New("tubewatch: not yet available")
+
+	// ErrManualLimit: the fixed per-day cap on manual summary requests is used up.
+	ErrManualLimit = fmt.Errorf("%w: manual summary limit reached", ErrRateLimited)
+	// ErrResolveBusy: both channel-resolve slots are taken.
+	ErrResolveBusy = fmt.Errorf("%w: already resolving other channels", ErrRateLimited)
 )
+
+// ManualSummaryDailyLimit caps manual summary requests (UI and agent tool) per local day.
+const ManualSummaryDailyLimit = 50
 
 type Segment struct {
 	Start int

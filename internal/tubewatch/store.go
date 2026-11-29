@@ -720,3 +720,41 @@ func (s *Store) IncrementSummariesToday(ctx context.Context, now time.Time) (int
 	}
 	return n, tx.Commit()
 }
+
+// ManualSummariesToday returns how many manual summary requests were queued on now's local day.
+func (s *Store) ManualSummariesToday(ctx context.Context, now time.Time) (int, error) {
+	day, err := s.meta(ctx, s.db, "manual_summaries_day")
+	if err != nil || day != now.Format("2006-01-02") {
+		return 0, err
+	}
+	count, err := s.meta(ctx, s.db, "manual_summaries_count")
+	n, _ := strconv.Atoi(count)
+	return n, err
+}
+
+// IncrementManualSummariesToday counts one queued manual summary request and returns the new total.
+func (s *Store) IncrementManualSummariesToday(ctx context.Context, now time.Time) (int, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	today := now.Format("2006-01-02")
+	day, err := s.meta(ctx, tx, "manual_summaries_day")
+	if err != nil {
+		return 0, err
+	}
+	count, err := s.meta(ctx, tx, "manual_summaries_count")
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	if day == today {
+		n, _ = strconv.Atoi(count)
+	}
+	n++
+	if _, err := tx.ExecContext(ctx, metaUpsert, "manual_summaries_day", today, "manual_summaries_count", strconv.Itoa(n)); err != nil {
+		return 0, err
+	}
+	return n, tx.Commit()
+}
