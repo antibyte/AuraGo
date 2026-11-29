@@ -931,6 +931,17 @@
     background: linear-gradient(color-mix(in srgb, var(--qc-line) 50%, transparent) 1px, transparent 1px) 0 0 / 100% 28px;
 }
 
+.vd-quick-connect .vd-qc-boot-logo {
+    position: absolute;
+    inset-block-start: 55%;
+    inset-inline-end: 5%;
+    inline-size: min(45%, 400px);
+    block-size: 45%;
+    object-fit: contain;
+    opacity: .34;
+    pointer-events: none;
+}
+
 .vd-quick-connect .vd-qc-boot-inner {
     position: relative;
     z-index: 1;

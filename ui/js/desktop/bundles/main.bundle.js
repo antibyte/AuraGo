@@ -21652,7 +21652,10 @@ function updateTaskbarSystemButtonsForMobile() {
         }
 
         function bootMarkup(tr) {
+            const logoPath = '/img/quick-connect-home.webp';
+            const logoSrc = window.AuraLazyAssets?.versionedURL(logoPath) || logoPath;
             return `<div class="vd-qc-placeholder vd-qc-boot" data-qc-boot>
+                <img class="vd-qc-boot-logo" src="${esc(logoSrc)}" alt="" width="768" height="384" decoding="async" draggable="false">
                 <div class="vd-qc-boot-inner">
                     <div class="vd-qc-boot-title">${esc(tr('desktop.qc_title'))}</div>
                     <div class="vd-qc-boot-sub">${esc(tr('desktop.qc_protocol_ssh'))} · ${esc(tr('desktop.qc_protocol_vnc'))} · ${esc(tr('desktop.qc_serial_filter'))}</div>

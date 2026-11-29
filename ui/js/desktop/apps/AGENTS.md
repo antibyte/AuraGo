@@ -1,5 +1,11 @@
 # Desktop App Modules - Child DOX Contract
 
+## App start logos
+
+- Chibi Sensei and HomeDash use versioned `ui/img/chibi-sensei-home.webp` and `ui/img/homedash-home.webp` artwork below their scrollable project or dashboard cards. HomeDash uses the same logo in its first-run art slot.
+- Quick Connect renders versioned `ui/img/quick-connect-home.webp` behind the idle console instructions. The console that replaces the boot screen owns the whole area during a session.
+- The logos are decorative and pointer-transparent. Use an empty alt attribute and keep growable lists and console controls in the foreground.
+
 ## Kaggle
 
 - `kaggle.js` owns resource browsing, typed catalog forms, projects, transfers and durable job observation. `kaggle-notebook.js` owns nbformat-4 editing, revision conflicts, drafts and local-kernel observation. Local cells and full Kaggle versions remain separate actions; remote submission freezes document content and explicitly selects data sources.

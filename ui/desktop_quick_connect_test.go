@@ -251,6 +251,9 @@ func TestDesktopQuickConnectConsoleBehaviourBrowser(t *testing.T) {
         const root=()=>document.querySelector('.vd-quick-connect');
         await serialShell.wait(()=>document.querySelector('[data-device-id="ssh-lab"]'));
         const out={};
+        const logo=document.querySelector('.vd-qc-boot-logo');
+        out.bootLogo=logo?.getAttribute('src')==='/img/quick-connect-home.webp' && logo.alt==='' &&
+            getComputedStyle(logo).pointerEvents==='none' && getComputedStyle(logo).position==='absolute';
         // (a) slash focuses the search, ArrowDown reaches the first row
         document.querySelector('[data-device-id]').focus();
         key(document.activeElement,'/');
@@ -290,6 +293,7 @@ func TestDesktopQuickConnectConsoleBehaviourBrowser(t *testing.T) {
         const row=()=>document.querySelector('[data-device-id="ssh-lab"]');
         out.connecting=row().classList.contains('active')&&row().dataset.conn==='connecting'&&document.querySelector('[data-qc-statusbar]').dataset.state==='connecting';
         await serialShell.sockets[0].onmessage({data:new Uint8Array([65]).buffer});
+        out.logoLeavesWithBoot=!document.querySelector('.vd-qc-boot-logo');
         search().value='ssh';search().dispatchEvent(new Event('input'));
         out.markSurvivesSearch=row().classList.contains('active')&&row().dataset.conn==='connected'&&document.querySelector('[data-qc-statusbar]').dataset.state==='connected';
         serialShell.cleanup();
@@ -298,7 +302,7 @@ func TestDesktopQuickConnectConsoleBehaviourBrowser(t *testing.T) {
         out.errors=window.__shellErrors;
         return out;
     }`)
-	for _, key := range []string{"slashFocusesSearch", "arrowReachesRow", "noResults", "clearWorks", "dialogRole", "slashStaysInDialog", "escapeClosesAndRestoresFocus", "phosphorCycle", "cleanText", "phosphorSurvives", "phosphorBackToAuto", "connecting", "markSurvivesSearch"} {
+	for _, key := range []string{"bootLogo", "logoLeavesWithBoot", "slashFocusesSearch", "arrowReachesRow", "noResults", "clearWorks", "dialogRole", "slashStaysInDialog", "escapeClosesAndRestoresFocus", "phosphorCycle", "cleanText", "phosphorSurvives", "phosphorBackToAuto", "connecting", "markSurvivesSearch"} {
 		if !result.Get(key).Bool() {
 			t.Errorf("%s failed: %s", key, result.JSON("", ""))
 		}
