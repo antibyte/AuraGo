@@ -70,11 +70,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
   No external service, backend route or capability switch is required.
 <!-- pinball:end -->
 
-- The 27 optional model pets lazily load `js/desktop/core/pet-3d.js` and the local
+- The 31 optional model pets lazily load `js/desktop/core/pet-3d.js` and the local
   Aura Drift Three.js bundle. `PetRuntime.modelAssetFolder(id)` shares the fixed
   ID/folder allowlist with the picker. The allowlist lives in
   `js/desktop/core/pet-model-catalog.js`, bundled before `pet-runtime.js` (its own file keeps
-  the runtime under the desktop JS line budget); authoring IDs are in `assets/desktop-pets/catalog.json`.
+  the runtime under the desktop JS line budget); authoring IDs are in `assets/desktop-pets/catalog.json`. The picker's Weiß/Schwarz toggle on each chess pair and the context menu's colour switch both use the variant map in that file (`PetRuntime.modelVariant`).
   Their fixed model/motion URLs are under `3d/pets/<folder>/`;
   no imported pet can choose model URLs. Keep gaze, animation crossfades, drag,
   reduced motion, hidden-tab suspension, stale-load cancellation and GPU disposal.

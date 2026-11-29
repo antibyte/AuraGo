@@ -7,13 +7,14 @@ Authoring sources and reproducible animation assets for optional real-time deskt
 ## Ownership
 
 - `punk/source.blend` and `punk/reference.png` retain the locally authored Rigify character and its reference image.
-- `catalog.json` names the 27 supported model pets, sprite counterparts and
+- `catalog.json` names the 31 supported model pets, sprite counterparts (none for the chess pets) and
   joint counts. Keep it aligned with `service_pets.go` and the fixed browser map
   in `ui/js/desktop/core/pet-model-catalog.js`.
-- The fifteen active VARCO humanoid folders retain references/prompts, original
+- The nineteen active VARCO humanoid folders (fifteen plus the four chess pets) retain references/prompts, original
   finger rigs, editable `source.blend` and
   `generation.json` provenance. `build_zombert.py -- --pet=<folder>` bakes the
   T-bind and maps the 53 joints to shared motion names (default: Zombert).
+- The four chess pets (`chess-king-white`, `chess-king-black`, `chess-queen-white`, `chess-queen-black`) reuse the Generate3D meshes of `assets/chess-3d/figures/`; references and prompts stay there. Each has its own VARCO `humanoid-fingers` rig (53 joints). Their `varco-rigged.glb` and `source.blend` are local and git-ignored; `generation.json` in each folder records hashes, VARCO node/task IDs and runtime hashes. They have no 2D original and no `sprite_id`; `render_fallback_sheet.mjs --pet=<folder>` renders their OpenPets fallback sheet from their own `model.glb` and `motions.json`. The white/black pairs are ordinary separate pets, grouped by the variant map in `ui/js/desktop/core/pet-model-catalog.js`.
 - Ten non-humanoid folders retain references/prompts, VARCO source meshes,
   editable Blender sources and anatomical `rig.json` landmarks.
   `build_creature_pet.py -- --pet=<folder>` authors these rigs; `shape_rigs.py`
@@ -46,9 +47,10 @@ Authoring sources and reproducible animation assets for optional real-time deskt
 
 ## Local Contracts
 
-- The 27 model pets are separate bundled entries (58 entries including sprites); preserve their original
+- The 31 model pets are separate bundled entries (62 entries including sprites); preserve their original
   sprites and the active selection. Their ordinary OpenPets sheets
   are WebGL-failure fallbacks; keep them hidden and noninteractive during loading.
+- The white/black chess pairs (`chess-king-*`, `chess-queen-*`) are separate entries grouped by the variant map in `pet-model-catalog.js` (`petModelVariant`, `PetRuntime.modelVariant`). An entry without `sprite_id` never borrows another pet's sprite as its fallback; it uses its own model-rendered sheet. `scripts/test-punk-pet.mjs` uses `openpets-default` only as the stand-in 2D pet in tests. Known limitation: the long robes stretch open between the legs in the wide-stride clips (jog, run-female, kneeling); a weight-smoothing attempt did not help.
 - Model and motion URLs are fixed, version-bound local resource URLs, never supplied by an imported pet manifest. No cloud service is required at runtime.
 - `PetRuntime.modelAssetFolder(id)` is the shared allowlist for the renderer and
   picker posters; unknown/prototype IDs must never resolve to model URLs.
@@ -108,7 +110,7 @@ Authoring sources and reproducible animation assets for optional real-time deskt
 
 ## Verification
 
-Run Blender with `--background --factory-startup --python-exit-code 1 --python assets/desktop-pets/build_model.py` for Punk. Use `build_zombert.py -- --pet=<folder>` for the fifteen active VARCO humanoids, `build_quadruped_pet.py -- --pet=<folder>` for the three quadrupeds, or `build_creature_pet.py -- --pet=<folder>` for the eight active other creatures. Then run `node scripts/build-punk-pet-motions.mjs --pet=<folder>` for humanoids, or `node scripts/build-creature-pet-motions.mjs --pet=<folder>` for non-humanoids; `scripts/pet-skeleton.mjs` loads their offline skeletons. Regenerate all eleven active procedural packs when their shared generator changes. Run `node scripts/test-punk-pet.mjs --pet=<folder>` for every changed model (default: Punk). Checks cover encoded textures, normalized skinning, motion hashes, rigid face/skull/finger separation, real WebGL movement, all picker posters and interaction/lifecycle. Existing `go test ./internal/desktop -run 'TestBundledPersonaSprites|TestInstallBundledDefaultPets|TestServiceBootstrapIncludesAllBundledDefaultPets|TestBundledPet'` and `go test ./ui -run 'DesktopPet|DesktopChat.*Pet'` cover catalog preservation and the shared runtime.
+Run Blender with `--background --factory-startup --python-exit-code 1 --python assets/desktop-pets/build_model.py` for Punk. Use `build_zombert.py -- --pet=<folder>` for the nineteen active VARCO humanoids, `build_quadruped_pet.py -- --pet=<folder>` for the three quadrupeds, or `build_creature_pet.py -- --pet=<folder>` for the eight active other creatures. Then run `node scripts/build-punk-pet-motions.mjs --pet=<folder>` for humanoids, or `node scripts/build-creature-pet-motions.mjs --pet=<folder>` for non-humanoids; `scripts/pet-skeleton.mjs` loads their offline skeletons. Regenerate all eleven active procedural packs when their shared generator changes. Run `node scripts/test-punk-pet.mjs --pet=<folder>` for every changed model (default: Punk). Regenerate a model's fallback sheet with `node assets/desktop-pets/render_fallback_sheet.mjs --pet=<folder>` (needs `AURAGO_PLAYWRIGHT` or `AURAGO_CHROMIUM_EXECUTABLE`; it writes `disposable/_<folder>-pet/fallback-sheet.png`, then ffmpeg packs lossless WebP). Checks cover encoded textures, normalized skinning, motion hashes, rigid face/skull/finger separation, real WebGL movement, all picker posters and interaction/lifecycle. Existing `go test ./internal/desktop -run 'TestBundledPersonaSprites|TestInstallBundledDefaultPets|TestServiceBootstrapIncludesAllBundledDefaultPets|TestBundledPet'` and `go test ./ui -run 'DesktopPet|DesktopChat.*Pet'` cover catalog preservation and the shared runtime.
 
 ## Child DOX Index
 

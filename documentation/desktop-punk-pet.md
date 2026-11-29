@@ -1,13 +1,13 @@
 # Desktop 3D companions
 
 Open the Desktop pet picker, choose the **3D** filter and select a companion.
-Twenty-seven of the 31 sprite pets have separate 3D entries. Adding models preserves the
+Twenty-seven of the 31 sprite pets have separate 3D entries; the chess King and Queen add four model-only entries (white and black). Adding models preserves the
 current selection and size; 1.5–2.0 makes the human figures easier to see.
 
 The catalog includes Punk, Zombert, Green, Hoodie, Professor, Silver, Rexi,
 Purple Tentacle, Butler, Manager, Kommandantin, Vampir, Assistentin,
 Terminator, Glibbi, Zorbit, Indiana Jones, Hana, Pippin, Pavlo, Buddy,
-Minka and Kroko, plus OpenPets Default, Clippy, Tux and Dobby.
+Minka and Kroko, the chess King and Queen in white and black (3D only; each white/black pair is one card with a Weiß/Schwarz toggle), plus OpenPets Default, Clippy, Tux and Dobby.
 The original sprites remain selectable and serve as WebGL-failure fallbacks.
 The MCP, Snoopy, Wall-E and Webbi 3D versions are retired; saved selections of
 these models resolve to their original sprites. Existing workspace files remain intact.
@@ -34,8 +34,8 @@ playback.
 
 ## Rigs and movements
 
-Sixteen humanoids use thirty pinned Mesh2Motion body movements each. Punk
-retains its authored 71-joint rig and violet eyes; fourteen use 53 connected
+Twenty humanoids use thirty pinned Mesh2Motion body movements each. Punk
+retains its authored 71-joint rig and violet eyes; eighteen use 53 connected
 VARCO body/finger joints. Vampir has 69 joints: the original body skeleton plus
 two eight-segment tentacle chains. Human arm/finger weights do not deform its
 surface. Smooth curve weights keep the cups and curled tips attached; original
@@ -51,7 +51,7 @@ desktop controls but differ from human movements.
 
 Body parts animate; facial expressions, lip-sync, cloth/hair simulation and
 screen-content understanding are outside these rigs. The generated surface
-can retain small source imperfections. The companions do not operate windows.
+can retain small source imperfections. The long robes of the chess King and Queen stretch open between the legs in the wide-stride clips (jog, run-female, kneeling); this is a known limitation. The companions do not operate windows.
 
 ## Sources and reproducibility
 
@@ -63,7 +63,7 @@ references, rig landmarks and generation hashes live under
 The active VARCO models use built-in ImageGen references. Retained source
 folders include the four retired models and their original provenance. The
 retired Wall-E source used an existing sprite and a Blender reconstruction.
-`generation.json` records this distinction and the generation tasks.
+`generation.json` records this distinction and the generation tasks. The chess pets' `varco-rigged.glb` and `source.blend` stay local and git-ignored; their meshes and references are in `assets/chess-3d/figures/`.
 
 Build and verification commands are in `assets/desktop-pets/AGENTS.md`.
 Mesh2Motion animation artwork is CC0 and its retargeting code is MIT; see
