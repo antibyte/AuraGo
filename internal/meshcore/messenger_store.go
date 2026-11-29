@@ -120,6 +120,7 @@ func (s *store) migrateMessenger(dir, version string, existing bool) error {
 CREATE TABLE IF NOT EXISTS meshcore_conversations (id TEXT PRIMARY KEY, data BLOB NOT NULL, favorite INTEGER NOT NULL DEFAULT 0, muted INTEGER NOT NULL DEFAULT 0, read_seq INTEGER NOT NULL DEFAULT 0, cleared_seq INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS meshcore_chat (seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, conversation TEXT NOT NULL, incoming INTEGER NOT NULL, at INTEGER NOT NULL, text TEXT NOT NULL, protected INTEGER NOT NULL, data BLOB NOT NULL);
 CREATE INDEX IF NOT EXISTS meshcore_chat_conversation ON meshcore_chat(conversation,seq);
+CREATE INDEX IF NOT EXISTS meshcore_chat_unread ON meshcore_chat(conversation,incoming,seq);
 CREATE TABLE IF NOT EXISTS meshcore_send_keys (id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, created INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS meshcore_send_parts (message TEXT NOT NULL, number INTEGER NOT NULL, identity TEXT NOT NULL, session TEXT NOT NULL, tag INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, state TEXT NOT NULL, PRIMARY KEY(message,number));
 `)
@@ -268,22 +269,38 @@ func (m *Manager) Conversations() ([]Conversation, error) {
 	m.mu.Lock()
 	cfg := m.cfg
 	m.mu.Unlock()
-	if cfg.HistoryDays == 0 {
-		cfg.HistoryDays = 90
-	}
-	if cfg.HistoryMessages == 0 {
-		cfg.HistoryMessages = 10000
-	}
-	if cfg.RetentionDays == 0 {
-		cfg.RetentionDays = 7
-	}
-	if cfg.MaxMessages == 0 {
-		cfg.MaxMessages = 1000
-	}
-	if err := m.store.prune(cfg); err != nil {
+	cfg = cfg.withRetentionDefaults()
+	// The retention sweep is a write-heavy maintenance job. It stays on this
+	// path so the history limits keep applying, but the store throttles it so
+	// a poll does not pay for a full sweep.
+	if err := m.store.pruneDue(cfg, false); err != nil {
 		return nil, err
 	}
-	rows, err := m.store.db.Query(`SELECT c.data,c.favorite,c.muted,
+	return m.store.conversations(st)
+}
+
+// withRetentionDefaults fills the retention limits that a zero value means
+// "unset" for a configuration that never went through Normalize.
+func (c Config) withRetentionDefaults() Config {
+	if c.HistoryDays == 0 {
+		c.HistoryDays = 90
+	}
+	if c.HistoryMessages == 0 {
+		c.HistoryMessages = 10000
+	}
+	if c.RetentionDays == 0 {
+		c.RetentionDays = 7
+	}
+	if c.MaxMessages == 0 {
+		c.MaxMessages = 1000
+	}
+	return c
+}
+
+// conversations reads the conversation list. The unread count is served by a
+// covering index; the last-message lookup by the conversation index.
+func (s *store) conversations(st Status) ([]Conversation, error) {
+	rows, err := s.db.Query(`SELECT c.data,c.favorite,c.muted,
 (SELECT COUNT(*) FROM meshcore_chat h WHERE h.conversation=c.id AND h.incoming=1 AND h.seq>MAX(c.read_seq,c.cleared_seq)),
 COALESCE(h.seq,0),COALESCE(h.at,0),COALESCE(h.text,''),COALESCE(h.protected,0)
 FROM meshcore_conversations c LEFT JOIN meshcore_chat h ON h.seq=(SELECT MAX(seq) FROM meshcore_chat WHERE conversation=c.id AND seq>c.cleared_seq)
@@ -352,10 +369,8 @@ WHERE h.conversation=? AND h.seq>c.cleared_seq AND (?=0 OR h.seq<?) AND (?='' OR
 	if err != nil {
 		return nil, err
 	}
-	for i := range items {
-		if err = m.store.loadParts(&items[i]); err != nil {
-			return nil, err
-		}
+	if err = m.store.loadPartsBatch(items); err != nil {
+		return nil, err
 	}
 	return items, nil
 }

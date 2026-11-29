@@ -9,12 +9,37 @@ import (
 	_ "modernc.org/sqlite"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 )
 
 type store struct {
 	db   *sql.DB
 	salt []byte
+
+	pruneMu   sync.Mutex
+	lastPrune time.Time
+}
+
+// pruneInterval throttles the retention sweep. The sweep runs several write
+// transactions across the whole chat history and the security inbox, so
+// executing it on every read made the desktop bootstrap slow and serialised
+// the single database connection behind it.
+const pruneInterval = 5 * time.Minute
+
+// pruneDue runs the retention sweep at most once per pruneInterval. Callers
+// that change the retention limits pass force to sweep immediately.
+func (s *store) pruneDue(c Config, force bool) error {
+	s.pruneMu.Lock()
+	defer s.pruneMu.Unlock()
+	if !force && !s.lastPrune.IsZero() && time.Since(s.lastPrune) < pruneInterval {
+		return nil
+	}
+	if err := s.prune(c.withRetentionDefaults()); err != nil {
+		return err
+	}
+	s.lastPrune = time.Now()
+	return nil
 }
 
 func openStore(dir string) (*store, error) {
