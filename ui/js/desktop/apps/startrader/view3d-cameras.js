@@ -109,7 +109,7 @@
             const cruise = p ? p.cruise : false;
             if (free) yaw = freeYaw;
             else yaw += wrap(heading - yaw) * (1 - Math.exp(-dt / 0.18));
-            const D = (6 * r + 45) * (cruise ? 1.25 : 1) * zoom;
+            const D = (4.5 * r + 32) * (cruise ? 1.25 : 1) * zoom;
             const H = 0.32 * D + 6;
             const dist = Math.hypot(D, H);
             const pitch = clamp(Math.atan2(H, D) + offPitch, -0.35, 1.45);

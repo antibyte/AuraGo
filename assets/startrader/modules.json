@@ -476,7 +476,17 @@
       "kind": "dom"
     },
     {
+      "file": "flow-space-actions.js",
+      "wp": "F",
+      "kind": "dom"
+    },
+    {
       "file": "flow-space.js",
+      "wp": "F",
+      "kind": "dom"
+    },
+    {
+      "file": "flow-logic.js",
       "wp": "F",
       "kind": "dom"
     },

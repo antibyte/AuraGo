@@ -145,10 +145,11 @@
         out('jettison', { from: 'partner', cargo: '$robCargo', hot: true }), out('crime', { crime: 'piracy', value: '$robValue' }),
         { stat: 'piracy' }, { rep: 2, who: 'clan' }, out('flee')
     ];
+    const FUEL_PICK = [{ w: 1, if: ifVar('lastOk'), to: 'fueled' }, { w: 1, if: ifNot(ifVar('lastOk')), to: 'fuel_refused' }];
     const BUY_HINTS = [{ ok: { var: 'offerMax' }, name: 'no_credits' }, { ok: { free: 1 }, name: 'no_space' }];
 
     TREES.trader_greet = {
-        id: 'trader_greet', scene: null, vars: ['hasOffer', 'wantsHelp', 'helpKind', 'helpReward', 'pComply', 'reaction', 'robCargo', 'robValue'].concat(OFFER_VARS),
+        id: 'trader_greet', scene: null, vars: ['hasOffer', 'wantsHelp', 'helpKind', 'helpReward', 'pComply', 'reaction', 'robCargo', 'robValue', 'fuelWanted', 'fuelFree', 'fuelUnit', 'fuelTotal', 'fuelSome', 'fuelSomeTotal', 'fuelBought', 'fuelPaid'].concat(OFFER_VARS),
         start: [{ if: ifVar('wantsHelp'), to: 'help' }, { to: 'greet' }],
         abort: { effects: [out('release')], to: null },
         nodes: {
@@ -156,10 +157,22 @@
                 tempered: true,
                 choices: [
                     choice('trade', { if: ifVar('hasOffer'), to: 'offer' }),
+                    choice('fuel', { if: ifVar('fuelWanted'), to: 'fuel_offer' }),
                     choice('demand', { to: 'demand' }),
                     choice('bye', { text: 'c.bye', effects: [out('release')], to: null })
                 ]
             }),
+            fuel_offer: node(1, {
+                params: ['units:fuelFree', 'unit:fuelUnit', 'total:fuelTotal', 'some:fuelSome', 'someTotal:fuelSomeTotal'],
+                choices: [
+                    choice('fill', { effects: [{ fuel: 'fuelFree' }], pick: FUEL_PICK }),
+                    choice('some', { if: ifVar('fuelSome'), effects: [{ fuel: 'fuelSome' }], pick: FUEL_PICK }),
+                    choice('back', { text: 'c.back', to: 'greet' }),
+                    choice('bye', { text: 'c.bye', effects: [out('release')], to: null })
+                ]
+            }),
+            fueled: node(2, { params: ['units:fuelBought', 'paid:fuelPaid'] }),
+            fuel_refused: node(3),
             offer: node(1, {
                 params: ['cargo:offerGood', 'price:offerPrice', 'max:offerMax'],
                 choices: [

@@ -65,8 +65,38 @@
         }
     }
 
+    function isNode(v) {
+        const N = root.Node;
+        if (typeof N === 'function') return v instanceof N;
+        return !!v && typeof v === 'object' && typeof v.nodeType === 'number';
+    }
+
+    // A canvas element with the pixels of an OffscreenCanvas or an ImageBitmap (null when it cannot be copied).
+    function canvasFrom(src) {
+        try {
+            const w = src.width | 0;
+            const h = src.height | 0;
+            if (w <= 0 || h <= 0) return null;
+            const c = doc().createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const g = c.getContext('2d');
+            if (!g) return null;
+            g.drawImage(src, 0, 0);
+            return c;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function pixelSource(v) {
+        if (!v || typeof v !== 'object') return false;
+        if (typeof root.OffscreenCanvas === 'function' && v instanceof root.OffscreenCanvas) return true;
+        return typeof root.ImageBitmap === 'function' && v instanceof root.ImageBitmap;
+    }
+
     function appendChildren(node, children) {
-        if (children === null || children === undefined || children === false) return;
+        if (children === null || children === undefined || children === false || children === true) return;
         if (Array.isArray(children)) {
             for (let i = 0; i < children.length; i++) appendChildren(node, children[i]);
             return;
@@ -75,8 +105,17 @@
             node.appendChild(doc().createTextNode(String(children)));
             return;
         }
-        if (children === true) return;
-        node.appendChild(children);
+        let child = children;
+        if (!isNode(child) && pixelSource(child)) child = canvasFrom(child);
+        if (child && isNode(child)) {
+            try {
+                node.appendChild(child);
+            } catch (e) {
+                if (root.console) root.console.warn('[StarTrader] el(' + node.localName + '): child could not be added');
+            }
+            return;
+        }
+        if (child !== null && root.console) root.console.warn('[StarTrader] el(' + node.localName + '): child skipped, not a node');
     }
 
     function el(tag, props, children) {

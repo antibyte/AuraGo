@@ -135,8 +135,10 @@
             const info = ST.models && ST.models.shipInfo ? ST.models.shipInfo(hull) : null;
             /* The model keeps its own proportions (manifest length, width, height): frame its bounding sphere, not just its length. */
             const reach = info ? 0.5 * Math.hypot(info.length, info.width || 0, info.height || 0) * info.scale : 13.2;
-            const R = Math.max(reach, 0.55 * (info ? info.length * info.scale : 24));
-            dist = (R / Math.sin(15 * DEG)) * 1.05;
+            /* the bounding sphere is larger than the silhouette: fit 85 percent of it, tangent to the narrower of the two view angles */
+            const R = Math.max(0.85 * reach, 0.5 * (info ? info.length * info.scale : 24));
+            const half = Math.min(15 * DEG, Math.atan(Math.tan(15 * DEG) * Math.max(0.5, camera.aspect || 1)));
+            dist = (R / Math.sin(half)) * 0.9;
             placeCamera();
         }
         function placeCamera() {
@@ -178,6 +180,7 @@
             renderer.setSize(w, h, false);
             camera.aspect = w / h;
             camera.updateProjectionMatrix();
+            frameCamera();
             dirty = true;
             request();
         }

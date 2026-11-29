@@ -273,6 +273,59 @@
         return list.map(function (s, i) { return { s: s, rank: i }; });
     }
 
+    // ---- war demand news ----------------------------------------------------------------------
+
+    function warFlag(g, w) { return 'warNews.' + g + '.' + w.a + '-' + w.b; }
+
+    // Wars of the current galaxy that touch a system in news range: [{ flag, w, s, dock }] (the nearest owned system).
+    function warsInRange(world) {
+        const g = world.loc.g;
+        const st = ST.economy.diploOf(world, g);
+        const gal = ST.galaxy.galaxy(world.seed, g);
+        const near = inRange(world);
+        const out = [];
+        st.wars.forEach(function (w) {
+            for (let i = 0; i < near.length; i++) {
+                const owner = ST.diplomacy.ownerOf(st, near[i].s);
+                if (owner !== w.a && owner !== w.b) continue;
+                const docks = ST.galaxy.dockables(gal.systems[near[i].s]);
+                out.push({ flag: warFlag(g, w), w: w, s: near[i].s, dock: docks.length ? docks[0] : null });
+                return;
+            }
+        });
+        return out;
+    }
+
+    // One item when a war that raises demand near the player starts and one when it is over (the flag remembers it).
+    function warNews(world, toDay, out) {
+        const g = world.loc.g;
+        const live = {};
+        const st = ST.economy.diploOf(world, g);
+        st.wars.forEach(function (w) { live[warFlag(g, w)] = true; });
+        warsInRange(world).forEach(function (r) {
+            if (world.flags[r.flag] !== undefined) return;
+            const sys = ST.galaxy.system(world.seed, g, r.s);
+            const item = {
+                id: 'ev:' + r.flag + '@' + r.w.since, day: toDay, g: g, kind: 'war_demand',
+                text: ST.util.text('startrader.news.war_demand', { system: sys.name, dock: r.dock ? r.dock.name : sys.name }), art: K.ART.war_demand
+            };
+            world.flags[r.flag] = r.s + ':' + r.w.since;
+            if (pushNews(world, item)) out.push(world.news[0]);
+        });
+        Object.keys(world.flags).forEach(function (k) {
+            if (k.indexOf('warNews.' + g + '.') !== 0 || live[k]) return;
+            const parts = String(world.flags[k]).split(':');
+            const sys = ST.galaxy.system(world.seed, g, Number(parts[0]));
+            delete world.flags[k];
+            if (!sys) return;
+            const item = {
+                id: 'ev:' + k + '@' + parts[1] + ':end', day: toDay, g: g, kind: 'war_demand',
+                text: ST.util.text('startrader.news.war_demand.end', { system: sys.name }), art: K.ART.war_demand
+            };
+            if (pushNews(world, item)) out.push(world.news[0]);
+        });
+    }
+
     function roll(world, fromDay, toDay) {
         const out = [];
         const g = world.loc.g;
@@ -298,6 +351,7 @@
             };
             if (pushNews(world, item)) out.push(world.news[0]);
         }
+        warNews(world, toDay, out);
         return out;
     }
 
@@ -308,7 +362,7 @@
         const dock = ev.dock ? ST.galaxy.dock(world.seed, ev.dock) : null;
         const params = ev.kind === 'blockade' ? { system: sys.name } : { dock: dock ? dock.name : sys.name, system: sys.name };
         if (ev.commodity) params.goods = { commodity: ev.commodity };
-        if (ev.kind !== 'blockade') params.days = { days: Math.max(1, Math.round(ev.end - ev.start)) };
+        if (ev.kind !== 'blockade' && typeof ev.end === 'number') params.days = { days: Math.max(1, Math.round(ev.end - ev.start)) };
         return {
             text: ST.util.text('startrader.rumour.event.' + ev.kind, params), truth: truth, kind: 'event', systemId: sys.id,
             dockId: ev.dock, commodity: ev.commodity
@@ -394,6 +448,9 @@
         const pool = [];
         nearSystems(world, gal, K.RUMOUR_EVENT_RANGE).forEach(function (s) {
             upcoming(world, gal.systems[s].id, K.LOOKAHEAD).forEach(function (ev) { pool.push(eventRumour(world, ev, true)); });
+        });
+        warsInRange(world).forEach(function (r) {
+            pool.push(eventRumour(world, { kind: 'war_demand', g: g, s: r.s, dock: r.dock ? r.dock.id : null, commodity: null, start: r.w.since * ST.diplomacy.EPOCH_DAYS, end: null }, true));
         });
         const tip = priceTip(world, here, docksOf(world, gal, nearSystems(world, gal, K.RUMOUR_PRICE_RANGE)));
         if (tip) pool.push(tip);

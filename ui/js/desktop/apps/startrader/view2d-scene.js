@@ -113,6 +113,10 @@
             const info = sim.info || {};
             const belt = info.belt || (system && system.belt) || null;
             const bodies = [];
+            const wanted = [];
+            const me = sim.ents && sim.ents[0];
+            const px = me ? me.x : 0;
+            const py = me ? me.y : 0;
             const byId = {};
             for (let i = 0; i < sim.bodies.length; i++) byId[sim.bodies[i].id] = sim.bodies[i];
             for (let i = 0; i < sim.bodies.length; i++) {
@@ -138,15 +142,42 @@
                     if (byId[pid]) center = byId[pid];
                 }
                 bodies.push({ sb, body, shape, rockAngle, ox: center.x, oy: center.y, livery: body && (sb.kind === 'station' || sb.kind === 'asteroid') ? ownerLivery(world, sim, body) : null });
-                if (body && !NO_TEXTURE[sb.kind] && ST.planetArt && ST.planetArt.request) {
-                    ST.planetArt.request(body, 512, env.signal).catch(() => {});
-                }
+                if (body && !NO_TEXTURE[sb.kind]) wanted.push({ body, d: Math.hypot(sb.x - px, sb.y - py) });
             }
+            // the surfaces are made one after the other: the planet nearest to the player first
+            wanted.sort((a, b) => a.d - b.d);
+            wanted.forEach((w) => {
+                if (ST.planetArt && ST.planetArt.request) ST.planetArt.request(w.body, 512, env.signal).catch(() => {});
+            });
             sys = {
                 key, systemId, pal, ground, belt, beltSeed: { seed: seed, g: g, s: s }, beltGen: null, bodies, system,
                 starClass: (system && system.star && system.star.cls) || 'G', starR: (system && system.star && system.star.radius) || 400
             };
+            warmProps(bodies);
             return true;
+        }
+
+        // Ask for the prop pictures this system will show before they are needed, so they do not pop in while flying:
+        // the station models of its docks, the gate, the belt's rocks and the small props of a fight.
+        function warmProps(list) {
+            const P = ST.propArt;
+            if (!P || typeof P.sprite !== 'function') return;
+            const ids = ['pod', 'mine', 'missile', 'escape-pod'];
+            let belt = false;
+            list.forEach((b) => {
+                if (b.sb.kind === 'gate') ids.push('gate', 'buoy');
+                else if (b.sb.kind === 'station' || b.sb.kind === 'asteroid') {
+                    if (typeof P.stationProp === 'function') ids.push(P.stationProp(b.body));
+                    if (b.sb.kind === 'asteroid') ids.push(P.rockNode(0));
+                }
+            });
+            if (sys && sys.belt) belt = true;
+            if (belt && typeof P.rockNode === 'function') for (let i = 0; i < 3; i++) ids.push(P.rockNode(i));
+            ids.forEach((id) => {
+                try {
+                    P.sprite(id, null);
+                } catch (e) { /* a picture that cannot load is drawn as a marker */ }
+            });
         }
 
 
@@ -183,6 +214,7 @@
             if (cam.quality !== 'low') drawTile(sys.ground.near, 0.06);
         }
 
+        // The star: a corona that breathes, a disc painted from a hot centre to a darker, redder limb, and soft granules.
         function layerStar() {
             if (!sys) return;
             const sim = R.sim;
@@ -195,15 +227,53 @@
             const s = cam.toScreen(x, y);
             const size = Math.min(2048, 6 * r * cam.zoom);
             if (size < 4 || s[0] + size < 0 || s[0] - size > W || s[1] + size < 0 || s[1] - size > H) return;
+            const pulse = cam.reduced ? 1 : 1 + 0.04 * Math.sin(R.now / 1900);
             ctx.globalCompositeOperation = 'lighter';
             ctx.globalAlpha = 0.9;
-            ctx.drawImage(colorGlow(glowCache, color, 256), s[0] - size / 2, s[1] - size / 2, size, size);
+            ctx.drawImage(colorGlow(glowCache, color, 256), s[0] - size * pulse / 2, s[1] - size * pulse / 2, size * pulse, size * pulse);
             ctx.globalCompositeOperation = 'source-over';
             ctx.globalAlpha = 1;
-            ctx.fillStyle = color;
+            const rpx = Math.max(2, r * cam.zoom);
+            if (rpx < 6) {
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(s[0], s[1], rpx, 0, Math.PI * 2);
+                ctx.fill();
+                return;
+            }
+            const U = ST.util;
+            const hot = U && U.mixHex ? U.mixHex(color, '#ffffff', 0.78) : '#ffffff';
+            const rim = U && U.mixHex ? U.mixHex(color, '#a02800', 0.38) : color;
+            const g = ctx.createRadialGradient(s[0], s[1], 0, s[0], s[1], rpx);
+            g.addColorStop(0, hot);
+            g.addColorStop(0.55, color);
+            g.addColorStop(0.9, rim);
+            g.addColorStop(1, U && U.shadeHex ? U.shadeHex(rim, -0.35) : rim);
+            ctx.fillStyle = g;
             ctx.beginPath();
-            ctx.arc(s[0], s[1], Math.max(2, r * cam.zoom), 0, Math.PI * 2);
+            ctx.arc(s[0], s[1], rpx, 0, Math.PI * 2);
             ctx.fill();
+            // granules: a few darker and brighter patches that drift slowly across the disc
+            if (rpx >= 24 && cam.quality !== 'low') {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(s[0], s[1], rpx, 0, Math.PI * 2);
+                ctx.clip();
+                const t = cam.reduced ? 0 : R.now / 9000;
+                for (let i = 0; i < 14; i++) {
+                    const a = i * 2.399 + t * (0.4 + (i % 3) * 0.2);
+                    const d = rpx * (0.15 + 0.7 * ((i * 0.618) % 1));
+                    const gx = s[0] + Math.cos(a) * d;
+                    const gy = s[1] + Math.sin(a) * d;
+                    const gr = rpx * (0.1 + 0.08 * (i % 4));
+                    const gg = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+                    gg.addColorStop(0, i % 2 ? 'rgba(255,255,230,0.22)' : 'rgba(120,40,0,0.2)');
+                    gg.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = gg;
+                    ctx.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
+                }
+                ctx.restore();
+            }
         }
 
         function ringVisible(sx, sy, rpx) {

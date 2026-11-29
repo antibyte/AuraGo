@@ -104,7 +104,9 @@
 
         function setBlockedView(blocked) {
             if (!frame) return;
-            frame.hidden = !blocked;
+            // Never display none or visibility hidden: a browser holds such a frame back for seconds (or for good) and the
+            // music would start late. The host's own size and opacity hide the frame while it needs no click.
+            frame.ariaHidden = blocked ? 'false' : 'true';
             frame.tabIndex = blocked ? 0 : -1;
             frame.className = blocked ? 'stt-music-frame stt-music-unlock' : 'stt-music-frame';
         }
@@ -138,7 +140,7 @@
             f.referrerPolicy = 'no-referrer';
             f.className = 'stt-music-frame';
             f.title = frameTitle;
-            f.hidden = true;
+            f.ariaHidden = 'true';
             f.tabIndex = -1;
             f.src = src;
             frame = f;

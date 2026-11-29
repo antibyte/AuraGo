@@ -57,7 +57,7 @@
         }),
         smuggling_run: tpl('smuggling_run', 'cantina', 6, 0, {
             needs: 'shady', allow: ALL.slice(), hops: [1, 4], qty: [4, 20], qtyKind: 'units',
-            reward: rw({ base: 400, perHop: 400, perUnit: 0.9 }), slack: [1.5, 2.5], minDays: 3,
+            reward: rw({ base: 400, perHop: 400, perUnit: 0.12 }), slack: [1.5, 2.5], minDays: 3,
             rep: { ok: 5, fail: -8 }, collateral: true
         }),
         escort: tpl('escort', 'admin', 5, 1, {
@@ -74,7 +74,7 @@
         }),
         blockade_run: tpl('blockade_run', 'admin', 3, 2, {
             needs: 'war', allow: ['clean'], hops: [1, 3], qty: [10, 30], qtyKind: 'units',
-            reward: rw({ base: 3000, perHop: 500, perUnit: 0.6, perFoe: 300 }), slack: [1.5, 2.0], minDays: 4,
+            reward: rw({ base: 3000, perHop: 500, perUnit: 0.1, perFoe: 300 }), slack: [1.5, 2.0], minDays: 4,
             rep: { ok: 8, fail: -6 }, collateral: true, giver: 'official', art: 'battle',
             threat: { pool: 'navy', min: 2, max: 3, maxRatio: 1.667, when: 'always' }
         }),

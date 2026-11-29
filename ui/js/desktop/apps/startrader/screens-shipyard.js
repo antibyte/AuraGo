@@ -130,7 +130,8 @@
         const descEl = h('p', { className: 'stt-yard-desc' });
         const bars = g.specBars(ctx, b);
         const facts = h('div', { className: 'stt-yard-facts' });
-        const detail = b.panel({ title: '', className: 'stt-yard-detail', children: [descEl, bars.root, facts] });
+        const staff = g.staffStrip(ctx, b, signal, 'shipwright', 'startrader.yard.shipwright_role');
+        const detail = b.panel({ title: '', className: 'stt-yard-detail', children: [descEl, bars.root, facts, staff.root] });
 
         const kv = {};
         function kvRow(id, labelKey, cls) {
@@ -252,8 +253,10 @@
             if (!o) return;
             o.globalCompositeOperation = 'source-over';
             o.clearRect(0, 0, offC.w, offC.h);
-            const cy = c.h * 0.46;
-            const drawn = g.shipDraw(ctx, o, r.hull, 'side', null, c.w / 2, cy, c.w * 0.74, c.h * 0.5);
+            // the silhouette stays above the dimension line and its label
+            const avail = Math.max(24, c.h - 46);
+            const cy = 6 + avail / 2;
+            const drawn = g.shipDraw(ctx, o, r.hull, 'side', null, c.w / 2, cy, c.w * 0.74, avail);
             o.globalCompositeOperation = 'source-in';
             o.fillStyle = tok.bpInk || '#ffffff';
             o.fillRect(0, 0, offC.w, offC.h);
@@ -437,7 +440,10 @@
                 kv.net.textContent = ctx.fmt.credits(r.net);
                 kv.net.classList.toggle('stt-gain', r.net < 0);
                 const can = r.ok && r.affordable;
-                buyBtn.disabled = !can;
+                // an unaffordable hull stays clickable: the shipwright answers and the note says why
+                buyBtn.disabled = !r.ok;
+                buyBtn.classList.toggle('stt-is-disabled', !can);
+                buyBtn.setAttribute('aria-disabled', can ? 'false' : 'true');
                 buyBtn.title = can ? '' : (!r.ok ? g.reasonText(ctx, r.reason) : g.reasonText(ctx, 'no_credits'));
                 buyNote.textContent = can ? '' : buyBtn.title;
             }
@@ -459,6 +465,7 @@
         function render() {
             const m = state.m;
             rootEl.classList.toggle('stt-noyard', !m);
+            rootEl.classList.toggle('stt-yard-painting', state.paint && !!m);
             bd.set(roomFor(ctx.dock()));
             renderList();
             renderDetail();
@@ -573,7 +580,13 @@
             const r = state.sel ? rowOf(state.sel) : null;
             const world = ctx.world();
             const dock = ctx.dock();
-            if (!r || r.current || !r.ok || !r.affordable || state.busy || !world || !dock) return;
+            if (!r || r.current || !r.ok || state.busy || !world || !dock) return;
+            if (!r.affordable) {
+                staff.say('cant_afford');
+                g.toast(ctx, g.reasonText(ctx, 'no_credits'), 'warn');
+                g.play(ctx, 'ui.error');
+                return;
+            }
             let offer = null;
             try {
                 offer = typeof ST.player.shipOffer === 'function' ? ST.player.shipOffer(world, dock, r.hull) : null;
@@ -607,6 +620,7 @@
                     state.work = null;
                     load(true);
                     render();
+                    staff.say('buy_ship');
                 }
             });
         }
@@ -690,6 +704,8 @@
             state.tok = g.tokens(rootEl);
             state.motion = g.motion(ctx);
             load(false, p.hull);
+            staff.load();
+            staff.say('greet');
             render();
             const node = listBody.querySelector('.stt-sel');
             if (node && node.scrollIntoView) node.scrollIntoView({ block: 'nearest' });

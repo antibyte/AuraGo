@@ -15,34 +15,50 @@
     const FLARE_D = 100;
 
     const NEB_VERT = 'varying vec3 vDir;\nvoid main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+    /* Hash without sine and without large products (no lattice blocks), quintic blending, four octaves. */
     const NEB_FRAG = [
         'uniform vec3 uSky; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform vec3 uOff; uniform vec3 uBand;',
         'varying vec3 vDir;',
-        'float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }',
+        'float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }',
         'float n3(vec3 x) {',
-        '  vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);',
+        '  vec3 i = floor(x); vec3 f = fract(x); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);',
         '  return mix(mix(mix(h3(i), h3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 0.0)), h3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),',
         '             mix(mix(h3(i + vec3(0.0, 0.0, 1.0)), h3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 1.0)), h3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);',
         '}',
-        'float fbm5(vec3 p) {',
+        'mat3 rot = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64);',
+        'float fbm(vec3 p) {',
         '  float v = 0.0; float a = 0.5;',
-        '  for (int i = 0; i < 5; i++) { v += a * n3(p); p = p * 2.02 + vec3(1.7, 9.2, 3.1); a *= 0.5; }',
-        '  return v;',
+        '  for (int i = 0; i < 4; i++) { v += a * n3(p); p = rot * p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; }',
+        '  return v / 0.9375;',
         '}',
         'void main() {',
         '  vec3 d = normalize(vDir);',
-        '  vec3 p = d * 2.4 + uOff;',
-        '  vec3 w = vec3(fbm5(p), fbm5(p + vec3(5.2, 1.3, 2.8)), fbm5(p + vec3(9.1, 3.7, 7.3)));',
-        '  float n1 = fbm5(p + 3.2 * (w - 0.5));',
-        '  float n2 = fbm5(p * 1.7 + w * 2.0 + vec3(3.0, 1.0, 7.0));',
-        '  float bd = dot(d, uBand) / 0.22;',
+        '  vec3 p = d * 1.6 + uOff;',
+        '  vec3 w = vec3(fbm(p), fbm(p + vec3(5.2, 1.3, 2.8)), fbm(p + vec3(9.1, 3.7, 7.3)));',
+        '  float n1 = fbm(p + 1.6 * (w - 0.5));',
+        '  float n2 = fbm(p * 1.9 + w * 1.4 + vec3(3.0, 1.0, 7.0));',
+        '  float bd = dot(d, uBand) / 0.3;',
         '  float band = exp(-bd * bd);',
-        '  float density = smoothstep(0.32, 0.82, n1) * mix(1.0, 2.2, band) + band * 0.12 * n2;',
-        '  density = clamp(density, 0.0, 1.6);',
-        '  vec3 col = uSky * 0.04 + mix(uA, uB, n2) * density * 0.28 + uC * pow(density, 3.0) * 0.35;',
+        '  float density = smoothstep(0.57, 0.92, n1) * mix(0.35, 1.0, band) + band * 0.10 * n2;',
+        '  density = clamp(density, 0.0, 1.0);',
+        '  float core = smoothstep(0.55, 1.0, density);',
+        '  vec3 col = uSky * 0.5 + mix(uA, uB, smoothstep(0.3, 0.7, n2)) * density * 0.11 + uC * core * core * 0.05;',
         '  float l = dot(col, vec3(0.2126, 0.7152, 0.0722));',
-        '  col *= min(1.0, 0.4 / max(l, 0.0001));',
+        '  col *= min(1.0, 0.12 / max(l, 0.0001));',
         '  gl_FragColor = vec4(col, 1.0);',
+        '}'
+    ].join('\n');
+
+    /* The star's disc: hot centre, darkened limb, tone-mapped like every basic material. */
+    const DISC_VERT = 'varying vec3 vN;\nvoid main() { vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+    const DISC_FRAG = [
+        'uniform vec3 uColor; varying vec3 vN;',
+        'void main() {',
+        '  float mu = clamp(vN.z, 0.0, 1.0);',
+        '  vec3 c = uColor * (0.34 + 0.62 * pow(mu, 0.5));',
+        '  gl_FragColor = vec4(c, 1.0);',
+        '  #include <tonemapping_fragment>',
+        '  #include <colorspace_fragment>',
         '}'
     ].join('\n');
 
@@ -189,7 +205,7 @@
             const sys = K.system || spec.system || {};
             const rng = stream(K.seed, 'sky', sys.id || 'sys');
             const pal = K.palette || { a: '#4a6fa5', b: '#c9783a', c: '#f4e3b8', sky: '#05060a' };
-            const off = [rng.range(-40, 40), rng.range(-40, 40), rng.range(-40, 40)];
+            const off = [rng.range(-9, 9), rng.range(-9, 9), rng.range(-9, 9)];
             const tilt = rng.range(-0.5, 0.5);
             const az = rng.range(0, Math.PI * 2);
             const band = new t3.Vector3(Math.sin(tilt) * Math.cos(az), Math.cos(tilt), Math.sin(tilt) * Math.sin(az)).normalize();
@@ -214,7 +230,7 @@
                 nebScene.add(nebMesh);
             }
             const u = nebMesh.material.uniforms;
-            const sk = lin(pal.sky), a = lin(pal.a), b = lin(pal.b), c = lin(pal.c);
+            const sk = lin(mixHex(pal.sky, '#03050c', 0.65)), a = lin(pal.a), b = lin(pal.b), c = lin(pal.c);
             u.uSky.value.set(sk[0], sk[1], sk[2]);
             u.uA.value.set(a[0], a[1], a[2]);
             u.uB.value.set(b[0], b[1], b[2]);
@@ -264,7 +280,7 @@
                 const k = rng.next();
                 const bright = 0.35 + 0.9 * k * k * k;
                 col[i * 3] = tc[0] * bright; col[i * 3 + 1] = tc[1] * bright; col[i * 3 + 2] = tc[2] * bright;
-                size[i] = 1 + 2.2 * k * k;
+                size[i] = 1 + 2.2 * k * k + (k > 0.985 ? 2.2 : 0);
                 ph[i] = rng.next();
             }
             const geo = new t3.BufferGeometry();
@@ -323,6 +339,7 @@
             });
             star.lights.forEach(function (l) { removeObj(l.near); removeObj(l.far); });
             star.hemi.forEach(removeObj);
+            if (star.fill) { removeObj(star.fill); removeObj(star.fill.target); }
             if (star.coronaTex) disown(star.coronaTex);
             star = null;
         }
@@ -347,8 +364,12 @@
             const coronaTex = cv ? own(new t3.CanvasTexture(cv)) : null;
             if (coronaTex) coronaTex.colorSpace = t3.SRGBColorSpace;
             function body(rad, hex) {
-                const c = new t3.Color(hex).multiplyScalar(8);
-                const m = new t3.Mesh(own(new t3.SphereGeometry(1, 64, 32)), own(new t3.MeshBasicMaterial({ color: c })));
+                const c = new t3.Color(hex);
+                const mat = own(new t3.ShaderMaterial({
+                    uniforms: { uColor: { value: new t3.Vector3(c.r, c.g, c.b) } },
+                    vertexShader: DISC_VERT, fragmentShader: DISC_FRAG, depthWrite: false
+                }));
+                const m = new t3.Mesh(own(new t3.SphereGeometry(1, 64, 32)), mat);
                 m.scale.setScalar(rad);
                 m.frustumCulled = false;
                 K.far.scene.add(m);
@@ -360,14 +381,14 @@
                     map: coronaTex, color: new t3.Color(hex), blending: t3.AdditiveBlending, transparent: true,
                     depthWrite: false, opacity: op
                 })));
-                sp.scale.setScalar(rad * 6);
+                sp.scale.setScalar(rad * 4.4);
                 sp.frustumCulled = false;
                 K.far.scene.add(sp);
                 return sp;
             }
             star = { R: R, sx: sx, sy: sy, color: colHex, coronaTex: coronaTex, lights: [], hemi: [], comp: null, compCorona: null };
             star.mesh = body(R, colHex);
-            star.corona = halo(R, colHex, 0.8);
+            star.corona = halo(R, colHex, 0.55);
             const lightHex = mixHex(colHex, '#ffffff', 0.7);
             function addLight(intensity) {
                 const pair = { near: new t3.PointLight(new t3.Color(lightHex), intensity, 0, 0), far: new t3.PointLight(new t3.Color(lightHex), intensity, 0, 0) };
@@ -386,10 +407,16 @@
             }
             const ground = shadeHex((K.palette || { a: '#444444' }).a, -0.7);
             [K.near.scene, K.far.scene].forEach(function (sc) {
-                const hl = new t3.HemisphereLight(new t3.Color(pal.sky), new t3.Color(ground), 0.25);
+                const near = sc === K.near.scene;
+                /* the ships sit in a blue-sky, warm-ground fill so the side away from the star stays readable */
+                const hl = new t3.HemisphereLight(new t3.Color(near ? '#8fa4d8' : pal.sky), new t3.Color(near ? '#3b2a24' : ground), near ? 0.4 : 0.25);
                 sc.add(hl);
                 star.hemi.push(hl);
             });
+            /* a soft cool light from over the camera's left shoulder (placed every frame): shape and detail on the shadow side */
+            star.fill = new t3.DirectionalLight(new t3.Color('#c4d2ff'), 0.7);
+            K.near.scene.add(star.fill);
+            K.near.scene.add(star.fill.target);
         }
 
         function buildFlash() {
@@ -455,7 +482,26 @@
         const posA = { v: null }, posB = { v: null };
         let qInv = null;
 
-        function updateFlare(sx, sy, sz) {
+        /* true while a planet, moon or rock stands between the camera and the star (the flare must not shine through it) */
+        function blocked() {
+            const bodies = spec && spec.sim && spec.sim.bodies;
+            if (!bodies || !star) return false;
+            const cx = K.near.camera.position.x + K.origin.x, cy = -K.near.camera.position.z + K.origin.y;
+            const dx = star.sx - cx, dy = star.sy - cy;
+            const len2 = dx * dx + dy * dy;
+            if (len2 < 1) return false;
+            for (let i = 0; i < bodies.length; i++) {
+                const b = bodies[i];
+                if (b.kind === 'star' || b.kind === 'gate' || !(b.r > 0)) continue;
+                const t = ((b.x - cx) * dx + (b.y - cy) * dy) / len2;
+                if (t <= 0 || t >= 1) continue;
+                const px = cx + dx * t - b.x, py = cy + dy * t - b.y;
+                if (px * px + py * py < b.r * b.r) return true;
+            }
+            return false;
+        }
+
+        function updateFlare(sx, sy, sz, fade) {
             const cam = K.near.camera;
             const w = Math.max(1, K.size.w), h = Math.max(1, K.size.h);
             const t = Math.tan((cam.fov || 55) * Math.PI / 360);
@@ -469,7 +515,7 @@
             screen = { x: (nx * 0.5 + 0.5) * w, y: (0.5 - ny * 0.5) * h, visible: true };
             const dist = Math.hypot(nx, ny);
             const show = flare.length && dist < 1.2;
-            const strength = 0.5 * (1 - Math.min(1, dist / 0.8));
+            const strength = 0.4 * (1 - Math.min(1, dist / 0.8)) * (blocked() ? 0 : 1) * Math.max(0, (fade - 0.15) / 0.85);
             const worldH = 2 * FLARE_D * t;
             for (let i = 0; i < flare.length; i++) {
                 const sp = flare[i];
@@ -491,9 +537,13 @@
             const cam = K.far.camera;
             const R = star.R;
             starPos(star.mesh.position, star.sx, star.sy, -(R + 150));
+            /* close to the star the halo would wash the whole picture out: fade it with the apparent size */
+            const sd = Math.max(1, star.mesh.position.distanceTo(cam.position));
+            const fade = Math.max(0.15, Math.min(1, 0.09 / (R / sd)));
             if (star.corona) {
                 star.corona.position.copy(star.mesh.position);
                 star.corona.material.rotation += 0.02 * dt;
+                star.corona.material.opacity = 0.55 * fade;
             }
             if (star.comp) {
                 const cr = star.compR;
@@ -502,6 +552,15 @@
                     star.compCorona.position.copy(star.comp.position);
                     star.compCorona.material.rotation -= 0.015 * dt;
                 }
+            }
+            if (star.fill) {
+                const nc = K.near.camera;
+                const qf = qInv.copy(nc.quaternion);
+                posB.v.set(-0.55, 0.75, 0).applyQuaternion(qf).multiplyScalar(100).add(nc.position);
+                star.fill.position.copy(posB.v);
+                posA.v.set(0, 0, -1).applyQuaternion(qf).multiplyScalar(100).add(nc.position);
+                star.fill.target.position.copy(posA.v);
+                star.fill.target.updateMatrixWorld();
             }
             star.lights[0].near.position.copy(star.mesh.position);
             star.lights[0].far.position.copy(star.mesh.position);
@@ -519,7 +578,7 @@
                 u.uDpr.value = dpr;
             }
             if (dust) dust.position.set(-K.origin.x, 0, K.origin.y);
-            updateFlare(star.mesh.position.x, star.mesh.position.y, star.mesh.position.z);
+            updateFlare(star.mesh.position.x, star.mesh.position.y, star.mesh.position.z, fade);
         }
 
         function setTier(nq, rebake) {

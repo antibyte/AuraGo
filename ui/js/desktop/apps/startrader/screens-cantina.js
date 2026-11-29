@@ -152,7 +152,7 @@
                 } catch (e) {
                     g = null;
                 }
-                if (g && g.icon) ST.screensG.drawIcon(cv.c2d, g.icon, px / 2, px / 2, px);
+                if (g && g.icon) ST.screensG.drawIcon(cv.c2d, g.icon, 0, 0, px);
             }
             painters.push(paint);
             paint();

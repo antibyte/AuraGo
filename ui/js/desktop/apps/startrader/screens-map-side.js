@@ -32,6 +32,34 @@
         const tooltip = function (w, g, s) { return ST.mapModel.tooltip(w, g, s); };
         const checkLabel = function (m, here) { return ST.mapModel.checkLabel(m, here); };
 
+        // A planet picture as a canvas element of our own: the art module may return an OffscreenCanvas or a
+        // canvas that is still being painted, so the picture is copied in and copied again when art changes.
+        function thumbNode(body, px) {
+            if (!ctx.planetArt || !ctx.planetArt.thumb || !body || body.kind === 'station') return null;
+            const ratio = Math.min(2, root.devicePixelRatio || 1);
+            const size = Math.round(px * ratio);
+            const c = h.el('canvas', { className: 'stt-map__thumb', attrs: { width: size, height: size }, style: { width: px + 'px', height: px + 'px' } });
+            const g2 = c.getContext && c.getContext('2d');
+            if (!g2) return null;
+            const paint = function () {
+                const src = ctx.planetArt.thumb(body, size);
+                g2.clearRect(0, 0, size, size);
+                if (src) g2.drawImage(src, 0, 0, size, size);
+            };
+            safe(paint, null);
+            repaints.push(function () { safe(paint, null); });
+            return c;
+        }
+
+        function bodyRow(b) {
+            const thumb = thumbNode(b.body, 40);
+            return E('div', { className: 'stt-map__row' }, [
+                thumb ? thumb : E('span', { className: 'stt-map__thumb stt-map__thumb--station' }),
+                E('div', { className: 'stt-map__row-text' }, [E('span', { className: 'stt-map__row-name', text: b.body.name }), E('span', { className: 'stt-map__muted', text: T(b.kindKey) })]),
+                b.dock ? E('span', { className: 'stt-map__tag', text: T('startrader.map.port') }) : null
+            ]);
+        }
+
         function dockBlock(entry, visited) {
             const dock = entry.dock;
             const box = E('div', { className: 'stt-map__dock' });
@@ -101,16 +129,15 @@
             }
             sideBody.appendChild(section('startrader.map.bodies'));
             model.bodies.forEach(function (b) {
-                const thumb = ctx.planetArt && ctx.planetArt.thumb && b.body.kind !== 'station' ? safe(function () { return ctx.planetArt.thumb(b.body, 40); }, null) : null;
-                sideBody.appendChild(E('div', { className: 'stt-map__row' }, [
-                    thumb ? thumb : E('span', { className: 'stt-map__thumb stt-map__thumb--station' }),
-                    E('div', { className: 'stt-map__row-text' }, [E('span', { className: 'stt-map__row-name', text: b.body.name }), E('span', { className: 'stt-map__muted', text: T(b.kindKey) })]),
-                    b.dock ? E('span', { className: 'stt-map__tag', text: T('startrader.map.port') }) : null
-                ]));
+                const row = safe(function () { return bodyRow(b); }, null);
+                if (row) sideBody.appendChild(row);
             });
             if (model.docks.length) {
                 sideBody.appendChild(section('startrader.map.ports'));
-                model.docks.forEach(function (d) { sideBody.appendChild(dockBlock(d, model.visited)); });
+                model.docks.forEach(function (d) {
+                    const blk = safe(function () { return dockBlock(d, model.visited); }, null);
+                    if (blk) sideBody.appendChild(blk);
+                });
             }
             if (g !== w.loc.g) sideBody.appendChild(E('div', { className: 'stt-map__note', text: T('startrader.map.other_galaxy') }));
             return true;
@@ -119,7 +146,7 @@
         function bodyCard(w, pick) {
             const body = ST.galaxy.body(w.seed, pick.bodyId);
             if (!body) return false;
-            const thumb = ctx.planetArt && body.kind !== 'station' ? safe(function () { return ctx.planetArt.thumb(body, 56); }, null) : null;
+            const thumb = safe(function () { return thumbNode(body, 56); }, null);
             sideHead.appendChild(E('div', { className: 'stt-map__head-row' }, [
                 thumb || E('span', { className: 'stt-map__thumb stt-map__thumb--station' }),
                 E('div', { className: 'stt-map__head-text' }, [E('h3', { className: 'stt-map__name', text: body.name }), E('span', { className: 'stt-map__sub', text: T('startrader.body.' + body.kind) })])
@@ -138,7 +165,7 @@
             if (!stub) return false;
             const known = !!(w.known && w.known[g]);
             sideHead.appendChild(E('div', { className: 'stt-map__head-row' }, [
-                E('span', { className: 'stt-map__head-star', style: { backgroundColor: stub.palette.a } }),
+                E('span', { className: 'stt-map__head-star', style: { 'background-color': stub.palette.a } }),
                 E('div', { className: 'stt-map__head-text' }, [E('h3', { className: 'stt-map__name', text: stub.name }), E('span', { className: 'stt-map__sub', text: T('startrader.galaxy.shape.' + stub.shape) })]),
                 E('span', { className: known ? 'stt-map__badge stt-is-on' : 'stt-map__badge', text: T(known ? 'startrader.map.visited' : 'startrader.map.unvisited') })
             ]));

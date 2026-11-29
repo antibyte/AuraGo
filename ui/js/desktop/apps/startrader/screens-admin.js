@@ -223,7 +223,7 @@
             function paint() {
                 if (!cv.c2d) return;
                 cv.c2d.clearRect(0, 0, px, px);
-                G().drawEmblem(cv.c2d, faction, px / 2, px / 2, px);
+                G().drawEmblem(cv.c2d, faction, 0, 0, px);
             }
             painters.push(paint);
             paint();

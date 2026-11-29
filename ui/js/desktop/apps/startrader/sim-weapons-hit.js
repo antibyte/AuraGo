@@ -390,7 +390,8 @@
     function killPlayer(sim, p) {
         const killer = p.flags.killer || 0;
         H().emit(sim, { type: 'explode', id: 1, x: p.x, y: p.y, size: ST.hulls.get(p.hull).size, hull: p.hull, role: 'player', killer: killer, flags: H().flagsOf(p) });
-        H().emit(sim, { type: 'death', id: 1, killer: killer, pod: p.stats.escape > 0, x: p.x, y: p.y });
+        // pod: an escape capsule leaves the wreck (the same rule as ST.world.death: fitted and not on the easy rescue tow).
+        H().emit(sim, { type: 'death', id: 1, killer: killer, pod: p.stats.escape > 0 && sim.info.difficulty !== 'easy', x: p.x, y: p.y, vx: p.vx, vy: p.vy });
         sim.end = { kind: 'death', killer: killer };
     }
 

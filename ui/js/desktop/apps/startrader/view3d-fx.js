@@ -62,6 +62,8 @@
         const liveSet = new Set();
         let bolts = null, beams = null, flipA = null, flipB = null, ringL = null, missiles = null, mines = null, pods = null;
         let podSrc = null;
+        let death = null;            // { ev, t0 }: the player's death event, for the escape capsule
+        let cap = null;              // { inst, holder }: the capsule model, built on first use
         const shotSrc = {};
         let counts = { bolts: 0, beams: 0, missiles: 0, mines: 0, shells: 0, blasts: 0, pods: 0 };
         let unsubArt = null;
@@ -122,7 +124,7 @@
             g.instanceCount = 0;
             const pre = beam ? '#define ST_BEAM 1\n' : '';
             L.mat = new t3.ShaderMaterial({
-                uniforms: { uTime: { value: 0 }, uCore: { value: 5 }, uSrgb: { value: srgbFlag() } },
+                uniforms: { uTime: { value: 0 }, uCore: { value: 3.5 }, uSrgb: { value: srgbFlag() } },
                 vertexShader: pre + S.axial.vertex, fragmentShader: pre + S.axial.fragment,
                 transparent: true, depthWrite: false, blending: t3.AdditiveBlending, side: t3.DoubleSide
             });
@@ -268,7 +270,10 @@
                     rec = flipTex[id] = { tex: tex, src: img, key: '' };
                 }
             } else if (!rec || rec.src || rec.key !== palKey()) {
-                const cv = parts.fxShaders.fallbackFlipbook(id, K.palette || { a: '#000000', b: '#000000', c: '#ffcc66', sky: '#000000' });
+                /* a fire is a fire in every galaxy: the palette only tints the warm middle a little */
+                const pc = K.palette && K.palette.c ? K.palette.c : '#ffcc66';
+                const warm = ST.util && ST.util.mixHex ? ST.util.mixHex(pc, '#ff9a4a', 0.8) : '#ff9a4a';
+                const cv = parts.fxShaders.fallbackFlipbook(id, { a: '#000000', b: '#000000', c: warm, sky: '#000000' });
                 if (rec && rec.tex) disown(rec.tex);
                 if (!cv) { flipTex[id] = null; return; }
                 const tex = own(new t3.CanvasTexture(cv));
@@ -403,6 +408,7 @@
                     hitShield(ev.id !== undefined ? ev.id : ev.target, ev.x, ev.y);
                     break;
                 case 'explode': explosion(ev); break;
+                case 'death': death = { ev: ev, t0: K.time }; break;
                 case 'blast':
                     addBlast(ev.x, ev.y, Math.max(8, (ev.r || 6) * 1.6), 'a', 0.6, 0);
                     burst('sparks', ev.x, ev.y, 10 * scale(), { r: (ev.r || 6) * 0.4 });
@@ -489,7 +495,7 @@
                     const sp = Math.hypot(s.vx || 0, s.vy || 0);
                     const dx = sp > 1e-3 ? s.vx / sp : Math.cos(s.heading || 0), dy = sp > 1e-3 ? s.vy / sp : Math.sin(s.heading || 0);
                     const len = Math.max(14, sp * 0.035);
-                    putAxial(bolts, px - ox - dx * len, -(py - oy) + dy * len, dx, -dy, len, 2.2, lin(s.color || '#ffcc66'));
+                    putAxial(bolts, px - ox - dx * len, -(py - oy) + dy * len, dx, -dy, len, 2.8, lin(s.color || '#ffcc66'));
                 } else if (s.kind === 'missile') {
                     if (msrc === undefined) msrc = shotModel('missile');
                     const mm = msrc ? msrc.mesh : missiles;
@@ -657,6 +663,46 @@
             return podSrc;
         }
 
+        /* The escape capsule of a death with a fitted pod: ST.propArt.capsule(ev, t) gives the place and the heading (the 2D
+           view reads the same rule); with no helper or no pod nothing is shown. The model is drawn at least 9 units long so
+           it stays readable in the chase camera. */
+        function hideCap() { if (cap && cap.holder.visible) cap.holder.visible = false; }
+        function buildCap() {
+            const t3 = T();
+            const inst = ST.models && ST.models.propInstance ? ST.models.propInstance('escape-pod') : null;
+            if (!inst || !inst.root) return;
+            const holder = new t3.Group();
+            const info = ST.propArt && typeof ST.propArt.info === 'function' ? ST.propArt.info('escape-pod') : null;
+            const len = Math.max(9, info && info.length > 0 ? info.length : 0);
+            inst.root.scale.setScalar(len / (2 * (inst.radius > 0 ? inst.radius : 1.8)));
+            holder.add(inst.root);
+            holder.visible = false;
+            K.near.scene.add(holder);
+            cap = { inst: inst, holder: holder, len: len };
+        }
+        function freeCap() {
+            if (!cap) return;
+            removeObj(cap.holder);
+            try { cap.inst.dispose(); } catch (e) { /* ignore */ }
+            cap = null;
+        }
+        function updateCapsule(ox, oy) {
+            const P = ST.propArt;
+            if (!death || !P || typeof P.capsule !== 'function') { hideCap(); return; }
+            const t = K.time - death.t0;
+            const c = P.capsule(death.ev, t);
+            if (!c) { hideCap(); if (t > 0) death = null; return; }
+            if (!cap) buildCap();
+            if (!cap) return;
+            const fade = Math.min(1, Math.max(0.01, ((P.CAPSULE_SECONDS || 1.5) - t) / 0.3));
+            cap.holder.visible = true;
+            cap.holder.position.set(c.x - ox, 0, -(c.y - oy));
+            cap.holder.rotation.y = c.angle + Math.PI / 2;
+            cap.holder.scale.setScalar(fade);
+            const dx = Math.cos(c.angle), dy = Math.sin(c.angle);
+            emit({ x: c.x - dx * cap.len * 0.75, y: c.y - dy * cap.len * 0.75, h: 0, life: 0.1, size: cap.len * 0.4, color: '#ffb060', frame: fxc.glow, add: true, drag: 0 });
+        }
+
         function updatePods(ox, oy, dt) {
             counts.pods = 0;
             const list = sim ? sim.pods : null;
@@ -701,6 +747,7 @@
             updateBlasts(ox, oy, dt);
             updateShells(ox, oy, dt);
             updatePods(ox, oy, dt);
+            updateCapsule(ox, oy);
             if (ownPart) ownPart.update(frame);
         }
 
@@ -712,6 +759,7 @@
             flashes.length = 0;
             shells.forEach(function (s) { s.age = SHELL_LIFE + 1; s.mesh.visible = false; });
             lastShotId = 0;
+            death = null; hideCap();
             if (sim && sim.shots) sim.shots.forEach(function (s) { if (s.id > lastShotId) lastShotId = s.id; });
             texDirty = true;
         }
@@ -739,6 +787,7 @@
             [bolts, beams, flipA, flipB, ringL].forEach(function (L) { if (L) removeObj(L.mesh); });
             [missiles, mines, podSrc && podSrc.mesh].forEach(function (m) { if (m) { removeObj(m); m.dispose(); } });
             Object.keys(shotSrc).forEach(dropShotSrc);
+            freeCap();
             shells.forEach(function (s) { removeObj(s.mesh); s.mat.dispose(); });
             shells.length = 0;
             flashes.forEach(function (f) { f.light.intensity = 0; f.light.userData.stFlash = false; });

@@ -222,11 +222,11 @@ needs('math-mapping', ['view3d'], () => {
     assert.equal(m.hullScale(9, 12), 1.5);
     assert.equal(m.hullScale(9, 0), 1);
     assert.equal(m.interp(0, 60, 0), -1);
-    assert.equal(m.chase(9, 0, false).dist, 99);
+    assert.equal(m.chase(9, 0, false).dist, 72.5);
     const c = m.chase(9, 1000, true);
-    assert.equal(c.dist, 99 * 1.25);
+    assert.equal(c.dist, 72.5 * 1.25);
     assert.equal(c.ahead, 18 + 220);
-    assert.equal(Number(c.height.toFixed(6)), Number((0.32 * 99 * 1.25 + 6).toFixed(6)));
+    assert.equal(Number(c.height.toFixed(6)), Number((0.32 * 72.5 * 1.25 + 6).toFixed(6)));
 });
 
 // 21: prop ids come from the manifest; three rocks; unknown ids fall back safely
@@ -285,6 +285,37 @@ needs('shots-and-wrecks-as-models', ['view3d-fx', 'view3d-ships'], () => {
     assert.ok(/shotModel\('missile'\)/.test(src['view3d-fx']) && /shotModel\('mine'\)/.test(src['view3d-fx']), 'missile and mine models');
     assert.ok(src['view3d-fx'].includes("'torpedo'"), 'torpedo scale');
     assert.ok(src['view3d-ships'].includes("propInstance('derelict')") && src['view3d-ships'].includes('flags.derelict'), 'wrecks use the derelict prop');
+});
+
+// first browser session: the sky was a bright tiled nebula, the star washed the picture out, the capsule was missing
+needs('sky-dark-and-seamless', ['view3d-sky'], () => {
+    const s = src['view3d-sky'];
+    const neb = s.slice(s.indexOf('const NEB_FRAG'), s.indexOf('const DISC_VERT'));
+    assert.ok(neb.includes('fract(p * 0.1031)') && neb.includes('f * f * f * (f * (f * 6.0 - 15.0) + 10.0)'), 'the nebula hash or its blend can show lattice blocks again');
+    assert.ok(!neb.includes('0.3183099'), 'the old product hash is back');
+    const cap = /col \*= min\(1\.0, ([0-9.]+) \/ max\(l/.exec(neb);
+    assert.ok(cap && Number(cap[1]) <= 0.15, 'the nebula may not exceed a dim luminance cap (space stays mostly dark)');
+    assert.ok(/mixHex\(pal\.sky, '#03050c'/.test(s), 'the sky base is not pulled towards blue-black');
+    assert.ok(s.includes('DISC_FRAG') && /uColor \* \(0\.3[0-9]* \+ 0\.[0-9]+ \* pow/.test(s), 'the star disc lost its limb darkening');
+    assert.ok(s.includes('function blocked()') && s.includes('star.fill'), 'flare occlusion or the shadow-side fill light is gone');
+});
+needs('capsule-from-shared-rule', ['view3d-fx'], () => {
+    const s = src['view3d-fx'];
+    assert.ok(/case 'death':/.test(s) && s.includes('ST.propArt') && s.includes('P.capsule(death.ev, t)'), 'the death event does not drive ST.propArt.capsule');
+    assert.ok(s.includes("propInstance('escape-pod')") && s.includes('function freeCap'), 'the capsule model is not built or freed');
+    assert.ok(/freeCap\(\);/.test(s.slice(s.indexOf('function dispose'))), 'dispose does not free the capsule');
+    assert.ok(!/CAPSULE_SPEED|40 \* Math\.PI/.test(s), 'the 3D view keeps a capsule path rule of its own');
+});
+needs('planet-atmosphere-soft', ['view3d-planets'], () => {
+    const s = src['view3d-planets'];
+    assert.ok(s.includes('float path = b < 1.0') && !s.includes('pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0)'), 'the atmosphere shell has a hard outer edge again');
+});
+needs('fx-fire-is-warm', ['view3d-fx'], () => {
+    assert.ok(/mixHex\(pc, '#ff9a4a', 0\.8\)/.test(src['view3d-fx']), 'the fallback explosions follow the galaxy palette instead of fire colours');
+});
+needs('own-fast-aa', ['view3d-post'], () => {
+    const s = src['view3d-post'];
+    assert.ok(s.includes('AA_FRAG') && !s.includes('FXAAPass'), 'the medium tier uses the vendor FXAA pass (texture reads in loops)');
 });
 
 // 20

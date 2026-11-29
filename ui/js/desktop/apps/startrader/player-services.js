@@ -356,20 +356,26 @@
         return { ok: true, reason: reason, units: want, paid: paid };
     }
 
-    function emergencyFuel(world, units) {
+    // What a rescue tanker charges for `units` of fuel (all the free tank space when units is not a positive number).
+    function emergencyFuelQuote(world, units) {
         const ship = world.player.ship;
-        const free = ST.ships.stats(ship).fuel - ship.fuel;
-        const none = { units: 0, paid: 0 };
-        if (free <= 1e-9) return fail('full', none);
+        const free = Math.max(0, ST.ships.stats(ship).fuel - ship.fuel);
         const ref = world.flags.lastDock || world.loc.dock;
         const base = ref ? ST.economy.fuelPrice(world, ref) : 10;
-        const unit = 3 * (base || 10);
+        const unit = Math.ceil(3 * (base || 10));
         const want = Number.isFinite(units) && units > 0 ? Math.min(units, free) : free;
-        const paid = Math.ceil(want * unit - 1e-9);
-        if (!P().addCredits(world, -paid, 'emergency_fuel', { overdraft: 'debt' })) return fail('debt', none);
-        ship.fuel = ST.util.round(Math.min(ST.ships.stats(ship).fuel, ship.fuel + want), 3);
-        P().log(world, textOf('startrader.log.emergency_fuel', { cr: { cr: paid } }));
-        return { ok: true, reason: null, units: want, paid: paid };
+        return { free: free, unit: unit, units: want, paid: Math.ceil(want * unit - 1e-9) };
+    }
+
+    function emergencyFuel(world, units) {
+        const ship = world.player.ship;
+        const none = { units: 0, paid: 0 };
+        const q = emergencyFuelQuote(world, units);
+        if (q.free <= 1e-9) return fail('full', none);
+        if (!P().addCredits(world, -q.paid, 'emergency_fuel', { overdraft: 'debt' })) return fail('debt', none);
+        ship.fuel = ST.util.round(Math.min(ST.ships.stats(ship).fuel, ship.fuel + q.units), 3);
+        P().log(world, textOf('startrader.log.emergency_fuel', { cr: { cr: q.paid } }));
+        return { ok: true, reason: null, units: q.units, paid: q.paid };
     }
 
     function validLivery(l) {
@@ -506,6 +512,7 @@
         repair: repair,
         refuel: refuel,
         emergencyFuel: emergencyFuel,
+        emergencyFuelQuote: emergencyFuelQuote,
         paint: paint,
         loan: loan,
         repay: repay,

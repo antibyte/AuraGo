@@ -42,12 +42,17 @@
         return root.performance && typeof root.performance.now === 'function' ? root.performance.now() : Date.now();
     }
 
+    // A canvas ELEMENT whenever a document exists (callers may put results into the page); OffscreenCanvas is the
+    // working surface only where there is no document.
     function newCanvas(w, h) {
+        if (root.document && typeof root.document.createElement === 'function') {
+            const c = root.document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            return c;
+        }
         if (typeof root.OffscreenCanvas === 'function') return new root.OffscreenCanvas(w, h);
-        const c = root.document.createElement('canvas');
-        c.width = w;
-        c.height = h;
-        return c;
+        return null;
     }
 
     function onChange(fn) {
@@ -737,6 +742,7 @@
             ctx.translate(x, y);
             if (o.rot) ctx.rotate(o.rot);
             if (o.smoothing === false) ctx.imageSmoothingEnabled = false;
+            else ctx.imageSmoothingQuality = 'high';
             ctx.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
             ctx.drawImage(r.canvas, -dw / 2, -dh / 2, dw, dh);
             if (o.flash > 0) {

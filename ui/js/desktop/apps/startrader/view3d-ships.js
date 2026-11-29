@@ -37,7 +37,7 @@
     ].join('\n');
     const PLUME_FRAG = [
         'varying vec3 vC;', 'varying float vT;',
-        'void main() {', '    float fade = pow(1.0 - vT, 1.6);', '    vec3 c = vC * (0.8 + (1.0 - vT) * 1.6);',
+        'void main() {', '    float fade = pow(1.0 - vT, 1.6);', '    vec3 c = vC * (0.55 + (1.0 - vT) * 1.1);',
         '    gl_FragColor = vec4(c * fade, fade);', '    #include <tonemapping_fragment>', '    #include <colorspace_fragment>', '}'
     ].join('\n');
     const TRAIL_VERT = [
@@ -128,7 +128,7 @@
         const dots = makePoints(MAX_DOTS);
         const lights = makePoints(MAX_LIGHTS);
 
-        const coneG = new T.ConeGeometry(1, 1, 8, 1, true);
+        const coneG = new T.ConeGeometry(1, 1, 14, 1, true);
         coneG.translate(0, 0.5, 0);
         coneG.rotateX(-Math.PI / 2);
         const plumeM = new T.ShaderMaterial({
@@ -309,7 +309,7 @@
                 const cr = glow ? glow.r : 1, cg = glow ? glow.g : 0.7, cb = glow ? glow.b : 0.4;
                 let sumRe = 0;
                 for (const e of rec.inst.engines) sumRe += e.r;
-                const half = 0.25 * sumRe * Math.max(0.2, rec.thr);
+                const half = 0.3 * sumRe * Math.max(0.35, rec.thr);
                 const base = v;
                 for (let i = 0; i < n; i++) {
                     const px = rec.trail[i * 2] - ox, pz = -(rec.trail[i * 2 + 1] - oy);
@@ -317,11 +317,17 @@
                     const dx = (rec.trail[j0 * 2] - rec.trail[j1 * 2]), dz = -(rec.trail[j0 * 2 + 1] - rec.trail[j1 * 2 + 1]);
                     tmpV.set(dx, 0, dz);
                     tmpV2.set(px - cam.x, -cam.y, pz - cam.z);
+                    const axisLen = tmpV.length() * tmpV2.length() + 1e-6;
                     tmpV.cross(tmpV2);
-                    const l = tmpV.length() || 1;
+                    let l = tmpV.length();
+                    /* seen straight along its axis (chase camera right behind the ship) the ribbon would collapse to a hair line: lay it flat instead */
+                    const edge = Math.min(1, l / axisLen / 0.3);
+                    if (edge < 0.2) { tmpV.set(-dz, 0, dx); l = tmpV.length(); }
+                    l = l || 1;
                     const w = half * (1 - i / n * 0.6);
                     tmpV.multiplyScalar(w / l);
-                    const a = (1 - i / (n - 1)) * 0.6;
+                    const fall = 1 - i / (n - 1);
+                    const a = fall * fall * 0.7 * (0.35 + 0.65 * edge);
                     for (let s = -1; s <= 1; s += 2) {
                         arr[v * 3] = px + tmpV.x * s; arr[v * 3 + 1] = tmpV.y * s; arr[v * 3 + 2] = pz + tmpV.z * s;
                         car[v * 4] = cr * 0.6; car[v * 4 + 1] = cg * 0.6; car[v * 4 + 2] = cb * 0.6; car[v * 4 + 3] = a;
@@ -486,12 +492,21 @@
                     cx += tmpV.x; cz += tmpV.z; ne++;
                     if (rec.disabled || np >= MAX_PLUMES) continue;
                     const re = eng.r;
+                    /* a soft round glow at the nozzle: seen from behind the cone alone shows as a hard polygon */
+                    if (nl < MAX_LIGHTS) {
+                        const gs = clamp(2.8 * re * focal / rec.dist, 3, 110);
+                        const gb = (0.45 + 0.9 * thr) * (rec.cruise || rec.boost ? 1.5 : 1) * flick;
+                        lights.pos.array[nl * 3] = tmpV.x; lights.pos.array[nl * 3 + 1] = tmpV.y; lights.pos.array[nl * 3 + 2] = tmpV.z;
+                        lights.col.array[nl * 3] = glow.r * gb; lights.col.array[nl * 3 + 1] = glow.g * gb; lights.col.array[nl * 3 + 2] = glow.b * gb;
+                        lights.size.array[nl] = gs;
+                        nl++;
+                    }
                     const len = re * (1.5 + 10 * thr) * (rec.cruise ? 1.8 : 1) * flick * zf;
                     const wid = re * (1 + 0.3 * thr) * flick;
                     tmpL.compose(eng.pos, ONE_Q, tmpS.set(wid, wid, len));
                     tmpM.multiplyMatrices(inst.pivot.matrixWorld, tmpL);
                     plumes.setMatrixAt(np, tmpM);
-                    const bright = (0.35 + 1.4 * thr) * (rec.cruise || rec.boost ? 1.4 : 1);
+                    const bright = (0.3 + 1.0 * thr) * (rec.cruise || rec.boost ? 1.4 : 1);
                     tmpC.copy(glow).multiplyScalar(bright);
                     if (rec.boost) tmpC.lerp(WHITE, 0.4);
                     plumes.setColorAt(np, tmpC);
@@ -514,8 +529,8 @@
                         tmpV.setFromMatrixPosition(tmpM);
                         const c = LIGHT_COLORS[lt.color] || LIGHT_COLORS.white;
                         lights.pos.array[nl * 3] = tmpV.x; lights.pos.array[nl * 3 + 1] = tmpV.y; lights.pos.array[nl * 3 + 2] = tmpV.z;
-                        lights.col.array[nl * 3] = c[0] * 4; lights.col.array[nl * 3 + 1] = c[1] * 4; lights.col.array[nl * 3 + 2] = c[2] * 4;
-                        lights.size.array[nl] = Math.max(1.5, 0.06 * rec.pxLen);
+                        lights.col.array[nl * 3] = c[0] * 2.4; lights.col.array[nl * 3 + 1] = c[1] * 2.4; lights.col.array[nl * 3 + 2] = c[2] * 2.4;
+                        lights.size.array[nl] = Math.max(1.5, Math.min(9, 0.04 * rec.pxLen));
                         nl++;
                     }
                 }

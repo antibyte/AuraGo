@@ -232,6 +232,7 @@
         return 'allied';
     }
 
+    // (x, y) is the top-left corner of the square, like ST.art.draw.
     function drawEmblem(c2d, faction, x, y, size) {
         try {
             if (!faction || !ST.factions || !ST.art) return;
@@ -490,7 +491,76 @@
         return { root: node, update: update };
     }
 
+    // Staff member of the dock (portrait, name, speech bubble). say(situation) shows ST.npc.line for the situation
+    // ('greet', 'buy_ship', 'cant_afford', ...); load() picks the person of the current dock again.
+    function staffStrip(ctx, b, signal, role, roleKey) {
+        const W = 64;
+        const H = 72;
+        const face = canvas(ctx, W, H, 'stt-staff__face');
+        const nameEl = b.h('strong', { className: 'stt-staff__name' });
+        const roleEl = b.h('span', { className: 'stt-staff__role', text: roleKey ? ctx.t(roleKey) : '' });
+        const bubble = b.h('p', { className: 'stt-bubble stt-staff__speech', attrs: { 'aria-live': 'polite' } });
+        const rootEl = b.h('div', { className: 'stt-staff', data: { role: role } }, [
+            b.h('div', { className: 'stt-staff__portrait', attrs: { 'aria-hidden': 'true' } }, [face.el]),
+            b.h('div', { className: 'stt-staff__talk' }, [b.h('div', { className: 'stt-staff__who' }, [nameEl, roleEl]), bubble])
+        ]);
+        let npc = null;
+        let variant = 0;
+
+        function paint() {
+            if (!face.c2d) return;
+            face.c2d.clearRect(0, 0, face.w, face.h);
+            try {
+                if (npc && ctx.portraits && typeof ctx.portraits.draw === 'function') ctx.portraits.draw(face.c2d, npc.char, 0, face.w / 2, face.h, face.h * 0.98);
+            } catch (e) {
+                // no portrait yet: the frame stays empty
+            }
+        }
+
+        function load() {
+            const world = ctx.world();
+            const dock = ctx.dock();
+            npc = null;
+            try {
+                npc = world && dock && ST.npc && typeof ST.npc.staff === 'function' ? ST.npc.staff(world.seed, dock, role) : null;
+            } catch (e) {
+                npc = null;
+            }
+            rootEl.hidden = !npc;
+            nameEl.textContent = npc ? npc.name : '';
+            paint();
+        }
+
+        function say(situation) {
+            if (!npc) return;
+            let ref = null;
+            variant += 1;
+            try {
+                ref = ST.npc.line(npc, situation, { v: variant });
+            } catch (e) {
+                ref = null;
+            }
+            bubble.textContent = ref ? ctx.text(ref) : '';
+            bubble.hidden = !bubble.textContent;
+        }
+
+        observe(face.el, function () {
+            face.resize(W, H);
+            paint();
+        }, signal);
+        try {
+            if (ctx.art && typeof ctx.art.onChange === 'function') {
+                const off = ctx.art.onChange(paint);
+                if (signal && typeof off === 'function') signal.addEventListener('abort', off, { once: true });
+            }
+        } catch (e) {
+            // optional
+        }
+        return { root: rootEl, load: load, say: say, paint: paint, npc: function () { return npc; } };
+    }
+
     ST.screensG = {
+        staffStrip: staffStrip,
         result: result,
         reasonText: reasonText,
         canvas: canvas,

@@ -24,7 +24,7 @@
         '  float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));',
         '  c = mix(vec3(luma), c, 1.08);',
         '  c = max((c - 0.18) * 1.04 + 0.18, vec3(0.0));',
-        '  c += uLift * 0.02 * (1.0 - smoothstep(0.0, 0.5, luma));',
+        '  c += uLift * 0.004 * (1.0 - smoothstep(0.0, 0.5, luma));',
         '  float mean = (c.r + c.g + c.b) / 3.0;',
         '  c *= mix(vec3(1.0), 1.0 + 0.06 * (c - vec3(mean)), smoothstep(0.4, 1.5, luma));',
         '  vec2 ar = vec2(uAspect, 1.0);',
@@ -34,6 +34,29 @@
         '  c = mix(c, uFlashColor * 1.5, clamp(uFlash, 0.0, 1.0));',
         '  c += (hash(vUv * uRes + uSeed) - 0.5) * uGrain * (0.35 + luma);',
         '  gl_FragColor = vec4(max(c, vec3(0.0)), 1.0);',
+        '}'
+    ].join('\n');
+
+    /* A loop-free edge-directed blur (the classic FXAA recipe) for the medium tier: no texture reads inside loops. */
+    const AA_FRAG = [
+        'uniform sampler2D tDiffuse; uniform vec2 uInv; varying vec2 vUv;',
+        'float lm(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }',
+        'void main() {',
+        '  vec3 nw = texture2D(tDiffuse, vUv + vec2(-1.0, -1.0) * uInv).rgb;',
+        '  vec3 ne = texture2D(tDiffuse, vUv + vec2(1.0, -1.0) * uInv).rgb;',
+        '  vec3 sw = texture2D(tDiffuse, vUv + vec2(-1.0, 1.0) * uInv).rgb;',
+        '  vec3 se = texture2D(tDiffuse, vUv + vec2(1.0, 1.0) * uInv).rgb;',
+        '  vec4 mm = texture2D(tDiffuse, vUv);',
+        '  float lNW = lm(nw), lNE = lm(ne), lSW = lm(sw), lSE = lm(se), lM = lm(mm.rgb);',
+        '  float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE)));',
+        '  float lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));',
+        '  vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));',
+        '  float red = max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125);',
+        '  dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + red), vec2(-8.0), vec2(8.0)) * uInv;',
+        '  vec3 a = 0.5 * (texture2D(tDiffuse, vUv + dir * (1.0 / 3.0 - 0.5)).rgb + texture2D(tDiffuse, vUv + dir * (2.0 / 3.0 - 0.5)).rgb);',
+        '  vec3 b = a * 0.5 + 0.25 * (texture2D(tDiffuse, vUv + dir * -0.5).rgb + texture2D(tDiffuse, vUv + dir * 0.5).rgb);',
+        '  float lB = lm(b);',
+        '  gl_FragColor = vec4((lB < lMin || lB > lMax) ? a : b, mm.a);',
         '}'
     ].join('\n');
 
@@ -52,6 +75,7 @@
         let uni = null;
         let gradeLift = [0.02, 0.02, 0.03];
         let swapScene = null, swapCamera = null;
+        let aaMat = null;
 
         function T() { return K.T || T3(); }
 
@@ -82,7 +106,7 @@
                 } catch (e) { /* partially built */ }
             }
             if (rt) { try { rt.dispose(); } catch (e) { /* ignore */ } }
-            composer = null; rt = null; nearPass = null; farPass = null; gradePass = null; bloom = null; aaPass = null; outPass = null;
+            composer = null; rt = null; nearPass = null; farPass = null; gradePass = null; bloom = null; aaPass = null; aaMat = null; outPass = null;
             enabled = false;
             passNames = [];
             aaName = 'none';
@@ -120,7 +144,7 @@
                 passNames = ['far', 'near'];
                 if (q.bloom !== 'off' && t3.UnrealBloomPass) {
                     const half = q.bloom === 'half';
-                    bloom = new t3.UnrealBloomPass(new t3.Vector2(w, h), half ? 0.875 : 0.7, 0.55, 1.0);
+                    bloom = new t3.UnrealBloomPass(new t3.Vector2(w, h), half ? 0.7 : 0.6, 0.45, 1.0);
                     if (half) {
                         const base = bloom.setSize.bind(bloom);
                         bloom.setSize = function (bw, bh) { base(Math.max(2, bw >> 1), Math.max(2, bh >> 1)); };
@@ -145,7 +169,14 @@
                 composer.addPass(outPass);
                 passNames.push('output');
                 if (q.aa === 'smaa' && t3.SMAAPass) { aaPass = new t3.SMAAPass(); aaName = 'smaa'; }
-                else if (q.aa !== 'none' && t3.FXAAPass) { aaPass = new t3.FXAAPass(); aaName = 'fxaa'; }
+                else if (q.aa !== 'none' && t3.ShaderPass) {
+                    aaMat = new t3.ShaderMaterial({
+                        uniforms: { tDiffuse: { value: null }, uInv: { value: new t3.Vector2(1 / (w * dpr), 1 / (h * dpr)) } },
+                        vertexShader: GRADE_VERT, fragmentShader: AA_FRAG, depthTest: false, depthWrite: false
+                    });
+                    aaPass = new t3.ShaderPass(aaMat);
+                    aaName = 'fxaa';
+                }
                 if (aaPass) { composer.addPass(aaPass); passNames.push(aaName); }
                 composer.setSize(w, h);
                 applySwap();
@@ -218,6 +249,7 @@
             if (!composer) return;
             composer.setPixelRatio(dpr);
             composer.setSize(w, h);
+            if (aaMat) aaMat.uniforms.uInv.value.set(1 / Math.max(1, w * dpr), 1 / Math.max(1, h * dpr));
             if (gradePass) {
                 gradePass.uniforms.uAspect.value = w / Math.max(1, h);
                 gradePass.uniforms.uRes.value.set(w * dpr, h * dpr);

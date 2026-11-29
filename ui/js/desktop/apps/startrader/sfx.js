@@ -71,14 +71,18 @@
         return c;
     }
 
+    // The sim emits these without a position: they are addressed to the player and always heard.
+    const ADDRESSED = Object.freeze({ msg: true, alarm: true, hail: true });
+
     function eventSound(ev, view) {
         if (!ev || typeof ev.type !== 'string') return null;
         const v = view || {};
-        const mine = involves(ev, v.playerId);
+        const hasPos = Number.isFinite(ev.x) && Number.isFinite(ev.y);
+        const addressed = ADDRESSED[ev.type] === true && !hasPos;
+        const mine = involves(ev, v.playerId) || addressed;
         let atten = 1;
         let pan = 0;
         if (!mine) {
-            const hasPos = Number.isFinite(ev.x) && Number.isFinite(ev.y);
             if (!hasPos) return null;
             if (Number.isFinite(v.x) && Number.isFinite(v.y)) {
                 const dist = Math.hypot(ev.x - v.x, ev.y - v.y);
@@ -109,10 +113,21 @@
             case 'dock': return mine ? cue('dock_clamp', 1, 1, 0) : null;
             case 'launch': return mine ? cue('launch', 1, 1, 0) : null;
             case 'scoop': return mine ? cue('pod_scoop', 1, 1, 0) : null;
-            case 'hail': return cue('hail_chime', atten, 1, pan);
+            case 'hail':
+                // An NPC calling the player rings once; the later states belong to the comm screen, which has its own sound.
+                if (addressed && ev.state !== 'incoming') return null;
+                return cue('hail_chime', atten, 1, pan);
             case 'crime': return v.playerId !== undefined && v.playerId !== null && ev.by === v.playerId ? cue('siren', 1, 1, 0) : null;
-            case 'msg': return cue('message', atten, 1, pan);
-            case 'alarm': return cue('alarm_once', atten, 1, pan);
+            case 'msg':
+                // Plain information is silent (the effect of the action already sounds); warnings and dangers beep.
+                if (addressed && (!ev.level || ev.level === 'info')) return null;
+                return cue('message', atten, 1, pan);
+            case 'alarm':
+                if (ev.reason === 'missile') return cue('missile_lock', atten, 1, pan);
+                if (ev.reason === 'police') return cue('siren', 0.8 * atten, 1, pan);
+                return cue('alarm_once', (ev.level === 'warn' ? 0.7 : 1) * atten, 1, pan);
+            case 'blast': return ev.r > 0 ? cue('explosion_small', 0.8 * atten, 1, pan) : null;
+            case 'collide': return cue('hull_hit', 0.8 * atten, 0.8, pan);
             case 'charge': return mine ? cue('jump_charge', 1, 1, 0, { loop: true }) : null;
             case 'cruise':
                 return mine ? cue(ev.on ? 'cruise_engage' : 'cruise_disengage', 1, 1, 0) : null;

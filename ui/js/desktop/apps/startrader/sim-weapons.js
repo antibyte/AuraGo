@@ -467,7 +467,7 @@
         for (let i = 0; i < sim.ents.length; i++) {
             const o = sim.ents[i];
             if (o.hp <= 0 || o.id === s.owner || (o.faction === s.faction && !(s.owner !== 1 && o.id === 1))) continue;
-            if (Math.hypot(o.x - s.x, o.y - s.y) - o.stats.radius <= (ST.equipment.RULES.mineTrigger || w.range || 70)) {
+            if (Math.hypot(o.x - s.x, o.y - s.y) - o.stats.radius <= ST.equipment.RULES.mineTrigger) {
                 areaDamage(sim, world, s, s.x, s.y, w.blast || 120);
                 return true;
             }

@@ -20,6 +20,8 @@
   "startrader.sim.reason.no_nav": "No navigation point set.",
   "startrader.sim.reason.docking": "The docking sequence is running.",
   "startrader.sim.reason.ended": "The flight is over.",
+  "startrader.sim.reason.full": "The tank is already full.",
+  "startrader.sim.reason.cooldown": "Nobody answered yet. Wait a few minutes before calling again.",
   "startrader.sim.reason.fire": "Cruise stopped: weapons fired.",
   "startrader.sim.reason.hit": "Cruise stopped: the ship was hit.",
   "startrader.sim.reason.gravity": "Cruise stopped: gravity well.",

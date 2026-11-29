@@ -153,7 +153,7 @@
         view_.setActive(false);
 
         if (ctx.art && ctx.art.onChange) unsubs.push(ctx.art.onChange(function () { repaintAll(); }));
-        if (ctx.planetArt && ctx.planetArt.onChange) unsubs.push(ctx.planetArt.onChange(function () { view_.redraw(); }));
+        if (ctx.planetArt && ctx.planetArt.onChange) unsubs.push(ctx.planetArt.onChange(function () { view_.redraw(); repaintAll(); }));
         if (ST.propArt && ST.propArt.onChange) unsubs.push(ST.propArt.onChange(function () { view_.redraw(); }));
 
         function repaintAll() {
@@ -204,14 +204,14 @@
         }
 
         function swatch(color) {
-            return el('span', { className: 'stt-map__sw', style: { backgroundColor: color } });
+            return el('span', { className: 'stt-map__sw', style: { 'background-color': color } });
         }
 
         function pips(value, color) {
             const kids = [];
             for (let i = 0; i < 5; i++) {
                 const on = i < value;
-                kids.push(el('span', { className: on ? 'stt-map__pip stt-is-on' : 'stt-map__pip', style: on ? { backgroundColor: color } : {} }));
+                kids.push(el('span', { className: on ? 'stt-map__pip stt-is-on' : 'stt-map__pip', style: on ? { 'background-color': color } : {} }));
             }
             return el('span', { className: 'stt-map__pips', attrs: { 'aria-label': String(value) } }, kids);
         }
@@ -603,6 +603,34 @@
         }
 
         // ---- route planning and course ----
+        // Frames the whole planned route (the camera moves only when part of it is out of view or tiny).
+        function frameRoute(galaxy, path) {
+            const st = view_.state();
+            if (!st || !st.cam || !galaxy || !path.length) return;
+            const cw = canvas.clientWidth || 1;
+            const ch = canvas.clientHeight || 1;
+            let x0 = Infinity;
+            let y0 = Infinity;
+            let x1 = -Infinity;
+            let y1 = -Infinity;
+            path.forEach(function (i) {
+                const sy = galaxy.systems[i];
+                if (!sy) return;
+                x0 = Math.min(x0, sy.x);
+                y0 = Math.min(y0, sy.y);
+                x1 = Math.max(x1, sy.x);
+                y1 = Math.max(y1, sy.y);
+            });
+            if (!(x1 >= x0)) return;
+            const zoom = Math.min((cw - 110) / Math.max(40, x1 - x0), (ch - 90) / Math.max(40, y1 - y0));
+            const cam = st.cam;
+            const inView = ST.mapMath.toScreen(cam, 'galaxy', cw, ch, x0, y0);
+            const inView2 = ST.mapMath.toScreen(cam, 'galaxy', cw, ch, x1, y1);
+            const fits = inView[0] > 30 && inView[1] > 30 && inView2[0] < cw - 30 && inView2[1] < ch - 30;
+            if (fits && cam.zoom <= zoom * 2.2) return;
+            view_.focus({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, zoom: Math.min(zoom, 2.5 * cam.z0) / cam.z0 }, true);
+        }
+
         function planRoute() {
             const w = world();
             if (!w || !sel || sel.kind !== 'system' || sel.g !== w.loc.g || sel.s === w.loc.s) return null;
@@ -619,6 +647,7 @@
             plan = route;
             plan.target = sel.s;
             view_.setRoute({ g: sel.g, path: route.path });
+            frameRoute(galaxy, route.path);
             play('tab');
             renderSide();
             return route;
@@ -693,6 +722,7 @@
             const b = sim && Array.isArray(sim.bodies) ? sim.bodies.find(function (e) { return e.id === bodyId; }) : null;
             Promise.resolve(ctx.actions.setNav({ kind: 'body', id: bodyId, x: b ? b.x : 0, y: b ? b.y : 0 })).then(function (ok) {
                 if (ok !== false) {
+                    view_.invalidate();
                     play('message');
                     toast(T('startrader.map.nav_set'), 'good');
                 }
@@ -718,13 +748,19 @@
             return cardSet;
         }
 
+        // The planned route's numbers open the body of the side panel, above the card.
+        function planBlock(w) {
+            if (!(plan && sel && sel.kind === 'system' && plan.target === sel.s)) return;
+            const box = E('div', { className: 'stt-map__plan' }, [
+                E('div', { className: 'stt-map__route stt-num', text: F('startrader.map.route', { jumps: plan.jumps, days: num(plan.days, 1), fuel: num(plan.fuel, 1) }) })
+            ]);
+            if (plan.fuel > w.player.ship.fuel) box.appendChild(E('div', { className: 'stt-map__warn', text: T('startrader.map.route_fuel') }));
+            sideBody.appendChild(box);
+        }
+
         function renderFoot(w) {
             const mine = !!ST.course.get(w);
             sideFoot.appendChild(cards().courseLine(w));
-            if (plan && sel && sel.kind === 'system' && plan.target === sel.s) {
-                sideFoot.appendChild(E('div', { className: 'stt-map__route stt-num', text: F('startrader.map.route', { jumps: plan.jumps, days: num(plan.days, 1), fuel: num(plan.fuel, 1) }) }));
-                if (plan.fuel > w.player.ship.fuel) sideFoot.appendChild(E('div', { className: 'stt-map__warn', text: T('startrader.map.route_fuel') }));
-            }
             const row = E('div', { className: 'stt-map__actions' });
             if (mode === 'galaxy' && sel && sel.kind === 'system') {
                 const home = sel.g === w.loc.g;
@@ -750,6 +786,25 @@
             const w = world();
             if (!w) return;
             let ok = false;
+            planBlock(w);
+            try {
+                ok = renderCard(w);
+            } catch (e) {
+                clear(sideHead);
+                clear(sideBody);
+                planBlock(w);
+                ok = false;
+            }
+            if (!ok) {
+                sideHead.appendChild(E('h3', { className: 'stt-map__name', text: T('startrader.map.title') }));
+                sideBody.appendChild(E('p', { className: 'stt-map__hint', text: T('startrader.map.hint') }));
+                sideBody.appendChild(E('p', { className: 'stt-map__keys', text: T('startrader.map.keys') }));
+            }
+            renderFoot(w);
+        }
+
+        function renderCard(w) {
+            let ok = false;
             if (sel && sel.kind === 'galaxy') ok = cards().galaxyCard(w, sel.g);
             else if (sel && sel.kind === 'body') ok = cards().bodyCard(w, sel);
             else if (sel && sel.kind === 'gate') {
@@ -769,12 +824,7 @@
             } else if (sel && sel.kind === 'system') {
                 ok = cards().systemCard(w, sel.g, sel.s);
             }
-            if (!ok) {
-                sideHead.appendChild(E('h3', { className: 'stt-map__name', text: T('startrader.map.title') }));
-                sideBody.appendChild(E('p', { className: 'stt-map__hint', text: T('startrader.map.hint') }));
-                sideBody.appendChild(E('p', { className: 'stt-map__keys', text: T('startrader.map.keys') }));
-            }
-            renderFoot(w);
+            return ok;
         }
 
         // ---- keys ----

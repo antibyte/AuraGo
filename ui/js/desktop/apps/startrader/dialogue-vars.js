@@ -8,7 +8,8 @@
         'bribeCost', 'bribeWanted', 'bribeCostWanted', 'forgedBounty'];
     const CR_VARS = ['toll', 'payoff', 'fine', 'bounty', 'bribeCost', 'bribeCostWanted', 'settleCost', 'scanFine', 'scanValue', 'bigBounty',
         'demandValue', 'offerPrice', 'helpReward', 'reward', 'survivorReward', 'drink', 'forgeCost', 'payAmount', 'entCargoValue',
-        'robValue', 'takenValue', 'credits', 'forgedBounty'];
+        'robValue', 'takenValue', 'credits', 'forgedBounty', 'fuelUnit', 'fuelTotal', 'fuelSomeTotal', 'fuelPaid'];
+    const FUEL_SOME = 5;
     const COMMODITY_VARS = ['offerGood'];
     const SHARE = { greedy: 0.75, hothead: 0.6, shrewd: 0.5, jovial: 0.4, naive: 0.35, generous: 0.3 };
     const BLUFF = { naive: 0.2, generous: 0.05, jovial: 0.05, greedy: 0, hothead: -0.1, shrewd: -0.15 };
@@ -207,6 +208,16 @@
         v.reaction = comply ? 'comply' : ((v.ratio < 0.6 || (temper === 'hothead' && v.ratio < 1.0)) ? 'fight' : 'flee');
         v.robCargo = takeUpTo(lots, 0.5 * lotsValue(lots));
         v.robValue = lotsValue(v.robCargo);
+        const full = ST.player.emergencyFuelQuote(world, 0);
+        const some = ST.player.emergencyFuelQuote(world, FUEL_SOME);
+        v.fuelWanted = full.free >= 0.5;
+        v.fuelFree = Math.floor(full.units * 10) / 10;
+        v.fuelUnit = full.unit;
+        v.fuelTotal = full.paid;
+        v.fuelSome = Math.floor(some.units * 10) / 10;
+        v.fuelSomeTotal = some.paid;
+        v.fuelBought = 0;
+        v.fuelPaid = 0;
     }
 
     function distressVars(world, v, hail, rng) {
@@ -438,6 +449,28 @@
         touch(convo);
     }
 
+    // A positive amount is a purchase from the trader's tank at the rescue price (it may run into debt); a negative one is
+    // fuel the player hands over.
+    function applyFuel(world, convo, amount) {
+        const v = convo.vars;
+        const n = amountOf(convo, amount);
+        const ship = world.player.ship;
+        if (n < 0) {
+            ship.fuel = clamp(ship.fuel + n, 0, ST.ships.stats(ship).fuel);
+            touch(convo);
+            return;
+        }
+        v.lastOk = false;
+        const res = n > 0 ? ST.player.emergencyFuel(world, n) : { ok: false };
+        if (!res.ok) return;
+        v.lastOk = true;
+        v.fuelBought = Math.round(res.units * 10) / 10;
+        v.fuelPaid = res.paid;
+        v.credits = world.player.credits;
+        pushRow(convo, { kind: 'credits', n: res.paid });
+        touch(convo);
+    }
+
     function applyTake(world, convo, mode) {
         const v = convo.vars;
         const lots = v.entLots || [];
@@ -526,11 +559,8 @@
         } else if (effect.give) applyGive(world, convo);
         else if (effect.buy) applyBuy(world, convo, effect.buy);
         else if (effect.take) applyTake(world, convo, effect.take);
-        else if (effect.fuel !== undefined) {
-            const ship = world.player.ship;
-            ship.fuel = clamp(ship.fuel + effect.fuel, 0, ST.ships.stats(ship).fuel);
-            touch(convo);
-        } else if (effect.remove) {
+        else if (effect.fuel !== undefined) applyFuel(world, convo, effect.fuel);
+        else if (effect.remove) {
             if (ST.player.removeCargo(world, effect.remove, 1).qty > 0) {
                 const row = {};
                 row[effect.remove] = 1;

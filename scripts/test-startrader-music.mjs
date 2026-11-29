@@ -512,6 +512,17 @@ check('sfx-event-mapping', () => {
     assert.equal(ev({ type: 'crime', by: 2, x: 0, y: 0 }), null);
     assert.equal(ev({ type: 'msg', x: 10, y: 0 }).name, 'message');
     assert.equal(ev({ type: 'alarm', x: 10, y: 0 }).name, 'alarm_once');
+    // the sim emits msg, alarm and hail without a position: they are addressed to the player
+    assert.equal(ev({ type: 'alarm', level: 'danger', reason: 'missile' }).name, 'missile_lock');
+    assert.equal(ev({ type: 'alarm', level: 'danger', reason: 'police' }).name, 'siren');
+    assert.equal(ev({ type: 'alarm', level: 'warn', reason: 'hostile' }).name, 'alarm_once');
+    assert.equal(ev({ type: 'msg', level: 'warn', text: 'x' }).name, 'message');
+    assert.equal(ev({ type: 'msg', level: 'info', text: 'x' }), null, 'plain information is silent');
+    assert.equal(ev({ type: 'hail', from: 3, kind: 'pirate', state: 'incoming' }).name, 'hail_chime');
+    assert.equal(ev({ type: 'hail', from: 3, kind: 'player', state: 'open' }), null, 'the comm screen has its own chime');
+    assert.equal(ev({ type: 'blast', x: 100, y: 0, r: 40 }).name, 'explosion_small');
+    assert.equal(ev({ type: 'blast', x: 100, y: 0, r: 0 }), null);
+    assert.equal(ev({ type: 'collide', a: 1, b: 2, x: 100, y: 0, impact: 5 }).name, 'hull_hit');
     const charge = ev({ type: 'charge', id: 1 });
     assert.equal(charge.name, 'jump_charge'); assert.equal(charge.loop, true);
     assert.equal(ev({ type: 'charge', id: 2, x: 0, y: 0 }), null);
@@ -601,7 +612,7 @@ check('music-lazy-frame', () => {
     assert.equal(e.frames.length, 1);
     const f = e.frames[0];
     assert.equal(f.sandbox, 'allow-scripts'); assert.equal(f.allow, 'autoplay'); assert.equal(f.referrerPolicy, 'no-referrer');
-    assert.equal(f.className, 'stt-music-frame'); assert.equal(f.title, 'StarTrader music'); assert.equal(f.hidden, true);
+    assert.equal(f.className, 'stt-music-frame'); assert.equal(f.title, 'StarTrader music'); assert.equal(f.hidden, false, 'never display none: the browser would hold the frame back'); assert.equal(f.ariaHidden, 'true');
     assert.equal(f.tabIndex, -1); assert.equal(f.src, '/api/desktop/startrader/strudel');
     assert.equal(e.host.children.length, 1);
     assert.equal(e.music.state().state, 'loading');
@@ -819,11 +830,11 @@ check('music-blocked-unlock', () => {
     e.emit(f, { startrader: 1, type: 'ready', request: 0, message: 'gain:native' });
     e.emit(f, { startrader: 1, type: 'sound', request: 1 });
     assert.equal(e.music.state().state, 'blocked');
-    assert.equal(f.hidden, false); assert.equal(f.tabIndex, 0); assert.equal(f.className, 'stt-music-frame stt-music-unlock');
+    assert.equal(f.hidden, false); assert.equal(f.ariaHidden, 'false'); assert.equal(f.tabIndex, 0); assert.equal(f.className, 'stt-music-frame stt-music-unlock');
     // the in-frame button reports the same request as playing
     e.emit(f, { startrader: 1, type: 'playing', request: 1 });
     assert.equal(e.music.state().state, 'playing');
-    assert.equal(f.hidden, true); assert.equal(f.tabIndex, -1); assert.equal(f.className, 'stt-music-frame');
+    assert.equal(f.hidden, false); assert.equal(f.ariaHidden, 'true'); assert.equal(f.tabIndex, -1); assert.equal(f.className, 'stt-music-frame');
     e.emit(f, { startrader: 1, type: 'sound', request: 1 });   // not in flight any more
     assert.equal(e.music.state().state, 'playing');
     // unlock from the parent re-posts the target
@@ -967,7 +978,7 @@ check('files-hygiene', () => {
         assert.ok(!src.includes('Math.random') && !src.includes('Date.now'), file);
     }
     const fragment = JSON.parse(read('assets/startrader/i18n/en/l.json'));
-    for (const [k, v] of Object.entries(fragment)) { assert.match(k, /^startrader\.(music|sfx)\.[a-zA-Z_]+$/); assert.equal(typeof v, 'string'); }
+    for (const [k, v] of Object.entries(fragment)) { assert.match(k, /^startrader\.(music|sfx|flow)\.[a-zA-Z_]+$/); assert.equal(typeof v, 'string'); }
     assert.ok(Object.keys(fragment).length >= 6);
 });
 

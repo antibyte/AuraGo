@@ -364,14 +364,16 @@
     }
 
     // ---- drawing -------------------------------------------------------------------------------------------
+    // A canvas ELEMENT whenever a document exists (callers may put results into the page); OffscreenCanvas is the
+    // working surface only where there is no document.
     function newCanvas(w, h) {
-        if (typeof root.OffscreenCanvas === 'function') return new root.OffscreenCanvas(w, h);
         if (root.document && typeof root.document.createElement === 'function') {
             const c = root.document.createElement('canvas');
             c.width = w;
             c.height = h;
             return c;
         }
+        if (typeof root.OffscreenCanvas === 'function') return new root.OffscreenCanvas(w, h);
         return null;
     }
 

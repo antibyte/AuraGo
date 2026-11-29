@@ -15,7 +15,8 @@
 
     const RULES = {
         aimAssist: 0.105, turretTrack: 2.5, missileLifeMul: 1.25, mineArm: 1.5, mineLife: 60,
-        maxMinesPerOwner: 8, ionDisableFrac: 0.5, ionDecay: 8, ecmRange: 400
+        maxMinesPerOwner: 8, ionDisableFrac: 0.5, ionDecay: 8, ecmRange: 400,
+        mineTrigger: 70, afterburnerMult: 1.6, afterburnerEnergy: 22, cloakDrain: 30
     };
 
     // [id, slot, tier, group, max, price, techMin, mass, [sheet, frame], stats]
@@ -41,7 +42,7 @@
         ['engine_1', 'utility', 1, 'engine', 99, 6500, 2, 3, [4, 0], { speedMul: 1.08, accelMul: 1.12 }],
         ['engine_2', 'utility', 2, 'engine', 99, 28000, 5, 4, [4, 1], { speedMul: 1.16, accelMul: 1.25 }],
         ['engine_3', 'utility', 3, 'engine', 99, 90000, 7, 5, [4, 2], { speedMul: 1.25, accelMul: 1.40, turnMul: 1.10 }],
-        ['afterburner', 'utility', 2, 'afterburner', 99, 12000, 3, 3, [4, 3], { boost: 1.6, boostEnergy: 22 }],
+        ['afterburner', 'utility', 2, 'afterburner', 99, 12000, 3, 3, [4, 3], { boost: 1 }],
         ['fuel_scoop', 'utility', 1, 'scoop', 99, 8500, 2, 2, [4, 4], { scoop: 1.5 }],
         ['jump_drive_1', 'utility', 1, 'jump', 99, 11000, 3, 4, [4, 5], { range: 20, fuel: 4 }],
         ['jump_drive_2', 'utility', 2, 'jump', 99, 42000, 5, 6, [5, 0], { range: 45, fuel: 10 }],
@@ -57,7 +58,7 @@
         ['repair_drone', 'utility', 3, 'repair', 99, 28000, 6, 3, [6, 4], { repair: 1.5 }],
         ['escape_pod', 'utility', 1, 'escape', 99, 3000, 1, 2, [6, 5], { escape: 1 }],
         ['docking_computer', 'utility', 1, 'dock', 99, 6500, 3, 1, [7, 0], { autodock: 1 }],
-        ['cloak', 'utility', 3, 'cloak', 99, 240000, 9, 6, [7, 1], { cloak: 1, cloakEnergy: 30 }],
+        ['cloak', 'utility', 3, 'cloak', 99, 240000, 9, 6, [7, 1], { cloak: 1 }],
         ['ecm', 'utility', 2, 'ecm', 99, 19000, 4, 2, [7, 2], { ecm: 0.6 }]
     ];
 

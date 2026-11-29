@@ -38,7 +38,10 @@
 
         function onTier(name) {
             if (S.disposed || !name || name === lastTier) return;
+            const first = lastTier === '';
             lastTier = name;
+            // The tier a fresh view starts with is no news; only a change after that is.
+            if (first) return;
             // Only the automatic governor tells the player; a tier picked in the settings needs no message.
             if (S.ctx.settings.quality !== 'auto') return;
             S.toast({ key: 'startrader.view3d.tierChanged', params: { tier: textOf('startrader.view3d.tier.' + name) } }, 'info');
@@ -66,7 +69,13 @@
             return { t: S.ctx.texts.t, onTier: onTier, onContextLost: onContextLost, onContextRestored: onContextRestored };
         }
 
-        return { options: options, notice: notice, failureReason: failureReason, clear: clearGrace, dispose: clearGrace };
+        // A new view starts again from its own first tier.
+        function clear() {
+            clearGrace();
+            lastTier = '';
+        }
+
+        return { options: options, notice: notice, failureReason: failureReason, clear: clear, dispose: clearGrace };
     }
 
     ST.flowSpaceView = { create: create, LOST_GRACE_MS: LOST_GRACE_MS };

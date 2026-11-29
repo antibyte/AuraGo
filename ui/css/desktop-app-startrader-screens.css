@@ -526,7 +526,7 @@
 
 .stt-app .stt-shipyard .stt-yard-swrow {
     display: grid;
-    grid-template-columns: 60px minmax(0, 1fr);
+    grid-template-columns: 52px minmax(0, 1fr);
     align-items: center;
     gap: 8px;
 }
@@ -545,8 +545,8 @@
 }
 
 .stt-app .stt-shipyard .stt-yard-swatch {
-    width: 20px;
-    height: 20px;
+    width: 17px;
+    height: 17px;
     padding: 0;
     cursor: pointer;
     border: 1px solid var(--stt-g-line);
@@ -562,7 +562,17 @@
     box-shadow: 0 0 0 2px var(--stt-g-accent);
 }
 
+.stt-app .stt-shipyard .stt-yard-bppanel,
+.stt-app .stt-shipyard .stt-yard-paintpanel {
+    min-height: 0;
+    overflow: hidden;
+}
+
 .stt-app .stt-shipyard .stt-yard-paintfoot {
+    position: sticky;
+    bottom: -8px;
+    padding: 4px 0 2px;
+    background: var(--stt-g-panel);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -586,7 +596,15 @@
 
 .stt-app .stt-shipyard .stt-yard-detail .stt-g-panel__body {
     overflow-y: auto;
-    gap: 10px;
+    gap: 8px;
+}
+
+.stt-app .stt-shipyard .stt-yard-detail .stt-g-specs {
+    gap: 3px;
+}
+
+.stt-app .stt-shipyard.stt-yard-painting .stt-yard-hero {
+    aspect-ratio: 2.2 / 1;
 }
 
 .stt-app .stt-shipyard .stt-yard-desc {
@@ -600,6 +618,88 @@
     flex-wrap: wrap;
     gap: 6px;
 }
+
+/* staff member of a dock screen (shipwright): portrait on the left, name plate and speech bubble on the right */
+.stt-app .stt-staff {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px dashed var(--stt-g-line);
+    min-width: 0;
+}
+
+.stt-app .stt-staff[hidden],
+.stt-app .stt-staff.stt-is-hidden { display: none; }
+
+.stt-app .stt-staff__portrait {
+    flex: none;
+    width: 64px;
+    height: 72px;
+    overflow: hidden;
+    border-radius: var(--stt-radius);
+    border: 2px solid var(--stt-g-accent);
+    background: radial-gradient(circle at 50% 35%, var(--stt-space-3), var(--stt-space-0));
+}
+
+.stt-app .stt-staff__face {
+    display: block;
+    width: 64px;
+    height: 72px;
+}
+
+.stt-app .stt-staff__talk {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.stt-app .stt-staff__who {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+}
+
+.stt-app .stt-staff__name {
+    font-family: var(--stt-g-font-head);
+    font-size: 15px;
+    letter-spacing: .04em;
+    color: var(--stt-cream);
+}
+
+.stt-app .stt-staff__role {
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--stt-g-ink-dim);
+}
+
+.stt-app .stt-staff__speech {
+    margin: 0;
+    padding: 7px 12px;
+    font-size: 13px;
+    line-height: 1.35;
+    font-style: italic;
+}
+
+.stt-app .stt-staff__speech[hidden] { display: none; }
+
+.stt-app .stt-staff__speech::after {
+    left: -9px;
+    bottom: auto;
+    top: 14px;
+    border: 9px solid transparent;
+    border-left: 0;
+    border-right-color: var(--stt-cream);
+}
+
+.stt-app.stt-h-short .stt-staff__portrait { display: none; }
+
+.stt-app .stt-outfitter .stt-outfit-slotlist { overflow-y: auto; }
 
 .stt-app .stt-shipyard .stt-yard-chip {
     display: inline-flex;
@@ -627,6 +727,7 @@
 .stt-app .stt-shipyard .stt-yard-buybar {
     flex: 0 0 auto;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 14px;
@@ -636,6 +737,7 @@
 
 .stt-app .stt-shipyard .stt-yard-prices {
     display: flex;
+    flex: 1 1 150px;
     flex-direction: column;
     gap: 2px;
     min-width: 0;
@@ -674,9 +776,12 @@
     display: flex;
     flex-direction: column;
     align-items: flex-end;
+    flex: 1 1 200px;
     gap: 4px;
-    max-width: 55%;
+    max-width: 100%;
 }
+
+.stt-app .stt-shipyard .stt-yard-buybtn { white-space: nowrap; }
 
 .stt-app .stt-shipyard .stt-yard-buynote {
     font-size: 11px;
@@ -812,12 +917,15 @@
 
 .stt-app .stt-outfitter .stt-outfit-svc {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px 8px;
 }
 
+.stt-app .stt-outfitter .stt-outfit-svc .stt-btn { white-space: nowrap; }
+
 .stt-app .stt-outfitter .stt-outfit-svctext {
-    flex: 1 1 auto;
+    flex: 1 1 110px;
     min-width: 0;
     font-family: var(--stt-font-mono);
     font-variant-numeric: tabular-nums;
@@ -826,7 +934,7 @@
 .stt-app .stt-outfitter .stt-outfit-bpbox {
     position: relative;
     flex: 1 1 auto;
-    min-height: 160px;
+    min-height: 90px;
     overflow: hidden;
     border: 1px solid var(--stt-g-line);
     border-radius: 3px;
@@ -1615,23 +1723,45 @@
 
 /* ---- narrow and short windows ---- */
 .stt-app.stt-w-narrow .stt-shipyard .stt-yard-stage {
+    position: relative;
+    inset: auto;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(120px, 0.6fr) minmax(0, 1.4fr);
-    overflow-y: auto;
+    grid-template-rows: auto;
+    align-content: start;
 }
 
-.stt-app.stt-w-narrow .stt-shipyard .stt-yard-main {
+.stt-app.stt-w-narrow .stt-shipyard .stt-yard-listpanel {
+    max-height: 250px;
+}
+
+.stt-app.stt-w-compact .stt-shipyard .stt-yard-main {
     grid-template-columns: minmax(0, 1fr);
+}
+
+.stt-app.stt-w-narrow .stt-shipyard .stt-yard-hero {
+    max-height: none;
 }
 
 .stt-app.stt-w-narrow .stt-outfitter .stt-outfit-stage {
+    position: relative;
+    inset: auto;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(180px, 1fr) minmax(180px, 1fr) auto;
-    overflow-y: auto;
+    grid-template-rows: auto;
+    align-content: start;
+}
+
+.stt-app.stt-w-compact .stt-outfitter .stt-outfit-stage {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.stt-app.stt-w-narrow .stt-outfitter .stt-outfit-slotpanel,
+.stt-app.stt-w-narrow .stt-outfitter .stt-outfit-itempanel {
+    height: 370px;
 }
 
 .stt-app.stt-w-narrow .stt-outfitter .stt-outfit-bppanel {
     grid-column: 1 / -1;
+    height: 300px;
 }
 
 .stt-app.stt-w-narrow .stt-outfitter .stt-outfit-bottom {
@@ -1701,4 +1831,12 @@
         transition: none;
         animation: none;
     }
+}
+
+/* ---- low windows: give the spec list of the shipyard more room, keep help text clear of the panel edge ---- */
+@media (max-height: 720px) {
+    .stt-app .stt-shipyard .stt-yard-detail .stt-g-specs { gap: 1px; }
+    .stt-app .stt-shipyard .stt-yard-detail .stt-g-panel__body { gap: 4px; padding-top: 6px; padding-bottom: 6px; }
+    .stt-app .stt-shipyard .stt-yard-desc { font-size: 12px; line-height: 1.3; }
+    .stt-app .stt-shipyard .stt-yard-buybar { padding: 6px 12px; gap: 8px; }
 }

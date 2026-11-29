@@ -3,190 +3,14 @@
     'use strict';
     const ST = root.StarTrader = root.StarTrader || {};
 
-    const STATES = ['boot', 'title', 'newgame', 'hub', 'space', 'hyper', 'end'];
-    const OVERLAYS = ['pause', 'map', 'load', 'save', 'settings', 'help', 'comm', 'status'];
-    const TRANSITIONS = {
-        boot: ['title'], title: ['newgame', 'hub', 'end'], newgame: ['title', 'hub'], hub: ['hub', 'space', 'end', 'title'],
-        space: ['hub', 'hyper', 'end', 'title'], hyper: ['space'], end: ['hub', 'title', 'newgame']
-    };
-    const OVERLAYS_IN = {
-        boot: [], title: ['load', 'settings', 'help'], newgame: ['help'], hub: ['pause', 'load', 'save', 'settings', 'help', 'comm'],
-        space: ['pause', 'map', 'load', 'settings', 'help', 'comm', 'status'], hyper: [], end: ['load']
-    };
-    const ACTION_MAP = {
-        pause: 'openPause', map: 'openMap', status: 'openStatus', help: 'openHelp', view: 'toggleView', hail: 'hail', dock: 'dock',
-        jump: 'jump', autopilot: 'autopilot', cruise: 'cruise', board: 'board', target_next: 'targetHostile',
-        target_nearest: 'targetNearest', target_cycle: 'targetNext', warp: 'warp', zoom_in: 'zoomIn', zoom_out: 'zoomOut',
-        cloak: 'cloak'
-    };
-    const DT = 1 / 60;
-    const SLOTS = ['auto', '1', '2', '3'];
-    const FORCED_AUTOSAVES = ['newgame', 'launch', 'respawn', 'victory'];
-    const MAX_OVERLAYS = 2;
-    const LOAD_REASONS = ['too_big', 'json', 'format', 'version', 'invalid'];
-    const STORAGE_PREFIX = 'aurago.desktop.startrader.';
-    const MAX_VALUE_CHARS = 1048576;
-    const IDLE_INPUT = Object.freeze({ thrust: 0, turn: 0, fire: false, fire2: false, aimX: 0, aimY: 0, aim: false, boost: false });
+    const FL = ST.flowLogic;
+    if (!FL) return;
+    const STATES = FL.STATES, OVERLAYS = FL.OVERLAYS, TRANSITIONS = FL.TRANSITIONS, OVERLAYS_IN = FL.OVERLAYS_IN, ACTION_MAP = FL.ACTION_MAP;
+    const DT = FL.DT, SLOTS = FL.SLOTS, FORCED_AUTOSAVES = FL.FORCED_AUTOSAVES, MAX_OVERLAYS = FL.MAX_OVERLAYS, LOAD_REASONS = FL.LOAD_REASONS;
+    const IDLE_INPUT = FL.IDLE_INPUT, DEFAULTS = FL.DEFAULTS;
+    const sanitize = FL.sanitize, makeStorage = FL.makeStorage, stepCount = FL.stepCount, routeEvent = FL.routeEvent;
+    const musicFor = FL.musicFor, archetypeFor = FL.archetypeFor, deathPlan = FL.deathPlan;
 
-    const DEFAULTS = Object.freeze({
-        music: 0.7, sfx: 0.8, muted: false, quality: 'auto', view: '3d', reducedMotion: false, grain: true, controls: 'keys',
-        lastSlot: 'auto'
-    });
-    const ENUMS = {
-        quality: ['auto', 'low', 'medium', 'high', 'ultra'], view: ['3d', '2d'], controls: ['keys', 'mouse'], lastSlot: SLOTS
-    };
-
-    // ---- settings and storage (pure) ----
-
-    function level(v, def) {
-        const n = typeof v === 'number' && Number.isFinite(v) ? v : def;
-        return Math.round(Math.min(1, Math.max(0, n)) * 20) / 20;
-    }
-
-    function sanitize(raw) {
-        const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
-        const out = {
-            music: level(o.music, DEFAULTS.music), sfx: level(o.sfx, DEFAULTS.sfx), muted: o.muted === true,
-            quality: DEFAULTS.quality, view: DEFAULTS.view, reducedMotion: o.reducedMotion === true,
-            grain: typeof o.grain === 'boolean' ? o.grain : DEFAULTS.grain, controls: DEFAULTS.controls, lastSlot: DEFAULTS.lastSlot
-        };
-        Object.keys(ENUMS).forEach((key) => {
-            if (typeof o[key] === 'string' && ENUMS[key].indexOf(o[key]) >= 0) out[key] = o[key];
-        });
-        return out;
-    }
-
-    function makeStorage(ls) {
-        const mem = new Map();
-        const allowed = (key) => typeof key === 'string' && key.indexOf(STORAGE_PREFIX) === 0;
-        return {
-            get(key) {
-                if (!allowed(key)) return null;
-                if (ls) {
-                    try {
-                        const v = ls.getItem(key);
-                        return v === undefined || v === null ? null : String(v);
-                    } catch (e) {
-                        return null;
-                    }
-                }
-                return mem.has(key) ? mem.get(key) : null;
-            },
-            set(key, value) {
-                if (!allowed(key)) return false;
-                const text = String(value);
-                if (text.length > MAX_VALUE_CHARS) return false;
-                if (ls) {
-                    try {
-                        ls.setItem(key, text);
-                        return true;
-                    } catch (e) {
-                        return false;
-                    }
-                }
-                mem.set(key, text);
-                return true;
-            },
-            remove(key) {
-                if (!allowed(key)) return;
-                if (ls) {
-                    try {
-                        ls.removeItem(key);
-                    } catch (e) { /* nothing to remove */ }
-                    return;
-                }
-                mem.delete(key);
-            }
-        };
-    }
-
-    // ---- pure flow logic ----
-
-    function stepCount(acc, dtReal, speed) {
-        const a = acc + dtReal * speed;
-        let steps = Math.floor(a / DT + 1e-9);
-        if (steps > ST.flow.MAX_STEPS) return { steps: ST.flow.MAX_STEPS, acc: 0 };
-        if (steps < 0) steps = 0;
-        return { steps: steps, acc: Math.max(0, a - steps * DT) };
-    }
-
-    const ROUTES = {
-        fire: ['view', 'sfx'], hit: ['view', 'sfx'], shield: ['view', 'sfx'], disabled: ['view'], blast: ['view'], collide: ['view'],
-        explode: ['view', 'sfx'], kill: ['view', 'hud'], crime: ['sfx', 'hud'], death: ['view'], spawn: ['view', 'hud'],
-        despawn: ['view'], jumpin: ['view', 'sfx'], jumpout: ['view', 'sfx'], dock: [], launch: ['view', 'sfx'], pod: ['view'],
-        scoop: ['view', 'sfx', 'hud'], board: [], hail: ['sfx', 'hud'], msg: ['sfx', 'hud'], alarm: ['sfx', 'hud'],
-        charge: ['sfx', 'hud'], cruise: ['sfx', 'hud'], warp: ['hud']
-    };
-    const ROUTE_ORDER = ['view', 'sfx', 'hud', 'law', 'missions'];
-    const SIM_TYPES_FALLBACK = ['kill', 'explode', 'board', 'dock', 'jumpout', 'crime'];
-
-    function routeEvent(ev, playerId) {
-        if (!ev || typeof ev.type !== 'string') return [];
-        const set = new Set(ROUTES[ev.type] || []);
-        if (ev.type === 'shield' && ev.id === playerId) set.add('hud');
-        if (ev.type === 'dock' && ev.id === playerId) set.add('sfx');
-        if (ev.type === 'crime' || ev.type === 'kill') set.add('law');
-        const types = ST.missions && Array.isArray(ST.missions.SIM_TYPES) ? ST.missions.SIM_TYPES : SIM_TYPES_FALLBACK;
-        if (types.indexOf(ev.type) >= 0) set.add('missions');
-        return ROUTE_ORDER.filter((k) => set.has(k));
-    }
-
-    function archetypeFor(world, dock) {
-        const ids = ST.musicTracks && ST.musicTracks.ARCHETYPES ? ST.musicTracks.ARCHETYPES : null;
-        const known = (a) => (!ids || Object.prototype.hasOwnProperty.call(ids, a)) && typeof a === 'string';
-        if (dock && dock.clan) return 'pirate';
-        if (!world || !ST.diplomacy || !ST.world || !ST.factions) return 'frontier';
-        let ownerKey = null;
-        try {
-            ownerKey = ST.diplomacy.ownerKey(world.seed, ST.world.diplo(world), world.loc.s);
-        } catch (e) {
-            ownerKey = null;
-        }
-        if (!ownerKey) return 'frontier';
-        const faction = ST.factions.get(world.seed, ownerKey);
-        if (!faction) return 'frontier';
-        if (faction.kind === 'clan') return 'pirate';
-        return known(faction.archetype) ? faction.archetype : 'frontier';
-    }
-
-    function musicFor(state, overlay, world, sim, dock) {
-        const mt = ST.musicTracks;
-        if (!mt || !mt.paramsFor || state === 'boot') return null;
-        const ok = (id) => (Array.isArray(mt.SITUATIONS) ? mt.SITUATIONS.indexOf(id) >= 0 : true);
-        let out = null;
-        try {
-            if (state === 'title' || state === 'newgame' || !world) {
-                out = { id: 'title', params: mt.paramsFor('title', 0, 'league') };
-            } else {
-                const here = dock || (state === 'hub' && ST.world ? ST.world.dock(world) : null);
-                let id = null;
-                if (state === 'hub') id = here ? mt.portSituation(here) : 'port_frontier';
-                else if (state === 'space') id = sim ? mt.flightSituation(sim) : 'cruise';
-                else if (state === 'hyper') id = 'hyper';
-                else if (state === 'end') id = overlay === 'victory' ? 'win' : 'loss';
-                if (!id) return null;
-                out = { id: id, params: mt.paramsFor(world.seed, world.loc.g, archetypeFor(world, here || null)) };
-            }
-        } catch (e) {
-            return null;
-        }
-        return out && ok(out.id) ? out : null;
-    }
-
-    function deathPlan(res, autoExists, cause) {
-        const outcome = res && res.outcome;
-        const fee = res && res.fee ? res.fee : 0;
-        if (outcome === 'rescued') {
-            return { to: 'hub', removeAuto: false, toast: { key: 'startrader.flow.rescued', params: { cr: { cr: fee } } }, end: null };
-        }
-        if (outcome === 'pod') {
-            return { to: 'hub', removeAuto: false, toast: { key: 'startrader.flow.podded', params: {} }, end: null };
-        }
-        if (outcome === 'gameover') {
-            return { to: 'end', removeAuto: true, toast: null, end: { kind: 'gameover', cause: cause, canLoad: false } };
-        }
-        return { to: 'end', removeAuto: false, toast: null, end: { kind: 'gameover', cause: cause, canLoad: !!autoExists } };
-    }
 
     // ---- the session ----
 
@@ -198,7 +22,7 @@
         const storage = ctx.storage;
         const emptySlots = () => SLOTS.map((slot) => ({ slot: slot, exists: false }));
         const S = {
-            ctx: ctx, kit: kit, layers: layers, world: null, sim: null, state: 'boot', sub: 'market', endKind: null,
+            faultNode: null, ctx: ctx, kit: kit, layers: layers, world: null, sim: null, state: 'boot', sub: 'market', endKind: null,
             endCanLoad: false, overlays: [], holds: 0, dirty: false, faulted: false, errors: [], seen: new Set(),
             pendingDays: 0, lastFlushAt: 0, loading: false, dying: false, view: null, hud: null, input: null, no3d: false,
             viewToasted: false, fallingBack: false, timers: new Set(), screens: new Map(), main: null, autosaves: [],
@@ -463,9 +287,9 @@
             transition('end', Object.assign({ summary: summary }, plan.end));
         }
 
-        async function quitToTitle() {
+        async function quitToTitle(force) {
             if (S.state === 'title' || S.state === 'boot' || S.state === 'hyper') return;
-            if (S.state === 'space') {
+            if (S.state === 'space' && !force) {
                 const hard = S.world && S.world.settings.difficulty === 'hard';
                 S.holds += 1;
                 let ok = false;
@@ -481,6 +305,8 @@
                 flushClock();
             } else if (S.state === 'hub' && S.dirty) {
                 autosave('quit');
+            } else if (S.state === 'space') {
+                flushClock();
             }
             closeAllOverlays();
             if (space) space.leaveSpace();
@@ -504,11 +330,56 @@
 
         // ---- screens ----
 
+        // The card of a screen that is missing or failed: what happened, a retry and the way back to the title.
+        function faultCard(name, retry) {
+            const button = (key, kind, fn) => (typeof kit.button === 'function'
+                ? kit.button({ labelKey: key, kind: kind, onClick: fn })
+                : kit.el('button', { text: t(key), on: { click: fn } }));
+            const buttons = [button('startrader.ui.retry', 'primary', () => safe(retry, 'retry:' + name))];
+            if (S.state !== 'title') buttons.push(button('startrader.pause.quit', 'danger', () => S.track(quitToTitle(true))));
+            const title = fill('startrader.error.screen', { name: name });
+            const actions = kit.el('div', { className: 'stt-modal__actions' }, buttons);
+            const body = typeof kit.panel === 'function'
+                ? kit.panel({ tone: 'dark', title: title, children: [actions] }).root
+                : kit.el('div', {}, [kit.el('p', { className: 'stt-empty', text: title }), actions]);
+            return kit.el('section', { className: ['stt-screen', 'stt-overlay', 'stt-screen--fault'], attrs: { role: 'alert' } }, body);
+        }
+
         function placeholder(name) {
             const rootNode = kit.el('div', { className: ['stt-screen', 'stt-screen--missing'] }, [
-                kit.el('p', { className: 'stt-empty', text: fill('startrader.error.screen', { name: name }) })
+                faultCard(name, () => {
+                    S.screens.delete(name);
+                    if (S.main && S.main.name === name) {
+                        const params = S.main.params;
+                        unmountMain();
+                        mountMain(name, params);
+                    }
+                })
             ]);
             return { root: rootNode, show() {}, hide() {}, refresh() {}, dispose() {} };
+        }
+
+        function clearFault() {
+            const node = S.faultNode;
+            S.faultNode = null;
+            if (node && node.parentNode) node.parentNode.removeChild(node);
+        }
+
+        // Shows a main screen; when it throws the failure is logged once and the player gets a card instead of a half-built screen.
+        function showMain(name, sc, params) {
+            clearFault();
+            let failed = false;
+            try {
+                sc.show(params || {});
+            } catch (err) {
+                failed = true;
+                pushError(err, 'show:' + name);
+            }
+            if (!failed) return true;
+            const node = faultCard(name, () => showMain(name, sc, params));
+            S.faultNode = node;
+            layers.screen.appendChild(node);
+            return false;
         }
 
         function screen(name) {
@@ -540,14 +411,15 @@
         function mountMain(name, params) {
             const sc = screen(name);
             if (sc.root.parentNode !== layers.screen) layers.screen.appendChild(sc.root);
-            S.main = { name: name, screen: sc };
-            safe(() => sc.show(params || {}), 'show:' + name);
+            S.main = { name: name, screen: sc, params: params };
+            showMain(name, sc, params);
         }
 
         function unmountMain() {
             if (!S.main) return;
             const sc = S.main.screen;
             S.main = null;
+            clearFault();
             safe(() => sc.hide(), 'hide');
             if (sc.root.parentNode) sc.root.parentNode.removeChild(sc.root);
         }
@@ -579,14 +451,18 @@
             const from = S.state;
             if (from === 'hub' && to === 'hub') {
                 S.sub = p.tab || S.sub;
-                const hub = screen('hub');
-                safe(() => hub.show({ tab: S.sub, params: p.params }), 'show:hub');
+                showMain('hub', screen('hub'), { tab: S.sub, params: p.params });
                 updateDataset();
                 musicCheck();
                 return true;
             }
             if ((from === 'space' || from === 'hyper') && to !== 'space' && to !== 'hyper' && space) space.leaveSpace();
             unmountMain();
+            // The title has no career: a world left over from the end screen would show up as a Continue that is not saved.
+            if (to === 'title' && from === 'end') {
+                S.world = null;
+                S.sim = null;
+            }
             S.state = to;
             if (to === 'title') {
                 mountMain('title', {});
@@ -607,8 +483,8 @@
         function enterHub(tab) {
             S.sub = tab || 'market';
             if (space) {
-                space.hideStage();
-                space.forceInputOff();
+                safe(() => space.hideStage(), 'stage');
+                safe(() => space.forceInputOff(), 'input');
             }
             mountMain('hub', { tab: S.sub });
         }
@@ -636,7 +512,21 @@
             S.overlays.push({ name: name, screen: sc, params: p });
             if (name === 'comm' && p.convo) S.commConvo = { convo: p.convo, sim: p.sim || null };
             if (S.state === 'space' && space) space.onPauseChange();
-            safe(() => sc.show(p), 'show:' + name);
+            let shown = true;
+            try {
+                sc.show(p);
+            } catch (err) {
+                shown = false;
+                pushError(err, 'show:' + name);
+            }
+            if (!shown) {
+                // An overlay that cannot show is closed again: the player is never left behind a broken pane.
+                const idx = S.overlays.findIndex((o) => o.screen === sc);
+                while (idx >= 0 && S.overlays.length > idx) closeOverlay();
+                S.toast({ key: 'startrader.error.screen', params: { name: name } }, 'bad');
+                updateDataset();
+                return false;
+            }
             updateDataset();
             return true;
         }
@@ -674,8 +564,7 @@
         function tab(id, params) {
             if (S.state === 'hub') {
                 S.sub = id;
-                const hub = screen('hub');
-                safe(() => hub.show({ tab: id, params: params }), 'show:hub');
+                showMain('hub', screen('hub'), { tab: id, params: params });
                 updateDataset();
             } else if (S.state === 'space' && (id === 'status' || id === 'map')) {
                 openOverlay(id, params);
@@ -768,14 +657,15 @@
                 return;
             }
             const key = ev.key;
-            if (S.state === 'space' && !top) return;
+            // In flight the input module owns the keys; without it Escape still opens the pause menu.
+            if (S.state === 'space' && !top && S.input) return;
             if (key === 'F1') {
                 if (openOverlay('help', { topic: 'controls' })) taken();
                 return;
             }
             if (key === 'Escape') {
                 if (top) closeOverlay();
-                else if (S.state === 'hub') openOverlay('pause');
+                else if (S.state === 'hub' || S.state === 'space') openOverlay('pause');
                 else if (S.state === 'newgame' || S.state === 'end') back();
                 else return;
                 taken();
@@ -801,6 +691,8 @@
         // ---- resize ----
 
         function resize(w, h, dpr) {
+            // A hidden window reports 0 x 0: keep the last real size so no view is built or resized to nothing.
+            if (!(w > 0) || !(h > 0)) return;
             S.size = { w: w, h: h, dpr: dpr };
             rootEl.classList.toggle('stt-w-narrow', w < 1000);
             rootEl.classList.toggle('stt-w-compact', w < 820);
@@ -951,8 +843,8 @@
 
     ST.flow = {
         create: create, STATES: STATES, OVERLAYS: OVERLAYS, TRANSITIONS: TRANSITIONS, OVERLAYS_IN: OVERLAYS_IN, ACTION_MAP: ACTION_MAP,
-        DT: DT, MAX_FRAME: 0.1, MAX_STEPS: 30, CLOCK_FLUSH_MS: 1000, HYPER_SECONDS: 3, HYPER_SECONDS_REDUCED: 1.2,
-        HYPER_GRACE_MS: 2000, DEATH_DELAY: 1.5, AUTOSAVE_MIN_GAP_MS: 2000, SETSYSTEM_TIMEOUT_MS: 8000, IDLE_INPUT: IDLE_INPUT,
+        DT: DT, MAX_FRAME: 0.1, MAX_STEPS: FL.MAX_STEPS, CLOCK_FLUSH_MS: 1000, HYPER_SECONDS: 3, HYPER_SECONDS_REDUCED: 1.2,
+        HYPER_GRACE_MS: 2000, DEATH_DELAY: 1.5, AUTOSAVE_MIN_GAP_MS: 2000, SETSYSTEM_TIMEOUT_MS: 8000, LOOP_RETRY_MS: 250, LOADING_CARD_MS: 300, IDLE_INPUT: IDLE_INPUT,
         stepCount: stepCount, routeEvent: routeEvent, musicFor: musicFor, archetypeFor: archetypeFor, deathPlan: deathPlan,
         settings: { KEY: 'aurago.desktop.startrader.settings.v1', DEFAULTS: DEFAULTS, sanitize: sanitize }, storage: makeStorage
     };

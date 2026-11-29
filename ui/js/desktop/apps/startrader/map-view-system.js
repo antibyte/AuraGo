@@ -17,6 +17,13 @@
         return v < lo ? lo : (v > hi ? hi : v);
     }
 
+    // A body is never drawn smaller than a readable disc; gas giants stay the largest.
+    function minDisc(body) {
+        if (body.kind === 'gasgiant') return 8;
+        if (body.kind === 'asteroid' || (typeof body.parent === 'number' && body.parent >= 0)) return 4;
+        return 5.5;
+    }
+
     function safe(fn, fallback) {
         try {
             return fn();
@@ -55,12 +62,13 @@
                 gate = { x: rr * Math.cos(info.angle), y: rr * Math.sin(info.angle), toG: info.toG };
             }
         }
+        const bodyPos = {};
+        bodies.forEach(function (b) { bodyPos[b.body.id] = [b.x, b.y]; });
         const extent = maxOrbit + 3000;
         const rng = ST.rng.stream(world.seed, 'mapstars', g, s);
         const specks = [];
         for (let i = 0; i < 90; i++) specks.push({ u: rng.next(), v: rng.next(), a: 0.15 + rng.next() * 0.5, r: 0.4 + rng.next() * 0.9 });
-        const bodyPos = {};
-        bodies.forEach(function (b) { bodyPos[b.body.id] = [b.x, b.y]; });
+        
         const data = {
             mode: 'system', g: g, s: s, system: system, galaxy: galaxy, bodies: bodies, bodyPos: bodyPos, gate: gate, live: live,
             bounds: { x0: -extent, y0: -extent, x1: extent, y1: extent }, specks: specks, contacts: [], player: null
@@ -74,6 +82,11 @@
             });
             const me = safe(function () { return ST.sim.player(sim); }, null);
             if (me) data.player = { x: me.x, y: me.y, heading: me.heading };
+            const nav = sim.nav;
+            if (nav && nav.kind) {
+                const at = nav.kind === 'body' && bodyPos[nav.id] ? bodyPos[nav.id] : (Number.isFinite(nav.x) && Number.isFinite(nav.y) && (nav.x || nav.y) ? [nav.x, nav.y] : null);
+                if (at) data.nav = { x: at[0], y: at[1], id: nav.id || null };
+            }
         }
         return data;
     }
@@ -170,16 +183,6 @@
         c2d.lineWidth = 1;
         c2d.stroke();
         c2d.restore();
-        const zoneLabel = look.labels && look.labels['startrader.map.jump_zone'];
-        if (zoneLabel && zone > 24) {
-            c2d.save();
-            c2d.font = FONT_SMALL;
-            c2d.textAlign = 'center';
-            c2d.globalAlpha = 0.7;
-            M.outlined(c2d, zoneLabel, star[0], star[1] - zone - 6, look.dim, SHADE);
-            c2d.restore();
-        }
-
         // orbits and belt
         c2d.save();
         c2d.strokeStyle = ink;
@@ -234,7 +237,7 @@
         data.bodies.forEach(function (b) {
             const p = P(b.x, b.y);
             if (p[0] < -80 || p[1] < -80 || p[0] > w + 80 || p[1] > h + 80) return;
-            const r = clamp(Math.max(3, b.r * z), 3, 2000);
+            const r = clamp(Math.max(minDisc(b.body), b.r * z), 3, 2000);
             const light = Math.atan2(star[1] - p[1], star[0] - p[0]);
             if (b.dock) {
                 c2d.save();
@@ -250,6 +253,7 @@
                 if (!stationPicture(c2d, look, b.body, p[0], p[1], r)) stationGlyph(c2d, p[0], p[1], Math.max(4, Math.min(r, 9)), accent);
             } else if (look.planetArt) {
                 safe(function () { look.planetArt.sphere(c2d, b.body, p[0], p[1], r, { light: light }); }, false);
+                if (b.body.kind === 'asteroid' && b.dock) stationPicture(c2d, look, b.body, p[0], p[1], r);
             } else {
                 c2d.fillStyle = ink;
                 c2d.beginPath();
@@ -276,6 +280,36 @@
                 c2d.moveTo(p[0] + Math.cos(a) * 10, p[1] + Math.sin(a) * 10);
                 c2d.lineTo(p[0] + Math.cos(a) * 15, p[1] + Math.sin(a) * 15);
             }
+            c2d.stroke();
+            c2d.restore();
+        }
+
+        // the nav target of the flight: a diamond, and a dashed line from the ship
+        if (data.nav) {
+            const p = P(data.nav.x, data.nav.y);
+            c2d.save();
+            if (data.player) {
+                const from = P(data.player.x, data.player.y);
+                c2d.strokeStyle = accent;
+                c2d.globalAlpha = 0.55;
+                c2d.lineWidth = 1.2;
+                c2d.setLineDash([5, 5]);
+                c2d.beginPath();
+                c2d.moveTo(from[0], from[1]);
+                c2d.lineTo(p[0], p[1]);
+                c2d.stroke();
+                c2d.setLineDash([]);
+            }
+            const rr = Math.max(13, (data.bodyPos[data.nav.id] ? 13 : 9));
+            c2d.globalAlpha = 1;
+            c2d.strokeStyle = accent;
+            c2d.lineWidth = 2;
+            c2d.beginPath();
+            c2d.moveTo(p[0], p[1] - rr);
+            c2d.lineTo(p[0] + rr, p[1]);
+            c2d.lineTo(p[0], p[1] + rr);
+            c2d.lineTo(p[0] - rr, p[1]);
+            c2d.closePath();
             c2d.stroke();
             c2d.restore();
         }
@@ -318,7 +352,7 @@
                 const pos = data.bodyPos[pick.bodyId];
                 p = P(pos[0], pos[1]);
                 const b = data.bodies.find(function (e) { return e.body.id === pick.bodyId; });
-                rr = Math.max(6, (b ? b.r * z : 3) + 5);
+                rr = Math.max(8, (b ? Math.max(minDisc(b.body), b.r * z) : 4) + 5);
             } else if (pick.kind === 'ship') {
                 const c = data.contacts.find(function (e) { return e.id === pick.entId; });
                 if (c) p = P(c.x, c.y);
@@ -367,6 +401,16 @@
                 }
             }
         });
+        const zoneLabel = look.labels && look.labels['startrader.map.jump_zone'];
+        if (zoneLabel && zone > 24) {
+            const zw = c2d.measureText(zoneLabel).width;
+            if (placer.tryPlace(star[0] - zw / 2 - 2, star[1] - zone - 17, zw + 4, 14)) {
+                c2d.save();
+                c2d.globalAlpha = 0.7;
+                M.outlined(c2d, zoneLabel, star[0] - zw / 2, star[1] - zone - 6, look.dim, SHADE);
+                c2d.restore();
+            }
+        }
         const starName = system.name;
         const stw = c2d.measureText(starName).width;
         if (placer.tryPlace(star[0] - stw / 2 - 2, star[1] + sr * 1.3 + 2, stw + 4, 14)) {
@@ -384,7 +428,7 @@
         });
         data.bodies.forEach(function (b) {
             const p = M.toScreen(cam, 'system', w, h, b.x, b.y);
-            out.push({ kind: 'body', g: data.g, s: data.s, bodyId: b.body.id, sx: p[0], sy: p[1], hitR: Math.max(3, b.r * cam.zoom) });
+            out.push({ kind: 'body', g: data.g, s: data.s, bodyId: b.body.id, sx: p[0], sy: p[1], hitR: Math.max(minDisc(b.body), b.r * cam.zoom) });
         });
         if (data.gate) {
             const p = M.toScreen(cam, 'system', w, h, data.gate.x, data.gate.y);

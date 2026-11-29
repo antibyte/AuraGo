@@ -328,7 +328,7 @@ await check('g-css-palette', async () => {
 await check('g-css-classes', async () => {
     const css = readRel(CSS_FILES[0]);
     const unstyled = new Set(['stt-yard-3dbtn', 'stt-yard-paintbtn', 'stt-yard-buybtn', 'stt-outfit-installbtn', 'stt-outfit-removebtn', 'stt-outfit-ammobuy',
-        'stt-outfit-repairbtn', 'stt-outfit-fuelone', 'stt-outfit-fuelfill', 'stt-g-btn', 'stt-screen', 'stt-g', 'stt-shipyard', 'stt-outfitter', 'stt-status']);
+        'stt-outfit-repairbtn', 'stt-outfit-fuelone', 'stt-outfit-fuelfill', 'stt-g-btn', 'stt-screen', 'stt-g', 'stt-shipyard', 'stt-outfitter', 'stt-status', 'stt-bubble', 'stt-is-disabled']);
     const shared = /^stt-(btn|screen|overlay)/;
     const used = new Set();
     for (const name of G1) for (const tok of classLiterals(readRel(APP_DIR + '/' + name + '.js'))) used.add(tok);
@@ -814,6 +814,31 @@ await gate('end-model', CORE.concat(['screens-end']), async () => {
     assert.equal(over.stats[1].value, sum.netWorth);
     eq(ST.screens.gameover.model(world), over);
     eq(ST.screens.victory.model(world), won);
+});
+
+await check('kit-el-children', async () => {
+    const sandbox = createSandbox();
+    class OffscreenStub { constructor(w, h) { this.width = w; this.height = h; } }
+    const make = (tag) => ({
+        nodeType: 1, localName: tag, childNodes: [], dataset: {}, style: { setProperty() {} },
+        setAttribute() {}, addEventListener() {}, getContext: () => ({ drawImage() {} }),
+        appendChild(c) {
+            if (!c || typeof c.nodeType !== 'number') throw new TypeError('parameter 1 is not of type Node');
+            this.childNodes.push(c);
+            return c;
+        }
+    });
+    const warns = [];
+    sandbox.console = { warn: (m) => warns.push(String(m)) };
+    sandbox.document = { createElement: make, createTextNode: (d) => ({ nodeType: 3, data: d }) };
+    sandbox.OffscreenCanvas = OffscreenStub;
+    loadInto(sandbox, ['ui-kit-text', 'ui-kit']);
+    const el = sandbox.StarTrader.kit.el;
+    const node = el('section', null, [null, undefined, false, 'a', 7, new OffscreenStub(4, 3), { not: 'a node' }]);
+    eq(node.childNodes.map((c) => (c.nodeType === 3 ? c.data : c.localName)), ['a', '7', 'canvas']);
+    eq([node.childNodes[2].width, node.childNodes[2].height], [4, 3]);
+    eq(warns.length, 1);
+    assert.ok(warns[0].includes('section'));
 });
 
 summary();

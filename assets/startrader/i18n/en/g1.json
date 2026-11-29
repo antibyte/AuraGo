@@ -150,5 +150,6 @@
   "startrader.status.stat_days": "Days flown",
   "startrader.status.stat_distance": "Distance",
   "startrader.status.stat_systems": "Systems visited",
-  "startrader.status.stat_galaxies": "Galaxies visited"
+  "startrader.status.stat_galaxies": "Galaxies visited",
+  "startrader.yard.shipwright_role": "Shipwright"
 }

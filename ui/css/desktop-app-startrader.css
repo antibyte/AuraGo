@@ -978,6 +978,8 @@
 .stt-app .stt-ov__panel > .stt-panel__body > :is(.stt-slots, .stt-set, .stt-help, .stt-pause__menu) { flex: 1 1 auto; min-height: 0; }
 .stt-app .stt-ov__panel--wide { width: min(780px, 94%); }
 .stt-app .stt-ov--pause .stt-ov__panel { width: min(360px, 92%); }
+/* a menu opened from another menu (pause, then save) hides the one underneath instead of showing through the scrim */
+.stt-app .stt-ov:has(~ .stt-ov) > .stt-ov__panel { visibility: hidden; }
 
 .stt-app .stt-pause__menu { display: flex; flex-direction: column; gap: 8px; }
 .stt-app .stt-pause__menu .stt-btn { width: 100%; }
@@ -1085,3 +1087,10 @@
 
 .stt-app .stt-is-hidden { display: none; }
 .stt-app .stt-is-disabled { opacity: .45; cursor: not-allowed; }
+
+/* help topics keep their size and scroll; the last line gets room above the panel edge */
+.stt-app .stt-help__body > * { flex: 0 0 auto; }
+.stt-app .stt-help__body { padding-bottom: 14px; }
+
+/* at a dock the toasts sit centred over the news strip of the footer, never over the launch button or the buy buttons */
+.stt-app:has(.stt-hub) .stt-toast-layer { align-items: center; padding-bottom: 14px; }

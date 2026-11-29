@@ -581,7 +581,7 @@
         }
         resize();
 
-        return {
+        const api = {
             setMode: setMode,
             setOverlay: setOverlay,
             setRoute: setRoute,
@@ -621,7 +621,9 @@
                 };
             }
         };
+        ST.mapView.last = api; // the newest view, for the development tools
+        return api;
     }
 
-    ST.mapView = { create: create };
+    ST.mapView = { create: create, last: null };
 })(typeof window !== 'undefined' ? window : globalThis);

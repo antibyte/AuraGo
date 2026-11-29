@@ -175,6 +175,16 @@
             return block;
         }
 
+        // One failing part of the head must not blank the rest: it is left out and reported.
+        function part(build, name) {
+            try {
+                return build();
+            } catch (e) {
+                if (root.console) root.console.warn('[StarTrader] hub part ' + name + ' failed: ' + (e && e.message));
+                return null;
+            }
+        }
+
         function renderHead() {
             const d = dockData();
             head.replaceChildren();
@@ -183,11 +193,12 @@
             const gal = safe(() => ST.world.galaxy(d.world), null);
             const where = [sys ? sys.name : '', gal ? gal.name : '', fmt.date(d.world.day)].filter(Boolean).join(' · ');
             const id = el('div', { className: 'stt-hub__id' }, [
-                el('h1', { className: 'stt-h1 stt-hub__name', text: d.dock.name }), statsLine(d), el('p', { className: 'stt-hub__where', text: where })
+                el('h1', { className: 'stt-h1 stt-hub__name', text: d.dock.name }),
+                part(() => statsLine(d), 'stats'), el('p', { className: 'stt-hub__where', text: where })
             ]);
-            head.appendChild(thumb(d));
+            head.appendChild(part(() => thumb(d), 'thumb') || el('div', { className: 'stt-hub__thumb' }));
             head.appendChild(id);
-            head.appendChild(factionBlock(d));
+            head.appendChild(part(() => factionBlock(d), 'faction') || el('div', { className: 'stt-hub__faction' }));
             if (d.dock.kind !== backdropKind) {
                 backdropKind = d.dock.kind;
                 setBackdrop(backdropKind);
@@ -229,7 +240,11 @@
             rootEl.dataset.tab = want;
             if (tabsWidget) tabsWidget.set(want);
             activeScreen = next;
-            next.show(tabParams(want, params));
+            try {
+                next.show(tabParams(want, params));
+            } catch (e) {
+                if (root.console) root.console.warn('[StarTrader] tab ' + want + ' failed: ' + (e && e.message));
+            }
             content.scrollTop = 0;
         }
 
@@ -284,8 +299,8 @@
         // ---- screen ----
 
         function renderAll() {
-            renderHead();
-            updateFooter();
+            part(renderHead, 'head');
+            part(updateFooter, 'footer');
         }
 
         function show(params) {

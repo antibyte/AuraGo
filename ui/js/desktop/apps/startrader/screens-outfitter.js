@@ -228,7 +228,8 @@
         const bpPanel = b.panel({ titleKey: 'startrader.outfit.blueprint', className: 'stt-outfit-bppanel', children: [bpBox, utilStrip] });
 
         const slotList = h('div', { className: 'stt-outfit-slotlist stt-g-scroll' });
-        const slotPanel = b.panel({ titleKey: 'startrader.outfit.slots', className: 'stt-outfit-slotpanel', children: [slotList] });
+        const staff = g.staffStrip(ctx, b, signal, 'shipwright', 'startrader.yard.shipwright_role');
+        const slotPanel = b.panel({ titleKey: 'startrader.outfit.slots', className: 'stt-outfit-slotpanel', children: [slotList, staff.root] });
 
         const tabs = {};
         const tabRow = h('div', { className: 'stt-outfit-tabs', attrs: { role: 'tablist' } }, TABS.map(function (tab) {
@@ -542,7 +543,11 @@
             // install / remove
             const chk = canInstall(row, cur);
             const refund = installedSell(cur);
-            installBtn.disabled = !chk.ok;
+            // a refusal for lack of credits stays clickable: the shipwright answers
+            const poor = !chk.ok && chk.reason === 'no_credits';
+            installBtn.disabled = !chk.ok && !poor;
+            installBtn.classList.toggle('stt-is-disabled', poor);
+            installBtn.setAttribute('aria-disabled', chk.ok ? 'false' : 'true');
             installBtn.textContent = row ? ctx.fill('startrader.outfit.install_price', { price: ctx.fmt.credits(row.price) }) : ctx.t('startrader.outfit.install');
             installBtn.title = chk.ok || !chk.reason ? '' : (chk.reason === 'fitted' ? ctx.t('startrader.outfit.fitted') : g.reasonText(ctx, chk.reason));
             removeBtn.disabled = locked || !cur || !cur.item;
@@ -674,6 +679,7 @@
                 if (chk.reason && chk.reason !== 'fitted') {
                     g.toast(ctx, g.reasonText(ctx, chk.reason), 'warn');
                     g.play(ctx, 'ui.error');
+                    if (chk.reason === 'no_credits') staff.say('cant_afford');
                 }
                 return;
             }
@@ -681,7 +687,8 @@
             const name = itemName(row.id);
             const run = function () {
                 const res = ST.player.buyItem(world, dock, cur.slot, cur.index, row.id);
-                done(res, 'startrader.outfit.installed', { item: name }, 'outfit.install');
+                if (done(res, 'startrader.outfit.installed', { item: name }, 'outfit.install')) staff.say('buy_ship');
+                else if (res && res.reason === 'no_credits') staff.say('cant_afford');
             };
             if (cur.item && cur.item !== row.id) {
                 state.busy = true;
@@ -788,6 +795,10 @@
             if (r.width > 0 && r.height > 0) bpC.resize(r.width, r.height);
             repaint();
         }, signal);
+        // the shipwright only shows while the slot panel is tall enough to keep the slot list readable
+        g.observe(slotPanel.root, function () {
+            staff.root.classList.toggle('stt-is-hidden', slotPanel.root.getBoundingClientRect().height < 330);
+        }, signal);
         const unsubs = [];
         [ctx.art, ctx.shipArt].forEach(function (mod) {
             try {
@@ -808,6 +819,8 @@
             state.sel = p.slot ? { slot: p.slot, index: p.index || 0 } : null;
             state.tab = p.slot ? (p.slot === 'utility' ? 'defence' : p.slot) : 'primary';
             load();
+            staff.load();
+            staff.say('greet');
             render();
         }
 

@@ -1999,7 +1999,7 @@ await check('dialogue-keys-in-en', () => {
     }));
     // every english line only uses parameters a node can supply
     const okParams = new Set(['name', 'ship', 'faction', 'credits', 'npc', 'toll', 'cargo', 'price', 'max', 'reward', 'fine', 'bounty', 'settleCost', 'scanFine', 'payoff',
-        'drink', 'forgeCost', 'forgeName', 'payAmount', 'bribeCost', 'qty', 'commodity']);
+        'drink', 'forgeCost', 'forgeName', 'payAmount', 'bribeCost', 'qty', 'commodity', 'units', 'unit', 'total', 'some', 'someTotal', 'paid']);
     Object.keys(d).filter((k) => k.startsWith('startrader.dlg.') || k.startsWith('startrader.port.')).forEach((k) => {
         for (const m of d[k].matchAll(/\{([a-zA-Z]+)\}/g)) assert.ok(okParams.has(m[1]), k + ' uses {' + m[1] + '}');
         assert.ok(d[k].length > 0 && d[k].length < 240, k + ' length');

@@ -192,14 +192,18 @@
                 if (root.console && root.console.warn) root.console.warn('[StarTrader] cleanup', err);
             }
         };
-        sess.cleanup = () => {
-            sess.disposed = true;
+        // What must survive the window closing or the page being left: the settings and an unsaved hub career.
+        const saveBeforeLeaving = () => {
             step(() => {
                 if (!state.flow) return;
                 const st = state.flow.state();
                 if (st.state === 'hub' && st.dirty && st.world && st.world.settings.difficulty !== 'hard') state.flow.autosave('close');
             });
             step(flushSettings);
+        };
+        sess.cleanup = () => {
+            sess.disposed = true;
+            saveBeforeLeaving();
             step(() => controller.abort());
             step(() => {
                 timers.forEach((id) => root.clearTimeout(id));
@@ -301,6 +305,7 @@
             }
             flow.resize(rootEl.clientWidth || 900, rootEl.clientHeight || 600, Math.min(root.devicePixelRatio || 1, 2));
             document.addEventListener('visibilitychange', () => flow.setActive(isActive()), { signal: signal });
+            if (typeof root.addEventListener === 'function') root.addEventListener('pagehide', saveBeforeLeaving, { signal: signal });
             let gestures = 0;
             const gesture = (ev) => {
                 if (ev.type === 'pointerdown' && !rootEl.contains(document.activeElement)) rootEl.focus({ preventScroll: true });

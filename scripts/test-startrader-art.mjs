@@ -55,7 +55,7 @@ function makeCtx() {
 
 function makeEnv(opts = {}) {
     const env = {
-        t: 0, timers: [], nextTimer: 1, frames: [], images: [], warns: [], errors: [], canvases: 0, fetchCalls: [],
+        t: 0, timers: [], nextTimer: 1, frames: [], images: [], warns: [], errors: [], canvases: 0, offscreen: 0, fetchCalls: [],
         fetchImpl: opts.fetchImpl || null, hold: false, fails: () => false, hasDecode: opts.hasDecode !== false
     };
     class FakeImage {
@@ -103,6 +103,11 @@ function makeEnv(opts = {}) {
         Math: opts.Math || Math,
         AbortController,
         document: { createElement: element },
+        // Browsers offer an OffscreenCanvas that is no Node: appending it to the page throws. Results meant for the page must be elements.
+        OffscreenCanvas: class FakeOffscreen {
+            constructor(w, h) { env.offscreen++; this.width = w; this.height = h; this._g = null; }
+            getContext() { return this._g || (this._g = makeCtx()); }
+        },
         Image: FakeImage,
         ImageData: class { constructor(data, w, h) { this.data = data; this.width = w; this.height = h; } },
         performance: { now: () => env.t },
@@ -1007,6 +1012,31 @@ await check('proprart-sprite-load-recolour', async () => {
     assert.equal(env.errors.length, 0);
 });
 
+await check('proprart-capsule', async () => {
+    const env = makeEnv();
+    const P = env.ST.propArt;
+    const ev = { type: 'death', id: 1, pod: true, x: 100, y: -50, vx: 100, vy: 0 };
+    const a = 40 * Math.PI / 180;
+    // nose first along the last velocity turned 40 degrees to the left, 60 units per second
+    const c0 = P.capsule(ev, 0);
+    assert.ok(Math.abs(c0.x - 100) < 1e-9 && Math.abs(c0.y + 50) < 1e-9 && Math.abs(c0.angle - a) < 1e-9);
+    const c1 = P.capsule(ev, 1);
+    assert.ok(Math.abs(c1.x - (100 + 60 * Math.cos(a))) < 1e-9 && Math.abs(c1.y - (-50 + 60 * Math.sin(a))) < 1e-9);
+    // the turn is relative to the velocity, not to +x
+    const up = P.capsule({ pod: true, x: 0, y: 0, vx: 0, vy: 30 }, 0.5);
+    assert.ok(Math.abs(up.angle - (Math.PI / 2 + a)) < 1e-9);
+    // without velocity the heading stands in, then +x
+    assert.ok(Math.abs(P.capsule({ pod: true, x: 0, y: 0, heading: 1 }, 0).angle - (1 + a)) < 1e-9);
+    assert.ok(Math.abs(P.capsule({ pod: true, x: 0, y: 0 }, 0).angle - a) < 1e-9);
+    // no capsule fitted, malformed events and a finished sequence give null
+    assert.equal(P.capsule({ pod: false, x: 0, y: 0 }, 0.5), null);
+    assert.equal(P.capsule(null, 0.5), null);
+    assert.equal(P.capsule({ pod: true, x: NaN, y: 0 }, 0.5), null);
+    assert.equal(P.capsule(ev, -0.1), null);
+    assert.equal(P.capsule(ev, NaN), null);
+    assert.ok(P.capsule(ev, P.CAPSULE_SECONDS) && P.capsule(ev, P.CAPSULE_SECONDS + 0.01) === null);
+});
+
 await check('proprart-onchange-clear-fail', async () => {
     const env = makeEnv();
     const P = env.ST.propArt;
@@ -1088,6 +1118,21 @@ await check('art-options-callers', async () => {
     const t = ST.planetArt.thumb(body('terran', 5, { id: 'opt1' }), 48);
     assert.ok(t && t.width === 48 && t.height === 48 && typeof t.getContext === 'function');
     assert.equal(ST.planetArt.thumb(body('station', 1, { id: 'st1' }), 32).width, 32);
+    // every canvas a caller may put into the page is an element, never an OffscreenCanvas
+    {
+        const isElement = c => !!c && c.tag === 'canvas' && typeof c.setAttribute === 'function';
+        assert.ok(isElement(ST.planetArt.thumb(body('terran', 5, { id: 'opt1' }), 48)), 'thumb is an element');
+        assert.ok(isElement(ST.planetArt.thumb(body('gas', 7, { id: 'opt2' }), 40)), 'unpainted thumb is an element');
+        assert.ok(isElement(ST.planetArt.thumb(body('station', 1, { id: 'st1' }), 32)), 'station thumb is an element');
+        for (const sz of [24, 56, 96]) assert.ok(isElement(ST.planetArt.thumb(body('desert', 11, { id: 'opt3' }), sz)), 'thumb ' + sz);
+        const tex = ST.planetArt.texture(body('terran', 5, { id: 'opt1' }), 64);
+        if (tex) assert.ok(isElement(tex.map), 'texture map is an element');
+        const spr = ST.shipArt.sprite('sparrow', 'top');
+        if (spr) assert.ok(isElement(spr), 'ship sprite is an element');
+        const pspr = ST.propArt.sprite('station-ring');
+        if (pspr) assert.ok(isElement(pspr), 'prop sprite is an element');
+        assert.equal(env.offscreen, 0, 'no OffscreenCanvas is created while a document exists');
+    }
     // ship pictures: info carries the hardpoints (picture axes, metres), mpp and the centre; draw takes fit {w, h}
     await settle();
     const inf = ST.shipArt.info('sparrow', 'top');

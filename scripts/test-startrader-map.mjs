@@ -748,7 +748,8 @@ await check('h-screen-smoke', async () => {
     const abort = new AbortController();
     const art = { draw() { return true; }, onChange() { return () => {}; } };
     const thumb = dom.doc.createElement('canvas');
-    const planetArt = { sphere() { return true; }, thumb() { return dom.doc.createElement('canvas'); }, starColor() { return '#fff4ea'; }, onChange() { return () => {}; } };
+    let thumbMode = 'plain';
+    const planetArt = { sphere() { return true; }, thumb() { if (thumbMode === 'throw') throw new Error('art failed'); return thumbMode === 'plain' ? { width: 40, height: 40 } : dom.doc.createElement('canvas'); }, starColor() { return '#fff4ea'; }, onChange() { return () => {}; } };
     void thumb;
     let sim = null;
     const ctx = {
@@ -780,6 +781,14 @@ await check('h-screen-smoke', async () => {
     const side = () => find('stt-map__side')[0];
     assert.ok(text(side()).includes(galaxy.systems[0].name), 'the current system is selected on show');
     assert.equal(find('stt-map__paused')[0].hidden, true, 'not paused from the hub');
+    // a thumbnail that is no element (OffscreenCanvas) is copied into a canvas of the panel; a failing one drops only its row
+    assert.ok(find('stt-map__row').length >= 1, 'the worlds list is filled');
+    assert.ok(find('stt-map__thumb').every((n) => n.tagName === 'CANVAS' || n.has('stt-map__thumb--station')), 'thumbnails are canvas elements of the panel');
+    thumbMode = 'throw';
+    mvOpts.onSelect({ kind: 'system', g, s: laneNeighbours(galaxy, 0)[0] }, false);
+    assert.ok(text(side()).length > 0 && find('stt-map__side-foot')[0].children.length > 0, 'the side panel survives a failing thumbnail');
+    thumbMode = 'plain';
+    mvOpts.onSelect({ kind: 'system', g, s: 0 }, false);
     assert.ok(find('stt-map__legend')[0].children.length > 0, 'legend filled');
     assert.ok(find('stt-map__canvas')[0].getContext().calls > 0, 'the canvas was painted');
 
@@ -819,7 +828,7 @@ await check('h-screen-smoke', async () => {
     const plan = buttonByText(dict['startrader.map.plan']);
     assert.ok(plan && !plan.disabled, 'plan button enabled');
     click(plan);
-    assert.ok(text(find('stt-map__side-foot')[0]).includes('1 jumps') || text(find('stt-map__side-foot')[0]).includes(' jumps'), 'route line shown');
+    assert.ok(find('stt-map__plan').length === 1 && text(find('stt-map__plan')[0]).includes(' jumps'), 'route line shown above the card');
     click(buttonByText(dict['startrader.map.set_course']));
     assert.ok(W.course && W.course.path[W.course.path.length - 1] === near, 'course set');
     assert.ok(calls.changed.includes('course'));

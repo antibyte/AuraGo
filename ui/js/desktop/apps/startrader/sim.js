@@ -12,7 +12,7 @@
         DECIDE: 15, HAIL_COOL: 20, HAIL_INCOMING: 1.0, HAIL_CANCEL_RANGE: 6000,
         SPAWN_EVERY: 4, SPAWN_MIN: 3000, SPAWN_MIN_HOSTILE: 4000, DESPAWN_FAR: 18000, LAUNCH_GRACE: 10,
         STARTER_GRACE: 120, BOUNTY_SOFT_KILLS: 3, BOUNTY_SOFT_MUL: 0.25, PIRATE_PAUSE: 60, DAY_SECONDS: 144,
-        GATE_RANGE: 600, GATE_SPEED: 120, BOARD_GAP: 60, BOARD_SPEED: 30, CLOAK_REVEAL: 400
+        CRUISE_CLEAR: 3000, CRUISE_HOLD: 3, HELP_DIST: 2200, HELP_COOL: 240, GATE_RANGE: 600, GATE_SPEED: 120, BOARD_GAP: 60, BOARD_SPEED: 30, CLOAK_REVEAL: 400
     });
 
     const ROLES = ['trader', 'police', 'pirate', 'navy', 'hunter', 'civ'];
@@ -57,7 +57,8 @@
     }
 
     function entOf(sim, id) {
-        const list = sim.ents;
+        const list = sim && sim.ents;
+        if (!list) return null;
         for (let i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
         return null;
     }
@@ -571,7 +572,8 @@
     }
 
     function contacts(sim) {
-        const p = sim.ents[0];
+        const p = sim && sim.ents && sim.ents[0];
+        if (!p || !sim.bodies) return [];
         const R = scanRange(p);
         const near = Math.min(R, 3000);
         const out = [];
@@ -770,6 +772,27 @@
         return ok ? { ok: true, reason: null } : { ok: false, reason: 'busy' };
     }
 
+    // A passing trader answers a call for fuel: a free trader appears HELP_DIST away and the conversation opens at once.
+    // The trader's greeting offers fuel at the rescue price (ST.player.emergencyFuel); a call is possible whenever the
+    // tank is not full and nothing hostile is near, and then once per HELP_COOL seconds.
+    function callForHelp(sim, world) {
+        const p = sim && sim.ents && sim.ents[0];
+        if (!p || sim.end) return { ok: false, reason: 'ended' };
+        if (sim.hail) return { ok: false, reason: 'busy' };
+        if (ST.player.emergencyFuelQuote(world, 0).free < 0.5) return { ok: false, reason: 'full' };
+        if (sim.t < (sim.flags.helpCool || 0)) return { ok: false, reason: 'cooldown' };
+        if (shipContacts(sim, true).length) return { ok: false, reason: 'hostiles' };
+        const helper = withRng(sim, function (r) {
+            return spawnWith(sim, world, { role: 'trader', at: { kind: 'near', id: 1, dist: C.HELP_DIST }, stance: 'friendly' }, r, true);
+        });
+        if (!helper) return { ok: false, reason: 'busy' };
+        sim.flags.helpCool = sim.t + C.HELP_COOL;
+        sim.target = helper.id;
+        sim.flags.targetOut = 0;
+        if (!ST.simHails.open(sim, world, helper, 'player', { reason: 'help', role: 'trader' })) return { ok: false, reason: 'busy' };
+        return { ok: true, reason: null };
+    }
+
     function board(sim, world) {
         const t = hailTarget(sim);
         const p = sim.ents[0];
@@ -903,7 +926,7 @@
         create: create,
         step: step,
         drain: drain,
-        player: function (sim) { return sim.ents[0]; },
+        player: function (sim) { return (sim && sim.ents && sim.ents[0]) || null; },
         ent: entOf,
         contacts: contacts,
         setTarget: setTarget,
@@ -916,6 +939,7 @@
         requestJump: function (sim, world, toS) { return ST.simFlight.requestJump(sim, world, toS); },
         requestDock: function (sim, world) { return ST.simFlight.requestDock(sim, world); },
         hail: hail,
+        callForHelp: callForHelp,
         board: board,
         spawn: spawn,
         massLocked: massLocked,

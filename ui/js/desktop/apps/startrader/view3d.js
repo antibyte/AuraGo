@@ -36,7 +36,7 @@
         rotY(heading) { return heading + Math.PI / 2; },
         hullScale(radius, modelLength) { return modelLength > 0 ? (2 * radius) / modelLength : 1; },
         chase(radius, speed, cruise) {
-            const dist = (6 * radius + 45) * (cruise ? 1.25 : 1);
+            const dist = (4.5 * radius + 32) * (cruise ? 1.25 : 1);
             return { dist, height: 0.32 * dist + 6, ahead: 2 * radius + Math.min(220, 0.35 * speed) };
         },
         interp(x, vx, alpha) { return x - vx * STEP * (1 - alpha); }

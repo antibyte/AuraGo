@@ -454,7 +454,7 @@
         const counts = recount(sim);
         const tg = sim.traffic.targets;
         const role = chooseRole(sim, counts, tg);
-        if (!role || !r.chance(0.6)) return;
+        if (!role) return;
         if (role === 'pirate' && sim.t < sim.flags.piratePauseUntil) return;
         if (role === 'navy') {
             spawnNavyGroup(sim, world, r);

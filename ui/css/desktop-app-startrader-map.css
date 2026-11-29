@@ -24,6 +24,14 @@
         linear-gradient(180deg, var(--stt-space-1), var(--stt-space-0));
 }
 
+/* in flight the map is an overlay of the flow: keep the full-size column layout against the overlay's centring grid */
+.stt-app .stt-map.stt-overlay {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-items: stretch;
+}
+
 /* ---- header: stripe, title, mode tabs, overlay chips, search ---- */
 
 .stt-app .stt-map__bar {
@@ -485,7 +493,8 @@
 
 .stt-app .stt-map__side-head {
     position: relative;
-    padding: 18px 14px 12px;
+    flex: none;
+    padding: 14px 12px 8px;
     background: linear-gradient(180deg, var(--stt-cream), var(--stt-cream-2));
     color: var(--stt-ink-dark);
 }
@@ -557,10 +566,10 @@
 }
 
 .stt-app .stt-map__side-body {
-    flex: 1;
+    flex: 1 1 0;
     min-height: 0;
     overflow-y: auto;
-    padding: 12px 14px 14px;
+    padding: 8px 14px 10px;
 }
 
 .stt-app .stt-map__owner {
@@ -576,7 +585,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 4px 0;
+    padding: 2px 0;
 }
 
 .stt-app .stt-map__k,
@@ -798,7 +807,8 @@
 }
 
 .stt-app .stt-map__side-foot {
-    padding: 10px 14px 14px;
+    flex: none;
+    padding: 8px 12px 10px;
     border-top: 1px solid var(--stt-h-line);
     background: var(--stt-space-1);
 }
@@ -814,15 +824,23 @@
 }
 
 .stt-app .stt-map__route {
-    margin-top: 6px;
-    font-size: 13px;
+    margin-top: 4px;
+    font-size: 12px;
 }
 
 .stt-app .stt-map__actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 10px;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.stt-app .stt-map__actions .stt-btn {
+    flex: 1 1 auto;
+    min-height: 28px;
+    padding: 3px 6px;
+    font-size: 13px;
+    letter-spacing: 0.04em;
 }
 
 .stt-app .stt-map__actions:empty {
@@ -845,28 +863,68 @@
 
 @container stt-map (max-width: 899px) {
     .stt-app .stt-map__main {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: minmax(0, 60fr) minmax(0, 40fr);
+        grid-template-columns: minmax(0, 1fr) 250px;
         gap: 10px;
         padding: 10px 12px 12px;
     }
 
     .stt-app .stt-map__bar {
-        padding: 18px 12px 10px;
-        gap: 8px 12px;
+        padding: 16px 12px 8px;
+        gap: 6px 10px;
     }
 
     .stt-app .stt-map__title {
-        font-size: 20px;
+        display: none;
+    }
+
+    .stt-app .stt-map__chip {
+        padding: 2px 9px;
     }
 
     .stt-app .stt-map__search {
+        order: 5;
+        flex: 1 1 100%;
         max-width: none;
+    }
+
+    .stt-app .stt-map__legend {
+        flex-wrap: nowrap;
+        overflow: hidden;
+        padding: 12px 10px 6px;
+        gap: 4px 10px;
+        white-space: nowrap;
+    }
+
+    .stt-app .stt-map__side-head {
+        padding: 12px 10px 6px;
+    }
+
+    .stt-app .stt-map__side-body {
+        padding: 4px 10px 6px;
+    }
+
+    .stt-app .stt-map__side-body .stt-map__kv {
+        padding: 0;
+    }
+
+    .stt-app .stt-map__side-body .stt-map__note,
+    .stt-app .stt-map__side-body .stt-map__warn {
+        margin-top: 4px;
+        font-size: 11px;
+        line-height: 1.25;
+    }
+
+    .stt-app .stt-map__side-foot {
+        padding: 6px 8px 8px;
     }
 }
 
 @container stt-map (max-width: 640px) {
-    .stt-app .stt-map__title,
+    .stt-app .stt-map__main {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 60fr) minmax(0, 40fr);
+    }
+
     .stt-app .stt-map__paused {
         display: none;
     }
@@ -874,6 +932,31 @@
     .stt-app .stt-map__mode {
         padding: 4px 10px;
     }
+}
+
+.stt-app .stt-map__plan {
+    margin-bottom: 8px;
+    padding: 6px 8px;
+    border-left: 3px solid var(--stt-h-accent);
+    background: color-mix(in srgb, var(--stt-h-accent) 8%, transparent);
+}
+
+.stt-app .stt-map__plan .stt-map__route,
+.stt-app .stt-map__plan .stt-map__warn {
+    margin-top: 0;
+}
+
+.stt-app .stt-map__plan .stt-map__warn {
+    margin-top: 4px;
+}
+
+/* short game windows: one legend line that scrolls instead of wrapping */
+.stt-app.stt-h-short .stt-map__legend {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
+    padding-top: 12px;
+    padding-bottom: 6px;
 }
 
 /* ---- motion ---- */

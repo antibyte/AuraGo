@@ -895,7 +895,7 @@ function mkView(o = {}) {
     const host = new FakeEl('div');
     const st = { controls: o.controls || 'keys', quality: o.quality || 'auto' };
     const view = env.ST.view2d.create({
-        host, settings: () => st, signal: null, reduced: () => !!o.reduced, onFallback() {}, seed: 'test-seed', t
+        host, settings: () => st, signal: null, reduced: () => !!o.reduced, onFallback() {}, seed: 'test-seed', t, zoom: o.zoom === undefined ? 1 : o.zoom
     });
     view.resize(800, 600, 1);
     const ctx = view.canvas.getContext('2d');
@@ -968,13 +968,52 @@ await check('view2d-zoom-cruise-cap', VIEW, () => {
     assert.ok(view.stats().zoom <= 0.25 + 1e-9);
     sim.cruise = false;
     for (let i = 0; i < 60; i++) view.render(vf(env, sim, world, { dt: 0.1 }));
-    near(view.stats().zoom, 2, 1e-3);
+    near(view.stats().zoom, Math.SQRT2, 1e-3);
     view.camera('reset');
     for (let i = 0; i < 60; i++) view.render(vf(env, sim, world, { dt: 0.1 }));
     near(view.stats().zoom, 1, 1e-3);
-    for (let i = 0; i < 9; i++) view.camera('zoom_out');
+    for (let i = 0; i < 8; i++) view.camera('zoom_out');
     for (let i = 0; i < 60; i++) view.render(vf(env, sim, world, { dt: 0.1 }));
     near(view.stats().zoom, 0.0625, 1e-3);
+    for (let i = 0; i < 20; i++) view.camera('zoom_out');
+    for (let i = 0; i < 60; i++) view.render(vf(env, sim, world, { dt: 0.1 }));
+    near(view.stats().zoom, 0.015625, 1e-6);
+    for (let i = 0; i < 30; i++) view.camera('zoom_in');
+    for (let i = 0; i < 60; i++) view.render(vf(env, sim, world, { dt: 0.1 }));
+    near(view.stats().zoom, 8, 1e-6);
+    view.dispose();
+});
+
+await check('view2d-default-zoom-ship-size', VIEW, () => {
+    // without a fixed zoom the player's hull is drawn 40 to 60 px long at 1280x800 (smaller screens scale it down)
+    const { env, view } = mkView({ zoom: null });
+    view.resize(1280, 800, 1);
+    const sim = mkSim();
+    const world = mkWorld();
+    view.render(vf(env, sim, world));
+    const p = env.draws.find((x) => x.hull === 'sparrow');
+    assert.ok(p.o.length >= 40 && p.o.length <= 60, 'sparrow length ' + p.o.length);
+    view.resize(800, 560, 1);
+    for (let i = 0; i < 60; i++) view.render(vf(env, sim, world, { dt: 0.1 }));
+    env.draws.length = 0;
+    view.render(vf(env, sim, world));
+    const q = env.draws.find((x) => x.hull === 'sparrow');
+    assert.ok(q.o.length >= 28 && q.o.length <= 45, 'sparrow length at 800x560 ' + q.o.length);
+    // a user's zoom survives a new flight; the reset key hands the choice back
+    view.camera('zoom_out');
+    view.camera('zoom_out');
+    for (let i = 0; i < 60; i++) view.render(vf(env, mkSim(), world, { dt: 0.1 }));
+    assert.ok(Math.abs(view.stats().zoom - 1.414214) < 0.01 || view.stats().zoom < q.o.length / 18, 'the chosen zoom ' + view.stats().zoom);
+    view.camera('reset');
+    for (let i = 0; i < 60; i++) view.render(vf(env, sim, world, { dt: 0.1 }));
+    near(view.stats().zoom * 18, q.o.length, 0.3 * q.o.length);
+    // the ladder reaches a dogfight close-up and the whole inner system
+    for (let i = 0; i < 40; i++) view.camera('zoom_in');
+    for (let i = 0; i < 60; i++) view.render(vf(env, sim, world, { dt: 0.1 }));
+    assert.ok(view.stats().zoom >= 6);
+    for (let i = 0; i < 40; i++) view.camera('zoom_out');
+    for (let i = 0; i < 60; i++) view.render(vf(env, sim, world, { dt: 0.1 }));
+    assert.ok(view.stats().zoom <= 0.02 && 1280 / view.stats().zoom > 60000);
     view.dispose();
 });
 
@@ -1014,8 +1053,7 @@ await check('view2d-jump-clear-const', VIEW, () => {
         else env.ST.sim.C.JUMP_CLEAR = clear;
         const sim = mkSim();
         sim.bodies[1].x = 1000;
-        view.camera('zoom_out');
-        view.camera('zoom_out');
+        for (let i = 0; i < 4; i++) view.camera('zoom_out');
         ctx.calls.length = 0;
         view.render(vf(env, sim, mkWorld()));
         const arcs = ctx.calls.filter((c) => c[0] === 'arc').map((c) => c.slice(1, 4));
@@ -1284,6 +1322,7 @@ await check('view2d-call-budget', VIEW, () => {
     sim.target = 5;
     sim.nav = { kind: 'body', id: 'g0-s0-b1', x: 5000, y: 0 };
     view.camera('zoom_out');
+    view.camera('zoom_out');
     view.render(vf(env, sim, mkWorld()));
     view.render(vf(env, sim, mkWorld()));
     ctx.calls.length = 0;
@@ -1414,14 +1453,14 @@ await check('view2d-prop-pictures-fallback-markers', PROP_VIEW, () => {
     assert.ok(a.ctx.calls.filter((c) => c[0] === 'lineTo').length >= 9, 'rock polygon');
     assert.equal(a.env.warns.length, 0);
     a.view.dispose();
-    // zoomed far out the picture would be under 6 pixels: marker instead, no picture request at all
+    // zoomed far out the picture would be under 2 pixels: marker instead, no picture request at all
     const b = mkPropView();
     useBodies(b.env);
     b.view.camera(0);
-    const small = bodiesSim([{ id: 'g0-s0-b2', kind: 'station', x: 250, y: 0, r: 40 }, { id: 'g0-s0-b6', kind: 'station', x: -250, y: 0, r: 100 }]);
+    const small = bodiesSim([{ id: 'g0-s0-b2', kind: 'station', x: 250, y: 0, r: 40 }, { id: 'g0-s0-b6', kind: 'station', x: -250, y: 0, r: 400 }]);
     b.view.render(vf(b.env, small, mkWorld()));
-    assert.equal(b.env.propDraws.filter((d) => d.id === 'station-military').length, 0, '2 * 40 * 0.0625 = 5 px');
-    assert.equal(b.env.propDraws.filter((d) => d.id === 'station-agri').length, 1, '12.5 px');
+    assert.equal(b.env.propDraws.filter((d) => d.id === 'station-military').length, 0, '2 * 40 * 0.015625 = 1.25 px');
+    assert.equal(b.env.propDraws.filter((d) => d.id === 'station-agri').length, 1, '2 * 400 * 0.015625 = 12.5 px');
     b.view.dispose();
     // without any prop module the view still draws
     const c = mkView();
@@ -1441,8 +1480,7 @@ await check('view2d-belt-rock-pictures', PROP_VIEW, () => {
         return Object.assign(m, { sim });
     };
     const settle = (m) => {
-        m.view.camera('zoom_out');
-        m.view.camera('zoom_out');
+        for (let i = 0; i < 4; i++) m.view.camera('zoom_out');
         for (let i = 0; i < 60; i++) m.view.render(vf(m.env, m.sim, world, { dt: 0.1 }));
         m.env.propDraws.length = 0;
         m.view.render(vf(m.env, m.sim, world, { dt: 0 }));
@@ -1577,20 +1615,21 @@ await check('fx2d-prop-pictures', ['prop-art', 'view2d-fx'], () => {
     const by = (id) => a.env.propDraws.filter((d) => d.id === id);
     assert.equal(a.n, 4);
     assert.equal(by('missile').length, 2);
-    near(by('missile')[0].o.length, 4 * 2);
+    near(by('missile')[0].o.length, 11, 1e-9);        // a small prop keeps 11 px
     near(by('missile')[0].o.angle, Math.PI / 2, 1e-9);
     near(by('missile')[1].o.length, 4 * 1.6 * 2, 1e-9);
     near(by('missile')[1].o.angle, Math.PI / 2 - 1.0, 1e-9);
-    near(by('mine')[0].o.length, 4.998 * 2, 1e-9);
-    near(by('pod')[0].o.length, 4.4 * 2);
+    near(by('mine')[0].o.length, 11, 1e-9);
+    near(by('pod')[0].o.length, 11, 1e-9);
     near(by('mine')[0].x, 400 - 20);
     assert.equal(a.ctx.calls.filter((c) => c[0] === 'fill').length, 0, 'pictures instead of markers');
-    // zoom 1: a plain missile (4 px) and the pod (4.4 px) keep their markers, the torpedo (6.4 px) gets its picture
-    const b = build(1, false);
+    // zoom 0.25: every prop is under 2 px, the markers stand in; zoom 1 still shows the pictures at their 11 px minimum
+    const b = build(0.25, false);
     assert.equal(b.n, 4);
-    assert.equal(b.env.propDraws.filter((d) => d.id === 'missile').length, 1);
-    near(b.env.propDraws.find((d) => d.id === 'missile').o.length, 6.4, 1e-9);
-    assert.equal(b.env.propDraws.filter((d) => d.id === 'pod' || d.id === 'mine').length, 0);
+    assert.equal(b.env.propDraws.length, 0);
+    const b1 = build(1, false);
+    near(b1.env.propDraws.find((d) => d.id === 'missile').o.length, 11, 1e-9);
+    near(b1.env.propDraws.find((d) => d.id === 'pod').o.length, 11, 1e-9);
     assert.ok(b.ctx.calls.filter((c) => c[0] === 'fill').length >= 2, 'markers for what has no picture');
     // pictures not loaded: markers and the same count
     const c = build(2, true);

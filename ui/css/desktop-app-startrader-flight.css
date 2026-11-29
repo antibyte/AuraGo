@@ -274,7 +274,7 @@
 
 .stt-app .stt-hud-gauge {
     display: grid;
-    grid-template-columns: 3.4em minmax(0, 1fr) 3.6em;
+    grid-template-columns: 4.1em minmax(0, 1fr) 3.6em;
     align-items: center;
     gap: 0.6em;
 }

@@ -219,6 +219,8 @@
 .stt-app.stt-h-short .stt-hub__thumb { width: 56px; height: 56px; }
 .stt-app.stt-h-short .stt-hub__name { font-size: 24px; }
 .stt-app.stt-h-short .stt-hub__where { display: none; }
+/* small and short: the news line gives way so the content keeps its room (the news stay in the ship overview) */
+.stt-app.stt-w-compact.stt-h-short .stt-hub__ticker { display: none; }
 
 /* ---- market ---------------------------------------------------------------------------------------------------------- */
 
@@ -536,8 +538,10 @@
 .stt-app.stt-w-compact .stt-market {
     --stt-mk-gap: 8px;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(190px, 1fr) auto;
     grid-template-areas: 'merchant' 'main' 'trade';
+    overflow-x: hidden;
+    overflow-y: auto;
 }
 
 .stt-app.stt-w-compact .stt-market__merchant {

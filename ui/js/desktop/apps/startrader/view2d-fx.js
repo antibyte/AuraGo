@@ -8,8 +8,10 @@
     const MAX_BOLTS = 256;
     const TRAIL_POINTS = 18;
     const TRAIL_KEEP_MS = 400;
-    const MIN_PIC = 6;
+    const MIN_PIC = 2;
+    const MIN_PROP_PX = 11;
     const TORPEDO_SCALE = 1.6;
+    const CAPSULE_PX = 18;
     const SIZE_RADIUS = { 1: 9, 2: 18, 3: 32, 4: 48, small: 9, medium: 18, large: 32 };
     const FX_DEFAULT = {
         particles: 'fx-particles', debris: 'fx-debris', small: 'fx-explosion-a', large: 'fx-explosion-b',
@@ -49,7 +51,8 @@
         if (!inf || !inf.top) return false;
         const k = mult * cam.zoom;
         if (Math.max(inf.length, inf.width) * k < MIN_PIC) return false;
-        return P.draw(ctx, id, sx, sy, { length: inf.length * k, angle: angle }) === true;
+        // a small prop keeps a readable size (MIN_PROP_PX along its length) until the view is zoomed too far out for any picture
+        return P.draw(ctx, id, sx, sy, { length: Math.max(MIN_PROP_PX, inf.length * k), angle: angle }) === true;
     }
 
     function weaponColor(item) {
@@ -66,6 +69,7 @@
         let lastTick = -1;
         let hyperRec = null;
         let puffBudget = 0;
+        let death = null;           // { ev, t0 }: the player's death event with the wreck's last velocity, for the escape capsule
 
         function reduced() {
             try {
@@ -144,6 +148,18 @@
                     case 'explode':
                         if (Number.isFinite(ev.x) && Number.isFinite(ev.y)) explode(ev, sim, cam, now);
                         break;
+                    case 'death':
+                        if (ev.pod && Number.isFinite(ev.x) && Number.isFinite(ev.y)) {
+                            const wreck = findEnt(sim, ev.id);
+                            death = {
+                                ev: {
+                                    pod: true, x: ev.x, y: ev.y, vx: Number.isFinite(ev.vx) ? ev.vx : (wreck ? wreck.vx : 0),
+                                    vy: Number.isFinite(ev.vy) ? ev.vy : (wreck ? wreck.vy : 0), heading: wreck ? wreck.heading : 0
+                                },
+                                t0: now
+                            };
+                        }
+                        break;
                     case 'blast':
                         if (Number.isFinite(ev.x) && Number.isFinite(ev.y)) {
                             const r = Number.isFinite(ev.r) && ev.r > 0 ? ev.r : 30;
@@ -202,6 +218,59 @@
             }
         }
 
+        // The escape capsule leaves the wreck on the path ST.propArt.capsule gives (the 3D view uses the same helper): the
+        // capsule picture at no less than CAPSULE_PX pixels, a thruster glow behind it and a ring around it.
+        function drawCapsule(ctx, cam, now) {
+            const P = ST.propArt;
+            if (!death || !P || typeof P.capsule !== 'function') return;
+            const t = (now - death.t0) / 1000;
+            const c = P.capsule(death.ev, t);
+            if (!c) {
+                if (t > 0) death = null;
+                return;
+            }
+            const sc = cam.toScreen(c.x, c.y);
+            if (sc[0] < -40 || sc[0] > cam.W + 40 || sc[1] < -40 || sc[1] > cam.H + 40) return;
+            const inf = typeof P.info === 'function' ? P.info('escape-pod') : null;
+            const len = Math.max(CAPSULE_PX, (inf ? inf.length : 3.2) * cam.zoom);
+            const dx = Math.cos(c.angle);
+            const dy = -Math.sin(c.angle);
+            const fade = Math.min(1, Math.max(0, (P.CAPSULE_SECONDS - t) / 0.3));
+            ctx.save();
+            ctx.globalAlpha = fade;
+            ctx.globalCompositeOperation = 'lighter';
+            const gx = sc[0] - dx * len * 0.55;
+            const gy = sc[1] - dy * len * 0.55;
+            const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, len * 0.9);
+            g.addColorStop(0, 'rgba(255,230,170,0.95)');
+            g.addColorStop(0.4, 'rgba(255,150,60,0.45)');
+            g.addColorStop(1, 'rgba(255,110,40,0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(gx, gy, len * 0.9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.restore();
+            ctx.globalAlpha = fade;
+            const real = P.draw(ctx, 'escape-pod', sc[0], sc[1], { length: len, angle: Math.PI / 2 - c.angle }) === true;
+            if (!real) {
+                ctx.fillStyle = '#ffe9c4';
+                ctx.beginPath();
+                ctx.moveTo(sc[0] + dx * len * 0.5, sc[1] + dy * len * 0.5);
+                ctx.lineTo(sc[0] - dx * len * 0.4 - dy * len * 0.3, sc[1] - dy * len * 0.4 + dx * len * 0.3);
+                ctx.lineTo(sc[0] - dx * len * 0.4 + dy * len * 0.3, sc[1] - dy * len * 0.4 - dx * len * 0.3);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.globalAlpha = fade * 0.6;
+            ctx.strokeStyle = '#ffe9c4';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(sc[0], sc[1], len * (0.9 + 0.6 * (t % 0.5) / 0.5), 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+        }
+
         function draw(ctx, cam, frame) {
             const now = frame.now;
             const art = ST.art;
@@ -239,11 +308,18 @@
                 const px = Math.max(2, s.size * cam.zoom);
                 if (sx + px < 0 || sx - px > W || sy + px < 0 || sy - px > H) continue;
                 if (s.kind === 'flash') {
+                    // a soft burst of light, not a hard disc
+                    const fg = ctx.createRadialGradient(sx, sy, 0, sx, sy, px / 2);
+                    fg.addColorStop(0, s.color);
+                    fg.addColorStop(0.35, s.color);
+                    fg.addColorStop(1, 'rgba(255,170,90,0)');
+                    ctx.globalCompositeOperation = 'lighter';
                     ctx.globalAlpha = Math.max(0, (s.alpha || 0.5) * (1 - p));
-                    ctx.fillStyle = s.color;
+                    ctx.fillStyle = fg;
                     ctx.beginPath();
                     ctx.arc(sx, sy, px / 2, 0, Math.PI * 2);
                     ctx.fill();
+                    ctx.globalCompositeOperation = 'source-over';
                     continue;
                 }
                 const idx = s.frames > 1 ? Math.min(s.frames - 1, Math.floor(p * s.frames)) : s.frame;
@@ -259,6 +335,7 @@
                     circleFallback(ctx, s, sx, sy, px, p);
                 }
             }
+            drawCapsule(ctx, cam, now);
             ctx.globalCompositeOperation = 'lighter';
             for (let i = 0; i < sparks.length; i++) {
                 const s = sparks[i];
@@ -649,6 +726,7 @@
         }
 
         function clear() {
+            death = null;
             sprites.length = 0;
             sparks.length = 0;
             trails.clear();

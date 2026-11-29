@@ -292,7 +292,9 @@
                 '/js/desktop/apps/startrader/screens-comm.js',
                 '/js/desktop/apps/startrader/screens-end.js',
                 '/js/desktop/apps/startrader/flow-space-view.js',
+                '/js/desktop/apps/startrader/flow-space-actions.js',
                 '/js/desktop/apps/startrader/flow-space.js',
+                '/js/desktop/apps/startrader/flow-logic.js',
                 '/js/desktop/apps/startrader/flow.js',
                 '/js/desktop/apps/startrader/app.js'
             ]

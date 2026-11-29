@@ -151,7 +151,8 @@
             range: ST.util.clamp(hull.range + A.range, R.rangeMin, R.rangeMax),
             scan: R.sensor + A.scan, scanTier: ST.util.clamp(scanTier, 0, 3), scanCargo: A.scanCargo, scanHidden: A.scanHidden,
             scoop: A.scoop, repair: A.repair, ecm: A.ecm, pd: A.pd, tractor: A.tractor, cargoScoop: A.cargoScoop,
-            boost: A.boost, boostEnergy: A.boostEnergy, cloak: A.cloak, cloakEnergy: A.cloakEnergy,
+            boost: A.boost > 0 ? Q.afterburnerMult : 0, boostEnergy: A.boost > 0 ? Q.afterburnerEnergy : 0,
+            cloak: A.cloak, cloakEnergy: A.cloak > 0 ? Q.cloakDrain : 0,
             autodock: A.autodock, trade: A.trade, escape: A.escape,
             ionDecay: Q.ionDecay, dps: round1(dps), mounts: mounts, ammoCap: ammoCap
         };

@@ -19,7 +19,8 @@ const BUDGET = {
     props: { bytes: 2.5 * MIB, triangles: 40000 },
     pack: 30 * MIB,
     sprites: 5 * MIB,
-    game: 58 * MIB
+    game: 58 * MIB,
+    lang: 4 * MIB
 };
 
 function dirBytes(dir, filter) {
@@ -220,12 +221,14 @@ await check('assets-pictures-listed', () => {
 await check('assets-directory-budgets', () => {
     const pack = dirBytes(PACK_DIR);
     const sprites = dirBytes(SPRITE_DIR);
+    // The 15 translation files were added after the 58 MiB game budget was set; they have a budget of their own.
+    const lang = dirBytes(path.join(ROOT_DIR, 'ui', 'lang', 'startrader'));
     const game = pack
         + dirBytes(path.join(ROOT_DIR, 'ui', 'img', 'startrader'))
         + dirBytes(path.join(ROOT_DIR, 'ui', 'js', 'desktop', 'apps', 'startrader'))
-        + dirBytes(path.join(ROOT_DIR, 'ui', 'css'), (n) => /^desktop-app-startrader.*.css$/.test(n))
-        + dirBytes(path.join(ROOT_DIR, 'ui', 'lang', 'startrader'));
+        + dirBytes(path.join(ROOT_DIR, 'ui', 'css'), (n) => /^desktop-app-startrader.*.css$/.test(n));
     const over = [];
+    if (lang > BUDGET.lang) over.push('ui/lang/startrader is ' + lang + ' bytes, budget ' + BUDGET.lang);
     if (pack > BUDGET.pack) over.push('ui/3d/startrader/v1 is ' + pack + ' bytes, budget ' + BUDGET.pack);
     if (sprites > BUDGET.sprites) over.push('ui/img/startrader/ships is ' + sprites + ' bytes, budget ' + BUDGET.sprites);
     if (game > BUDGET.game) over.push('the game is ' + game + ' bytes, budget ' + BUDGET.game);

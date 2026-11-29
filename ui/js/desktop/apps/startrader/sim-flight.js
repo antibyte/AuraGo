@@ -117,9 +117,35 @@
         return d;
     }
 
+    // Why the autopilot must not cruise now: inside a gravity well, or another ship in the path (a ram at cruise speed kills).
+    function cruiseBlock(sim, p) {
+        for (let i = 0; i < sim.bodies.length; i++) {
+            const b = sim.bodies[i];
+            if (b.land > 0 && Math.hypot(b.x - p.x, b.y - p.y) < b.land + 200) return 'gravity';
+        }
+        const speed = Math.hypot(p.vx, p.vy);
+        const reach = Math.max(C().CRUISE_CLEAR, 3 * speed);
+        const ux = speed > 1 ? p.vx / speed : Math.cos(p.heading);
+        const uy = speed > 1 ? p.vy / speed : Math.sin(p.heading);
+        for (let i = 1; i < sim.ents.length; i++) {
+            const o = sim.ents[i];
+            if (o.hp <= 0) continue;
+            const wx = o.x - p.x;
+            const wy = o.y - p.y;
+            const along = wx * ux + wy * uy;
+            if (along < -300 || along > reach) continue;
+            if (Math.abs(ux * wy - uy * wx) < 500 + o.stats.radius + p.stats.radius) return 'traffic';
+        }
+        return null;
+    }
+
     function setCruiseAuto(sim, p, d) {
         const V = p.stats.speed;
-        if (!sim.cruise && d > 2500 + 12 * V && cruiseAllowed(sim, p).ok) {
+        const block = cruiseBlock(sim, p);
+        if (sim.cruise && block) {
+            dropCruise(sim, 'auto');
+            sim.flags.cruiseHold = sim.t + C().CRUISE_HOLD;
+        } else if (!sim.cruise && d > 2500 + 12 * V && !block && sim.t >= (sim.flags.cruiseHold || 0) && cruiseAllowed(sim, p).ok) {
             sim.cruise = true;
             H().emit(sim, { type: 'cruise', id: 1, on: true, reason: 'auto' });
         } else if (sim.cruise && d < 12 * V) {
@@ -343,7 +369,7 @@
         let B = 1;
         if (ctl.boost && st.boost > 1 && e.energy > 0) {
             B = st.boost;
-            e.energy = Math.max(0, e.energy - (st.boostEnergy || 22) * DT);
+            e.energy = Math.max(0, e.energy - st.boostEnergy * DT);
         }
         const km = 1 + (K.CRUISE_MULT - 1) * cruiseT;
         const W = st.turn * DT * (cruiseT > 0.5 ? 0.5 : 1);
@@ -445,7 +471,7 @@
             }
             cruiseRamp(sim, e);
             if (e.cloaked) {
-                e.energy = Math.max(0, e.energy - (e.stats.cloakEnergy || 30) * C().DT);
+                e.energy = Math.max(0, e.energy - e.stats.cloakEnergy * C().DT);
                 if (e.energy <= 0) {
                     e.cloaked = false;
                     if (e.id === 1) H().msg(sim, 'startrader.sim.cloak.off');

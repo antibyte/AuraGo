@@ -5,8 +5,10 @@
 
     const STANCE = { hostile: '#ff5b45', neutral: '#ffcf6e', friendly: '#64e0a0' };
     const GLOW_BUDGET = 60;
+    const SMOKE_BUDGET = 24;
     const FLASH_MS = 120;
     const AIM_SHOW_MS = 3000;
+    const PLAYER_MIN_PX = 22;       // the player's ship stays a recognisable ship when the view is zoomed far out
 
     function clamp(v, lo, hi) {
         return v < lo ? lo : v > hi ? hi : v;
@@ -108,6 +110,50 @@
             return used;
         }
 
+        // A badly damaged ship trails smoke and a few embers: 2 puffs under 40 percent hull, 4 under 20; puffs drift astern and
+        // grow while they fade. Pure function of the clock and the ship's id, so nothing is stored per ship.
+        function drawDamage(e, sx, sy, lenPx, frac, budget) {
+            const art = ST.art;
+            const fx = (art && art.FX) || { particles: 'fx-particles', smokeA: 5, spark: 0 };
+            const h = e.heading || 0;
+            const dx = -Math.cos(h);
+            const dy = Math.sin(h);
+            const n = frac < 0.2 ? 4 : 2;
+            const t = cam.reduced ? 0.5 : R.now / 1000;
+            for (let k = 0; k < n && budget.smoke > 0; k++) {
+                budget.smoke--;
+                const phase = (t * 0.9 + k / n + (e.id * 0.37)) % 1;
+                const side = Math.sin(e.id * 13.1 + k * 5.7) * lenPx * 0.14;
+                const back = lenPx * (0.1 + 0.9 * phase);
+                const px = sx + dx * back - dy * side;
+                const py = sy + dy * back + dx * side;
+                const size = Math.max(4, lenPx * (0.22 + 0.4 * phase));
+                const a = (1 - phase) * 0.6;
+                let ok = false;
+                if (art && typeof art.draw === 'function') {
+                    ok = art.draw(ctx, fx.particles, fx.smokeA, px - size / 2, py - size / 2, size, size, { alpha: a, rot: phase * 3 + k, fallback: 'none' }) === true;
+                }
+                if (!ok) {
+                    ctx.globalAlpha = a * 0.7;
+                    ctx.fillStyle = '#6b625c';
+                    ctx.beginPath();
+                    ctx.arc(px, py, size * 0.4, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                }
+                if (phase < 0.18 && !cam.reduced) {
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.globalAlpha = (1 - phase / 0.18) * 0.9;
+                    ctx.fillStyle = '#ff9a3c';
+                    ctx.beginPath();
+                    ctx.arc(px, py, Math.max(1.5, lenPx * 0.05), 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.globalAlpha = 1;
+                }
+            }
+        }
+
         function radiusOf(e) {
             const h = hullOf(e.hull);
             return h && h.radius ? h.radius : (e.stats && e.stats.radius) || 20;
@@ -133,7 +179,7 @@
             const sim = R.sim;
             const now = R.now;
             sortShips(sim);
-            const budget = { n: GLOW_BUDGET };
+            const budget = { n: GLOW_BUDGET, smoke: SMOKE_BUDGET };
             const glows = cam.quality !== 'low';
             let drawn = 0;
             let sprites = 0;
@@ -144,7 +190,9 @@
                 const p = drawnPos(e, R.alpha);
                 const s = cam.toScreen(p[0], p[1]);
                 let lenPx = 2 * radius * cam.zoom;
-                if (isP && lenPx < 10) lenPx = 10;
+                if (isP && lenPx < PLAYER_MIN_PX) lenPx = PLAYER_MIN_PX;
+                // the player's ship is gone once it has blown up; the explosion and the capsule take its place
+                if (isP && sim.end && sim.end.kind === 'death') continue;
                 const margin = Math.max(lenPx, 24);
                 if (s[0] + margin < 0 || s[0] - margin > W || s[1] + margin < 0 || s[1] - margin > H) continue;
                 drawn++;
@@ -182,6 +230,7 @@
                 }
                 ctx.globalAlpha = 1;
                 if (glows && lenPx >= 12 && !e.disabled && !derelict) drawGlows(e, radius, lenPx, ghost, budget);
+                if (!derelict && lenPx >= 14 && e.maxHp > 0 && e.hp > 0 && e.hp / e.maxHp < 0.4) drawDamage(e, s[0], s[1], lenPx, e.hp / e.maxHp, budget);
             }
             stat.ships = drawn;
             stat.sprites = sprites;

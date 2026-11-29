@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // StarTrader dev server: runs the game without the desktop shell and without Go.
 //
-//   node scripts/startrader-dev-server.mjs [port] [--real-strudel]     default port 8794 (PORT also read), 127.0.0.1 only
+//   node scripts/startrader-dev-server.mjs [port] [--real-strudel|--blocked]     default port 8794 (PORT also read), 127.0.0.1 only
+//                                             --blocked: the stub frame behaves like a browser that blocks autoplay (shows its button)
 //
 //   GET /harness, /harness/                   the harness page (ui/testdata/startrader-harness.html)
 //   GET /harness/modules.json                 { modules: [{ path, exists }] }: vendor files, then the game modules
@@ -42,6 +43,9 @@ const STUB_FRAME = `<!doctype html><html><head><meta charset="utf-8"><meta name=
 (function () {
     var meta = document.querySelector('meta[name="startrader-parent"]');
     var origin = meta ? meta.content : '*';
+    var BLOCKED = __BLOCKED__;
+    var button = null;
+    var last = 0;
     function send(type, request, message) {
         var msg = { startrader: 1, type: type, request: request };
         if (message) msg.message = message;
@@ -50,7 +54,20 @@ const STUB_FRAME = `<!doctype html><html><head><meta charset="utf-8"><meta name=
     addEventListener('message', function (event) {
         var data = event.data;
         if (event.source !== parent || !data || data.startrader !== 1) return;
-        if (data.type === 'play') send('playing', data.request);
+        if (data.type !== 'play') return;
+        if (!BLOCKED) { send('playing', data.request); return; }
+        // autoplay blocked: show a button and answer 'sound' until it is pressed, like the real frame
+        last = data.request;
+        if (!button) {
+            button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = data.label || 'Sound';
+            button.style.cssText = 'width:100%;height:100%;min-height:36px;border:0;border-radius:8px;background:#e0752d;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer';
+            button.onclick = function () { BLOCKED = false; button.hidden = true; send('playing', last); };
+            document.body.appendChild(button);
+        }
+        button.hidden = false;
+        send('sound', data.request);
     });
     send('ready', 0, 'gain:native');
 })();
@@ -105,7 +122,7 @@ function resolveStatic(pathname) {
     return full;
 }
 
-export function createServer({ port, realStrudel = false } = {}) {
+export function createServer({ port, realStrudel = false, blocked = false } = {}) {
     const origin = 'http://127.0.0.1:' + port;
     const version = 'dev' + Date.now();
     return http.createServer((req, res) => {
@@ -143,7 +160,7 @@ export function createServer({ port, realStrudel = false } = {}) {
                     'Referrer-Policy': 'no-referrer'
                 }, realFrameHtml(origin, version), head);
             } else {
-                send(res, 200, { 'Content-Type': MIME['.html'], 'X-Frame-Options': 'SAMEORIGIN' }, STUB_FRAME.replace('__ORIGIN__', escapeAttr(origin)), head);
+                send(res, 200, { 'Content-Type': MIME['.html'], 'X-Frame-Options': 'SAMEORIGIN' }, STUB_FRAME.replace('__ORIGIN__', escapeAttr(origin)).replace('__BLOCKED__', blocked ? 'true' : 'false'), head);
             }
             return;
         }
@@ -179,19 +196,20 @@ export function createServer({ port, realStrudel = false } = {}) {
 function main(argv) {
     const args = argv.filter((a) => !a.startsWith('--'));
     const realStrudel = argv.includes('--real-strudel');
+    const blocked = argv.includes('--blocked');
     const port = Number(args[0] || process.env.PORT || 8794);
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
         console.error('invalid port: ' + (args[0] || process.env.PORT));
         process.exitCode = 1;
         return;
     }
-    const server = createServer({ port, realStrudel });
+    const server = createServer({ port, realStrudel, blocked });
     server.on('error', (err) => {
         console.error('startrader dev server: ' + err.message);
         process.exitCode = 1;
     });
     server.listen(port, '127.0.0.1', () => {
-        console.log('StarTrader dev server on http://127.0.0.1:' + port + '/harness' + (realStrudel ? ' (real Strudel frame)' : ' (stub music frame)'));
+        console.log('StarTrader dev server on http://127.0.0.1:' + port + '/harness' + (realStrudel ? ' (real Strudel frame)' : (blocked ? ' (stub music frame, autoplay blocked until its button is pressed)' : ' (stub music frame)')));
         console.log('query: seed, scenario, screen, view=3d|2d, quality, lang, w, h, run=<js>');
     });
 }

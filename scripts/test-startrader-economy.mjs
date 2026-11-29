@@ -1096,6 +1096,32 @@ await check('events-war-effect', () => {
     assert.ok(ST.events.active(w, gal.systems[sysIdx].id).some((e) => e.kind === 'war_demand'));
 });
 
+await check('events-war-news', () => {
+    const w = fresh();
+    const gal = ST.galaxy.galaxy(SEED, 27);
+    const st = w.diplo[27];
+    st.wars = [];
+    ST.events.roll(w, w.day, w.day);
+    w.news = [];
+    const own = st.owners[w.loc.s] >= 0 ? st.owners[w.loc.s] : st.owners.find((o) => o >= 0);
+    const foe = (own + 1) % gal.factions.length;
+    st.wars = [{ a: own, b: foe, since: 300, exhaustion: 0 }];
+    const isWar = (n) => n.kind === 'war_demand';
+    const first = ST.events.roll(w, w.day, w.day + 1).filter(isWar);
+    assert.equal(first.length, 1, 'one start item');
+    assert.equal(first[0].text.key, 'startrader.news.war_demand');
+    assert.equal(ST.events.roll(w, w.day, w.day + 1).filter(isWar).length, 0, 'not repeated while the war runs');
+    assert.equal(w.news.filter(isWar).length, 1);
+    assert.ok(ST.events.rumour(w, w.loc.dock).length > 0);
+    st.wars = [];
+    const end = ST.events.roll(w, w.day, w.day + 1).filter(isWar);
+    assert.equal(end.length, 1, 'one end item');
+    assert.equal(end[0].text.key, 'startrader.news.war_demand.end');
+    assert.equal(ST.events.roll(w, w.day, w.day + 1).filter(isWar).length, 0, 'the end is published once');
+    assert.ok(!Object.keys(w.flags).some((k) => k.startsWith('warNews.')), 'flag cleared');
+    assert.equal(ST.save.import(ST.save.export(w)).ok, true);
+});
+
 await check('events-news-dedupe', () => {
     const w = fresh();
     w.news = [];

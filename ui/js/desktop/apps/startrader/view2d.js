@@ -3,8 +3,12 @@
     'use strict';
     const ST = root.StarTrader = root.StarTrader || {};
 
-    const Z = [0.0625, 0.125, 0.25, 0.5, 1, 2];
-    const Z_DEFAULT = 4;
+    // Zoom ladder in pixels per world unit, a factor of 1.41 per step through 1: 0.0156 shows the whole inner system (about
+    // 80 000 units across at 1280 px), 8 is a dogfight close-up (a 9-unit hull fills 144 px).
+    const Z = [0.015625, 0.022097, 0.03125, 0.044194, 0.0625, 0.088388, 0.125, 0.176777, 0.25, 0.353553, 0.5, 0.707107, 1, 1.414214, 2, 2.828427, 4, 5.656854, 8];
+    const Z_DEFAULT = 15;
+    // The default zoom shows the player's own ship about SHIP_PX pixels long (at 800 px of the shorter screen side).
+    const SHIP_PX = 52;
     const CAPS = { low: 1, medium: 1.5, high: 2, ultra: 2, auto: 2 };
     const CACHE_MS = 5000;
 
@@ -65,6 +69,8 @@
         let camY = 0;
         let snap = true;
         let lastSim = null;
+        let zoomSim = null;
+        let zoomTouched = false;
         let lastAlpha = 1;
         let ema = 0;
         let slow = 0;
@@ -124,6 +130,8 @@
             H = Math.max(1, Number(h) || 1);
             if (Number.isFinite(d) && d > 0) devDpr = d;
             applySize();
+            // an untouched zoom keeps the ship the same size on another screen size
+            if (!zoomTouched && lastSim) zi = defaultZoomIndex(lastSim);
         }
 
         function setQuality(v) {
@@ -206,11 +214,36 @@
             }
         }
 
+        // The ladder step at which the player's hull is about SHIP_PX pixels long on this screen.
+        function defaultZoomIndex(sim) {
+            const p = sim ? findEnt(sim, sim.playerId) : null;
+            const h = p ? hullOf(p.hull) : null;
+            const len = h && h.radius > 0 ? 2 * h.radius : 0;
+            const fixed = Number(o.zoom);
+            if (!(len > 0) && !(fixed > 0)) return Z_DEFAULT;
+            const want = fixed > 0 ? fixed : SHIP_PX * clamp(Math.min(W, H) / 800, 0.7, 1.4) / len;
+            let best = Z_DEFAULT;
+            let bestD = 1e9;
+            for (let i = 0; i < Z.length; i++) {
+                const d = Math.abs(Math.log(Z[i] / want));
+                if (d < bestD) {
+                    bestD = d;
+                    best = i;
+                }
+            }
+            return best;
+        }
+
         function camera(cmd) {
-            if (cmd === 'zoom_in') zi = Math.min(Z.length - 1, zi + 1);
-            else if (cmd === 'zoom_out') zi = Math.max(0, zi - 1);
-            else if (cmd === 'reset') zi = Z_DEFAULT;
-            else if (typeof cmd === 'number' && cmd >= 0 && cmd < Z.length) zi = Math.floor(cmd);
+            if (cmd === 'reset') {
+                zoomTouched = false;
+                zi = defaultZoomIndex(lastSim);
+            } else if (cmd === 'zoom_in' || cmd === 'zoom_out' || (typeof cmd === 'number' && cmd >= 0 && cmd < Z.length)) {
+                zoomTouched = true;
+                if (cmd === 'zoom_in') zi = Math.min(Z.length - 1, zi + 1);
+                else if (cmd === 'zoom_out') zi = Math.max(0, zi - 1);
+                else zi = Math.floor(cmd);
+            }
             return Promise.resolve();
         }
 
@@ -290,6 +323,13 @@
                 R.alpha = alpha;
                 if (sim && frame.world) {
                     layer('system', () => enter(frame.world, sim));
+                    if (sim !== zoomSim) {
+                        // a new flight (launch, jump, another ship): the default zoom of the player's hull, no easing, unless
+                        // the player chose a zoom of their own (the reset key hands the choice back)
+                        zoomSim = sim;
+                        if (!zoomTouched) zi = defaultZoomIndex(sim);
+                        snap = true;
+                    }
                     refreshCache(sim, now);
                     updateCamera(sim, dt, alpha);
                     lastSim = sim;
@@ -453,9 +493,13 @@
             ships.reset();
             scene.reset();
             lastSim = null;
+            zoomSim = null;
         }
 
         // ---- setup ------------------------------------------------------------------------------------------------
+        zi = defaultZoomIndex(null);
+        lz = Math.log(Z[zi]);
+        cam.zoom = Z[zi];
         const initial = setting('quality');
         if (CAPS[initial]) quality = initial;
         gov = CAPS[quality];

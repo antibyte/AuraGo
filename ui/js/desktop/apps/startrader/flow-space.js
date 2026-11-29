@@ -1,4 +1,4 @@
-/* StarTrader flow-space: main loop, view lifecycle, event router, flight actions, hyperspace and death sequence of ST.flow. */
+/* StarTrader flow-space: main loop, view lifecycle, event router, hyperspace and death sequence of ST.flow. */
 (function (root) {
     'use strict';
     const ST = root.StarTrader = root.StarTrader || {};
@@ -14,10 +14,6 @@
         return k && k.SECONDS_PER_DAY > 0 ? k.SECONDS_PER_DAY : 144;
     }
 
-    function hypot(x, y) {
-        return Math.sqrt(x * x + y * y);
-    }
-
     function playerEnt(sim) {
         try {
             return sim && ST.sim && ST.sim.player ? ST.sim.player(sim) : null;
@@ -29,6 +25,7 @@
     function create(S) {
         const C = ST.flow;
         const loops = {};
+        const loopTry = {};
         let rafId = 0;
         let lastT = 0;
         let acc = 0;
@@ -295,7 +292,7 @@
             actionsBound = true;
             const map = C.ACTION_MAP || {};
             Object.keys(map).forEach((action) => {
-                const fn = handlers[map[action]];
+                const fn = ac.handlers[map[action]];
                 if (typeof fn !== 'function') return;
                 guard(() => S.input.on(action, () => {
                     if (S.state === 'space' && !S.overlays.length && S.sim && !S.dying && !S.loading) guard(fn, 'action:' + action);
@@ -308,112 +305,18 @@
             if (p && p.catch) p.catch(() => null);
         }
 
-        // ---- flight actions (ACTION_MAP targets) ----
+        // ---- flight actions (their own module; without it the keys do nothing) ----
 
-        function currentHop() {
-            return ST.course && ST.course.nextHop ? ST.course.nextHop(S.world) : null;
-        }
-
-        function presetNav(sim) {
-            const hop = guard(() => currentHop(), 'course');
-            if (!hop || !sim || !ST.sim || !ST.sim.setNav) return;
-            guard(() => {
-                if (hop.kind === 'gate') ST.sim.setNav(sim, { kind: 'gate' });
-                else if (hop.kind === 'jump') ST.sim.setNav(sim, { kind: 'jump', id: hop.s });
-            }, 'nav');
-        }
-
-        async function gateConfirm() {
-            const world = S.world;
-            const gate = ST.routes && ST.world ? ST.routes.gateOf(ST.world.galaxy(world), world.loc.s) : null;
-            if (!gate) return hudMsg({ key: 'startrader.flow.noGate', params: {} }, 'warn') || null;
-            const fee = world.player.passes && world.player.passes.gate ? 0 : ST.routes.gateFee(world.seed, world.loc.g, gate.toG);
-            if (world.player.credits < fee) return hudMsg({ key: 'startrader.flow.noFee', params: { cr: { cr: fee } } }, 'warn') || null;
-            if (S.gateOk !== world.loc.s) {
-                const galaxies = ST.galaxy.universe(world.seed).galaxies;
-                S.holds += 1;
-                syncInput();
-                let ok = false;
-                try {
-                    ok = await S.kit.confirm({
-                        titleKey: 'startrader.flow.gateTitle',
-                        message: { key: 'startrader.flow.gateFee', params: { cr: { cr: fee }, galaxy: galaxies[gate.toG] ? galaxies[gate.toG].name : '' } }
-                    });
-                } finally {
-                    S.holds -= 1;
-                    syncInput();
-                }
-                if (!ok || S.disposed) return null;
-                S.gateOk = world.loc.s;
-            }
-            return gate;
-        }
-
-        async function gateAction() {
-            const gate = await gateConfirm();
-            const sim = S.sim;
-            const world = S.world;
-            if (!gate || !sim || S.state !== 'space') return false;
-            const gc = (ST.sim && ST.sim.C) || {};
-            const body = (sim.bodies || []).find((b) => b.kind === 'gate');
-            const p = playerEnt(sim);
-            if (body && p && hypot(p.x - body.x, p.y - body.y) <= (gc.GATE_RANGE || 600) && hypot(p.vx || 0, p.vy || 0) <= (gc.GATE_SPEED || 120)) {
-                report('jump', ST.sim.requestJump(sim, world, null));
-            } else {
-                ST.sim.setNav(sim, { kind: 'gate' });
-                ST.sim.setAutopilot(sim, true);
-                hudMsg({ key: 'startrader.flow.toGate', params: {} }, 'info');
-            }
-            return true;
-        }
-
-        function setNav(nav) {
-            if (!S.sim || S.state !== 'space') return Promise.resolve(false);
-            if (nav && nav.kind === 'gate') {
-                return gateConfirm().then((gate) => {
-                    if (!gate || !S.sim) return false;
-                    return !!ST.sim.setNav(S.sim, nav);
-                });
-            }
-            return Promise.resolve(!!ST.sim.setNav(S.sim, nav));
-        }
-
-        const handlers = {
-            openPause() { S.openOverlay('pause'); },
-            openMap() { S.openOverlay('map'); },
-            openStatus() { S.openOverlay('status'); },
-            openHelp() { S.openOverlay('help', { topic: 'controls' }); },
-            toggleView() { toggleView(); },
-            hail() { report('hail', ST.sim.hail(S.sim, S.world)); },
-            dock() { report('dock', ST.sim.requestDock(S.sim, S.world)); },
-            jump() {
-                const sim = S.sim;
-                const hop = currentHop();
-                if ((sim.nav && sim.nav.kind === 'gate') || (hop && hop.kind === 'gate')) {
-                    S.track(gateAction());
-                    return;
-                }
-                const toS = hop && hop.kind === 'jump' ? hop.s : (sim.nav && sim.nav.kind === 'jump' ? sim.nav.id : null);
-                if (toS === null || toS === undefined) {
-                    hudMsg({ key: 'startrader.flow.noRoute', params: {} }, 'warn');
-                    return;
-                }
-                report('jump', ST.sim.requestJump(sim, S.world, toS));
-            },
-            autopilot() { report('autopilot', ST.sim.setAutopilot(S.sim, !S.sim.autopilot)); },
-            cruise() { report('cruise', ST.sim.toggleCruise(S.sim)); },
-            board() { report('board', ST.sim.board(S.sim, S.world)); },
-            targetHostile() { ST.sim.cycleTarget(S.sim, 'hostile'); },
-            targetNearest() { ST.sim.cycleTarget(S.sim, 'nearest'); },
-            targetNext() { ST.sim.cycleTarget(S.sim, 'next'); },
-            warp() {
-                if (ST.sim.massLocked(S.sim)) hudMsg({ key: 'startrader.flow.massLocked', params: {} }, 'warn');
-                else report('warp', ST.sim.setSpeed(S.sim, S.sim.speed === 1 ? 4 : 1));
-            },
-            zoomIn() { camera('zoom_in'); },
-            zoomOut() { camera('zoom_out'); },
-            cloak() { if (ST.sim.toggleCloak) report('cloak', ST.sim.toggleCloak(S.sim)); }
+        const noActions = {
+            handlers: {}, presetNav() {}, setNav: () => Promise.resolve(false), cancelComm() {}, checkHail() {}, endComm() {},
+            withMissionNews: (fn) => ({ value: fn(), news: null }), showNews() {}
         };
+        const ac = ST.flowSpaceActions && ST.flowSpaceActions.create
+            ? ST.flowSpaceActions.create(S, { guard: guard, hudMsg: hudMsg, report: report, camera: camera, syncInput: syncInput, toggleView: toggleView })
+            : noActions;
+        const presetNav = (sim) => ac.presetNav(sim);
+        const cancelComm = () => ac.cancelComm();
+        const checkHail = () => ac.checkHail();
 
         // ---- audio loops ----
 
@@ -428,10 +331,18 @@
             Object.keys(loops).forEach(stopLoop);
         }
 
+        // A loop that cannot start (audio still locked) is asked for again only a few times a second, not every frame.
         function startLoop(name, opts) {
             if (loops[name] || !S.ctx.sfx) return loops[name] || null;
+            const at = S.now();
+            if (loopTry[name] !== undefined && at - loopTry[name] < C.LOOP_RETRY_MS) return null;
             const h = guard(() => S.ctx.sfx.loop(name, opts), 'sfx');
-            if (h) loops[name] = h;
+            if (h) {
+                loops[name] = h;
+                delete loopTry[name];
+            } else {
+                loopTry[name] = at;
+            }
             return h || null;
         }
 
@@ -488,54 +399,6 @@
             }
         }
 
-        function cancelComm() {
-            if (!S.commConvo) return;
-            const entry = S.commConvo;
-            S.commConvo = null;
-            guard(() => {
-                if (ST.dialogue && ST.dialogue.close) ST.dialogue.close(S.world, entry.sim, entry.convo, { cancelled: true });
-                if (S.overlays.length && S.overlays[S.overlays.length - 1].name === 'comm') S.closeOverlay();
-                S.changed('comm');
-            }, 'comm');
-        }
-
-        function checkHail() {
-            const sim = S.sim;
-            const h = sim ? sim.hail : null;
-            if (!h) {
-                S.commFor = null;
-                return;
-            }
-            if (h.state !== 'open' || S.commFor === h || S.overlays.length >= 2) return;
-            if (S.overlays.some((o) => o.name === 'comm')) return;
-            S.commFor = h;
-            guard(() => {
-                const convo = ST.dialogue.open(S.world, sim, h);
-                if (!convo) return;
-                S.openOverlay('comm', { convo: convo, sim: sim });
-            }, 'hail');
-        }
-
-        function endComm(convo) {
-            const entry = S.commConvo && S.commConvo.convo === convo ? S.commConvo : null;
-            const top = S.overlays[S.overlays.length - 1];
-            const sim = entry ? entry.sim : (top && top.name === 'comm' && top.params ? top.params.sim : null);
-            S.commConvo = null;
-            if (!S.closedConvos.has(convo)) {
-                S.closedConvos.add(convo);
-                guard(() => {
-                    if (!ST.dialogue || !ST.dialogue.close) return;
-                    if (sim) {
-                        const out = ST.dialogue.close(S.world, sim, convo);
-                        if (ST.simHails && ST.simHails.applyAll) ST.simHails.applyAll(sim, S.world, out);
-                    } else {
-                        ST.dialogue.close(S.world, null, convo);
-                    }
-                }, 'comm');
-            }
-            if (S.overlays.length && S.overlays[S.overlays.length - 1].name === 'comm') S.closeOverlay();
-            S.changed('comm');
-        }
 
         function runWatch(sim) {
             const bucket = Math.floor((sim.tick || 0) / 60);
@@ -572,7 +435,8 @@
             const sim = S.sim;
             const world = S.world;
             S.flushClock();
-            const r = guard(() => ST.world.land(world, sim, dockId), 'land');
+            const landed = ac.withMissionNews(() => guard(() => ST.world.land(world, sim, dockId), 'land'));
+            const r = landed.value;
             if (r === undefined && S.faulted) return;
             if (r && r.ok === false) {
                 refuse(r);
@@ -583,6 +447,7 @@
             delete world.flags.inFlight;
             S.transition('hub', { tab: 'market' });
             S.autosave('dock');
+            ac.showNews(landed.news);
         }
 
         function doJump(end) {
@@ -592,7 +457,8 @@
             forceInputOff();
             S.flushClock();
             const fromS = world.loc.s;
-            const r = guard(() => (gate ? ST.world.gateJump(world, sim) : ST.world.jump(world, sim, end.toS)), 'jump');
+            const jumped = ac.withMissionNews(() => guard(() => (gate ? ST.world.gateJump(world, sim) : ST.world.jump(world, sim, end.toS)), 'jump'));
+            const r = jumped.value;
             if (r === undefined && S.faulted) return;
             if (r && r.ok === false) {
                 refuse(r);
@@ -604,6 +470,7 @@
             if (!next) return;
             presetNav(next);
             S.gateOk = null;
+            ac.showNews(jumped.news);
             S.track(startHyper(next));
         }
 
@@ -698,10 +565,12 @@
             const autoRow = S.slots().find((x) => x.slot === 'auto');
             const autoExists = !!(autoRow && autoRow.exists);
             S.flushClock();
-            const res = guard(() => ST.world.death(world, sim), 'death');
+            const died = ac.withMissionNews(() => guard(() => ST.world.death(world, sim), 'death'));
+            const res = died.value;
             leaveSpace();
             if (!res) return;
             S.applyPlan(C.deathPlan(res, autoExists, S.deathCause || { key: 'startrader.flow.cause.lost', params: {} }));
+            ac.showNews(died.news);
         }
 
         function resetSimState() {
@@ -718,9 +587,37 @@
 
         // ---- space lifecycle ----
 
+        // While the view loads the hub is gone and the stage is not ready: after a short moment a card says what is going on.
+        let loadingNode = null;
+        let loadingTimer = 0;
+
+        function hideLoading() {
+            if (loadingTimer) {
+                root.clearTimeout(loadingTimer);
+                S.timers.delete(loadingTimer);
+                loadingTimer = 0;
+            }
+            if (loadingNode && loadingNode.parentNode) loadingNode.parentNode.removeChild(loadingNode);
+            loadingNode = null;
+        }
+
+        function showLoading() {
+            hideLoading();
+            loadingTimer = root.setTimeout(() => {
+                S.timers.delete(loadingTimer);
+                loadingTimer = 0;
+                if (!S.loading || S.disposed || S.state !== 'space') return;
+                const panel = S.kit.panel({ tone: 'dark', title: S.ctx.texts.t('startrader.flow.launching'), children: [] });
+                loadingNode = S.kit.el('section', { className: ['stt-screen', 'stt-overlay', 'stt-screen--loading'], attrs: { role: 'status' } }, panel.root);
+                S.ctx.layers.screen.appendChild(loadingNode);
+            }, C.LOADING_CARD_MS);
+            S.timers.add(loadingTimer);
+        }
+
         async function enterSpace(camCmd) {
             S.loading = true;
             forceInputOff();
+            showLoading();
             try {
                 ensureView();
                 if (!S.view) S.toast('startrader.error.view', 'bad');
@@ -735,6 +632,7 @@
                 S.fault(err, 'enterSpace');
             } finally {
                 S.loading = false;
+                hideLoading();
                 lastModeKey = '';
                 syncInput();
                 S.musicCheck(true);
@@ -744,6 +642,7 @@
         function leaveSpace() {
             hyperToken += 1;
             hyperState = null;
+            hideLoading();
             stopAllLoops();
             forceInputOff();
             showStage(false);
@@ -973,8 +872,8 @@
 
         return {
             start: start, launch: launch, enterSpace: enterSpace, leaveSpace: leaveSpace, hideStage: () => showStage(false),
-            onPauseChange: () => { syncInput(); if (S.isPaused()) stopAllLoops(); }, syncInput: syncInput, setNav: setNav,
-            endComm: endComm, handleEnd: handleEnd, debugStep: debugStep, applySetting: applySetting, resize: resize,
+            onPauseChange: () => { syncInput(); if (S.isPaused()) stopAllLoops(); }, syncInput: syncInput, setNav: (nav) => ac.setNav(nav),
+            endComm: (convo) => ac.endComm(convo), handleEnd: handleEnd, debugStep: debugStep, applySetting: applySetting, resize: resize,
             setView: setView, dispose: dispose, disposeParts: disposeParts, fps: fps, camera: camera, toggleView: toggleView,
             forceInputOff: forceInputOff, checkActive: checkActive, resetSimState: resetSimState,
         };

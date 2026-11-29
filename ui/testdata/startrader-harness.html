@@ -16,7 +16,10 @@
 </head>
 <body>
 <!-- Dev harness for StarTrader. Served by scripts/startrader-dev-server.mjs and never shipped.
-     Query: seed, scenario, screen, view (3d|2d), quality (auto|low|medium|high|ultra), lang, w, h, run=<js>. -->
+     Query: seed, scenario, screen, view (3d|2d), quality (auto|low|medium|high|ultra), lang, w, h, run=<js>.
+     window.__sttSpy records the sound effects, loops and music situations the game asked for;
+     skip=<file.js,...> leaves modules out (error card); audio=off removes WebAudio and the sound modules;
+     window.__sttActive = false makes the shell report the window as inactive (hidden or in the background). -->
 <div id="host"></div>
 <pre id="harness-out" data-state="pending">starting</pre>
 <script>
@@ -87,6 +90,44 @@
         try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch (err) { console.warn('[harness] settings not stored', err); }
     }
 
+    // window.__sttSpy lists what the game asks of the sound modules, so a script can count effects and music cues.
+    function installSpy() {
+        var ST = window.StarTrader || {};
+        var spy = window.__sttSpy = { sfx: [], loops: [], music: [], frames: [], reset: function () { spy.sfx.length = 0; spy.loops.length = 0; spy.music.length = 0; } };
+        // messages of the music frame with their time, to see how long the frame takes to answer
+        window.addEventListener('message', function (ev) {
+            var d = ev.data;
+            if (d && d.startrader === 1 && spy.frames.length < 60) spy.frames.push(Math.round(performance.now()) + ':' + d.type);
+        });
+        function cueNames(first) {
+            if (Array.isArray(first)) return first.map(cueNames).join('+');
+            return first && typeof first === 'object' ? (first.stop ? 'stop:' : (first.loop ? 'loop:' : '')) + first.name : String(first);
+        }
+        if (ST.sfx && typeof ST.sfx.create === 'function' && !ST.sfx.__spied) {
+            var makeSfx = ST.sfx.create;
+            ST.sfx.__spied = true;
+            ST.sfx.create = function () {
+                var inst = makeSfx.apply(this, arguments);
+                if (!inst) return inst;
+                var play = inst.play, loop = inst.loop;
+                inst.play = function (first) { spy.sfx.push(cueNames(first)); return play.apply(inst, arguments); };
+                inst.loop = function (name) { spy.loops.push(String(name)); return loop.apply(inst, arguments); };
+                return inst;
+            };
+        }
+        if (ST.music && typeof ST.music.create === 'function' && !ST.music.__spied) {
+            var makeMusic = ST.music.create;
+            ST.music.__spied = true;
+            ST.music.create = function () {
+                var inst = makeMusic.apply(this, arguments);
+                if (!inst) return inst;
+                var set = inst.setSituation;
+                inst.setSituation = function (name) { spy.music.push(String(name)); return set.apply(inst, arguments); };
+                return inst;
+            };
+        }
+    }
+
     async function start() {
         host.style.width = size('w', 1280) + 'px';
         host.style.height = size('h', 800) + 'px';
@@ -96,9 +137,17 @@
         await Promise.all(STYLES.map(loadStyle));
         var list = await (await fetch('/harness/modules.json', { cache: 'no-store' })).json();
         var loaded = 0;
+        // skip=<file.js,...> leaves modules out, to see the error card; audio=off removes WebAudio and the music and effect modules
+        var skip = (params.get('skip') || '').split(',').filter(Boolean);
+        if (params.get('audio') === 'off') {
+            skip.push('music.js', 'sfx.js', 'sfx-recipes.js', 'strudel-player.js', 'music-tracks.js');
+            window.AudioContext = undefined;
+            window.webkitAudioContext = undefined;
+        }
         for (var i = 0; i < list.modules.length; i++) {
             var entry = list.modules[i];
             if (!entry.exists) { console.warn('[harness] missing', entry.path); continue; }
+            if (skip.some(function (name) { return entry.path.slice(entry.path.lastIndexOf('/') + 1) === name; })) { console.log('[harness] skipped', entry.path); continue; }
             await loadScript(entry.path);
             loaded++;
         }
@@ -108,6 +157,7 @@
         }
 
         writeSettings();
+        installSpy();
         var app = window.StarTraderApp;
         var debug = app.debug || {};
         var lang = document.documentElement.lang;
@@ -116,7 +166,7 @@
             t: function (key) { return key; },
             api: async function () { return {}; },
             readonly: false,
-            isActive: function () { return true; },
+            isActive: function () { return window.__sttActive !== false; },
             notify: console.log,
             lang: lang
         });

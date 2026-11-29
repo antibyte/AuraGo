@@ -52,14 +52,16 @@
         return !!o && Object.prototype.hasOwnProperty.call(o, k);
     }
 
+    // A canvas ELEMENT whenever a document exists (callers may put results into the page); OffscreenCanvas is the
+    // working surface only where there is no document.
     function newCanvas(w, h) {
-        if (typeof root.OffscreenCanvas === 'function') return new root.OffscreenCanvas(w, h);
         if (root.document && typeof root.document.createElement === 'function') {
             const c = root.document.createElement('canvas');
             c.width = w;
             c.height = h;
             return c;
         }
+        if (typeof root.OffscreenCanvas === 'function') return new root.OffscreenCanvas(w, h);
         return null;
     }
 
@@ -385,6 +387,7 @@
             ctx.save();
             ctx.translate(x, y);
             if (o.angle) ctx.rotate(o.angle);
+            ctx.imageSmoothingQuality = 'high';
             ctx.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
             ctx.drawImage(cv, -dw / 2, -dh / 2, dw, dh);
             ctx.restore();
@@ -506,6 +509,28 @@
         return api;
     }
 
+    // ---- the escape capsule ------------------------------------------------------------------------------------------
+    // The capsule leaves the wreck along the ship's last velocity turned 40 degrees to the left (counter-clockwise in
+    // simulation coordinates), nose first, at 60 units per second, for as long as the death sequence lasts. One pure rule
+    // for the 2D and the 3D view; angle is a simulation heading (radians, counter-clockwise from +x; the picture's own up
+    // sits at angle = PI / 2 - heading on the 2D canvas, as for ships).
+    const CAPSULE_TURN = 40 * Math.PI / 180;
+    const CAPSULE_SPEED = 60;
+    const CAPSULE_SECONDS = 1.5;
+
+    // capsule(ev, t) with the death event ev { pod, x, y, vx?, vy?, heading? } and t seconds since it -> { x, y, angle } or
+    // null (no capsule was fitted, the event is malformed or the sequence is over). A death event without velocity falls back
+    // to its heading, then to +x.
+    function capsule(ev, t) {
+        if (!ev || typeof ev !== 'object' || !ev.pod || !finite(ev.x) || !finite(ev.y)) return null;
+        if (!finite(t) || t < 0 || t > CAPSULE_SECONDS) return null;
+        const vx = finite(ev.vx) ? ev.vx : 0;
+        const vy = finite(ev.vy) ? ev.vy : 0;
+        const base = Math.hypot(vx, vy) > 1e-6 ? Math.atan2(vy, vx) : (finite(ev.heading) ? ev.heading : 0);
+        const a = base + CAPSULE_TURN;
+        return { x: ev.x + Math.cos(a) * CAPSULE_SPEED * t, y: ev.y + Math.sin(a) * CAPSULE_SPEED * t, angle: a };
+    }
+
     function clear() {
         epoch++;
         beltMemo = null;
@@ -531,6 +556,7 @@
 
     ST.propArt = {
         stationProp: stationProp, info: info, sprite: sprite, draw: draw, buoys: buoys, rockNode: rockNode, onChange: onChange,
-        belt: belt, beltShare: beltShare, beltBudget: beltBudget, topAngle: topAngle, clear: clear
+        belt: belt, beltShare: beltShare, beltBudget: beltBudget, topAngle: topAngle, capsule: capsule, CAPSULE_SECONDS: CAPSULE_SECONDS,
+        clear: clear
     };
 })(typeof window !== 'undefined' ? window : globalThis);

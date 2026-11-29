@@ -11,6 +11,8 @@
     const MARGIN = 0.06;
     const TWO_PI = Math.PI * 2;
     const THUMB_MAX = 64;
+    const STAND_IN = 128;
+    const AMBIENT = 0.15;           // the night side keeps this share of the surface colour (starlight and glow of the sky)
 
     const pixelCache = new Map();       // key -> { pix, tex, bytes, bodyId }
     let pixelBytes = 0;
@@ -41,12 +43,17 @@
         return !!body && typeof body === 'object' && PP() && PP().KINDS.indexOf(body.kind) >= 0 && body.kind !== 'station';
     }
 
+    // A canvas ELEMENT whenever a document exists (callers may put results into the page); OffscreenCanvas is the
+    // working surface only where there is no document.
     function newCanvas(w, h) {
+        if (root.document && typeof root.document.createElement === 'function') {
+            const c = root.document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            return c;
+        }
         if (typeof root.OffscreenCanvas === 'function') return new root.OffscreenCanvas(w, h);
-        const c = root.document.createElement('canvas');
-        c.width = w;
-        c.height = h;
-        return c;
+        return null;
     }
 
     function toCanvas(buf, w, h) {
@@ -324,7 +331,7 @@
                     }
                     continue;
                 }
-                const diffuse = 0.06 + 0.94 * Math.max(0, ndl);
+                const diffuse = AMBIENT + (1 - AMBIENT) * Math.max(0, ndl);
                 const limb = 0.55 + 0.45 * Math.sqrt(nz);
                 const tx = nx * rd.ct - ny * rd.st;
                 const ty = nx * rd.st + ny * rd.ct;
@@ -424,14 +431,18 @@
         return DIAMS[DIAMS.length - 1];
     }
 
+    // The plain sphere that stands in while a planet's surface is being made: the kind's own colour, lit from the star's
+    // side with a soft terminator and a dim night side, so it never shows as a black disc.
     function drawFallback(ctx, body, x, y, r, light, mean) {
         const kind = body && body.kind;
         const base = mean || (PP() && PP().LAND0 && PP().LAND0[kind]) || '#777777';
         const lx = Math.cos(light);
         const ly = Math.sin(light);
-        const g = ctx.createRadialGradient(x + lx * r * 0.4, y + ly * r * 0.4, r * 0.05, x, y, r);
+        const g = ctx.createRadialGradient(x + lx * r * 0.5, y + ly * r * 0.5, r * 0.08, x + lx * r * 0.15, y + ly * r * 0.15, r * 1.25);
         g.addColorStop(0, ST.util.mixHex(base, '#ffffff', 0.2));
-        g.addColorStop(1, ST.util.shadeHex(base, -0.7));
+        g.addColorStop(0.45, base);
+        g.addColorStop(0.8, ST.util.shadeHex(base, -0.62));
+        g.addColorStop(1, ST.util.shadeHex(base, -0.8));
         ctx.beginPath();
         ctx.arc(x, y, r, 0, TWO_PI);
         ctx.fillStyle = g;
@@ -439,10 +450,10 @@
         const atmo = PP() && PP().ATMO[kind];
         if (atmo) {
             ctx.beginPath();
-            ctx.arc(x, y, r * 1.02, 0, TWO_PI);
+            ctx.arc(x, y, r * 1.015, 0, TWO_PI);
             ctx.strokeStyle = atmo;
             ctx.globalAlpha = 0.3;
-            ctx.lineWidth = Math.max(1, r * 0.05);
+            ctx.lineWidth = Math.max(1, r * 0.04);
             ctx.stroke();
             ctx.globalAlpha = 1;
         }
@@ -549,6 +560,14 @@
                 }
                 if (!hit) {
                     for (let i = DIAMS.indexOf(d) - 1; i >= 0 && !hit; i--) hit = sphereCache.get(base + DIAMS[i] + tail);
+                }
+                if (!hit && d > STAND_IN) {
+                    // a large sphere is still being painted: a small one, painted at once, stands in so the planet never flashes plain
+                    hit = finishRender(keyOf(body.id, STAND_IN, lightQ, rotQ, night, atmoOn).key, (function () {
+                        const rd = startRender(ent.pix, STAND_IN, lightQ / 64 * TWO_PI, rotQ / 128 * TWO_PI, night, atmoOn, body.kind === 'lava');
+                        renderRows(rd, 0);
+                        return rd;
+                    })());
                 }
                 if (hit) {
                     drawCached(ctx, hit, x, y, r);

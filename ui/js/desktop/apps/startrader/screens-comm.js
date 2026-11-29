@@ -109,7 +109,7 @@
         function paintCrest() {
             if (!crestCanvas.c2d) return;
             crestCanvas.c2d.clearRect(0, 0, CREST, CREST);
-            if (crestFaction) ST.screensG.drawEmblem(crestCanvas.c2d, crestFaction, CREST / 2, CREST / 2, CREST);
+            if (crestFaction) ST.screensG.drawEmblem(crestCanvas.c2d, crestFaction, 0, 0, CREST);
         }
         ST.screensG.observe(picCanvas.el, function () {
             picCanvas.resize(PIC_W, PIC_H);
