@@ -20,7 +20,13 @@ type thumbCache struct {
 	log   *slog.Logger
 }
 
-func thumbURL(videoID string) string { return "https://i.ytimg.com/vi/" + videoID + "/mqdefault.jpg" }
+// thumbURL returns "" unless videoID is a valid video id.
+func thumbURL(videoID string) string {
+	if !ValidVideoID(videoID) {
+		return ""
+	}
+	return "https://i.ytimg.com/vi/" + videoID + "/mqdefault.jpg"
+}
 
 func (c *thumbCache) file(prefix, id string) string {
 	if c.dir == "" {
@@ -29,8 +35,19 @@ func (c *thumbCache) file(prefix, id string) string {
 	return filepath.Join(c.dir, prefix+id)
 }
 
-func (c *thumbCache) videoFile(id string) string  { return c.file("v_", id) }
-func (c *thumbCache) avatarFile(id string) string { return c.file("c_", id) }
+func (c *thumbCache) videoFile(id string) string {
+	if !ValidVideoID(id) {
+		return ""
+	}
+	return c.file("v_", id)
+}
+
+func (c *thumbCache) avatarFile(id string) string {
+	if !ValidChannelID(id) {
+		return ""
+	}
+	return c.file("c_", id)
+}
 
 func (c *thumbCache) removeVideos(ids []string) {
 	for _, id := range ids {
@@ -55,6 +72,9 @@ func sniffImage(data []byte) string {
 
 // get serves file when it holds a valid image, else fetches src (allowlisted hosts only) and caches it.
 func (c *thumbCache) get(ctx context.Context, file, src string) ([]byte, string, error) {
+	if src == "" {
+		return nil, "", fmt.Errorf("%w: image id", ErrInvalidInput)
+	}
 	if file != "" {
 		if f, err := os.Open(file); err == nil {
 			data, rerr := io.ReadAll(io.LimitReader(f, ImageLimit+1))

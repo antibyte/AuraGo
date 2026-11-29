@@ -68,6 +68,7 @@ func (p *poller) pass(ctx context.Context) (int, error) {
 		return 0, nil
 	}
 	polled := 0
+	failed := map[string]bool{} // channels whose poll errored this pass; they stay due but are not retried until the next pass
 	for polled < pollMaxPerPass {
 		now := p.now()
 		pause, err := p.store.Pause(ctx)
@@ -82,9 +83,18 @@ func (p *poller) pass(ctx context.Context) (int, error) {
 				return polled, err
 			}
 		}
-		due, err := p.store.DueChannels(ctx, now, pollBatch)
-		if err != nil || len(due) == 0 {
+		due, err := p.store.DueChannels(ctx, now, pollBatch+len(failed))
+		if err != nil {
 			return polled, err
+		}
+		fresh := due[:0]
+		for _, ch := range due {
+			if !failed[ch.ID] {
+				fresh = append(fresh, ch)
+			}
+		}
+		if due = fresh; len(due) == 0 {
+			return polled, nil
 		}
 		settings, err := p.store.EffectiveSettings(ctx, p.lang())
 		if err != nil {
@@ -96,8 +106,16 @@ func (p *poller) pass(ctx context.Context) (int, error) {
 			}
 			paused, err := p.pollChannel(ctx, ch, settings, p.now())
 			polled++
-			if err != nil || paused {
-				return polled, err
+			if err != nil {
+				if ctx.Err() != nil {
+					return polled, ctx.Err()
+				}
+				p.log.Warn("[TubeWatch] Channel poll failed", "channel", ch.ID, "error", err)
+				failed[ch.ID] = true
+				continue
+			}
+			if paused {
+				return polled, nil
 			}
 			if p.gap > 0 && !sleepCtx(ctx, p.gap) {
 				return polled, ctx.Err()
@@ -113,7 +131,9 @@ func (p *poller) pollChannel(ctx context.Context, ch Channel, st Settings, now t
 	if out.pause != nil {
 		return true, p.store.SetPause(ctx, *out.pause)
 	}
-	ch.LastPolledAt = now
+	if err := ctx.Err(); err != nil {
+		return false, err // shutdown, not a channel failure
+	}
 	if out.code != "" {
 		ch.Failures++
 		ch.LastError, ch.NextPollAt = out.code, nextSlot(ch.ID, now, interval)
@@ -122,7 +142,8 @@ func (p *poller) pollChannel(ctx context.Context, ch Channel, st Settings, now t
 		}
 		return false, p.store.SaveChannelPoll(ctx, ch)
 	}
-	seeding := ch.Status == ChannelPending
+	// Seeding means "never polled successfully" (or re-seeding after include_shorts was switched on).
+	seeding := ch.LastPolledAt.IsZero() || ch.Status == ChannelPending
 	known, err := p.store.KnownVideoIDs(ctx, ch.ID)
 	if err != nil {
 		return false, err
@@ -133,40 +154,46 @@ func (p *poller) pollChannel(ctx context.Context, ch Channel, st Settings, now t
 			continue
 		}
 		v := Video{ID: e.VideoID, ChannelID: ch.ID, Title: e.Title, Description: e.Description, PublishedAt: e.Published, DetectedAt: now, IsShort: e.IsShort, Seen: seeding, Seeded: seeding}
-		inserted, err := p.store.InsertVideo(ctx, v)
+		var job *Job
+		if !seeding {
+			job = p.newVideoJob(ch, v, st, now)
+		}
+		inserted, err := p.store.InsertVideoWithJob(ctx, v, job)
 		if err != nil {
 			return false, err
 		}
 		if inserted && !seeding {
-			if err := p.onNewVideo(ctx, ch, v, st, now); err != nil {
-				return false, err
-			}
+			p.notifyNewVideo(ctx, ch, v)
 		}
 	}
 	if seeding && !ch.HasAvatar {
 		p.backfillAvatar(ctx, ch.ID)
 	}
-	ch.Status, ch.Failures, ch.LastError, ch.NextPollAt = ChannelOK, 0, "", nextSlot(ch.ID, now, interval)
+	ch.Status, ch.Failures, ch.LastError, ch.NextPollAt, ch.LastPolledAt = ChannelOK, 0, "", nextSlot(ch.ID, now, interval), now
 	if err := p.store.SaveChannelPoll(ctx, ch); err != nil {
 		return false, err
 	}
 	return false, p.prune(ctx, ch.ID, now)
 }
 
-func (p *poller) onNewVideo(ctx context.Context, ch Channel, v Video, st Settings, now time.Time) error {
-	var err error
+// newVideoJob returns the job stored together with a newly detected video, or nil when the mode needs none.
+func (p *poller) newVideoJob(ch Channel, v Video, st Settings, now time.Time) *Job {
 	switch ch.Mode {
 	case ModeNotify:
-		if p.notify != nil {
-			p.notify(ctx, Notification{Kind: "new_video", Title: cleanText(ch.Title, 80), Body: cleanText(v.Title, 200), VideoID: v.ID, ChannelID: ch.ID})
-		}
 		if st.DeliveryChannel != "" {
-			_, err = p.store.InsertJob(ctx, Job{VideoID: v.ID, State: JobDone, Source: SourceNotify, Delivery: DeliveryPending, NextRunAt: now, CreatedAt: now, UpdatedAt: now})
+			return &Job{VideoID: v.ID, State: JobDone, Source: SourceNotify, Delivery: DeliveryPending, NextRunAt: now, CreatedAt: now, UpdatedAt: now}
 		}
 	case ModeSummarize:
-		_, err = p.store.InsertJob(ctx, Job{VideoID: v.ID, State: JobQueued, NextRunAt: v.DetectedAt.Add(SummaryDelay), CreatedAt: now, UpdatedAt: now})
+		return &Job{VideoID: v.ID, State: JobQueued, NextRunAt: v.DetectedAt.Add(SummaryDelay), CreatedAt: now, UpdatedAt: now}
 	}
-	return err
+	return nil
+}
+
+// notifyNewVideo runs after the video and its job are committed.
+func (p *poller) notifyNewVideo(ctx context.Context, ch Channel, v Video) {
+	if ch.Mode == ModeNotify && p.notify != nil {
+		p.notify(ctx, Notification{Kind: "new_video", Title: cleanText(ch.Title, 80), Body: cleanText(v.Title, 200), VideoID: v.ID, ChannelID: ch.ID})
+	}
 }
 
 func (p *poller) fetchChannelFeed(ctx context.Context, ch Channel) feedOutcome {

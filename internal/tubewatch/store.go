@@ -302,6 +302,33 @@ func (s *Store) InsertVideo(ctx context.Context, v Video) (bool, error) {
 	return n > 0, nil
 }
 
+// InsertVideoWithJob stores a new video and its job (nil for none) in one transaction.
+// It reports false, and stores nothing, when the video already exists.
+func (s *Store) InsertVideoWithJob(ctx context.Context, v Video, j *Job) (bool, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx, `INSERT INTO videos(id,channel_id,title,description,published_at,detected_at,is_short,seen,seeded) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`,
+		v.ID, v.ChannelID, v.Title, v.Description, unixOf(v.PublishedAt), unixOf(v.DetectedAt), boolInt(v.IsShort), boolInt(v.Seen), boolInt(v.Seeded))
+	if err != nil {
+		return false, err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return false, nil
+	}
+	if j != nil {
+		if _, err := tx.ExecContext(ctx, jobInsert+" ON CONFLICT(video_id) DO NOTHING", jobArgs(*j)...); err != nil {
+			return false, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 func (s *Store) Video(ctx context.Context, id string) (Video, error) {
 	v, err := scanVideo(s.db.QueryRowContext(ctx, videoSelect+"WHERE v.id = ?", id))
 	if errors.Is(err, sql.ErrNoRows) {
