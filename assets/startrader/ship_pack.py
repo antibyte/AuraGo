@@ -324,10 +324,6 @@ def pack(args):
         if rocks:
             manifest["props"]["asteroids"] = {"file": "props.glb", "source": "varco", "nodes": list(rocks),
                                               "rocks": rocks}
-    elif os.path.exists(props):                          # the procedural stand-ins of build_props.py
-        shutil.copyfile(props, os.path.join(PACK, "props.glb"))
-        manifest["props"]["pod"] = {"file": "props.glb", "node": "pod", "length": 4.4}
-        manifest["props"]["asteroids"] = {"file": "props.glb", "nodes": ["rock_0", "rock_1", "rock_2", "rock_3"]}
     with open(os.path.join(PACK, "LICENSE.txt"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(LICENSE)
     for name in sorted(os.listdir(PACK)):

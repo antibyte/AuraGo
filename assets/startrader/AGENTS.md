@@ -19,8 +19,7 @@ The game code that reads these files is `../../ui/js/desktop/apps/startrader/AGE
 | `ships/provenance.json` | Generated | Prompts, hashes and generation records of the painted design sheets; written by `ship_pack.py` |
 | `__pycache__/` | Cache | Python bytecode from earlier runs; not source, do not commit it |
 
-`build_props.py` is obsolete. It is the stand-in generator from before the VARCO props; it is being removed together with
-its fallback branch in `ship_pack.py`. It is not a pipeline step and must not be run. The props are built by `build_extras.py`.
+The props (cargo pod, mine, missile, buoy, escape pod, asteroids) are built by `build_extras.py`.
 
 The image script itself is `../../scripts/build_startrader_art.py`. Its modes are `--import <rawdir> <promptsdir> [ids]`,
 `[--write]` (measure the committed WebP files and, with `--write`, write `atlas.json` and `provenance.json`), `--check` and `--list`.

@@ -374,10 +374,6 @@ The steps, with the commands from the script headers. Run them from the reposito
    present.
 7. The locale files: `node scripts/startrader-i18n.mjs`, then `node scripts/startrader-i18n.mjs --check`.
 
-The old procedural props script `assets/startrader/build_props.py` is obsolete: it is the stand-in generator
-from before the VARCO props, and it is being removed together with its fallback branch in `ship_pack.py`. It is
-not a pipeline step.
-
 What can be repeated from the repository alone:
 
 - The `--check` and `--list` modes of step 6, the measure mode of step 6, the `--check` mode of step 5,
