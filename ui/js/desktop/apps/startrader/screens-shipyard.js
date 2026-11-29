@@ -122,7 +122,7 @@
         const bpC = g.canvas(ctx, 320, 120, 'stt-yard-bpcanvas');
         const bpBox = h('div', { className: 'stt-yard-bpbox' }, [bpC.el]);
         const bpPanel = b.panel({ titleKey: 'startrader.yard.blueprint', className: 'stt-yard-bppanel', children: [bpBox] });
-        const offC = g.canvas(ctx, 320, 120, 'stt-yard-off');
+        const offC = g.canvas(ctx, 320, 120, 'stt-yard-off', true);
 
         const paintUi = buildPaint();
         paintUi.panel.root.hidden = true;
@@ -339,6 +339,7 @@
             // the silhouette stays above the dimension line and its label
             const avail = Math.max(24, c.h - 46);
             const cy = 6 + avail / 2;
+            // the blueprint is a drawing in one ink colour: it has no livery on purpose (null), it need not match the 3D model
             const drawn = g.shipDraw(ctx, o, r.hull, 'side', null, c.w / 2, cy, c.w * 0.74, avail);
             if (!blueprintTint(o, offC.pw, offC.ph, tok.bpInk)) {
                 o.globalCompositeOperation = 'source-in';

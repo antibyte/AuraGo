@@ -940,7 +940,7 @@ function mkView(o = {}) {
     const host = new FakeEl('div');
     const st = { controls: o.controls || 'keys', quality: o.quality || 'auto' };
     const view = env.ST.view2d.create({
-        host, settings: () => st, signal: null, reduced: () => !!o.reduced, onFallback() {}, seed: 'test-seed', t, zoom: o.zoom === undefined ? 1 : o.zoom
+        host, settings: () => st, signal: null, reduced: () => !!o.reduced, onFallback() {}, seed: 'test-seed', t, fmt: o.fmt, zoom: o.zoom === undefined ? 1 : o.zoom
     });
     view.resize(800, 600, 1);
     const ctx = view.canvas.getContext('2d');
@@ -962,6 +962,20 @@ await check('view2d-nav-marker-clears-the-top-row', VIEW, () => {
     const labels = ctx.calls.filter((c) => c[0] === 'fillText' && /ku/.test(String(c[1])));
     assert.ok(labels.length >= 1, 'the distance label is drawn at the edge');
     labels.forEach((c) => assert.ok(c[3] >= 78, 'label below the HUD top row, y = ' + c[3]));
+    view.dispose();
+});
+
+await check('view2d-nav-marker-distance-reads-like-the-hud', VIEW, () => {
+    // the label at the course marker uses the number format of the NAV read-out: 2067 reads "2,067", as in the HUD
+    const fmt = { num: (v, d) => Number(v).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }) };
+    const { env, view, ctx } = mkView({ fmt });
+    const sim = mkSim();
+    const p = sim.ents[0];
+    sim.nav = { kind: 'body', id: 'g0-s0-b1', x: (p.x || 0) + 2067, y: p.y || 0 };
+    ctx.calls.length = 0;
+    view.render(vf(env, sim, mkWorld()));
+    const labels = ctx.calls.filter((c) => c[0] === 'fillText' && /unit_u/.test(String(c[1]))).map((c) => String(c[1]));
+    assert.ok(labels.some((l) => l.startsWith('2,067 ')), 'the label has the thousands separator: ' + JSON.stringify(labels));
     view.dispose();
 });
 

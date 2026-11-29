@@ -404,8 +404,12 @@
 
         function distLabel(d) {
             const t = typeof env.t === 'function' ? env.t : null;
-            if (d < 10000) return Math.round(d) + (t ? ' ' + t('startrader.view.unit_u') : '');
-            return (d / 1000).toFixed(1) + (t ? ' ' + t('startrader.view.unit_ku') : '');
+            // the same number format as the NAV read-out of the HUD (thousands separator, decimals of the language)
+            const nf = env.fmt && typeof env.fmt.num === 'function' ? env.fmt.num : null;
+            const big = d >= 10000;
+            const v = big ? d / 1000 : Math.round(d);
+            const shown = nf ? nf(v, big ? 1 : 0) : (big ? v.toFixed(1) : String(v));
+            return shown + (t ? ' ' + t(big ? 'startrader.view.unit_ku' : 'startrader.view.unit_u') : '');
         }
 
         function layerBrackets() {

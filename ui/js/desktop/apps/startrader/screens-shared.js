@@ -101,9 +101,10 @@
 
     // ---- canvases ----------------------------------------------------------------------------------
 
-    function canvas(ctx, cssW, cssH, cls) {
+    // readBack: true for a canvas whose pixels are read with getImageData; it is kept in main memory (willReadFrequently).
+    function canvas(ctx, cssW, cssH, cls, readBack) {
         const el = ctx.el('canvas', { className: cls || '' });
-        const out = { el: el, c2d: el.getContext ? el.getContext('2d') : null, w: 0, h: 0, pw: 0, ph: 0, dpr: 1, resize: null };
+        const out = { el: el, c2d: el.getContext ? (readBack ? el.getContext('2d', { willReadFrequently: true }) : el.getContext('2d')) : null, w: 0, h: 0, pw: 0, ph: 0, dpr: 1, resize: null };
         out.resize = function (cw, ch) {
             const dpr = Math.min(2, root.devicePixelRatio || 1);
             out.dpr = dpr;

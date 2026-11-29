@@ -44,6 +44,15 @@
     function create(opts) {
         const o = opts || {};
         const host = o.host;
+        // The number format of the game (the one the HUD reads distances with): the caller's own, else one made for the language of the window.
+        const distFmt = () => {
+            if (o.fmt && typeof o.fmt.num === 'function') return o.fmt;
+            try {
+                const holder = host && typeof host.closest === 'function' ? host.closest('[lang]') : null;
+                const lang = (holder && holder.getAttribute('lang')) || 'en';
+                return ST.kit && ST.kit.format && ST.kit.format.create ? ST.kit.format.create(lang, (k) => k) : null;
+            } catch (e) { return null; }
+        };
         const ac = new AbortController();
         const kitEl = ST.kit && typeof ST.kit.el === 'function' ? ST.kit.el : null;
         const canvas = kitEl ? kitEl('canvas', { className: 'stt-view-canvas stt-view2d' }) : root.document.createElement('canvas');
@@ -161,7 +170,7 @@
         const scene = ST.view2dScene ? ST.view2dScene.create({ ctx, cam, R, signal: ac.signal }) : {
             build: () => false, ground: noop, star: noop, orbits: noop, bodies: noop, jumpRings: noop, stats: () => ({ bodies: 0, spheres: 0 }), reset: noop
         };
-        const ships = ST.view2dShips ? ST.view2dShips.create({ ctx, cam, R, ptr, t: o.t, setting }) : {
+        const ships = ST.view2dShips ? ST.view2dShips.create({ ctx, cam, R, ptr, t: o.t, fmt: distFmt(), setting }) : {
             ships: noop, brackets: noop, noteHits: noop, radiusOf: () => 20, stats: () => ({ ships: 0, sprites: 0 }), reset: noop
         };
 

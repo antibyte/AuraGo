@@ -125,6 +125,9 @@
 
 /* a card (pause, load, save, settings, help, comm, the loading card, the fault card) is centred; a full screen shown as an
    overlay (map, status) fills the area and keeps its own layout */
+/* the fault card over the title sits in the free space right of the title's button column (same left edge and width as .stt-title__col) */
+.stt-app:not(.stt-w-compact):has(.stt-title) .stt-screen--fault { padding-left: calc(clamp(20px, 5vw, 72px) + min(420px, 86%) + 16px); }
+
 .stt-app .stt-overlay:is(.stt-map, .stt-status) {
     display: flex;
     flex-direction: column;

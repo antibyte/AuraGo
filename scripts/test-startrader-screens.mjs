@@ -1399,6 +1399,89 @@ await gate('hub-refresh-waits-for-release', CORE.concat(['screens-hub']), async 
     ctx.abort();
 });
 
+// A refresh and a resize that keeps the layout leave the nodes of the tab row, the news ticker and the Launch button alone, so a
+// press that began on one of them still ends on it (the tab row is built by show() and by a resize across the compact threshold only).
+await gate('hub-controls-keep-their-nodes', CORE.concat(['screens-hub']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-hub']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    const dock = ST.world.dock(world);
+    const seen = { tab: [], launch: 0 };
+    const tabs = {};
+    const ctx = screenCtx(H, world, dock, {
+        screen: (id) => tabs[id] || (tabs[id] = { root: H.doc.createElement('div'), show() {}, hide() {}, refresh() {}, key() { return false; } }),
+        actions: { tab: (id) => seen.tab.push(id), launch: () => { seen.launch += 1; }, nextHop: () => null, changed() {}, isActive: () => true }
+    });
+    const hub = ST.screens.hub.create(ctx);
+    hub.show({ tab: 'market' });
+    const grab = () => ({
+        tabs: hub.root.querySelector('.stt-hub__tabs').querySelectorAll('button'),
+        ticker: hub.root.querySelector('.stt-hub__ticker'),
+        launch: hub.root.querySelector('.stt-hub__launch')
+    });
+    const before = grab();
+    assert.ok(before.tabs.length >= 5 && before.ticker && before.launch, 'tab buttons, ticker and Launch button are there');
+    const same = (what) => {
+        const now = grab();
+        assert.equal(now.tabs.length, before.tabs.length, what + ': same number of tab buttons');
+        now.tabs.forEach((b, i) => assert.ok(b === before.tabs[i], what + ': tab button ' + i + ' is the same node'));
+        assert.ok(now.ticker === before.ticker, what + ': the ticker is the same node');
+        assert.ok(now.launch === before.launch, what + ': the Launch button is the same node');
+        [before.ticker, before.launch].concat(before.tabs).forEach((b) => assert.ok(hub.root.contains(b), what + ': the node is still in the hub'));
+    };
+    hub.refresh();
+    hub.refresh();
+    same('after two refreshes');
+    world.player.credits += 777;
+    world.news = [{ text: { key: 'startrader.hub.noNews', params: {} } }].concat(world.news || []);
+    hub.refresh();
+    same('after a refresh with new credits and news');
+    hub.resize(1000, 600);
+    same('after a resize inside the same width class');
+    // the handlers of the very same nodes still run
+    const first = before.tabs.slice(1).find((b) => !b.disabled);
+    first.click();
+    before.ticker.click();
+    before.launch.click();
+    assert.equal(seen.launch, 1, 'the Launch button still launches');
+    assert.ok(seen.tab.length >= 2, 'the tab button and the ticker still switch tabs');
+    hub.dispose();
+    ctx.abort();
+});
+
+// Chrome warns about repeated getImageData on a canvas that is not read-back optimised: the helper has an option for such a canvas,
+// the shipyard asks for it for the off-screen blueprint canvas only, and every drawn-only canvas keeps the plain context.
+await gate('yard-readback-canvas-flag', CORE.concat(['screens-shared', 'screens-shipyard']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-shipyard']), dict);
+    const ST = H.ST;
+    const asked = [];
+    const make = H.doc.createElement;
+    H.doc.createElement = (tag) => {
+        const n = make(tag);
+        if (String(tag).toLowerCase() === 'canvas') {
+            const plain = n.getContext;
+            n.getContext = function (kind, opts) { asked.push({ cls: n.className, opts: opts || null }); return plain.call(n, kind, opts); };
+        }
+        return n;
+    };
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    const dock = ST.world.dock(world);
+    const ctx = screenCtx(H, world, dock, {});
+    ST.screensG.canvas(ctx, 10, 10, 'stt-probe-plain');
+    ST.screensG.canvas(ctx, 10, 10, 'stt-probe-read', true);
+    assert.equal(asked.find((a) => a.cls === 'stt-probe-plain').opts, null, 'a canvas that is only drawn keeps the plain context');
+    assert.deepEqual(plain(asked.find((a) => a.cls === 'stt-probe-read').opts), { willReadFrequently: true }, 'a read-back canvas says so');
+    asked.length = 0;
+    const yard = ST.screens.shipyard.create(ctx);
+    const flagged = asked.filter((a) => a.opts && a.opts.willReadFrequently === true).map((a) => a.cls);
+    assert.deepEqual(flagged, ['stt-yard-off'], 'only the off-screen blueprint canvas is read back: ' + JSON.stringify(asked));
+    assert.ok(asked.some((a) => a.cls === 'stt-yard-bpcanvas' && !a.opts), 'the visible blueprint canvas is only drawn');
+    if (yard && yard.dispose) yard.dispose();
+    ctx.abort();
+});
+
 // The title prints at most eight characters of a build hash; a short stamp stays as it is.
 await gate('title-build-stamp', CORE.concat(['screens-title']), async () => {
     const { dict } = loadKeys();
