@@ -76,3 +76,22 @@ func TestTubeWatchDeliverFormatsAndTrimsPerChannel(t *testing.T) {
 		t.Fatal("foreign link accepted")
 	}
 }
+
+func TestTubeWatchDeliverEmailValidatesDestination(t *testing.T) {
+	calls := 0
+	send := twSenders{email: func(context.Context, string, string, string, string, string) error { calls++; return nil }}
+	d := tubewatch.Delivery{Kind: "notify", Channel: "email", Video: tubewatch.Video{ID: "dQw4w9WgXcQ", Title: "T"}, ChannelTitle: "Chan",
+		VideoURL: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", ChannelURL: "https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv",
+		Settings: tubewatch.Settings{EmailAccountID: "acc", EmailTo: "a@b.example"}}
+	if err := deliverTW(context.Background(), d, send); err != nil || calls != 1 {
+		t.Fatalf("valid destination: err=%v calls=%d", err, calls)
+	}
+	for _, to := range []string{"a@b.example, c@d.example", "a@b.example;c@d.example", "a@b.example\r\nBcc: x@y.example", "a@b.example\nc@d.example", "Me <a@b.example>", "not an address", ""} {
+		calls = 0
+		d.Settings.EmailTo = to
+		err := deliverTW(context.Background(), d, send)
+		if err == nil || !strings.Contains(err.Error(), "invalid email destination") || calls != 0 {
+			t.Fatalf("destination %q: err=%v calls=%d", to, err, calls)
+		}
+	}
+}

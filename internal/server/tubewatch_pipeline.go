@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"html"
 	"log/slog"
+	"net/mail"
 	"regexp"
 	"strings"
 	"time"
@@ -486,6 +487,16 @@ func twSendOutcome(raw string) error {
 	return errors.New(strings.Join(failures, "; "))
 }
 
+// twValidEmailTo accepts exactly one plain address: no list, no display name, no line breaks
+// (a header-injection guard that also holds when the setting was written outside the API).
+func twValidEmailTo(to string) bool {
+	if to == "" || to != strings.TrimSpace(to) || strings.ContainsAny(to, string([]rune{0x0d, 0x0a, ',', ';'})) {
+		return false
+	}
+	a, err := mail.ParseAddress(to)
+	return err == nil && a.Address == to
+}
+
 func twDeliverer(send twSenders) tubewatch.DeliverFunc {
 	return func(ctx context.Context, d tubewatch.Delivery) error { return deliverTW(ctx, d, send) }
 }
@@ -515,6 +526,9 @@ func deliverTW(ctx context.Context, d tubewatch.Delivery, send twSenders) error 
 	case "pushover":
 		return send.notify(ctx, "pushover", twClip(title, twPushoverTitle), twTrim(body, twPushoverRunes, runes))
 	case "email":
+		if !twValidEmailTo(d.Settings.EmailTo) {
+			return errors.New("invalid email destination")
+		}
 		return send.email(ctx, d.Settings.EmailAccountID, d.Settings.EmailTo, "TubeWatch: "+title, title+"\n"+body, twHTML(d, title))
 	}
 	return fmt.Errorf("unsupported TubeWatch delivery channel %q", d.Channel)

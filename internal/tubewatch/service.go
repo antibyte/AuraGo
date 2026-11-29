@@ -369,7 +369,11 @@ func (s *Service) MarkAllSeen(ctx context.Context, channelID string) (int, error
 	return s.store.MarkAllSeen(ctx, channelID)
 }
 
-// RequestSummary creates or resets a manual job (also replacing a notify delivery row); a running job is returned unchanged.
+// manualSummaryCooldown is how long a finished job must rest before it can be summarized again by hand.
+const manualSummaryCooldown = 10 * time.Minute
+
+// RequestSummary creates or resets a manual job (also replacing a notify delivery row); an active job
+// is returned unchanged and a job that finished less than manualSummaryCooldown ago answers ErrRateLimited.
 func (s *Service) RequestSummary(ctx context.Context, videoID string) (Job, error) {
 	if err := s.checkWrite(); err != nil {
 		return Job{}, err
@@ -381,10 +385,17 @@ func (s *Service) RequestSummary(ctx context.Context, videoID string) (Job, erro
 	if err != nil {
 		return Job{}, err
 	}
-	if v.Job != nil && (v.Job.State == JobTranscript || v.Job.State == JobSummarizing) {
-		return *v.Job, nil
-	}
 	now := s.now()
+	if v.Job != nil {
+		switch v.Job.State {
+		case JobQueued, JobTranscript, JobSummarizing:
+			return *v.Job, nil // already in the pipeline: no reset, no extra work
+		default:
+			if now.Sub(v.Job.UpdatedAt) < manualSummaryCooldown {
+				return Job{}, ErrRateLimited // repeated manual runs would bypass the daily cap
+			}
+		}
+	}
 	job := Job{VideoID: videoID, State: JobQueued, Manual: true, NextRunAt: now, CreatedAt: now, UpdatedAt: now}
 	if v.Job != nil && !v.Job.CreatedAt.IsZero() {
 		job.CreatedAt = v.Job.CreatedAt
