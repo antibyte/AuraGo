@@ -85,15 +85,16 @@
         /* bump: how far the body rises above a normal car (0..2 m). Not for the bumper view, which sits inside the car. */
         const view = AD.CAR_VIEW[v.car && v.car.id];
         const bump = params.dist > 0 && view ? clamp(view.h - 1.4, 0, 2) : 0;
-        const d = params.dist + 0.025 * speed + 1.3 * bump;
+        const d = params.dist + 0.025 * speed + 1.3 * bump + (!params.reduced && params.dist > 0 ? (state.surge || 0) : 0);
         const lift = (state.lift || 0) * 1.4;
+        const dip = !params.reduced ? (state.dip || 0) : 0;
         const eyeRoad = state.eyeRoadZ !== undefined ? state.eyeRoadZ : (v.roadZ || 0);
         const targetRoad = state.targetRoadZ !== undefined ? state.targetRoadZ : (v.roadZ || 0);
-        let eye = [v.x - fx * d, eyeRoad + v.z * 0.6 + params.height + 1.5 * bump + lift, v.y - fy * d];
+        let eye = [v.x - fx * d, eyeRoad + v.z * 0.6 + params.height + 1.5 * bump + lift + dip, v.y - fy * d];
         if (state.minEyeY !== undefined && eye[1] < state.minEyeY) eye[1] = state.minEyeY;
         const target = [v.x + fx * (params.ahead + 2 * bump), targetRoad + v.z * 0.85 + params.targetY, v.y + fy * (params.ahead + 2 * bump)];
         let fov = params.fov;
-        let roll = 0;
+        let roll = !params.reduced ? (state.bank || 0) : 0;
         if (!params.reduced) {
             fov += 10 * clamp((speed - 20) / 70, 0, 1) + 8 * (state.punch || 0);
             const s = state.shake || 0;
@@ -107,7 +108,7 @@
                     eye[1] + right[1] * n1 * s * 0.35 + up[1] * n2 * s * 0.25,
                     eye[2] + right[2] * n1 * s * 0.35 + up[2] * n2 * s * 0.25
                 ];
-                roll = n3 * s * 0.02;
+                roll += n3 * s * 0.02;
             }
         }
         return {
@@ -204,13 +205,14 @@
         const st = {
             h: undefined, punch: 0, kick: 0, shake: 0, lift: 0, seed: 0x9e3779b9,
             scale: 5.6, lead: 0, orbit: 0, script: null, scriptT: 0,
-            eyeRoadZ: undefined, targetRoadZ: undefined, minEyeY: undefined
+            eyeRoadZ: undefined, targetRoadZ: undefined, minEyeY: undefined,
+            bank: 0, surge: 0, dip: 0, wasAir: false, prevVx: 0
         };
         const cam = {
             mode: AD.CAMERA_MODES.includes(options && options.mode) ? options.mode : 'chase',
             pose: null,
             get heading() { return st.h === undefined ? 0 : st.h; },
-            snap() { st.h = undefined; st.lead = 0; st.lift = 0; st.shake = 0; st.punch = 0; st.kick = 0; st.eyeRoadZ = undefined; st.targetRoadZ = undefined; st.minEyeY = undefined; },
+            snap() { st.h = undefined; st.lead = 0; st.lift = 0; st.shake = 0; st.punch = 0; st.kick = 0; st.eyeRoadZ = undefined; st.targetRoadZ = undefined; st.minEyeY = undefined; st.bank = 0; st.surge = 0; st.dip = 0; st.wasAir = false; st.prevVx = 0; },
             reset() { cam.snap(); cam.script('none'); },
             setMode(m) { if (AD.CAMERA_MODES.includes(m)) cam.mode = m; return cam.mode; },
             cycle() {
@@ -237,6 +239,7 @@
                         if (mine) {
                             if (evt.quality === 'crash') cam.addShake(0.8);
                             else if (evt.quality === 'perfect') cam.kick(0.6);
+                            st.dip = Math.min(st.dip, evt.quality === 'crash' ? -0.36 : -0.22);
                         }
                         break;
                     case 'rail_fire': if (mine) cam.addShake(0.4); break;
@@ -265,6 +268,22 @@
                 st.punch += (clamp((v.boost ? 0.7 : 0) + st.kick, 0, 1) - st.punch) * k;
                 st.kick = Math.max(0, st.kick - step * 3);
                 st.lift += ((v.airborne ? 1 : 0) - st.lift) * (1 - Math.exp(-3 * step));
+                if (reduced || step <= 0) {
+                    st.bank = 0; st.surge = 0; st.dip = 0;
+                } else {
+                    const poseSpeed = Math.hypot(v.vx || 0, v.vy || 0);
+                    const speedK = clamp((poseSpeed - 8) / 35, 0, 1);
+                    const wantBank = cam.mode === 'drone' ? 0 : clamp(((v.r || 0) * 0.022 + (v.drift || 0) * 0.014) * speedK, -0.04, 0.04);
+                    st.bank = AD.smooth(st.bank, wantBank, 6.5, step);
+                    const ax = clamp(((v.vx || 0) - st.prevVx) / Math.max(0.008, step), -28, 28);
+                    const wantSurge = (cam.mode === 'bumper' || cam.mode === 'drone') ? 0
+                        : clamp(ax * 0.018 + (v.boost || v.burst > 0 ? 0.55 : 0) + (v.overdrive > 0 ? 0.45 : 0), -0.35, 0.95);
+                    st.surge = AD.smooth(st.surge, wantSurge, 5.5, step);
+                    if (st.wasAir && !v.airborne) st.dip = Math.min(st.dip, -clamp(0.16 + Math.abs(v.vz || 0) * 0.015, 0.14, 0.34));
+                    st.dip *= Math.exp(-7.5 * step);
+                }
+                st.wasAir = !!v.airborne;
+                st.prevVx = v.vx || 0;
                 const tr = race && race.track;
                 if (tr && tr.maxZ && AD.roadHeight) {
                     const fx = Math.cos(st.h), fy = Math.sin(st.h);

@@ -252,7 +252,7 @@
             const i = skid.cur, p = skid.pos.array, k = skid.clr.array, o = i * 12, ko = i * 16, y0 = w.y, y1 = y;
             p[o] = w.lx; p[o + 1] = y0; p[o + 2] = w.lz; p[o + 3] = w.rx; p[o + 4] = y0; p[o + 5] = w.rz;
             p[o + 6] = lx; p[o + 7] = y1; p[o + 8] = lz; p[o + 9] = rx; p[o + 10] = y1; p[o + 11] = rz;
-            for (let v = 0; v < 4; v++) { k[ko + v * 4] = c[0]; k[ko + v * 4 + 1] = c[1]; k[ko + v * 4 + 2] = c[2]; k[ko + v * 4 + 3] = c[3] * (v < 2 ? 0.7 : 1); }
+            for (let v = 0; v < 4; v++) { k[ko + v * 4] = c[0]; k[ko + v * 4 + 1] = c[1]; k[ko + v * 4 + 2] = c[2]; k[ko + v * 4 + 3] = c[3] * (v < 2 ? 0.52 : 1); }
             skid.lo = Math.min(skid.lo, i); skid.hi = Math.max(skid.hi, i);
             skid.cur = (i + 1) % skid.cap;
             if (skid.cur === 0) skid.full = true;
@@ -705,11 +705,11 @@
             }
         }
         function windStreaks(v, n) {
-            const cp = Math.cos(v.psi), sp = Math.sin(v.psi), cy = carY(v);
+            const cp = Math.cos(v.psi), sp = Math.sin(v.psi), cy = carY(v), c0 = v.slipstream > 0.3 ? ICE0 : WHITE;
             curFloor = v.roadZ || 0;
             for (let k = cnt(n); k > 0; k--) {
-                const side = rr(-2.6, 2.6), fwd = rr(-1, 4), sd = Math.abs(v.vx) * rr(0.5, 0.9);
-                spawn(F.STREAK, 1, v.x + cp * fwd - sp * side, cy + rr(0.2, 1.8), v.y + sp * fwd + cp * side, -cp * sd, 0, -sp * sd, rr(0.25, 0.45), 2.2, 2.2, WHITE, WHITE, 0.5, 0.2, 0, 1.5, 0, 0, 0);
+                const side = (rnd() < 0.5 ? -1 : 1) * rr(2.1, 4.4), fwd = rr(0, 5), sd = Math.abs(v.vx) * rr(0.45, 0.85);
+                spawn(F.STREAK, 1, v.x + cp * fwd - sp * side, cy + rr(0.35, 1.9), v.y + sp * fwd + cp * side, -cp * sd, 0, -sp * sd, rr(0.2, 0.36), 0.7, 0.35, c0, WHITE, 0.24, 0.2, 0, 1.2, 0, 0, 0);
             }
         }
         function embers(v, n) {
@@ -804,7 +804,7 @@
                 const spray = (k > 0.2 || speed > 18) ? dens * w : 0;
                 if (spray && prof.stones) for (let c = N(55 * k * spray * dt); c > 0; c--) bit(F.SHARD, wx, cy0 + 0.2, wz, -cp * speed * 0.2 + rx * side * rr(1, 6), rr(3, 7), -sp * speed * 0.2 + rz * side * rr(1, 6), rr(0.5, 0.9), rr(0.1, 0.2), ROCK, ROCK, 17, K_BOUNCE, 0.1);
                 if (spray && prof.clods) for (let c = N(40 * (k + 0.3) * spray * dt); c > 0; c--) bit(F.DROP, wx, cy0 + 0.2, wz, -cp * speed * 0.25 + rx * side * rr(0, 4), rr(4, 9), -sp * speed * 0.25 + rz * side * rr(0, 4), rr(0.6, 1.0), rr(0.25, 0.45), prof.c0, prof.c1, 19, K_DIE, 0.1);
-                if (spray && prof.spray) for (let c = N(90 * (speed / 40) * spray * dt); c > 0; c--) spawn(F.DROP, 0, wx, cy0 + 0.25, wz, -cp * speed * 0.3 + rx * side * rr(1, 5), rr(2, 6), -sp * speed * 0.3 + rz * side * rr(1, 5), rr(0.4, 0.8), 0.28, 0.12, WHITE, prof.c1, 0.55, 0.2, 14, 1.4, 0, 0, K_DIE);
+                if (spray && prof.spray) for (let c = N(90 * (speed / 40 + (v.planing || 0) * 1.4) * spray * dt); c > 0; c--) spawn(F.DROP, 0, wx, cy0 + 0.25, wz, -cp * speed * 0.3 + rx * side * rr(1, 5), rr(2, 6), -sp * speed * 0.3 + rz * side * rr(1, 5), rr(0.4, 0.8), 0.28, 0.12, WHITE, prof.c1, 0.55, 0.2, 14, 1.4, 0, 0, K_DIE);
                 if (spray && prof.powder) for (let c = N(30 * k * spray * dt); c > 0; c--) glow(wx, cy0 + 0.5, wz, rr(-3, 3), rr(1, 4), rr(-3, 3), rr(0.5, 0.9), 0.14, 0.05, WHITE, ICE0, 0.95, 0.5, F.DOT);
                 /* Turbo sparks at the rear wheels, in the colour of the charge level. */
                 if (v.driftLevel > 0 && slideK > 0.08) {
@@ -854,7 +854,7 @@
             if (speed > 46 && gnd && rnd() < 28 * dens * w * dt) {
                 for (const side of [-1, 1]) {
                     const wx = v.x - cp * (g[1] - 0.2) + rx * (g[2] + 0.15) * side, wz = v.y - sp * (g[1] - 0.2) + rz * (g[2] + 0.15) * side;
-                    glow(wx, cy + 0.95, wz, wvx * 0.3 - cp * 6, 0.2, wvz * 0.3 - sp * 6, 0.16, 0.16, 2.2, WHITE, SMOKE0, 0.22 * clamp((speed - 46) / 24, 0, 1), 0, F.STREAK);
+                    glow(wx, cy + 0.95, wz, wvx * 0.3 - cp * 6, 0.2, wvz * 0.3 - sp * 6, 0.14, 0.12, 0.48, WHITE, SMOKE0, 0.18 * clamp((speed - 46) / 24, 0, 1), 0.65, F.STREAK);
                 }
             }
             /* Wall scrape sparks, damage smoke, soot, frost. */

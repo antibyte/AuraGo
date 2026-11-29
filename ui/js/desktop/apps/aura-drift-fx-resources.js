@@ -283,15 +283,15 @@
 
     /* Surface dust profiles. Colours are hex here; each FX instance converts them with its own colour space. */
     const SURFACES = {
-        asphalt: { c0: '#f4f6fa', c1: '#a9b2c0', s0: 1.5, s1: 5.2, life: 1.5, a: 0.7, rate: 80, up: 1.0, sp: 2.2 },
-        salt: { c0: '#ffffff', c1: '#e4e4dc', s0: 1.5, s1: 5, life: 1.5, a: 0.6, rate: 75, up: 1.0, sp: 2.2 },
-        oil: { c0: '#555a60', c1: '#2c2f33', s0: 1.4, s1: 4.6, life: 1.4, a: 0.6, rate: 70, up: 1.0, sp: 2.2 },
-        wet: { c0: '#dfeaf5', c1: '#a9c2d8', s0: 1.5, s1: 4.6, life: 1.2, a: 0.5, rate: 65, up: 1.2, sp: 2.6, spray: true },
-        sand: { c0: '#f0cf98', c1: '#cfa468', s0: 1.8, s1: 7, life: 2.0, a: 0.7, rate: 85, up: 1.6, sp: 3.4 },
-        gravel: { c0: '#d2c6b2', c1: '#9c917f', s0: 1.5, s1: 5.4, life: 1.6, a: 0.6, rate: 60, up: 1.2, sp: 2.8, stones: true },
-        snow: { c0: '#ffffff', c1: '#dcebff', s0: 2.0, s1: 7.5, life: 2.0, a: 0.8, rate: 85, up: 1.8, sp: 3.4, powder: true },
-        mud: { c0: '#7a6048', c1: '#4e3d2d', s0: 1.2, s1: 3.8, life: 1.2, a: 0.5, rate: 40, up: 0.9, sp: 2.2, clods: true },
-        ice: { c0: '#e8f6ff', c1: '#bfe0f5', s0: 1.2, s1: 3.8, life: 1.3, a: 0.5, rate: 50, up: 0.9, sp: 1.8, powder: true }
+        asphalt: { c0: '#f4f6fa', c1: '#a9b2c0', s0: 0.95, s1: 3.1, life: 1.05, a: 0.38, rate: 52, up: 0.9, sp: 2.0 },
+        salt: { c0: '#ffffff', c1: '#e4e4dc', s0: 1.0, s1: 3.3, life: 1.1, a: 0.36, rate: 50, up: 0.9, sp: 2.0 },
+        oil: { c0: '#555a60', c1: '#2c2f33', s0: 0.95, s1: 3.0, life: 1.05, a: 0.42, rate: 48, up: 0.9, sp: 2.0 },
+        wet: { c0: '#dfeaf5', c1: '#a9c2d8', s0: 1.05, s1: 3.3, life: 0.95, a: 0.36, rate: 56, up: 1.1, sp: 2.5, spray: true },
+        sand: { c0: '#f0cf98', c1: '#cfa468', s0: 1.2, s1: 4.3, life: 1.35, a: 0.44, rate: 58, up: 1.3, sp: 3.0 },
+        gravel: { c0: '#d2c6b2', c1: '#9c917f', s0: 1.0, s1: 3.5, life: 1.15, a: 0.42, rate: 48, up: 1.1, sp: 2.6, stones: true },
+        snow: { c0: '#ffffff', c1: '#dcebff', s0: 1.25, s1: 4.4, life: 1.35, a: 0.48, rate: 58, up: 1.4, sp: 3.0, powder: true },
+        mud: { c0: '#7a6048', c1: '#4e3d2d', s0: 0.9, s1: 2.8, life: 1.0, a: 0.42, rate: 36, up: 0.85, sp: 2.0, clods: true },
+        ice: { c0: '#e8f6ff', c1: '#bfe0f5', s0: 0.85, s1: 2.6, life: 0.95, a: 0.34, rate: 40, up: 0.8, sp: 1.6, powder: true }
     };
     const SKID_TINTS = { asphalt: [0.012, 0.012, 0.015, 0.55], salt: [0.35, 0.35, 0.33, 0.3], oil: [0.01, 0.01, 0.012, 0.5], wet: [0.015, 0.015, 0.02, 0.25], sand: [0.32, 0.22, 0.11, 0.35], gravel: [0.2, 0.17, 0.13, 0.4], snow: [0.38, 0.45, 0.58, 0.45], mud: [0.05, 0.035, 0.02, 0.55], ice: [0.5, 0.65, 0.8, 0.22] };
     /* Ambient biome motes: [sprite, colour, fade colour, rate/s, rise, drift, size, life, additive].

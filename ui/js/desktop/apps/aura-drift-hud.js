@@ -207,7 +207,11 @@
                 const f = clamp(drafting ? 3 * v.draftTime / sling.charge - i : (v.driftCharge - TURBO_AT[i]) / TURBO_LEN[i], 0, 1);
                 kit.para(c, sx, g.turboY, w, g.BH, g.BS); c.fillStyle = 'rgba(255,255,255,0.07)'; c.fill();
                 if (f > 0) { kit.para(c, sx, g.turboY, w * f, g.BH, g.BS); c.fillStyle = drafting ? (ready ? '#ffcd60' : '#73d8e7') : TURBO[i]; c.fill(); }
-                if (ready || level > i) { kit.para(c, sx, g.turboY, w, g.BH, g.BS); c.lineWidth = 2; c.strokeStyle = '#ffffff'; c.stroke(); }
+                if (ready || level > i) {
+                    kit.para(c, sx, g.turboY, w, g.BH, g.BS);
+                    if (!reduced && level > i) { c.lineWidth = 4.5; c.strokeStyle = TURBO[i] + '55'; c.stroke(); }
+                    c.lineWidth = 2; c.strokeStyle = '#ffffff'; c.stroke();
+                }
                 sx += w + gap;
             }
             if (turboFlash) {
@@ -604,6 +608,25 @@
         }
 
         /* ---- render --------------------------------------------------------------------------- */
+        function drawSpeedLines(race, v) {
+            if (reduced || race.state !== 'running' || v.out) return;
+            const speedK = clamp((AD.vehicleSpeedKmh(v) - 185) / 110, 0, 1) * 0.65;
+            const over = v.overdrive > 0, boost = v.boost || v.burst > 0;
+            const k = Math.max(speedK, boost ? 0.8 : 0, over ? 0.95 : 0) * (v.airborne ? 0.85 : 1);
+            if (k <= 0.04) return;
+            const cx = W * 0.5, cy = H * 0.46, n = 22, col = over ? '#ffb347' : boost ? '#70e8ff' : '#ffffff';
+            c.save(); c.strokeStyle = col; c.lineCap = 'round';
+            for (let i = 0; i < n; i++) {
+                const a = (i / n) * kit.TAU + Math.sin(i * 4.7) * 0.08;
+                const u = (race.time * (3.2 + (i % 3) * 0.9) + i * 0.41) % 1;
+                const r0 = Math.max(W, H) * (0.37 + u * 0.14), r1 = r0 + Math.max(W, H) * (0.045 + k * 0.065);
+                c.globalAlpha = Math.sin(Math.PI * u) * 0.24 * k;
+                c.lineWidth = 1.2 + (i % 2) * 1.0 * k;
+                c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.68); c.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.68); c.stroke();
+            }
+            c.restore();
+        }
+
         function drawDraftWind(race, v) {
             if (reduced || race.state !== 'running' || v.airborne || v.out) return;
             const release = Math.max(0, 1 - (race.time - slingAt) / .55);
@@ -668,6 +691,7 @@
 
             if (hitFlash > 0) { c.globalAlpha = hitFlash; c.fillStyle = G.hit; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
             if (blast > 0) { c.globalAlpha = blast * 0.5; c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+            drawSpeedLines(race, v);
             drawDraftWind(race, v);
             drawSpeed(race, car);
             drawWeapon(race, car);

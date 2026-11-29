@@ -35,7 +35,7 @@
     const EMIT = {
         neon_sign: ['#ff4fa3', 9], crane: ['#ff6fb4', 19], lighthouse: ['#ffcf7a', 18], fishing_boat: ['#ffcf7a', 6], tugboat: ['#7af4ff', 6.5], buoy_cluster: ['#ffcf7a', 4.5],
         ufo: ['#7dffb0', 40], rover: ['#fff2c0', 3], radar_dome: ['#7af4ff', 9], cooling_tower: ['#ff5a52', 19], metro_entrance: ['#ff7ac0', 4.6], arcade_kiosk: ['#5ff4ff', 5.2],
-        signal_mast: ['#ff6fb4', 6.4], holo_arrow: ['#5ff4ff', 4.2]
+        signal_mast: ['#ff6fb4', 6.4], holo_arrow: ['#5ff4ff', 4.2], storm_lantern: ['#ffcf7a', 5.2]
     };
     const WATER_ONLY = { fishing_boat: true, tugboat: true, buoy_cluster: true };
     /* The water surface of the harbour. It is the height of the water plane in the
@@ -558,7 +558,7 @@
         const group = new T.Group();
         group.name = 'props';
         scene.add(group);
-        const wind = { value: 0 };
+        const wind = { value: 0 }, windAmp = { value: 1 };
         let reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         let glq = q;
         let placements = [], stands = [], cells = new Map(), kinds = new Map(), emitters = [], loose = [], gantry = null, ufo = null;
@@ -569,10 +569,10 @@
 
         function swayed(mat, strength) {
             mat.onBeforeCompile = shader => {
-                shader.uniforms.uWind = wind;
-                shader.vertexShader = 'uniform float uWind;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+                shader.uniforms.uWind = wind; shader.uniforms.uWindAmp = windAmp;
+                shader.vertexShader = 'uniform float uWind, uWindAmp;\n' + shader.vertexShader.replace('#include <begin_vertex>',
                     '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float ph = instanceMatrix[3].x * 0.13 + instanceMatrix[3].z * 0.17;\n#else\n float ph = 0.0;\n#endif\n' +
-                    ' float sw = transformed.y * transformed.y * ' + strength.toFixed(5) + ';\n transformed.x += sin(uWind * 1.7 + ph) * sw; transformed.z += cos(uWind * 1.3 + ph * 1.3) * sw * 0.7;');
+                    ' float sw = transformed.y * transformed.y * ' + strength.toFixed(5) + ' * uWindAmp;\n transformed.x += sin(uWind * 1.7 + ph) * sw; transformed.z += cos(uWind * 1.3 + ph * 1.3) * sw * 0.7;');
             };
             mat.customProgramCacheKey = () => 'agdrift-sway-' + strength;
         }
@@ -621,7 +621,7 @@
                 if (nm !== 'face' && o.geometry.attributes.color) m.vertexColors = true;
                 if (m.emissiveIntensity && (m.emissive && m.emissive.getHex() !== 0)) m.emissiveIntensity *= look.glow || (night ? 1.5 : 1.1);
                 if (nm === 'crowd' || nm === 'crowd_arms') cheered(m, nm === 'crowd_arms');
-                else if (nm === '' && /^(pine|snow_pine|oak|birch|flag)/.test(name)) swayed(m, name === 'flag' ? 0.0022 : 0.0012);
+                else if (nm === '' && /^(pine|snow_pine|oak|birch|flag|windsock)/.test(name)) swayed(m, name === 'flag' || name === 'windsock' ? 0.0028 : 0.0012);
                 owned.push(m);
                 const loc = inv.clone().multiply(o.matrixWorld);
                 if (o.geometry && o.geometry.computeBoundingBox) {
@@ -756,6 +756,12 @@
                     o.castShadow = glq.shadows > 0 && glq.casters === 2;
                 }
             });
+            g.updateMatrixWorld(true);
+            const s0 = AD.pointAt(track, 0), rx = -s0.ty, rz = s0.tx;
+            lights.sort((a, b) => {
+                a.getWorldPosition(tmpP); const da = (tmpP.x - p.x) * rx + (tmpP.z - p.y) * rz;
+                b.getWorldPosition(tmpP); return da - ((tmpP.x - p.x) * rx + (tmpP.z - p.y) * rz);
+            });
             group.add(g);
             gantry = { group: g, lights: lights, state: '' };
         }
@@ -764,16 +770,14 @@
             if (!gantry) return;
             let state = 'off0';
             if (race) {
-                if (race.state === 'countdown') state = 'red' + clamp(Math.floor((3.2 - race.countdown) / 0.64), 0, 5);
+                if (race.state === 'countdown') state = 'red' + clamp(Math.floor((3.2 - race.countdown) / 0.64) + 1, 0, 5);
                 else if (race.state === 'running' && race.time < 2.6) state = 'green';
             }
             if (state === gantry.state) return;
             gantry.state = state;
             const lit = state === 'green' ? 5 : state.indexOf('red') === 0 ? +state.slice(3) : 0;
             const kind = state === 'green' ? 'green' : 'red';
-            gantry.lights.forEach(o => {
-                const hit = /_(\d)/.exec(/^light_/.test(o.name) ? o.name : (o.parent && o.parent.name) || 'light_1');
-                const idx = (hit ? +hit[1] : 1) - 1;
+            gantry.lights.forEach((o, idx) => {
                 const spec = idx < lit ? LAMP[kind] : LAMP.off;
                 const mats = Array.isArray(o.material) ? o.material : [o.material];
                 for (const m of mats) { m.emissive.set(spec[0]); m.emissiveIntensity = spec[1]; m.color.set(spec[0]); }
@@ -907,7 +911,8 @@
                 const now = typeof performance !== 'undefined' ? performance.now() : 0;
                 const dt = prevNow ? clamp((now - prevNow) / 1000, 0, 0.1) : 0;
                 prevNow = now;
-                if (!reduced) { clock += dt; wind.value = clock; }
+                const gust = race && race.conditions && race.conditions.state ? race.conditions.state.gust : 0.35;
+                if (!reduced) { clock += dt; wind.value = clock; windAmp.value = 0.8 + gust * 1.4; } else windAmp.value = 0;
                 const e = pose.eye, tg = pose.target || e;
                 let fx = tg[0] - e[0], fy = tg[2] - e[2];
                 const fl = Math.hypot(fx, fy) || 1;

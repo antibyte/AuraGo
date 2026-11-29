@@ -145,11 +145,14 @@
         '  float cov = smoothstep(uCover, uCover + 0.2, dens);',
         '  float shade = clamp(0.62 + (dens - densS) * 4.5, 0.0, 1.0);',
         '  float sd = max(dot(d, uSunDir), 0.0);',
+        '  vec2 cuv = d.xz / (d.y + 0.36) * 0.21 + vec2(uTime * 0.0018, -uTime * 0.0009);',
+        '  float cirrusN = texture2D(uNoise, cuv * vec2(0.9, 2.2)).g * 0.6 + texture2D(uNoise, cuv * vec2(1.8, 3.6) + 0.42).a * 0.4;',
+        '  float cirrus = smoothstep(0.56, 0.84, cirrusN) * 0.28 * (1.0 - cov * 0.75);',
         '  vec3 col = mix(uCloudDark, uCloudLit, shade);',
         '  float rim = (1.0 - cov) * smoothstep(uCover - 0.04, uCover + 0.05, dens);',
-        '  col += uSun * (rim * (0.45 + pow(sd, 5.0) * 2.2)) * uSunBoost;',
+        '  col += uSun * (rim * (0.45 + pow(clamp(sd, 0.0, 1.0), 5.0) * 2.2) + cirrus * pow(clamp(sd, 0.0, 1.0), 9.0) * 1.5) * uSunBoost;',
         '  float fade = smoothstep(0.0, 0.14, d.y) * (0.92 - 0.25 * smoothstep(0.5, 1.0, d.y));',
-        '  return vec4(col, cov * fade);',
+        '  return vec4(mix(uCloudLit, col, smoothstep(0.0, 0.35, cov + cirrus * 0.5)), clamp(max(cov, cirrus) * fade, 0.0, 1.0));',
         '}',
         'vec3 skyColor(vec3 d) {',
         '  vec3 col = skyGradient(d);',
@@ -189,6 +192,8 @@
         '  float sparkle = smoothstep(0.55, 0.95, texture2D(uNoise, p * 0.31 + uTime * 0.02).a);',
         '  refl += uSun * (pow(sd, 380.0) * 20.0 * (0.4 + sparkle) + pow(sd, 36.0) * 0.55) * uSunBoost;',
         '  vec3 col = mix(mix(uDeep, uShallow, w1.z * 0.55), refl, F);',
+        '  float foam = smoothstep(0.76, 0.94, w1.z * 0.6 + w2.z * 0.4) * (1.0 - step(0.5, uCrack));',
+        '  col += vec3(0.75, 0.88, 0.96) * foam * 0.22;',
         '  vec2 toP = vWorld.xz - cameraPosition.xz; float dP = length(toP);',
         '  for (int i = 0; i < 12; i++) {',
         '    vec4 e = uEmit[i]; if (e.w <= 0.0) continue;',
@@ -200,7 +205,7 @@
         '    float near = dE * cam / (cam + e.y);',
         '    float along = smoothstep(near - 10.0, near + 8.0, dP) * (1.0 - smoothstep(dE - 4.0, dE + 14.0, dP));',
         '    float ripple = 0.48 + 0.52 * texture2D(uNoise, vec2(p.x * 0.025 + p.y * 0.14, uTime * 0.045 + float(i))).r;',
-        '    col += uEmitCol[i] * exp(-lat * lat / (spread * spread + 0.0001)) * along * ripple * step(0.0, cs) * 0.85;',
+        '    col += uEmitCol[i] * exp(-lat * lat / (spread * spread + 0.0001)) * along * ripple * step(0.0, cs) * 1.05;',
         '  }',
         '  float fogK = smoothstep(uFogNear, uFogFar, dist);',
         '  float alpha = 1.0;',
@@ -459,8 +464,8 @@
             geo.setAttribute('aStar', new T.BufferAttribute(dat, 3));
             const starMat = own(new T.ShaderMaterial({
                 uniforms: { uTime: U.uTime, uDpr: { value: glq && glq.dpr ? glq.dpr : 1 }, uDim: { value: cfg.haze > 0.8 ? 0.45 : 1 } },
-                vertexShader: 'uniform float uTime, uDpr; attribute vec3 aStar; varying float vA; varying float vH;\nvoid main() { vec3 p = normalize(position); vH = p.y; vA = 0.6 + 0.4 * sin(uTime * (1.4 + aStar.z * 2.0) + aStar.y * 5.0); gl_PointSize = aStar.x * uDpr; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-                fragmentShader: 'uniform float uDim; varying float vA; varying float vH;\nvoid main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = (1.0 - smoothstep(0.2, 1.0, d)) * vA * uDim * smoothstep(0.03, 0.3, vH); gl_FragColor = vec4(vec3(0.85, 0.92, 1.0) * 1.4, a); }',
+                vertexShader: 'uniform float uTime, uDpr; attribute vec3 aStar; varying float vA; varying float vH; varying float vTint;\nvoid main() { vec3 p = normalize(position); vH = p.y; vTint = aStar.z; float tw = 0.65 + 0.35 * sin(uTime * (1.8 + aStar.z * 2.4) + aStar.y * 5.0); vA = tw * (0.82 + 0.18 * cos(uTime * 3.1 + aStar.y)); gl_PointSize = aStar.x * uDpr; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+                fragmentShader: 'uniform float uDim; varying float vA; varying float vH; varying float vTint;\nvoid main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = (1.0 - smoothstep(0.2, 1.0, d)) * vA * uDim * smoothstep(0.03, 0.3, vH); vec3 tint = mix(vec3(0.74, 0.86, 1.0), mix(vec3(1.0), vec3(1.0, 0.85, 0.64), smoothstep(0.55, 0.95, vTint)), smoothstep(0.1, 0.6, vTint)); gl_FragColor = vec4(tint * 1.4, a); }',
                 transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, fog: false
             }));
             stars = new T.Points(geo, starMat);

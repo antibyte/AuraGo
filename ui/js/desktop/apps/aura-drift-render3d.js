@@ -14,14 +14,25 @@
     const SKY_VERT = 'varying vec3 vDir;\nvoid main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
     const SKY_FRAG = [
         'uniform vec3 uTop; uniform vec3 uHorizon; uniform vec3 uGround; uniform vec3 uFog; uniform vec3 uSun; uniform vec3 uSunDir; uniform float uBoost;',
+        'uniform vec3 uAccentA; uniform vec3 uAccentB; uniform float uNeonStr; uniform float uAuroraStr; uniform float uBandStr;',
         'varying vec3 vDir;',
         'void main() {',
         '  vec3 d = normalize(vDir);',
         '  float h = d.y;',
+        '  float az = atan(d.z, d.x);',
         '  vec3 col = h >= 0.0 ? mix(uHorizon, uTop, pow(clamp(h, 0.0, 1.0), 0.55)) : mix(uHorizon, uGround, smoothstep(0.0, 0.3, -h));',
         '  col = mix(col, uFog, exp(-abs(h) * 16.0) * 0.8);',
+        '  col += uAccentA * (0.5 + 0.5 * sin(az * 3.0)) * smoothstep(0.04, 0.55, h) * (1.0 - smoothstep(0.55, 0.95, h)) * uBandStr;',
+        '  if (uNeonStr > 0.0) {',
+        '    float nBand = exp(-pow(clamp((h - 0.11) / 0.11, -3.0, 3.0), 2.0));',
+        '    col += mix(uAccentA, uAccentB, 0.5 + 0.5 * cos(az * 5.0 + 1.1)) * nBand * (0.35 + 0.65 * pow(clamp(0.5 + 0.5 * sin(az * 4.0), 0.0, 1.0), 2.0)) * uNeonStr;',
+        '  }',
+        '  if (uAuroraStr > 0.0) {',
+        '    float aBand = smoothstep(0.12, 0.32, h) * (1.0 - smoothstep(0.45, 0.85, h));',
+        '    col += mix(vec3(0.15, 0.95, 0.65), vec3(0.35, 0.65, 1.0), 0.5 + 0.5 * sin(az * 3.0)) * aBand * (0.4 + 0.6 * pow(clamp(0.5 + 0.5 * cos(az * 6.0), 0.0, 1.0), 2.0)) * uAuroraStr;',
+        '  }',
         '  float s = max(dot(d, uSunDir), 0.0);',
-        '  col += uSun * (pow(s, 1400.0) * 40.0 * uBoost + pow(s, 40.0) * 0.55 + pow(s, 7.0) * 0.2);',
+        '  col += uSun * (pow(clamp(s, 0.0, 1.0), 1400.0) * 40.0 * uBoost + pow(clamp(s, 0.0, 1.0), 40.0) * 0.55 + pow(clamp(s, 0.0, 1.0), 7.0) * 0.2);',
         '  gl_FragColor = vec4(col, 1.0);',
         '#include <tonemapping_fragment>',
         '#include <colorspace_fragment>',
@@ -37,14 +48,23 @@
         };
     }
 
-    function skyMaterial(T, look, boost) {
+    const ENV_ACCENT = {
+        harbour: ['#2de2ff', '#ff4fa3', 0.9, 0, 0.14],
+        metro: ['#ff3ec8', '#31f5ff', 1.05, 0, 0.16],
+        industry: ['#ff9238', '#ff5518', 0.65, 0, 0.12],
+        glacier: ['#46e8a0', '#60a8ff', 0, 0.72, 0.18]
+    };
+    function skyMaterial(T, look, boost, biomeKey) {
         const c = hex => new T.Color(hex);
         const sd = AD.sunDirection(look, 0);
+        const ea = ENV_ACCENT[biomeKey] || [look.sun, look.hemiSky, 0, 0, 0.12];
         return new T.ShaderMaterial({
             uniforms: {
                 uTop: { value: c(look.skyTop) }, uHorizon: { value: c(look.skyHorizon) },
                 uGround: { value: c(look.ground).multiplyScalar(0.6) }, uFog: { value: c(look.fog) },
-                uSun: { value: c(look.sun) }, uSunDir: { value: new T.Vector3(sd[0], sd[1], sd[2]) }, uBoost: { value: boost }
+                uSun: { value: c(look.sun) }, uSunDir: { value: new T.Vector3(sd[0], sd[1], sd[2]) }, uBoost: { value: boost },
+                uAccentA: { value: c(ea[0]) }, uAccentB: { value: c(ea[1]) },
+                uNeonStr: { value: ea[2] }, uAuroraStr: { value: ea[3] }, uBandStr: { value: ea[4] }
             },
             vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: T.BackSide, depthWrite: false, fog: false
         });
@@ -114,6 +134,8 @@
         let look = AD.LOOK.alpine, track = null, race = null, lost = false, disposed = false, held = true, needsPresent = false;
         let sizeDirty = false, tierDirty = false, lastPose = null, inShowcase = false;
         let env = null, envKey = '', wetness = 0, time = 0, gen = 0;
+        let baseSunPower = 3, baseEnv = 1, wxDim = 0, wxGlare = 0;
+        const baseSunCol = new T.Color(0xffffff), baseFogCol = new T.Color(0xd9c8b4), flashCol = new T.Color('#bcd8ff');
         let actors = null, carLights = null, terrain = null, road = null, sky = null, props = null, envFx = null, fx = null, fallback = null;
         let post = null, realPost = null, petDecor = null, roadside = null, shows = [];
         let shadowMode = '', discoCount = 0;
@@ -129,10 +151,10 @@
             });
         }
 
-        function buildEnv(l, envSize) {
+        function buildEnv(l, envSize, key) {
             const skyScene = new T.Scene();
             const geo = new T.SphereGeometry(10, 32, 16);
-            const mat = skyMaterial(T, l, 0.3);
+            const mat = skyMaterial(T, l, 0.3, key);
             skyScene.add(new T.Mesh(geo, mat));
             const rt = pmrem.fromScene(skyScene, 0.03, 0.1, 100, { size: envSize });
             geo.dispose(); mat.dispose();
@@ -144,7 +166,7 @@
         function setEnv(l, key) {
             if (envKey === key && env) return;
             if (env) env.dispose();
-            env = buildEnv(l, glq.envSize);
+            env = buildEnv(l, glq.envSize, key);
             envKey = key;
             scene.environment = env.texture;
             scene.environmentIntensity = l.env;
@@ -242,8 +264,11 @@
             look = l;
             const d = AD.sunDirection(l, 16);
             sunDir.set(d[0], d[1], d[2]);
-            sun.color.set(l.sun);
-            sun.intensity = l.sunPower;
+            baseSunCol.set(l.sun); baseFogCol.set(l.fog);
+            baseSunPower = l.sunPower; baseEnv = l.env;
+            wxDim = 0; wxGlare = 0;
+            sun.color.copy(baseSunCol);
+            sun.intensity = baseSunPower;
             hemi.color.set(l.hemiSky);
             hemi.groundColor.set(l.hemiGround);
             hemi.intensity = l.hemi * (l.night ? 1.0 : 0.6);
@@ -264,7 +289,7 @@
             const b = track && track.bounds;
             if (b) ground.position.set((b.minX + b.maxX) / 2, 0, (b.minY + b.maxY) / 2);
             grp.add(ground);
-            const domeMat = skyMaterial(T, look, 1);
+            const domeMat = skyMaterial(T, look, 1, track ? track.biomeId : 'alpine');
             const dome = new T.Mesh(new T.SphereGeometry(2500, 32, 20), domeMat);
             dome.frustumCulled = false;
             dome.renderOrder = -10;
@@ -397,7 +422,7 @@
             show = { scene: sc, cam: cam, key: key, rim: rim, stage: stage, rig: null, blob: null, blobTex: null, props: [], angle: -0.6, tpl: null, look: l };
             if (showEnvKey !== showCfg.biomeId) {
                 if (showEnv) showEnv.dispose();
-                showEnv = buildEnv(l, glq.envSize);
+                showEnv = buildEnv(l, glq.envSize, showCfg.biomeId);
                 showEnvKey = showCfg.biomeId;
             }
             sc.environment = showEnv.texture;
@@ -584,10 +609,13 @@
                     track = r.track; shows = AD.roadsideScenes?.(track, 0) || [];
                     buildTrack(); applySun();
                 }
-                actors.update(r, dt);
+                actors.update(r, dt, pose, reduced);
                 if (carLights) carLights.update(r, carHalf);
                 if (fallback) { fallback.dome.position.copy(camera.position); }
-                if (sky && sky.update) sky.update(dt, pose, r.conditions ? r.conditions.state : null);
+                if (sky && sky.update) {
+                    sky.setReduced?.(reduced);
+                    sky.update(dt, pose, r.conditions ? r.conditions.state : null);
+                }
                 if (props && props.update) {
                     props.setReduced?.(reduced);
                     props.update(pose, r);
@@ -601,6 +629,18 @@
                 if (fx && fx.setReducedMotion) fx.setReducedMotion(reduced);
                 if (fx && fx.update) fx.update(dt, pose);
                 const cond = r.conditions && r.conditions.state;
+                const wxVal = (k, inten) => (k === 'rain' || k === 'snow' || k === 'fog' || k === 'mist' || k === 'haze') ? inten : 0;
+                const wxInten = cond ? clamp(cond.intensity, 0, 1) : 0;
+                const wxFade = cond && cond.blend !== undefined ? clamp(cond.blend, 0, 1) : 1;
+                const wxDimT = cond ? wxVal(cond.kind, wxInten) * wxFade + (cond.prevKind && wxFade < 1 ? wxVal(cond.prevKind, wxInten) * (1 - wxFade) : 0) : 0;
+                const wxGlareT = cond && cond.kind === 'glare' ? wxInten * wxFade : 0;
+                const wxRate = dt > 0 ? 1 - Math.exp(-1.4 * dt) : 1;
+                wxDim += (wxDimT - wxDim) * wxRate;
+                wxGlare += (wxGlareT - wxGlare) * wxRate;
+                const wxFlash = cond ? clamp(cond.flash || 0, 0, 1.1) * (reduced ? 0.35 : 1) : 0;
+                sun.intensity = baseSunPower * (1 - wxDim * (look.night ? 0.32 : 0.48)) * (1 + wxGlare * 0.14) + wxFlash * 2.2;
+                sun.color.copy(baseSunCol).lerp(baseFogCol, wxDim * 0.35).lerp(flashCol, clamp(wxFlash * 0.7, 0, 1));
+                scene.environmentIntensity = baseEnv * (1 - wxDim * 0.25) + wxFlash * 0.45;
                 const surfaceWetness = cond ? cond.wetness : 0;
                 const wetTarget = clamp(look.wet * 0.5 + surfaceWetness, 0, 1);
                 if (Math.abs(wetTarget - wetness) > 0.002) {
@@ -630,9 +670,13 @@
                     if (skyApi && skyApi.setDisco) skyApi.setDisco(discoCount > 0);
                 }
                 if (realPost && evt.type && realPost.impulse && evt.car === 0) {
-                    if (evt.type === 'boost_pad' || evt.type === 'turbo_burst') realPost.impulse('boost', 1);
+                    if (evt.type === 'boost_pad') realPost.impulse('boost', 1);
+                    else if (evt.type === 'turbo_burst') { realPost.impulse('boost', 1); realPost.impulse('impact', 0.18); }
+                    else if (evt.type === 'overdrive_on') { realPost.impulse('boost', 0.9); realPost.impulse('impact', 0.25); }
+                    else if (evt.type === 'near_miss') realPost.impulse('impact', 0.22);
                     else if (evt.type === 'landing' && evt.quality === 'crash') realPost.impulse('impact', 1);
                     else if (evt.type === 'hit') realPost.impulse('impact', evt.heavy ? 1 : 0.5);
+                    else if ((evt.type === 'wall_hit' || evt.type === 'car_hit') && evt.heavy) realPost.impulse('impact', 0.55);
                 }
             },
             emit(r, dt) { if (fx && fx.emit) fx.emit(r, dt); },

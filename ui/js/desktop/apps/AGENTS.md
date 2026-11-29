@@ -4296,7 +4296,12 @@ buttons and menu popovers remain excluded from those gestures.
   `scripts/aura-drift-synth/`, rebuilding the pack with `build-aura-drift-audio.mjs --write`,
   and extending `AD.AUDIO_GROUPS`, `CORE_GROUPS`, `AD.GROUP_GAIN_DB`, `AD.SYNTH_FALLBACK`,
   `AD.SYNTH_LOOPS`, the event switch and the group list in `scripts/test-aura-drift-audio.mjs`
-  together.
+  together. Player engines also feed the biome `reverbSend` with car-specific `DRIVETRAIN` profiles,
+  boost sub+noise afterburner and upshift throttle cuts; `aura-drift-audio.js` caches biome-tailored
+  stereo convolver IRs (iterating `data.length` so 64-sample mock buffers stay safe) and drives
+  airborne wind rush, `v.planing` hydro spray, stereo kerb rumbles and drift-charge harmonic hum;
+  `aura-drift-music.js` keeps its node set within `{Gain, BiquadFilter, Oscillator, BufferSource}`
+  so `scripts/test-aura-drift-audio.mjs` passes.
 - Conditions: `aura-drift-conditions.js` turns the seeded weather schedule into a live state
   (`blend` crossfade, `gust`, `wetness`, `visibility`, `grip`) and queues `events` (`lightning`,
   `gust`) that `aura-drift-race.js` re-emits for the presentation. Every value is closed-form in
@@ -4368,12 +4373,22 @@ buttons and menu popovers remain excluded from those gestures.
   structures, grades a level Start/Finish paddock terrace out to `e = 22 m`, computes exact `minY`
   plus harbour waterline draft (`WATER_DRAFT`) for boats/buoys without altering reviewed GLBs, and
   anchors every land footprint corner onto the lowest rendered terrain triangle (`sink <= 0`, never clamping upward).
-  `aura-drift-terrain.js` uses padded smooth vertex normals and procedural detail/bump maps (no
-  per-triangle checkerboard noise or `flatShading`). `aura-drift-env-fx.js` (`AD.createEnvFx`) adds
-  instanced ground contact shadows and biome optical highlights (volumetric sun shafts, animated
-  alpine cable-cars, harbour lighthouse searchlight and water wakes, salt UFO tractor beam and
-  geysers, industry power lines and plumes, glacier camp floodlights and spindrift, metro lamp light
-  pools and sky beams) with `transparent: true, depthWrite: false` so Ultra GTAO skips them cleanly.
+  `aura-drift-terrain.js` uses padded smooth vertex normals, rotated macro-scale detail blending,
+  biome-specific base roughness and procedural detail/bump maps (no per-triangle checkerboard noise
+  or `flatShading`). `aura-drift-road.js` adds surface `bumpMap` micro-relief, `MeshPhysicalMaterial`
+  reflective puddles (`transparent: true, depthWrite: false`), 3D beveled kerbs and instanced
+  outer-corner apex chevrons outside the start straight. `aura-drift-props.js` sorts start-gantry
+  lamps left-to-right matching HUD countdown indexing (`+1`) and scales sway amplitude with `gust`.
+  `aura-drift-carlight.js` emits twin forward projector beams and rear wet-road brake-light bounce
+  pools. `aura-drift-render3d.js` modulates sun/env lighting with weather & lightning flashes and
+  feeds biome-specific PMREM reflections. `aura-drift-camera.js` and `aura-drift-hud.js` add corner
+  banking, boost surge, landing dip and peripheral speed lines only when `!reduced`.
+  `aura-drift-env-fx.js` (`AD.createEnvFx`) adds instanced ground contact shadows and biome optical
+  highlights (volumetric sun shafts, circling sky birds, drifting valley mist, animated alpine
+  cable-cars, harbour lighthouse searchlight, lantern cones/pools and water wakes, salt UFO tractor
+  beam and geysers, industry power lines and plumes, glacier camp floodlights and spindrift, metro
+  lamp light pools and sky beams) with `transparent: true, depthWrite: false` so Ultra GTAO skips
+  them cleanly and skips mist/birds on `low`/reduced.
   Guard: `scripts/test-aura-drift-props.mjs` (every prop stands on its ground, Start/Finish grandstands sit
   level, and rendered footprints have zero ungrounded air gaps across all eight tracks).
 - `AD.driftZonePaint` builds approach and scoring marks from the same zone boundaries used

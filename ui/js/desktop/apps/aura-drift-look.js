@@ -35,7 +35,7 @@
         }),
         harbour: look({
             time: 'blue hour neon', sunEl: 6, sunAz: 250, sun: '#94b8ff', skyTop: '#111a40', skyHorizon: '#cf5d7a', fog: '#1d2844', fogFar: 820, fogNear: 0.22,
-            exposure: 1.0, bloom: 0.52, grade: 'teal-magenta', hemiSky: '#4f62a8', hemiGround: '#242238', hemi: 1.25, sunPower: 2.5, env: 1.1,
+            exposure: 1.0, bloom: 0.52, grade: 'teal-magenta', hemiSky: '#4f62a8', hemiGround: '#242238', hemi: 1.25, sunPower: 2.5, env: 1.2,
             ground: '#222b3b', night: true, headlights: 1.6, wet: 0.7, roadCoat: 0.28,
             terrain: { low: '#222c3c', mid: '#2c3a50', high: '#3d4c62', rock: '#4a5568' }
         }),
@@ -57,14 +57,14 @@
         }),
         glacier: look({
             time: 'polar night, aurora', sunEl: 10, sunAz: 225, sun: '#a8d0ff', skyTop: '#0a1630', skyHorizon: '#3a6a8a', fog: '#203248', fogFar: 750,
-            exposure: 1.05, bloom: 0.7, grade: 'ice', hemiSky: '#5a86c0', hemiGround: '#2a3a52', hemi: 1.4, sunPower: 2.5, env: 1.1, ground: '#4a5c72',
+            exposure: 1.05, bloom: 0.7, grade: 'ice', hemiSky: '#5a86c0', hemiGround: '#2a3a52', hemi: 1.4, sunPower: 2.5, env: 1.22, ground: '#4a5c72',
             night: true, headlights: 1.5,
             terrain: { low: '#48607a', mid: '#8fb0cc', high: '#dcecf8', rock: '#5c6f86' }
         }),
         metro: look({
             time: 'midnight neon', sunEl: 4, sunAz: 270, sun: '#8896ff', skyTop: '#0b0a22', skyHorizon: '#643088', fog: '#171433', fogFar: 620, fogNear: 0.2,
-            exposure: 1.02, bloom: 0.72, grade: 'magenta', hemiSky: '#4f4094', hemiGround: '#2c2448', hemi: 1.35, sunPower: 2.3, env: 1.1, ground: '#2a2d36',
-            night: true, headlights: 1.8, wet: 0.6, roadLift: 1.55, glow: 0.76,
+            exposure: 1.02, bloom: 0.72, grade: 'magenta', hemiSky: '#4f4094', hemiGround: '#2c2448', hemi: 1.35, sunPower: 2.3, env: 1.2, ground: '#2a2d36',
+            night: true, headlights: 1.8, wet: 0.6, roadLift: 1.68, glow: 0.76,
             terrain: { low: '#262a32', mid: '#31353f', high: '#444956', rock: '#3a3a48' }
         })
     };

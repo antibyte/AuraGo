@@ -165,23 +165,23 @@
         }
     }
 
-    /* Cracks, patches and tar seams drawn over the pixel pass; the same shapes go on both canvases. */
+    /* Cracks, patches and tar seams drawn over the pixel pass; the same shapes go on albedo, rough and bump canvases. */
     function overlay(g, mode, seed, p) {
         const r = AD.rng(seed), rd = a => Math.floor(r() * a);
-        const a = mode === 'a';
+        const a = mode === 'a', b = mode === 'b';
         for (let i = 0; i < p.patches; i++) {
             const x = 20 + rd(N - 100), y = 20 + rd(N - 60), w = 22 + rd(56), h = 12 + rd(30);
             const dark = r() < 0.6;
-            g.fillStyle = a ? (dark ? 'rgba(0,0,0,0.055)' : 'rgba(255,255,255,0.03)') : 'rgba(215,215,215,0.9)';
+            g.fillStyle = a ? (dark ? 'rgba(0,0,0,0.055)' : 'rgba(255,255,255,0.03)') : b ? 'rgba(155,155,155,0.22)' : 'rgba(215,215,215,0.9)';
             g.fillRect(x, y, w, h);
-            g.strokeStyle = a ? 'rgba(0,0,0,0.1)' : 'rgb(255,255,255)';
+            g.strokeStyle = a ? 'rgba(0,0,0,0.1)' : b ? 'rgb(40,40,40)' : 'rgb(255,255,255)';
             g.lineWidth = 0.7;
             g.strokeRect(x + 0.5, y + 0.5, w, h);
         }
         g.lineCap = 'round';
         for (let i = 0; i < p.seams; i++) {
             const y = 30 + rd(N - 60);
-            g.strokeStyle = a ? 'rgba(8,8,10,0.3)' : 'rgb(255,255,255)';
+            g.strokeStyle = a ? 'rgba(8,8,10,0.3)' : b ? 'rgb(25,25,25)' : 'rgb(255,255,255)';
             g.lineWidth = 1;
             g.beginPath(); g.moveTo(0, y);
             for (let x = 0; x <= N; x += 32) g.lineTo(x, y + (r() - 0.5) * 3);
@@ -190,7 +190,7 @@
         for (let i = 0; i < p.cracks; i++) {
             let x = 30 + rd(N - 60), y = 30 + rd(N - 60), ang = r() * 6.283;
             const len = 3 + rd(7);
-            g.strokeStyle = a ? 'rgba(6,6,8,0.34)' : 'rgb(255,255,255)';
+            g.strokeStyle = a ? 'rgba(6,6,8,0.34)' : b ? 'rgb(18,18,18)' : 'rgb(255,255,255)';
             g.lineWidth = 0.4 + r() * 0.45;
             g.beginPath(); g.moveTo(x, y);
             for (let s = 0; s < len; s++) {
@@ -219,8 +219,8 @@
         else if (kind === 'salt') { p.base = tint(roadRgb, 1.1); p.crack = W.voronoi(N, 46, 5); p.patches = 2; p.cracks = 6; p.grain = 0.12; }
         else p.base = tint(roadRgb, 1.4);
         const fn = surfaceFactory(kind, p);
-        const ca = canvas(N), cr = canvas(N), ga = ca.getContext('2d'), gr = cr.getContext('2d');
-        const ia = ga.createImageData(N, N), ir = gr.createImageData(N, N), da = ia.data, dr = ir.data, o = { r: 0, g: 0, b: 0, k: 0 };
+        const ca = canvas(N), cr = canvas(N), cb = canvas(N), ga = ca.getContext('2d'), gr = cr.getContext('2d'), gb = cb.getContext('2d');
+        const ia = ga.createImageData(N, N), ir = gr.createImageData(N, N), ib = gb.createImageData(N, N), da = ia.data, dr = ir.data, db = ib.data, o = { r: 0, g: 0, b: 0, k: 0 };
         /* Fine aggregate: per-pixel grain with a few bright chips, so the surface reads at car scale. */
         let gs = AD.hashString(biome.road + kind + 'grain') >>> 0;
         const grain = () => { gs = (Math.imul(gs, 1664525) + 1013904223) >>> 0; return gs / 4294967296; };
@@ -228,22 +228,27 @@
             for (let i = 0; i < N; i++) {
                 const q = j * N + i;
                 fn(i / N, j / N, tn.lo[q], tn.hi[q], o);
+                let gVal = 0;
                 if (p.grain) {
                     const n = grain(), f = 1 + (n - 0.5) * p.grain + (n > 0.985 ? 0.22 : 0);
                     o.r *= f; o.g *= f; o.b *= f;
+                    gVal = (n - 0.5) * 0.55;
                 }
                 da[q * 4] = o.r; da[q * 4 + 1] = o.g; da[q * 4 + 2] = o.b; da[q * 4 + 3] = 255;
                 const k = clamp(o.k, 0, 1) * 255;
                 dr[q * 4] = dr[q * 4 + 1] = dr[q * 4 + 2] = k; dr[q * 4 + 3] = 255;
+                const bh = clamp(0.45 + (tn.hi[q] - 0.5) * 0.4 + (o.k - 0.5) * 0.3 + gVal, 0, 1) * 255;
+                db[q * 4] = db[q * 4 + 1] = db[q * 4 + 2] = bh; db[q * 4 + 3] = 255;
             }
         }
-        ga.putImageData(ia, 0, 0); gr.putImageData(ir, 0, 0);
+        ga.putImageData(ia, 0, 0); gr.putImageData(ir, 0, 0); gb.putImageData(ib, 0, 0);
         if (p.patches || p.cracks) {
             const seed = AD.hashString(biome.road + kind);
             overlay(ga, 'a', seed, p);
             overlay(gr, 'r', seed, p);
+            overlay(gb, 'b', seed, p);
         }
-        return { map: texFrom(T, ca, true, false), rough: texFrom(T, cr, false, false) };
+        return { map: texFrom(T, ca, true, false), rough: texFrom(T, cr, false, false), bump: texFrom(T, cb, false, false) };
     }
 
     /* Small wall textures: concrete panels with a paint band, a tyre stack. */
@@ -539,9 +544,10 @@
         for (const type of Object.keys(groups)) {
             const kind = WET_MAT[type] ? type : 'asphalt';
             const tex = makeSurfaceTexture(T, kind, biome, look, !!LINED[kind], dashes);
-            own(tex.map); own(tex.rough);
+            own(tex.map); own(tex.rough); own(tex.bump);
             const phys = WET_MAT[kind].coat > 0;
-            const opts = { map: tex.map, roughnessMap: tex.rough, vertexColors: true, roughness: 1, metalness: 0 };
+            const bScale = kind === 'ice' ? 0.04 : (kind === 'asphalt' || kind === 'wet' ? 0.065 : 0.11);
+            const opts = { map: tex.map, roughnessMap: tex.rough, bumpMap: tex.bump, bumpScale: bScale, vertexColors: true, roughness: 1, metalness: 0 };
             const mat = own(phys ? new T.MeshPhysicalMaterial(Object.assign(opts, { clearcoat: 0.001, clearcoatRoughness: 0.08 })) : new T.MeshStandardMaterial(opts));
             const geo = own(makeGeo(T, { pos: groups[type].pos, col: groups[type].col, uv: groups[type].uv, idx: groups[type].idx, normals: true }));
             const mesh = new T.Mesh(geo, mat);
@@ -551,10 +557,11 @@
             stats.triangles += geo.index.count / 3; stats.meshes++;
         }
 
-        /* red/white kerbs: the stripe pair period is length/round(length/11), sides staggered */
+        /* red/white 3D beveled kerbs: the stripe pair period is length/round(length/11), sides staggered */
         {
             const pairs = Math.max(2, Math.round(L / 11)), half = L / pairs / 2, kb = bag();
             const red = W.hexLin('#e2362b'), white = W.hexLin('#f4f0e6');
+            const KPROF = [[1.30, 0.012, 0.85], [1.05, 0.075, 1.06], [0.35, 0.072, 0.96], [0.15, 0.018, 0.78]];
             for (let side = -1; side <= 1; side += 2) {
                 for (let n = 0; n < pairs * 2; n++) {
                     const s0 = n * half, s1 = (n + 1) * half, c = ((n + (side > 0 ? 0 : 1)) & 1) ? white : red;
@@ -563,10 +570,13 @@
                     pts.push(ringAt(R, Math.min(s1, L - 1e-4)));
                     let prev = -1;
                     for (const pt of pts) {
-                        const a = vert(kb, pt.x + pt.nx * side * (pt.hw - 1.25), pt.y + 0.03, pt.z + pt.nz * side * (pt.hw - 1.25), c, 0, 0);
-                        const bb = vert(kb, pt.x + pt.nx * side * (pt.hw - 0.2), pt.y + 0.03, pt.z + pt.nz * side * (pt.hw - 0.2), c, 0, 0);
-                        if (prev >= 0) quad(kb, prev, a, bb, prev + 1);
-                        prev = a;
+                        const row = kb.n;
+                        for (const kp of KPROF) {
+                            const lat = side * (pt.hw - kp[0]);
+                            vert(kb, pt.x + pt.nx * lat, pt.y + kp[1], pt.z + pt.nz * lat, [c[0] * kp[2], c[1] * kp[2], c[2] * kp[2]], 0, 0);
+                        }
+                        if (prev >= 0) for (let j = 0; j < 3; j++) quad(kb, prev + j, row + j, row + j + 1, prev + j + 1);
+                        prev = row;
                     }
                 }
             }
@@ -625,6 +635,43 @@
         for (const m of walls.meshes) group.add(m);
         stats.triangles += walls.triangles; stats.meshes += walls.meshes.length; stats.barrier = walls.style;
 
+        /* reflective outer-corner apex chevrons */
+        {
+            const picks = [];
+            let lastS = -999;
+            for (let k = 2; k < Nn - 2 && picks.length < 96; k++) {
+                const startGap = Math.min(R.s[k], L - R.s[k]);
+                const curv = S[k].curvature !== undefined ? S[k].curvature : (track.curvature[k] || 0);
+                if (startGap > 50 && curv > 0.0115 && Math.abs(turn[k]) > 0.008 && R.s[k] - lastS >= 14) {
+                    lastS = R.s[k];
+                    picks.push({ k: k, side: turn[k] > 0 ? -1 : 1 });
+                }
+            }
+            if (picks.length) {
+                const cv = canvas(128, 64), cg = cv.getContext('2d');
+                cg.fillStyle = look.night ? '#121826' : '#18181c'; cg.fillRect(0, 0, 128, 64);
+                cg.fillStyle = look.night ? biome.accent : '#ffd12a';
+                for (let x = -16; x < 128; x += 48) {
+                    cg.beginPath(); cg.moveTo(x, 8); cg.lineTo(x + 24, 8); cg.lineTo(x + 42, 32); cg.lineTo(x + 24, 56); cg.lineTo(x, 56); cg.lineTo(x + 18, 32); cg.closePath(); cg.fill();
+                }
+                const ctex = own(new T.CanvasTexture(cv));
+                ctex.colorSpace = T.SRGBColorSpace; ctex.anisotropy = 4;
+                const cgeo = own(new T.BoxGeometry(0.14, 0.95, 1.9));
+                const cmat = own(new T.MeshStandardMaterial({ map: ctex, emissiveMap: ctex, emissive: new T.Color(0xffffff), emissiveIntensity: look.night ? 0.95 : 0.16, roughness: 0.35, metalness: 0.25 }));
+                const cim = new T.InstancedMesh(cgeo, cmat, picks.length);
+                const dummy = new T.Object3D();
+                picks.forEach((pk, idx) => {
+                    const k = pk.k, lat = R.hw[k] + 1.05;
+                    dummy.position.set(R.x[k] + R.nx[k] * pk.side * lat, R.y[k] + 0.95, R.z[k] + R.nz[k] * pk.side * lat);
+                    dummy.rotation.set(0, Math.atan2(-R.tz[k], R.tx[k]) - pk.side * 0.28, 0);
+                    dummy.updateMatrix(); cim.setMatrixAt(idx, dummy.matrix);
+                });
+                cim.instanceMatrix.needsUpdate = true; cim.frustumCulled = false;
+                cim.receiveShadow = true; cim.name = 'apex-chevrons';
+                group.add(cim); stats.meshes++; stats.triangles += picks.length * 12;
+            }
+        }
+
         /* start line (checkered) and the two sector lines */
         {
             const cols = Math.max(12, Math.round(R.hw[0] * 2)), ct = own(checkerTexture(T, cols));
@@ -654,7 +701,8 @@
             const map = own(new T.CanvasTexture(canvas));
             map.colorSpace = T.SRGBColorSpace;
             const geometry = own(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2));
-            const pools = own(new T.MeshBasicMaterial({ map, transparent: true, opacity: 0.76, depthWrite: false,
+            const pools = own(new T.MeshPhysicalMaterial({ map, transparent: true, opacity: 0.78, depthWrite: false,
+                roughness: 0.04, metalness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.85,
                 polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
             rainPools = own(pools.clone());
             for (const p of track.puddles) {

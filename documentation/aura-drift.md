@@ -272,23 +272,7 @@ weather motion are removed by reduced motion.
   rigid accessory joints, audience animation and placement bounds. Colours are baked into
   vertices; car budgets are 30000 triangles/1.25 MiB each, within the unchanged 18 MiB pack cap.
   The complete selection and reproduction checks are in `assets/aura-drift/README.md`.
-- Look: golden-hour diorama lighting, hemisphere and sun, a sky shader with the biome palette,
-  shadow maps by tier, weather (rain, snow, fog, haze) drawn in the sky, terrain and props,
-  instanced car lamps, reverse lights, softeis roof beacon, road underglow pools, exhaust
-  backfire pops and wingtip aero vortex streaks. A quiet camera-relative mote layer gives each
-  biome its own air (pollen, sand, sea spray, fireflies, embers, ice crystals, neon bokeh);
-  it is scaled by the quality tier and switched off by reduced motion. Near misses, style banks,
-  sector splits, cloak changes, bomb ticks and high-speed driving also have their own particle
-  feedback. The weather round ties the effects to the conditions state: the sky shader crossfades
-  between the two scheduled kinds, leans its precipitation with the gust, whitens the dome on a
-  strike and briefly lifts the hemisphere light; the mote layer and the rain in the Canvas 2D view
-  lean the same way, wet roads throw headlamp-lit spray and splash sounds, and a strike adds a
-  full-screen flash plus a ground ring. Three further layers answer the player's own driving:
-  rain leaves short-lived ripple rings, but only where `AD.sampleTrack` still finds tarmac around
-  the camera; a drifting car carries a teal-to-turbo sigil on the road (radius follows the yaw
-  rate, the palette the drift level, OVER_CORE the overdrive); a gust
-  sweeps a broad wave of biome motes with leaves past the camera and hard braking above 30 units
-  leaves glowing brake dust at the rear wheels.
+- Look: biome-aware PMREM reflections and golden-hour/nocturnal diorama lighting (`sun`/`hemi`/IBL react dynamically to weather dimming, glare and lightning), a dual-layer cumulus + cirrus sky shader with biome palette, tinted twinkling stars and harbour wave-crest glints, shadow maps by tier, macro-blended hillside textures (eliminating 32 m tiling repetition), road micro-relief `bumpMap`s, 3D beveled kerbs, instanced outer-corner apex chevrons, reflective `MeshPhysicalMaterial` puddles, weather (rain, snow, fog, haze) drawn in the sky, terrain and props, start-gantry lamps sorted left-to-right in sync with the HUD countdown, twin front projector headlight beams, ruby rear brake-light road bounce, reverse lights, softeis roof beacon, road underglow pools, exhaust backfire pops and sleek off-car wind ribbons + wingtip aero streaks. When motion effects are enabled, the chase camera adds subtle corner banking, boost surge and landing suspension dip alongside horizon-aligned post radial blur, car idle/upshift chassis response and outer-rim HUD speed lines. A quiet camera-relative mote layer gives each biome its own air (pollen, sand, sea spray, fireflies, embers, ice crystals, neon bokeh); it is scaled by the quality tier and switched off by reduced motion. Near misses, style banks, sector splits, cloak changes, bomb ticks and high-speed driving also have their own particle feedback. The weather round ties the effects to the conditions state: the sky shader crossfades between the two scheduled kinds, leans its precipitation with the gust, whitens the dome on a strike and briefly lifts the hemisphere light; the mote layer and the rain in the Canvas 2D view lean the same way, wet roads throw headlamp-lit spray and splash sounds, and a strike adds a full-screen flash plus a ground ring. Three further layers answer the player's own driving: rain leaves short-lived ripple rings, but only where `AD.sampleTrack` still finds tarmac around the camera; a drifting car carries a teal-to-turbo sigil on the road (radius follows the yaw rate, the palette the drift level, OVER_CORE the overdrive); a gust sweeps a broad wave of biome motes with leaves past the camera and hard braking above 30 units leaves glowing brake dust at the rear wheels.
 - The 3D view needs WebGL2. Without it the game falls back to the Canvas 2D view.
 - On `auto`, a software GL renderer (the renderer string matches SwiftShader, llvmpipe or
   software) is rejected and the 2D view is used. An explicit graphics tier still accepts it.
@@ -497,8 +481,13 @@ described by its `manifest.json`, which marks each file `own-synthesis` or with 
   `sfx-weather.mjs`: `weather.thunder` (3, delayed by the strike distance), `weather.gust` (3),
   `weather.splash` (3, wet-road spray at speed) and `weather.shift` (2, the sky changing).
 - **Engines (about 0.66 MB):** eight cars times four layers (idle, low, mid, high), two seconds,
-  mono and seamless. The player's engine crossfades the four layers by rpm with equal power;
-  each rival plays the mid layer of its own car, spatialised.
+  mono and seamless. The player's engine crossfades the four layers by rpm with equal power and feeds
+  the biome reverb bus alongside rivals, layered with car-specific `DRIVETRAIN` synthesis (turbo spool
+  & fluttering blow-off, straight-cut gear whine, upshift throttle cut, boost/overdrive afterburner
+  sub+noise, electric inverter drive on `couch`); each rival plays the mid layer of its own car,
+  spatialised. Live surface audio pairs stereo-panned kerb rumble strips, speed-pitched grit,
+  `v.planing`-driven hydro spray, airborne wind rush, subtle drift-charge harmonic hum and a biome
+  stereo convolver IR cache; the music bus adds a gentle airborne lowpass lift (`scoreFilter`).
 - **Music (about 9.7 MB):** per biome ONE generated instrumental song (`music/<biome>-song.ogg`,
   44 to 116 s, stereo Ogg Vorbis 96 kbps, equal-power loop crossfade baked in), plus the synthesised
   menu and results loops. The songs were generated locally with YuE2 Studio; their licence terms
@@ -573,9 +562,10 @@ The Desktop module loader loads the game modules and the three.js runtime (`ui/j
 FX atlas and shader definitions live in `aura-drift-fx-resources.js`; each FX instance
 creates and disposes its own atlas. The particle update and event mapping stay in `aura-drift-fx.js`.
 `aura-drift-env-fx.js` adds instanced ground contact shadows and biome optical highlights
-(sunbeams, animated alpine cable-cars, harbour lighthouse beam and water wakes, salt UFO tractor beam
-and geysers, industry power lines and plumes, glacier floodlights, and metro street-lamp cones and
-sky searchlights), scaled by quality tier and frozen under reduced motion.
+(sunbeams, circling sky birds, drifting valley mist ribbons, animated alpine cable-cars, harbour
+lighthouse beam, storm-lantern cones/pools and water wakes, salt UFO tractor beam and geysers,
+industry power lines and plumes, glacier floodlights, and metro street-lamp cones and sky
+searchlights), scaled by quality tier, reactive to `gust`/`wetness`, and frozen/hidden under reduced motion.
 `window.AuraDriftApp.stats()` is a read-only per-window diagnostic: race state, time, speed,
 pause, quality, renderer kind and caches, post status and audio status.
 

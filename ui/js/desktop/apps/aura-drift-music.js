@@ -438,7 +438,9 @@
            ambience bypass it so a fanfare is not ducked by itself. */
         const duckGain = ctx.createGain();
         duckGain.gain.value = 1;
-        duckGain.connect(destination);
+        const scoreFilter = ctx.createBiquadFilter();
+        scoreFilter.type = 'lowpass'; scoreFilter.frequency.value = PEAK_OPEN; scoreFilter.Q.value = 0.7;
+        duckGain.connect(scoreFilter).connect(destination);
         const live = createLiveScore(ctx, noiseBuffer, duckGain);
         const pack = createPackAdapter(ctx, bank);
 
@@ -452,7 +454,8 @@
         const oneShots = new Set();
         let ambNode = null, ambKey = null, ambToken = 0;
         const ambFailed = new Set();
-        let flags = { nitro: false, finalLap: false, lastPlace: false };
+        let flags = { nitro: false, overdrive: false, airborne: false, finalLap: false, lastPlace: false };
+        let airFilterAt = PEAK_OPEN;
         let discoUntil = 0;
         let finishers = 0;
         let level = { drive: false, peak: false };
@@ -703,8 +706,15 @@
                 const src = state || conditions || {};
                 if (state || conditions) {
                     flags.nitro = !!(src.nitro || src.boosting);
+                    flags.overdrive = !!src.overdrive;
+                    flags.airborne = !!src.airborne;
                     flags.lastPlace = !!(src.lastPlace || src.chase);
                     if (src.finalLap !== undefined) flags.finalLap = !!src.finalLap;
+                }
+                const wantFreq = flags.airborne ? 5200 : PEAK_OPEN;
+                if (Math.abs(wantFreq - airFilterAt) > 50) {
+                    airFilterAt = wantFreq;
+                    safe(() => scoreFilter.frequency.setTargetAtTime(wantFreq, ctx.currentTime, flags.airborne ? 0.14 : 0.05));
                 }
                 gainClock -= dt;
                 if (gainClock <= 0) { gainClock = 0.2; applyLayers(false); }
@@ -747,6 +757,7 @@
                 scene = null; ambNode = null;
                 live.stop();
                 safe(() => duckGain.disconnect());
+                safe(() => scoreFilter.disconnect());
             }
         };
     };
