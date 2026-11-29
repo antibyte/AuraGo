@@ -625,6 +625,35 @@ await check('course-sanitize', () => {
     bad.forEach((b, i) => assert.equal(ST.course.sanitize(b), null, 'bad case ' + i));
 });
 
+await check('course-sanitize-world', () => {
+    const w = mkWorld();
+    const g = ST.galaxy.START_G;
+    const n = ST.galaxy.galaxy(w.seed, g).systems.length;
+    const gals = ST.galaxy.universe(w.seed).galaxies.length;
+    const ok = { g: g, path: [0, n - 1], toG: null, day: 5 };
+    eq(ST.course.sanitize(ok, w), ok);
+    eq(ST.course.sanitize({ g: g, path: [1], toG: gals - 1, day: 5 }, w).toG, gals - 1);
+    assert.equal(ST.course.sanitize({ g: g, path: [0, n], toG: null, day: 5 }, w), null, 'system index past the galaxy');
+    assert.equal(ST.course.sanitize({ g: g, path: [n + 40], toG: null, day: 5 }, w), null);
+    assert.equal(ST.course.sanitize({ g: gals, path: [0], toG: null, day: 5 }, w), null, 'galaxy index past the universe');
+    assert.equal(ST.course.sanitize({ g: g, path: [0], toG: gals, day: 5 }, w), null, 'gate target past the universe');
+    assert.equal(ST.course.sanitize({ g: g, path: [0, 1, n], toG: gals - 1, day: 5 }, w), null);
+});
+
+await needs('map-label-placer', ['map-math'], () => {
+    const pl = ST.mapMath.placer(200, 100);
+    pl.block(90, 40, 20, 20);
+    const first = pl.place([[95, 55], [120, 55]], 30, 14);
+    assert.deepEqual(plain(first), { x: 120, y: 55 }, 'a spot on an icon is skipped');
+    assert.equal(pl.place([[121, 56]], 30, 14), null, 'a spot on an earlier label is refused');
+    assert.equal(pl.place([[180, 55]], 30, 14), null, 'a spot past the chart edge is refused');
+    assert.equal(pl.place([[10, 3]], 30, 14), null, 'a spot above the chart is refused');
+    assert.deepEqual(plain(pl.place([[10, 20], [10, 40]], 30, 14, (x, y) => y < 20)), { x: 10, y: 40 }, 'a veto moves on');
+    assert.equal(ST.mapMath.rectCrossesCircle(0, 0, 10, 10, 50, 50, 20), false);
+    assert.equal(ST.mapMath.rectCrossesCircle(40, 40, 20, 20, 50, 50, 20), false, 'inside the ring');
+    assert.equal(ST.mapMath.rectCrossesCircle(60, 45, 30, 10, 50, 50, 20), true, 'on the ring');
+});
+
 await needs('course-json', ['world', 'save'], () => {
     const w = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader', difficulty: 'normal' });
     const galaxy = ST.galaxy.galaxy(w.seed, w.loc.g);

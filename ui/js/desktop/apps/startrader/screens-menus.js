@@ -11,11 +11,11 @@
 
     // Static design table, used when ST.input does not publish BINDINGS.
     const STATIC_ACTIONS = ['target_next', 'target_nearest', 'target_cycle', 'hail', 'dock', 'jump', 'autopilot', 'cruise', 'map', 'view',
-        'board', 'pause', 'warp', 'zoom_in', 'zoom_out', 'status', 'help', 'cloak'];
+        'board', 'pause', 'warp', 'zoom_in', 'zoom_out', 'status', 'help', 'cloak', 'sos'];
     const STATIC_BINDINGS = {
         target_next: ['KeyR'], target_nearest: ['KeyT'], target_cycle: ['Tab'], hail: ['KeyH'], dock: ['KeyL'], jump: ['KeyJ'],
         autopilot: ['KeyP'], cruise: ['KeyC'], map: ['KeyM'], view: ['KeyV'], board: ['KeyB'], pause: ['Escape'], warp: ['KeyX'],
-        zoom_in: ['Equal', 'NumpadAdd'], zoom_out: ['Minus', 'NumpadSubtract'], status: ['KeyI'], help: ['F1'], cloak: ['KeyK']
+        zoom_in: ['Equal', 'NumpadAdd'], zoom_out: ['Minus', 'NumpadSubtract'], status: ['KeyI'], help: ['F1'], cloak: ['KeyK'], sos: ['KeyG']
     };
     const STATIC_CONTINUOUS = {
         thrust_up: ['KeyW', 'ArrowUp'], thrust_down: ['KeyS', 'ArrowDown'], turn_left: ['KeyA', 'ArrowLeft'],

@@ -43,6 +43,16 @@
         });
     }
 
+    /* three.js warns when forceContextLoss finds no WEBGL_lose_context: ask the context first and skip a lost one. */
+    function loseContext(r) {
+        try {
+            const g = r && typeof r.getContext === 'function' ? r.getContext() : null;
+            if (!g || (typeof g.isContextLost === 'function' && g.isContextLost())) return;
+            if (!(typeof g.getExtension === 'function' && g.getExtension('WEBGL_lose_context'))) return;
+            r.forceContextLoss();
+        } catch (_) { /* context already gone */ }
+    }
+
     function create(opts) {
         opts = opts || {};
         const T = T3();
@@ -65,7 +75,8 @@
                 name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : '';
             } catch (_) { name = ''; }
             if (/swiftshader|llvmpipe|software/i.test(name)) {
-                try { renderer.dispose(); renderer.forceContextLoss(); } catch (_) { /* already gone */ }
+                try { renderer.dispose(); } catch (_) { /* already gone */ }
+                loseContext(renderer);
                 return null;
             }
         }
@@ -131,14 +142,62 @@
         }
         buildEnv();
 
+        /* The real extents of the loaded hull: the radius around its vertical axis (a turntable spin does not change it),
+           the largest height above or below the centre, and the half sizes of the box. */
+        function measure() {
+            if (!inst || !inst.root) return null;
+            const keep = inst.root.rotation.y;
+            inst.root.rotation.y = 0;
+            inst.root.updateMatrixWorld(true);
+            const v = new T.Vector3();
+            let rh = 0, hy = 0, hx = 0, hz = 0, n = 0;
+            const pts = [];
+            inst.root.traverse((o) => {
+                const pos = o.isMesh && o.geometry && o.geometry.getAttribute ? o.geometry.getAttribute('position') : null;
+                if (!pos) return;
+                const step = Math.max(1, Math.floor(pos.count / 4000));
+                for (let i = 0; i < pos.count; i += step) {
+                    v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+                    rh = Math.max(rh, Math.hypot(v.x, v.z));
+                    hy = Math.max(hy, Math.abs(v.y)); hx = Math.max(hx, Math.abs(v.x)); hz = Math.max(hz, Math.abs(v.z));
+                    pts.push(v.x, v.y, v.z);
+                    n++;
+                }
+            });
+            inst.root.rotation.y = keep;
+            inst.root.updateMatrixWorld(true);
+            return n > 8 && rh > 0 ? { rh, hy, hx, hz, pts } : null;
+        }
         function frameCamera() {
             const info = ST.models && ST.models.shipInfo ? ST.models.shipInfo(hull) : null;
-            /* The model keeps its own proportions (manifest length, width, height): frame its bounding sphere, not just its length. */
-            const reach = info ? 0.5 * Math.hypot(info.length, info.width || 0, info.height || 0) * info.scale : 13.2;
-            /* the bounding sphere is larger than the silhouette: fit 85 percent of it, tangent to the narrower of the two view angles */
-            const R = Math.max(0.85 * reach, 0.5 * (info ? info.length * info.scale : 24));
-            const half = Math.min(15 * DEG, Math.atan(Math.tan(15 * DEG) * Math.max(0.5, camera.aspect || 1)));
-            dist = (R / Math.sin(half)) * 0.9;
+            const m = measure();
+            let halfW, halfH;
+            if (m) {
+                /* the ship should fill about three quarters of the narrower side of the picture */
+                if (view === 'top') { halfW = m.hx; halfH = m.hz; }
+                else if (view === 'side') { halfW = m.hz; halfH = m.hy; }
+                else {
+                    /* the widest and tallest picture the turntable ever shows from this pitch */
+                    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+                    halfW = 0; halfH = 0;
+                    for (let k = 0; k < 12; k++) {
+                        const a = k * Math.PI / 6, ca = Math.cos(a), sa = Math.sin(a);
+                        for (let i = 0; i < m.pts.length; i += 3) {
+                            const x = m.pts[i] * ca + m.pts[i + 2] * sa, z = -m.pts[i] * sa + m.pts[i + 2] * ca;
+                            const y = m.pts[i + 1] * cp - z * sp;
+                            if (Math.abs(x) > halfW) halfW = Math.abs(x);
+                            if (Math.abs(y) > halfH) halfH = Math.abs(y);
+                        }
+                    }
+                }
+            } else {
+                /* no geometry yet (stand-in or still loading): the manifest size */
+                const reach = info ? 0.5 * Math.hypot(info.length, info.width || 0, info.height || 0) * info.scale : 13.2;
+                halfW = halfH = Math.max(0.7 * reach, 0.5 * (info ? info.length * info.scale : 24));
+            }
+            const ty = Math.tan(15 * DEG), tx = ty * Math.max(0.5, camera.aspect || 1);
+            const fill = 0.9;
+            dist = Math.max(halfW / (tx * fill), halfH / (ty * fill)) + 0.1 * (m ? m.rh : halfW);
             placeCamera();
         }
         function placeCamera() {
@@ -155,7 +214,7 @@
             else if (view === 'side') { pitch = 0; camYaw = -90 * DEG; }
             else { pitch = HERO.pitch; camYaw = HERO.yaw; }
             if (inst) inst.root.rotation.y = 0;
-            placeCamera();
+            frameCamera();
         }
         function buildInstance() {
             if (inst) { inst.dispose(); inst = null; }
@@ -279,8 +338,8 @@
                 if (pmrem) pmrem.dispose();
                 if (studio) disposeScene(studio);
                 renderer.dispose();
-                renderer.forceContextLoss();
             } catch (_) { /* context already lost */ }
+            if (!lost) loseContext(renderer);
             canvas.remove();
             if (ST.models && ST.models.release) ST.models.release();
         }

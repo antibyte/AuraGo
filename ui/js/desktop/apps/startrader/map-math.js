@@ -179,23 +179,56 @@
         return 1000;
     }
 
-    /** A greedy label placer: tryPlace returns true and remembers the box when it does not overlap an earlier one. */
+    /**
+     * A greedy label placer. block(x, y, w, h) reserves room for an icon; tryPlace(x, y, w, h) remembers a free box
+     * inside the chart; place(spots, tw, th) tries candidate anchors [x, baselineY] in order and returns the first
+     * that fits as { x, y } (or null; reject(x, y, w, h) may veto a spot), so every label avoids icons, other labels and the chart edge.
+     */
     function placer(w, h) {
         const boxes = [];
+        function free(x, y, bw, bh) {
+            if (x < 2 || y < 2 || x + bw > w - 2 || y + bh > h - 2) return false;
+            for (let i = 0; i < boxes.length; i++) {
+                const b = boxes[i];
+                if (x < b[0] + b[2] && x + bw > b[0] && y < b[1] + b[3] && y + bh > b[1]) return false;
+            }
+            return true;
+        }
         return {
+            block: function (x, y, bw, bh) {
+                boxes.push([x, y, bw, bh]);
+            },
+            free: free,
             tryPlace: function (x, y, bw, bh) {
-                if (x < 2 || y < 2 || x + bw > w - 2 || y + bh > h - 2) return false;
-                for (let i = 0; i < boxes.length; i++) {
-                    const b = boxes[i];
-                    if (x < b[0] + b[2] && x + bw > b[0] && y < b[1] + b[3] && y + bh > b[1]) return false;
-                }
+                if (!free(x, y, bw, bh)) return false;
                 boxes.push([x, y, bw, bh]);
                 return true;
+            },
+            place: function (spots, tw, th, reject) {
+                const hh = th || 14;
+                for (let i = 0; i < spots.length; i++) {
+                    const sp = spots[i];
+                    if (free(sp[0] - 2, sp[1] - hh + 3, tw + 4, hh) && !(reject && reject(sp[0] - 2, sp[1] - hh + 3, tw + 4, hh))) {
+                        boxes.push([sp[0] - 2, sp[1] - hh + 3, tw + 4, hh]);
+                        return { x: sp[0], y: sp[1] };
+                    }
+                }
+                return null;
             }
         };
     }
 
+    /** True when the rectangle crosses the outline of the circle (cx, cy, radius). */
+    function rectCrossesCircle(x, y, w, h, cx, cy, radius) {
+        const nx = Math.max(x, Math.min(cx, x + w));
+        const ny = Math.max(y, Math.min(cy, y + h));
+        const fx = Math.max(Math.abs(cx - x), Math.abs(cx - (x + w)));
+        const fy = Math.max(Math.abs(cy - y), Math.abs(cy - (y + h)));
+        return Math.hypot(nx - cx, ny - cy) <= radius && Math.hypot(fx, fy) >= radius;
+    }
+
     ST.mapMath = {
+        rectCrossesCircle: rectCrossesCircle,
         fit: fit,
         toScreen: toScreen,
         toWorld: toWorld,

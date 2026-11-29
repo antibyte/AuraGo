@@ -99,7 +99,8 @@
             }
             case 'hit': return cue('hull_hit', atten, 1, pan);
             case 'shield': return cue('shield_hit', atten, 1, pan);
-            case 'explode': return cue(explodeName(ev), atten, 1, pan);
+            // The player's own ship going up is always the big one, whatever its hull size.
+            case 'explode': return cue(v.playerId !== undefined && v.playerId !== null && ev.id === v.playerId ? 'explosion_large' : explodeName(ev), atten, 1, pan);
             case 'jumpout': {
                 const jump = cue('jump', atten, 1, pan);
                 if (!mine) return jump;

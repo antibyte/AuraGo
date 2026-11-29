@@ -213,12 +213,19 @@
         const f = e.faction;
         const p = sim.ents[0];
         if (!f || sim.hail || sim.flags.scanned[f] || (state !== 'clean' && state !== 'offender')) return false;
-        if (dist(e, p) > K().SCAN_TRIGGER || sim.t < (sim.flags.scanRoll[e.id] || 0)) return false;
+        // a patrol's cargo scanner reaches further when the hold is heavy with forbidden goods
+        const d = dist(e, p);
+        if (d > K().SCAN_TRIGGER * K().SCAN_REACH_HOLD || sim.t < (sim.flags.scanRoll[e.id] || 0)) return false;
+        const loaded = !!(ST.law && typeof ST.law.carriesContraband === 'function' && ST.law.carriesContraband(world, f));
+        if (d > K().SCAN_TRIGGER && !loaded) return false;
         if (sim.flags.scanBusy && H().ent(sim, sim.flags.scanBusy)) return false;
-        sim.flags.scanRoll[e.id] = sim.t + K().SCAN_PERIOD;
-        if (!r.chance(Math.min(0.95, scanChance(sim, world, e, state) * P.scanMul))) return false;
+        sim.flags.scanRoll[e.id] = sim.t + (loaded ? K().SCAN_PERIOD / 3 : K().SCAN_PERIOD);
+        // a customs patrol (waiting at a dock for a loaded ship) always looks; any other patrol rolls
+        if (!(e.flags.customs && loaded) && !r.chance(Math.min(0.95, scanChance(sim, world, e, state) * P.scanMul))) return false;
         sim.flags.scanBusy = e.id;
         e.ai.data.scanT = sim.t;
+        e.ai.data.scanD0 = d;
+        e.ai.data.scanR = loaded ? K().SCAN_HAIL * 2 : K().SCAN_HAIL;
         H().msg(sim, 'startrader.sim.scan_request', {}, 'warn');
         setState(sim, e, 'scan', { target: 1 });
         return true;
@@ -233,13 +240,13 @@
         if (e.flags.hailed.police) {
             clear();
             setState(sim, e, 'patrol', { dest: null });
-        } else if (dp > 3000 && age >= 5) {
+        } else if (dp > Math.max(3000, 1.15 * (e.ai.data.scanD0 || 0)) && age >= 5) {
             clear();
             sim.flags.scanned[f] = true;
             ST.simHit.reportCrime(sim, world, 'scan_refusal', e.id);
             e.flags.chaseUntil = sim.t + 30;
             setState(sim, e, 'pursue', { target: 1 });
-        } else if (dp <= K().SCAN_HAIL) {
+        } else if (dp <= (e.ai.data.scanR || K().SCAN_HAIL)) {
             if (ST.simHails.request(sim, world, e, 'police', { faction: f, reason: 'scan' })) clear();
             else if (age > 20) { clear(); setState(sim, e, 'patrol', { dest: null }); }
         } else if (age > 40) {

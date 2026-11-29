@@ -180,12 +180,32 @@
         return replan(world, gatePlan(world, L.g, L.s, c.toG), c.toG);
     }
 
-    function sanitize(value) {
+    /**
+     * A stored course is kept only when every entry exists in the universe the world names: the galaxy index inside the
+     * universe, each system index inside that galaxy's system count and the gate target inside the universe. Without a
+     * world (or without the galaxy module) only the shape is checked.
+     */
+    function sanitize(value, world) {
         if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
         if (!validG(value.g) || !validPath(value.path)) return null;
         const toG = value.toG === undefined ? null : value.toG;
         if (toG !== null && !validG(toG)) return null;
         if (typeof value.day !== 'number' || !Number.isFinite(value.day)) return null;
+        if (world && typeof world.seed === 'string' && ST.galaxy && typeof ST.galaxy.universe === 'function' && typeof ST.galaxy.galaxy === 'function') {
+            let ok = false;
+            try {
+                const universe = ST.galaxy.universe(world.seed);
+                const count = universe && Array.isArray(universe.galaxies) ? universe.galaxies.length : 0;
+                if (value.g < count && (toG === null || toG < count)) {
+                    const gal = ST.galaxy.galaxy(world.seed, value.g);
+                    const n = gal && Array.isArray(gal.systems) ? gal.systems.length : 0;
+                    ok = n > 0 && value.path.every(function (s) { return s < n; });
+                }
+            } catch (e) {
+                ok = false;
+            }
+            if (!ok) return null;
+        }
         return { g: value.g, path: value.path.slice(), toG: toG, day: value.day };
     }
 

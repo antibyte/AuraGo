@@ -154,7 +154,9 @@
                             death = {
                                 ev: {
                                     pod: true, x: ev.x, y: ev.y, vx: Number.isFinite(ev.vx) ? ev.vx : (wreck ? wreck.vx : 0),
-                                    vy: Number.isFinite(ev.vy) ? ev.vy : (wreck ? wreck.vy : 0), heading: wreck ? wreck.heading : 0
+                                    vy: Number.isFinite(ev.vy) ? ev.vy : (wreck ? wreck.vy : 0),
+                                    // the ship's heading at the moment of death (ev.heading), else the wreck's
+                                    heading: Number.isFinite(ev.heading) ? ev.heading : (wreck && Number.isFinite(wreck.heading) ? wreck.heading : 0)
                                 },
                                 t0: now
                             };

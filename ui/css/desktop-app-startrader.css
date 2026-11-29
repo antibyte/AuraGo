@@ -105,10 +105,11 @@
     pointer-events: none;
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: flex-start;
     gap: 8px;
-    padding: 12px;
+    /* top centre, below the corner gauges of the flight HUD and the strip of the map; nothing a player needs sits there */
+    padding: 64px 12px 12px;
 }
 
 .stt-app :is(.stt-screen-layer, .stt-overlay-layer, .stt-modal-layer, .stt-toast-layer) > * { pointer-events: auto; }
@@ -120,6 +121,15 @@
     inset: 0;
     display: grid;
     place-items: center;
+}
+
+/* a card (pause, load, save, settings, help, comm, the loading card, the fault card) is centred; a full screen shown as an
+   overlay (map, status) fills the area and keeps its own layout */
+.stt-app .stt-overlay:is(.stt-map, .stt-status) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-items: stretch;
 }
 
 .stt-app.stt-grain::after {
@@ -140,8 +150,9 @@
 /* music slot of WP-L: visible only while the frame needs a click, never display none so it keeps running */
 .stt-app .stt-music-host {
     position: absolute;
-    right: 12px;
-    bottom: 76px;
+    top: 8px;
+    left: 50%;
+    margin-left: -110px;
     z-index: 35;
     width: 220px;
     height: 40px;
@@ -225,12 +236,12 @@
 .stt-app .stt-scroll {
     overflow: auto;
     scrollbar-width: thin;
-    scrollbar-color: var(--stt-amber) transparent;
+    scrollbar-color: var(--stt-amber) rgba(239, 226, 194, .1);
 }
 
 .stt-app .stt-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
 .stt-app .stt-scroll::-webkit-scrollbar-thumb { background: var(--stt-amber); border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
-.stt-app .stt-scroll::-webkit-scrollbar-track { background: transparent; }
+.stt-app .stt-scroll::-webkit-scrollbar-track { background: rgba(239, 226, 194, .1); border-radius: 5px; }
 
 .stt-app .stt-kv {
     display: grid;
@@ -734,9 +745,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 10px;
-    color: var(--stt-ink);
-    text-shadow: 0 1px 1px rgba(0, 0, 0, .8);
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff8e4;
+    /* a dark outline under the numerals keeps them readable on the cream, amber and orange fills as well as on the empty track */
+    -webkit-text-stroke: 3px rgba(6, 10, 24, .92);
+    paint-order: stroke fill;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .9);
 }
 
 .stt-app .stt-bar:has(.stt-bar__text) { height: 16px; }
@@ -1090,7 +1105,16 @@
 
 /* help topics keep their size and scroll; the last line gets room above the panel edge */
 .stt-app .stt-help__body > * { flex: 0 0 auto; }
-.stt-app .stt-help__body { padding-bottom: 14px; }
+.stt-app .stt-help__body {
+    padding-bottom: 38px;
+    /* the lower edge fades out, so a topic that goes on below is seen to scroll; at the end the last line sits clear above the fade */
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent);
+}
 
-/* at a dock the toasts sit centred over the news strip of the footer, never over the launch button or the buy buttons */
-.stt-app:has(.stt-hub) .stt-toast-layer { align-items: center; padding-bottom: 14px; }
+/* at a dock the toasts are small and sit in the painted head, between the planet text and the faction chip, so they cover
+   neither the tabs, the goods, the footer nor the launch button */
+/* over the full-screen map and status the top centre holds their headers and stat rows: toasts go to the bottom centre */
+.stt-app:has(.stt-overlay:is(.stt-map, .stt-status)) .stt-toast-layer { justify-content: flex-end; padding: 12px 12px 28px; }
+.stt-app:has(.stt-hub) .stt-toast-layer { align-items: flex-end; padding: 14px min(300px, 24%) 0 12px; gap: 6px; }
+.stt-app:has(.stt-hub) .stt-toast { padding: 5px 12px; min-width: 200px; max-width: min(340px, 100%); font-size: 13px; }

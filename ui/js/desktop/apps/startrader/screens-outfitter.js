@@ -584,9 +584,10 @@
             fuelText.textContent = ctx.fill('startrader.outfit.fuel_line', { fuel: ctx.fmt.num(ST.util.round(sv.fuel, 1), 1), cap: ctx.fmt.num(ST.util.round(sv.fuelCap, 1), 1) });
             const one = Math.min(1, sv.fillUnits);
             fuelOne.disabled = one <= 0;
-            fuelOne.textContent = ctx.fill('startrader.outfit.fuel_one_price', { price: ctx.fmt.credits(Math.ceil(one * sv.fuelPrice)) });
+            // a full tank disables both buttons and shows no price at all
+            fuelOne.textContent = one > 0 ? ctx.fill('startrader.outfit.fuel_one_price', { price: ctx.fmt.credits(Math.ceil(one * sv.fuelPrice)) }) : ctx.t('startrader.outfit.fuel_one');
             fuelFill.disabled = sv.fillUnits <= 0;
-            fuelFill.textContent = ctx.fill('startrader.outfit.fill_price', { price: ctx.fmt.credits(Math.ceil(sv.fillUnits * sv.fuelPrice)) });
+            fuelFill.textContent = sv.fillUnits > 0 ? ctx.fill('startrader.outfit.fill_price', { price: ctx.fmt.credits(Math.ceil(sv.fillUnits * sv.fuelPrice)) }) : ctx.t('startrader.outfit.fill');
         }
 
         function render() {

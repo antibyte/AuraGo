@@ -217,6 +217,48 @@
             && Number.isFinite(body.seed);
     }
 
+    // A repeatable random number in [0, 1) for a texel.
+    function hash01(a, b, seed) {
+        let h = Math.imul(a + 374761393, 668265263) ^ Math.imul(b + 1274126177, 2246822519) ^ Math.imul(seed + 3266489917, 374761393);
+        h = Math.imul(h ^ (h >>> 15), 2246822519);
+        h = Math.imul(h ^ (h >>> 13), 3266489917);
+        h ^= h >>> 16;
+        return (h >>> 0) / 4294967296;
+    }
+
+    // Spreads every lit texel over its neighbours with a small Gaussian (radius 1 texel up to 512, 2 above, so a light keeps
+    // the same size on the globe at every texture size): each light becomes a soft point, never a hard square.
+    function softenLights(em, w, h) {
+        const src = new Uint8Array(em);
+        const rad = w >= 1024 ? 2 : 1;
+        const sig = rad === 2 ? 1.15 : 0.8;
+        const k = [];
+        let gain = 0;
+        for (let dj = -rad; dj <= rad; dj++) {
+            for (let di = -rad; di <= rad; di++) {
+                const wt = Math.exp(-(di * di + dj * dj) / (2 * sig * sig));
+                k.push([di, dj, wt]);
+            }
+        }
+        gain = rad === 2 ? 1.9 : 1.0;
+        for (let j = 0; j < h; j++) {
+            for (let i = 0; i < w; i++) {
+                const o = (j * w + i) * 4;
+                for (let c = 0; c < 3; c++) {
+                    let sum = 0;
+                    for (let n = 0; n < k.length; n++) {
+                        const jj = j + k[n][1];
+                        if (jj < 0 || jj >= h) continue;
+                        const v = src[(jj * w + ((i + k[n][0] + w) % w)) * 4 + c];
+                        if (v) sum += v * k[n][2];
+                    }
+                    sum *= gain;
+                    em[o + c] = sum > 255 ? 255 : sum;
+                }
+            }
+        }
+    }
+
     function lightsThreshold(body, rec) {
         if (body.kind === 'city') return 0;
         const pop = body.dock && typeof body.dock.pop === 'number' ? body.dock.pop : -1;
@@ -283,6 +325,9 @@
         const density = cityKind ? 0.7 : Math.min(1, Math.max(0, popGate / 9));
         const hasLights = cityKind || popGate >= 0;
         const hasEmissive = lava || hasLights;
+        // texels differ in size with the map: fewer per texel on a bigger map (and more of the smaller ones), so a planet keeps about the same look
+        const lightK = Math.pow(512 / w, w > 512 ? 1.6 : 1.1);
+        const seedInt = Math.floor(body.seed) | 0;
         const lavaLo = rgbOf('#ff5a14');
         const lavaHi = rgbOf('#ffd27a');
         const reliefGain = rec.craters > 0 ? 5 : 2.5;
@@ -449,16 +494,26 @@
                                 eb *= a;
                             }
                         } else if (land) {
+                            // settlements: single texels, dense along coasts and on plains, sparse on high ground and in the
+                            // regions the settlement field leaves out (a soft 3 x 3 spread is applied once the map is done)
                             const cluster = simplex(px * 5 + oz, sl * 5 + ox, pz * 5 + oy) * 0.5 + 0.5;
-                            if (cluster < density * 0.8) {
-                                const sp = simplex(px * 64 + ox, sl * 64 + oy, pz * 64 + oz);
-                                if (sp > 0.35) {
-                                    const b = 0.4 + 0.6 * ((sp - 0.35) / 0.65);
-                                    const blue = cityKind && simplex(px * 37 + oy, sl * 37 + oz, pz * 37 + ox) > 0.2;
-                                    er = (blue ? 159 : 255) * b;
-                                    eg = (blue ? 216 : 207) * b;
-                                    eb = (blue ? 255 : 122) * b;
-                                }
+                            const town = simplex(px * 17 + ox, sl * 17 + oy, pz * 17 + oz) * 0.5 + 0.5;
+                            const reach = density * 0.8;
+                            const region = 1 - smoothstep(reach - 0.14, reach + 0.08, cluster);
+                            const eN = rec.sea !== undefined ? (e - rec.sea) / (1 - rec.sea) : e;
+                            const coast = rec.sea !== undefined ? 1 - smoothstep(0, 0.16, eN) : 0.4;
+                            const low = 1 - smoothstep(0.12, 0.6, eN);
+                            const habit = Math.max(coast, 0.7 * low);
+                            const base = cityKind ? 0.03 + 0.06 * habit : 0.006 + 0.03 * habit;
+                            const p = (0.05 * base + region * base * 1.15) * (0.5 + 0.9 * town) * cl * lightK;
+                            const rnd = hash01(i, j, seedInt);
+                            if (rnd < p) {
+                                const hub = rnd < p * 0.1;
+                                const b = hub ? 1 : (w >= 1024 ? 0.72 : 0.5) + 0.4 * hash01(i + 7919, j + 104729, seedInt);
+                                const blue = cityKind && simplex(px * 37 + oy, sl * 37 + oz, pz * 37 + ox) > 0.2;
+                                er = (blue ? 159 : 255) * b;
+                                eg = (blue ? 216 : 207) * b;
+                                eb = (blue ? 255 : 122) * b;
                             }
                         }
                         emissive[o4] = clamp8(er);
@@ -509,6 +564,7 @@
                 }
                 job.done = row;
                 if (row >= h && !finished) {
+                    if (emissive && hasLights && !lava) softenLights(emissive, w, h);
                     finished = {
                         w: w, h: h, map: map, emissive: emissive, clouds: clouds, ring: ring, tilt: tilt, atmo: atmo || null,
                         mean: sumN ? hexOf(sumR / sumN, sumG / sumN, sumB / sumN) : '#777777'

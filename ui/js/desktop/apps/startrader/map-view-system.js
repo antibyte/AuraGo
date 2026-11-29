@@ -149,6 +149,13 @@
         const world = look.world;
 
         M.backdrop(c2d, cam, w, h, {}, '', ST.util.mixHex('#04060c', starColor, 0.07), 0, 0);
+        // the star's warm wash over the dark chart: the system reads as lit by its sun, not as a bare diagram
+        const wash = c2d.createRadialGradient(star[0], star[1], 0, star[0], star[1], Math.max(w, h) * 0.62);
+        wash.addColorStop(0, M.rgba(starColor, 0.2));
+        wash.addColorStop(0.45, M.rgba(starColor, 0.07));
+        wash.addColorStop(1, M.rgba(starColor, 0));
+        c2d.fillStyle = wash;
+        c2d.fillRect(0, 0, w, h);
         c2d.save();
         c2d.fillStyle = ink;
         const px = -(cam.cx * z) * 0.02;
@@ -375,11 +382,34 @@
         ringAt(look.hover, 1, ink, 3);
         ringAt(look.sel, 2, accent, 5);
 
-        // names
+        // names: one placement pass for every body, station and the star; icons, rings and other labels are avoided
         const placer = M.placer(w, h);
         c2d.font = FONT;
         c2d.textBaseline = 'alphabetic';
         c2d.textAlign = 'left';
+        const rings = [];
+        const iconHalf = function (e) {
+            const pic = e.b.body.kind === 'station' || (e.b.body.kind === 'asteroid' && e.b.dock);
+            return Math.max(e.r, pic ? clamp(e.r * 2 + 12, 22, 56) / 2 : 0) + 2;
+        };
+        names.forEach(function (e) {
+            const ih = iconHalf(e);
+            placer.block(e.p[0] - ih, e.p[1] - ih, ih * 2, ih * 2);
+            if (e.b.dock) rings.push([e.b.body.id, e.p[0], e.p[1], Math.max(e.r + 4, (e.b.r + DOCK_RING) * z)]);
+        });
+        placer.block(star[0] - sr * 1.2, star[1] - sr * 1.2, sr * 2.4, sr * 2.4);
+        if (data.gate) {
+            const gp = P(data.gate.x, data.gate.y);
+            placer.block(gp[0] - 17, gp[1] - 17, 34, 34);
+        }
+        if (data.player) {
+            const pp = P(data.player.x, data.player.y);
+            placer.block(pp[0] - 10, pp[1] - 10, 20, 20);
+        }
+        if (data.nav) {
+            const np = P(data.nav.x, data.nav.y);
+            placer.block(np[0] - 15, np[1] - 15, 30, 30);
+        }
         const wanted = names.filter(function (e) {
             const id = e.b.body.id;
             const picked = (look.sel && look.sel.bodyId === id) || (look.hover && look.hover.bodyId === id);
@@ -392,14 +422,21 @@
         wanted.forEach(function (e) {
             const text = e.b.body.name;
             const tw = c2d.measureText(text).width;
-            const reach = Math.max(e.r, (e.b.r + DOCK_RING) * z) + 6;
-            const spots = [[e.p[0] + reach, e.p[1] + 4], [e.p[0] - reach - tw, e.p[1] + 4], [e.p[0] - tw / 2, e.p[1] - reach - 3], [e.p[0] - tw / 2, e.p[1] + reach + 11]];
-            for (let i = 0; i < spots.length; i++) {
-                if (placer.tryPlace(spots[i][0] - 2, spots[i][1] - 11, tw + 4, 14)) {
-                    M.outlined(c2d, text, spots[i][0], spots[i][1], e.b.dock ? accent : ink, SHADE);
-                    break;
+            const reach = Math.max(iconHalf(e), e.b.dock ? Math.max(e.r + 4, (e.b.r + DOCK_RING) * z) : 0) + 5;
+            const id = e.b.body.id;
+            const spots = [
+                [e.p[0] + reach, e.p[1] + 4], [e.p[0] - reach - tw, e.p[1] + 4],
+                [e.p[0] - tw / 2, e.p[1] + reach + 11], [e.p[0] - tw / 2, e.p[1] - reach - 3],
+                [e.p[0] + reach * 0.75, e.p[1] + reach * 0.75 + 12], [e.p[0] - reach * 0.75 - tw, e.p[1] + reach * 0.75 + 12],
+                [e.p[0] + reach * 0.75, e.p[1] - reach * 0.75 - 2], [e.p[0] - reach * 0.75 - tw, e.p[1] - reach * 0.75 - 2]
+            ];
+            const at = placer.place(spots, tw, 14, function (x, y, bw, bh) {
+                for (let i = 0; i < rings.length; i++) {
+                    if (rings[i][0] !== id && M.rectCrossesCircle(x, y, bw, bh, rings[i][1], rings[i][2], rings[i][3])) return true;
                 }
-            }
+                return false;
+            });
+            if (at) M.outlined(c2d, text, at.x, at.y, e.b.dock ? accent : ink, SHADE);
         });
         const zoneLabel = look.labels && look.labels['startrader.map.jump_zone'];
         if (zoneLabel && zone > 24) {
@@ -413,9 +450,9 @@
         }
         const starName = system.name;
         const stw = c2d.measureText(starName).width;
-        if (placer.tryPlace(star[0] - stw / 2 - 2, star[1] + sr * 1.3 + 2, stw + 4, 14)) {
-            M.outlined(c2d, starName, star[0] - stw / 2, star[1] + sr * 1.3 + 13, look.ink, SHADE);
-        }
+        const sat = placer.place([[star[0] - stw / 2, star[1] + sr * 1.3 + 13], [star[0] - stw / 2, star[1] - sr * 1.3 - 3],
+            [star[0] + sr * 1.3 + 3, star[1] + 4], [star[0] - sr * 1.3 - 3 - stw, star[1] + 4]], stw, 14);
+        if (sat) M.outlined(c2d, starName, sat.x, sat.y, look.ink, SHADE);
         M.vignette(c2d, w, h);
     }
 

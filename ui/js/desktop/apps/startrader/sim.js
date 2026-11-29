@@ -6,7 +6,7 @@
     const C = Object.freeze({
         DT: 1 / 60, AIM_ASSIST: 0.105, MASS_LOCK: 1500, CRUISE_MULT: 8, CRUISE_SPOOL: 1.0, WARP: 4, WARP_SAFE: 5000,
         JUMP_CLEAR: 2500, JUMP_CHARGE: 3, LAND_PAD: 400, DOCK_SPEED: 80, DOCK_AUTO_RANGE: 3000, DOCK_TIME: 3,
-        COMM_RANGE: 5000, WITNESS_RANGE: 3000, SCAN_TRIGGER: 2000, SCAN_HAIL: 600, SCAN_PERIOD: 120,
+        COMM_RANGE: 5000, WITNESS_RANGE: 3000, SCAN_TRIGGER: 2000, SCAN_REACH_HOLD: 2.5, SCAN_HAIL: 600, SCAN_PERIOD: 120,
         GRIP: 3.0, DRAG: 0.35, SOFT_CAP: 4.0, REVERSE_MAX: 0.35, ION_LIMIT: 0.5, ION_DISABLE_MIN: 6, ION_DISABLE_MAX: 30,
         MAX_SHIPS: 40, MAX_SHOTS: 300, MAX_PODS: 60, MAX_EVENTS: 400, POD_LIFE: 90, POD_LIFE_MISSION: 120,
         DECIDE: 15, HAIL_COOL: 20, HAIL_INCOMING: 1.0, HAIL_CANCEL_RANGE: 6000,
@@ -20,6 +20,9 @@
     const DEFAULT_STATE = { trader: 'travel', civ: 'travel', police: 'patrol', pirate: 'idle', navy: 'patrol', hunter: 'pursue' };
     const TWO_PI = Math.PI * 2;
     const nameCache = new Map();
+
+    // The player's services (hail, call for help, board, cloak) live in sim-services.js, which loads first.
+    function SV() { return ST.simServices; }
 
     // ---- small shared helpers (exposed as ST.sim.H for the other WP-E files) -------------------------
 
@@ -375,7 +378,7 @@
     function copySpecFlags(ent, spec) {
         const sf = spec.flags;
         if (!sf) return;
-        ['mission', 'mrole', 'group', 'leader', 'distress', 'derelict', 'smuggler'].forEach(function (k) {
+        ['mission', 'mrole', 'group', 'leader', 'distress', 'derelict', 'smuggler', 'customs'].forEach(function (k) {
             if (sf[k] !== undefined && sf[k] !== null) ent.flags[k] = sf[k];
         });
     }
@@ -399,7 +402,6 @@
         if (!spec || typeof spec !== 'object' || ROLES.indexOf(spec.role) < 0) return null;
         const at = spec.at;
         if (!at || PLACE_KINDS.indexOf(at.kind) < 0 || sim.ents.length >= C.MAX_SHIPS) {
-            if (sim.ents.length < C.MAX_SHIPS) msgEvery(sim, 'spawn_failed', 20, 'startrader.sim.spawn_failed', {}, 'warn');
             return null;
         }
         const role = spec.role;
@@ -411,7 +413,6 @@
         const hullId = spec.hull || ST.simTraffic.hullFor(sim, role, tier, r);
         const hull = ST.hulls.get(hullId);
         if (!hull) {
-            msgEvery(sim, 'spawn_failed', 20, 'startrader.sim.spawn_failed', {}, 'warn');
             return null;
         }
         const fit = spec.fit || ST.ships.loadout(hullId, role, tier, r);
@@ -428,7 +429,6 @@
             place = p;
         }
         if (!place) {
-            msgEvery(sim, 'spawn_failed', 20, 'startrader.sim.spawn_failed', {}, 'warn');
             return null;
         }
         sim.nextId += 1;
@@ -715,21 +715,6 @@
         return { ok: true, speed: 4, reason: null };
     }
 
-    function toggleCloak(sim) {
-        const p = sim.ents[0];
-        if (p.cloaked) {
-            p.cloaked = false;
-            msg(sim, 'startrader.sim.cloak.off');
-            return { ok: true, on: false, reason: null };
-        }
-        if (!p.stats.cloak) return { ok: false, on: false, reason: 'no_cloak' };
-        if (p.disabled > 0) return { ok: false, on: false, reason: 'disabled' };
-        if (p.energy <= 10) return { ok: false, on: false, reason: 'no_energy' };
-        p.cloaked = true;
-        msg(sim, 'startrader.sim.cloak.on');
-        return { ok: true, on: true, reason: null };
-    }
-
     function toggleCruise(sim) {
         if (sim.cruise) {
             ST.simFlight.dropCruise(sim, 'manual');
@@ -755,54 +740,6 @@
         if (p.disabled > 0) return { ok: false, reason: 'disabled' };
         if (!sim.autopilot) msg(sim, 'startrader.sim.ap.engaged');
         sim.autopilot = true;
-        return { ok: true, reason: null };
-    }
-
-    function hailTarget(sim) {
-        const t = entOf(sim, sim.target);
-        return t && t.id !== 1 && t.hp > 0 ? t : null;
-    }
-
-    function hail(sim, world) {
-        const t = hailTarget(sim);
-        if (!t) return { ok: false, reason: 'no_target' };
-        if (sim.hail) return { ok: false, reason: 'busy' };
-        if (dist(t, sim.ents[0]) > C.COMM_RANGE) return { ok: false, reason: 'too_far' };
-        const ok = ST.simHails.open(sim, world, t, 'player', { reason: 'open', role: t.role });
-        return ok ? { ok: true, reason: null } : { ok: false, reason: 'busy' };
-    }
-
-    // A passing trader answers a call for fuel: a free trader appears HELP_DIST away and the conversation opens at once.
-    // The trader's greeting offers fuel at the rescue price (ST.player.emergencyFuel); a call is possible whenever the
-    // tank is not full and nothing hostile is near, and then once per HELP_COOL seconds.
-    function callForHelp(sim, world) {
-        const p = sim && sim.ents && sim.ents[0];
-        if (!p || sim.end) return { ok: false, reason: 'ended' };
-        if (sim.hail) return { ok: false, reason: 'busy' };
-        if (ST.player.emergencyFuelQuote(world, 0).free < 0.5) return { ok: false, reason: 'full' };
-        if (sim.t < (sim.flags.helpCool || 0)) return { ok: false, reason: 'cooldown' };
-        if (shipContacts(sim, true).length) return { ok: false, reason: 'hostiles' };
-        const helper = withRng(sim, function (r) {
-            return spawnWith(sim, world, { role: 'trader', at: { kind: 'near', id: 1, dist: C.HELP_DIST }, stance: 'friendly' }, r, true);
-        });
-        if (!helper) return { ok: false, reason: 'busy' };
-        sim.flags.helpCool = sim.t + C.HELP_COOL;
-        sim.target = helper.id;
-        sim.flags.targetOut = 0;
-        if (!ST.simHails.open(sim, world, helper, 'player', { reason: 'help', role: 'trader' })) return { ok: false, reason: 'busy' };
-        return { ok: true, reason: null };
-    }
-
-    function board(sim, world) {
-        const t = hailTarget(sim);
-        const p = sim.ents[0];
-        if (!t) return { ok: false, reason: 'no_target' };
-        if (sim.hail) return { ok: false, reason: 'busy' };
-        if (t.disabled <= 0) return { ok: false, reason: 'not_disabled' };
-        if (dist(t, p) > t.stats.radius + p.stats.radius + C.BOARD_GAP) return { ok: false, reason: 'too_far' };
-        if (Math.hypot(t.vx - p.vx, t.vy - p.vy) > C.BOARD_SPEED) return { ok: false, reason: 'too_fast' };
-        if (!ST.simHails.open(sim, world, t, 'player', { reason: 'board', role: t.role })) return { ok: false, reason: 'busy' };
-        emit(sim, { type: 'board', id: 1, target: t.id, ok: true, flags: flagsOf(t) });
         return { ok: true, reason: null };
     }
 
@@ -938,12 +875,12 @@
         canJump: function (sim, world) { return ST.simFlight.canJump(sim, world); },
         requestJump: function (sim, world, toS) { return ST.simFlight.requestJump(sim, world, toS); },
         requestDock: function (sim, world) { return ST.simFlight.requestDock(sim, world); },
-        hail: hail,
-        callForHelp: callForHelp,
-        board: board,
+        hail: function (sim, world) { return SV().hail(sim, world); },
+        callForHelp: function (sim, world) { return SV().callForHelp(sim, world); },
+        board: function (sim, world) { return SV().board(sim, world); },
         spawn: spawn,
         massLocked: massLocked,
-        toggleCloak: toggleCloak,
+        toggleCloak: function (sim) { return SV().toggleCloak(sim); },
         jumpPoint: jumpPoint,
         hostile: hostile,
         resume: resume,

@@ -35,6 +35,18 @@ const ROW_LEGAL = { trader: ['legal'], smuggler: ['legal', 'restricted', 'illega
 
 class Failure extends Error {}
 
+// Police scans and their finds are counted for the career that is flying (smuggling must carry a real risk).
+let CURRENT = null;
+const realScan = ST.law.scan;
+ST.law.scan = function (...args) {
+    const res = realScan.apply(this, args);
+    if (CURRENT) {
+        CURRENT.st.scans += 1;
+        if (res && res.outcome === 'found') CURRENT.st.finds += 1;
+    }
+    return res;
+};
+
 const count = (map, key, n = 1) => { map[key] = (map[key] || 0) + n; };
 const sum = (map) => Object.keys(map).reduce((a, k) => a + map[k], 0);
 
@@ -59,7 +71,7 @@ class Career {
         this.st = {
             trades: 0, tradeProfit: 0, jumps: 0, gates: 0, flights: 0, flightTicks: 0, maxFlightTicks: 0, ticks: 0, tickMs: 0, hails: {}, outcomes: {},
             fights: 0, deaths: [], missionsDone: 0, missionsTaken: 0, calls: 0, boughtFuel: 0, saves: 0, ships: [], loans: 0, refusedDocks: 0,
-            piracy: 0, kills: 0, fines: 0
+            piracy: 0, kills: 0, fines: 0, lawfulLandings: 0, contrabandLandings: 0, scans: 0, finds: 0
         };
         this.watchBucket = -1;
         this.fuelCall = false;
@@ -138,6 +150,7 @@ class Career {
 
     run() {
         let guard = 0;
+        CURRENT = this;
         while (!this.dead && this.world.day - this.day0 < DAYS) {
             if (++guard > 4000) this.fail('the career does not progress');
             if (this.world.loc.dock) this.dockPhase();
@@ -319,6 +332,8 @@ class Career {
         const stats = ST.ships.stats(w.player.ship);
         const offers = ST.missions.board(w, dock)
             .filter((m) => types.indexOf(m.type) >= 0 && m.state === 'offered')
+            // an honest captain does not start a chain that ends in a black-market run
+            .filter((m) => PIRACY[this.scenario] > 0 || !(m.data && m.data.chain && ST.missionsData.CHAINS[m.data.chain.id] && ST.missionsData.CHAINS[m.data.chain.id].blackMarket))
             .map((m) => {
                 const toS = ST.galaxy.parseId(m.targetSystem || m.to).s;
                 const route = ST.routes.plan(gal, w.loc.s, toS, stats);
@@ -797,6 +812,16 @@ class Career {
 
     // ---- ends ---------------------------------------------------------------------------------------------------------
 
+    // A landing in a policed lawful system (security 1 or more), and whether the hold held goods that system forbids.
+    noteLanding() {
+        const w = this.world;
+        const j = ST.law.jurisdiction(w);
+        if (j.government === 'anarchy' || j.government === 'pirate' || j.security < 1) return;
+        this.st.lawfulLandings += 1;
+        const table = ST.law.contraband(w, j.factionKey, j.government);
+        if (Object.keys(w.player.cargo).some((cid) => table[cid] && w.player.cargo[cid].qty > 0)) this.st.contrabandLandings += 1;
+    }
+
     handleEnd() {
         const sim = this.sim;
         const w = this.world;
@@ -816,6 +841,7 @@ class Career {
                 ST.sim.resume(sim);
                 return;
             }
+            this.noteLanding();
             this.sim = null;
             delete w.flags.inFlight;
             return;
@@ -847,8 +873,9 @@ class Career {
             ST.sim.drain(sim);
         }
         if (TRACE) console.log('  DEATH ring: ' + (this.ring || []).join(' | ') + ' hail history ' + JSON.stringify(this.st.outcomes));
+        const wanted = Object.keys(w.player.legal || {}).some((k) => ['wanted', 'fugitive'].indexOf(ST.law.status(w, k).state) >= 0);
         const res = ST.world.death(w, sim);
-        this.st.deaths.push({ day: Math.round(w.day - this.day0), outcome: res.outcome, cause: cause, reckless: this.recklessAt !== undefined && sim.t - this.recklessAt < 120, hull: w.player.ship.hull, system: sim.info.systemId, danger: sim.info.danger });
+        this.st.deaths.push({ day: Math.round(w.day - this.day0), outcome: res.outcome, cause: cause, reckless: this.recklessAt !== undefined && sim.t - this.recklessAt < 120, wanted: wanted, job: !!(killer && killer.flags && killer.flags.mission), hull: w.player.ship.hull, system: sim.info.systemId, danger: sim.info.danger });
         this.sim = null;
         if (w.flags.dead) {
             this.dead = true;
@@ -877,10 +904,10 @@ for (const [scenario, index] of careers) {
         assert.ok(c.dead || days >= DAYS, scenario + ' ' + index + ' played only ' + days + ' days');
         assert.ok(p.stats.jumps > 0 || c.dead, scenario + ' ' + index + ' never jumped');
         assert.ok(s.flights > 0 && s.ticks > 0);
-        // design checks on the numbers (the bot answers one hail in seven recklessly; those deaths are the player's own doing)
+        // design checks on the numbers (the bot answers one hail in seven recklessly a captain with a bounty on the head is hunted and a ship of the captain's own job (a VIP's ambush) is a risk taken; those deaths are the player's own doing)
         const startNet = c.series[0][2];
         c.series.filter((x) => x[0] <= 20).forEach((x) => assert.ok(x[2] <= startNet + 60000, scenario + ' ' + index + ' got rich within ' + x[0] + ' days: ' + x[2]));
-        s.deaths.filter((d) => !d.reckless && d.danger <= 1 && scenario === 'trader').forEach((d) => assert.fail('a trader died in safe space without provoking it: ' + JSON.stringify(d)));
+        s.deaths.filter((d) => !d.reckless && !d.wanted && !d.job && d.danger <= 1 && scenario === 'trader').forEach((d) => assert.fail('a trader died in safe space without provoking it: ' + JSON.stringify(d)));
         assert.ok(c.dead || s.trades + p.stats.missions + s.kills > 0, scenario + ' ' + index + ' found no way to earn');
         console.log('NOTE ' + scenario + ':' + index + ' ' + c.difficulty + ' days ' + days.toFixed(1) + ' credits ' + p.credits + ' net ' + ST.player.netWorth(w) +
             ' ticks ' + s.ticks + ' ' + (Date.now() - t0) + ' ms');
@@ -904,7 +931,8 @@ for (const r of results) {
     console.log('    series (day, credits, net): ' + c.series.map((x) => x.join('/')).join(' '));
     console.log('    trades ' + s.trades + ' (profit ' + s.tradeProfit + ') jumps ' + s.jumps + ' gates ' + s.gates + ' missions taken ' + s.missionsTaken +
         ' done ' + p.stats.missions + ' kills ' + s.kills + ' piracy ' + s.piracy + ' fights ' + s.fights + ' fines paid ' + s.fines + ' loans ' + s.loans +
-        ' fuel calls ' + s.calls + ' saves ' + s.saves);
+        ' fuel calls ' + s.calls + ' saves ' + s.saves +
+        ' | lawful landings ' + s.lawfulLandings + ' (with contraband ' + s.contrabandLandings + ') scans ' + s.scans + ' finds ' + s.finds);
     console.log('    hails ' + JSON.stringify(s.hails) + ' outcomes ' + JSON.stringify(s.outcomes));
     console.log('    deaths ' + JSON.stringify(s.deaths) + ' flights ' + s.flights + ' ticks/flight ' + Math.round(s.flightTicks / Math.max(1, s.flights)) +
         ' mean tick ' + (s.tickMs / Math.max(1, s.ticks)).toFixed(3) + ' ms');

@@ -501,17 +501,27 @@
         return out;
     }
 
-    function holdsContraband(world, table) {
-        return Object.keys(world.player.cargo).some(function (cid) { return table[cid] && world.player.cargo[cid].qty > 0; });
+    // Whether the hold carries goods of the table; with onlyIllegal the merely restricted goods do not count.
+    function holdsContraband(world, table, onlyIllegal) {
+        return Object.keys(world.player.cargo).some(function (cid) {
+            return table[cid] && (!onlyIllegal || table[cid] === 'illegal') && world.player.cargo[cid].qty > 0;
+        });
+    }
+
+    // True when the hold carries goods the owner of the current system bans outright (the patrol's cargo scanner reads the mass).
+    function carriesContraband(world, key) {
+        const jur = jurisdiction(world);
+        return holdsContraband(world, contraband(world, key, jur.government), true);
     }
 
     function scanChance(world, key, security) {
         const st = status(world, key);
         if (st.state === 'wanted' || st.state === 'fugitive') return 1;
         let p = 0.15 + 0.08 * security + (st.state === 'offender' ? 0.2 : 0) + (st.crimes >= 3 ? 0.1 : 0);
-        if (security >= 4) {
+        if (security >= 1) {
+            // a patrol looks harder at a ship that rides low and heavy with forbidden goods, most of all in well policed space
             const jur = jurisdiction(world);
-            if (holdsContraband(world, contraband(world, key, jur.government))) p += 0.15;
+            if (holdsContraband(world, contraband(world, key, jur.government), true)) p += security >= 4 ? 0.4 : 0.3;
         }
         return Math.min(0.9, p);
     }
@@ -735,6 +745,7 @@
         canDock: canDock,
         contraband: contraband,
         scanChance: scanChance,
+        carriesContraband: carriesContraband,
         scan: scan,
         decay: decay,
         hasMarque: hasMarque,

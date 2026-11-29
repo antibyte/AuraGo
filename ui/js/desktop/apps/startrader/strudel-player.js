@@ -4,6 +4,18 @@
     'use strict';
     const origin = document.querySelector('meta[name="startrader-parent"]').content;
     const send = (type, extra = {}) => parent.postMessage({ startrader: 1, type, ...extra }, origin);
+    // The page's origin comes from the Host header of the request. Behind a proxy that rewrites it, it is not the parent's
+    // origin: the checks below would drop every message and the host would wait for ever. The parent's real origin is
+    // known to the browser (ancestorOrigins); the report carries no data and so may go to any target.
+    const parentOrigin = location.ancestorOrigins && location.ancestorOrigins.length ? location.ancestorOrigins[0] : '';
+    if (parentOrigin && parentOrigin !== origin) {
+        parent.postMessage({ startrader: 1, type: 'origin', request: 0 }, '*');
+        return;
+    }
+    if (typeof strudel === 'undefined') {
+        send('failed', { request: 0 });
+        return;
+    }
     const sound = document.getElementById('sound');
     const noiseBuffers = new WeakMap();
     const MAX_CODE_BYTES = 65536;

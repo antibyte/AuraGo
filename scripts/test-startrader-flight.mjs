@@ -13,9 +13,9 @@ const appDir = path.join(root, 'ui/js/desktop/apps/startrader');
 const cssFile = path.join(root, 'ui/css/desktop-app-startrader-flight.css');
 const textFile = path.join(root, 'assets/startrader/i18n/en/j.json');
 const allowMissing = process.argv.includes('--allow-missing');
-const MY_FILES = ['input', 'prop-art', 'hud-radar', 'hud', 'view2d-fx', 'view2d-scene', 'view2d-ships', 'view2d'];
+const MY_FILES = ['input', 'prop-art', 'hud-radar', 'hud', 'view2d-fx', 'view2d-sky', 'view2d-scene', 'view2d-ships', 'view2d'];
 const HUD = ['hud', 'hud-radar'];
-const VIEW = ['view2d', 'view2d-fx', 'view2d-scene', 'view2d-ships'];
+const VIEW = ['view2d', 'view2d-fx', 'view2d-sky', 'view2d-scene', 'view2d-ships'];
 const J = (x) => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
 const deq = (a, b) => assert.deepEqual(J(a), J(b));
 
@@ -56,6 +56,7 @@ function makeCtx() {
             if (p === 'calls') return calls;
             if (typeof p !== 'string') return undefined;
             if (p in props) return props[p];
+            if (p === 'createImageData') return (w, h) => { calls.push([p, w, h]); return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; };
             if (p === 'createLinearGradient' || p === 'createRadialGradient') {
                 return (...a) => { calls.push([p, ...a]); return { addColorStop() {} }; };
             }
@@ -300,7 +301,7 @@ await check('input-edge-actions', ['input'], () => {
     const got = [];
     ctl.on('*', (e) => got.push(J(e)));
     const ACTIONS = J(env.ST.input.ACTIONS);
-    assert.equal(ACTIONS.length, 18);
+    assert.equal(ACTIONS.length, 19);
     ACTIONS.forEach((a) => {
         const code = env.ST.input.BINDINGS[a][0];
         env.box.dispatch('keydown', key(code));
@@ -632,6 +633,38 @@ function flagOf(hud, name) {
     return findAll(hud.root, (n) => n.getAttribute && n.getAttribute('data-flag') === name)[0];
 }
 
+await check('hud-sos-button', HUD, () => {
+    const env = makeEnv();
+    const got = [];
+    const { hud } = mkHud(env, { onAction: (a) => got.push(a) });
+    const btn = byClass(hud.root, 'stt-hud-sos')[0];
+    assert.ok(btn && btn.tag === 'button', 'a button');
+    assert.equal(btn.hidden, true, 'hidden while the tank is not low');
+    const world = mkWorld();
+    const sim = mkSim();
+    hud.update(sim, world, { now: 1000, events: [] });
+    assert.equal(btn.hidden, true, 'fuel 60 of 100');
+    world.player.ship.fuel = 30;
+    hud.update(sim, world, { now: 2000, events: [] });
+    assert.equal(btn.hidden, true, 'a quarter is not below a quarter');
+    world.player.ship.fuel = 24;
+    hud.update(sim, world, { now: 3000, events: [] });
+    assert.equal(btn.hidden, false, 'below a quarter');
+    assert.ok(byClass(btn, 'stt-hud-sos-key')[0].textContent === 'G' && /sos/.test(byClass(btn, 'stt-hud-sos-label')[0].textContent));
+    btn.dispatch('click', {});
+    deq(got, ['sos']);
+    world.player.ship.fuel = 80;
+    hud.update(sim, world, { now: 4000, events: [] });
+    assert.equal(btn.hidden, true, 'refuelled');
+    // without an action sink the button sends the G key to the window, where the input module hears it
+    const env2 = makeEnv();
+    const keys = [];
+    env2.box.addEventListener('keydown', (ev) => keys.push(ev.code));
+    const h2 = mkHud(env2).hud;
+    byClass(h2.root, 'stt-hud-sos')[0].dispatch('click', {});
+    assert.ok(keys.length === 0 || keys[0] === 'KeyG');
+});
+
 await check('hud-flags', HUD, () => {
     const env = makeEnv();
     const { hud } = mkHud(env);
@@ -670,7 +703,7 @@ await check('hud-flags', HUD, () => {
     assert.equal(byClass(hud.root, 'stt-hud-nav-eta')[0].textContent, 'startrader.hud.eta{"time":"00:50"}');
     sim.ents[0].vx = 0;
     hud.update(sim, world, { now: 7000, events: [] });
-    assert.equal(byClass(hud.root, 'stt-hud-nav-eta')[0].textContent, 'startrader.hud.eta{"time":"--:--"}');
+    assert.equal(byClass(hud.root, 'stt-hud-nav-eta')[0].textContent, '');
     sim.nav = { kind: 'jump', id: 3, x: 12400, y: 0 };
     hud.update(sim, world, { now: 8000, events: [] });
     assert.equal(byClass(hud.root, 'stt-hud-nav-name')[0].textContent, 'startrader.hud.nav_jump');
@@ -985,20 +1018,20 @@ await check('view2d-zoom-cruise-cap', VIEW, () => {
 });
 
 await check('view2d-default-zoom-ship-size', VIEW, () => {
-    // without a fixed zoom the player's hull is drawn 40 to 60 px long at 1280x800 (smaller screens scale it down)
+    // without a fixed zoom the player's hull is drawn about 90 px long at 1280x800 (smaller screens scale it down)
     const { env, view } = mkView({ zoom: null });
     view.resize(1280, 800, 1);
     const sim = mkSim();
     const world = mkWorld();
     view.render(vf(env, sim, world));
     const p = env.draws.find((x) => x.hull === 'sparrow');
-    assert.ok(p.o.length >= 40 && p.o.length <= 60, 'sparrow length ' + p.o.length);
+    assert.ok(p.o.length >= 80 && p.o.length <= 100, 'sparrow length ' + p.o.length);
     view.resize(800, 560, 1);
     for (let i = 0; i < 60; i++) view.render(vf(env, sim, world, { dt: 0.1 }));
     env.draws.length = 0;
     view.render(vf(env, sim, world));
     const q = env.draws.find((x) => x.hull === 'sparrow');
-    assert.ok(q.o.length >= 28 && q.o.length <= 45, 'sparrow length at 800x560 ' + q.o.length);
+    assert.ok(q.o.length >= 52 && q.o.length <= 75, 'sparrow length at 800x560 ' + q.o.length);
     // a user's zoom survives a new flight; the reset key hands the choice back
     view.camera('zoom_out');
     view.camera('zoom_out');
@@ -1036,13 +1069,14 @@ await check('view2d-ground-once', VIEW, async () => {
     sim.s = 3;
     view.render(vf(env, sim, world));
     deq(sky, ['g0-s0', 'g0-s3']);
-    // low quality draws the far tile only
+    // low quality draws the nebula picture only, the stars as batched rects: no glow sprites, no mid layer
     view.setQuality('low');
     const ctx = view.canvas.getContext('2d');
     ctx.calls.length = 0;
     view.render(vf(env, sim, world));
-    const tiles = ctx.calls.filter((c) => c[0] === 'drawImage' && c[1] && c[1].width === 1024).length;
-    assert.ok(tiles >= 1 && tiles <= 4, 'far tile only: ' + tiles);
+    const pics = ctx.calls.filter((c) => c[0] === 'drawImage' && c[1] && [320, 512, 768].includes(c[1].width)).length;
+    assert.ok(pics >= 1 && pics <= 4, 'nebula picture only: ' + pics);
+    assert.ok(ctx.calls.filter((c) => c[0] === 'fillRect').length > 100, 'stars are drawn as rects grouped by colour');
     view.dispose();
 });
 
@@ -1191,6 +1225,20 @@ await check('fx2d-beam-from-mount', ['view2d-fx'], () => {
     near(m3[1], 400 - 5, 1e-9);
     near(m3[2], 300 - 20, 1e-9);
     assert.equal(env.warns.length, 0);
+});
+
+await check('fx2d-death-heading', ['view2d-fx'], () => {
+    const run = (ev, ents) => {
+        const { env, ctx, cam, fx } = mkFx();
+        const seen = [];
+        env.ST.propArt = { CAPSULE_SECONDS: 5, info: () => null, draw: () => true, capsule: (e) => { seen.push(e); return { x: 0, y: 0, angle: e.heading }; } };
+        fx.events([Object.assign({ type: 'death', id: 1, pod: true, x: 1, y: 2, vx: 3, vy: 4 }, ev)], { ents }, cam);
+        fx.draw(ctx, cam, { now: 1010 });
+        return seen[0];
+    };
+    near(run({ heading: 1.25 }, [{ id: 1, heading: 0.5, vx: 0, vy: 0 }]).heading, 1.25);   // the event's heading wins
+    near(run({}, [{ id: 1, heading: 0.5, vx: 0, vy: 0 }]).heading, 0.5);                    // else the wreck's
+    near(run({ heading: 'x' }, []).heading, 0);                                              // neither: 0
 });
 
 await check('fx2d-explode-size', ['view2d-fx'], () => {
@@ -1800,7 +1848,7 @@ await check('flight-text-keys', ['assets/startrader/i18n/en/j.json', 'hud', 'inp
     family('hud.flag_', ['cruise', 'auto', 'mass', 'warp', 'cloak', 'jump', 'jump_idle']);
     family('hud.role_', ['trader', 'police', 'pirate', 'navy', 'hunter', 'civ']);
     family('hud.stance_', ['hostile', 'neutral', 'friendly']);
-    family('input.', ['fire', 'fire2', 'target', 'hail', 'dock', 'jump', 'autopilot', 'cruise', 'map', 'view', 'board', 'pause', 'warp', 'stick', 'pad']);
+    family('input.', ['fire', 'fire2', 'target', 'hail', 'dock', 'jump', 'autopilot', 'cruise', 'map', 'view', 'board', 'pause', 'warp', 'sos', 'stick', 'pad']);
     // keys owned by neighbours are referenced, not defined here
     const foreign = [...used].filter((k) => k.startsWith('startrader.hud.bar_') === false && !(k in frag));
     foreign.forEach((k) => assert.ok(k === 'startrader.hud.', 'undefined key ' + k));

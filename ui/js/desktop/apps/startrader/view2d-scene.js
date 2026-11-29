@@ -10,7 +10,6 @@
         asteroid: '#7a756e'
     };
     const NO_TEXTURE = { star: true, gate: true, station: true, asteroid: true };
-    const TILE = 1024;
     const MIN_PIC = 6;
     const GATE_R = 160;
     const DOCK_ROCK = 'station-dock';
@@ -33,6 +32,7 @@
         const cam = env.cam;
         const R = env.R;
         const glowCache = new Map();
+        const sky = ST.view2dSky && ST.view2dSky.create ? ST.view2dSky.create({ ctx, cam, R }) : null;
         const stat = { bodies: 0, spheres: 0 };
         let sys = null;
         let W = 1;
@@ -40,46 +40,14 @@
         let camX = 0;
         let camY = 0;
 
-        function nebula(c, x, y, r, color, alpha) {
-            for (let ox = -1; ox <= 1; ox++) {
-                for (let oy = -1; oy <= 1; oy++) {
-                    const cx = x + ox * TILE;
-                    const cy = y + oy * TILE;
-                    if (cx + r < 0 || cx - r > TILE || cy + r < 0 || cy - r > TILE) continue;
-                    const g = c.createRadialGradient(cx, cy, 0, cx, cy, r);
-                    g.addColorStop(0, color);
-                    g.addColorStop(1, 'rgba(0,0,0,0)');
-                    c.globalAlpha = alpha;
-                    c.fillStyle = g;
-                    c.fillRect(cx - r, cy - r, r * 2, r * 2);
-                }
+        function layerGround() {
+            if (sky) {
+                sky.draw(sys && sys.ground, (sys && sys.pal && sys.pal.sky) || '#02030a');
+                return;
             }
-            c.globalAlpha = 1;
-        }
-
-        function buildGround(rng, pal) {
-            const far = mkCanvas(TILE, TILE);
-            const fc = far.getContext('2d');
-            const cols = [pal.a, pal.b, pal.c];
-            for (let i = 0; i < 8; i++) nebula(fc, rng.range(0, TILE), rng.range(0, TILE), rng.range(160, 420), cols[i % 3], rng.range(0.06, 0.14));
-            for (let i = 0; i < 700; i++) {
-                fc.globalAlpha = rng.range(0.35, 0.9);
-                fc.fillStyle = '#ffffff';
-                const s = rng.range(0.5, 1.2);
-                fc.fillRect(rng.range(0, TILE), rng.range(0, TILE), s, s);
-            }
-            fc.globalAlpha = 1;
-            const near = mkCanvas(TILE, TILE);
-            const nc = near.getContext('2d');
-            const sc = ['#fff4ea', '#cad7ff', '#ffd2a1'];
-            for (let i = 0; i < 220; i++) {
-                nc.fillStyle = sc[rng.int(3)];
-                nc.globalAlpha = rng.range(0.55, 1);
-                const s = rng.range(1, 2);
-                nc.fillRect(rng.range(0, TILE), rng.range(0, TILE), s, s);
-            }
-            nc.globalAlpha = 1;
-            return { far, near };
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = (sys && sys.pal && sys.pal.sky) || '#05060d';
+            ctx.fillRect(0, 0, W, H);
         }
 
         // The livery of the dock's owner: a clan for a haven, else the faction that holds the system.
@@ -109,7 +77,13 @@
                 system = ST.galaxy.system(seed, g, s);
             } catch (e) { /* the sky falls back to the default palette */ }
             const rng = ST.rng.stream(seed, 'v2d-sky', systemId);
-            const ground = buildGround(rng, pal);
+            let ground = null;
+            try {
+                ground = sky ? sky.build(rng, pal, cam.quality) : null;
+            } catch (e) {
+                // the sky is only a backdrop: without it the bare sky colour stays and the system is built once all the same
+                if (root.console && root.console.warn) root.console.warn('StarTrader view2d: sky failed', e);
+            }
             const info = sim.info || {};
             const belt = info.belt || (system && system.belt) || null;
             const bodies = [];
@@ -196,22 +170,6 @@
                 map.set(color, g);
             }
             return g;
-        }
-
-        function drawTile(tile, par) {
-            const S = Math.max(TILE, Math.ceil(Math.max(W, H)));
-            const ox = -mod(camX * cam.zoom * par, S);
-            const oy = -mod(-camY * cam.zoom * par, S);
-            for (let x = ox; x < W; x += S) for (let y = oy; y < H; y += S) ctx.drawImage(tile, x, y, S, S);
-        }
-
-        function layerGround() {
-            ctx.globalAlpha = 1;
-            ctx.fillStyle = (sys && sys.pal.sky) || '#05060d';
-            ctx.fillRect(0, 0, W, H);
-            if (!sys) return;
-            drawTile(sys.ground.far, 0.02);
-            if (cam.quality !== 'low') drawTile(sys.ground.near, 0.06);
         }
 
         // The star: a corona that breathes, a disc painted from a hot centre to a darker, redder limb, and soft granules.
@@ -468,7 +426,7 @@
             let n = 0;
             let spheres = 0;
             const nav = sim.nav;
-            ctx.font = '11px "Share Tech Mono", monospace';
+            ctx.font = '13px "Share Tech Mono", monospace';
             ctx.textAlign = 'center';
             for (let i = 0; i < sys.bodies.length; i++) {
                 const b = sys.bodies[i];
@@ -508,9 +466,12 @@
                     ctx.globalAlpha = 1;
                 }
                 if (b.body && b.body.name && cam.zoom >= 0.125 && r >= 5) {
-                    ctx.globalAlpha = 0.6;
-                    ctx.fillStyle = '#e8dcc0';
-                    ctx.fillText(b.body.name, s[0], s[1] + r + 14);
+                    ctx.globalAlpha = 0.92;
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = 'rgba(6,8,18,0.8)';
+                    ctx.strokeText(b.body.name, s[0], s[1] + r + 16);
+                    ctx.fillStyle = '#fff0d2';
+                    ctx.fillText(b.body.name, s[0], s[1] + r + 16);
                     ctx.globalAlpha = 1;
                 }
             }
@@ -579,6 +540,7 @@
             stats: () => stat,
             reset() {
                 sys = null;
+                if (sky) sky.reset();
             }
         };
     }

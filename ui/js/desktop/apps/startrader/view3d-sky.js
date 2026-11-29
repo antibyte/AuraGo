@@ -7,7 +7,8 @@
     function T3() { return root.AuraDriftThree || null; }
 
     const TEMPS = [
-        { c: '#9bb0ff', w: 1 }, { c: '#cad7ff', w: 2 }, { c: '#fff4ea', w: 4 }, { c: '#ffd2a1', w: 3 }, { c: '#ffad51', w: 2 }
+        { c: '#8fb0ff', w: 2 }, { c: '#b9ccff', w: 2.5 }, { c: '#e4ecff', w: 2.5 }, { c: '#fff4ea', w: 4 },
+        { c: '#ffe0b0', w: 3 }, { c: '#ffc48a', w: 2.2 }, { c: '#ff9c6a', w: 1.1 }
     ];
     const STAR_R = 90000;
     const FLARE_T = [0.4, 0.7, 1.1, 1.5];
@@ -15,9 +16,11 @@
     const FLARE_D = 100;
 
     const NEB_VERT = 'varying vec3 vDir;\nvoid main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
-    /* Hash without sine and without large products (no lattice blocks), quintic blending, four octaves. */
+    /* Hash without sine and without large products (no lattice blocks), quintic blending. Three layers of different scale:
+       big warped clouds, ridged filaments inside them and fine wisps; dark dust lanes cut through the bright parts; the
+       cool palette colour carries the emission, the warm one shows only in small hot cores. */
     const NEB_FRAG = [
-        'uniform vec3 uSky; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform vec3 uOff; uniform vec3 uBand;',
+        'uniform vec3 uBase; uniform vec3 uCool; uniform vec3 uWarm; uniform vec3 uOff; uniform vec3 uBand; uniform float uFine;',
         'varying vec3 vDir;',
         'float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }',
         'float n3(vec3 x) {',
@@ -28,35 +31,56 @@
         'mat3 rot = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64);',
         'float fbm(vec3 p) {',
         '  float v = 0.0; float a = 0.5;',
-        '  for (int i = 0; i < 4; i++) { v += a * n3(p); p = rot * p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; }',
+        '  for (int i = 0; i < 5; i++) { v += a * n3(p); p = rot * p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; }',
+        '  return v / 0.96875;',
+        '}',
+        'float ridge(vec3 p) {',
+        '  float v = 0.0; float a = 0.5;',
+        '  for (int i = 0; i < 4; i++) { float n = 1.0 - abs(2.0 * n3(p) - 1.0); v += a * n * n; p = rot * p * 2.11 + vec3(4.3, 2.2, 8.1); a *= 0.5; }',
         '  return v / 0.9375;',
         '}',
         'void main() {',
         '  vec3 d = normalize(vDir);',
-        '  vec3 p = d * 1.6 + uOff;',
-        '  vec3 w = vec3(fbm(p), fbm(p + vec3(5.2, 1.3, 2.8)), fbm(p + vec3(9.1, 3.7, 7.3)));',
-        '  float n1 = fbm(p + 1.6 * (w - 0.5));',
-        '  float n2 = fbm(p * 1.9 + w * 1.4 + vec3(3.0, 1.0, 7.0));',
-        '  float bd = dot(d, uBand) / 0.3;',
+        '  vec3 p = d * 1.25 + uOff;',
+        '  vec3 w = vec3(fbm(p * 0.8), fbm(p * 0.8 + vec3(5.2, 1.3, 2.8)), fbm(p * 0.8 + vec3(9.1, 3.7, 7.3)));',
+        '  float bd = dot(d, uBand) / 0.42;',
         '  float band = exp(-bd * bd);',
-        '  float density = smoothstep(0.57, 0.92, n1) * mix(0.35, 1.0, band) + band * 0.10 * n2;',
-        '  density = clamp(density, 0.0, 1.0);',
-        '  float core = smoothstep(0.55, 1.0, density);',
-        '  vec3 col = uSky * 0.5 + mix(uA, uB, smoothstep(0.3, 0.7, n2)) * density * 0.11 + uC * core * core * 0.05;',
+        '  float big = fbm(p + 2.2 * (w - 0.5));',
+        '  float cloud = smoothstep(0.46, 0.84, big) * mix(0.30, 1.0, band);',
+        '  float fil = ridge(p * 2.4 + 1.7 * (w - 0.5) + vec3(3.0, 1.0, 7.0));',
+        '  fil = smoothstep(0.34, 0.80, fil);',
+        '  float wis = uFine * ridge(p * 6.5 + 2.4 * (w - 0.5) + vec3(8.0, 2.0, 1.0));',
+        '  wis = smoothstep(0.35, 0.9, wis);',
+        '  float lane = smoothstep(0.0, 0.17, abs(fbm(p * 3.1 + 1.5 * (w - 0.5) + vec3(2.0, 6.0, 4.0)) - 0.5));',
+        '  float lane2 = smoothstep(0.0, 0.09, abs(fbm(p * 7.0 + w + vec3(1.0, 3.0, 5.0)) - 0.5));',
+        '  float dust = mix(0.30, 1.0, lane) * mix(0.75, 1.0, lane2);',
+        '  float dens = cloud * (0.30 + 0.70 * fil) + 0.30 * wis * cloud * (0.4 + fil) + 0.10 * fil * band * (1.0 - cloud);',
+        '  dens = clamp(dens, 0.0, 1.0) * dust;',
+        '  float hot = fbm(p * 2.0 + vec3(6.0, 4.0, 2.0));',
+        '  float core = pow(dens, 2.5) * smoothstep(0.52, 0.78, hot);',
+        '  vec3 cool = uCool;',
+        '  vec3 col = uBase * (0.8 + 0.4 * big) + uBase * band * 1.8;',
+        '  col += cool * dens * 0.10;',
+        '  col += mix(uCool, vec3(0.62, 0.74, 1.0), 0.45) * 0.05 * dens * dens * fil;',
+        '  col += uWarm * 0.22 * core;',
+        '  col += (h3(d * 913.0) - 0.5) * 0.0007;',
         '  float l = dot(col, vec3(0.2126, 0.7152, 0.0722));',
-        '  col *= min(1.0, 0.12 / max(l, 0.0001));',
+        '  col *= min(1.0, 0.10 / max(l, 0.0001));',
         '  gl_FragColor = vec4(col, 1.0);',
         '}'
     ].join('\n');
 
-    /* The star's disc: hot centre, darkened limb, tone-mapped like every basic material. */
-    const DISC_VERT = 'varying vec3 vN;\nvoid main() { vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+    /* The star's disc is a quad that always faces the camera (a sphere would stretch into an ellipse at the edge of a wide
+       picture): hot centre, a darker and redder limb, a soft edge, tone-mapped like every basic material. */
+    const DISC_VERT = 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
     const DISC_FRAG = [
-        'uniform vec3 uColor; varying vec3 vN;',
+        'uniform vec3 uColor; varying vec2 vUv;',
         'void main() {',
-        '  float mu = clamp(vN.z, 0.0, 1.0);',
-        '  vec3 c = uColor * (0.34 + 0.62 * pow(mu, 0.5));',
-        '  gl_FragColor = vec4(c, 1.0);',
+        '  float r = length(vUv * 2.0 - 1.0);',
+        '  float mu = sqrt(max(0.0, 1.0 - r * r));',
+        '  vec3 c = mix(uColor * vec3(1.0, 0.42, 0.16), uColor * vec3(1.0, 0.94, 0.84), pow(mu, 0.7)) * (0.10 + 0.55 * pow(mu, 1.3));',
+        '  float a = 1.0 - smoothstep(0.90, 1.0, r);',
+        '  gl_FragColor = vec4(c, a);',
         '  #include <tonemapping_fragment>',
         '  #include <colorspace_fragment>',
         '}'
@@ -65,23 +89,27 @@
     const STAR_VERT = [
         'attribute vec3 aColor; attribute float aSize; attribute float aPhase;',
         'uniform float uDpr; uniform float uTime; uniform float uTwink;',
-        'varying vec3 vC;',
+        'varying vec3 vC; varying float vS;',
         'void main() {',
-        '  float tw = uTwink > 0.5 ? 0.75 + 0.25 * sin(uTime * (1.3 + aPhase * 2.1) + aPhase * 6.28) : 1.0;',
+        '  float tw = uTwink > 0.5 ? 0.78 + 0.22 * sin(uTime * (1.3 + aPhase * 2.1) + aPhase * 6.28) : 1.0;',
         '  vC = aColor * tw;',
+        '  vS = aSize;',
         '  gl_PointSize = aSize * uDpr;',
         '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
         '}'
-    ].join('\n');
+    ].join('\x0a');
+    /* a crisp core of about one pixel; the few big ones add a soft glow around it */
     const STAR_FRAG = [
-        'uniform float uSrgb; varying vec3 vC;',
+        'uniform float uSrgb; varying vec3 vC; varying float vS;',
         'void main() {',
         '  float d = length(gl_PointCoord - 0.5) * 2.0;',
-        '  float a = smoothstep(1.0, 0.15, d);',
+        '  float core = 1.0 - smoothstep(0.0, min(1.0, 2.6 / vS), d);',
+        '  float glow = pow(max(0.0, 1.0 - d), 3.2) * clamp((vS - 3.5) / 7.0, 0.0, 1.0) * 0.85;',
+        '  float a = clamp(core + glow, 0.0, 1.0);',
         '  vec3 c = uSrgb > 0.5 ? pow(max(vC, vec3(0.0)), vec3(0.4545)) : vC;',
         '  gl_FragColor = vec4(c, a);',
         '}'
-    ].join('\n');
+    ].join('\x0a');
 
     function stream(seed, a, b, c) {
         if (ST.rng && typeof ST.rng.stream === 'function') return ST.rng.stream(seed, a, b, c);
@@ -198,6 +226,42 @@
             if (o && o.parent) o.parent.remove(o);
         }
 
+        /* The sky of a galaxy has one dense band; it is the same for the nebula and for the star field. */
+        function bandOf(t3) {
+            const gal = K.galaxy || (spec && spec.galaxy) || {};
+            const rng = stream(K.seed, 'sky-band', gal.g === undefined ? 0 : gal.g);
+            const tilt = rng.range(-0.55, 0.55);
+            const az = rng.range(0, Math.PI * 2);
+            return new t3.Vector3(Math.sin(tilt) * Math.cos(az), Math.cos(tilt), Math.sin(tilt) * Math.sin(az)).normalize();
+        }
+        function unit(c) {
+            const m = Math.max(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], 1e-4) / 0.30;
+            return [c[0] / m, c[1] / m, c[2] / m];
+        }
+        /* The galaxy palette is one set of colours for both views, picked by the same rule as the 2D sky (view2d-sky pickColours):
+           the nebula takes the palette colour whose hue is nearest to blue (225 degrees), the small hot cores the one of the
+           rest nearest to amber (32 degrees); a warm colour that is not amber leans towards amber. */
+        function hueGap(a, b) {
+            const d = Math.abs(a - b) % 360;
+            return d > 180 ? 360 - d : d;
+        }
+        function hueOfHex(t3, hex) {
+            const o = { h: 0, s: 0, l: 0 };
+            try { new t3.Color(hex).getHSL(o, t3.SRGBColorSpace); } catch (e) { return 0; }
+            return o.h * 360;
+        }
+        function coolWarm(t3, pal) {
+            const list = ['a', 'b', 'c'].map(function (k) { return pal[k]; }).filter(function (c) { return typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c); });
+            if (!list.length) return { cool: '#3a5fa8', warm: '#c8782e' };
+            let cool = list[0], cg = 1e9;
+            list.forEach(function (c) { const g = hueGap(hueOfHex(t3, c), 225); if (g < cg) { cg = g; cool = c; } });
+            const rest = list.filter(function (c) { return c !== cool; });
+            let warm = rest[0] || cool, wg = 1e9;
+            rest.forEach(function (c) { const g = hueGap(hueOfHex(t3, c), 32); if (g < wg) { wg = g; warm = c; } });
+            if (hueGap(hueOfHex(t3, warm), 32) > 40) warm = mixHex(warm, '#ff9a4a', 0.8);
+            return { cool: cool, warm: warm };
+        }
+
         // ---- nebula bake ------------------------------------------------------------------------------------
         function bake() {
             const t3 = T();
@@ -206,9 +270,7 @@
             const rng = stream(K.seed, 'sky', sys.id || 'sys');
             const pal = K.palette || { a: '#4a6fa5', b: '#c9783a', c: '#f4e3b8', sky: '#05060a' };
             const off = [rng.range(-9, 9), rng.range(-9, 9), rng.range(-9, 9)];
-            const tilt = rng.range(-0.5, 0.5);
-            const az = rng.range(0, Math.PI * 2);
-            const band = new t3.Vector3(Math.sin(tilt) * Math.cos(az), Math.cos(tilt), Math.sin(tilt) * Math.sin(az)).normalize();
+            const band = bandOf(t3);
             const cap = K.renderer.capabilities && K.renderer.capabilities.maxCubemapSize ? K.renderer.capabilities.maxCubemapSize : 1024;
             const face = Math.max(64, Math.min(q.skyFace | 0 || 512, cap));
             if (!cubeRT || cubeRT.width !== face) {
@@ -220,8 +282,8 @@
                 nebScene = new t3.Scene();
                 const mat = own(new t3.ShaderMaterial({
                     uniforms: {
-                        uSky: { value: new t3.Vector3() }, uA: { value: new t3.Vector3() }, uB: { value: new t3.Vector3() },
-                        uC: { value: new t3.Vector3() }, uOff: { value: new t3.Vector3() }, uBand: { value: new t3.Vector3() }
+                        uBase: { value: new t3.Vector3() }, uCool: { value: new t3.Vector3() }, uWarm: { value: new t3.Vector3() },
+                        uOff: { value: new t3.Vector3() }, uBand: { value: new t3.Vector3() }, uFine: { value: 1 }
                     },
                     vertexShader: NEB_VERT, fragmentShader: NEB_FRAG, side: t3.BackSide, depthWrite: false, depthTest: false
                 }));
@@ -230,13 +292,15 @@
                 nebScene.add(nebMesh);
             }
             const u = nebMesh.material.uniforms;
-            const sk = lin(mixHex(pal.sky, '#03050c', 0.65)), a = lin(pal.a), b = lin(pal.b), c = lin(pal.c);
-            u.uSky.value.set(sk[0], sk[1], sk[2]);
-            u.uA.value.set(a[0], a[1], a[2]);
-            u.uB.value.set(b[0], b[1], b[2]);
-            u.uC.value.set(c[0], c[1], c[2]);
+            const cw = coolWarm(t3, pal);
+            const cool = unit(lin(cw.cool)), warm = unit(lin(cw.warm));
+            const base = lin(mixHex(mixHex(pal.sky, '#03050c', 0.65), '#04081a', 0.5));
+            u.uBase.value.set(base[0] * 0.5, base[1] * 0.5, base[2] * 0.5 + 0.003);
+            u.uCool.value.set(cool[0], cool[1], cool[2]);
+            u.uWarm.value.set(warm[0], warm[1], warm[2]);
             u.uOff.value.set(off[0], off[1], off[2]);
             u.uBand.value.copy(band);
+            u.uFine.value = face >= 512 ? 1 : 0.5;
             try {
                 cubeCam.update(K.renderer, nebScene);
                 K.far.scene.background = cubeRT.texture;
@@ -271,16 +335,37 @@
             const rng = stream(K.seed, 'stars', gal.g === undefined ? 0 : gal.g);
             const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n), ph = new Float32Array(n);
             const cache = TEMPS.map(function (t) { return lin(t.c); });
+            /* a share of the stars crowds into the galaxy's dense band (a plane through the sky with a soft falloff) */
+            const bn = bandOf(t3);
+            const ref = Math.abs(bn.y) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+            let ux = bn.y * ref[2] - bn.z * ref[1], uy = bn.z * ref[0] - bn.x * ref[2], uz = bn.x * ref[1] - bn.y * ref[0];
+            const ul = Math.hypot(ux, uy, uz) || 1;
+            ux /= ul; uy /= ul; uz /= ul;
+            const vx = bn.y * uz - bn.z * uy, vy = bn.z * ux - bn.x * uz, vz = bn.x * uy - bn.y * ux;
             for (let i = 0; i < n; i++) {
-                const z = rng.range(-1, 1);
-                const a = rng.range(0, Math.PI * 2);
-                const r = Math.sqrt(1 - z * z);
-                pos[i * 3] = Math.cos(a) * r * STAR_R; pos[i * 3 + 1] = z * STAR_R; pos[i * 3 + 2] = Math.sin(a) * r * STAR_R;
+                let dx, dy, dz;
+                const inBand = i % 100 < 38;
+                if (inBand) {
+                    const a = rng.range(0, Math.PI * 2);
+                    const off = (rng.next() + rng.next() + rng.next() - 1.5) * 0.30;
+                    const rr = Math.sqrt(Math.max(0.01, 1 - off * off));
+                    dx = (Math.cos(a) * ux + Math.sin(a) * vx) * rr + bn.x * off;
+                    dy = (Math.cos(a) * uy + Math.sin(a) * vy) * rr + bn.y * off;
+                    dz = (Math.cos(a) * uz + Math.sin(a) * vz) * rr + bn.z * off;
+                } else {
+                    const z = rng.range(-1, 1);
+                    const a = rng.range(0, Math.PI * 2);
+                    const r = Math.sqrt(1 - z * z);
+                    dx = Math.cos(a) * r; dy = z; dz = Math.sin(a) * r;
+                }
+                pos[i * 3] = dx * STAR_R; pos[i * 3 + 1] = dy * STAR_R; pos[i * 3 + 2] = dz * STAR_R;
                 const tc = cache[TEMPS.indexOf(rng.weighted(TEMPS, function (t) { return t.w; }))];
                 const k = rng.next();
-                const bright = 0.35 + 0.9 * k * k * k;
+                /* many faint stars, a thin tail of bright ones, and a handful of big ones with a glow */
+                const big = !inBand && k > 0.986;
+                const bright = big ? 2.2 : inBand ? 0.3 + 0.6 * k * k * k : 0.4 + 1.3 * Math.pow(k, 4);
                 col[i * 3] = tc[0] * bright; col[i * 3 + 1] = tc[1] * bright; col[i * 3 + 2] = tc[2] * bright;
-                size[i] = 1 + 2.2 * k * k + (k > 0.985 ? 2.2 : 0);
+                size[i] = big ? 12 + 9 * rng.next() : inBand ? 1 + 0.9 * k : 1 + 1.6 * Math.pow(k, 3) + (k > 0.97 ? 1.2 : 0);
                 ph[i] = rng.next();
             }
             const geo = new t3.BufferGeometry();
@@ -367,9 +452,9 @@
                 const c = new t3.Color(hex);
                 const mat = own(new t3.ShaderMaterial({
                     uniforms: { uColor: { value: new t3.Vector3(c.r, c.g, c.b) } },
-                    vertexShader: DISC_VERT, fragmentShader: DISC_FRAG, depthWrite: false
+                    vertexShader: DISC_VERT, fragmentShader: DISC_FRAG, depthWrite: false, transparent: true
                 }));
-                const m = new t3.Mesh(own(new t3.SphereGeometry(1, 64, 32)), mat);
+                const m = new t3.Mesh(own(new t3.PlaneGeometry(2, 2)), mat);
                 m.scale.setScalar(rad);
                 m.frustumCulled = false;
                 K.far.scene.add(m);
@@ -539,15 +624,18 @@
             starPos(star.mesh.position, star.sx, star.sy, -(R + 150));
             /* close to the star the halo would wash the whole picture out: fade it with the apparent size */
             const sd = Math.max(1, star.mesh.position.distanceTo(cam.position));
-            const fade = Math.max(0.15, Math.min(1, 0.09 / (R / sd)));
+            const fadeRaw = Math.min(1, 0.09 / (R / sd));
+            const fade = Math.max(0.15, fadeRaw);
             if (star.corona) {
-                star.corona.position.copy(star.mesh.position);
+                star.mesh.quaternion.copy(cam.quaternion);
+            star.corona.position.copy(star.mesh.position);
                 star.corona.material.rotation += 0.02 * dt;
-                star.corona.material.opacity = 0.55 * fade;
+                star.corona.material.opacity = 0.55 * Math.max(0.03, fadeRaw * fadeRaw);
             }
             if (star.comp) {
                 const cr = star.compR;
                 starPos(star.comp.position, star.sx + 2.5 * R, star.sy, -(cr + 150));
+                star.comp.quaternion.copy(cam.quaternion);
                 if (star.compCorona) {
                     star.compCorona.position.copy(star.comp.position);
                     star.compCorona.material.rotation -= 0.015 * dt;

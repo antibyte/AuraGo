@@ -193,7 +193,7 @@
         v.offerList = goodId ? [{ commodity: goodId, qty: v.offerMax }] : [];
     }
 
-    function traderVars(world, sim, v, ent, npc, rng) {
+    function traderVars(world, sim, v, ent, npc, rng, hail) {
         const lots = lotsOf(ent.cargo || {}).sort(function (a, b) { return b.qty - a.qty || baseOf(b.commodity) - baseOf(a.commodity); });
         offerVars(world, v, rng, lots.length ? lots[0].commodity : '', { range: [0.72, 0.86], qty: lots.length ? lots[0].qty : 0 });
         v.hasOffer = lots.length > 0;
@@ -218,6 +218,9 @@
         v.fuelSomeTotal = some.paid;
         v.fuelBought = 0;
         v.fuelPaid = 0;
+        // The player called for help: the trader never asks for help in return, the talk opens on the fuel offer.
+        v.askedHelp = !!(hail && hail.data && hail.data.reason === 'help' && v.fuelWanted);
+        if (hail && hail.data && hail.data.reason === 'help') v.wantsHelp = false;
     }
 
     function distressVars(world, v, hail, rng) {
@@ -274,7 +277,7 @@
             v.payoff = round10(0.6 * b);
             v.mistaken = b < 500;
             v.pBluff = pBluffOf(v.ratio, npc ? npc.temper : '');
-        } else if (treeId === 'trader_greet') traderVars(world, sim, v, ent, npc, rng);
+        } else if (treeId === 'trader_greet') traderVars(world, sim, v, ent, npc, rng, hail);
         else if (treeId === 'distress') distressVars(world, v, hail, rng);
         else if (treeId === 'derelict') derelictVars(v, rng);
         else if (treeId === 'navy_warning') navyVars(world, v, ent);

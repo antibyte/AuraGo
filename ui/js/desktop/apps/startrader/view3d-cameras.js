@@ -58,6 +58,7 @@
         let fov = BASE_FOV;
         let nearR = -1;
         let shake = 0;
+        let dead = null;   // the death shot: { x, y, ev, hd, a, t }
         let orbit = { id: null, angle: 0, radius: 120, elev: 18 * DEG };
         let dragId = null;
         let lastX = 0, lastY = 0;
@@ -109,7 +110,7 @@
             const cruise = p ? p.cruise : false;
             if (free) yaw = freeYaw;
             else yaw += wrap(heading - yaw) * (1 - Math.exp(-dt / 0.18));
-            const D = (4.5 * r + 32) * (cruise ? 1.25 : 1) * zoom;
+            const D = (3.3 * r + 22) * (cruise ? 1.25 : 1) * zoom;
             const H = 0.32 * D + 6;
             const dist = Math.hypot(D, H);
             const pitch = clamp(Math.atan2(H, D) + offPitch, -0.35, 1.45);
@@ -155,14 +156,14 @@
             const px = p ? p.x : K.origin.x, py = p ? p.y : K.origin.y;
             tgt.roll = 0;
             if (s.kind === 'launch' || s.kind === 'dock') {
+                /* the camera circles the ship, never the body: a planet dock is thousands of units across */
+                const a = s.a0 + (s.kind === 'launch' ? 45 * DEG * smooth(k) : 0.25 * s.t);
+                const cr = Math.cos(s.elev);
+                abs(px + Math.cos(a) * s.R * cr, py + Math.sin(a) * s.R * cr, Math.sin(s.elev) * s.R, tgt.pos);
+                /* arriving, the view leans towards a station so ship and station stay in one picture */
                 const b = bodyOf(s.body);
-                if (!b) { abs(px + s.fx, py + s.fy, s.fh, tgt.pos); }
-                else {
-                    const a = s.a0 + (s.kind === 'launch' ? 80 * DEG * smooth(k) : 0.25 * s.t);
-                    const cr = Math.cos(s.elev);
-                    abs(b.x + Math.cos(a) * s.R * cr, b.y + Math.sin(a) * s.R * cr, Math.sin(s.elev) * s.R, tgt.pos);
-                }
-                abs(px, py, 0, look);
+                const lean = b && b.r <= 400 ? (s.kind === 'launch' ? 0.2 : 0.4) : 0;
+                abs(px + (b ? b.x - px : 0) * lean, py + (b ? b.y - py : 0) * lean, 0, look);
             } else if (s.kind === 'jumpout') {
                 abs(s.fx, s.fy, s.fh, tgt.pos);
                 abs(px, py, 0, look);
@@ -177,6 +178,43 @@
             }
             aim(tgt.pos, look, 0, tgt.q);
             return k >= 1;
+        }
+
+        /* The death shot looks at wreck and escape capsule from a three-quarter angle: ahead of the capsule and to its side,
+           a little above, widening as the capsule pulls away (ST.propArt.capsule gives its path, the same for both views). */
+        function deathPose(dt) {
+            const d = dead;
+            d.t += dt;
+            const P = ST.propArt;
+            const span = P && P.CAPSULE_SECONDS > 0 ? P.CAPSULE_SECONDS : 1.5;
+            const k = clamp(d.t / span, 0, 1);
+            let fx = d.x, fy = d.y;
+            const c = P && typeof P.capsule === 'function' ? P.capsule(d.ev, Math.min(d.t, span)) : null;
+            if (c) { fx = (d.x + c.x) / 2; fy = (d.y + c.y) / 2; }
+            const az = d.a + 0.95 + (reduced() ? 0 : 0.1 * d.t);
+            const el = 0.3;
+            /* wreck and capsule stay in the picture together: the distance follows how far apart they are */
+            const sep = c ? Math.hypot(c.x - d.x, c.y - d.y) : 0;
+            const want = Math.max(34, 0.95 * sep + 22);
+            d.D = d.D > 0 ? d.D + (want - d.D) * Math.min(1, 4 * dt) : want;
+            const D = d.D;
+            const ce = Math.cos(el);
+            abs(fx + Math.cos(az) * ce * D, fy + Math.sin(az) * ce * D, Math.sin(el) * D, tgt.pos);
+            abs(fx, fy, 0, look);
+            tgt.roll = 0;
+            aim(tgt.pos, look, 0, tgt.q);
+        }
+        function deathBegin(ev) {
+            if (disposed || !ev || !(Number.isFinite(ev.x) && Number.isFinite(ev.y))) return;
+            settle();
+            shot = null;
+            const vx = Number.isFinite(ev.vx) ? ev.vx : 0, vy = Number.isFinite(ev.vy) ? ev.vy : 0;
+            /* the wreck's heading is the ship's own; without it the last velocity, then +x */
+            const hd = Number.isFinite(ev.heading) ? ev.heading : Math.hypot(vx, vy) > 1e-6 ? Math.atan2(vy, vx) : 0;
+            const cp = ST.propArt && typeof ST.propArt.capsule === 'function' ? ST.propArt.capsule(ev, 0) : null;
+            dead = { x: ev.x, y: ev.y, ev: ev, hd: hd, a: cp ? cp.angle : hd, t: 0 };
+            mode = 'death';
+            beginTransition(0.9);
         }
 
         /* ---- control ---- */
@@ -198,6 +236,7 @@
             const sim = K.sim || null;
             const p = playerOf(sim);
             shot = null;
+            dead = null;
             if (SHOT_SECONDS[m]) {
                 if (reduced()) {
                     mode = 'chase';
@@ -210,14 +249,14 @@
                 if (m === 'launch' || m === 'dock') {
                     let b = bodyOf(o.target);
                     if (!b && sim) { b = nearestBody(sim, px, py); if (b) shot.body = b.id; }
-                    if (b) {
-                        const ang = Math.atan2(py - b.y, px - b.x);
-                        const d = Math.hypot(px - b.x, py - b.y);
-                        shot.a0 = m === 'launch' ? ang + 150 * DEG : ang + 0.6;
-                        shot.R = m === 'launch' ? Math.max(1.8 * b.r, d * 1.6, 160) : 1.6 * b.r;
-                        shot.elev = (m === 'launch' ? 14 : 18) * DEG;
-                    }
-                    shot.fx = -80; shot.fy = 40; shot.fh = 60;
+                    const pr = p ? p.r : 12;
+                    /* the ship in front, the station or planet looming behind it: the camera stands on the far side of the ship */
+                    shot.R = clamp((m === 'launch' ? 7 : 8) * pr + 50, 100, 200);
+                    /* arriving at a station: stand far enough back that ship and station fit in one picture */
+                    if (m === 'dock' && b && b.r <= 400) shot.R = clamp(0.3 * Math.hypot(b.x - px, b.y - py) + 80, shot.R, 340);
+                    shot.elev = (m === 'launch' ? 17 : 20) * DEG;
+                    const away = b ? Math.atan2(py - b.y, px - b.x) : (p ? p.heading : 0) + Math.PI;
+                    shot.a0 = away + (m === 'launch' ? 0.6 : 0.7);
                 } else if (m === 'jumpout') {
                     shot.fx = cur.pos.x; shot.fy = -cur.pos.z; shot.fh = cur.pos.y;
                 }
@@ -266,6 +305,8 @@
                     zoom += (1 - zoom) * k;
                 }
                 chasePose(dt, p, mode === 'free');
+            } else if (mode === 'death' && dead) {
+                deathPose(dt);
             } else if (mode === 'orbit') {
                 const t = orbitTarget();
                 if (t) orbitPose(dt, t); else chasePose(dt, p, false);
@@ -374,7 +415,7 @@
         }
 
         function snap() {
-            started = false; trans = null; shot = null; mode = 'chase';
+            started = false; trans = null; shot = null; dead = null; mode = 'chase';
             offYaw = 0; offPitch = 0; zoom = 1; idle = 0;
             settle();
         }
@@ -382,7 +423,7 @@
         function resetOffsets() { offYaw = 0; offPitch = 0; zoom = 1; idle = 0; }
 
         return {
-            set, update, attach, detach, setTier() {}, dispose, snap, zoomBy, resetOffsets,
+            set, update, attach, detach, setTier() {}, dispose, snap, zoomBy, resetOffsets, death: deathBegin,
             shake(amount) { if (!reduced()) shake = Math.min(8, shake + Math.max(0, Number(amount) || 0)); },
             state() { return { mode, fov, shot: shot ? shot.kind : null }; }
         };

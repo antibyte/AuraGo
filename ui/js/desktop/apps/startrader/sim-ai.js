@@ -263,7 +263,7 @@
                 break;
             }
             case 'scan':
-                if (live) seek(sim, e, live.x, live.y, K().SCAN_HAIL);
+                if (live) seek(sim, e, live.x, live.y, e.ai.data.scanR || K().SCAN_HAIL);
                 else brake(e);
                 break;
             case 'pursue':

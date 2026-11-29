@@ -12,6 +12,23 @@
     const SERVICE_COLOR = '#f2a93b';
     const INK_DARK = '#1b1626';
 
+    // A faction colour that is too dark to read on the navy panels is mixed towards cream until it has some light in it.
+    function lift(color, minLight) {
+        const m = /^#([0-9a-f]{6})$/i.exec(String(color || ''));
+        if (!m) return color || null;
+        const want = typeof minLight === 'number' ? minLight : 0.5;
+        const c = [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)];
+        const cream = [239, 226, 194];
+        const lum = function (v) { return (0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]) / 255; };
+        if (lum(c) >= want) return color;
+        for (let k = 1; k <= 20; k++) {
+            const f = k / 20;
+            const mix = [0, 1, 2].map(function (i) { return Math.round(c[i] + (cream[i] - c[i]) * f); });
+            if (lum(mix) >= want || k === 20) return '#' + mix.map(function (v) { return (v < 16 ? '0' : '') + v.toString(16); }).join('');
+        }
+        return color;
+    }
+
     function attach(kit, opts) {
         const o = opts || {};
         const signal = o.signal || null;
@@ -53,9 +70,26 @@
 
         function drawArt(ctx, sheet, frame, px, tint) {
             if (!ST.art || typeof ST.art.draw !== 'function') return false;
-            const art = { fit: 'contain' };
+            const art = { fit: 'contain', fallback: 'none' };
             if (tint) art.tint = tint;
             return ST.art.draw(ctx, sheet, frame, 0, 0, px, px, art) === true;
+        }
+
+        // A picture that is still on its way (atlas or sheet not decoded yet) leaves the canvas empty instead of flashing a
+        // grey stand-in disc; the canvas redraws itself when the sheet arrives. The drawn disc is only for a missing art.
+        function artPending(sheet) {
+            const A = ST.art;
+            if (!A || typeof A.sheet !== 'function') return false;
+            if (typeof A.ready === 'function' && !A.ready()) return true;
+            const s = A.sheet(sheet);
+            return !!s && (s.state === 'idle' || s.state === 'queued' || s.state === 'loading');
+        }
+
+        function paintArt(ctx, sheet, frame, px, tint, fallback) {
+            if (sheet && drawArt(ctx, sheet, frame, px, tint)) return true;
+            if (sheet && artPending(sheet)) return false;
+            fallback();
+            return false;
         }
 
         function disc(ctx, px, color, label) {
@@ -112,7 +146,7 @@
             const frame = c && c.icon ? c.icon[1] : 0;
             const color = CATEGORY_COLORS[c && c.cat] || '#c9b27a';
             const canvas = canvasFor(px, 'stt-icon--goods', function (ctx, size) {
-                if (!sheet || !drawArt(ctx, sheet, frame, size)) disc(ctx, size, color, two(name));
+                paintArt(ctx, sheet, frame, size, null, function () { disc(ctx, size, color, two(name)); });
             }, sheet);
             canvas.dataset.icon = String(id);
             return canvas;
@@ -126,7 +160,7 @@
             try { if (ST.equipment && ST.equipment.nameKey) name = t(ST.equipment.nameKey(id)); } catch (e) { /* raw id */ }
             const color = service ? SERVICE_COLOR : (SLOT_COLORS[item && item.slot] || '#7d93a8');
             const canvas = canvasFor(px, 'stt-icon--equip', function (ctx, size) {
-                if (!ic || !drawArt(ctx, ic[0], ic[1], size)) disc(ctx, size, color, two(name));
+                paintArt(ctx, ic ? ic[0] : null, ic ? ic[1] : 0, size, null, function () { disc(ctx, size, color, two(name)); });
             }, ic ? ic[0] : null);
             canvas.dataset.icon = String(id);
             return canvas;
@@ -137,8 +171,9 @@
             const idx = f && typeof f.emblem === 'number' ? f.emblem : -1;
             const sheet = idx >= 0 ? 'emblem-' + (1 + Math.floor(idx / 6)) : null;
             const canvas = canvasFor(px || 48, 'stt-emblem', function (ctx, size) {
-                const tint = f && f.colors ? f.colors.a : null;
+                const tint = f && f.colors ? lift(f.colors.a) : null;
                 if (sheet && drawArt(ctx, sheet, idx % 6, size, tint)) return;
+                if (sheet && artPending(sheet)) return;
                 if (!f) { shield(ctx, size, '#6b6a72', '#b9b7c0', ''); return; }
                 const colors = f.colors || {};
                 shield(ctx, size, colors.a || '#6b6a72', colors.b || '#efe2c2', String(f.short || '').slice(0, 3));
@@ -151,7 +186,7 @@
             const size = px || 24;
             if (s.sheet) {
                 return canvasFor(size, 'stt-icon--art', function (ctx, sz) {
-                    if (!drawArt(ctx, s.sheet, s.frame | 0, sz)) disc(ctx, sz, '#7d93a8', '');
+                    paintArt(ctx, s.sheet, s.frame | 0, sz, null, function () { disc(ctx, sz, '#7d93a8', ''); });
                 }, s.sheet);
             }
             const glyph = kit.el('span', { className: 'stt-icon stt-icon--glyph', text: s.glyph || '◆', attrs: { 'aria-hidden': 'true' } });
@@ -165,5 +200,5 @@
         kit.icon = icon;
     }
 
-    ST.kitIcons = { attach: attach };
+    ST.kitIcons = { attach: attach, lift: lift };
 })(typeof window !== 'undefined' ? window : globalThis);

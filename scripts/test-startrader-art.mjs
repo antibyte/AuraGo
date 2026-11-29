@@ -209,7 +209,7 @@ await check('art-load-never-rejects', async () => {
 });
 
 await check('art-lazy-first-use', async () => {
-    const env = await loaded({ a: sheetOf('a', 1, 1, 8, 8), b: sheetOf('b', 1, 1, 8, 8), c: sheetOf('c', 1, 1, 8, 8) });
+    const env = await loaded({ a: sheetOf('a', 1, 1, 8, 8, null, 'char'), b: sheetOf('b', 1, 1, 8, 8, null, 'char'), c: sheetOf('c', 1, 1, 8, 8, null, 'char') });
     env.ST.art.sheet('a');
     env.ST.art.frame('a', 0);
     env.ST.art.url('a');
@@ -221,6 +221,29 @@ await check('art-lazy-first-use', async () => {
     env.ST.art.prefetch(['c']);
     assert.equal(env.images.length, 3);
     assert.ok(env.images[0].src.endsWith('/img/startrader/a.webp?v=dev'));
+});
+
+await check('art-warm-sisters-and-instant-redraw', async () => {
+    const env = await loaded({
+        g1: sheetOf('g1', 1, 1, 8, 8), g2: sheetOf('g2', 1, 1, 8, 8), g3: sheetOf('g3', 1, 1, 8, 8), ch: sheetOf('ch', 1, 1, 8, 8, null, 'char'),
+        e1: sheetOf('e1', 1, 1, 8, 8, null, 'emblem'), e2: sheetOf('e2', 1, 1, 8, 8, null, 'emblem')
+    });
+    assert.equal(env.images.length, 0);
+    env.ST.art.draw(makeCtx(), 'g1', 0, 0, 0, 8, 8);
+    assert.equal(env.images.length, 3);          // g1 on demand, g2 and g3 in the background; nothing else
+    await settle();
+    env.ST.art.draw(makeCtx(), 'e1', 0, 0, 0, 8, 8);
+    assert.equal(env.images.length, 5);
+    await settle();
+    // a sheet that is ready draws in the very same call, on every later request (no fallback frame)
+    for (let i = 0; i < 3; i++) {
+        const ctx = makeCtx();
+        assert.equal(env.ST.art.draw(ctx, 'g2', 0, 0, 0, 8, 8), true);
+        assert.ok(ctx.calls.some(c => c[0] === 'drawImage'));
+        assert.ok(!ctx.calls.some(c => c[0] === 'arc'));
+    }
+    env.ST.art.draw(makeCtx(), 'ch', 0, 0, 0, 8, 8);
+    assert.equal(env.images.length, 6);          // a character sheet warms nobody
 });
 
 await check('art-draw-trim-offsets', async () => {
@@ -250,6 +273,12 @@ await check('art-draw-fallback', async () => {
     env.fails = () => true;
     const run = id => { const c = makeCtx(); const r = env.ST.art.draw(c, id, 0, 10, 10, 100, 80); return [r, c.calls.map(x => x[0])]; };
     let [r, calls] = run('ic');
+    assert.equal(r, false);
+    // an icon sheet that is on its way draws nothing (callers with a stand-in of their own would show two)
+    assert.ok(!calls.includes('stroke'));
+    await new Promise(res => setTimeout(res, 30));
+    await new Promise(res => setTimeout(res, 30));
+    [r, calls] = run('ic');
     assert.equal(r, false);
     assert.ok(calls.includes('stroke') && calls.includes('arc'));
     [r, calls] = run('pt');
@@ -287,7 +316,7 @@ await check('art-onchange-coalesced', async () => {
 });
 
 await check('art-lru-evicts', async () => {
-    const big = id => sheetOf(id, 1, 1, 4096, 4096);
+    const big = id => sheetOf(id, 1, 1, 4096, 4096, null, 'port');
     const sheets = { a: big('a'), b: big('b'), c: big('c') };
     const env = await loaded(sheets);
     for (const id of ['a', 'b', 'c']) {
@@ -307,6 +336,22 @@ await check('art-lru-evicts', async () => {
     await settle();
     assert.equal(hot.ST.art.stats().evictions, 0);
     assert.equal(hot.ST.art.stats().ready, 3);
+});
+
+await check('art-lru-keeps-small-sheets', async () => {
+    const big = (id, kind) => sheetOf(id, 1, 1, 4096, 4096, null, kind);
+    const env = await loaded({ ic: big('ic', 'icon'), a: big('a', 'port'), b: big('b', 'port') });
+    for (const id of ['ic', 'a']) {
+        env.ST.art.image(id);
+        await settle();
+    }
+    env.t += 5000;
+    env.ST.art.image('b');
+    await settle();
+    assert.equal(env.ST.art.stats().evictions, 1);
+    assert.equal(env.ST.art.sheet('ic').state, 'ready', 'the oldest sheet is an icon sheet: it stays, a port sheet goes');
+    assert.equal(env.ST.art.sheet('a').state, 'idle');
+    assert.equal(env.ST.art.sheet('b').state, 'ready');
 });
 
 await check('art-dispose-refcount', async () => {

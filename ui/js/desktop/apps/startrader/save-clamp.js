@@ -7,6 +7,7 @@
     const FKEY_RE = /^g\d{1,2}-[fc]\d{1,2}$/;
     const HEX_RE = /^#[0-9a-fA-F]{6}$/;
     const NAME_RE = /^[A-Za-z0-9_]{1,24}$/;
+    const BAD_NAMES = ['__proto__', 'constructor', 'prototype'];
     const ID_RE = /^[a-z0-9_]{1,40}$/;
     const FLAG_KEY_RE = /^[a-zA-Z0-9_.:-]{1,64}$/;
     const NEWS_KIND_RE = /^[a-zA-Z0-9_.:-]{1,40}$/;
@@ -77,7 +78,7 @@
         const names = Object.keys(raw);
         if (names.length > 8) bad();
         names.slice(0, 8).forEach(function (n) {
-            const c = NAME_RE.test(n) ? cleanParam(raw[n], depth, bad) : null;
+            const c = NAME_RE.test(n) && BAD_NAMES.indexOf(n) < 0 ? cleanParam(raw[n], depth, bad) : null;
             if (c) params[n] = c.v; else bad();
         });
         return { key: ref.key, params: params };
@@ -187,9 +188,9 @@
         if (!ST.hulls.get(hull)) throw new TypeError('invalid');
         const ship = cleanShip(p.ship, hull);
         const stats = ST.ships.stats(ship);
-        const name = typeof p.name === 'string' ? p.name.trim().slice(0, 24) : '';
+        const name = ST.player.cleanName(p.name);
         const out = {
-            name: name || 'Captain', scenario: ST.player.SCENARIOS[p.scenario] ? p.scenario : 'trader',
+            name: name || 'Captain', scenario: ST.player.isScenario(p.scenario) ? p.scenario : 'trader',
             credits: clampInt(p.credits, 0, ST.player.K.CREDIT_CAP, 0), debt: clampInt(p.debt, 0, ST.player.K.DEBT_CAP, 0),
             insurance: clampNum(p.insurance, 0, day + 30, 0), ship: ship,
             cargo: cleanCargo(p.cargo, stats, activeIds, note), rep: {}, legal: {}, marque: {}, claims: {}, stats: {}, passes: { gate: false }

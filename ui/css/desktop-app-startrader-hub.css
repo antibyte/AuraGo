@@ -40,7 +40,21 @@
     gap: 18px;
     padding: 0 var(--stt-hub-pad);
     min-height: 0;
+    position: relative;
 }
+
+/* a soft dark wash behind the planet text on the left: the painting stays clear on the right, the station spires of the
+   painting no longer run through the text */
+.stt-app .stt-hub__head::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: min(74%, 820px);
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(6, 10, 24, .9) 0%, rgba(6, 10, 24, .78) 46%, rgba(6, 10, 24, .42) 78%, rgba(6, 10, 24, 0) 100%);
+}
+
+.stt-app .stt-hub__head > * { position: relative; }
 
 .stt-app .stt-hub__thumb {
     position: relative;
@@ -86,10 +100,11 @@
     min-width: 0;
     font-family: var(--stt-font-mono);
     font-size: 12.5px;
-    color: var(--stt-ink-dim);
+    color: var(--stt-cream);
+    text-shadow: 0 1px 2px rgba(6, 10, 24, .95), 0 0 6px rgba(6, 10, 24, .8);
 }
 
-.stt-app .stt-hub__where { color: rgba(243, 231, 201, .62); }
+.stt-app .stt-hub__where { color: var(--stt-cream-2); }
 .stt-app .stt-hub__stats > span:first-child { color: var(--stt-amber-hi); }
 .stt-app .stt-hub__sep { color: var(--stt-orange); }
 
@@ -153,7 +168,10 @@
 }
 
 .stt-app .stt-hub__content > * { position: relative; inset: auto; flex: 1 0 auto; width: 100%; }
-.stt-app .stt-hub__content > .stt-market { flex: 1 1 0; min-height: 440px; }
+.stt-app .stt-hub__content > .stt-market { flex: 1 1 0; min-height: 500px; }
+/* small windows: the market takes the height its three rows need (strip, goods list, trade bar) and the page scrolls, so the
+   goods list always keeps a usable height instead of what is left over */
+.stt-app.stt-w-compact .stt-hub__content > .stt-market { flex: 1 0 auto; min-height: 0; }
 
 /* footer: purse, meters, news ticker, next hop, launch */
 .stt-app .stt-hub__foot {
@@ -211,6 +229,10 @@
 .stt-app.stt-w-compact .stt-hub__thumb { width: 56px; height: 56px; }
 .stt-app.stt-w-compact .stt-hub__head { gap: 10px; }
 .stt-app.stt-w-compact .stt-hub__name { font-size: 24px; }
+/* all seven tabs stay in the strip, also in longer languages: tighter tabs, no key badges */
+.stt-app.stt-w-compact .stt-hub__tabs .stt-tabs { flex-wrap: nowrap; width: 100%; }
+.stt-app.stt-w-compact .stt-hub__tabs .stt-tab { flex: 1 1 auto; justify-content: center; padding: 0 6px; gap: 4px; font-size: 14px; letter-spacing: .03em; }
+.stt-app.stt-w-compact .stt-hub__tabs .stt-hotkey { display: none; }
 .stt-app.stt-w-compact .stt-hub__faction { padding: 4px 8px; gap: 8px; }
 .stt-app.stt-w-compact .stt-hub__faction-name { display: none; }
 .stt-app.stt-w-compact .stt-hub__foot { flex-wrap: wrap; gap: 6px 12px; }
@@ -430,10 +452,12 @@
 .stt-app .stt-good__head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
 
 .stt-app .stt-good__head .stt-card__title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 16px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    line-height: 1.12;
+    font-size: 14px;
+    letter-spacing: 0;
 }
 
 .stt-app .stt-good__spec {
@@ -538,7 +562,7 @@
 .stt-app.stt-w-compact .stt-market {
     --stt-mk-gap: 8px;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(190px, 1fr) auto;
+    grid-template-rows: auto 340px auto;
     grid-template-areas: 'merchant' 'main' 'trade';
     overflow-x: hidden;
     overflow-y: auto;

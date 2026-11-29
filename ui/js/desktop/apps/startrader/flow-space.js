@@ -3,6 +3,7 @@
     'use strict';
     const ST = root.StarTrader = root.StarTrader || {};
 
+    const MODELS_WAIT_MS = 8000;
     const SIM_TYPES_FALLBACK = ['kill', 'explode', 'board', 'dock', 'jumpout', 'crime'];
 
     function simTypes() {
@@ -49,6 +50,7 @@
         S.viewBusy = false;
         S.gateOk = null;
         S.freeze = false;
+        S.modelWait = false;
 
         // ---- small helpers ----
 
@@ -247,11 +249,21 @@
         async function switchView() {
             if (!S.sim || S.viewBusy) return;
             S.viewBusy = true;
+            const cardOwner = !S.loading;
+            if (cardOwner) {
+                S.loading = true;
+                showLoading();
+            }
             try {
                 disposeView();
                 S.view = makeView(wantedKind());
                 await setSystemOrFallback();
+                await waitModels(S.view);
             } finally {
+                if (cardOwner) {
+                    S.loading = false;
+                    hideLoading();
+                }
                 S.viewBusy = false;
                 lastModeKey = '';
                 syncInput();
@@ -607,11 +619,43 @@
                 S.timers.delete(loadingTimer);
                 loadingTimer = 0;
                 if (!S.loading || S.disposed || S.state !== 'space') return;
-                const panel = S.kit.panel({ tone: 'dark', title: S.ctx.texts.t('startrader.flow.launching'), children: [] });
+                const panel = S.kit.panel({ tone: 'dark', title: S.ctx.texts.t('startrader.flow.launching'), children: [S.kit.el('p', { className: 'stt-label', text: S.ctx.texts.t('startrader.flow.launchingHint') })] });
                 loadingNode = S.kit.el('section', { className: ['stt-screen', 'stt-overlay', 'stt-screen--loading'], attrs: { role: 'status' } }, panel.root);
                 S.ctx.layers.screen.appendChild(loadingNode);
             }, C.LOADING_CARD_MS);
             S.timers.add(loadingTimer);
+        }
+
+        // The 3D view loads its models after setSystem: the card stays up until nothing visible is a stand-in box any more.
+        // A view without pending() (the 2D view) is ready at once; after MODELS_WAIT_MS the game goes on regardless.
+        function waitModels(view) {
+            if (!view || typeof view.pending !== 'function') return Promise.resolve();
+            const left = () => {
+                try {
+                    const n = view.pending();
+                    return typeof n === 'number' && n > 0;
+                } catch (e) {
+                    return false;
+                }
+            };
+            if (!left()) return Promise.resolve();
+            // The view keeps rendering (paused) behind the card so that models arriving late are swapped in.
+            S.modelWait = true;
+            return new Promise((resolve) => {
+                const startAt = S.now();
+                const poll = () => {
+                    S.timers.delete(timer);
+                    if (S.disposed || S.view !== view || !left() || S.now() - startAt >= MODELS_WAIT_MS) {
+                        S.modelWait = false;
+                        resolve();
+                        return;
+                    }
+                    timer = root.setTimeout(poll, 100);
+                    S.timers.add(timer);
+                };
+                let timer = root.setTimeout(poll, 100);
+                S.timers.add(timer);
+            });
         }
 
         async function enterSpace(camCmd) {
@@ -622,6 +666,8 @@
                 ensureView();
                 if (!S.view) S.toast('startrader.error.view', 'bad');
                 await setSystemOrFallback();
+                if (S.disposed || S.state !== 'space') return;
+                await waitModels(S.view);
                 if (S.disposed || S.state !== 'space') return;
                 ensureHud();
                 ensureInput();
@@ -732,7 +778,7 @@
             if (S.sim !== sim || !inFlightState() || S.disposed) return;
             updateLoops(sim, paused);
             const view = S.view;
-            if (!view || S.viewBusy || S.loading) return;
+            if (!view || ((S.viewBusy || S.loading) && !S.modelWait)) return;
             const hyper = S.state === 'hyper';
             const hold = paused || hyper;
             const frame = {

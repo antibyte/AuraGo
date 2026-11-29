@@ -39,13 +39,21 @@
         return out;
     }
 
+    function isScenario(id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(SCENARIOS, id); }
+
+    // A typed name: no control characters and no direction overrides, blanks collapsed, at most NAME_MAX characters.
+    const NAME_BAD = /[\u0000-\u001F\u007F-\u009F\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+    function cleanName(v) {
+        if (v === undefined || v === null) return '';
+        return String(v).replace(NAME_BAD, ' ').replace(/\s+/g, ' ').trim().slice(0, K.NAME_MAX).trim();
+    }
+
     function create(opts) {
         const o = opts || {};
-        const scenario = SCENARIOS[o.scenario] ? o.scenario : 'trader';
+        const scenario = isScenario(o.scenario) ? o.scenario : 'trader';
         const def = SCENARIOS[scenario];
-        let name = String(o.name === undefined || o.name === null ? '' : o.name).trim().slice(0, K.NAME_MAX).trim();
-        if (!name) name = 'Captain';
-        let shipName = o.shipName ? String(o.shipName).slice(0, K.NAME_MAX) : '';
+        const name = cleanName(o.name) || 'Captain';
+        let shipName = o.shipName ? cleanName(o.shipName) : '';
         if (!shipName) shipName = o.seed ? ST.names.ship(ST.rng.stream(o.seed, 'shipname', scenario), 'player') : 'Wanderer';
         return {
             name: name, scenario: scenario, credits: def.credits, debt: def.debt, insurance: 0,
@@ -307,6 +315,8 @@
     ST.player = {
         K: K,
         SCENARIOS: SCENARIOS,
+        isScenario: isScenario,
+        cleanName: cleanName,
         STAT_KEYS: STAT_KEYS,
         create: create,
         addCredits: addCredits,

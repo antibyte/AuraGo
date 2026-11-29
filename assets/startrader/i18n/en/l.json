@@ -5,5 +5,6 @@
   "startrader.music.unavailable": "Music is unavailable",
   "startrader.music.error": "Music stopped: {message}",
   "startrader.sfx.test": "Test sound",
-  "startrader.flow.launching": "Preparing the flight..."
+  "startrader.flow.launching": "Preparing the flight...",
+  "startrader.flow.launchingHint": "Loading ships and stations. One moment."
 }

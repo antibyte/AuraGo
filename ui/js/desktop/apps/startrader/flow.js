@@ -240,6 +240,7 @@
                 const res = safe(() => ST.world.death(world, null), 'death');
                 if (!res) return false;
                 applyPlan(deathPlan(res, !!auto.exists, { key: 'startrader.flow.cause.abandoned', params: {} }));
+                if (Array.isArray(res.msgs)) res.msgs.slice(0, 3).forEach((m) => S.toast(m, 'good'));
                 return true;
             }
             return transition('hub', { tab: 'market' });
@@ -748,6 +749,21 @@
                 return ok ? S.world : null;
             },
             goto: goto,
+            // For picture jobs and tests: opens an overlay through the function the game itself uses. The comm overlay
+            // without its own conversation opens the one with the hailed ship, if a hail is open.
+            overlay(name, params) {
+                if (typeof name !== 'string') return false;
+                if (S.world) S.world.flags.debug = true;
+                const p = Object.assign({}, params || {});
+                if (name === 'comm' && !p.convo && S.sim && S.sim.hail && ST.dialogue && ST.dialogue.open) {
+                    const convo = safe(() => ST.dialogue.open(S.world, S.sim, S.sim.hail), 'debug.comm');
+                    if (convo) {
+                        p.convo = convo;
+                        p.sim = S.sim;
+                    }
+                }
+                return openOverlay(name, p);
+            },
             launch() { return !!space && space.launch(); },
             dock(dockId) {
                 if (S.state !== 'space' || !S.sim) return false;

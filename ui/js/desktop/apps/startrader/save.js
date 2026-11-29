@@ -140,6 +140,7 @@
     function validSlot(slot) { return K.SLOTS.indexOf(slot) >= 0; }
 
     function summaryOf(slot, raw) {
+        if (typeof raw !== 'string' || raw.length > K.MAX_IMPORT) return null;
         try {
             const file = JSON.parse(raw);
             if (!isObj(file) || file.format !== K.FORMAT || !isObj(file.summary)) return null;
@@ -151,7 +152,9 @@
 
     function readIndex(storage) {
         try {
-            const idx = JSON.parse(storage.get(K.INDEX_KEY));
+            const text = storage.get(K.INDEX_KEY);
+            if (typeof text !== 'string' || text.length > K.MAX_IMPORT) return null;
+            const idx = JSON.parse(text);
             return isObj(idx) && idx.v === 1 && isObj(idx.slots) ? idx : null;
         } catch (e) {
             return null;

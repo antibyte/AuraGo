@@ -215,10 +215,16 @@
         return words.join('-');
     }
 
+    // Control characters and the Unicode direction overrides never belong to a name.
+    const NAME_BAD = /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+
+    function cleanName(v) {
+        return String(v == null ? '' : v).replace(NAME_BAD, '');
+    }
+
     function validate(input) {
         const src = input || {};
-        const name = String(src.name == null ? '' : src.name)
-            .replace(/[\u0000-\u001f\u007f-\u009f]/g, '').trim().slice(0, NAME_MAX).trim();
+        const name = cleanName(src.name).trim().slice(0, NAME_MAX).trim();
         const seed = String(src.seed == null ? '' : src.seed).trim().slice(0, SEED_MAX);
         const errors = [];
         if (!SEED_OK.test(seed)) errors.push('seedChars');
@@ -245,7 +251,11 @@
         const nameInput = el('input', {
             className: 'stt-input', attrs: { type: 'text', id: 'stt-ng-name', maxlength: NAME_MAX, autocomplete: 'off',
                 spellcheck: 'false', placeholder: t('startrader.newgame.defaultName') },
-            on: { keydown: function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); begin(); } } }
+            on: {
+                keydown: function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); begin(); } },
+                input: function () { scrubName(); },
+                paste: function (ev) { pasteName(ev); }
+            }
         });
         const seedInput = el('input', {
             className: 'stt-input stt-num', attrs: { type: 'text', id: 'stt-ng-seed', maxlength: SEED_MAX, autocomplete: 'off',
@@ -255,6 +265,28 @@
                 keydown: function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); begin(); } }
             }
         });
+        // typed or dropped text: remove what a name must not hold and keep the caret where it was
+        function scrubName() {
+            const v = nameInput.value;
+            const clean = cleanName(v);
+            if (clean === v) return;
+            const at = typeof nameInput.selectionStart === 'number' ? nameInput.selectionStart : v.length;
+            const keep = cleanName(v.slice(0, at)).length;
+            nameInput.value = clean.slice(0, NAME_MAX);
+            if (nameInput.setSelectionRange) nameInput.setSelectionRange(keep, keep);
+        }
+
+        // pasted text is cleaned first and then cut to the room that is left, so the limit counts only what stays
+        function pasteName(ev) {
+            const data = ev && ev.clipboardData && typeof ev.clipboardData.getData === 'function' ? ev.clipboardData.getData('text') : null;
+            if (data === null || !nameInput.setRangeText) return;
+            ev.preventDefault();
+            const from = nameInput.selectionStart || 0;
+            const to = nameInput.selectionEnd == null ? from : nameInput.selectionEnd;
+            const room = Math.max(0, NAME_MAX - (nameInput.value.length - (to - from)));
+            nameInput.setRangeText(cleanName(data).slice(0, room), from, to, 'end');
+        }
+
         const galaxyLine = el('p', { className: 'stt-newgame__galaxy' });
         const errorLine = el('p', { className: 'stt-newgame__error', attrs: { role: 'alert' } });
         const diffDesc = el('p', { className: 'stt-newgame__diffdesc' });

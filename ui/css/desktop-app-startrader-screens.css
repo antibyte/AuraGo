@@ -1098,13 +1098,15 @@
 .stt-app .stt-outfitter .stt-outfit-tabs {
     flex: 0 0 auto;
     display: flex;
+    flex-wrap: wrap;
     gap: 3px;
 }
 
 .stt-app .stt-outfitter .stt-outfit-tab {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-width: 0;
-    padding: 5px 2px;
+    padding: 5px 8px;
+    white-space: nowrap;
     color: var(--stt-g-ink-dim);
     font-size: 11px;
     font-weight: 700;
@@ -1839,4 +1841,37 @@
     .stt-app .stt-shipyard .stt-yard-detail .stt-g-panel__body { gap: 4px; padding-top: 6px; padding-bottom: 6px; }
     .stt-app .stt-shipyard .stt-yard-desc { font-size: 12px; line-height: 1.3; }
     .stt-app .stt-shipyard .stt-yard-buybar { padding: 6px 12px; gap: 8px; }
+}
+
+/* ---- shipyard in a low window: the shipwright strip gives way so the whole spec list and the row of chips stay in view ---- */
+@media (max-height: 680px) {
+    .stt-app .stt-shipyard .stt-yard-detail .stt-staff { display: none; }
+    .stt-app .stt-shipyard .stt-yard-facts { gap: 4px; }
+    .stt-app .stt-shipyard .stt-yard-chip { padding: 2px 7px; }
+}
+
+/* the buy bar keeps prices and button side by side in a low window, so the detail panel above it keeps its height */
+@media (max-height: 680px) {
+    .stt-app .stt-shipyard .stt-yard-buybar { flex-wrap: nowrap; gap: 8px; align-items: flex-end; }
+    .stt-app .stt-shipyard .stt-yard-prices { flex: 1 1 128px; }
+    .stt-app .stt-shipyard .stt-yard-kv { gap: 8px; }
+    .stt-app .stt-shipyard .stt-yard-buyact { flex: 0 1 132px; min-width: 0; }
+    .stt-app .stt-shipyard .stt-yard-buybtn { width: 100%; padding-inline: 8px; font-size: 15px; white-space: normal; text-align: center; }
+}
+
+@media (max-height: 680px) {
+    .stt-app .stt-shipyard .stt-yard-detail .stt-yard-desc { display: none; }
+    .stt-app .stt-shipyard .stt-yard-prices { flex: 1 1 150px; }
+    .stt-app .stt-shipyard .stt-yard-buyact { flex: 0 1 108px; }
+    .stt-app .stt-shipyard .stt-yard-net { font-size: 13px; }
+    .stt-app .stt-shipyard .stt-yard-kv__v { white-space: nowrap; }
+}
+
+@media (max-height: 680px) {
+    .stt-app .stt-shipyard .stt-yard-chip--len { display: none; }
+    .stt-app .stt-shipyard .stt-yard-detail .stt-g-spec__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+@media (max-height: 680px) {
+    .stt-app .stt-shipyard .stt-yard-detail .stt-g-spec { grid-template-columns: 116px minmax(36px, 1fr) 42px 58px; gap: 6px; }
 }

@@ -125,17 +125,31 @@
             },
             zoomIn() { env.camera('zoom_in'); },
             zoomOut() { env.camera('zoom_out'); },
-            cloak() { if (ST.sim.toggleCloak) report('cloak', ST.sim.toggleCloak(S.sim)); }
+            cloak() { if (ST.sim.toggleCloak) report('cloak', ST.sim.toggleCloak(S.sim)); },
+            // The trader's conversation opens through the sim's own hail, which checkHail turns into the comm overlay.
+            sos() {
+                if (!ST.sim || typeof ST.sim.callForHelp !== 'function') return;
+                const r = ST.sim.callForHelp(S.sim, S.world);
+                if (r && r.ok === true) return;
+                const known = ['ended', 'busy', 'full', 'cooldown', 'hostiles'];
+                const key = r && known.indexOf(r.reason) >= 0 ? 'startrader.sim.reason.' + r.reason : 'startrader.reason.generic';
+                hudMsg({ key: key, params: {} }, 'warn');
+            }
         };
 
         // ---- mission news ----
 
-        // ST.world.land, jump and death tell ST.missions about the event and drop its answer, so the player would never read
-        // that a mission is done or lost. The answer is collected while fn runs and shown by showNews.
+        // ST.world.land, enter, jump and death return the mission module's answer as msgs (and changed). When the field is
+        // present it is the one source shown; the spy below only supplies the messages when it is absent, and in any case
+        // the done/failed counts for the sound. A message is therefore never shown twice.
         function withMissionNews(fn) {
             const mod = ST.missions;
             const news = { msgs: [], done: 0, failed: 0 };
-            if (!mod || typeof mod.onEvent !== 'function') return { value: fn(), news: news };
+            if (!mod || typeof mod.onEvent !== 'function') {
+                const value = fn();
+                if (value && Array.isArray(value.msgs)) news.msgs = value.msgs.slice();
+                return { value: value, news: news };
+            }
             const orig = mod.onEvent;
             const spy = function () {
                 const res = orig.apply(this, arguments);
@@ -150,7 +164,9 @@
             };
             mod.onEvent = spy;
             try {
-                return { value: fn(), news: news };
+                const value = fn();
+                if (value && Array.isArray(value.msgs)) news.msgs = value.msgs.slice();
+                return { value: value, news: news };
             } finally {
                 if (mod.onEvent === spy) mod.onEvent = orig;
             }

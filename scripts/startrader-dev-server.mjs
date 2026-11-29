@@ -125,8 +125,15 @@ function resolveStatic(pathname) {
 export function createServer({ port, realStrudel = false, blocked = false } = {}) {
     const origin = 'http://127.0.0.1:' + port;
     const version = 'dev' + Date.now();
+    const allowedHosts = new Set(['127.0.0.1:' + port, 'localhost:' + port]);
     return http.createServer((req, res) => {
         const head = req.method === 'HEAD';
+        // Only requests addressed to this machine's own names are answered (a page of another site cannot reach the server
+        // through a rebound name).
+        if (!allowedHosts.has(String(req.headers.host || '').toLowerCase())) {
+            sendText(res, 403, 'Forbidden host', head);
+            return;
+        }
         if (req.method !== 'GET' && !head) {
             res.setHeader('Allow', 'GET, HEAD');
             sendText(res, 405, 'Method not allowed');

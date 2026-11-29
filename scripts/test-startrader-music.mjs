@@ -494,6 +494,7 @@ check('sfx-event-mapping', () => {
     assert.equal(ev({ type: 'explode', id: 7, hull: 'big', x: 10, y: 10 }).name, 'explosion_large');
     assert.equal(ev({ type: 'explode', id: 7, hull: 'small', x: 10, y: 10 }).name, 'explosion_small');
     assert.equal(ev({ type: 'explode', id: 7, hull: 'unknown', x: 10, y: 10 }).name, 'explosion_small');
+    assert.equal(ev({ type: 'explode', id: 1, hull: 'small', x: 10, y: 10 }).name, 'explosion_large');
     const out = ev({ type: 'jumpout', id: 1 });
     assert.ok(Array.isArray(out) && out.length === 2);
     assert.equal(out[0].name, 'jump');
@@ -587,6 +588,9 @@ function musicEnv(extra = {}) {
             const f = { tag, posts: [], removed: false, hidden: false, tabIndex: 0, className: '' };
             f.contentWindow = { postMessage(msg, target) { assert.equal(target, '*'); f.posts.push(JSON.parse(JSON.stringify(msg))); } };
             f.remove = () => { f.removed = true; };
+            f.listeners = [];
+            f.addEventListener = (type, fn) => { f.listeners.push({ type, fn }); };
+            f.fire = (type) => f.listeners.filter(l => l.type === type).forEach(l => l.fn({ type }));
             frames.push(f);
             return f;
         }
@@ -634,6 +638,38 @@ check('music-src-option-ignored', () => {
         assert.equal(e.frames.length, 1);
         assert.equal(e.frames[0].src, '/api/desktop/startrader/strudel', 'src option ' + JSON.stringify(bad));
     }
+});
+
+check('music-second-frame-load-ends-session', () => {
+    const e = musicEnv();
+    e.music.setSituation('title', e.p);
+    const f = e.frames[0];
+    f.fire('load');
+    e.emit(f, { startrader: 1, type: 'ready', request: 0, message: 'gain:native' });
+    assert.equal(e.plays(f).length, 1);
+    f.fire('load'); // the document inside navigated
+    assert.equal(f.removed, true);
+    assert.equal(e.music.state().state, 'error');
+    assert.equal(e.music.state().frame, false);
+    const before = f.posts.length;
+    e.emit(f, { startrader: 1, type: 'ready', request: 0 });
+    assert.equal(f.posts.length, before, 'a navigated document never receives messages');
+});
+
+check('music-origin-check-failure-is-unavailable', () => {
+    const e = musicEnv();
+    e.music.setSituation('title', e.p);
+    const f = e.frames[0];
+    assert.equal(e.music.state().state, 'loading');
+    e.emit(f, { startrader: 1, type: 'origin', request: 0 });
+    assert.equal(e.music.state().state, 'unavailable');
+    assert.equal(f.removed, true);
+    e.music.setSituation('win', e.p);
+    assert.equal(e.frames.length, 1, 'no new frame after the origin failure');
+    const g = musicEnv();
+    g.music.setSituation('title', g.p);
+    g.emit(g.frames[0], { startrader: 1, type: 'failed', request: 0 });
+    assert.equal(g.music.state().state, 'error');
 });
 
 check('music-queue-until-ready', () => {

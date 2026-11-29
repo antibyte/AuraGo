@@ -647,8 +647,15 @@ await check('law-scan-montecarlo', () => {
     w.player.legal = {};
     setCargo(w, { dreamdust: 1 });
     const jur = ST.law.jurisdiction(w);
-    const hasTable = ST.law.contraband(w, k, jur.government).dreamdust;
-    near(ST.law.scanChance(w, k, 4), Math.min(0.9, 0.15 + 0.32 + (hasTable ? 0.15 : 0)), 1e-9, 'contraband at high security');
+    const banned = ST.law.contraband(w, k, jur.government).dreamdust === 'illegal';
+    near(ST.law.scanChance(w, k, 4), Math.min(0.9, 0.15 + 0.32 + (banned ? 0.4 : 0)), 1e-9, 'contraband at high security');
+    near(ST.law.scanChance(w, k, 2), Math.min(0.9, 0.15 + 0.16 + (banned ? 0.3 : 0)), 1e-9, 'contraband at middling security');
+    near(ST.law.scanChance(w, k, 1), 0.15 + 0.08 + (banned ? 0.3 : 0), 1e-9, 'contraband at low security');
+    near(ST.law.scanChance(w, k, 0), 0.15, 1e-9, 'no patrol, no single out');
+    assert.equal(ST.law.carriesContraband(w, k), banned);
+    setCargo(w, {});
+    assert.equal(ST.law.carriesContraband(w, k), false);
+    setCargo(w, { dreamdust: 1 });
     assert.ok(ST.law.scanChance(w, k, 5) <= 0.9);
 });
 

@@ -42,6 +42,8 @@
   "startrader.map.open_galaxy": "Open galaxy chart",
   "startrader.map.home_galaxy": "You are in this galaxy",
   "startrader.map.hops": "Gate hops",
+  "startrader.map.g_systems": "Systems",
+  "startrader.map.g_links": "Gate links to",
   "startrader.map.set_nav": "Set nav",
   "startrader.map.nav_set": "Navigation point set.",
   "startrader.map.jump_zone": "No-jump zone",

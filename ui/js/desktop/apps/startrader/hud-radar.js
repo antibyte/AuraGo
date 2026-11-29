@@ -69,7 +69,7 @@
         c.clearRect(0, 0, S, S);
         c.beginPath();
         c.arc(C, C, R + 3, 0, Math.PI * 2);
-        c.fillStyle = 'rgba(8,10,24,0.72)';
+        c.fillStyle = 'rgba(8,10,24,0.86)';
         c.fill();
         c.save();
         c.beginPath();
@@ -124,6 +124,13 @@
             c.fillStyle = '#c9b8ff';
             c.fillRect(px - 1.5, py - 1.5, 3, 3);
         }
+        // a crowd of ships in the middle of the scope gets smaller marks, so it does not melt into one bar
+        let nearCount = 0;
+        for (let i = 0; i < sim.ents.length; i++) {
+            const q = sim.ents[i];
+            if (q.id !== sim.playerId && Math.hypot(q.x - p.x, q.y - p.y) * scale < 14) nearCount++;
+        }
+        const blipSize = nearCount > 8 ? 2.0 : nearCount > 3 ? 2.6 : 3.6;
         for (let i = 0; i < sim.ents.length; i++) {
             const e = sim.ents[i];
             if (e.id === sim.playerId || e.cloaked) continue;
@@ -136,7 +143,7 @@
                 rimMark(m, color, 4);
                 continue;
             }
-            shape(c, SHAPES[e.role] || 'circle', px, py, 3.6);
+            shape(c, SHAPES[e.role] || 'circle', px, py, blipSize);
             if (e.disabled) {
                 c.strokeStyle = color;
                 c.lineWidth = 1.2;

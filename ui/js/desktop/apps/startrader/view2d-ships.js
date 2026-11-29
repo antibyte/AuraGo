@@ -69,6 +69,27 @@
         }
 
 
+        // A flame for the drive: bright at its root on the right, an ellipse fading toward the left (drawn along the ship's tail).
+        function flameSprite(color) {
+            const key = 'f' + color;
+            let g = glowCache.get(key);
+            if (!g) {
+                g = mkCanvas(128, 48);
+                const c = g.getContext('2d');
+                c.translate(124, 24);
+                c.scale(2.05, 0.8);
+                const gr = c.createRadialGradient(0, 0, 0, 0, 0, 30);
+                gr.addColorStop(0, '#ffffff');
+                gr.addColorStop(0.18, color);
+                gr.addColorStop(0.55, color.length === 7 ? color + '55' : color);
+                gr.addColorStop(1, 'rgba(0,0,0,0)');
+                c.fillStyle = gr;
+                c.fillRect(-62, -30, 92, 60);
+                glowCache.set(key, g);
+            }
+            return g;
+        }
+
         function drawGlows(e, radius, lenPx, ghost, budget) {
             const info = ST.shipArt && ST.shipArt.info ? ST.shipArt.info(e.hull, 'top') : null;
             const color = (e.livery && e.livery.glow) || '#ffb060';
@@ -102,12 +123,56 @@
                 const size = Math.max(2, er * cam.zoom * f * 3);
                 if (s[0] + size < 0 || s[0] - size > W || s[1] + size < 0 || s[1] - size > H) continue;
                 ctx.drawImage(glow, s[0] - size / 2, s[1] - size / 2, size, size);
+                const burn = Math.max(thr, boost > 0 ? 0.9 : 0);
+                if (burn > 0.05 && size >= 8) {
+                    const fl = size * (0.6 + 2.2 * burn);
+                    ctx.save();
+                    ctx.translate(s[0], s[1]);
+                    ctx.rotate(-h);
+                    ctx.globalAlpha = (ghost ? 0.35 : 0.85) * Math.min(1, burn + 0.2);
+                    ctx.drawImage(flameSprite(color), -fl + size * 0.1, -size * 0.3, fl, size * 0.6);
+                    ctx.restore();
+                }
                 budget.n--;
                 used++;
             }
             ctx.globalCompositeOperation = 'source-over';
             ctx.globalAlpha = 1;
             return used;
+        }
+
+        // Navigation lights of a ship drawn large enough to show them: red to port, green to starboard, a white strobe at the
+        // tail. Their places come from the picture's own outline (ST.shipArt.lights), so they sit on the hull of every model.
+        function drawNavLights(e, sx, sy, lenPx, rot, ghost, budget) {
+            const A = ST.shipArt;
+            if (!A || typeof A.lights !== 'function' || budget.n < 3) return;
+            const spots = A.lights(e.hull);
+            const inf = spots ? A.info(e.hull, 'top') : null;
+            if (!inf || inf.fallback || !(inf.mpp > 0) || !(inf.length > 0)) return;
+            const k = lenPx / inf.length * inf.mpp;
+            const dw = inf.w * k;
+            const dh = inf.h * k;
+            const cr = Math.cos(rot);
+            const sr = Math.sin(rot);
+            const t = cam.reduced ? 0 : R.now / 1000;
+            const size = clamp(lenPx * 0.07, 6, 18);
+            const strobe = cam.reduced ? 0.5 : ((t * 0.8 + e.id * 0.37) % 1 < 0.1 ? 1 : 0);
+            const list = [['port', '#ff3b2e', 0.85 + 0.15 * Math.sin(t * 2 + e.id)], ['star', '#3cff8a', 0.85 + 0.15 * Math.sin(t * 2 + e.id + 1)], ['tail', '#ffffff', strobe]];
+            ctx.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < list.length; i++) {
+                const a = list[i][2] * (ghost ? 0.35 : 1);
+                if (a <= 0.02) continue;
+                const uv = spots[list[i][0]];
+                const dx = (uv[0] - 0.5) * dw;
+                const dy = (uv[1] - 0.5) * dh;
+                const x = sx + dx * cr - dy * sr;
+                const y = sy + dx * sr + dy * cr;
+                ctx.globalAlpha = a;
+                ctx.drawImage(colorGlow(glowCache, list[i][1], 64), x - size / 2, y - size / 2, size, size);
+                budget.n--;
+            }
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1;
         }
 
         // A badly damaged ship trails smoke and a few embers: 2 puffs under 40 percent hull, 4 under 20; puffs drift astern and
@@ -230,6 +295,7 @@
                 }
                 ctx.globalAlpha = 1;
                 if (glows && lenPx >= 12 && !e.disabled && !derelict) drawGlows(e, radius, lenPx, ghost, budget);
+                if (real && glows && lenPx >= 36 && !derelict) drawNavLights(e, s[0], s[1], lenPx, Math.PI / 2 - (e.heading || 0), ghost, budget);
                 if (!derelict && lenPx >= 14 && e.maxHp > 0 && e.hp > 0 && e.hp / e.maxHp < 0.4) drawDamage(e, s[0], s[1], lenPx, e.hp / e.maxHp, budget);
             }
             stat.ships = drawn;
@@ -242,8 +308,13 @@
             const dx = s[0] - W / 2;
             const dy = s[1] - H / 2;
             const t = Math.min((W / 2 - 24) / (Math.abs(dx) || 1e-6), (H / 2 - 24) / (Math.abs(dy) || 1e-6));
-            const px = W / 2 + dx * t;
-            const py = H / 2 + dy * t;
+            let px = W / 2 + dx * t;
+            let py = H / 2 + dy * t;
+            // keep clear of the HUD corners (radar and gauges bottom left, the target card bottom right)
+            if (H > 360) {
+                if (px < Math.min(430, W * 0.36) && py > H - 190) py = H - 190;
+                else if (px > W - Math.min(260, W * 0.24) && py > H - 300) py = H - 300;
+            }
             const a = Math.atan2(dy, dx);
             ctx.fillStyle = color;
             ctx.strokeStyle = color;

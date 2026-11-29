@@ -260,7 +260,11 @@
         }
     }
 
+    // A request counts only for a plain "name.webp" file name (the manifest is data from disk, not trusted code).
+    const REFUSED = { url: '', state: 'error', img: null, errorAt: 0, retried: true };
+
     function requestImage(file, done) {
+        if (typeof file !== 'string' || !FILE_RE.test(file)) return REFUSED;
         const url = '/img/startrader/ships/' + file + '?v=' + ver();
         let rec = images.get(url);
         if (!rec) {
@@ -690,6 +694,96 @@
         };
     }
 
+    // A sprite far larger than its drawn size is shown through a chain of half-size copies: the copy that is at most twice the
+    // drawn size is scaled the last step, which keeps edges and panel lines crisp instead of shimmering or going soft.
+    const mips = new WeakMap();      // canvas -> [half, quarter, ...]
+
+    function mipFor(canvas, needW) {
+        if (!(needW > 0) || canvas.width < needW * 2 || canvas.width < 64) return canvas;
+        let chain = mips.get(canvas);
+        if (!chain) {
+            chain = [];
+            mips.set(canvas, chain);
+        }
+        let src = canvas;
+        let level = 0;
+        while (src.width >= needW * 2 && src.width >= 64) {
+            let nxt = chain[level];
+            if (!nxt) {
+                nxt = newCanvas(Math.max(1, Math.round(src.width / 2)), Math.max(1, Math.round(src.height / 2)));
+                const g = nxt && nxt.getContext ? nxt.getContext('2d') : null;
+                if (!g) return src;
+                g.imageSmoothingQuality = 'high';
+                g.drawImage(src, 0, 0, nxt.width, nxt.height);
+                chain[level] = nxt;
+            }
+            src = nxt;
+            level++;
+        }
+        return src;
+    }
+
+    function scaleOf(ctx) {
+        try {
+            const m = ctx.getTransform();
+            return Math.hypot(m.a, m.b) || 1;
+        } catch (e) {
+            return 1;
+        }
+    }
+
+    // Where a ship carries its navigation lights, read once from the picture itself: the outermost opaque points of the rear
+    // part to port and to starboard, and the tail. Normalised to the sprite (u across, v along from the nose, 0..1); null while
+    // the picture is not there (a silhouette gets no lights).
+    const lightSpots = new Map();
+
+    function lights(hullId) {
+        const id = typeof hullId === 'string' ? hullId : 'sparrow';
+        if (lightSpots.has(id)) return lightSpots.get(id);
+        const base = bases.get(id + '|top');
+        if (!base || !base.canvas) return null;
+        let spots = null;
+        try {
+            const N = 96;
+            const c = newCanvas(N, N);
+            const g = c.getContext('2d');
+            g.drawImage(base.canvas, 0, 0, N, N);
+            const px = g.getImageData(0, 0, N, N).data;
+            let lx = N;
+            let ly = 0;
+            let rx = -1;
+            let ry = 0;
+            let ty = -1;
+            let tx = 0;
+            for (let y = Math.floor(N * 0.3); y < N; y++) {
+                for (let x = 0; x < N; x++) {
+                    if (px[(y * N + x) * 4 + 3] < 140) continue;
+                    if (x < lx) {
+                        lx = x;
+                        ly = y;
+                    }
+                    if (x > rx) {
+                        rx = x;
+                        ry = y;
+                    }
+                    if (y > ty) {
+                        ty = y;
+                        tx = x;
+                    }
+                }
+            }
+            if (rx >= 0 && rx - lx > 3) {
+                spots = {
+                    port: [(lx + 1.5) / N, ly / N], star: [(rx - 0.5) / N, ry / N], tail: [(tx + 0.5) / N, (ty - 0.5) / N]
+                };
+            }
+        } catch (e) {
+            spots = null;
+        }
+        lightSpots.set(id, spots);
+        return spots;
+    }
+
     function whiteOf(canvas) {
         let wc = whites.get(canvas);
         if (!wc) {
@@ -744,11 +838,12 @@
             if (o.smoothing === false) ctx.imageSmoothingEnabled = false;
             else ctx.imageSmoothingQuality = 'high';
             ctx.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
-            ctx.drawImage(r.canvas, -dw / 2, -dh / 2, dw, dh);
+            const src = r.real ? mipFor(r.canvas, dw * scaleOf(ctx)) : r.canvas;
+            ctx.drawImage(src, -dw / 2, -dh / 2, dw, dh);
             if (o.flash > 0) {
                 ctx.globalCompositeOperation = 'lighter';
-                ctx.globalAlpha = Math.min(1, o.flash) * (o.alpha === undefined ? 1 : o.alpha);
-                ctx.drawImage(whiteOf(r.canvas), -dw / 2, -dh / 2, dw, dh);
+                ctx.globalAlpha = 0.7 * Math.min(1, o.flash) * (o.alpha === undefined ? 1 : o.alpha);
+                ctx.drawImage(whiteOf(src), -dw / 2, -dh / 2, dw, dh);
             }
             ctx.restore();
             return !!r.real;
@@ -772,6 +867,7 @@
         tinted.clear();
         tintBytes = 0;
         silhouettes.clear();
+        lightSpots.clear();
         jobQ.length = 0;
         jobKeys.clear();
         frameJobs = 0;
@@ -780,5 +876,5 @@
         lastManifest = null;
     }
 
-    ST.shipArt = { sprite: sprite, draw: draw, info: info, onChange: onChange, recolour: recolour, clear: clear, manifest: manifest };
+    ST.shipArt = { sprite: sprite, draw: draw, info: info, lights: lights, onChange: onChange, recolour: recolour, clear: clear, manifest: manifest };
 })(typeof window !== 'undefined' ? window : globalThis);

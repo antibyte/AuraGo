@@ -129,6 +129,14 @@
             return d < 10000 ? num(d) + ' ' + t('startrader.hud.unit_u') : dec1(d / 1000) + ' ' + t('startrader.hud.unit_ku');
         }
 
+        // A HUD button reaches the input module the way the keyboard does: it sends the key's own events to the window.
+        function pressKey(code, key) {
+            const KE = root.KeyboardEvent;
+            if (typeof KE !== 'function' || typeof root.dispatchEvent !== 'function') return;
+            root.dispatchEvent(new KE('keydown', { code, key, bubbles: true, cancelable: true }));
+            root.dispatchEvent(new KE('keyup', { code, key, bubbles: true }));
+        }
+
         // ---- DOM ------------------------------------------------------------------------------------------------
         function mk(tag, cls, text, attrs) {
             const n = el(tag, { className: cls, text: text === undefined ? null : text, attrs: attrs || null });
@@ -232,7 +240,19 @@
         tg.root.appendChild(tg.cargo);
         tg.root.appendChild(tg.bounty);
 
-        [top, ticker, dash, tg.root].forEach((n) => root_.appendChild(n));
+        // The call for help appears when the tank is below a quarter; it raises the same action as the G key.
+        const sosBtn = mk('button', 'stt-hud-sos', null, { type: 'button', 'aria-label': t('startrader.hud.sos') });
+        sosBtn.appendChild(mk('span', 'stt-hud-sos-label', t('startrader.hud.sos')));
+        sosBtn.appendChild(mk('kbd', 'stt-hud-sos-key', 'G'));
+        sosBtn.hidden = true;
+        sosBtn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            if (typeof o.onAction === 'function') o.onAction('sos');
+            else pressKey('KeyG', 'g');
+            if (typeof sosBtn.blur === 'function') sosBtn.blur();
+        }, { signal: ac.signal });
+
+        [top, ticker, dash, tg.root, sosBtn].forEach((n) => root_.appendChild(n));
         const panels = [top, dash, tg.root];
         if (o.host && typeof o.host.appendChild === 'function') o.host.appendChild(root_);
 
@@ -546,9 +566,16 @@
                     ready += w && w.rate > 0 ? clamp(1 - (m.cool || 0) * w.rate, 0, 1) : 1;
                 });
                 ready /= r.g.mounts.length;
-                setBar(r.bar, beam ? 1 : ready);
+                let stock = 1;
+                if (r.g.slot === 'secondary') {
+                    stock = 0;
+                    r.g.mounts.forEach((m) => { stock += m.ammo || 0; });
+                }
+                // the bar and the count come from one stock: no ammunition, no bar
+                setBar(r.bar, stock > 0 ? (beam ? 1 : ready) : 0);
                 setAttr(r.row, 'data-beam', beam ? '1' : '0');
                 setAttr(r.row, 'data-low', w && p.energy < w.energy ? '1' : '0');
+                setAttr(r.row, 'data-empty', stock > 0 ? '0' : '1');
                 if (r.g.slot === 'secondary') {
                     let n = 0;
                     r.g.mounts.forEach((m) => { n += m.ammo || 0; });
@@ -612,7 +639,8 @@
                     time = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
                 }
             }
-            setText(nav.eta, fill('startrader.hud.eta', { time }));
+            // no label without a value: the time appears once the ship closes in on the target
+            setText(nav.eta, time === '--:--' ? '' : fill('startrader.hud.eta', { time }));
         }
 
         function writeFlags(sim, p, st) {
@@ -707,7 +735,8 @@
             const fuel = world.player.ship.fuel;
             setBar(gauges.fuel.bar, st.fuel > 0 ? fuel / st.fuel : 0);
             setText(gauges.fuel.value, dec1(fuel));
-            setText(speed.value, num(Math.hypot(p.vx || 0, p.vy || 0)) + ' ' + t('startrader.hud.unit_speed'));
+            setHidden(sosBtn, !(st.fuel > 0 && fuel < st.fuel * 0.25 && !sim.end));
+            setText(speed.value, num(sim.end || !(p.hp > 0) ? 0 : Math.hypot(p.vx || 0, p.vy || 0)) + ' ' + t('startrader.hud.unit_speed'));
             writeNav(sim, world, p);
             writeFlags(sim, p, st);
             writeLaw(sim, world, now);

@@ -169,6 +169,7 @@
                 E('div', { className: 'stt-map__head-text' }, [E('h3', { className: 'stt-map__name', text: stub.name }), E('span', { className: 'stt-map__sub', text: T('startrader.galaxy.shape.' + stub.shape) })]),
                 E('span', { className: known ? 'stt-map__badge stt-is-on' : 'stt-map__badge', text: T(known ? 'startrader.map.visited' : 'startrader.map.unvisited') })
             ]));
+            if (typeof stub.size === 'number') sideBody.appendChild(kv('startrader.map.g_systems', num(stub.size)));
             if (g === w.loc.g) {
                 sideBody.appendChild(E('div', { className: 'stt-map__state', data: { state: 'ok' }, text: T('startrader.map.home_galaxy') }));
             } else {
@@ -182,6 +183,18 @@
                 } else {
                     sideBody.appendChild(E('div', { className: 'stt-map__note', text: T('startrader.map.no_route') }));
                 }
+            }
+            const links = Array.isArray(stub.links) ? stub.links : [];
+            if (links.length) {
+                sideBody.appendChild(section('startrader.map.g_links'));
+                links.forEach(function (j) {
+                    const other = ST.galaxy.stub(w.seed, j);
+                    if (!other) return;
+                    sideBody.appendChild(E('div', { className: 'stt-map__row' }, [
+                        E('span', { className: 'stt-map__head-star', style: { 'background-color': other.palette.a } }),
+                        E('div', { className: 'stt-map__row-text' }, [E('span', { className: 'stt-map__row-name', text: other.name }), E('span', { className: 'stt-map__muted', text: T('startrader.galaxy.shape.' + other.shape) })])
+                    ]));
+                });
             }
             return true;
         }

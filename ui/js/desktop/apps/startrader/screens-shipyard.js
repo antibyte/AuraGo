@@ -134,9 +134,11 @@
         const detail = b.panel({ title: '', className: 'stt-yard-detail', children: [descEl, bars.root, facts, staff.root] });
 
         const kv = {};
+        const kvBox = {};
         function kvRow(id, labelKey, cls) {
             kv[id] = h('span', { className: ['stt-yard-kv__v', cls || null] });
-            return h('div', { className: 'stt-yard-kv' }, [h('span', { className: 'stt-yard-kv__k', text: ctx.t(labelKey) }), kv[id]]);
+            kvBox[id] = h('div', { className: 'stt-yard-kv' }, [h('span', { className: 'stt-yard-kv__k', text: ctx.t(labelKey) }), kv[id]]);
+            return kvBox[id];
         }
         const buyBtn = b.btn({ labelKey: 'startrader.yard.buy', kind: 'primary', size: 'lg', className: 'stt-yard-buybtn', onClick: function () { buy(); } });
         const buyNote = h('div', { className: 'stt-yard-buynote' });
@@ -386,11 +388,21 @@
                 }, [thumb.el, h('span', { className: 'stt-yard-row__text' }, info), tail]));
             });
             listBody.scrollTop = keep;
-            tradeLine.textContent = ctx.fill('startrader.yard.trade_line', { value: ctx.fmt.credits(m.tradeIn) });
+            paintTradeLine();
         }
 
-        function chip(label, value) {
-            return h('span', { className: 'stt-yard-chip' }, [h('b', { className: 'stt-yard-chip__k', text: label }), h('span', { className: 'stt-yard-chip__v', text: value })]);
+        // One figure for the trade-in everywhere: the offer the core makes for the selected hull; the own ship (or no
+        // selection) shows what the ship is worth.
+        function paintTradeLine() {
+            const m = state.m;
+            if (!m) return;
+            const r = state.sel ? rowOf(state.sel) : null;
+            const value = r && !r.current ? r.tradeIn : m.tradeIn;
+            tradeLine.textContent = ctx.fill('startrader.yard.trade_line', { value: ctx.fmt.credits(value) });
+        }
+
+        function chip(label, value, extra) {
+            return h('span', { className: ['stt-yard-chip', extra || null] }, [h('b', { className: 'stt-yard-chip__k', text: label }), h('span', { className: 'stt-yard-chip__v', text: value })]);
         }
 
         function renderDetail() {
@@ -423,18 +435,22 @@
                 chip(ctx.t('startrader.stat.cargo'), hull.hidden > 0
                     ? ctx.fill('startrader.yard.cargo_hidden', { cargo: hull.cargo, hidden: hull.hidden })
                     : ctx.fill('startrader.yard.cargo_plain', { cargo: hull.cargo })),
-                chip(ctx.t('startrader.yard.length_label'), ctx.fill('startrader.yard.length', { m: ctx.fmt.num(ST.util.round(r.length, 1), 1) }))
+                chip(ctx.t('startrader.yard.length_label'), ctx.fill('startrader.yard.length', { m: ctx.fmt.num(ST.util.round(r.length, 1), 1) }), 'stt-yard-chip--len')
             );
             // price block
+            kvBox.price.hidden = !!r.current;
+            kvBox.net.hidden = !!r.current;
             if (r.current) {
                 kv.price.textContent = '';
                 kv.tradein.textContent = ctx.fmt.credits(m.tradeIn);
                 kv.net.textContent = '';
                 kv.net.classList.remove('stt-gain');
                 buyNote.textContent = ctx.t('startrader.yard.current');
+                buyBtn.hidden = true;
                 buyBtn.disabled = true;
                 buyBtn.title = ctx.t('startrader.yard.current');
             } else {
+                buyBtn.hidden = false;
                 kv.price.textContent = ctx.fmt.credits(r.price);
                 kv.tradein.textContent = ctx.fmt.credits(r.tradeIn);
                 kv.net.textContent = ctx.fmt.credits(r.net);
@@ -451,6 +467,7 @@
             const canPaint = r.current && !!dock && !!dock.services && dock.services.shipyard >= 1;
             paintBtn.disabled = !canPaint;
             paintBtn.title = canPaint ? '' : ctx.t('startrader.yard.paint_hint');
+            paintTradeLine();
         }
 
         function updateToggle() {

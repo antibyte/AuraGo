@@ -40,13 +40,27 @@
 
     /* ---------------------------------------------------------------- network */
 
+    /* Reloads are counted in sessionStorage. When the storage throws (private mode, blocked cookies) the count lives in memory
+       and in the tab's window name, which survives a reload, so a broken storage can never cause a reload loop. */
+    const NAME_MARK = 'stt-reloads=';
+    let reloadsMem = 0;
+    function nameCount() {
+        const m = new RegExp('(?:^|;)' + NAME_MARK + '([0-9]+)').exec(String(root.name || ''));
+        return m ? Number(m[1]) || 0 : 0;
+    }
     function reloadForNewVersion() {
         if (reloadPending) return false;
+        let count = 0;
         try {
-            const count = Number(root.sessionStorage.getItem(RELOAD_KEY) || 0) || 0;
+            count = Number(root.sessionStorage.getItem(RELOAD_KEY) || 0) || 0;
             if (count >= RELOAD_MAX) return false;
             root.sessionStorage.setItem(RELOAD_KEY, String(count + 1));
-        } catch (_) { /* private mode: a reload is still allowed once */ }
+        } catch (_) {
+            count = Math.max(reloadsMem, nameCount());
+            if (count >= RELOAD_MAX) return false;
+            reloadsMem = count + 1;
+            try { root.name = String(root.name || '').replace(new RegExp('(^|;)' + NAME_MARK + '[0-9]+', 'g'), '') + ';' + NAME_MARK + reloadsMem; } catch (_e) { /* memory only */ }
+        }
         reloadPending = true;
         try { root.location.reload(); } catch (_) { reloadPending = false; return false; }
         return true;

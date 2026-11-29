@@ -32,12 +32,36 @@
     const SURF_FRAG = [
         'uniform sampler2D map; uniform sampler2D emissiveMap; uniform vec3 lightPos; uniform float ambient;',
         'uniform vec3 uFlat; uniform float uHasMap; uniform float uHasEm; uniform float uSpec; uniform vec3 uLightCol; uniform float uSrgb;',
+        'uniform vec2 uTexSize;',
         'varying vec2 vUv; varying vec3 vN; varying vec3 vVP;',
+        /* close up the surface map is magnified: Catmull-Rom sampling turns the texel stair-steps of its edges into smooth curves */
+        'vec3 catmull(sampler2D tex, vec2 uv, vec2 sz) {',
+        '  vec2 pos = uv * sz; vec2 c = floor(pos - 0.5) + 0.5; vec2 f = pos - c;',
+        '  vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)); vec2 w1 = 1.0 + f * f * (-2.5 + 1.5 * f);',
+        '  vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)); vec2 w3 = f * f * (-0.5 + 0.5 * f);',
+        '  vec2 w12 = w1 + w2; vec2 t12 = (c + w2 / w12) / sz; vec2 t0 = (c - 1.0) / sz; vec2 t3 = (c + 2.0) / sz;',
+        '  vec3 r = texture2D(tex, vec2(t12.x, t0.y)).rgb * (w12.x * w0.y) + texture2D(tex, vec2(t0.x, t12.y)).rgb * (w0.x * w12.y)',
+        '         + texture2D(tex, t12).rgb * (w12.x * w12.y) + texture2D(tex, vec2(t3.x, t12.y)).rgb * (w3.x * w12.y)',
+        '         + texture2D(tex, vec2(t12.x, t3.y)).rgb * (w12.x * w3.y);',
+        '  return max(r, vec3(0.0));',
+        '}',
+        /* cubic B-spline through four bilinear taps: softer than Catmull-Rom, it dissolves one-texel stair-steps */
+        'vec3 bspline(sampler2D tex, vec2 uv, vec2 sz) {',
+        '  vec2 p = uv * sz - 0.5; vec2 i = floor(p); vec2 f = p - i; vec2 f2 = f * f; vec2 f3 = f2 * f;',
+        '  vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0; vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;',
+        '  vec2 w2 = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) / 6.0; vec2 w3 = f3 / 6.0;',
+        '  vec2 g0 = w0 + w1; vec2 g1 = w2 + w3;',
+        '  vec2 h0 = (i - 1.0 + w1 / g0 + 0.5) / sz; vec2 h1 = (i + 1.0 + w3 / g1 + 0.5) / sz;',
+        '  return g0.y * (g0.x * texture2D(tex, vec2(h0.x, h0.y)).rgb + g1.x * texture2D(tex, vec2(h1.x, h0.y)).rgb)',
+        '       + g1.y * (g0.x * texture2D(tex, vec2(h0.x, h1.y)).rgb + g1.x * texture2D(tex, vec2(h1.x, h1.y)).rgb);',
+        '}',
         'void main() {',
         '  vec3 N = normalize(vN); vec3 L = normalize(lightPos - vVP); vec3 V = normalize(-vVP);',
         '  float ndl = dot(N, L);',
         '  float diff = smoothstep(-0.1, 0.42, ndl);',
-        '  vec3 base = uHasMap > 0.5 ? texture2D(map, vUv).rgb : uFlat;',
+        '  float mag = max(fwidth(vUv.x * uTexSize.x), fwidth(vUv.y * uTexSize.y));',
+        '  vec3 base = uFlat;',
+        '  if (uHasMap > 0.5) base = mix(mix(catmull(map, vUv, uTexSize), bspline(map, vUv, uTexSize), 0.6), texture2D(map, vUv).rgb, smoothstep(0.5, 1.0, mag));',
         '  vec3 col = base * (ambient + diff * uLightCol);',
         '  if (uHasEm > 0.5) col += texture2D(emissiveMap, vUv).rgb * (1.0 - smoothstep(-0.05, 0.2, ndl)) * 1.6;',
         '  if (uSpec > 0.5) {',
@@ -247,7 +271,7 @@
             const grp = new t3.Group();
             grp.rotation.x = stream(K.seed, 'tilt', sb.id).range(-0.35, 0.35);
             const u = lightUniforms();
-            u.map = { value: null }; u.emissiveMap = { value: null };
+            u.map = { value: null }; u.emissiveMap = { value: null }; u.uTexSize = { value: new t3.Vector2(1024, 512) };
             u.uFlat = { value: new t3.Vector3().fromArray(lin(kd[2])) };
             u.uHasMap = { value: 0 }; u.uHasEm = { value: 0 };
             u.uSpec = { value: sb.kind === 'ocean' || sb.kind === 'ice' ? 1 : 0 };
@@ -323,6 +347,7 @@
             }
             const u = e.mat.uniforms;
             u.map.value = ct(tex.map, true);
+            u.uTexSize.value.set(tex.map.width || 1024, tex.map.height || 512);
             u.uHasMap.value = 1;
             if (tex.emissive) { u.emissiveMap.value = ct(tex.emissive, true); u.uHasEm.value = 1; }
             if (tex.atmo && e.atmo) e.atmo.material.uniforms.uColor.value.fromArray(lin(tex.atmo));
@@ -778,10 +803,14 @@
         return {
             setSystem: setSystem, update: update, setTier: setTier, restore: restore, dispose: dispose,
             stats: function () {
-                let rocks = 0, props = 0;
+                let rocks = 0, props = 0, standIns = 0;
                 belt.meshes.forEach(function (m) { if (m) rocks += m.count; });
-                entries.forEach(function (e) { if (e.type === 'prop') props++; });
-                return { bodies: entries.size, textured: texturedCount, rocks: rocks, props: props };
+                entries.forEach(function (e) {
+                    if (e.type !== 'prop') return;
+                    props++;
+                    if (!e.inst || !e.inst.real) standIns++;
+                });
+                return { bodies: entries.size, textured: texturedCount, rocks: rocks, props: props, standIns: standIns };
             },
             bodies: function () {
                 const out = [];

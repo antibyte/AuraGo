@@ -47,9 +47,19 @@
         return world.diplo[gg];
     }
 
+    // The mission module's answer ({ changed, msgs }); an absent module or a throwing one gives the empty answer.
     function notify(world, ev) {
-        if (ST.missions && typeof ST.missions.onEvent === 'function') ST.missions.onEvent(world, ev);
+        let res = null;
+        if (ST.missions && typeof ST.missions.onEvent === 'function') res = ST.missions.onEvent(world, ev);
+        return {
+            msgs: res && Array.isArray(res.msgs) ? res.msgs : [],
+            changed: !!(res && Array.isArray(res.changed) && res.changed.length > 0)
+        };
     }
+
+    function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+
+
 
     function logText(world, key, params) {
         ST.player.log(world, text(key, params));
@@ -77,7 +87,7 @@
         const st = world.diplo[world.loc.g];
         const owner = ST.diplomacy.ownerKey(world.seed, st, world.loc.s);
         const p = world.player;
-        const table = K.START_REP[p.scenario];
+        const table = has(K.START_REP, p.scenario) ? K.START_REP[p.scenario] : K.START_REP.trader;
         const set = function (key, v) { if (key) p.rep[key] = v; };
         gal.factions.forEach(function (f) { if (table.majors && f.key !== owner) set(f.key, table.majors); });
         if (owner && table.owner !== undefined) set(owner, table.owner);
@@ -100,7 +110,7 @@
             throw new TypeError('startrader: seed must be a string of 1..' + K.SEED_MAX + ' characters');
         }
         const seed = o.seed;
-        const scenario = ST.player.SCENARIOS[o.scenario] ? o.scenario : 'trader';
+        const scenario = ST.player.isScenario(o.scenario) ? o.scenario : 'trader';
         const difficulty = DIFFICULTIES.indexOf(o.difficulty) >= 0 ? o.difficulty : 'normal';
         const dockId = ST.galaxy.startDock(seed, scenario);
         const loc = ST.galaxy.parseId(dockId);
@@ -108,7 +118,7 @@
         const day = K.START_DAY;
         const world = {
             v: ST.VERSION, seed: seed, day: day,
-            player: ST.player.create({ name: o.name, scenario: scenario, shipName: o.shipName, seed: seed }),
+            player: ST.player.create({ name: ST.player.cleanName(o.name), scenario: scenario, shipName: o.shipName, seed: seed }),
             loc: { g: loc.g, s: loc.s, dock: dockId, pos: null },
             diplo: {}, markets: {}, merchants: {}, known: {},
             missions: { active: [], boards: {}, done: 0, taken: {} },
@@ -206,9 +216,9 @@
         const m = world.merchants[dockId];
         if (m && Math.floor(world.day) > Math.floor(m.day)) m.haggled = {};
         ST.economy.remember(world, dock);
-        notify(world, { type: 'docked', dockId: dockId });
+        const news = notify(world, { type: 'docked', dockId: dockId });
         logText(world, 'startrader.log.docked', { dock: dock.name });
-        return { ok: true, reason: null, dock: dockId };
+        return { ok: true, reason: null, dock: dockId, msgs: news.msgs, changed: news.changed };
     }
 
     function ensureKnown(world, g) {
@@ -224,9 +234,9 @@
         if (ST.ships.stats(world.player.ship).trade > 0) {
             ST.galaxy.dockables(sys).forEach(function (d) { ST.economy.remember(world, d); });
         }
-        notify(world, { type: 'arrived', systemId: sys.id, firstVisit: first });
+        const news = notify(world, { type: 'arrived', systemId: sys.id, firstVisit: first });
         logText(world, 'startrader.log.arrived', { system: sys.name });
-        return { systemId: sys.id, firstVisit: first };
+        return { systemId: sys.id, firstVisit: first, msgs: news.msgs, changed: news.changed };
     }
 
     function jump(world, sim, toS, opts) {
@@ -259,8 +269,8 @@
         world.player.stats.distance += Math.round(check.distance);
         logText(world, strained ? 'startrader.log.strain' : 'startrader.log.jumped', { system: sysTo.name, days: { days: ST.util.round(days, 1) } });
         ST.events.roll(world, world.day, world.day);
-        enter(world);
-        return { ok: true, reason: null, days: days, fuel: burned, distance: check.distance, strained: strained, damage: damage };
+        const arrived = enter(world);
+        return { ok: true, reason: null, days: days, fuel: burned, distance: check.distance, strained: strained, damage: damage, msgs: arrived.msgs, changed: arrived.changed };
     }
 
     function seenOf(world, g) {
@@ -297,8 +307,8 @@
         p.stats.jumps += 1;
         logText(world, 'startrader.log.gate', { system: systemOf(world).name });
         ST.events.roll(world, world.day, world.day);
-        enter(world);
-        return { ok: true, reason: null, fee: fee, toG: gate.toG, toS: gate.toS };
+        const arrived = enter(world);
+        return { ok: true, reason: null, fee: fee, toG: gate.toG, toS: gate.toS, msgs: arrived.msgs, changed: arrived.changed };
     }
 
     // ---- death (rule 8) -----------------------------------------------------------------------
@@ -351,8 +361,8 @@
             world.flags.dead = true;
         }
         logText(world, 'startrader.log.death.' + outcome, {});
-        notify(world, { type: 'death', outcome: outcome });
-        return { outcome: outcome, dock: dock, lostCargo: lost, fee: fee };
+        const news = notify(world, { type: 'death', outcome: outcome });
+        return { outcome: outcome, dock: dock, lostCargo: lost, fee: fee, msgs: news.msgs, changed: news.changed };
     }
 
     // ---- summary ------------------------------------------------------------------------------

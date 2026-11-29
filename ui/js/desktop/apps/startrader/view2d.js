@@ -7,8 +7,12 @@
     // 80 000 units across at 1280 px), 8 is a dogfight close-up (a 9-unit hull fills 144 px).
     const Z = [0.015625, 0.022097, 0.03125, 0.044194, 0.0625, 0.088388, 0.125, 0.176777, 0.25, 0.353553, 0.5, 0.707107, 1, 1.414214, 2, 2.828427, 4, 5.656854, 8];
     const Z_DEFAULT = 15;
-    // The default zoom shows the player's own ship about SHIP_PX pixels long (at 800 px of the shorter screen side).
-    const SHIP_PX = 52;
+    // The default zoom shows the player's own ship about SHIP_PX pixels long (at 800 px of the shorter screen side): a small
+    // hull a little shorter, a big one a little longer (SHIP_REF is the hull length in world units that gets exactly SHIP_PX),
+    // and never more than SHIP_MAX_FRAC of the shorter screen side, so a capital ship still fits.
+    const SHIP_PX = 90;
+    const SHIP_REF = 22;
+    const SHIP_MAX_FRAC = 0.3;
     const CAPS = { low: 1, medium: 1.5, high: 2, ultra: 2, auto: 2 };
     const CACHE_MS = 5000;
 
@@ -63,6 +67,8 @@
         let dpr = 1;
         let quality = 'auto';
         let optReduced = false;
+        // the ladder of this view: Z with the entry nearest to the hull's default zoom replaced by that exact zoom
+        let zl = Z.slice();
         let zi = Z_DEFAULT;
         let lz = Math.log(Z[Z_DEFAULT]);
         let camX = 0;
@@ -179,11 +185,23 @@
             };
         }
 
+        // With the zoom left to the game, a locked target that would be off the screen eases the view out, by up to one ladder
+        // step (a factor of 1.33), until it fits within the middle 80 percent; the view returns when the lock goes.
+        function fitTarget(sim, p, zoom) {
+            const tg = sim.target ? findEnt(sim, sim.target) : null;
+            if (!tg || tg.cloaked) return zoom;
+            const d = Math.hypot(tg.x - p.x, tg.y - p.y);
+            if (!(d > 0)) return zoom;
+            const room = 0.4 * Math.min(W, H);
+            return d * zoom <= room ? zoom : Math.max(zoom * 0.75, room / d);
+        }
+
         function updateCamera(sim, dt, alpha) {
             const reduced = isReduced();
             const p = findEnt(sim, sim.playerId);
-            let target = Z[zi];
+            let target = zl[zi];
             if (sim.cruise) target = Math.min(target, 0.25);
+            else if (!zoomTouched && p) target = fitTarget(sim, p, target);
             const lt = Math.log(target);
             lz = reduced || snap ? lt : lz + (lt - lz) * (1 - Math.exp(-dt / 0.18));
             cam.zoom = Math.abs(lz - lt) < 1e-6 ? target : Math.exp(lz);
@@ -221,7 +239,10 @@
             const len = h && h.radius > 0 ? 2 * h.radius : 0;
             const fixed = Number(o.zoom);
             if (!(len > 0) && !(fixed > 0)) return Z_DEFAULT;
-            const want = fixed > 0 ? fixed : SHIP_PX * clamp(Math.min(W, H) / 800, 0.7, 1.4) / len;
+            const side = Math.min(W, H);
+            let px = SHIP_PX * clamp(Math.pow(len / SHIP_REF, 0.26), 0.85, 1.35) * clamp(side / 800, 0.6, 1.5);
+            px = Math.min(px, SHIP_MAX_FRAC * side);
+            const want = fixed > 0 ? fixed : px / len;
             let best = Z_DEFAULT;
             let bestD = 1e9;
             for (let i = 0; i < Z.length; i++) {
@@ -231,6 +252,8 @@
                     best = i;
                 }
             }
+            zl = Z.slice();
+            zl[best] = want;
             return best;
         }
 
@@ -238,9 +261,9 @@
             if (cmd === 'reset') {
                 zoomTouched = false;
                 zi = defaultZoomIndex(lastSim);
-            } else if (cmd === 'zoom_in' || cmd === 'zoom_out' || (typeof cmd === 'number' && cmd >= 0 && cmd < Z.length)) {
+            } else if (cmd === 'zoom_in' || cmd === 'zoom_out' || (typeof cmd === 'number' && cmd >= 0 && cmd < zl.length)) {
                 zoomTouched = true;
-                if (cmd === 'zoom_in') zi = Math.min(Z.length - 1, zi + 1);
+                if (cmd === 'zoom_in') zi = Math.min(zl.length - 1, zi + 1);
                 else if (cmd === 'zoom_out') zi = Math.max(0, zi - 1);
                 else zi = Math.floor(cmd);
             }
@@ -498,8 +521,8 @@
 
         // ---- setup ------------------------------------------------------------------------------------------------
         zi = defaultZoomIndex(null);
-        lz = Math.log(Z[zi]);
-        cam.zoom = Z[zi];
+        lz = Math.log(zl[zi]);
+        cam.zoom = zl[zi];
         const initial = setting('quality');
         if (CAPS[initial]) quality = initial;
         gov = CAPS[quality];

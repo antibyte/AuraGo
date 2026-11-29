@@ -136,6 +136,8 @@
         }
 
         function setFlash(v) {
+            /* the jump flash never covers the picture completely: the streaks of the warp stay visible through it */
+            if (run && !run.reduced) v *= 0.5;
             const u = uni();
             if (u) u.uFlash.value = v;
             if (quad) {

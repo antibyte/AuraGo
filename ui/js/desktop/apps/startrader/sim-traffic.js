@@ -314,6 +314,21 @@
         }
     }
 
+    // A customs patrol: a ship that rides heavy with forbidden goods into policed space draws a patrol that waits at a dock.
+    function scheduleCustoms(sim, world, r) {
+        const sec = sim.info.security;
+        if (!(sec >= 1) || !sim.info.owner || H().starterProtected(sim) || !ST.law || typeof ST.law.carriesContraband !== 'function') return;
+        if (!ST.law.carriesContraband(world, sim.info.owner)) return;
+        if (!r.chance(Math.min(0.7, 0.2 + 0.1 * sec))) return;
+        sim.bodies.filter(function (b) { return b.dock; }).slice(0, 3).forEach(function (b) {
+            const a = r.range(0, TWO_PI);
+            sim.traffic.queue.push({
+                spec: { role: 'police', tier: tierFor(sim, 'police'), at: { kind: 'point', x: b.x + Math.cos(a) * (b.land + 700), y: b.y + Math.sin(a) * (b.land + 700) }, flags: { customs: true }, ai: { state: 'patrol' } },
+                at: sim.t, free: true
+            });
+        });
+    }
+
     function trapChance(world, security) {
         if (ST.dialogue && typeof ST.dialogue.trapChance === 'function') return ST.dialogue.trapChance(world, security);
         return 0.15 + 0.07 * (5 - security);
@@ -363,6 +378,7 @@
         placePirates(sim, world, r, Math.round(0.5 * t.pirate));
         if (t.navy > 0) placeNavy(sim, world, r, t.navy);
         scheduleHunters(sim, world, r);
+        scheduleCustoms(sim, world, r);
         placeDistress(sim, world, r);
         placeDerelict(sim, world, r);
         queueMissions(sim, world);

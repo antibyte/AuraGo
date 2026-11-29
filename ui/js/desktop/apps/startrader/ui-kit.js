@@ -26,6 +26,25 @@
         return typeof c === 'string' ? c : '';
     }
 
+    // Functions a style value may use; url( and every other opening parenthesis is refused, and so is a backslash.
+    const STYLE_FUNCTIONS = /^(?:rgba?|hsla?|calc|var|min|max|clamp|translate(?:[XYZ]|3d)?|rotate[XYZ]?|scale[XYZ]?|(?:linear|radial|conic)-gradient)$/;
+
+    function safeStyleValue(s) {
+        if (s.indexOf('\x5c') !== -1) return false;
+        const re = /([A-Za-z0-9_-]*)\(/g;
+        let m;
+        while ((m = re.exec(s)) !== null) {
+            if (m[1] !== '' && !STYLE_FUNCTIONS.test(m[1].toLowerCase())) return false;
+        }
+        return true;
+    }
+
+    // camelCase keys become kebab-case; custom properties and kebab-case keys stay as they are.
+    function styleName(name) {
+        if (name.indexOf('-') !== -1 || !/[A-Z]/.test(name)) return name;
+        return name.replace(/[A-Z]/g, function (c) { return '-' + c.toLowerCase(); });
+    }
+
     function applyProps(node, props) {
         const signal = props.signal || undefined;
         const cls = classString(props.className);
@@ -50,8 +69,11 @@
                 const v = props.style[name];
                 if (v === null || v === undefined) return;
                 const s = String(v);
-                if (s.indexOf('url(') !== -1) return;
-                node.style.setProperty(name, s);
+                if (!safeStyleValue(s)) {
+                    if (root.console) root.console.warn('[StarTrader] el(' + node.localName + '): style value for ' + name + ' rejected');
+                    return;
+                }
+                node.style.setProperty(styleName(name), s);
             });
         }
         if (props.on) {

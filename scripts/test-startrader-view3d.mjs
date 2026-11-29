@@ -222,11 +222,11 @@ needs('math-mapping', ['view3d'], () => {
     assert.equal(m.hullScale(9, 12), 1.5);
     assert.equal(m.hullScale(9, 0), 1);
     assert.equal(m.interp(0, 60, 0), -1);
-    assert.equal(m.chase(9, 0, false).dist, 72.5);
+    assert.equal(m.chase(9, 0, false).dist, 51.7);
     const c = m.chase(9, 1000, true);
-    assert.equal(c.dist, 72.5 * 1.25);
+    assert.equal(Number(c.dist.toFixed(6)), Number((51.7 * 1.25).toFixed(6)));
     assert.equal(c.ahead, 18 + 220);
-    assert.equal(Number(c.height.toFixed(6)), Number((0.32 * 72.5 * 1.25 + 6).toFixed(6)));
+    assert.equal(Number(c.height.toFixed(6)), Number((0.32 * 51.7 * 1.25 + 6).toFixed(6)));
 });
 
 // 21: prop ids come from the manifest; three rocks; unknown ids fall back safely
@@ -296,7 +296,7 @@ needs('sky-dark-and-seamless', ['view3d-sky'], () => {
     const cap = /col \*= min\(1\.0, ([0-9.]+) \/ max\(l/.exec(neb);
     assert.ok(cap && Number(cap[1]) <= 0.15, 'the nebula may not exceed a dim luminance cap (space stays mostly dark)');
     assert.ok(/mixHex\(pal\.sky, '#03050c'/.test(s), 'the sky base is not pulled towards blue-black');
-    assert.ok(s.includes('DISC_FRAG') && /uColor \* \(0\.3[0-9]* \+ 0\.[0-9]+ \* pow/.test(s), 'the star disc lost its limb darkening');
+    assert.ok(s.includes('DISC_FRAG') && /\* \(0\.[0-9]+ \+ 0\.[0-9]+ \* pow\(mu/.test(s) && /PlaneGeometry\(2, 2\)/.test(s) && /smoothstep\(0\.90, 1\.0, r\)/.test(s), 'the star disc lost its limb darkening, its soft edge or its camera-facing quad');
     assert.ok(s.includes('function blocked()') && s.includes('star.fill'), 'flare occlusion or the shadow-side fill light is gone');
 });
 needs('capsule-from-shared-rule', ['view3d-fx'], () => {
@@ -316,6 +316,90 @@ needs('fx-fire-is-warm', ['view3d-fx'], () => {
 needs('own-fast-aa', ['view3d-post'], () => {
     const s = src['view3d-post'];
     assert.ok(s.includes('AA_FRAG') && !s.includes('FXAAPass'), 'the medium tier uses the vendor FXAA pass (texture reads in loops)');
+});
+
+// second round: the sky reads as deep blue space with structure, the capsule as a capsule, hardening of the view and the models
+needs('sky-structure-and-palette', ['view3d-sky'], () => {
+    const s = src['view3d-sky'];
+    const neb = s.slice(s.indexOf('const NEB_FRAG'), s.indexOf('const DISC_VERT'));
+    assert.ok(neb.includes('float ridge(') && neb.includes('float lane') && neb.includes('uCool') && neb.includes('uWarm'), 'filaments, dust lanes or the cool/warm split are gone');
+    assert.ok((neb.match(/fbm\(p/g) || []).length >= 6, 'the nebula lost its layers of different scale');
+    assert.ok(/function coolWarm\(/.test(s) && /function bandOf\(/.test(s), 'the palette split or the shared band is gone');
+    assert.ok(/inBand/.test(s) && /big \? 12/.test(s), 'the dense star band or the bright glowing stars are gone');
+    assert.ok(s.includes('TEMPS') && (s.match(/\{ c: '#/g) || []).length >= 6, 'star colours are not varied');
+    assert.ok(neb.includes('h3(d * 913.0)'), 'the bake lost its dither (banding)');
+});
+// mean brightness of the baked nebula, from the shader's own constants: base plus the strongest emission stays a dim picture
+needs('sky-mean-brightness-cap', ['view3d-sky'], () => {
+    const neb = src['view3d-sky'];
+    const cool = Number(/col \+= cool \* dens \* ([0-9.]+);/.exec(neb)[1]);
+    const hi = Number(/\* ([0-9.]+) \* dens \* dens \* fil;/.exec(neb)[1]);
+    const warm = Number(/col \+= uWarm \* ([0-9.]+) \* core;/.exec(neb)[1]);
+    const cap = Number(/col \*= min\(1\.0, ([0-9.]+) \/ max\(l/.exec(neb)[1]);
+    // cool and warm are scaled to luminance 0.30 (unit() in the bake); a coverage of one third is the worst case of the clouds
+    const mean = 0.003 + (cool * 0.30 + hi * 0.65 * 0.3) * 0.33 + warm * 0.30 * 0.02;
+    assert.ok(mean < 0.03, 'the nebula mean luminance estimate ' + mean.toFixed(4) + ' is not dark');
+    assert.ok(cap <= 0.15, 'cap');
+});
+needs('capsule-and-death-camera', ['view3d-fx', 'view3d-cameras', 'view3d'], () => {
+    assert.ok(/cap\.inst\.root\.rotation\.set\(0, 0, /.test(src['view3d-fx']), 'the capsule does not roll about its nose axis');
+    assert.ok(src['view3d-fx'].includes('const tail = cap.len * 0.5'), 'the thruster glow is not at the middle of the tail');
+    assert.ok(/function deathPose\(/.test(src['view3d-cameras']) && /death: deathBegin/.test(src['view3d-cameras']), 'no death camera');
+    assert.ok(/ev\.heading/.test(src['view3d-cameras']) && src['view3d-cameras'].includes('Number.isFinite(ev.heading)'), 'the death camera ignores ev.heading');
+    assert.ok(src.view3d.includes("ev.type === 'death'") && src.view3d.includes('parts.cameras.death'), 'view3d does not route the death event to the camera');
+});
+needs('lose-context-guarded', ['view3d', 'ship-viewer'], () => {
+    for (const n of ['view3d', 'ship-viewer']) {
+        assert.ok(/function loseContext\(/.test(src[n]) && src[n].includes('isContextLost') && src[n].includes("getExtension('WEBGL_lose_context')"), n + ' does not check the context first');
+        const calls = src[n].split('.forceContextLoss(').length - 1;
+        assert.equal(calls, 1, n + ' calls forceContextLoss outside the guard');
+    }
+});
+needs('first-frame-held-back', ['view3d'], () => {
+    const s = src.view3d;
+    assert.ok(s.includes("canvas.style.visibility = 'hidden'") && s.includes('renderer.compile(far.scene') && s.includes("canvas.style.visibility = ''"), 'the first frames are shown while shaders compile');
+});
+needs('no-msaa-composer', ['view3d'], () => {
+    const m = /msaa: \[([0-9, ]+)\]/.exec(src.view3d);
+    assert.ok(m && m[1].split(',').every((v) => Number(v) === 0), 'a multisampled half-float composer target gave black frames at the ultra tier');
+});
+needs('view-pending', ['view3d'], () => {
+    assert.ok(/pending\(\)/.test(src.view3d) && /setOptions, stats, pending, dispose/.test(src.view3d), 'the view object has no pending()');
+    assert.ok(/standIns/.test(src['view3d-planets']), 'planets do not report stand-ins');
+});
+needs('pending-counts-this-scene-only', ['view3d'], () => {
+    const i0 = src.view3d.indexOf('function pending()');
+    const f = i0 >= 0 ? [src.view3d.slice(i0, src.view3d.indexOf('function stats()', i0))] : null;
+    assert.ok(f, 'pending() not found');
+    assert.ok(!/m\.pending \| 0\) \+/.test(f[0]) && /standIns/.test(f[0]), 'pending() counts unrelated model loads again instead of the scene stand-ins');
+});
+needs('sky-palette-rule-like-2d', ['view3d-sky'], () => {
+    const s = src['view3d-sky'];
+    assert.ok(/hueGap\(hueOfHex\(t3, c\), 225\)/.test(s) && /hueGap\(hueOfHex\(t3, c\), 32\)/.test(s) && !s.includes('#3560b8'), 'the 3D sky does not pick its colours like the 2D sky (nearest to blue, then nearest to amber, no blue pull)');
+});
+needs('camera-framing-round-2', ['view3d-cameras', 'ship-viewer'], () => {
+    assert.ok(/const want = Math\.max\(34, 0\.95 \* sep \+ 22\)/.test(src['view3d-cameras']), 'the death camera does not keep wreck and capsule together');
+    assert.ok(/function measure\(\)/.test(src['ship-viewer']) && /const fill = 0\.9/.test(src['ship-viewer']), 'the ship viewer does not frame the measured hull');
+});
+// each loop is one page load of a browser whose sessionStorage throws; the window name survives the reload like in a tab
+let reloadsSeen = -1;
+if (present.includes('models')) {
+    reloadsSeen = 0;
+    let name = '';
+    for (let page = 0; page < 8; page++) {
+        const sb = createSandbox();
+        sb.name = name;
+        sb.location = { reload() { reloadsSeen++; } };
+        Object.defineProperty(sb, 'sessionStorage', { get() { throw new Error('denied'); } });
+        sb.fetch = () => Promise.resolve({ status: 409, ok: false, json: () => Promise.resolve({}) });
+        loadInto(sb, CORE, { need: [] });
+        loadInto(sb, ['models-props', 'models'].filter((n) => present.includes(n)), { need: [] });
+        await sb.StarTrader.models.load().catch(() => {});
+        name = sb.name;
+    }
+}
+needs('reload-cap-without-storage', ['models'], () => {
+    assert.equal(reloadsSeen, 3, 'a broken sessionStorage must still cap the reloads at 3 (got ' + reloadsSeen + ')');
 });
 
 // 20

@@ -145,6 +145,16 @@
             f.src = src;
             frame = f;
             ready = false;
+            // The first load is the player page. A second load of the same frame means the document inside navigated away:
+            // such a document must never receive play messages, so the session ends.
+            let loads = 0;
+            if (typeof f.addEventListener === 'function') {
+                f.addEventListener('load', function () {
+                    if (frame !== f || disposed) return;
+                    loads++;
+                    if (loads > 1) fail();
+                });
+            }
             o.host.appendChild(f);
             t.ready = timers.setTimeout(function () { t.ready = null; if (frame === f && !ready) fail(); }, READY_TIMEOUT_MS);
             setState('loading');
@@ -366,6 +376,15 @@
             if (event.source !== frame.contentWindow || event.origin !== 'null') return;
             if (!data || typeof data !== 'object' || data.startrader !== PROTOCOL) return;
             const type = data.type;
+            // The player's own origin check failed (a proxy that rewrites the Host header) or its scripts are missing:
+            // the music cannot work in this session, so it is reported as unavailable at once instead of loading for ever.
+            if (type === 'origin') {
+                failures = MAX_FAILURES;
+                removeFrame();
+                setState('unavailable');
+                return;
+            }
+            if (type === 'failed') { fail(); return; }
             if (type === 'ready') {
                 if (ready) return;
                 ready = true;

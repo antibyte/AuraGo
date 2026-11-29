@@ -841,5 +841,35 @@ await check('kit-el-children', async () => {
     assert.ok(warns[0].includes('section'));
 });
 
+await check('kit-el-style', async () => {
+    const sandbox = createSandbox();
+    const set = [];
+    const warns = [];
+    sandbox.console = { warn: (m) => warns.push(String(m)) };
+    sandbox.document = {
+        createElement: (tag) => ({ nodeType: 1, localName: tag, childNodes: [], dataset: {}, style: { setProperty: (k, v) => set.push([k, v]) }, setAttribute() {}, addEventListener() {}, appendChild() {} }),
+        createTextNode: (d) => ({ nodeType: 3, data: d })
+    };
+    loadInto(sandbox, ['ui-kit-text', 'ui-kit']);
+    const el = sandbox.StarTrader.kit.el;
+    el('div', { style: {
+        backgroundColor: 'rgba(1, 2, 3, .5)', 'font-size': '12px', '--stt-fill': '40%', width: 'calc(100% - (2 * 4px))',
+        transform: 'translate(2px, 3px) scale(1.2)', color: 'var(--stt-cream)',
+        backgroundImage: 'url(x.png)', margin: 'expression(alert(1))', padding: '4px \x5c34', borderImage: 'foo( 1 )'
+    } });
+    eq(set.map((p) => p[0]), ['background-color', 'font-size', '--stt-fill', 'width', 'transform', 'color']);
+    eq(warns.length, 4);
+});
+
+await check('newgame-name-clean', async () => {
+    const sandbox = createSandbox();
+    loadInto(sandbox, ['core', 'rng', 'names', 'screens-title']);
+    const validate = sandbox.StarTrader.screens.newgame.validate;
+    const bad = [0, 7, 0x7f, 0x85, 0x200e, 0x200f, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067, 0x2068, 0x2069].map((c) => String.fromCharCode(c)).join('');
+    eq(validate({ name: 'A' + bad + 'B' + String.fromCharCode(0x202e) + 'Cd' }).name, 'ABCd');
+    eq(validate({ name: 'Zoë' }).name, 'Zoë');
+    eq(validate({ name: 'N'.repeat(40) }).name.length, 24);
+});
+
 summary();
 if (pending) console.log('PENDING ' + pending + ' check(s) wait for files that are not on disk yet');

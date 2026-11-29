@@ -15,8 +15,11 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    container-type: inline-size;
+    container-type: size;
     container-name: stt-map;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     color: var(--stt-h-ink);
     font-family: var(--stt-font-ui);
     background:
@@ -238,6 +241,10 @@
     min-height: 0;
 }
 
+.stt-app .stt-map__main {
+    flex-shrink: 0;
+}
+
 .stt-app .stt-map__canvas {
     position: absolute;
     inset: 0;
@@ -302,7 +309,11 @@
     z-index: 5;
     top: 12px;
     left: 12px;
-    max-width: calc(100% - 24px);
+    display: flex;
+    flex-direction: column;
+    width: min(500px, calc(100% - 24px));
+    max-height: calc(100% - 24px);
+    box-sizing: border-box;
     padding: 10px 12px 12px;
     border: 1px solid var(--stt-h-line);
     border-radius: var(--stt-radius-lg);
@@ -316,6 +327,7 @@
     justify-content: space-between;
     gap: 14px;
     margin-bottom: 8px;
+    flex: none;
 }
 
 .stt-app .stt-map__seg {
@@ -350,7 +362,10 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
     gap: 4px;
-    width: min(440px, 100%);
+    width: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .stt-app .stt-map__good {
@@ -511,6 +526,12 @@
     display: flex;
     align-items: center;
     gap: 12px;
+}
+
+.stt-app .stt-map__row .stt-map__head-star {
+    width: 22px;
+    height: 22px;
+    margin: 0 9px;
 }
 
 .stt-app .stt-map__head-text {
@@ -861,6 +882,13 @@
 
 /* ---- narrow windows: the side panel becomes a bottom sheet ---- */
 
+/* the hub tab already names the screen: the title only appears where there is room for it */
+@container stt-map (max-width: 1099px) {
+    .stt-app .stt-map__title {
+        display: none;
+    }
+}
+
 @container stt-map (max-width: 899px) {
     .stt-app .stt-map__main {
         grid-template-columns: minmax(0, 1fr) 250px;
@@ -950,13 +978,125 @@
     margin-top: 4px;
 }
 
-/* short game windows: one legend line that scrolls instead of wrapping */
-.stt-app.stt-h-short .stt-map__legend {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    white-space: nowrap;
-    padding-top: 12px;
-    padding-bottom: 6px;
+/* short windows: the chart keeps at least 260 px, the whole screen scrolls instead of squeezing it */
+@container stt-map (max-height: 560px) {
+    .stt-app .stt-map__main {
+        min-height: 292px;
+    }
+
+    .stt-app .stt-map__view {
+        min-height: 260px;
+    }
+
+    .stt-app .stt-map__legend {
+        flex-wrap: wrap;
+        overflow: visible;
+        white-space: normal;
+        padding: 11px 10px 5px;
+        gap: 2px 10px;
+        line-height: 1.25;
+    }
+
+    .stt-app .stt-map__bar {
+        padding: 13px 12px 6px;
+        gap: 6px 8px;
+    }
+
+    .stt-app .stt-map__bar::before {
+        height: 6px;
+    }
+
+    .stt-app .stt-map__title {
+        display: none;
+    }
+
+    .stt-app .stt-map__mode {
+        min-height: 28px;
+        padding: 2px 12px;
+        font-size: 14px;
+    }
+
+    .stt-app .stt-map__chip {
+        min-height: 24px;
+        padding: 1px 9px;
+        font-size: 11.5px;
+    }
+
+    .stt-app .stt-map__overlays {
+        gap: 4px;
+    }
+
+    .stt-app .stt-map__search {
+        order: 0;
+        flex: 1 1 160px;
+        min-width: 150px;
+        max-width: none;
+    }
+
+    .stt-app .stt-map__input {
+        height: 28px;
+    }
+
+    .stt-app .stt-map__close {
+        margin-left: 0;
+    }
+
+    .stt-app .stt-map__main {
+        padding-top: 8px;
+    }
+}
+
+@container stt-map (max-height: 560px) and (max-width: 640px) {
+    .stt-app .stt-map__main {
+        min-height: 580px;
+    }
+}
+
+/* very short frames (hub chrome leaves about 200 px): a one-line-high toolbar so the chart shows first; the screen scrolls for the rest */
+@container stt-map (max-height: 300px) {
+    .stt-app .stt-map__bar {
+        padding: 9px 10px 4px;
+        gap: 4px 6px;
+    }
+
+    .stt-app .stt-map__bar::before {
+        height: 4px;
+    }
+
+    .stt-app .stt-map__mode {
+        min-height: 22px;
+        padding: 0 9px;
+        font-size: 12px;
+    }
+
+    .stt-app .stt-map__chip {
+        min-height: 20px;
+        padding: 0 5px;
+        font-size: 10px;
+    }
+
+    .stt-app .stt-map__overlays {
+        gap: 3px;
+    }
+
+    .stt-app .stt-map__input {
+        height: 22px;
+        font-size: 12px;
+    }
+
+    .stt-app .stt-map__search {
+        flex: 1 1 40px;
+        min-width: 40px;
+    }
+
+    .stt-app .stt-map__close {
+        flex: none;
+        font-size: 11px;
+    }
+
+    .stt-app .stt-map__main {
+        padding-top: 3px;
+    }
 }
 
 /* ---- motion ---- */

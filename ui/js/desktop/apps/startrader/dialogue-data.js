@@ -149,8 +149,8 @@
     const BUY_HINTS = [{ ok: { var: 'offerMax' }, name: 'no_credits' }, { ok: { free: 1 }, name: 'no_space' }];
 
     TREES.trader_greet = {
-        id: 'trader_greet', scene: null, vars: ['hasOffer', 'wantsHelp', 'helpKind', 'helpReward', 'pComply', 'reaction', 'robCargo', 'robValue', 'fuelWanted', 'fuelFree', 'fuelUnit', 'fuelTotal', 'fuelSome', 'fuelSomeTotal', 'fuelBought', 'fuelPaid'].concat(OFFER_VARS),
-        start: [{ if: ifVar('wantsHelp'), to: 'help' }, { to: 'greet' }],
+        id: 'trader_greet', scene: null, vars: ['hasOffer', 'askedHelp', 'wantsHelp', 'helpKind', 'helpReward', 'pComply', 'reaction', 'robCargo', 'robValue', 'fuelWanted', 'fuelFree', 'fuelUnit', 'fuelTotal', 'fuelSome', 'fuelSomeTotal', 'fuelBought', 'fuelPaid'].concat(OFFER_VARS),
+        start: [{ if: ifVar('askedHelp'), to: 'fuel_offer' }, { if: ifVar('wantsHelp'), to: 'help' }, { to: 'greet' }],
         abort: { effects: [out('release')], to: null },
         nodes: {
             greet: node(1, {

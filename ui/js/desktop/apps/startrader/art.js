@@ -182,6 +182,20 @@
         });
     }
 
+    // The first use of one icon or emblem sheet queues its sister sheets in the background (the 13 goods and equipment sheets,
+    // the 4 emblems: about 1.5 MB decoded each), so a hub tab never meets a first load of the next icon it shows. Nothing is
+    // fetched before a first use, and a sheet that is ready is drawn in the same frame by every later request.
+    const warmed = new Set();
+
+    function warmSisters(id) {
+        const s = sheets && sheets[id];
+        if (!s || (s.kind !== 'icon' && s.kind !== 'emblem') || warmed.has(s.kind)) return;
+        warmed.add(s.kind);
+        Object.keys(sheets).forEach(function (other) {
+            if (other !== id && sheets[other].kind === s.kind) enqueue(other, 'prefetch');
+        });
+    }
+
     function ready() {
         return atlasReady;
     }
@@ -311,8 +325,13 @@
         recs.forEach(function (r, id) {
             if (r.state === 'ready' && id !== keepId && t - r.lastUse >= KEEP_MS) cands.push([id, r]);
         });
+        // the small icon, emblem and effect sheets go last: every hub tab uses them, and a re-load shows grey stand-ins
+        const small = function (id) {
+            const k = sheets && sheets[id] ? sheets[id].kind : '';
+            return k === 'icon' || k === 'emblem' || k === 'fx' ? 1 : 0;
+        };
         cands.sort(function (a, b) {
-            return a[1].lastUse - b[1].lastUse;
+            return small(a[0]) - small(b[0]) || a[1].lastUse - b[1].lastUse;
         });
         for (let i = 0; i < cands.length && decodedBytes > MAX_DECODED; i++) {
             dropRec(cands[i][0], cands[i][1]);
@@ -326,6 +345,7 @@
         if (!r) {
             enqueue(id, 'demand');
             r = recs.get(id);
+            warmSisters(id);
         }
         if (!r) return null;
         r.lastUse = now();
@@ -450,7 +470,13 @@
             const f = frame(sheetId, index);
             const img = image(sheetId);
             if (!img || !f) {
-                if (o.fallback !== 'none') drawFallback(ctx, s.kind, x, y, w, h, alpha);
+                // icons and emblems show nothing while their sheet is on its way (callers with a stand-in of their own would
+                // otherwise show two); only a sheet that failed to load gets the stand-in
+                const rec = recs.get(sheetId);
+                const waiting = !rec || rec.state === 'idle' || rec.state === 'queued' || rec.state === 'loading';
+                if (o.fallback !== 'none' && !((s.kind === 'icon' || s.kind === 'emblem') && waiting && o.fallback !== 'always')) {
+                    drawFallback(ctx, s.kind, x, y, w, h, alpha);
+                }
                 return false;
             }
             const fit = o.fit || 'cell';
@@ -540,6 +566,7 @@
         prefetchQ.length = 0;
         wantedEarly.clear();
         tintCache = new Map();
+        warmed.clear();
         active = 0;
         decodedBytes = 0;
         sheets = null;

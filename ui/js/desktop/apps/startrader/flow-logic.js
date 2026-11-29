@@ -17,7 +17,7 @@
         pause: 'openPause', map: 'openMap', status: 'openStatus', help: 'openHelp', view: 'toggleView', hail: 'hail', dock: 'dock',
         jump: 'jump', autopilot: 'autopilot', cruise: 'cruise', board: 'board', target_next: 'targetHostile',
         target_nearest: 'targetNearest', target_cycle: 'targetNext', warp: 'warp', zoom_in: 'zoomIn', zoom_out: 'zoomOut',
-        cloak: 'cloak'
+        cloak: 'cloak', sos: 'sos'
     };
     const DT = 1 / 60;
     const MAX_STEPS = 30;

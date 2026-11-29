@@ -105,10 +105,11 @@
             'varying vec3 vN; varying vec3 vV; varying vec3 vP;',
             NOISE,
             'void main() {',
-            '  float fr = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0) * 0.35;',
+            '  float rim = 1.0 - abs(dot(normalize(vN), normalize(vV)));',
+            '  float fr = pow(rim, 5.0) * 1.1 + 0.02;',
             '  float d = acos(clamp(dot(normalize(vP), uHitDir), -1.0, 1.0));',
-            '  float wave = exp(-(d - 1.4 * uT) * (d - 1.4 * uT) / 0.02);',
-            '  float a = (fr + wave) * (1.0 - uT);',
+            '  float wave = exp(-(d - 1.4 * uT) * (d - 1.4 * uT) / 0.015) * (0.2 + 0.8 * rim);',
+            '  float a = (fr + wave * 0.9) * (1.0 - uT);',
             '  gl_FragColor = vec4(stOut(uColor * 1.6), clamp(a, 0.0, 1.0));',
             '}'
         ])

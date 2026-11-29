@@ -8,10 +8,12 @@
     const PART_NAMES = ['sky', 'planets', 'ships', 'particles', 'fx', 'post', 'hyper', 'cameras'];
     const DEFAULT_PALETTE = { a: '#3a5a8a', b: '#c8742e', c: '#ffd9a0', sky: '#050814' };
 
-    /* K.0 rule 11: one row per key, one column per tier (low, medium, high, ultra). */
+    /* K.0 rule 11: one row per key, one column per tier (low, medium, high, ultra). msaa stays 0 in every tier: a multisampled
+       half-float composer target showed black pictures on every third frame in the real browser; ultra gets its edges from
+       SMAA at a pixel ratio of 2. */
     const ROWS = {
         dpr: [1, 1.25, 1.5, 2], post: [false, true, true, true], bloom: ['off', 'half', 'full', 'full'],
-        aa: ['none', 'fxaa', 'smaa', 'smaa'], msaa: [0, 0, 0, 4], skyFace: [256, 512, 1024, 1024],
+        aa: ['none', 'fxaa', 'smaa', 'smaa'], msaa: [0, 0, 0, 0], skyFace: [384, 512, 1024, 1024],
         env: [false, true, true, true], stars: [1500, 3000, 5000, 8000], twinkle: [false, false, true, true],
         planetTex: [512, 1024, 2048, 2048], planetSeg: [32, 48, 64, 96], clouds: ['nearest', 'all', 'all', 'all'], atmosphere: ['nearest', 'all', 'all', 'all'],
         shellsAll: [false, true, true, true],
@@ -36,7 +38,7 @@
         rotY(heading) { return heading + Math.PI / 2; },
         hullScale(radius, modelLength) { return modelLength > 0 ? (2 * radius) / modelLength : 1; },
         chase(radius, speed, cruise) {
-            const dist = (4.5 * radius + 32) * (cruise ? 1.25 : 1);
+            const dist = (3.3 * radius + 22) * (cruise ? 1.25 : 1);
             return { dist, height: 0.32 * dist + 6, ahead: 2 * radius + Math.min(220, 0.35 * speed) };
         },
         interp(x, vx, alpha) { return x - vx * STEP * (1 - alpha); }
@@ -70,6 +72,16 @@
 
     function fail(reason) { api.lastFailure = reason; return null; }
 
+    /* three.js warns when forceContextLoss finds no WEBGL_lose_context: ask the context first and skip a lost one. */
+    function loseContext(r) {
+        try {
+            const g = r && typeof r.getContext === 'function' ? r.getContext() : null;
+            if (!g || (typeof g.isContextLost === 'function' && g.isContextLost())) return;
+            if (!(typeof g.getExtension === 'function' && g.getExtension('WEBGL_lose_context'))) return;
+            r.forceContextLoss();
+        } catch (_) { /* context already gone */ }
+    }
+
     function create(opts) {
         opts = opts || {};
         const T = T3();
@@ -84,6 +96,7 @@
 
         const canvas = root.document.createElement('canvas');
         canvas.className = 'stt-view-canvas stt-view3d';
+        canvas.style.visibility = 'hidden';   // shown after the second drawn frame, so a half-compiled first picture is never seen
         let renderer = null;
         try {
             renderer = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
@@ -97,7 +110,8 @@
                 name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : '';
             } catch (_) { name = ''; }
             if (/swiftshader|llvmpipe|software/i.test(name)) {
-                try { renderer.dispose(); renderer.forceContextLoss(); } catch (_) { /* already gone */ }
+                try { renderer.dispose(); } catch (_) { /* already gone */ }
+                loseContext(renderer);
                 return fail('software');
             }
         }
@@ -124,6 +138,7 @@
         let hyperActive = false;
         let hyperCancel = null;
         let sinceSet = 0;
+        let drawn = 0;
         let fps = 60;
         let frameMs = 0;
         let calls = 0, triangles = 0, points = 0;
@@ -167,7 +182,8 @@
             }
             for (const o of owned) { try { if (o && o.dispose) o.dispose(); } catch (_) { /* keep disposing */ } }
             owned.length = 0;
-            try { renderer.dispose(); renderer.forceContextLoss(); } catch (_) { /* context already lost */ }
+            try { renderer.dispose(); } catch (_) { /* context already lost */ }
+            if (!lost) loseContext(renderer);
             if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
         }
 
@@ -471,6 +487,7 @@
                 try {
                     parts.ships.onEvent(ev);
                     if (parts.fx.onEvent) parts.fx.onEvent(ev);
+                    if (ev.type === 'death' && sim && ev.id === sim.playerId && parts.cameras.death) parts.cameras.death(ev);
                 } catch (err) { if (root.console) root.console.warn('StarTrader view3d: event', ev.type, err); }
                 if (ev.type === 'hit' && playerEnt && ev.target === playerEnt.id && !ev.shield) {
                     const add = 4 * (Number(ev.dmg) || 0) / Math.max(1, playerEnt.maxHp || 100);
@@ -510,8 +527,13 @@
             sinceSet += rawDt;
             if (!frame.paused && !hyperActive && sinceSet > 1) governor(rawDt);
             commitSize();
+            if (drawn === 0) {
+                /* link the shaders of both scenes before the first picture that is shown */
+                try { renderer.compile(far.scene, far.camera); renderer.compile(near.scene, near.camera); } catch (_) { /* compiled on first draw */ }
+            }
             renderer.info.reset();
             post.render();
+            if (drawn < 3 && ++drawn === 3) canvas.style.visibility = '';
             const info = renderer.info.render;
             let fullscreen = 0;
             if (post.enabled) { try { fullscreen = Math.max(0, (post.stats().passes || []).length - 2); } catch (_) { fullscreen = 0; } }
@@ -522,6 +544,21 @@
             frameMs = nowMs() - t0;
         }
 
+        /* How many model loads are still outstanding for what the current scene shows (0: everything visible has its real model).
+           Stand-ins that stay because a file failed for good are not counted. */
+        function pending() {
+            if (disposed) return 0;
+            const m = ST.models && typeof ST.models.stats === 'function' ? ST.models.stats() : null;
+            if (!m) return 0;
+            /* only objects of this scene count (their stand-ins), not unrelated preloads that are in flight
+               in the model cache; the manifest itself counts while it is missing */
+            let n = m.manifest || m.failed ? 0 : 1;
+            let stand = 0;
+            try { stand += parts.ships.stats().standIns | 0; } catch (_) { /* no stats */ }
+            try { stand += parts.planets.stats().standIns | 0; } catch (_) { /* no stats */ }
+            if (n > 0 || (m.pending | 0) > 0 || !m.failed) n += stand;
+            return n;
+        }
         function stats() {
             let ships = 0, particles = 0, standIns = 0;
             try { const s = parts.ships.stats(); ships = s.ships; standIns = s.standIns; } catch (_) { /* part has no stats */ }
@@ -577,7 +614,7 @@
         }
 
         return {
-            kind: '3d', canvas, setSystem, render, resize, setQuality, hyper, camera, pick, project, projectEnt, setOptions, stats, dispose
+            kind: '3d', canvas, setSystem, render, resize, setQuality, hyper, camera, pick, project, projectEnt, setOptions, stats, pending, dispose
         };
     }
 

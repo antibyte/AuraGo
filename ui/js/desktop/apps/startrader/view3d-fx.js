@@ -642,7 +642,7 @@
                 if (!ep && !ent) { s.age = SHELL_LIFE; s.mesh.visible = false; continue; }
                 const x = ep ? ep.x : ent.x, y = ep ? ep.y : ent.y, h = ep ? ep.heading : ent.heading;
                 s.mesh.position.set(x - ox, 0, -(y - oy));
-                s.mesh.scale.set(1.25 * s.r, 0.6 * s.r, 1.25 * s.r);
+                s.mesh.scale.set(1.2 * s.r, 0.95 * s.r, 1.2 * s.r);
                 s.mesh.rotation.y = h + Math.PI / 2;
                 s.mat.uniforms.uT.value = s.age / SHELL_LIFE;
                 s.mat.uniforms.uSrgb.value = srgbFlag();
@@ -698,9 +698,14 @@
             cap.holder.visible = true;
             cap.holder.position.set(c.x - ox, 0, -(c.y - oy));
             cap.holder.rotation.y = c.angle + Math.PI / 2;
+            /* the nose leads (the model's narrow nose is +Z, its wide base the tail); a slow roll about that axis shows its shape */
+            cap.inst.root.rotation.set(0, 0, K.opts.reducedMotion ? 0 : t * 1.1);
             cap.holder.scale.setScalar(fade);
             const dx = Math.cos(c.angle), dy = Math.sin(c.angle);
-            emit({ x: c.x - dx * cap.len * 0.75, y: c.y - dy * cap.len * 0.75, h: 0, life: 0.1, size: cap.len * 0.4, color: '#ffb060', frame: fxc.glow, add: true, drag: 0 });
+            /* the thruster burns at the middle of the tail: a hot core on the tail itself and a short flame behind it */
+            const tail = cap.len * 0.5;
+            emit({ x: c.x - dx * tail, y: c.y - dy * tail, h: 0, life: 0.08, size: cap.len * 0.3, color: '#ffe2b0', frame: fxc.glow, add: true, drag: 0 });
+            emit({ x: c.x - dx * (tail + cap.len * 0.18), y: c.y - dy * (tail + cap.len * 0.18), h: 0, life: 0.1, size: cap.len * 0.4, color: '#ff8a3a', frame: fxc.glow, add: true, drag: 0 });
         }
 
         function updatePods(ox, oy, dt) {

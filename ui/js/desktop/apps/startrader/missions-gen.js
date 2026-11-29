@@ -8,6 +8,9 @@
     const TAKEN_CAP = 200;
     const REWARD_MIN = 100;
     const REWARD_MAX = 250000;
+    // Honest work has to compete with trading (a sparrow trader makes about 350 credits a day): the lawful job types pay
+    // this much more than their template rows say. Smuggling and pirate jobs keep their rows, so crime does not gain.
+    const LEGAL_PAY = { courier: 3.0, cargo_supply: 2.6, passenger: 2.6, recon: 2.0, rescue: 1.7, escort: 1.7, bounty_hunt: 1.5, blockade_run: 1.3, privateer: 1.3 };
     const SHADY_GOVS = ['anarchy', 'pirate', 'corporate', 'monarchy'];
     const BLOCKADE_CARGO = ['medicine', 'munitions', 'alloys', 'fuel_cells'];
     const ROUND_TRIP = ['bounty_hunt', 'rescue', 'recon', 'pirate_raid'];
@@ -374,7 +377,7 @@
         const danger = 1 + 0.1 * (5 - sec) + 0.3 * front;
         const rush = slackUsed === null ? 1 : 1 + 0.25 * (3 - slackUsed);
         const repMul = 1 + ST.util.clamp(ST.player.rep(cx.world, faction), 0, 100) / 250;
-        const raw = raw0 * danger * rush * repMul * rng.range(0.92, 1.08);
+        const raw = raw0 * danger * rush * repMul * rng.range(0.92, 1.08) * (Object.prototype.hasOwnProperty.call(LEGAL_PAY, tpl.type) ? LEGAL_PAY[tpl.type] : 1);
         data.danger = ST.util.clamp(Math.round(0.5 * (5 - sec) + 2 * (data.ratio || 0)) + front, 0, 5);
         return ST.util.clamp(round10(raw), REWARD_MIN, REWARD_MAX);
     }

@@ -151,6 +151,11 @@
       "kind": "core"
     },
     {
+      "file": "sim-services.js",
+      "wp": "E",
+      "kind": "core"
+    },
+    {
       "file": "sim.js",
       "wp": "E",
       "kind": "core"
@@ -292,6 +297,11 @@
     },
     {
       "file": "view2d-fx.js",
+      "wp": "J",
+      "kind": "dom"
+    },
+    {
+      "file": "view2d-sky.js",
       "wp": "J",
       "kind": "dom"
     },

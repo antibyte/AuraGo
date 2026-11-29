@@ -13,7 +13,7 @@ if (process.env.ST_SIM_WITHOUT_D) {
     ['law', 'missions', 'missionsGen', 'missionsSpawn', 'missionsData', 'dialogue', 'dialogueVars', 'dialogueData'].forEach((k) => { delete ST[k]; });
     console.log('NOTE running without the WP-D modules (ST_SIM_WITHOUT_D)');
 }
-const SIMFILES = ['sim', 'sim-flight', 'sim-weapons', 'sim-weapons-hit', 'sim-ai', 'sim-ai-roles', 'sim-traffic', 'sim-hails'];
+const SIMFILES = ['sim-services', 'sim', 'sim-flight', 'sim-weapons', 'sim-weapons-hit', 'sim-ai', 'sim-ai-roles', 'sim-traffic', 'sim-hails'];
 const C = ST.sim.C;
 const DT = C.DT;
 const IDLE = { thrust: 0, turn: 0, fire: false, fire2: false, aimX: 0, aimY: 0, aim: false };
@@ -781,7 +781,7 @@ await check('sim.spawn.kinds', () => {
     assert.equal(spawn({ kind: 'body', id: 'g0-s0-b99' }), null);
     const ev = ST.sim.drain(sim);
     assert.ok(ofType(ev, 'spawn').filter((s) => s.flags.mission === 'mx').length >= 8);
-    assert.ok(ofType(ev, 'msg').some((m) => m.text.key === 'startrader.sim.spawn_failed'));
+    assert.ok(!ofType(ev, 'msg').some((m) => m.text.key === 'startrader.sim.spawn_failed'), 'a failed placement is silent for the player');
     assert.ok(ofType(ev, 'jumpin').length >= 2 && ofType(ev, 'launch').some((l) => l.id === e5.id));
     const guard = ST.sim.spawn(sim, world, { role: 'trader', hull: 'mule', at: { kind: 'point', x: p.x + 500, y: p.y } });
     assert.equal(guard, null, 'traffic style spawns keep SPAWN_MIN');
@@ -1388,6 +1388,33 @@ await check('scenario.hunter.arrival', () => {
     assert.ok(queued >= 1);
 });
 
+await check('scenario.customs.patrol', () => {
+    let seen = 0;
+    let quiet = 0;
+    for (let k = 0; k < 24; k++) {
+        const make = (cargo) => {
+            const world = jsonClone(baseWorld);
+            world.loc.s = SYS;
+            world.loc.dock = null;
+            world.day += k / 1440;
+            world.player.cargo = cargo;
+            world.player.stats.jumps = 40;
+            return { world, sim: ST.sim.create(world, { from: 'jump', fromS: ST.routes.neighbors(GAL, SYS, ST.ships.stats(world.player.ship))[0].to }) };
+        };
+        const probe = make({});
+        const key = probe.sim.info.owner;
+        if (!key || probe.sim.info.security < 1) continue;
+        const banned = Object.keys(ST.law.contraband(probe.world, key, probe.sim.info.government)).filter((c) => ST.law.contraband(probe.world, key, probe.sim.info.government)[c] === 'illegal');
+        if (!banned.length) continue;
+        const loaded = make({ [banned[0]]: { qty: 3, paid: 100, bought: probe.world.day, from: 'x', hidden: 0 } });
+        const customs = (r) => r.sim.ents.concat(r.sim.traffic.queue.map((q) => ({ flags: q.spec.flags || {}, role: q.spec.role }))).filter((e) => e.role === 'police' && e.flags && e.flags.customs);
+        seen += customs(loaded).length;
+        quiet += customs(probe).length;
+    }
+    assert.ok(seen > 0, 'a hold with banned goods draws customs patrols at the docks');
+    assert.equal(quiet, 0, 'an honest hold draws none');
+});
+
 await check('scenario.bounty.soft', () => {
     withProps(ST.law || (ST.law = standaloneLaw()), { npcBounty: (rng) => { rng.next(); return 1000; } }, () => {
         const f = mk({ quiet: false, setup: (w) => { w.player.stats.jumps = 40; } });
@@ -1741,6 +1768,7 @@ await check('sim.death.event', () => {
     const f = mk({ quiet: true });
     f.p.vx = 120;
     f.p.vy = -35;
+    f.p.heading = 1.25;
     f.p.stats.escape = 1;
     f.p.hp = 0;
     f.p.flags.killer = 0;
@@ -1748,7 +1776,8 @@ await check('sim.death.event', () => {
     assert.equal(f.sim.end.kind, 'death');
     assert.equal(ev.length, 1);
     assert.equal(ev[0].id, 1);
-    ['x', 'y', 'vx', 'vy'].forEach((k) => assert.ok(Number.isFinite(ev[0][k]), k));
+    ['x', 'y', 'vx', 'vy', 'heading'].forEach((k) => assert.ok(Number.isFinite(ev[0][k]), k));
+    near(ev[0].heading, 1.25, 0.5, 'the death event carries the ship heading');
     assert.equal(ev[0].pod, true, 'a fitted capsule leaves the wreck');
     assert.ok(ev[0].vx !== 0 || ev[0].vy !== 0);
     const g = mk({ quiet: true });
@@ -1770,8 +1799,7 @@ await check('sim.callForHelp', () => {
     assert.equal(ST.sim.callForHelp(f.sim, f.world).reason, 'busy');
     const convo = ST.dialogue.open(f.world, f.sim, f.sim.hail);
     assert.equal(convo.tree, 'trader_greet');
-    assert.ok(convo.choices.some((c) => c.id === 'fuel'), 'the greeting offers fuel');
-    ST.dialogue.choose(f.world, f.sim, convo, 'fuel');
+    assert.equal(convo.node, 'fuel_offer', 'a call for help always opens on the fuel offer');
     assert.equal(convo.node, 'fuel_offer');
     assert.ok(/\d/.test(JSON.stringify(convo.text.params || convo.text)), 'the price is shown before the choice');
     const before = f.world.player.credits;

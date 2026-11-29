@@ -216,7 +216,7 @@ await check('world-launch-land', () => {
         // the player ship syncs from the sim
         withStub('sim', { player: () => ({ hp: 33.4, mounts: [] }) }, () => {
             const r = ST.world.land(w, ok, home);
-            eq(r, { ok: true, reason: null, dock: home });
+            eq(r, { ok: true, reason: null, dock: home, msgs: [], changed: false });
         });
         assert.equal(w.player.ship.hp, 33);
         assert.equal(w.loc.dock, home);
@@ -1219,6 +1219,118 @@ await check('save-slots-ironman', () => {
     const refusing = { get: () => null, set: () => false, remove: () => {} };
     assert.equal(ST.save.write(refusing, '1', w).reason, 'quota');
     assert.equal(tiny.get('aurago.desktop.startrader.save.1.v1'), null);
+});
+
+await check('world-mission-msgs', () => {
+    const answer = { changed: [{ id: 'm1' }], msgs: [{ key: 'startrader.log.docked', params: {} }] };
+    const none = { changed: [], msgs: [] };
+    const seen = [];
+    withStub('missions', { onEvent: (world, ev) => { seen.push(ev.type); return ev.type === 'death' || ev.type === 'docked' || ev.type === 'arrived' ? answer : none; }, tick: () => {} }, () => {
+        const w = UNDOCKED();
+        const to = lanePartner(w);
+        const j = ST.world.jump(w, null, to);
+        assert.equal(j.ok, true);
+        eq(j.msgs, answer.msgs, 'jump returns the arrival messages');
+        assert.equal(j.changed, true);
+        const e = ST.world.enter(w);
+        eq(e.msgs, answer.msgs);
+        assert.equal(e.changed, true);
+        const home = w.flags.lastDock;
+        w.loc.s = ST.galaxy.parseId(home).s;
+        const l = ST.world.land(w, null, home);
+        assert.equal(l.ok, true);
+        eq(l.msgs, answer.msgs, 'land returns the docking messages');
+        assert.equal(l.changed, true);
+        const refused = ST.world.land(w, null, home);
+        assert.equal(refused.msgs, undefined, 'a refusal carries no messages');
+        const d = ST.world.death(UNDOCKED(), null);
+        eq(d.msgs, answer.msgs, 'death returns the messages');
+        assert.equal(d.changed, true);
+    });
+    withStub('missions', { onEvent: () => none, tick: () => {} }, () => {
+        const r = ST.world.enter(UNDOCKED());
+        eq(r.msgs, []);
+        assert.equal(r.changed, false);
+    });
+    withStub('missions', { onEvent: () => undefined, tick: () => {} }, () => {
+        const r = ST.world.enter(UNDOCKED());
+        eq(r.msgs, [], 'a module that answers nothing gives the empty answer');
+        assert.equal(r.changed, false);
+    });
+    const bare = ST.missions;
+    delete ST.missions;
+    try { eq(ST.world.enter(UNDOCKED()).msgs, []); } finally { if (bare) ST.missions = bare; }
+    assert.ok(seen.length >= 4);
+});
+
+await check('world-prototype-names', () => {
+    ['__proto__', 'constructor', 'prototype', 'toString', 'hasOwnProperty'].forEach((name) => {
+        const w = ST.world.create({ seed: SEED, scenario: name, name: 'P' });
+        assert.equal(w.player.scenario, 'trader', 'scenario ' + name + ' falls back to trader');
+        assert.equal(ST.player.isScenario(name), false);
+        const f = fresh();
+        f.player.scenario = name;
+        const r = ST.save.import(ST.save.export(f));
+        assert.equal(r.ok, true);
+        assert.equal(r.world.player.scenario, 'trader');
+    });
+    assert.equal(ST.player.isScenario('pirate'), true);
+    // text references: parameter names that hit the prototype are dropped
+    const w = fresh();
+    w.log = [{ day: w.day, text: { key: 'startrader.log.docked', params: { ok: 1 } } }];
+    const file = JSON.parse(ST.save.export(w));
+    const hostile = '{"__proto__":{"polluted":1},"constructor":2,"prototype":3,"ok":4}';
+    file.world.log[0].text.params = JSON.parse(hostile);
+    const r = ST.save.import(JSON.stringify(file));
+    assert.equal(r.ok, true);
+    const p = r.world.log[0].text.params;
+    eq(Object.keys(p), ['ok']);
+    assert.equal(p.polluted, undefined, "the parameter object was not re-parented");
+    assert.equal({}.polluted, undefined);
+});
+
+await check('world-player-name-clean', () => {
+    const dirty = 'A\u0000B\u001FC\u007FD\u009FE\u200EF\u200FG\u202AH\u202EI\u2066J\u2069K';
+    assert.equal(ST.player.cleanName(dirty), 'A B C D E F G H I J K');
+    assert.equal(ST.player.cleanName('\u202Eevil\u202C'), 'evil');
+    assert.equal(ST.player.cleanName('  Zed   Ra  '), 'Zed Ra');
+    assert.equal(ST.player.cleanName('x'.repeat(80)).length, 24);
+    assert.equal(ST.player.cleanName(null), '');
+    assert.equal(ST.player.cleanName(42), '42');
+    const w = ST.world.create({ seed: SEED, scenario: 'trader', name: '\u202Ekcah\u0007\u2066' });
+    assert.equal(w.player.name, 'kcah');
+    assert.equal(ST.world.create({ seed: SEED, scenario: 'trader', name: '\u0000\u200E' }).player.name, 'Captain');
+    const f = fresh();
+    f.player.name = 'Ev\u0000il\u202E Name\u2067';
+    const r = ST.save.import(ST.save.export(f));
+    assert.equal(r.world.player.name, 'Ev il Name');
+    f.player.name = 'y'.repeat(200);
+    assert.equal(ST.save.import(ST.save.export(f)).world.player.name.length, 24);
+    f.player.name = 12;
+    assert.equal(ST.save.import(ST.save.export(f)).world.player.name, '12');
+});
+
+await check('save-slot-size-limits', () => {
+    const w = fresh();
+    const store = fakeStorage();
+    assert.equal(ST.save.write(store, '1', w).ok, true);
+    const idxKey = 'aurago.desktop.startrader.saves.v1';
+    const good = store.get(idxKey);
+    assert.ok(good.length < 10000);
+    // a huge slot text is not parsed for its summary: the slot reads as empty and the import limit still applies
+    const big = 'x'.repeat(ST.save.K.MAX_IMPORT + 1);
+    store.set('aurago.desktop.startrader.save.2.v1', big);
+    let parsed = 0;
+    const parse = JSON.parse;
+    JSON.parse = function (t, r) { if (typeof t === 'string' && t.length > ST.save.K.MAX_IMPORT) parsed++; return parse.call(JSON, t, r); };
+    try {
+        const slots = ST.save.slots(store);
+        assert.equal(slots.find((s) => s.slot === '2').exists, false);
+        store.set(idxKey, big);
+        const again = ST.save.slots(store);
+        assert.equal(again.find((s) => s.slot === '1').exists, true, 'a huge index is ignored and rebuilt');
+    } finally { JSON.parse = parse; }
+    assert.equal(parsed, 0, 'no stored string above the import limit reaches JSON.parse');
 });
 
 summary();

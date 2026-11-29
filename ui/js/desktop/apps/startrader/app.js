@@ -363,6 +363,7 @@
         },
         newGame: (opts) => viaDebug((d) => d.newGame(opts), Promise.resolve(null)),
         goto: (state, params) => viaDebug((d) => d.goto(state, params), false),
+        overlay: (name, params) => viaDebug((d) => d.overlay(name, params), false),
         launch: () => viaDebug((d) => d.launch(), false),
         dock: (dockId) => viaDebug((d) => d.dock(dockId), false),
         give: (spec) => viaDebug((d) => d.give(spec), null),

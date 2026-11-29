@@ -206,6 +206,7 @@ function stubHarness(opts = {}) {
         },
         toast: (ref, o) => { log.toasts.push([typeof ref === 'string' ? ref : ref.key, typeof o === 'string' ? o : (o && o.tone) || 'info']); },
         confirm: () => Promise.resolve(true),
+        panel: (p) => { const r = doc.createElement('div'); [].concat((p && p.children) || []).forEach((c) => r.appendChild(c)); return { root: r }; },
         modalOpen: () => false
     };
     const texts = { t: (k) => k, fill: (k) => k, text: (r) => (r && r.key) || String(r || '') };
@@ -783,6 +784,82 @@ await run('flow-hyper-mid', ['flow-logic', 'flow', 'flow-space-actions', 'flow-s
         assert.equal(h.log.setSystem - before, 1, 'setSystem runs exactly once (mid called: ' + callMid + ')');
         assert.equal(h.flow.debug.world().loc.s, 3);
     }
+});
+
+await run('flow-sos-overlay-news-models', ['flow-logic', 'flow', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+    // sos: refusals are named, a success shows nothing of its own (the hail opens the conversation)
+    const h = stubHarness();
+    const sim = await launchStub(h, 'normal');
+    assert.equal(h.ST.flow.ACTION_MAP.sos, 'sos');
+    assert.equal(typeof h.inputHandlers.sos, 'function', 'sos is bound');
+    for (const [reason, key] of [['full', 'startrader.sim.reason.full'], ['hostiles', 'startrader.sim.reason.hostiles'], ['cooldown', 'startrader.sim.reason.cooldown'], ['weird', 'startrader.reason.generic']]) {
+        h.ST.sim.callForHelp = () => ({ ok: false, reason });
+        const n = h.log.msgs.length;
+        h.inputHandlers.sos({ action: 'sos' });
+        assert.equal(h.log.msgs.length, n + 1, reason);
+        assert.equal(h.log.msgs[n].key, key, reason);
+    }
+    let calls = 0;
+    h.ST.sim.callForHelp = (s, w) => { calls += 1; assert.ok(s === sim && w); return { ok: true, reason: null }; };
+    const n0 = h.log.msgs.length;
+    h.inputHandlers.sos({ action: 'sos' });
+    assert.equal(calls, 1); assert.equal(h.log.msgs.length, n0);
+    // debug.overlay opens through the game's own function
+    assert.equal(h.flow.debug.overlay('help'), true);
+    assert.equal(h.flow.state().overlay, 'help');
+    assert.equal(h.flow.debug.overlay('nonsense'), false);
+    h.flow.actions.closeOverlay();
+    // mission messages come from the result and are shown once, also when the spy sees the same answer
+    const ans = { changed: [{ state: 'done' }], msgs: [{ key: 'startrader.test.done', params: {} }] };
+    h.ST.missions.onEvent = () => ans;
+    h.ST.world.land = (w, s2, id) => { h.ST.missions.onEvent(w, { type: 'docked' }); w.loc.dock = id; return { ok: true, dock: id, msgs: ans.msgs, changed: true }; };
+    sim.end = { kind: 'dock', dockId: 'g0-s0-b1' };
+    h.env.frames(2);
+    assert.equal(h.log.toasts.filter((t) => t[0] === 'startrader.test.done').length, 1, 'shown once');
+    assert.ok(h.log.plays.includes('mission_complete'));
+    // without the field the spy's answer is the fallback
+    const h2 = stubHarness();
+    const sim2 = await launchStub(h2, 'normal');
+    h2.ST.missions.onEvent = () => ans;
+    h2.ST.world.land = (w, s2, id) => { h2.ST.missions.onEvent(w, { type: 'docked' }); w.loc.dock = id; return { ok: true, dock: id }; };
+    sim2.end = { kind: 'dock', dockId: 'g0-s0-b1' };
+    h2.env.frames(2);
+    assert.equal(h2.log.toasts.filter((t) => t[0] === 'startrader.test.done').length, 1, 'fallback shown once');
+    // the loading card waits for view.pending()
+    const h3 = stubHarness();
+    await h3.flow.debug.newGame({ difficulty: 'normal' });
+    let left = 3;
+    h3.ST.view3d.create = () => ({
+        kind: '3d', canvas: h3.env.g.document.createElement('canvas'), setSystem: () => Promise.resolve(), render() {}, resize() {}, setQuality() {},
+        camera() { return Promise.resolve(); }, screenToWorld: () => null, dispose() {}, hyper: () => Promise.resolve(), pending: () => left
+    });
+    h3.flow.debug.launch();
+    await settleN();
+    h3.env.advance(400);
+    await settleN();
+    assert.ok(!h3.log.modes.includes('mode:flight'), 'no flight input while models load');
+    assert.ok(h3.layers.screen.children.length > 0, 'the loading card is up');
+    left = 0;
+    h3.env.advance(300);
+    await settleN();
+    h3.env.frames(2);
+    assert.ok(h3.log.modes.includes('mode:flight'), 'flight starts when the models are there');
+    // a view that never finishes loading is let through after 8 seconds
+    const h4 = stubHarness();
+    await h4.flow.debug.newGame({ difficulty: 'normal' });
+    h4.ST.view3d.create = () => ({
+        kind: '3d', canvas: h4.env.g.document.createElement('canvas'), setSystem: () => Promise.resolve(), render() {}, resize() {}, setQuality() {},
+        camera() { return Promise.resolve(); }, screenToWorld: () => null, dispose() {}, hyper: () => Promise.resolve(), pending: () => 5
+    });
+    h4.flow.debug.launch();
+    await settleN();
+    h4.env.advance(7000);
+    await settleN();
+    assert.ok(!h4.log.modes.includes('mode:flight'));
+    h4.env.advance(1500);
+    await settleN();
+    h4.env.frames(2);
+    assert.ok(h4.log.modes.includes('mode:flight'), 'released after 8 s');
 });
 
 await run('flow-actions-map', ['flow', 'input'], async () => {

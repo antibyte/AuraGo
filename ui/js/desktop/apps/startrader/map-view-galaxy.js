@@ -365,12 +365,12 @@
             }
         }
 
-        drawGalaxyLabels(c2d, cam, w, h, data, look, sxy, onRoute, shade);
+        drawGalaxyLabels(c2d, cam, w, h, data, look, sxy, onRoute, shade, course);
         drawGalaxyMarks(c2d, cam, data, look, sxy, here, course);
         ST.mapMath.vignette(c2d, w, h);
     }
 
-    function drawGalaxyLabels(c2d, cam, w, h, data, look, sxy, onRoute, shade) {
+    function drawGalaxyLabels(c2d, cam, w, h, data, look, sxy, onRoute, shade, course) {
         const M = ST.mapMath;
         const systems = data.galaxy.systems;
         const loc = look.world.loc;
@@ -390,6 +390,37 @@
         c2d.font = FONT;
         c2d.textBaseline = 'alphabetic';
         const k = cam.zoom / cam.z0;
+        const gateAt = new Set((data.galaxy.gates || []).map(function (g) { return g.s; }));
+        function discR(s) {
+            return (M.STAR_PX[systems[s].star.binary ? 'binary' : systems[s].star.cls] || 3) * Math.sqrt(Math.min(2.5, k));
+        }
+        // every star disc, ring, gate glyph, route badge and the here-marker is an icon the labels must keep clear of
+        for (let s = 0; s < systems.length; s++) {
+            const p = sxy[s];
+            if (p[0] < -30 || p[1] < -30 || p[0] > w + 30 || p[1] > h + 30) continue;
+            const r = discR(s) + (systems[s].star.binary ? 5 : 2) + (gateAt.has(s) ? 5 : 0);
+            placer.block(p[0] - r, p[1] - r, r * 2, r * 2);
+        }
+        const ringR = new Map();
+        [[look.sel, 6], [look.hover, 4]].forEach(function (e) {
+            const pick = e[0];
+            if (!pick || pick.kind !== 'system' || pick.g !== data.g || !sxy[pick.s]) return;
+            const p = sxy[pick.s];
+            const r = 6 * Math.sqrt(Math.min(2.5, k)) + e[1] + 2;
+            ringR.set(pick.s, Math.max(r, ringR.get(pick.s) || 0));
+            placer.block(p[0] - r, p[1] - r, r * 2, r * 2);
+        });
+        if (course) {
+            course.path.forEach(function (s, i) {
+                const p = i > 0 && sxy[s];
+                if (p) placer.block(p[0] + 1, p[1] - 17, 16, 16);
+            });
+        }
+        if (data.g === loc.g && sxy[loc.s]) {
+            const p = sxy[loc.s];
+            const r = discR(loc.s);
+            placer.block(p[0] - 9, p[1] - r - 26, 18, 22);
+        }
         for (let i = 0; i < order.length; i++) {
             const s = order[i][0];
             const pri = order[i][1];
@@ -397,19 +428,23 @@
             if (p[0] < -50 || p[1] < -20 || p[0] > w + 50 || p[1] > h + 20) continue;
             const text = systems[s].name;
             const tw = c2d.measureText(text).width;
-            const r = (M.STAR_PX[systems[s].star.binary ? 'binary' : systems[s].star.cls] || 3) * Math.sqrt(Math.min(2.5, k));
+            const r = Math.max(discR(s) + (gateAt.has(s) ? 5 : 0), ringR.get(s) || 0);
             const spots = [
-                [p[0] + r + 5, p[1] + 4, 'left'], [p[0] - r - 5 - tw, p[1] + 4, 'left'],
-                [p[0] - tw / 2, p[1] - r - 7, 'left'], [p[0] - tw / 2, p[1] + r + 15, 'left']
+                [p[0] + r + 5, p[1] + 4], [p[0] - r - 5 - tw, p[1] + 4],
+                [p[0] - tw / 2, p[1] + r + 15], [p[0] - tw / 2, p[1] - r - 8],
+                [p[0] + r + 3, p[1] + r + 13], [p[0] - r - 3 - tw, p[1] + r + 13],
+                [p[0] + r + 3, p[1] - r - 5], [p[0] - r - 3 - tw, p[1] - r - 5]
             ];
-            for (let j = 0; j < spots.length; j++) {
-                const sp = spots[j];
-                if (placer.tryPlace(sp[0] - 2, sp[1] - 11, tw + 4, 14)) {
-                    c2d.textAlign = 'left';
-                    ST.mapMath.outlined(c2d, text, sp[0], sp[1], pri === 0 ? look.accent : (pri <= 3 ? look.ink : (pri === 4 ? look.ink : look.dim)), shade);
-                    break;
-                }
+            if (pri <= 3) {
+                // the places that matter (here, selected, route) may sit one step further out
+                const d = r + 13;
+                spots.push([p[0] + d, p[1] + 4], [p[0] - d - tw, p[1] + 4], [p[0] - tw / 2, p[1] + d + 12], [p[0] - tw / 2, p[1] - d - 4],
+                    [p[0] + d, p[1] + d + 8], [p[0] - d - tw, p[1] + d + 8], [p[0] + d, p[1] - d], [p[0] - d - tw, p[1] - d]);
             }
+            const at = placer.place(spots, tw, 14);
+            if (!at) continue;
+            c2d.textAlign = 'left';
+            ST.mapMath.outlined(c2d, text, at.x, at.y, pri === 0 ? look.accent : (pri <= 4 ? look.ink : look.dim), shade);
         }
     }
 

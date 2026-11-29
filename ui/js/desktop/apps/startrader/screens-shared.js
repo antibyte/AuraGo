@@ -238,7 +238,8 @@
             if (!faction || !ST.factions || !ST.art) return;
             const e = ST.factions.emblem(faction);
             if (!e) return;
-            ST.art.draw(c2d, e.sheet, e.frame, x, y, size, size, { tint: faction.colors && faction.colors.a });
+            const tint = faction.colors ? faction.colors.a : null;
+            ST.art.draw(c2d, e.sheet, e.frame, x, y, size, size, { tint: tint && ST.kitIcons && ST.kitIcons.lift ? ST.kitIcons.lift(tint) : tint });
         } catch (err) {
             // an empty frame is the fallback
         }
