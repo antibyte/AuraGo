@@ -1890,8 +1890,8 @@
 .stt-app .stt-hub.stt-is-tight .stt-shipyard .stt-yard-chip--len { display: none; }
 .stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-facts { gap: 4px; }
 .stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-chip { padding: 2px 7px; }
-.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-detail .stt-g-spec__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-detail .stt-g-spec { grid-template-columns: 116px minmax(36px, 1fr) 42px 58px; gap: 6px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-detail .stt-g-spec__label { white-space: normal; overflow-wrap: anywhere; line-height: 1.1; letter-spacing: 0.04em; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-detail .stt-g-spec { grid-template-columns: 138px minmax(60px, 1fr) max-content max-content; gap: 6px; }
 /* the buy bar keeps prices and button side by side, so the detail panel above it keeps its height */
 .stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-buybar { flex-wrap: nowrap; gap: 8px; align-items: center; padding: 6px 12px; }
 .stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-prices { flex: 1 1 150px; }
