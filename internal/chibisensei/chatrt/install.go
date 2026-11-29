@@ -124,6 +124,11 @@ func (m *Manager) beginInstall(ctx context.Context) (*installOp, error) {
 		return nil, ErrUnsupported
 	}
 	if m.Installed() {
+		m.mu.Lock()
+		m.lastErrCode = ""
+		m.gpuFailed = false
+		m.failedFor = ""
+		m.mu.Unlock()
 		done := make(chan struct{})
 		close(done)
 		return &installOp{done: done}, nil

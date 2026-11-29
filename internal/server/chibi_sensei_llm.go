@@ -158,6 +158,13 @@ func (c chibiLLM) Complete(ctx context.Context, rt *chibiRoute, system, user str
 	if s.Guardian != nil {
 		guardian = s.Guardian
 	}
+	scanSys, withholdSys := security.GateScanComposedPrompt(guardian, system)
+	if withholdSys {
+		if s.Logger != nil {
+			s.Logger.Warn("[ChibiSensei] System prompt withheld by the injection scan", "threat", scanSys.Level.String(), "patterns", scanSys.Patterns, "incomplete", scanSys.Incomplete)
+		}
+		return "", errChibiWithheld
+	}
 	scan, withhold := security.GateScanComposedPrompt(guardian, user)
 	if withhold {
 		if s.Logger != nil {

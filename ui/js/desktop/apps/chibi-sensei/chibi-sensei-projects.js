@@ -146,7 +146,10 @@
             el('h3', { text: t('chibi_sensei.projects.empty_title') }),
             el('p', { class: 'csn-muted', text: t('chibi_sensei.projects.empty_text') }));
         empty.hidden = true;
+        const logoPath = '/img/chibi-sensei-home.webp';
         const node = el('section', { class: 'csn-start-view', ariaLabel: t('chibi_sensei.projects.title'), dataset: { csn: 'projects' } },
+            el('img', { class: 'csn-start-logo', src: window.AuraLazyAssets?.versionedURL(logoPath) || logoPath,
+                alt: '', width: 768, height: 384, decoding: 'async', draggable: 'false' }),
             el('header', { class: 'csn-start-head' },
                 el('div', { class: 'csn-start-copy' }, el('h2', { text: t('chibi_sensei.projects.title') }), el('p', { class: 'csn-muted', text: t('chibi_sensei.projects.intro') })),
                 el('div', { class: 'csn-actions' }, toggle, newButton)),

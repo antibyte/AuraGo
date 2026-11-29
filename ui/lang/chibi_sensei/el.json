@@ -1041,5 +1041,8 @@
   "chibi_sensei.skip.storage_full": "δεν υπάρχει αρκετός χώρος αποθήκευσης",
   "chibi_sensei.skip.manifest_invalid": "μη έγκυρη λίστα αρχείων",
   "chibi_sensei.skip.gguf_invalid": "μη έγκυρο αρχείο GGUF",
-  "chibi_sensei.skip.unknown": "άγνωστος λόγος"
+  "chibi_sensei.skip.unknown": "άγνωστος λόγος",
+  "chibi_sensei.warning.smoke_failed": "Ο γρήγορος έλεγχος μετά την εκπαίδευση δεν έλαβε απάντηση από το μοντέλο. Το αρχείο μοντέλου διατηρείται και η εκτέλεση παραμένει επιτυχής. Δοκίμασε τη συνομιλία στο βήμα Δοκιμή· αν αποτύχει κι εκεί, εκπαίδευσε ξανά.",
+  "chibi_sensei.warning.notebook_still_running": "Το σημειωματάριο Kaggle εξακολουθεί να εκτελείται, γι’ αυτό το AuraGo το διατήρησε. Σταμάτησε ή διέγραψέ το στο Kaggle όταν δεν το χρειάζεσαι πλέον.",
+  "chibi_sensei.warning.submit_unknown_kept": "Το AuraGo βρήκε το σημειωματάριο στο Kaggle μετά από αβέβαιη εκκίνηση, οπότε η θέση υπολογισμού Kaggle παραμένει δεσμευμένη μέχρι να την αποδεσμεύσει διαχειριστής στην εφαρμογή Kaggle."
 }

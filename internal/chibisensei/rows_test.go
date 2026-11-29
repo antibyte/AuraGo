@@ -66,6 +66,7 @@ func TestStructureProblems(t *testing.T) {
 		{"system middle", "chat", m("user", "system", "assistant"), RecipeAssistant, []string{"role_order"}},
 		{"text assistant", "text", nil, RecipeAssistant, []string{"text_outside_free"}},
 		{"text free", "text", nil, RecipeFree, nil},
+		{"chat free", "chat", m("user", "assistant"), RecipeFree, []string{"chat_in_free"}},
 	}
 	for _, c := range cases {
 		if got := StructureProblems(c.kind, c.msgs, c.recipe); !reflect.DeepEqual(got, c.want) {

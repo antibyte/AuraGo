@@ -11,13 +11,17 @@ const (
 	// lateReadGrace is how long past the deadline a failing status read keeps the run waiting before it times out:
 	// one refused or failed read says nothing about whether the session finished.
 	lateReadGrace = 30 * time.Minute
+
+	untrackedNotFoundNeeded = 3
+	untrackedNotFoundSpan   = 60 * time.Second
 )
 
 type remoteView struct {
-	status  string // upper-case Kaggle session status
-	final   string // completed | failed | cancelled; "" while running
-	polled  bool   // a read happened
-	untrack bool   // the tracked job lost its outcome: switch to status reads
+	status   string // upper-case Kaggle session status
+	final    string // completed | failed | cancelled; "" while running
+	polled   bool   // a read happened
+	notFound bool   // untracked session read answered 403/404
+	untrack  bool   // the tracked job lost its outcome: switch to status reads
 }
 
 // readRemote reads the tracked save_kernel job, or (untracked) get_kernel_session_status at most every 10 s
@@ -48,7 +52,7 @@ func (o *Orchestrator) readRemote(ctx context.Context, r Run, force bool) (remot
 	data, err := o.readOp(ctx, "get_kernel_session_status", map[string]any{"userName": rem.Owner,
 		"kernelSlug": rem.NotebookSlug})
 	if IsKaggleNotFound(err) {
-		return remoteView{status: "NOT_FOUND", final: KaggleJobFailed, polled: true}, nil
+		return remoteView{status: "NOT_FOUND", notFound: true, polled: true}, nil
 	}
 	if err != nil {
 		return remoteView{}, err
@@ -76,6 +80,33 @@ func (o *Orchestrator) stepRunning(ctx context.Context, r Run) (stepResult, erro
 		_, err := o.commit(ctx, r, NewRunEvent("kaggle", map[string]any{"step": StepSaveKernel, "untracked": true}),
 			func(x *Run) { x.Remote.Untracked, x.Remote.KernelVersion = true, max(x.Remote.KernelVersion, 1) })
 		return stepResult{progressed: true}, err
+	case v.notFound:
+		count := rem.UntrackedNotFoundCount + 1
+		since := rem.UntrackedNotFoundSince
+		sinceTime, perr := time.Parse(time.RFC3339, since)
+		if perr != nil || since == "" {
+			since = ts(now)
+			sinceTime = now
+		}
+		if count >= untrackedNotFoundNeeded && now.Sub(sinceTime) >= untrackedNotFoundSpan {
+			setStatus := func(x *Run) {
+				x.Remote.RemoteStatus = "NOT_FOUND"
+				x.Remote.UntrackedNotFoundCount = count
+				x.Remote.UntrackedNotFoundSince = since
+			}
+			if r.CancelRequested {
+				return o.endRun(ctx, r, RunCancelled, codeCancelled, "", setStatus)
+			}
+			return o.transition(ctx, r, RunDownloading, map[string]any{"remote": KaggleJobFailed, "remote_status": "NOT_FOUND"}, setStatus)
+		}
+		if _, cerr := o.commit(ctx, r, RunEvent{}, func(x *Run) {
+			x.Remote.LastPolled = ts(now)
+			x.Remote.UntrackedNotFoundCount = count
+			x.Remote.UntrackedNotFoundSince = since
+		}); cerr != nil {
+			return stepResult{}, cerr
+		}
+		return stepResult{wait: o.iv.untrackedPoll}, nil
 	case v.final != "":
 		setStatus := func(x *Run) {
 			if v.status != "" {
@@ -92,7 +123,11 @@ func (o *Orchestrator) stepRunning(ctx context.Context, r Run) (stepResult, erro
 	var muts []func(*Run)
 	ev := RunEvent{}
 	if v.polled && rem.Untracked {
-		muts = append(muts, func(x *Run) { x.Remote.LastPolled = ts(now) })
+		muts = append(muts, func(x *Run) {
+			x.Remote.LastPolled = ts(now)
+			x.Remote.UntrackedNotFoundCount = 0
+			x.Remote.UntrackedNotFoundSince = ""
+		})
 	}
 	if v.status != "" && v.status != rem.RemoteStatus {
 		muts = append(muts, func(x *Run) { x.Remote.RemoteStatus = v.status })

@@ -83,6 +83,10 @@ func TestJSONLShapesMap(t *testing.T) {
 	if stats.Valid != 0 || len(stats.Issues) != 1 || stats.Issues[0].MessageKey != "chibi_sensei.import.text_needs_free" {
 		t.Fatalf("assistant text: %+v", stats)
 	}
+	_, stats = parseAll(t, `{"messages":[{"role":"user","content":"q"},{"role":"assistant","content":"a"}]}`, "jsonl", RecipeFree)
+	if stats.Valid != 0 || len(stats.Issues) != 1 {
+		t.Fatalf("free chat: %+v", stats)
+	}
 	var got []ImportRow
 	_, _, _, err := ParseImport([]byte(`{"prompt":"p","completion":"c"}`), "jsonl", Mapping{SystemText: "Be brief"}, RecipeAssistant, 0,
 		func(r ImportRow) bool { got = append(got, r); return true })

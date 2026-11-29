@@ -1041,5 +1041,8 @@
   "chibi_sensei.skip.storage_full": "otillräckligt lagringsutrymme",
   "chibi_sensei.skip.manifest_invalid": "ogiltig fillista",
   "chibi_sensei.skip.gguf_invalid": "ogiltig GGUF-fil",
-  "chibi_sensei.skip.unknown": "okänd orsak"
+  "chibi_sensei.skip.unknown": "okänd orsak",
+  "chibi_sensei.warning.smoke_failed": "Snabbkontrollen efter träningen fick inget svar från modellen. Modellfilen behålls och körningen räknas fortfarande som lyckad. Testa chatten i steget Test; om det misslyckas där också, träna igen.",
+  "chibi_sensei.warning.notebook_still_running": "Kaggle-anteckningsboken körs fortfarande, så AuraGo behöll den. Stoppa eller ta bort den på Kaggle när du inte behöver den längre.",
+  "chibi_sensei.warning.submit_unknown_kept": "AuraGo hittade anteckningsboken på Kaggle efter en osäker start, så Kaggle-beräkningsplatsen förblir reserverad tills en administratör frigör den i Kaggle-appen."
 }

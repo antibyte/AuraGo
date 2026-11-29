@@ -62,7 +62,11 @@ func TestChecksFireOnFixtures(t *testing.T) {
 				t.Errorf("%d rows: %+v, want %s", n, got, want)
 			}
 		}
-		res, _ := runCheck(t, CheckInput{Project: Project{ProjectSummary: ProjectSummary{Recipe: RecipeFree}}, Rows: uniqueRows(25, longAnswer, 100)})
+		freeRows := make([]CheckRow, 25)
+		for i := range freeRows {
+			freeRows[i] = CheckRow{ID: int64(i + 1), Seq: int64(i + 1), Kind: rowKindText, Split: "auto", EstTokens: 100, ContentHash: fmt.Sprintf("free-%d", i)}
+		}
+		res, _ := runCheck(t, CheckInput{Project: Project{ProjectSummary: ProjectSummary{Recipe: RecipeFree}}, Rows: freeRows})
 		if got := findCheck(res, "count_min"); got.Level != "block" || got.Args["tokens"] != 2500 {
 			t.Errorf("free rows: %+v", got)
 		}

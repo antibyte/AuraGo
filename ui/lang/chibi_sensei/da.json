@@ -1041,5 +1041,8 @@
   "chibi_sensei.skip.storage_full": "ikke nok lagerplads",
   "chibi_sensei.skip.manifest_invalid": "ugyldig filliste",
   "chibi_sensei.skip.gguf_invalid": "ugyldig GGUF-fil",
-  "chibi_sensei.skip.unknown": "ukendt årsag"
+  "chibi_sensei.skip.unknown": "ukendt årsag",
+  "chibi_sensei.warning.smoke_failed": "Hurtigtjekket efter træningen fik intet svar fra modellen. Modelfilen beholdes, og kørslen lykkes stadig. Prøv chatten i Test-trinnet; hvis det også fejler der, så træn igen.",
+  "chibi_sensei.warning.notebook_still_running": "Kaggle-notebooken kører stadig, så AuraGo beholdt den. Stop eller slet den på Kaggle, når du ikke længere har brug for den.",
+  "chibi_sensei.warning.submit_unknown_kept": "AuraGo fandt notebooken på Kaggle efter en usikker start, så Kaggle-beregningspladsen forbliver reserveret, indtil en administrator frigiver den i Kaggle-appen."
 }

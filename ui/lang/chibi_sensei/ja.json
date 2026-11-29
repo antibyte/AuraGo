@@ -1041,5 +1041,8 @@
   "chibi_sensei.skip.storage_full": "ストレージの空き容量が不足",
   "chibi_sensei.skip.manifest_invalid": "ファイル一覧が無効",
   "chibi_sensei.skip.gguf_invalid": "GGUF ファイルが無効",
-  "chibi_sensei.skip.unknown": "理由不明"
+  "chibi_sensei.skip.unknown": "理由不明",
+  "chibi_sensei.warning.smoke_failed": "学習後のクイックチェックでモデルから応答がありませんでした。モデルファイルは保持され、実行は成功のままです。テスト手順のチャットを試してください。そこでも失敗する場合は再学習してください。",
+  "chibi_sensei.warning.notebook_still_running": "Kaggle ノートブックがまだ実行中のため、AuraGo は保持しました。不要になったら Kaggle 上で停止または削除してください。",
+  "chibi_sensei.warning.submit_unknown_kept": "不確実な開始の後に AuraGo が Kaggle 上でノートブックを検出したため、管理者が Kaggle アプリで解放するまで Kaggle の計算スロットは予約されたままになります。"
 }

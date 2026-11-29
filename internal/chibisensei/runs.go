@@ -182,8 +182,10 @@ type RunRemote struct {
 	Jobs          []KaggleStep `json:"jobs"`
 	KernelVersion int          `json:"kernel_version"` // save_kernel versionNumber; 0 = unknown
 	KernelID      int64        `json:"kernel_id"`
-	RemoteStatus  string       `json:"remote_status"` // last Kaggle session status (upper case)
-	Untracked     bool         `json:"untracked"`     // running without a usable save_kernel receipt (status reads only)
+	RemoteStatus           string `json:"remote_status"` // last Kaggle session status (upper case)
+	Untracked              bool   `json:"untracked"`     // running without a usable save_kernel receipt (status reads only)
+	UntrackedNotFoundCount int    `json:"untracked_not_found_count,omitempty"`
+	UntrackedNotFoundSince string `json:"untracked_not_found_since,omitempty"`
 
 	// Timeline (RFC 3339; "" = not yet).
 	Submitted          string `json:"submitted"`            // save_kernel admitted

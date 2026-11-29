@@ -98,8 +98,10 @@
     const FLAG_KEYS = {
         duplicate: 'chibi_sensei.flag.duplicate', too_long: 'chibi_sensei.flag.too_long', structure: 'chibi_sensei.flag.structure',
         short_answer: 'chibi_sensei.flag.short_answer', conflict: 'chibi_sensei.flag.conflict',
-        json_invalid: 'chibi_sensei.flag.json_invalid', invalid_json: 'chibi_sensei.flag.json_invalid'
+        json_invalid: 'chibi_sensei.flag.json_invalid', invalid_json: 'chibi_sensei.flag.json_invalid',
+        rare_label: 'chibi_sensei.checks.name_label_balance'
     };
+    const FLAG_FILTER_IDS = ['structure', 'short_answer', 'duplicates', 'conflicts', 'too_long', 'label_balance', 'json_valid'];
     const SPLIT_IDS = ['auto', 'train', 'eval', 'exclude'];
     const SPLIT_KEYS = {
         auto: 'chibi_sensei.split.auto', train: 'chibi_sensei.split.train', eval: 'chibi_sensei.split.eval', exclude: 'chibi_sensei.split.exclude'
@@ -147,17 +149,28 @@
         const opener = document.activeElement;
         const content = el('div', { class: 'csn-dialog-form' }, el('h3', { text: titleText }));
         const node = el('dialog', { class: 'csn-dialog', ariaLabel: titleText, dataset: { csn: name, wide: wide ? '1' : '0' } }, content);
+        let suspended = false;
         const handle = {
             node, content, onClose: null,
-            close() { if (node.open) node.close(); },
-            open() { (inst.root || inst.host || document.body).appendChild(node); node.showModal(); }
+            close() { suspended = false; if (node.open) node.close(); },
+            open() { if (!node.isConnected) (inst.root || inst.host || document.body).appendChild(node); if (!node.open) node.showModal(); },
+            async outside(fn) {
+                suspended = true;
+                if (node.open) node.close();
+                try { return await fn(); } finally {
+                    suspended = false;
+                    if (!inst.disposed && node.isConnected && !node.open) node.showModal();
+                }
+            }
         };
+        const cleanup = inst.bag.add(() => { node.remove(); });
         node.addEventListener('close', () => {
+            if (suspended) return;
             node.remove();
+            if (typeof inst.bag.remove === 'function') inst.bag.remove(cleanup);
             if (handle.onClose) handle.onClose();
             if (opener && typeof opener.focus === 'function' && opener.isConnected) opener.focus();
         });
-        inst.bag.add(() => { node.remove(); });
         return handle;
     }
 
@@ -199,7 +212,7 @@
         const anyOption = { value: '', label: t('chibi_sensei.table.filter_any') };
         const splitFilter = selectEl([anyOption].concat(SPLIT_IDS.map(id => ({ value: id, label: t(SPLIT_KEYS[id]) }))), '', { ariaLabel: t('chibi_sensei.table.filter_split'), dataset: { csn: 'filter-split' } });
         const sourceFilter = selectEl([anyOption].concat(SOURCE_IDS.map(id => ({ value: id, label: t(SOURCE_KEYS[id]) }))), '', { ariaLabel: t('chibi_sensei.table.filter_source'), dataset: { csn: 'filter-source' } });
-        const flagFilter = selectEl([anyOption].concat(P.CHECK_IDS.map(id => ({ value: id, label: t(CHECK_NAME_KEYS[id]) }))), '', { ariaLabel: t('chibi_sensei.table.filter_flag'), dataset: { csn: 'filter-flag' } });
+        const flagFilter = selectEl([anyOption].concat(FLAG_FILTER_IDS.map(id => ({ value: id, label: t(CHECK_NAME_KEYS[id]) }))), '', { ariaLabel: t('chibi_sensei.table.filter_flag'), dataset: { csn: 'filter-flag' } });
         const sortSelect = selectEl([{ value: 'seq', label: t('chibi_sensei.table.sort_seq') }, { value: 'est_tokens', label: t('chibi_sensei.table.sort_tokens') }], 'seq', { ariaLabel: t('chibi_sensei.table.sort_label'), dataset: { csn: 'sort' } });
         const sendSearch = P.debounce(() => dispatch({ type: 'filter', patch: { q: search.value.trim() } }), 300);
         search.addEventListener('input', sendSearch);

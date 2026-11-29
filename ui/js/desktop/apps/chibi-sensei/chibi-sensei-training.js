@@ -664,9 +664,11 @@
         let seq = 0;
         let pfSeq = 0;
         let saving = false;
-        let loadedRev = null;
+        let loadedPlanSig = null;
         let mode = '';
         const openDetails = new Set();
+
+        const projectPlanSig = p => (p ? JSON.stringify([p.data_rev, p.profile_id || '', p.preset || '', p.overrides || {}]) : '');
 
         const showError = (text, withReload) => { error.textContent = text || ''; error.hidden = !text; errorReload.hidden = !(text && withReload); };
         const currentPreset = () => (inst.project && PRESETS.indexOf(inst.project.preset) >= 0 ? inst.project.preset : 'balanced');
@@ -851,7 +853,7 @@
             loadPreflight();
             const mine = ++seq;
             const id = inst.project.id;
-            loadedRev = inst.project.data_rev;
+            loadedPlanSig = projectPlanSig(inst.project);
             try {
                 const result = await Promise.all(PRESETS.map(preset => inst.api.plan(id, preset)));
                 if (disposed || mine !== seq) return;
@@ -967,7 +969,7 @@
             inst.bus.on('rows', again),
             inst.bus.on('checks', again),
             inst.bus.on('project', () => {
-                if (inst.project && inst.project.data_rev !== loadedRev) again(); else paintAll();
+                if (inst.project && projectPlanSig(inst.project) !== loadedPlanSig) again(); else paintAll();
             }),
             inst.bus.on('readonly', () => { paintAll(); pf.repaint(); }),
             inst.bus.on('run', run => { arrange(); if (run && P.runTerminal(run.state)) againPreflight(); }),

@@ -402,8 +402,9 @@
             return art;
         }
 
-        selectFixes.addEventListener('click', () => { boxes.forEach(b => { b.box.checked = b.action === 'fix'; }); sync(); });
-        selectNone.addEventListener('click', () => { boxes.forEach(b => { b.box.checked = false; }); sync(); });
+        selectFixes.addEventListener('click', () => { boxes.forEach(b => { if (!b.box.disabled) b.box.checked = b.action === 'fix'; }); sync(); });
+        selectNone.addEventListener('click', () => { boxes.forEach(b => { if (!b.box.disabled) b.box.checked = false; }); sync(); });
+        const reviewSeq = inst.projectSeq;
         apply.addEventListener('click', async () => {
             const ids = chosen();
             if (busy || inst.readonly || !ids.length) return;
@@ -412,22 +413,33 @@
             err.show('');
             try {
                 const res = await inst.api.applySuggestions(job.id, ids);
-                if (inst.disposed) return;
+                if (inst.disposed || reviewSeq !== inst.projectSeq) return;
                 const applied = Number(res && res.applied) || 0;
                 inst.notify(P.plural(t, 'chibi_sensei.review.applied', applied, { count: P.format.number(applied) }), 'info');
                 reportBatch(inst, res && res.batch_id, 'clean', applied);
                 refreshRows(inst);
-                const skipped = res && Array.isArray(res.skipped) ? res.skipped.length : 0;
+                const skippedList = res && Array.isArray(res.skipped) ? res.skipped : [];
+                const skipped = skippedList.length;
                 if (skipped > 0) {
+                    const skippedSet = new Set(skippedList.map(Number));
+                    const chosenSet = new Set(ids.map(Number));
+                    boxes.forEach(b => {
+                        if (chosenSet.has(Number(b.rowId)) && !skippedSet.has(Number(b.rowId))) {
+                            b.box.checked = false;
+                            b.box.disabled = true;
+                        }
+                    });
                     const note = P.plural(t, 'chibi_sensei.review.skipped', skipped, { count: P.format.number(skipped) });
                     addEntry(inst, 'applied-' + job.id, { type: 'note', text: note });
                     dlg.content.insertBefore(el('p', { class: 'csn-muted', role: 'status', dataset: { csn: 'review-skipped' }, text: note }), body);
+                    busy = false;
                     sync();
                     return;
                 }
+                dropEntry(inst, job.id);
                 dlg.close();
             } catch (e) {
-                if (inst.disposed || (e && e.aborted)) return;
+                if (inst.disposed || reviewSeq !== inst.projectSeq || (e && e.aborted)) return;
                 err.show(inst.handleError(e));
                 busy = false;
                 sync();

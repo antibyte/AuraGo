@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -69,6 +70,17 @@ func normalizeLabels(taskKind string, labels []string) ([]string, []Issue) {
 		n := utf8.RuneCountInString(l)
 		if n < 1 || n > 64 {
 			issues = append(issues, issue("labels", "project.labels", "A label needs 1 to 64 characters."))
+			continue
+		}
+		hasControl := false
+		for _, r := range l {
+			if unicode.IsControl(r) {
+				hasControl = true
+				break
+			}
+		}
+		if hasControl {
+			issues = append(issues, issue("labels", "project.labels", "Labels cannot contain control characters or line breaks."))
 			continue
 		}
 		if seen[l] {

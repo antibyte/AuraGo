@@ -440,3 +440,111 @@ func TestWaiterForSlotLeavesWhenInstanceIsRetired(t *testing.T) {
 		t.Fatal("the waiter kept waiting for the slot of a retired instance")
 	}
 }
+
+func TestBackendSwitchClearsInstallErrorAndAlreadyInstalledBeginInstall(t *testing.T) {
+	ctx := context.Background()
+	l := newFakeLauncher(false)
+	l.hw = llamacpp.HardwareInfo{NVIDIA: true}
+	l.installFn = func(context.Context, func(string, int64)) error {
+		return errors.New("network timeout")
+	}
+	fx := newFixture(t, l)
+	fx.setConfig(func(c *Config) { c.Backend = "cuda" })
+	if err := fx.m.Install(ctx); err == nil {
+		t.Fatal("expected install error")
+	}
+	if st := fx.m.Status(ctx); st.State != "failed" {
+		t.Fatalf("state = %q, want failed", st.State)
+	}
+	// Switching to an already-installed CPU backend clears lastErrCode and reports ready.
+	l.mu.Lock()
+	l.verified = true
+	l.mu.Unlock()
+	fx.setConfig(func(c *Config) { c.Backend = "cpu" })
+	if st := fx.m.Status(ctx); st.State != "ready" || st.Download.ErrorCode != "" {
+		t.Fatalf("after backend switch state = %+v, want ready without error", st)
+	}
+	// Also BeginInstall on an already-installed runtime clears any stale error/fallback.
+	fx.m.mu.Lock()
+	fx.m.lastErrCode = "download_failed"
+	fx.m.gpuFailed = true
+	fx.m.failedFor = "cpu"
+	fx.m.mu.Unlock()
+	done, err := fx.m.BeginInstall(ctx)
+	if err != nil {
+		t.Fatalf("BeginInstall: %v", err)
+	}
+	<-done
+	if st := fx.m.Status(ctx); st.State != "ready" || st.Download.ErrorCode != "" || st.Fallback {
+		t.Fatalf("after BeginInstall state = %+v, want ready with cleared error/fallback", st)
+	}
+}
+
+func TestRetireGracefullyPreservesContextError(t *testing.T) {
+	l := newFakeLauncher(true)
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	l.launchFn = func(context.Context, LaunchSpec) (Process, error) {
+		p := l.newProc(false)
+		p.chatFn = func(context.Context, ChatRequest, func(string)) (ChatStats, error) {
+			close(entered)
+			<-release
+			return ChatStats{}, fmt.Errorf("upstream: %w", ErrContext)
+		}
+		return p, nil
+	}
+	fx := newFixture(t, l)
+	instA := fx.acquire("a")
+
+	chatErr := make(chan error, 1)
+	go func() {
+		_, err := instA.Chat(context.Background(), ChatRequest{Messages: []Message{{Role: "user", Content: "hi"}}}, nil)
+		chatErr <- err
+	}()
+	<-entered
+
+	// Trigger graceful retirement while chat is active.
+	fx.setConfig(func(c *Config) { c.ContextSize = 8192 })
+	doneNew := make(chan error, 1)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		lease, err := fx.m.Acquire(ctx, fx.model("a"))
+		if err == nil {
+			lease.Release()
+		}
+		doneNew <- err
+	}()
+	waitFor(t, "retiring set", func() bool {
+		fx.m.mu.Lock()
+		defer fx.m.mu.Unlock()
+		return len(fx.m.retiring) == 1
+	})
+	close(release)
+	got := <-chatErr
+	instA.Release()
+	if !errors.Is(got, ErrContext) {
+		t.Fatalf("Instance.Chat err = %v, want ErrContext (not ErrStopped)", got)
+	}
+	if err := <-doneNew; err != nil {
+		t.Fatalf("replacement Acquire err = %v", err)
+	}
+}
+
+func TestStopKeyStopsOnlyTargetKey(t *testing.T) {
+	l := newFakeLauncher(true)
+	fx := newFixture(t, l)
+	fx.acquire("a").Release()
+	fx.acquire("b").Release()
+	fx.m.StopKey(context.Background(), "a")
+	if !l.procs[0].isStopped() {
+		t.Fatal("instance a was not stopped")
+	}
+	if l.procs[1].isStopped() {
+		t.Fatal("instance b should remain running")
+	}
+	st := fx.m.Status(context.Background())
+	if len(st.Instances) != 1 || st.Instances[0].Key != "b" {
+		t.Fatalf("remaining instances = %+v, want [b]", st.Instances)
+	}
+}

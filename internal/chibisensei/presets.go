@@ -57,7 +57,7 @@ func PresetHyper(p *Profile, preset, method string, nTrain, p95 int, o Overrides
 	switch preset {
 	case "quick":
 		epochs, evalSamples = 1, 30
-		lora.R, lora.Alpha = max(1, base.R/2), base.R
+		lora.R, lora.Alpha = max(1, base.R/2), max(1, base.Alpha/2)
 	case "thorough":
 		epochs, evalSamples = min(BaseEpochs(nTrain)+1, 4), 200
 		lora.R, lora.Alpha = 2*base.R, 2*base.Alpha

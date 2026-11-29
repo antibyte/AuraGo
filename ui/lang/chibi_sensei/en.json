@@ -1041,5 +1041,8 @@
   "chibi_sensei.skip.storage_full": "not enough storage space",
   "chibi_sensei.skip.manifest_invalid": "invalid file list",
   "chibi_sensei.skip.gguf_invalid": "invalid GGUF file",
-  "chibi_sensei.skip.unknown": "unknown reason"
+  "chibi_sensei.skip.unknown": "unknown reason",
+  "chibi_sensei.warning.smoke_failed": "The quick check after training got no answer from the model. The model file is kept and the run still succeeds. Try the chat in the Test step; if it fails there too, train again.",
+  "chibi_sensei.warning.notebook_still_running": "The Kaggle notebook is still running, so AuraGo kept it. Stop or delete it on Kaggle when you no longer need it.",
+  "chibi_sensei.warning.submit_unknown_kept": "AuraGo found the notebook on Kaggle after an uncertain start, so the Kaggle compute slot remains reserved until an administrator releases it in the Kaggle app."
 }

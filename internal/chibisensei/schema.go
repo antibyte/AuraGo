@@ -26,6 +26,8 @@ CREATE INDEX IF NOT EXISTS rows_tokens ON dataset_rows(project_id, est_tokens);
 CREATE TABLE IF NOT EXISTS row_history(id INTEGER PRIMARY KEY, project_id TEXT NOT NULL, row_id INTEGER NOT NULL,
   batch_id TEXT NOT NULL, op TEXT NOT NULL, before_json TEXT, after_rev INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS history_batch ON row_history(batch_id, id);
+CREATE INDEX IF NOT EXISTS history_row ON row_history(project_id, row_id, after_rev);
+CREATE INDEX IF NOT EXISTS history_project_batch ON row_history(project_id, batch_id);
 CREATE TABLE IF NOT EXISTS batches(batch_id TEXT PRIMARY KEY, project_id TEXT NOT NULL, kind TEXT NOT NULL,
   row_count INTEGER NOT NULL DEFAULT 0, undone INTEGER NOT NULL DEFAULT 0, open INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS batches_project ON batches(project_id, created);

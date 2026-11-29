@@ -346,7 +346,7 @@ func (s *Service) download(ctx context.Context, c *Client, op Operation, params 
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, &APIError{Status: resp.StatusCode}
+		return nil, &APIError{Status: resp.StatusCode, RetryAfter: parseRetryAfter(resp)}
 	}
 	if resp.ContentLength > int64(s.current().Config.MaxTransferMB)<<20 {
 		return nil, errors.New("download exceeds configured transfer limit")

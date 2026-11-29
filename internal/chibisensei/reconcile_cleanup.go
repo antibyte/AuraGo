@@ -21,6 +21,7 @@ const (
 	cleanFailed     = "failed"
 
 	stepCleanStaged   = "cleanup_staged"         // key of the retry counter in Remote.Attempts
+	stepCleanJobs     = "cleanup_jobs"           // key of the retry counter for unreadable local transfer jobs
 	stepReleaseKept   = "cleanup_release_kept"   // 1 = the unknown save job is not released (second proof missing)
 	stepReleaseRounds = "cleanup_release_rounds" // failed get_kernel reads before the release
 	stepGoneChecked   = "cleanup_gone_checked"   // 1 = the fresh status read confirmed "gone", 2 = it found the session running
@@ -39,14 +40,29 @@ func markCleanup(x *Run, res, outcome string) {
 // in Remote.EndState. It never waits for Kaggle: a refused or failed delete becomes a leftover.
 func (o *Orchestrator) stepCleaning(ctx context.Context, r Run) (stepResult, error) {
 	rem := r.Remote
+	var readErr error
 	for _, rec := range rem.Jobs {
 		if rec.JobID == "" || !jobActive(rec.Status) || rec.Step == StepDeleteDataset || rec.Step == StepDeleteKernel {
 			continue
 		}
-		// A failed read means the job may still be active: wait, never remove files under a running transfer.
-		if job, err := o.drv.Job(ctx, rec.JobID); err != nil || jobActive(job.Status) {
+		job, err := o.drv.Job(ctx, rec.JobID)
+		if err == nil && jobActive(job.Status) {
 			return stepResult{wait: o.iv.localJob}, nil
 		}
+		if err != nil && readErr == nil {
+			readErr = err
+		}
+	}
+	if readErr != nil {
+		round := rem.Attempts[stepCleanJobs] + 1
+		if round < maxStagedRounds {
+			_, err := o.commit(ctx, r, RunEvent{}, func(x *Run) { setAttempt(x, stepCleanJobs, round) })
+			if err != nil {
+				return stepResult{}, err
+			}
+			return stepResult{wait: o.iv.localJob}, nil
+		}
+		o.log.Warn("Chibi Sensei cleaning proceeded after repeated job read errors", "run", r.ID, "error", readErr)
 	}
 	if res, handled, err := o.releaseUnknownSave(ctx, r); handled {
 		return res, err
@@ -166,7 +182,7 @@ func (o *Orchestrator) cleanResource(ctx context.Context, r Run, res string) (st
 	}
 	t, err := o.kaggleStep(ctx, r, step, op, "", "", params)
 	if err != nil {
-		return o.localError(ctx, r, err)
+		return o.retryCleanup(ctx, r, res, err)
 	}
 	if t.blocked != nil {
 		if errors.Is(t.blocked, ErrKaggleRefused) || errors.Is(t.blocked, ErrDesktopReadOnly) {
@@ -345,7 +361,7 @@ func (o *Orchestrator) finishRun(ctx context.Context, r Run) (stepResult, error)
 		left = append(left, l)
 	}
 	if err := o.registerLogTail(ctx, r); err != nil {
-		return o.localError(ctx, r, err)
+		o.log.Warn("Chibi Sensei log tail could not be registered at run end", "run", r.ID, "error", err)
 	}
 	end := rem.EndState
 	if end != RunSucceeded && end != RunCancelled {
