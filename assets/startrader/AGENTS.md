@@ -86,9 +86,18 @@ a colour key with the same classification. Both views therefore show the same sh
    (the argosy, whose body is paint, 4 percent). `<id>-atlas-mask.png` is written at game size and packed as it is.
    A zone can hold markings of several colours: a hint tuple's fifth entry names the zone it joins (the mule's red stripes are
    `(4, 0.8, 5, 0.7, 1)`, a further colour of zone B next to the blue ones). The zone's `paints[].hsv` stays the first hint's
-   colour; the other colours go to `paints[].alts` (hsv triples). The livery rule moves each pixel by the offset of the
-   reference nearest in hue (`ST.shipArt.recolour`, `livery_rule` in `ship_pack.py`), so red and blue stripes both arrive at the
-   livery colour.
+   colour; the other colours go to `paints[].alts` (hsv triples). The livery rule repaints each pixel by the reference nearest
+   in hue to the pixel (see "The repaint rule"), so red and blue stripes both arrive at the livery colour.
+   **Whole zones and the second criterion** (`KEYS`, `REGIONS`, `tidy_zone` in `ship_carve.py`). The colour clusters alone
+   leave a paint in patches (the lit and the pale variant of a colour fall into a base-hull cluster) and cannot tell dark glass
+   from dark paint. So after the clusters, in this order: `("add", zone, hue, tol, min sat, min val, max val)` keys join a band
+   of colour to a zone (lit or pale paint); `tidy_zone` removes crumbs of a zone (`SPECK`) and fills pinholes (`PINHOLE`);
+   `("drop", ...)` keys and `REGIONS` take things out again. A region is a box in the ship's own space (each axis -1..1 over
+   the model's bounds, x left, y up, z nose; `position_map` maps every texel of the texture layout to its place on the
+   model), with the zone it leaves and optionally a band of colour a texel must also be in. It cuts whole engine pods, a whole
+   engine stack, a lamp bar or the glass of a canopy out of the livery in every view at once, because every picture mask is a
+   projection of the texture mask. A hint's fourth entry (least value) is the third tool. Find a box with
+   `where3d`-style probes: project a picture point through `project()` with the position as texture coordinate.
 3. **Picture masks** (`build_ships.py --masks-only`, `build_extras.py --masks-only`). The finished GLB is loaded, painted with
    its texture-layout mask as an unlit colour (view transform Raw: a mask is data, a display curve would lift its mid values)
    and rendered through exactly the cameras of `render_sprites`. This writes `<id>-top.render.mask.png` and
@@ -119,6 +128,28 @@ overlap is under 0.98 (`REGISTER_IOU`). The Node suite cannot decode WebP, so `s
 (`assets-views-agree`) holds the stored numbers to the same bounds, and `assets-paint-is-design-paint` holds the reference hue of
 each zone to the design's colour.
 
+### The repaint rule (decision K1)
+
+For a zone pixel with hue h, saturation s, value v, its reference R (the entry of `paint.hsv` and `paint.alts` nearest to h in
+hue) and the livery colour T, blended in by the mask weight (zones A then B):
+
+```text
+hue         h' = Th + wrap(h - Rh) * HUE_KEEP                 HUE_KEEP = 0.25   (allowed 0.15 .. 0.35)
+saturation  s' = min(1, Ts * min(SAT_MAX, s / max(Rs, 0.05)))  SAT_MAX  = 1.25   (allowed 1.1 .. 1.4)
+value       v' = clamp(v * clamp(Tv / max(Rv, 0.05), 0.35, 1.8), 0, 1)
+```
+
+A pixel of the reference colour lands on the livery colour, worn paint (low saturation) stays worn, and the hue differences of
+weathering survive only at a quarter of their size, so a painted body gets one colour with a little life in it. The rule exists
+three times: `ST.shipArt.recolour` (`ui/js/desktop/apps/startrader/ship-art.js`, also used by `prop-art.js` and `models.js`),
+`livery_rule` in `ship_pack.py`, and the coordinator's sheet tool (`livery_sheet.py`, which imports `livery_rule`).
+
+**The probe check.** `ship_pack.py` writes the outputs of its rule for a fixed table of probe pixels (`PROBES`: several
+references, alts, weights, a near-white and a near-black livery) into the manifest (`liveryRule`). `ship_pack.py --check`
+recomputes the table, and `scripts/test-startrader-assets.mjs` (`assets-livery-rule-probes`) recomputes the same probes with
+`ST.shipArt.recolour` and compares within 1 of 255. When the JavaScript and the Python rule drift apart, one of the two fails.
+The livery numbers of every entry (`entry.livery`) depend on the rule: repack after changing it.
+
 ## Rebuilding: what the repository allows
 
 - Repeatable from the repository alone: `ship_pack.py --check`; `scripts/build_startrader_art.py` in its measure, `--check`
@@ -131,8 +162,13 @@ each zone to the design's colour.
 - **Layout.** Each picture and each mask share one layout. The ship's mask is in the GLB's UV layout; a render's mask has the
   picture's pixels. Channels: R is paint zone A, G is paint zone B, B is glow. Masks are stored as lossless WebP with 8 levels
   per channel (`quantize_mask` and `save_mask_file` in `ship_pack.py`); lossy WebP subsamples colour and loses thin zones.
-- **Liveries.** `ST.shipArt.recolour` is the single livery rule (hue, saturation and value inside each zone). The default
-  livery is `null`, the picture as it is. Do not write a second recolour in a script.
+- **Liveries.** `ST.shipArt.recolour` is the single livery rule; `ship_pack.py` keeps its Python mirror (`livery_rule`) and
+  the coordinator's sheet tool imports that one. The default livery is `null`, the picture as it is. Do not write a fourth
+  copy. See "The repaint rule".
+- **Glass and hardware are never paint.** A window, a lamp, a nozzle, an exhaust, a gun barrel or a tank keeps its colour under
+  every livery, in the pictures and on the model. The pipeline keeps them out with the hint's least value, `drop` keys and
+  `REGIONS` (see "Whole zones and the second criterion"); a new design is checked with a sheet of the faction liveries
+  before it is packed. The shipyard's side blueprint is a drawing in one ink colour and takes no livery, on purpose.
 - **Coordinates.** Forward is +Z, up is +Y, the ship's left is +X, one unit is one metre, and the origin is in the middle of the
   bounds. The GLBs carry no `hp_*` nodes (Part X4, rule 5); the engine and hardpoint positions are in `manifest.json`.
 - **Budgets** (checked by `scripts/test-startrader-assets.mjs` and the scripts): ship GLB 2 MiB and 30 000 triangles; station

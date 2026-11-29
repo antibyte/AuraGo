@@ -129,9 +129,16 @@
         return null;
     }
 
-    // A zone has one livery colour and one or more reference colours (paint.hsv, and paint.alts for further marking
-    // colours of the same zone, for example the red and the blue stripes of one design). A pixel moves by the offset of
-    // the reference that is nearest in hue to the target, so every marking arrives at the livery colour.
+    // The repaint rule (decision K1). A zone has one livery colour T and one or more reference colours (paint.hsv, and
+    // paint.alts for further marking colours of the same zone, for example the red and the blue stripes of one design).
+    // A zone pixel is repainted by the reference that is nearest in hue to the PIXEL: its hue lands on the livery hue
+    // plus a quarter of its own distance from the reference hue (HUE_KEEP), its saturation is the livery's saturation
+    // times its own relative saturation (at most SAT_MAX), its value scales by the livery's value ratio. A pixel of the
+    // reference colour lands on the livery colour, worn paint stays worn, shading and weathering stay visible without
+    // turning one body into patches. The same rule runs in ship_pack.py (livery_rule) and in the coordinator's sheet tool.
+    const HUE_KEEP = 0.25;
+    const SAT_MAX = 1.25;
+
     function zoneOf(paint, colour, channel) {
         const P = paintHsv(paint);
         if (!P || typeof colour !== 'string' || !HEX_RE.test(colour)) return null;
@@ -148,7 +155,7 @@
             ch: channel,
             refs: refs.map(function (R) {
                 return {
-                    h: R[0], dh: T[0] - R[0], ks: clamp(T[1] / Math.max(R[1], 0.05), 0, 3),
+                    h: R[0], s: Math.max(R[1], 0.05), th: T[0], ts: T[1],
                     kv: clamp(T[2] / Math.max(R[2], 0.05), 0.35, 1.8)
                 };
             })
@@ -193,9 +200,11 @@
                 if (!(w > 0)) continue;
                 const hsv = rgb2hsv(r, g, b);
                 const ref = nearestRef(zn.refs, hsv[0]);
-                let h = hsv[0] + ref.dh;
+                let dh = hsv[0] - ref.h;
+                dh -= Math.round(dh);
+                let h = ref.th + dh * HUE_KEEP;
                 h -= Math.floor(h);
-                const c = hsv2rgb(h, clamp(hsv[1] * ref.ks, 0, 1), clamp(hsv[2] * ref.kv, 0, 1));
+                const c = hsv2rgb(h, Math.min(1, ref.ts * Math.min(SAT_MAX, hsv[1] / ref.s)), clamp(hsv[2] * ref.kv, 0, 1));
                 r = r + (c[0] * 255 - r) * w;
                 g = g + (c[1] * 255 - g) * w;
                 b = b + (c[2] * 255 - b) * w;
@@ -952,7 +961,7 @@
     }
 
     ST.shipArt = {
-        DAMAGE: DAMAGE, wreckSpin: wreckSpin, blastOf: blastOf, stanceColor: stanceColor, sprite: sprite, draw: draw, info: info, lights: lights, onChange: onChange, recolour: recolour, clear: clear,
+        DAMAGE: DAMAGE, wreckSpin: wreckSpin, blastOf: blastOf, stanceColor: stanceColor, sprite: sprite, draw: draw, info: info, lights: lights, onChange: onChange, recolour: recolour, HUE_KEEP: HUE_KEEP, SAT_MAX: SAT_MAX, clear: clear,
         manifest: manifest
     };
 })(typeof window !== 'undefined' ? window : globalThis);

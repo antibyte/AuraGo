@@ -61,8 +61,8 @@ PAINT = {
     "sparrow": [(18, 0.75, 7)], "mule": [(37, 0.45, 6, 0.75), (215, 0.5, 8), (4, 0.8, 5, 0.7, 1)], "drifter": [(6, 0.6, 8)],
     "packhorse": [(214, 0.6, 8)], "caravel": [(8, 0.6, 11)], "leviathan": [(130, 0.4, 12)],
     "argosy": [(335, 0.2, 38), (36, 0.7, 7)], "stiletto": [(174, 0.4, 8)], "wasp": [(36, 0.85, 6), (11, 0.6, 6)],
-    "corsair": [(11, 0.6, 6)], "marauder": [(6, 0.6, 7)], "lancer": [(222, 0.5, 10)], "warden": [(216, 0.6, 8)],
-    "bastion": [(27, 0.8, 5), (220, 0.5, 8)],
+    "corsair": [(11, 0.6, 6)], "marauder": [(6, 0.6, 7)], "lancer": [(222, 0.5, 7)], "warden": [(216, 0.6, 8)],
+    "bastion": [(27, 0.8, 5, 0.5), (220, 0.5, 8)],
     "station-ring": [(213, 0.3, 8), (38, 0.85, 7)], "station-dock": [(15, 0.9, 6)], "station-haven": [(12, 0.85, 7)],
     "gate": [(6, 0.75, 7), (218, 0.4, 8)],
     # models without a three-view sheet (build_extras.py). The farm station and the derelict have none: the crops are
@@ -72,6 +72,43 @@ PAINT = {
 # models that have a texture-layout mask without a paint zone: only the glow channel (lamps) is in it
 VERBOSE = "--verbose" in sys.argv
 UNPAINTED = ("station-agri", "derelict")
+# The second criterion (decision K2/K3). The colour clusters above decide most of a zone; a key decides per pixel by a band of
+# colour, in the texture's own pixels, and is applied after the clusters in the order of the list:
+#   ("add", zone, hue, tolerance, least saturation, least value, most value)   the band joins the zone (a lit or pale
+#        variant of the same paint that the clusters filed under base hull)
+#   ("drop", zone, hue, tolerance, least saturation, least value, most value)  the band leaves the zone (glass, lamps and
+#        bare machinery that share a hue with the paint)
+# Hues in degrees. A hint's fourth entry (least value) is the other tool: a paint cluster darker than that is shade, glass or
+# machinery, not paint. Whatever remains is tidied (tidy_zone): crumbs of a zone and pinholes in it are removed.
+# Regions (decision K2): glass, lamps and machinery that no colour can tell from paint are cut out by place. A region is
+# (zone to leave: 0, 1 or None for both, a box in the ship's own space, an optional band of colour). The box has each axis
+# -1..1 over the model's bounds (x left, y up, z nose); the band is (hue, tolerance, least saturation, least value, most
+# value) that a texel must also be in, so the glass of a canopy is cut out of a painted cab. The texture layout is mapped
+# to the model's surface (position_map), so a box takes whole engine pods or a whole canopy out of the livery in every view
+# at once. Boxes are found by projecting a picture point through ship_pack.project() with the position as texture coordinate.
+REGIONS = {
+    "station-research": [(0, (0.38, 1, -1, 1, -0.18, 0.5)), (0, (-0.8, -0.27, -1, 1, 0.22, 0.72)),     # the glass domes
+                         (0, (0.15, 0.5, -1, 1, -0.82, -0.44))],
+    "sparrow": [(0, (-1, 1, -0.15, 0.15, -0.7, -0.2)),                                # the lamps of the engine mount
+                (0, (-0.2, 0.2, -0.3, 0.3, -1, -0.75))],                              # the tail gun
+    "caravel": [(0, (-0.3, 0.3, 0.25, 1, -0.75, -0.45))],                             # the lamps of the bridge console
+    "wasp": [(None, (-1, 1, -1, 1, -1, -0.8))],                                       # the nozzle
+    "lancer": [(0, (-0.6, 0.6, 0.4, 0.85, -0.85, -0.35), (225, 28, 0.5, 0.0, 1.0))],   # the blue light bar on the roof is a lamp
+    "warden": [(0, (-1, 1, 0.05, 1, -0.85, -0.05), (216, 22, 0.35, 0.0, 0.62)),        # the bridge windows
+               (None, (-1, 1, -1, 1, -1, -0.84))],                                     # the engine stack
+    "mule": [(None, (-1, 1, -1, 1, -1, -0.74))],                              # the engine pods
+}
+KEYS = {
+    "station-research": [("add", 0, 181, 14, 0.45, 0.35, 1.0)],
+    "station-haven": [("add", 0, 11, 11, 0.8, 0.25, 1.0)],
+    "station-dock": [("add", 0, 20, 9, 0.8, 0.25, 1.0), ("add", 0, 22, 10, 0.55, 0.8, 1.0)],
+    "leviathan": [("add", 0, 112, 42, 0.2, 0.3, 1.0)],
+    "packhorse": [("add", 0, 214, 14, 0.32, 0.45, 1.0), ("add", 0, 214, 12, 0.48, 0.3, 1.0)],
+    "wasp": [("add", 1, 16, 7, 0.75, 0.35, 1.0), ("add", 0, 28, 6, 0.75, 0.35, 1.0)],
+    "mule": [("drop", 1, 205, 14, 0.5, 0.0, 0.32)],                                 # the cab glass
+    "argosy": [("add", 1, 45, 9, 0.35, 0.7, 1.0), ("add", 1, 38, 8, 0.6, 0.5, 1.0)],
+    "bastion": [("add", 0, 31, 9, 0.55, 0.85, 1.0)],
+}
 # number of engine nozzles per ship
 ENGINES = {"sparrow": 2, "mule": 2, "drifter": 2, "packhorse": 3, "caravel": 3, "leviathan": 4, "argosy": 3,
            "stiletto": 1, "wasp": 1, "corsair": 3, "marauder": 2, "lancer": 2, "warden": 2, "bastion": 6}
@@ -256,7 +293,78 @@ def measure_paints(texes, hints, covers=None, compact=True, report=None):
     return found, base
 
 
-def paint_mask(tex, paints, base):
+def band(h, s, v, hue, tol, smin, vmin, vmax):
+    """Soft membership of a pixel in a band of colour: a 6 degree edge in hue, 0.06 in saturation, 0.05 in value."""
+    dh = np.abs((h - hue + 180.0) % 360.0 - 180.0)
+    return (np.clip((tol + 3.0 - dh) / 6.0, 0, 1) * np.clip((s - smin) / 0.06 + 0.5, 0, 1)
+            * np.clip((v - vmin) / 0.05 + 0.5, 0, 1) * np.clip((vmax - v) / 0.05 + 0.5, 0, 1))
+
+
+SPECK = 3.0e-5     # a piece of a zone smaller than this share of the texture is a crumb of weathering, not a marking
+PINHOLE = 2.0e-5   # a gap in a zone smaller than this share is a pinhole (a rivet, a scratch), not a different colour
+
+
+def position_map(glb, size):
+    """The ship-space position of every texel of the texture layout (x, y, z over the model's bounds, each -1..1), the empty
+    texels given the position of the nearest covered one. Triangles are sampled densely and the last sample of a texel wins."""
+    mesh = read_glb(glb)
+    pos = mesh["pos"].astype(np.float64)
+    lo, hi = pos.min(axis=0), pos.max(axis=0)
+    norm = (pos - (lo + hi) / 2.0) / np.maximum((hi - lo) / 2.0, 1e-6)
+    tri = mesh["idx"]
+    uv = mesh["uv"][tri].astype(np.float64) * size
+    area = 0.5 * np.abs((uv[:, 1, 0] - uv[:, 0, 0]) * (uv[:, 2, 1] - uv[:, 0, 1]) - (uv[:, 2, 0] - uv[:, 0, 0]) * (uv[:, 1, 1] - uv[:, 0, 1]))
+    counts = np.ceil(2.0 * area).astype(np.int64)
+    out = np.zeros((size, size, 3), np.float32)
+    seen = np.zeros((size, size), bool)
+    rng = np.random.default_rng(11)
+    cum = np.cumsum(counts)
+    bounds = np.unique(np.concatenate([[0], np.searchsorted(cum, np.arange(2000000, int(cum[-1]) + 1, 2000000)), [len(tri)]]))
+    for a, b in zip(bounds[:-1], bounds[1:]):
+        n = int(counts[a:b].sum())
+        if n == 0:
+            continue
+        own = np.repeat(np.arange(a, b), counts[a:b])
+        r1, r2 = rng.random(n), rng.random(n)
+        fold = r1 + r2 > 1
+        r1[fold], r2[fold] = 1 - r1[fold], 1 - r2[fold]
+        w0 = 1 - r1 - r2
+        u = w0 * uv[own, 0, 0] + r1 * uv[own, 1, 0] + r2 * uv[own, 2, 0]
+        v = w0 * uv[own, 0, 1] + r1 * uv[own, 1, 1] + r2 * uv[own, 2, 1]
+        ix, iy = np.clip(np.floor(u).astype(np.int64), 0, size - 1), np.clip(np.floor(v).astype(np.int64), 0, size - 1)
+        corners = norm[tri[own]]                                                   # (n, 3, 3)
+        out[iy, ix] = w0[:, None] * corners[:, 0] + r1[:, None] * corners[:, 1] + r2[:, None] * corners[:, 2]
+        seen[iy, ix] = True
+    idx = ndi.distance_transform_edt(~seen, return_distances=False, return_indices=True)
+    return out[idx[0], idx[1]]
+
+
+def region_weight(pos, box):
+    """Soft membership of every texel in a box of the ship's space (edge 0.04 of the half extent)."""
+    w = np.ones(pos.shape[:2], np.float32)
+    for axis, (lo, hi) in enumerate(zip(box[0::2], box[1::2])):
+        w *= np.clip((pos[..., axis] - lo) / 0.04 + 0.5, 0, 1) * np.clip((hi - pos[..., axis]) / 0.04 + 0.5, 0, 1)
+    return w
+
+
+def tidy_zone(w):
+    """One zone's mask, whole: crumbs removed, pinholes filled, edges as they were."""
+    area = float(w.size)
+    on = w > 0.5
+    holes, n = ndi.label(~on)
+    if n:
+        sizes = ndi.sum(~on, holes, index=np.arange(1, n + 1))
+        small = np.isin(holes, 1 + np.flatnonzero(sizes < PINHOLE * area)) & ndi.binary_dilation(on, iterations=3)
+        w = np.maximum(w, small.astype(np.float32))
+    pieces, n = ndi.label(w > 0.5)
+    if n:
+        sizes = ndi.sum(w > 0.5, pieces, index=np.arange(1, n + 1))
+        crumbs = np.isin(pieces, 1 + np.flatnonzero(sizes < SPECK * area))
+        w = np.where(ndi.binary_dilation(crumbs, iterations=2), 0.0, w)
+    return w
+
+
+def paint_mask(tex, paints, base, keys=(), tidy=False, regions=()):
     """Livery mask of one picture: R paint A, G paint B, B glow (bright lamps and engine fire). A pixel is in a zone
     when its chromaticity is nearer to the zone's references than to every other reference; the edge is soft.
     Returns the mask before smoothing and the solid part of the picture."""
@@ -280,6 +388,21 @@ def paint_mask(tex, paints, base):
             if other != ch:
                 rival = np.minimum(rival, d2)
         mask[..., ch] = np.clip(0.5 + (rival - d) / (2 * SOFT), 0, 1) * lit
+    for act, zone, hue, tol, smin, vmin, vmax in keys:
+        if act == "add":                     # the lit and pale variants of a paint join it before the zone is tidied
+            w = band(h, s, v, hue, tol, smin, vmin, vmax) * lit
+            mask[..., zone] = np.maximum(mask[..., zone], w)
+            mask[..., 1 - zone] *= 1 - w
+    if keys or tidy:
+        for ch in (0, 1):
+            mask[..., ch] = tidy_zone(mask[..., ch])
+    for act, zone, hue, tol, smin, vmin, vmax in keys:
+        if act == "drop":                    # glass and machinery leave it after, so that tidying cannot fill them again
+            mask[..., zone] *= 1 - band(h, s, v, hue, tol, smin, vmin, vmax)
+    for zone, w, colour in regions:          # (zone or None, weight of the box, band of colour or None): cut out by place
+        w = w if colour is None else w * band(h, s, v, *colour)
+        for ch in ((0, 1) if zone is None else (zone,)):
+            mask[..., ch] *= 1 - w
     paint = np.clip(mask[..., 0] + mask[..., 1], 0, 1)
     near = np.clip(2.0 * ndi.maximum_filter(paint, size=7), 0, 1)       # bright edges of a marking are no lamps
     glow = np.clip((v - 0.88) / 0.08, 0, 1) * np.clip((s - 0.35) / 0.2, 0, 1) * (1 - near)
@@ -452,7 +575,11 @@ def extra_masks(views, hid, glb_dir):
     paints, base = measure_paints([tex], PAINT.get(hid, []), [cover], report=report)
     for zone, hh, ss, vv, share, rgb in report or []:
         print("   %s hue %5.1f sat %.2f val %.2f share %.3f rgb %s" % ("AB"[zone] if zone >= 0 else "-", hh, ss, vv, share, rgb))
-    mask, solid = paint_mask(tex, paints, base)
+    regions = []
+    if REGIONS.get(hid) and os.path.exists(glb):
+        pos = position_map(glb, tex.shape[0])
+        regions = [(r[0], region_weight(pos, r[1]), r[2] if len(r) > 2 else None) for r in REGIONS[hid]]
+    mask, solid = paint_mask(tex, paints, base, KEYS.get(hid, ()), True, regions)
     mask = smooth_mask(fill_gutters(mask, cover), solid)
     # the mask is written at the size the game uses (ship_pack.py packs it as it is), so that the projected picture
     # masks of build_ships.py --masks-only see exactly the mask of the 3D view

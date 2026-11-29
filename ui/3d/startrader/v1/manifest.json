@@ -27,8 +27,8 @@
   },
   {
    "name": "gate-mask.webp",
-   "bytes": 38202,
-   "sha256": "32fee8f06d9c675d5b7041234aa2c315038c792b75eab394d9b74cdc598418c1",
+   "bytes": 34298,
+   "sha256": "65b96137540e795d0647c75e382a561977becc1caf61106e992f3106538d46e8",
    "kind": "mask"
   },
   {
@@ -47,8 +47,8 @@
   },
   {
    "name": "ship-argosy-mask.webp",
-   "bytes": 123298,
-   "sha256": "d94098dc426d83dff6d0b38de6bfbef33cbecafc335276164d38f3cf71d4e9b0",
+   "bytes": 102616,
+   "sha256": "2fec1ddaf588eca2d8452a0fd544485b117166520520cb77d47d7e361cacbdc1",
    "kind": "mask"
   },
   {
@@ -60,8 +60,8 @@
   },
   {
    "name": "ship-bastion-mask.webp",
-   "bytes": 44332,
-   "sha256": "fe15e94203391e8a88b156ba83e919f37ce3d35c91cf096cab4cb5cd80e74b80",
+   "bytes": 16756,
+   "sha256": "a4af0857d748372c59960d277ffa20e2ba13a981b651d1db13bab8ad6a5324e7",
    "kind": "mask"
   },
   {
@@ -73,8 +73,8 @@
   },
   {
    "name": "ship-caravel-mask.webp",
-   "bytes": 29150,
-   "sha256": "ecef8ee788f7cbb7af90ba3f61709669da3e370863da9647ae74821ec54ec5e6",
+   "bytes": 23444,
+   "sha256": "f9a5f7597719809652e137c0bcc31a57a1d624e588a0c9d81d8d8af6880c5062",
    "kind": "mask"
   },
   {
@@ -86,8 +86,8 @@
   },
   {
    "name": "ship-corsair-mask.webp",
-   "bytes": 33540,
-   "sha256": "7d68bbf24b8f7a79599aa426b4340a0f9dc3474c12681dfcf8dded3b0363989c",
+   "bytes": 27260,
+   "sha256": "6d1690d0bcd1a2948fa3b94f37a2ae1b00e54cace58815545a34139e6f078815",
    "kind": "mask"
   },
   {
@@ -99,8 +99,8 @@
   },
   {
    "name": "ship-drifter-mask.webp",
-   "bytes": 12758,
-   "sha256": "e312dffbc9a26fb99a2aa860ca92b10216b90dc1c748ddce92adec493842691f",
+   "bytes": 10834,
+   "sha256": "3c9a66558643250c01ee3e848b97f07662ed0c408b6368cc1943bb2925320d30",
    "kind": "mask"
   },
   {
@@ -112,8 +112,8 @@
   },
   {
    "name": "ship-lancer-mask.webp",
-   "bytes": 9980,
-   "sha256": "b47b02279be26239de93bd199633c001731cc5d7115ad2c839177a52ab7e718a",
+   "bytes": 7348,
+   "sha256": "fd22f017fb57baf04afd6af6982c9a17022e00dfd1b18d88c658007c2256ddfc",
    "kind": "mask"
   },
   {
@@ -125,8 +125,8 @@
   },
   {
    "name": "ship-leviathan-mask.webp",
-   "bytes": 21330,
-   "sha256": "73dfece1d1341e27b83e1a5278db30772904e63e7fe0c59dbaaa4087d37e5b2d",
+   "bytes": 22446,
+   "sha256": "eaf8c71b8136015a0385f8fb078a7a2ed47d747280c91ed2b62953bf285036ea",
    "kind": "mask"
   },
   {
@@ -138,8 +138,8 @@
   },
   {
    "name": "ship-marauder-mask.webp",
-   "bytes": 8942,
-   "sha256": "747ccd6ba8775710bfe4e852a12cb2288b29554219246d0fc1fcd50526c4d597",
+   "bytes": 7698,
+   "sha256": "11de033fa4f97c4aca686a1f6cd7bda1cde97022cbc517158e658524c3f33422",
    "kind": "mask"
   },
   {
@@ -151,8 +151,8 @@
   },
   {
    "name": "ship-mule-mask.webp",
-   "bytes": 70520,
-   "sha256": "6e98636a96c05680a4b470d1d3b3c7a63e47efb7fc64b7a4fb31e7addf33a314",
+   "bytes": 51178,
+   "sha256": "e2484e7b41181f7d59c7ba93e05f971e56cca787b0b9531d4aca9653249ba0a3",
    "kind": "mask"
   },
   {
@@ -164,8 +164,8 @@
   },
   {
    "name": "ship-packhorse-mask.webp",
-   "bytes": 26860,
-   "sha256": "b5b0f3fd0faa7e57d1ba1b29f0ed7b5d4cb94f427dad136b3c079152f4112733",
+   "bytes": 23332,
+   "sha256": "b6c9dc72a9d3f4060b5088893f6e2a27d2205f223722b27c03506f6d5a7a1408",
    "kind": "mask"
   },
   {
@@ -177,8 +177,8 @@
   },
   {
    "name": "ship-sparrow-mask.webp",
-   "bytes": 11850,
-   "sha256": "09d8e54fdca4c352069691da9d26f5c7f82afcc5f81cd1bc79acf714481f07bd",
+   "bytes": 8510,
+   "sha256": "511d80b2dae25d001f719dcad030c44f15ad8918a6ddcd9a60711988a01b8e4b",
    "kind": "mask"
   },
   {
@@ -190,8 +190,8 @@
   },
   {
    "name": "ship-stiletto-mask.webp",
-   "bytes": 17108,
-   "sha256": "f6553cf1252e47628a0f3f0c8ca328d635076475afe568c09a64a79bd9d9a64f",
+   "bytes": 13204,
+   "sha256": "04d5487d92dae87c8fbf4f7237b36c0c5a60798f7d8915c2ff4c4af9e573ad4b",
    "kind": "mask"
   },
   {
@@ -203,8 +203,8 @@
   },
   {
    "name": "ship-warden-mask.webp",
-   "bytes": 26448,
-   "sha256": "4fd01e8818ad1e60f24afa61081fbad285c34286e13a408270578b9959db44d8",
+   "bytes": 19220,
+   "sha256": "78ba6c21c538db365845d0558659dcac181b867cbfe9529461cb72cda78e1263",
    "kind": "mask"
   },
   {
@@ -216,8 +216,8 @@
   },
   {
    "name": "ship-wasp-mask.webp",
-   "bytes": 28148,
-   "sha256": "d45d06a126642887d58be43af79ef91a43f94c53522c72c82a0c71929ba66706",
+   "bytes": 24720,
+   "sha256": "5402a94a14686ac2a8406351a701efb2eeb0de0561c64ab537f50aa36fa9c7df",
    "kind": "mask"
   },
   {
@@ -242,8 +242,8 @@
   },
   {
    "name": "station-dock-mask.webp",
-   "bytes": 35372,
-   "sha256": "fec2e9d075acd972f02e7a7a8eefd9e9bfffd0b4ca396db1ba60cdfef71225fb",
+   "bytes": 31068,
+   "sha256": "2e2985bfb0ccdfa2f3925e3e6a88df83a276e4b539bd868d570e6953bc79a3af",
    "kind": "mask"
   },
   {
@@ -255,8 +255,8 @@
   },
   {
    "name": "station-haven-mask.webp",
-   "bytes": 35694,
-   "sha256": "925c0a4c1d3f12e8378af1f2d56018842f36938340c30345123c5e2dc7fad533",
+   "bytes": 30190,
+   "sha256": "8c7d7b0f005708e5cf1f34e7befa4a1fbbb1fd138fbb0cd29dd1f7ec72b8b279",
    "kind": "mask"
   },
   {
@@ -268,8 +268,8 @@
   },
   {
    "name": "station-military-mask.webp",
-   "bytes": 12926,
-   "sha256": "ef96f2ab86fc98207df9f31fd0852a34159888b627dc6de069d188ee6759420d",
+   "bytes": 11226,
+   "sha256": "aab8a47301c72a18a001ea2e41b4a984c44f97ea43df444cf6581db51a30278e",
    "kind": "mask"
   },
   {
@@ -281,8 +281,8 @@
   },
   {
    "name": "station-mining-mask.webp",
-   "bytes": 25710,
-   "sha256": "efc5005ba7ddf89f7c85bb461f8fba0994da1a48f76ea367b0051b9be8b3e198",
+   "bytes": 17722,
+   "sha256": "05a9d5df496c45835d05e8e5d31ee63e2fca103f4e8f683ca1caef8957fc6bc2",
    "kind": "mask"
   },
   {
@@ -294,8 +294,8 @@
   },
   {
    "name": "station-research-mask.webp",
-   "bytes": 8482,
-   "sha256": "fd892681d33034af95a2a000de7f3acd3751dd8794a964a493bd57fb8462b20a",
+   "bytes": 7214,
+   "sha256": "1c18f2416cbd5b9f97de287e03aa745be10f76d4a43d20b31a49bf89c350f78e",
    "kind": "mask"
   },
   {
@@ -307,8 +307,8 @@
   },
   {
    "name": "station-ring-mask.webp",
-   "bytes": 68218,
-   "sha256": "32c3fefb1cb9312c16639129942e714a0a3ac9081ec5fa155a475d9df9440d47",
+   "bytes": 57036,
+   "sha256": "3c2ddd752cac321e34c27b40d68d768aabdb7fdd4ccb4b0aca07986eb8cebd94",
    "kind": "mask"
   },
   {
@@ -391,13 +391,13 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.0774,
-     "model": 0.0783,
+     "picture": 0.0768,
+     "model": 0.0772,
      "iou": 0.9949
     },
     "side": {
-     "picture": 0.0898,
-     "model": 0.0932,
+     "picture": 0.0889,
+     "model": 0.092,
      "iou": 0.9955
     }
    }
@@ -494,13 +494,13 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.7511,
-     "model": 0.7554,
+     "picture": 0.6988,
+     "model": 0.6963,
      "iou": 0.9964
     },
     "side": {
-     "picture": 0.5025,
-     "model": 0.5203,
+     "picture": 0.4751,
+     "model": 0.4852,
      "iou": 0.995
     }
    }
@@ -581,13 +581,13 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.0746,
-     "model": 0.0762,
+     "picture": 0.0726,
+     "model": 0.0737,
      "iou": 0.9944
     },
     "side": {
-     "picture": 0.0476,
-     "model": 0.0526,
+     "picture": 0.0474,
+     "model": 0.0519,
      "iou": 0.9924
     }
    }
@@ -681,13 +681,13 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.1467,
-     "model": 0.1451,
+     "picture": 0.2123,
+     "model": 0.2069,
      "iou": 0.9955
     },
     "side": {
-     "picture": 0.1703,
-     "model": 0.1723,
+     "picture": 0.1946,
+     "model": 0.1929,
      "iou": 0.9885
     }
    }
@@ -791,13 +791,13 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.1706,
-     "model": 0.176,
+     "picture": 0.1657,
+     "model": 0.1691,
      "iou": 0.99
     },
     "side": {
-     "picture": 0.1795,
-     "model": 0.1974,
+     "picture": 0.1756,
+     "model": 0.1914,
      "iou": 0.991
     }
    }
@@ -902,13 +902,13 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.0941,
-     "model": 0.0901,
+     "picture": 0.1614,
+     "model": 0.1541,
      "iou": 0.9903
     },
     "side": {
-     "picture": 0.1046,
-     "model": 0.1002,
+     "picture": 0.1426,
+     "model": 0.1403,
      "iou": 0.9918
     }
    }
@@ -1030,13 +1030,13 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.8389,
-     "model": 0.8407,
+     "picture": 0.8394,
+     "model": 0.8395,
      "iou": 0.993
     },
     "side": {
-     "picture": 0.6736,
-     "model": 0.71,
+     "picture": 0.6934,
+     "model": 0.7148,
      "iou": 0.9915
     }
    }
@@ -1111,13 +1111,13 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.1552,
-     "model": 0.1546,
+     "picture": 0.1558,
+     "model": 0.1558,
      "iou": 0.9884
     },
     "side": {
-     "picture": 0.1993,
-     "model": 0.1943,
+     "picture": 0.201,
+     "model": 0.197,
      "iou": 0.9834
     }
    }
@@ -1206,13 +1206,13 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.2813,
-     "model": 0.2783,
+     "picture": 0.252,
+     "model": 0.2495,
      "iou": 0.9918
     },
     "side": {
-     "picture": 0.0813,
-     "model": 0.0842,
+     "picture": 0.0803,
+     "model": 0.0824,
      "iou": 0.993
     }
    }
@@ -1305,13 +1305,13 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.2424,
-     "model": 0.2393,
+     "picture": 0.237,
+     "model": 0.2322,
      "iou": 0.9923
     },
     "side": {
      "picture": 0.1203,
-     "model": 0.1289,
+     "model": 0.1272,
      "iou": 0.9931
     }
    }
@@ -1414,13 +1414,13 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.029,
-     "model": 0.0284,
+     "picture": 0.0289,
+     "model": 0.0282,
      "iou": 0.9903
     },
     "side": {
-     "picture": 0.0649,
-     "model": 0.0646,
+     "picture": 0.0645,
+     "model": 0.0642,
      "iou": 0.9914
     }
    }
@@ -1436,11 +1436,11 @@
    "paints": [
     {
      "hsv": [
-      0.6108,
-      0.8797,
-      0.7176
+      0.6118,
+      0.8656,
+      0.7294
      ],
-     "rgb": "#164cb7"
+     "rgb": "#194eba"
     }
    ],
    "engines": [
@@ -1507,13 +1507,13 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.0932,
-     "model": 0.1051,
+     "picture": 0.0611,
+     "model": 0.0693,
      "iou": 0.9879
     },
     "side": {
-     "picture": 0.1029,
-     "model": 0.1093,
+     "picture": 0.089,
+     "model": 0.0922,
      "iou": 0.9924
     }
    }
@@ -1616,13 +1616,13 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.0749,
-     "model": 0.0749,
+     "picture": 0.0584,
+     "model": 0.0573,
      "iou": 0.9941
     },
     "side": {
-     "picture": 0.14,
-     "model": 0.1408,
+     "picture": 0.1235,
+     "model": 0.1219,
      "iou": 0.989
     }
    }
@@ -1638,11 +1638,11 @@
    "paints": [
     {
      "hsv": [
-      0.0718,
-      0.9018,
-      0.8784
+      0.0794,
+      0.8678,
+      0.949
      ],
-     "rgb": "#e06d16"
+     "rgb": "#f28420"
     },
     {
      "hsv": [
@@ -1782,13 +1782,13 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.0857,
-     "model": 0.0948,
+     "picture": 0.106,
+     "model": 0.1094,
      "iou": 0.9913
     },
     "side": {
-     "picture": 0.1034,
-     "model": 0.1259,
+     "picture": 0.0996,
+     "model": 0.1126,
      "iou": 0.9931
     }
    }
@@ -1837,8 +1837,8 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.5438,
-     "model": 0.527,
+     "picture": 0.5454,
+     "model": 0.5274,
      "iou": 0.99
     }
    }
@@ -1877,8 +1877,8 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.059,
-     "model": 0.064,
+     "picture": 0.1018,
+     "model": 0.1042,
      "iou": 0.991
     }
    }
@@ -1917,8 +1917,8 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.0326,
-     "model": 0.0364,
+     "picture": 0.0307,
+     "model": 0.0328,
      "iou": 0.9921
     }
    }
@@ -1965,8 +1965,8 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.1068,
-     "model": 0.1144,
+     "picture": 0.1047,
+     "model": 0.1099,
      "iou": 0.99
     }
    }
@@ -2006,8 +2006,8 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.1977,
-     "model": 0.1999,
+     "picture": 0.1967,
+     "model": 0.1986,
      "iou": 0.9971
     }
    }
@@ -2047,8 +2047,8 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.0647,
-     "model": 0.0631,
+     "picture": 0.0415,
+     "model": 0.0406,
      "iou": 0.9946
     }
    }
@@ -2088,8 +2088,8 @@
      "#2f9e58"
     ],
     "top": {
-     "picture": 0.05,
-     "model": 0.0595,
+     "picture": 0.0318,
+     "model": 0.0356,
      "iou": 0.9939
     }
    }
@@ -2321,8 +2321,8 @@
   },
   {
    "name": "argosy-side-mask.webp",
-   "bytes": 19290,
-   "sha256": "6f41bfe2b90af6512321bf50e874aae0c708676df3bb9421b3b9ecdd2576ccec"
+   "bytes": 16076,
+   "sha256": "363399bdbdd9e2844938294865fc63eb3e412352e2ab64e26e9a56a7ff0d9bd9"
   },
   {
    "name": "argosy-side.webp",
@@ -2331,8 +2331,8 @@
   },
   {
    "name": "argosy-top-mask.webp",
-   "bytes": 16688,
-   "sha256": "a6ffcd88c8263175c8e6694a4a5baf38fbcc9d6e72c776bdd518ffc169a0fcb0"
+   "bytes": 14798,
+   "sha256": "97a8ebf1c53253f4de167c39a9caff915abc02daf41bca53c02afbd96bc081bb"
   },
   {
    "name": "argosy-top.webp",
@@ -2341,8 +2341,8 @@
   },
   {
    "name": "bastion-hero-mask.webp",
-   "bytes": 34148,
-   "sha256": "e40479347c78011deba88213772294d84e881e5d9d5493b9dcdccd3e69acbeaa"
+   "bytes": 26794,
+   "sha256": "8bbc47d37f257c3eb5be1f043ae8d918effbddb918e68b23a9b465b96dc3c2a8"
   },
   {
    "name": "bastion-hero.webp",
@@ -2351,8 +2351,8 @@
   },
   {
    "name": "bastion-side-mask.webp",
-   "bytes": 7312,
-   "sha256": "3c00b9ecb3066dd5eecc9d2d51ebf41612bb9ceba6381b1e7f2688ae61c6d3b3"
+   "bytes": 4816,
+   "sha256": "a633a5b253f0ba99fc2e82108aa40d3ffcca5ea2b044cfdd98d2688acea230c8"
   },
   {
    "name": "bastion-side.webp",
@@ -2361,8 +2361,8 @@
   },
   {
    "name": "bastion-top-mask.webp",
-   "bytes": 6384,
-   "sha256": "d3d8dd1bf63ba93d51a29f18bccea3586ee4111c315bb8305d81b279fa5d244e"
+   "bytes": 4444,
+   "sha256": "6833aa9349a4f61ad21e21e0a50ad385fb79a8af9ca573447cf66914a583962b"
   },
   {
    "name": "bastion-top.webp",
@@ -2386,8 +2386,8 @@
   },
   {
    "name": "caravel-side-mask.webp",
-   "bytes": 7602,
-   "sha256": "f8d250a8f54b1505e4454e01de9b2a36a662664f51c66e941ed03d0c25838392"
+   "bytes": 6744,
+   "sha256": "e81eec2db8bf5ec3b8ed34df0bef304c1f767c244c61538c0d422ae710400239"
   },
   {
    "name": "caravel-side.webp",
@@ -2396,8 +2396,8 @@
   },
   {
    "name": "caravel-top-mask.webp",
-   "bytes": 7526,
-   "sha256": "ef5ee6c4073a820b0d2b15ce80b25699c2d5f0da74c703b46d221e07f001efe0"
+   "bytes": 6844,
+   "sha256": "731c5eb590eea6091c8618a0df34e4db2bc2865b89a0f960c565a348602d3334"
   },
   {
    "name": "caravel-top.webp",
@@ -2416,8 +2416,8 @@
   },
   {
    "name": "corsair-side-mask.webp",
-   "bytes": 6800,
-   "sha256": "f797ae50b6bceb1e67ae173b79b0de6cd2ebc74d1e3ef2c83d1a112917efe441"
+   "bytes": 5952,
+   "sha256": "6c6bb7820e7daeeb4b229eb1eda3d761b2228dc889fc38c6f183daff54deaaf7"
   },
   {
    "name": "corsair-side.webp",
@@ -2426,8 +2426,8 @@
   },
   {
    "name": "corsair-top-mask.webp",
-   "bytes": 9326,
-   "sha256": "a46ed51b1691eef10d1092caf72e0af30d1605bc753f7c849be441ca80be9d27"
+   "bytes": 8492,
+   "sha256": "2f7cb5adae04d9f6441d77ce29a0699db26363c0578150918b466c86b90ec828"
   },
   {
    "name": "corsair-top.webp",
@@ -2466,8 +2466,8 @@
   },
   {
    "name": "drifter-side-mask.webp",
-   "bytes": 2618,
-   "sha256": "b126391c87e0c25143218302e9bbbcc1aa3d4d3ad42f315969ea7d3e1331ef33"
+   "bytes": 2476,
+   "sha256": "3c70c055ffbd039fb430545476417a725f83593cb8a69c1546c11fcd438d4498"
   },
   {
    "name": "drifter-side.webp",
@@ -2476,8 +2476,8 @@
   },
   {
    "name": "drifter-top-mask.webp",
-   "bytes": 6034,
-   "sha256": "8e4dc95805b15d324b92ddeb4320387e2ac89b156670be4a95c39a0d213da499"
+   "bytes": 5668,
+   "sha256": "f4138e1a97ffb2c28cd725a158455951b3c9eb35125a0f6ca430feacfd38163e"
   },
   {
    "name": "drifter-top.webp",
@@ -2491,8 +2491,8 @@
   },
   {
    "name": "gate-top-mask.webp",
-   "bytes": 14386,
-   "sha256": "d267f517f9cf6d3419e36b6a52b39b04e04bff5c1d2b9d59be7fe03fed7719b4"
+   "bytes": 13174,
+   "sha256": "518d72b92778760c7974874bb3e8b8ece3cdb76efc9bc82e27e5ec337c8b679a"
   },
   {
    "name": "gate-top.webp",
@@ -2501,8 +2501,8 @@
   },
   {
    "name": "lancer-hero-mask.webp",
-   "bytes": 16608,
-   "sha256": "869af86022c8c55f2f3c7a0b32e751d59defbff2eb17ae56d8cbe0c7fdc35baf"
+   "bytes": 14962,
+   "sha256": "47c792f3bdc15216bcdd7e28442117f7e6aeb1c8f3eb55c53d1c7786b09ab7bd"
   },
   {
    "name": "lancer-hero.webp",
@@ -2511,8 +2511,8 @@
   },
   {
    "name": "lancer-side-mask.webp",
-   "bytes": 3254,
-   "sha256": "db0390f4cb2ec2d13661a390207e9b24167fcc6e65289f68f471fd0f8a7f128c"
+   "bytes": 2832,
+   "sha256": "a69ebe9437d4bb3827e7a8925016b905540e05fe143858494bbaef645586a72a"
   },
   {
    "name": "lancer-side.webp",
@@ -2521,8 +2521,8 @@
   },
   {
    "name": "lancer-top-mask.webp",
-   "bytes": 4594,
-   "sha256": "afc4c6529890645b0213b79cd7ba19072c7d6f95e13fec2ffc9c7bbb9d9209a3"
+   "bytes": 4054,
+   "sha256": "cc595350be02193bb18e7b8f0e0a42c0428afcacc6a09306c5a57738f31499e3"
   },
   {
    "name": "lancer-top.webp",
@@ -2541,8 +2541,8 @@
   },
   {
    "name": "leviathan-side-mask.webp",
-   "bytes": 6912,
-   "sha256": "4d3fe08ff593e1c7523bb50edf6072be022961fcaed40d9087d6d7a70757abca"
+   "bytes": 6444,
+   "sha256": "0a265669959852ed8dbb9d6f42ab8c15c1892e61817de8cf6624a513cad4009d"
   },
   {
    "name": "leviathan-side.webp",
@@ -2551,8 +2551,8 @@
   },
   {
    "name": "leviathan-top-mask.webp",
-   "bytes": 7752,
-   "sha256": "9dc5c8329a33ae20c94af5b0c70afcb4d6d2146106e00bccd41f651a375203db"
+   "bytes": 7446,
+   "sha256": "d6837467602200c02fc879c28b9604d473a7f7b767b397f8b4b7b80171a41dea"
   },
   {
    "name": "leviathan-top.webp",
@@ -2571,8 +2571,8 @@
   },
   {
    "name": "marauder-side-mask.webp",
-   "bytes": 2634,
-   "sha256": "b29bab06670dbfd703bc8e205170ad6c2b39149c993f01e87ce30a98e9d4b140"
+   "bytes": 2296,
+   "sha256": "61e5b542ef75a934ab6adf4a1e119a7d70fb5396fb03739185d1f4e0f8844d8d"
   },
   {
    "name": "marauder-side.webp",
@@ -2581,8 +2581,8 @@
   },
   {
    "name": "marauder-top-mask.webp",
-   "bytes": 3086,
-   "sha256": "e9509e948c67010588cca9a7bb2fe558200aac78c39067ce0d44876f911a81cd"
+   "bytes": 2948,
+   "sha256": "dae1cd5dc1faae64a73989d41bd810afa0f6e03f84e35df0a272461f8a11d3f4"
   },
   {
    "name": "marauder-top.webp",
@@ -2611,8 +2611,8 @@
   },
   {
    "name": "mule-side-mask.webp",
-   "bytes": 22234,
-   "sha256": "c615f321d216ce8c69758db81a402fb373e3513bc1e91450040025e6830e781d"
+   "bytes": 17406,
+   "sha256": "c18287f0a17d8465be556b5379d6ef17e3fe8471cfaf88440b5488f08f73f471"
   },
   {
    "name": "mule-side.webp",
@@ -2621,8 +2621,8 @@
   },
   {
    "name": "mule-top-mask.webp",
-   "bytes": 14444,
-   "sha256": "cec2629024aac8521a3421e2b1ab77f60e31393cee5f5e786a8d4a1c0ae9b4e5"
+   "bytes": 11416,
+   "sha256": "17fee2d219f7725871a92a3ef75a29db79fff2198b95599f7763d437251c6be4"
   },
   {
    "name": "mule-top.webp",
@@ -2641,8 +2641,8 @@
   },
   {
    "name": "packhorse-side-mask.webp",
-   "bytes": 5290,
-   "sha256": "7b60f5b4dee76728cd2d24a80562ff9eaa10ec27c8809969755a6292f96809d5"
+   "bytes": 5412,
+   "sha256": "ac50135256d250ae4d8fb3f5b3718d9254102f22fa75a367c9511461d5c9dda7"
   },
   {
    "name": "packhorse-side.webp",
@@ -2651,8 +2651,8 @@
   },
   {
    "name": "packhorse-top-mask.webp",
-   "bytes": 5958,
-   "sha256": "93ba754dc36833b734d6346819c1216daa92f7afe491c282f0a5c8d171bf8a97"
+   "bytes": 5740,
+   "sha256": "e17d3c3851d8511d213c786add8afc82adfc4d5dd6026dbb282d259b865b73d5"
   },
   {
    "name": "packhorse-top.webp",
@@ -2691,8 +2691,8 @@
   },
   {
    "name": "sparrow-side-mask.webp",
-   "bytes": 3628,
-   "sha256": "4ae865d8c3663de0b412efba1bbd13bf87649abd6cf954b8db1adbc2332c6789"
+   "bytes": 3160,
+   "sha256": "291d7afc5fa3ac68416431453b7388b000c47f3aa59a96fb1cb0a8747bca3703"
   },
   {
    "name": "sparrow-side.webp",
@@ -2701,8 +2701,8 @@
   },
   {
    "name": "sparrow-top-mask.webp",
-   "bytes": 3692,
-   "sha256": "e7a1b8f68d0323525e068435082758240b66baa99d15ff0682940aa7b25ac888"
+   "bytes": 2900,
+   "sha256": "0bad491d9cf11fd4c84034136467bee2970280122330d5a955ade4998dbef761"
   },
   {
    "name": "sparrow-top.webp",
@@ -2721,8 +2721,8 @@
   },
   {
    "name": "station-dock-top-mask.webp",
-   "bytes": 6864,
-   "sha256": "49eaf8c59b99f7a2a6759261bc621c777c5cb6c90080722366b36f804d14983c"
+   "bytes": 6118,
+   "sha256": "493a0e2276073661e98dac1b237677921ecfa4bb61b6490978ffd850db140ea4"
   },
   {
    "name": "station-dock-top.webp",
@@ -2731,8 +2731,8 @@
   },
   {
    "name": "station-haven-top-mask.webp",
-   "bytes": 3852,
-   "sha256": "f6fea71168ddd67fdb46a0865099a808f02207968efaff8dca6188b9aecafd4c"
+   "bytes": 3552,
+   "sha256": "ec5ca1a8fea30f2895e6387bf13e654320adab5562ff1841305228f0874c447a"
   },
   {
    "name": "station-haven-top.webp",
@@ -2741,8 +2741,8 @@
   },
   {
    "name": "station-military-top-mask.webp",
-   "bytes": 7748,
-   "sha256": "3fee1c08e3afd865e2d9531894d06d1acc6794769b9b17726c6b60a42bd32961"
+   "bytes": 7424,
+   "sha256": "af4d127cf8f59e004b97230862db7952ef5911fdf6997b76972ad4791fff69bb"
   },
   {
    "name": "station-military-top.webp",
@@ -2751,8 +2751,8 @@
   },
   {
    "name": "station-mining-top-mask.webp",
-   "bytes": 13844,
-   "sha256": "f862d7fa6ac75784358ddd8ff5a76dbc8594bceba91fa1d4805932cd7bd177d2"
+   "bytes": 13662,
+   "sha256": "4ab7b91995099d826fbc7f437ab3f17b6efe1cda0c26bf1e1c1598848d1898c5"
   },
   {
    "name": "station-mining-top.webp",
@@ -2761,8 +2761,8 @@
   },
   {
    "name": "station-research-top-mask.webp",
-   "bytes": 6468,
-   "sha256": "21a360da645b99fd86f4b731e9cd78ad761010224e7e90fa5362204cba18e49a"
+   "bytes": 4504,
+   "sha256": "b274042de6760ae507f378e4f49e30b75adb8a85da29d6ae81430ad6993982ac"
   },
   {
    "name": "station-research-top.webp",
@@ -2771,8 +2771,8 @@
   },
   {
    "name": "station-ring-top-mask.webp",
-   "bytes": 23622,
-   "sha256": "7b5dea207cffe604fd8ef177102f4981ac6b95f02fe68878010df4869221d9d3"
+   "bytes": 21228,
+   "sha256": "03ab97242a6cc8dcb5a753b3a13953e32abfe7af522e5f8a6a9268e855666503"
   },
   {
    "name": "station-ring-top.webp",
@@ -2791,8 +2791,8 @@
   },
   {
    "name": "stiletto-side-mask.webp",
-   "bytes": 2910,
-   "sha256": "a79edb033ca96d51bf98c9299171383f13e1a8f9e06c9485594cd8bc8633b6b5"
+   "bytes": 2612,
+   "sha256": "0672ae618ed82f841b7dbb9243cb4f9f048440c4dbed475facd799b379213836"
   },
   {
    "name": "stiletto-side.webp",
@@ -2801,8 +2801,8 @@
   },
   {
    "name": "stiletto-top-mask.webp",
-   "bytes": 3984,
-   "sha256": "8618674f9725e6113ddd7dfebac9142df0a1f070c5b25b39b9f269af15a8b090"
+   "bytes": 3726,
+   "sha256": "370b5e66b3c04b9c84d3a18f0d2483383b158a5d1467e0d1dc46ccc0e9323923"
   },
   {
    "name": "stiletto-top.webp",
@@ -2821,8 +2821,8 @@
   },
   {
    "name": "warden-side-mask.webp",
-   "bytes": 5662,
-   "sha256": "23ab680cbff6de71ccbaa074f09c5cc1e6d5267c644479cc3eca11ca29262c5d"
+   "bytes": 4364,
+   "sha256": "39d07b9b4f3b7ad3b3a70a8c26a33136b460b2730e64df5557839950f43f2b77"
   },
   {
    "name": "warden-side.webp",
@@ -2831,8 +2831,8 @@
   },
   {
    "name": "warden-top-mask.webp",
-   "bytes": 9120,
-   "sha256": "42f53394b67a53ca1433013c87168f03f6bb8200bf33a11aac2d280a8e34eb97"
+   "bytes": 7670,
+   "sha256": "19478c3424c3c10386cce9ec734f804bdbae27f7032a7ca93e72eb701f8bd310"
   },
   {
    "name": "warden-top.webp",
@@ -2851,8 +2851,8 @@
   },
   {
    "name": "wasp-side-mask.webp",
-   "bytes": 5482,
-   "sha256": "f7e0d14da811e9c3ddb9f9feba2a939a66c5a83e14127c11e8a71e1eb8565b69"
+   "bytes": 5112,
+   "sha256": "7998ce407a0ce3a1f756f1e0f72d032cf2c838145f7e15a283cb8ebad2ff158d"
   },
   {
    "name": "wasp-side.webp",
@@ -2861,13 +2861,587 @@
   },
   {
    "name": "wasp-top-mask.webp",
-   "bytes": 11264,
-   "sha256": "4adb91b5af55c22955a247e024fec7f2a7a156c4d7c9b421c01118040a7d9958"
+   "bytes": 10872,
+   "sha256": "e125f26231c39c5a186f10886cd3756f84614f21cb457c0cef348f31c02a38ed"
   },
   {
    "name": "wasp-top.webp",
    "bytes": 47404,
    "sha256": "b7666f99e1e780a76e7d79232c75564db241a145f4ce4c6b5b147f7ab9374d69"
   }
- ]
+ ],
+ "liveryRule": {
+  "hueKeep": 0.25,
+  "satMax": 1.25,
+  "cases": [
+   {
+    "paints": [
+     {
+      "hsv": [
+       0.08,
+       0.6,
+       0.8
+      ]
+     },
+     {
+      "hsv": [
+       0.58,
+       0.5,
+       0.7
+      ]
+     }
+    ],
+    "px": [
+     204,
+     143,
+     82
+    ],
+    "mask": [
+     255,
+     0
+    ],
+    "livery": [
+     "#2fc4c9",
+     "#2f9e58"
+    ],
+    "out": [
+     47.5,
+     195.25,
+     201.0
+    ]
+   },
+   {
+    "paints": [
+     {
+      "hsv": [
+       0.08,
+       0.6,
+       0.8
+      ]
+     },
+     {
+      "hsv": [
+       0.58,
+       0.5,
+       0.7
+      ]
+     }
+    ],
+    "px": [
+     204,
+     100,
+     40
+    ],
+    "mask": [
+     255,
+     0
+    ],
+    "livery": [
+     "#e02b66",
+     "#e0ccd4"
+    ],
+    "out": [
+     224.0,
+     0.0,
+     79.41
+    ]
+   },
+   {
+    "paints": [
+     {
+      "hsv": [
+       0.08,
+       0.6,
+       0.8
+      ]
+     },
+     {
+      "hsv": [
+       0.58,
+       0.5,
+       0.7
+      ]
+     }
+    ],
+    "px": [
+     160,
+     140,
+     120
+    ],
+    "mask": [
+     255,
+     0
+    ],
+    "livery": [
+     "#4e26c7",
+     "#d2cce0"
+    ],
+    "out": [
+     116.8,
+     103.46,
+     156.08
+    ]
+   },
+   {
+    "paints": [
+     {
+      "hsv": [
+       0.08,
+       0.6,
+       0.8
+      ]
+     },
+     {
+      "hsv": [
+       0.58,
+       0.5,
+       0.7
+      ]
+     }
+    ],
+    "px": [
+     60,
+     90,
+     120
+    ],
+    "mask": [
+     0,
+     255
+    ],
+    "livery": [
+     "#e02b66",
+     "#e0ccd4"
+    ],
+    "out": [
+     150.59,
+     137.14,
+     142.45
+    ]
+   },
+   {
+    "paints": [
+     {
+      "hsv": [
+       0.08,
+       0.6,
+       0.8
+      ]
+     },
+     {
+      "hsv": [
+       0.58,
+       0.5,
+       0.7
+      ]
+     }
+    ],
+    "px": [
+     60,
+     90,
+     120
+    ],
+    "mask": [
+     0,
+     255
+    ],
+    "livery": [
+     "#272835",
+     "#ffffff"
+    ],
+    "out": [
+     171.43,
+     171.43,
+     171.43
+    ]
+   },
+   {
+    "paints": [
+     {
+      "hsv": [
+       0.08,
+       0.6,
+       0.8
+      ]
+     },
+     {
+      "hsv": [
+       0.58,
+       0.5,
+       0.7
+      ]
+     }
+    ],
+    "px": [
+     204,
+     143,
+     82
+    ],
+    "mask": [
+     255,
+     0
+    ],
+    "livery": [
+     "#0a0a0c",
+     "#f23b0d"
+    ],
+    "out": [
+     59.6,
+     59.54,
+     71.4
+    ]
+   },
+   {
+    "paints": [
+     {
+      "hsv": [
+       0.08,
+       0.6,
+       0.8
+      ]
+     },
+     {
+      "hsv": [
+       0.58,
+       0.5,
+       0.7
+      ]
+     }
+    ],
+    "px": [
+     204,
+     143,
+     82
+    ],
+    "mask": [
+     128,
+     0
+    ],
+    "livery": [
+     "#3cd7a9",
+     "#511f47"
+    ],
+    "out": [
+     131.97,
+     179.14,
+     126.13
+    ]
+   },
+   {
+    "paints": [
+     {
+      "hsv": [
+       0.08,
+       0.6,
+       0.8
+      ]
+     },
+     {
+      "hsv": [
+       0.58,
+       0.5,
+       0.7
+      ]
+     }
+    ],
+    "px": [
+     30,
+     30,
+     30
+    ],
+    "mask": [
+     0,
+     0
+    ],
+    "livery": [
+     "#3cd7a9",
+     "#511f47"
+    ],
+    "out": [
+     30.0,
+     30.0,
+     30.0
+    ]
+   },
+   {
+    "paints": [
+     {
+      "hsv": [
+       0.0,
+       0.7,
+       0.8
+      ],
+      "alts": [
+       [
+        0.62,
+        0.65,
+        0.6
+       ]
+      ]
+     },
+     {
+      "hsv": [
+       0.14,
+       0.85,
+       0.9
+      ]
+     }
+    ],
+    "px": [
+     204,
+     51,
+     46
+    ],
+    "mask": [
+     255,
+     0
+    ],
+    "livery": [
+     "#d9e322",
+     "#e0dfcc"
+    ],
+    "out": [
+     214.25,
+     227.0,
+     13.46
+    ]
+   },
+   {
+    "paints": [
+     {
+      "hsv": [
+       0.0,
+       0.7,
+       0.8
+      ],
+      "alts": [
+       [
+        0.62,
+        0.65,
+        0.6
+       ]
+      ]
+     },
+     {
+      "hsv": [
+       0.14,
+       0.85,
+       0.9
+      ]
+     }
+    ],
+    "px": [
+     60,
+     90,
+     153
+    ],
+    "mask": [
+     255,
+     0
+    ],
+    "livery": [
+     "#d9e322",
+     "#e0dfcc"
+    ],
+    "out": [
+     219.57,
+     227.0,
+     46.52
+    ]
+   },
+   {
+    "paints": [
+     {
+      "hsv": [
+       0.0,
+       0.7,
+       0.8
+      ],
+      "alts": [
+       [
+        0.62,
+        0.65,
+        0.6
+       ]
+      ]
+     },
+     {
+      "hsv": [
+       0.14,
+       0.85,
+       0.9
+      ]
+     }
+    ],
+    "px": [
+     120,
+     70,
+     130
+    ],
+    "mask": [
+     255,
+     0
+    ],
+    "livery": [
+     "#35272a",
+     "#6cf20d"
+    ],
+    "out": [
+     45.5,
+     37.51,
+     36.97
+    ]
+   },
+   {
+    "paints": [
+     {
+      "hsv": [
+       0.0,
+       0.7,
+       0.8
+      ],
+      "alts": [
+       [
+        0.62,
+        0.65,
+        0.6
+       ]
+      ]
+     },
+     {
+      "hsv": [
+       0.14,
+       0.85,
+       0.9
+      ]
+     }
+    ],
+    "px": [
+     230,
+     190,
+     40
+    ],
+    "mask": [
+     0,
+     255
+    ],
+    "livery": [
+     "#35272a",
+     "#6cf20d"
+    ],
+    "out": [
+     114.83,
+     242.53,
+     19.48
+    ]
+   },
+   {
+    "paints": [
+     {
+      "hsv": [
+       0.97,
+       0.75,
+       0.7
+      ]
+     },
+     {
+      "hsv": [
+       0.33,
+       0.4,
+       0.5
+      ]
+     }
+    ],
+    "px": [
+     178,
+     50,
+     40
+    ],
+    "mask": [
+     255,
+     0
+    ],
+    "livery": [
+     "#2fc4c9",
+     "#2f9e58"
+    ],
+    "out": [
+     41.69,
+     185.26,
+     200.44
+    ]
+   },
+   {
+    "paints": [
+     {
+      "hsv": [
+       0.97,
+       0.75,
+       0.7
+      ]
+     },
+     {
+      "hsv": [
+       0.33,
+       0.4,
+       0.5
+      ]
+     }
+    ],
+    "px": [
+     178,
+     50,
+     60
+    ],
+    "mask": [
+     255,
+     0
+    ],
+    "livery": [
+     "#f23b0d",
+     "#2f9e58"
+    ],
+    "out": [
+     241.32,
+     71.93,
+     22.37
+    ]
+   },
+   {
+    "paints": [
+     {
+      "hsv": [
+       0.97,
+       0.75,
+       0.7
+      ]
+     },
+     {
+      "hsv": [
+       0.33,
+       0.4,
+       0.5
+      ]
+     }
+    ],
+    "px": [
+     80,
+     130,
+     90
+    ],
+    "mask": [
+     255,
+     255
+    ],
+    "livery": [
+     "#272835",
+     "#6cf20d"
+    ],
+    "out": [
+     55.65,
+     81.9,
+     61.46
+    ]
+   }
+  ]
+ }
 }

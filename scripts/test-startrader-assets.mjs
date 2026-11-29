@@ -352,6 +352,29 @@ await check('assets-paint-is-design-paint', () => {
     assert.ok(redHue < 12 || redHue > 350, 'mule: the further colour of zone B is the red of the stripes (' + redHue.toFixed(1) + ')');
 });
 
+/* Decision K1: the repaint rule exists three times (ST.shipArt.recolour, livery_rule in ship_pack.py, the coordinator's sheet tool).
+   ship_pack.py writes the outputs of its rule for a small table of probe pixels into the manifest (liveryRule) and its --check
+   recomputes them; this check recomputes the same probes with the JavaScript rule. When the two drift apart one of them fails. */
+await check('assets-livery-rule-probes', () => {
+    const rule = manifest.liveryRule;
+    assert.ok(rule && Array.isArray(rule.cases) && rule.cases.length >= 12, 'the manifest has no probe table of the livery rule (run ship_pack.py)');
+    let SA = null;
+    try { SA = loadCore(['data-hulls', 'ship-art'], { need: ['core', 'rng'] }).shipArt; } catch (err) { SA = null; }
+    assert.ok(SA && typeof SA.recolour === 'function', 'ST.shipArt.recolour is not loadable');
+    assert.equal(rule.hueKeep, SA.HUE_KEEP, 'HUE_KEEP of ship-art.js and ship_pack.py');
+    assert.equal(rule.satMax, SA.SAT_MAX, 'SAT_MAX of ship-art.js and ship_pack.py');
+    let moved = 0;
+    for (const [i, c] of rule.cases.entries()) {
+        const out = SA.recolour(new Uint8ClampedArray([c.px[0], c.px[1], c.px[2], 255]), new Uint8ClampedArray([c.mask[0], c.mask[1], 0, 255]),
+            c.paints, { a: c.livery[0], b: c.livery[1], glow: '#ffffff' });
+        for (let k = 0; k < 3; k++) assert.ok(Math.abs(out[k] - c.out[k]) <= 1.01, 'probe ' + i + ' channel ' + k + ': ship_pack.py gives ' + c.out[k] + ', ST.shipArt.recolour gives ' + out[k]);
+        if (Math.abs(out[0] - c.px[0]) + Math.abs(out[1] - c.px[1]) + Math.abs(out[2] - c.px[2]) > 6) moved++;
+    }
+    assert.ok(moved >= 8 && moved < rule.cases.length, 'the probes must include pixels that change and pixels that do not');
+    const near = (hex, lim) => rule.cases.some((c) => c.livery.some((l) => { const v = [1, 3, 5].map((j) => parseInt(l.slice(j, j + 2), 16)); return lim(Math.max(...v)); }));
+    assert.ok(near('w', (m) => m >= 250) && near('b', (m) => m <= 12), 'the probes include a near-white and a near-black livery');
+});
+
 await check('assets-ship-sprites', () => {
     for (const [id, ship] of Object.entries(manifest.ships)) {
         for (const view of ['top', 'side', 'hero']) {

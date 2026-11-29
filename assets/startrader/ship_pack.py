@@ -302,8 +302,14 @@ def hsv_rgb(h, s, v):
                      np.choose(i, [p, p, t, v, v, q])], axis=-1)
 
 
+HUE_KEEP = 0.25     # share of a pixel's own hue distance from its reference that survives a repaint
+SAT_MAX = 1.25      # most a pixel's relative saturation may exceed its reference's
+
+
 def livery_rule(rgb, mask, paints, livery):
-    """The rule of ST.shipArt.recolour (ship-art.js): in each zone hue shifts, saturation and value scale."""
+    """The rule of ST.shipArt.recolour (ship-art.js, decision K1). In each zone a pixel follows the reference (paint hsv
+    and alts) nearest to it in hue: hue = livery hue + wrap(hue - reference hue) * HUE_KEEP, saturation = livery saturation
+    * min(SAT_MAX, saturation / reference saturation), value scaled by the livery's value ratio (clamped 0.35..1.8)."""
     out = rgb.copy()
     for ch, (paint, colour) in enumerate(zip(paints[:2], livery)):
         target = colorsys.rgb_to_hsv(*(int(colour[i:i + 2], 16) / 255.0 for i in (1, 3, 5)))
@@ -311,20 +317,73 @@ def livery_rule(rgb, mask, paints, livery):
         w = mask[..., ch][..., None]
         h, s, v = rgb_hsv(out)
         gap = np.full(h.shape, 9.0)
-        dh = np.zeros(h.shape)
-        ks = np.ones(h.shape)
+        nh = np.zeros(h.shape)
+        ns = np.zeros(h.shape)
         kv = np.ones(h.shape)
         for ph, ps, pv in refs:     # a pixel follows the reference nearest in hue
             d = np.abs(h - ph)
             d = np.minimum(d, 1 - d)
             near = d < gap
             gap = np.where(near, d, gap)
-            dh = np.where(near, target[0] - ph, dh)
-            ks = np.where(near, min(3.0, max(0.0, target[1] / max(ps, 0.05))), ks)
+            dh = h - ph
+            dh = dh - np.floor(dh + 0.5)
+            nh = np.where(near, target[0] + dh * HUE_KEEP, nh)
+            ns = np.where(near, target[1] * np.minimum(SAT_MAX, s / max(ps, 0.05)), ns)
             kv = np.where(near, min(1.8, max(0.35, target[2] / max(pv, 0.05))), kv)
-        shifted = hsv_rgb((h + dh) % 1.0, np.clip(s * ks, 0, 1), np.clip(v * kv, 0, 1))
+        shifted = hsv_rgb(nh % 1.0, np.clip(ns, 0, 1), np.clip(v * kv, 0, 1))
         out = out + (shifted - out) * w
     return out
+
+
+# The probe table: a few pixels with their paints, mask weights and liveries, run through livery_rule at pack time and
+# stored in the manifest (liveryRule). `--check` recomputes them, and scripts/test-startrader-assets.mjs recomputes them
+# with ST.shipArt.recolour: when the JavaScript rule and this one drift apart, one of the two fails.
+PROBE_PAINTS = {
+    "teal": [{"hsv": [0.08, 0.60, 0.80]}, {"hsv": [0.58, 0.50, 0.70]}],
+    "stripes": [{"hsv": [0.00, 0.70, 0.80], "alts": [[0.62, 0.65, 0.60]]}, {"hsv": [0.14, 0.85, 0.90]}],
+    "wrap": [{"hsv": [0.97, 0.75, 0.70]}, {"hsv": [0.33, 0.40, 0.50]}],
+}
+PROBES = [   # (paints, pixel rgb 0..255, mask weights (a, b), livery)
+    ("teal", (204, 143, 82), (1, 0), ("#2fc4c9", "#2f9e58")),         # a pixel of the reference colour
+    ("teal", (204, 100, 40), (1, 0), ("#e02b66", "#e0ccd4")),         # a hue off the reference, a saturated livery
+    ("teal", (160, 140, 120), (1, 0), ("#4e26c7", "#d2cce0")),        # worn paint: low saturation
+    ("teal", (60, 90, 120), (0, 1), ("#e02b66", "#e0ccd4")),          # zone B and a near-white livery
+    ("teal", (60, 90, 120), (0, 1), ("#272835", "#ffffff")),
+    ("teal", (204, 143, 82), (1, 0), ("#0a0a0c", "#f23b0d")),         # a near-black livery
+    ("teal", (204, 143, 82), (0.5, 0), ("#3cd7a9", "#511f47")),       # a half-weight mask
+    ("teal", (30, 30, 30), (0, 0), ("#3cd7a9", "#511f47")),           # weight 0: untouched
+    ("stripes", (204, 51, 46), (1, 0), ("#d9e322", "#e0dfcc")),       # the first reference
+    ("stripes", (60, 90, 153), (1, 0), ("#d9e322", "#e0dfcc")),       # the alt reference
+    ("stripes", (120, 70, 130), (1, 0), ("#35272a", "#6cf20d")),      # between them: nearest in hue
+    ("stripes", (230, 190, 40), (0, 1), ("#35272a", "#6cf20d")),
+    ("wrap", (178, 50, 40), (1, 0), ("#2fc4c9", "#2f9e58")),          # hue across the 0/1 seam
+    ("wrap", (178, 50, 60), (1, 0), ("#f23b0d", "#2f9e58")),
+    ("wrap", (80, 130, 90), (1, 1), ("#272835", "#6cf20d")),          # both zones on one pixel
+]
+
+
+def probes_equal(a, b):
+    """The stored table and a fresh one agree: same cases and constants, outputs within 0.05 of 255."""
+    if a.get("hueKeep") != b["hueKeep"] or a.get("satMax") != b["satMax"] or len(a.get("cases", [])) != len(b["cases"]):
+        return False
+    for x, y in zip(a["cases"], b["cases"]):
+        if {k: x.get(k) for k in ("paints", "px", "mask", "livery")} != {k: y[k] for k in ("paints", "px", "mask", "livery")}:
+            return False
+        if max(abs(p - q) for p, q in zip(x["out"], y["out"])) > 0.05:
+            return False
+    return True
+
+
+def probe_table():
+    rows = []
+    for name, px, w, liv in PROBES:
+        paints = PROBE_PAINTS[name]
+        mask = np.zeros((1, 1, 3), np.float64)
+        mask[0, 0, 0], mask[0, 0, 1] = round(w[0] * 255) / 255.0, round(w[1] * 255) / 255.0
+        out = livery_rule(np.array([[px]], np.float64) / 255.0, mask, paints, liv)[0, 0] * 255.0
+        rows.append({"paints": paints, "px": list(px), "mask": [int(round(w[0] * 255)), int(round(w[1] * 255))],
+                     "livery": list(liv), "out": [round(float(c), 2) for c in out]})
+    return {"hueKeep": HUE_KEEP, "satMax": SAT_MAX, "cases": rows}
 
 
 def changed_share(rgb, mask, paints, valid):
@@ -604,6 +663,7 @@ def pack(args):
                              "sha256": sha(os.path.join(SPRITES, n))} for n in sorted(os.listdir(SPRITES))]
     for hid, entry in masked_entries(manifest):           # the views against each other, from the packed files
         entry["livery"] = livery_numbers(entry, entry["sprites"])
+    manifest["liveryRule"] = probe_table()
     with open(os.path.join(PACK, "manifest.json"), "w", encoding="utf-8", newline="\n") as fh:
         json.dump(manifest, fh, indent=1)
         fh.write("\n")
@@ -644,6 +704,9 @@ def check(table=False):
             list(manifest.get("stations", {}).get("economy", {}).values()):
         if hid and hid not in manifest["props"]:
             bad.append("station rule names a missing model: " + hid)
+    stored_rule, now_rule = manifest.get("liveryRule"), probe_table()
+    if not stored_rule or not probes_equal(stored_rule, now_rule):
+        bad.append("the probe table of the livery rule is stale: ship_pack.py computes other values than the manifest has")
     for hid, entry in masked_entries(manifest):
         stored, now = entry.get("livery"), livery_numbers(entry, entry["sprites"])
         if table:

@@ -699,23 +699,53 @@ await check('shipart-recolour-rule', async () => {
     assert.ok(out instanceof Uint8ClampedArray && out !== px);
     assert.deepEqual(Array.from(px), Array.from(keepPx));
     assert.deepEqual(Array.from(mask), Array.from(keepMask));
-    const zone = (paint, col) => {
-        const P = paint.hsv, T = refHsv(...hexRgb(col));
-        return { dh: T[0] - P[0], ks: Math.min(3, Math.max(0, T[1] / Math.max(P[1], 0.05))), kv: Math.min(1.8, Math.max(0.35, T[2] / Math.max(P[2], 0.05))) };
+    // the rule of decision K1, written out independently of the module
+    const KEEP = SA.HUE_KEEP, SATMAX = SA.SAT_MAX;
+    assert.ok(KEEP >= 0.15 && KEEP <= 0.35, 'HUE_KEEP inside 0.15..0.35');
+    assert.ok(SATMAX >= 1.1 && SATMAX <= 1.4, 'SAT_MAX inside 1.1..1.4');
+    const wrap = d => d - Math.round(d);
+    const repaint = (pix, refs, col) => {
+        const [h, s, v] = refHsv(...pix), T = refHsv(...hexRgb(col));
+        let R = refs[0], gap = 9;
+        for (const q of refs) { const d = Math.abs(wrap(h - q[0])); if (d < gap) { gap = d; R = q; } }
+        const nh = ((T[0] + wrap(h - R[0]) * KEEP) % 1 + 1) % 1;
+        return refRgb(nh, Math.min(1, T[1] * Math.min(SATMAX, s / Math.max(R[1], 0.05))), Math.max(0, Math.min(1, v * Math.min(1.8, Math.max(0.35, T[2] / Math.max(R[2], 0.05))))));
     };
-    const apply = (pix, z, w) => {
-        const [h, s, v] = refHsv(...pix);
-        const c = refRgb(((h + z.dh) % 1 + 1) % 1, Math.min(1, s * z.ks), Math.min(1, v * z.kv));
+    const apply = (pix, refs, col, w) => {
+        const c = repaint(pix, refs, col);
         return pix.map((p, i) => p + (c[i] - p) * w);
     };
-    const za = zone(paints[0], livery.a), zb = zone(paints[1], livery.b);
-    const near = (got, want, what) => got.forEach((g, i) => assert.ok(Math.abs(g - want[i]) <= 1.01, what + ' ' + got + ' vs ' + want));
-    near(Array.from(out.slice(0, 3)), apply([230, 121, 42], za, 1), 'zone A');
+    const near = (got, want, what, tol) => got.forEach((g, i) => assert.ok(Math.abs(g - want[i]) <= (tol || 1.01), what + ' ' + got + ' vs ' + want));
+    near(Array.from(out.slice(0, 3)), apply([230, 121, 42], [paints[0].hsv], livery.a, 1), 'zone A');
     assert.equal(out[3], 255);
-    near(Array.from(out.slice(4, 7)), apply([60, 90, 180], zb, 1), 'zone B');
+    near(Array.from(out.slice(4, 7)), apply([60, 90, 180], [paints[1].hsv], livery.b, 1), 'zone B');
     assert.equal(out[7], 200);
-    const half = apply(apply([100, 100, 100], za, 128 / 255), zb, 0);
-    near(Array.from(out.slice(8, 11)), half, 'half weight');
+    near(Array.from(out.slice(8, 11)), apply([100, 100, 100], [paints[0].hsv], livery.a, 128 / 255), 'half weight');
+    // a pixel of exactly the reference colour lands on the livery colour (the value ratio is inside the clamp)
+    const one = (pix, ps, mk, lv) => Array.from(SA.recolour(new Uint8ClampedArray([...pix, 255]), new Uint8ClampedArray(mk), ps, lv).slice(0, 3));
+    for (const [ref, liv] of [[[0.07, 0.82, 0.9], '#3a8f4a'], [[0.6, 0.7, 0.7], '#e02b66'], [[0.33, 0.5, 0.6], '#272835'], [[0.0, 0.8, 0.8], '#d2cce0']]) {
+        const rgb = refRgb(...ref).map(Math.round), T = refHsv(...hexRgb(liv));
+        const kv = T[2] / ref[2];
+        if (kv < 0.35 || kv > 1.8) continue;
+        const got = one(rgb, [{ hsv: ref }], [255, 0, 0, 255], { a: liv, b: liv });
+        near(got, hexRgb(liv), 'reference lands on the livery ' + liv, 2.01);
+    }
+    // two pixels whose hues are 40 degrees apart end at most 12 degrees apart, and worn paint stays worn
+    const P0 = { hsv: [0.1, 0.8, 0.8] };
+    const p1 = refRgb(0.1 - 20 / 360, 0.8, 0.8).map(Math.round), p2 = refRgb(0.1 + 20 / 360, 0.8, 0.8).map(Math.round);
+    const t1 = refHsv(...one(p1, [P0], [255, 0, 0, 255], { a: '#2fc4c9', b: '#2fc4c9' })), t2 = refHsv(...one(p2, [P0], [255, 0, 0, 255], { a: '#2fc4c9', b: '#2fc4c9' }));
+    assert.ok(Math.abs(wrap(t1[0] - t2[0])) * 360 <= 12.5, 'hues 40 degrees apart end within 12 degrees: ' + Math.abs(wrap(t1[0] - t2[0])) * 360);
+    const worn = refRgb(0.1, 0.25, 0.8).map(Math.round), fresh = refRgb(0.1, 0.8, 0.8).map(Math.round);
+    const sw = refHsv(...one(worn, [P0], [255, 0, 0, 255], { a: '#d9e322', b: '#d9e322' }))[1], sf = refHsv(...one(fresh, [P0], [255, 0, 0, 255], { a: '#d9e322', b: '#d9e322' }))[1];
+    assert.ok(sw < sf * 0.6, 'worn paint stays less saturated than fresh paint: ' + sw + ' vs ' + sf);
+    // a zone with alts: every pixel follows the reference nearest in hue
+    const alt = { hsv: [0.0, 0.7, 0.8], alts: [[0.62, 0.65, 0.6]] };
+    const red = refRgb(0.0, 0.7, 0.8).map(Math.round), blue = refRgb(0.62, 0.65, 0.6).map(Math.round);
+    near(one(red, [alt], [255, 0, 0, 255], { a: '#d9e322', b: '#d9e322' }), repaint(red, [alt.hsv, alt.alts[0]], '#d9e322'), 'alt: the first reference', 2.01);
+    near(one(blue, [alt], [255, 0, 0, 255], { a: '#d9e322', b: '#d9e322' }), repaint(blue, [alt.hsv, alt.alts[0]], '#d9e322'), 'alt: the second reference', 2.01);
+    near(one(blue, [alt], [255, 0, 0, 255], { a: '#d9e322', b: '#d9e322' }), hexRgb('#d9e322'), 'the alt reference lands on the livery colour too', 4.01);
+    // mask weight 0 changes nothing
+    assert.deepEqual(one([12, 200, 90], [P0], [0, 0, 0, 255], { a: '#d9e322', b: '#d9e322' }), [12, 200, 90]);
     assert.deepEqual(Array.from(out.slice(12, 16)), [10, 20, 30, 9]);
     for (const none of [null, undefined]) {
         const c = SA.recolour(px, mask, paints, none);
