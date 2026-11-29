@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "figure": "black-rook",
+  "date": "2026-11-29",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "b1aee8a34bd20fea7efce6765043ad17ea9da87138840bbfb2055b083bd33f6e",
+    "prompt_file": "reference-prompt.txt",
+    "generator": "Codex CLI built-in image generation, drawn from the army lineup painting",
+    "lineup_sha256": "38a7603cabebf50f32efdae3b4b05dc2613d3508ae9dd627f1c134110e8d38cf",
+    "preparation": "alpha-trimmed, centred on a transparent 1024 square with a 5 % margin"
+  },
+  "varco": {
+    "flow_id": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+    "image_node_id": "52bc48d9-4e17-4c1c-8a3f-519d65fa22fa",
+    "generate_node_id": "9a7babc2-45cc-4dad-9bb1-b5ccf3c73de2",
+    "mesh_task_id": "b98bcc1f-12fd-41b1-8974-d657d88c102b",
+    "options": {
+      "count": 1,
+      "polygonCount": 50000,
+      "topology": "tri",
+      "tPose": 1,
+      "useAlpha": 1,
+      "usePbrTexture": 0,
+      "textureSize": 2048,
+      "generateTexture": 1,
+      "license": "PRIVATE"
+    },
+    "points": 200,
+    "license": "PRIVATE",
+    "rig_node_id": "670306ac-53b8-43ed-ac33-530daa019b04",
+    "rig_task_id": "fc6ab314-709e-4b86-8905-8c5b682abeee",
+    "rigging_mode": "humanoid",
+    "raw_mesh_sha256": "15bf0058234af31ab41c764f5bb9dea6b1c7d58a0a83beb4f88ed5334986b1d5",
+    "raw_rig_sha256": "e6bd25f1a499f0e212f3ebaed37961d000f82418a39e4bebc10d1f1d068855ba"
+  },
+  "clips": {
+    "walk": {
+      "varco_animation": "walk_looping",
+      "in_place": true,
+      "kept_frames": "all",
+      "node_id": "4f1de1cc-10ce-47b4-b429-8d0134949871",
+      "task_id": "b5fbfde2-33b3-411d-a2de-6303d8229806",
+      "raw_sha256": "d7978dd2cfa72bfec53515cd56629485634ac30ae4339db6d18e3f5a433c8672"
+    },
+    "idle": {
+      "varco_animation": "standing_idle_1_looping",
+      "in_place": true,
+      "kept_frames": "all",
+      "node_id": "2954e3e3-40ec-4d26-bde7-414d22eeb378",
+      "task_id": "f3ebfc86-6a8c-4c5a-ba6e-5695054e5289",
+      "raw_sha256": "713f2a025556efdf236baa495bd45e2d324cd2c8a67936911b8ead4aa2ba0e8e"
+    },
+    "fall": {
+      "varco_animation": "hit_fall",
+      "in_place": true,
+      "kept_frames": "all",
+      "node_id": "6c8416c6-01ce-49b4-a2a5-22541121cf70",
+      "task_id": "1bd22b1a-b75e-4d33-8b65-40f99e55a7bb",
+      "raw_sha256": "829d1b46c48dcfcaac56a0898e190df32e33de3659cedd3fff089c20d2b53f7d"
+    },
+    "attack": {
+      "varco_animation": "sword_slash",
+      "in_place": true,
+      "kept_frames": "1-40",
+      "node_id": "e53d45ae-2f2d-4caf-bdb3-b86c5d3337c9",
+      "task_id": "e1f8c154-652c-4d5c-9081-f4057d034cd4",
+      "raw_sha256": "274079d208d3af53cd367b871f3e2f8137a39dbac23ea39494be19a8339a7447"
+    }
+  },
+  "local_source_blend_sha256": "6345ec63b41aea548de6eefa0e587ac47d5ed1c3dcb68133ffba32454f7b7969",
+  "note": "Raw VARCO downloads and source.blend are not committed; re-download by node id (no regeneration, no points), run assemble.py, then build.py."
+}

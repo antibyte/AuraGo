@@ -1,0 +1,187 @@
+{
+  "budget_bytes": 12582912,
+  "figures": {
+    "black-bishop": {
+      "bytes": 765652,
+      "clips": {
+        "fall": 1.733,
+        "idle": 10.167,
+        "walk": 4.533
+      },
+      "file": "black-bishop.glb",
+      "height": 0.084,
+      "joints": 23,
+      "sha256": "e828ec77a415dc5569f69a1d0a12b421e53e01a62fe561993f1cc17acf84b8be",
+      "triangles": 6000,
+      "walk_speed": 0.0321
+    },
+    "black-king": {
+      "bytes": 909944,
+      "clips": {
+        "attack": 1.625,
+        "fall": 1.733,
+        "idle": 10.167,
+        "walk": 4.533
+      },
+      "file": "black-king.glb",
+      "height": 0.09,
+      "joints": 23,
+      "sha256": "0d2bae6acc3b4686e6200a76ec79a8ff1d10b03e4c57144edc94bb483a3c3158",
+      "triangles": 6000,
+      "walk_speed": 0.0434
+    },
+    "black-knight": {
+      "bytes": 884736,
+      "clips": {
+        "attack": 1.625,
+        "fall": 1.733,
+        "idle": 10.167,
+        "walk": 4.533
+      },
+      "file": "black-knight.glb",
+      "height": 0.082,
+      "joints": 23,
+      "sha256": "d4ac4178579f4606add5752442bde9ecc690fb4ddfd43a51f594ff819e7d39e1",
+      "triangles": 6000,
+      "walk_speed": 0.0397
+    },
+    "black-pawn": {
+      "bytes": 814228,
+      "clips": {
+        "attack": 1.625,
+        "fall": 1.733,
+        "idle": 10.167,
+        "walk": 4.533
+      },
+      "file": "black-pawn.glb",
+      "height": 0.068,
+      "joints": 23,
+      "sha256": "15720fd89e7f4064893b193ddb51c8caafe845308e79e69a778a01f0c273d495",
+      "triangles": 6000,
+      "walk_speed": 0.0352
+    },
+    "black-queen": {
+      "bytes": 767056,
+      "clips": {
+        "fall": 1.733,
+        "idle": 10.167,
+        "walk": 5.4
+      },
+      "file": "black-queen.glb",
+      "height": 0.08,
+      "joints": 23,
+      "sha256": "1d7b61ff5c64dc892b3127eebacdaa04f4509c67cc34ba2e5b1e22fc5bcbcd18",
+      "triangles": 6000,
+      "walk_speed": 0.0255
+    },
+    "black-rook": {
+      "bytes": 847472,
+      "clips": {
+        "attack": 1.625,
+        "fall": 1.733,
+        "idle": 10.167,
+        "walk": 4.533
+      },
+      "file": "black-rook.glb",
+      "height": 0.08,
+      "joints": 23,
+      "sha256": "38c8ce084a3ee81083a08544d5533a21e1e126d851bca671051cc4603243727e",
+      "triangles": 5999,
+      "walk_speed": 0.0402
+    },
+    "white-bishop": {
+      "bytes": 809284,
+      "clips": {
+        "fall": 1.733,
+        "idle": 10.167,
+        "walk": 4.533
+      },
+      "file": "white-bishop.glb",
+      "height": 0.084,
+      "joints": 23,
+      "sha256": "f3b84c8d6e56b9652040a5e94a06c96e6570553ab303b40450bbdbb3d962fc54",
+      "triangles": 6000,
+      "walk_speed": 0.0363
+    },
+    "white-king": {
+      "bytes": 914996,
+      "clips": {
+        "attack": 1.625,
+        "fall": 1.733,
+        "idle": 10.167,
+        "walk": 4.533
+      },
+      "file": "white-king.glb",
+      "height": 0.09,
+      "joints": 23,
+      "sha256": "e158547bb40bdfd892b12ad7331f0521631ee72b2cb0d559942524272a66aba1",
+      "triangles": 6000,
+      "walk_speed": 0.0445
+    },
+    "white-knight": {
+      "bytes": 890368,
+      "clips": {
+        "attack": 1.625,
+        "fall": 1.733,
+        "idle": 10.167,
+        "walk": 4.533
+      },
+      "file": "white-knight.glb",
+      "height": 0.082,
+      "joints": 23,
+      "sha256": "cbeb00e8bc94e751b2b0aa2a8dcabd8fd11d59b74e5223e4efae8c8935fad86d",
+      "triangles": 6000,
+      "walk_speed": 0.0385
+    },
+    "white-pawn": {
+      "bytes": 815388,
+      "clips": {
+        "attack": 1.625,
+        "fall": 1.733,
+        "idle": 10.167,
+        "walk": 4.533
+      },
+      "file": "white-pawn.glb",
+      "height": 0.068,
+      "joints": 23,
+      "sha256": "78bd9ed7e00d12fa64f4962a2bd4c93969502c567ac6b19f06957b0b3de48735",
+      "triangles": 6000,
+      "walk_speed": 0.0342
+    },
+    "white-queen": {
+      "bytes": 769556,
+      "clips": {
+        "fall": 1.733,
+        "idle": 10.167,
+        "walk": 5.4
+      },
+      "file": "white-queen.glb",
+      "height": 0.08,
+      "joints": 23,
+      "sha256": "e09ef4137d36d2b411596b8763c5a8d2dfd7eec93098de547d86a55d6f8a9c25",
+      "triangles": 6000,
+      "walk_speed": 0.0263
+    },
+    "white-rook": {
+      "bytes": 864808,
+      "clips": {
+        "attack": 1.625,
+        "fall": 1.733,
+        "idle": 10.167,
+        "walk": 4.533
+      },
+      "file": "white-rook.glb",
+      "height": 0.08,
+      "joints": 23,
+      "sha256": "2eb5454f3d8c2a22520909c052b316a16ad0529001024fe233a334d0582646cf",
+      "triangles": 6000,
+      "walk_speed": 0.0404
+    }
+  },
+  "forward_axis": "+Z",
+  "generator": "Blender 5.3.0 / assets/chess-3d/figures/build.py",
+  "license": "see NOTICE.txt (VARCO 3D generated, AuraGo reference art; not MIT)",
+  "square_size": 0.055,
+  "units": "metres",
+  "up_axis": "Y"
+}

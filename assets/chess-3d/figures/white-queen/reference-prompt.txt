@@ -1,0 +1,13 @@
+Draw exactly this QUEEN from the attached image again, alone and large: the same woman, the same face, the same slim gold crown with small pearls, the same ivory and gold embroidered fabric and pale-blue accents. Change only her costume so that it is a single closed, solid shape for 3D reconstruction:
+
+- NO cape, NO mantle, NO train, NO veil, nothing hanging loose behind or beside her.
+- A fitted long ivory gown whose full skirt hangs straight down in a few heavy, smooth, regular folds and ends just above the ankles, so both shoes are visible. The skirt is closed all around (no slits, no open front, no separate panels) and its hem is a clean, even, wide pale-blue and gold embroidered band, perfectly continuous all around.
+- Fitted long sleeves down to the wrists with neat cuffs; no hanging sleeves, no ribbons, tassels, fringes, lace edges or loose strips anywhere.
+- Her light-brown hair is pinned up in a neat braided crown under the gold crown; no long loose hair falling down the back.
+- A narrow gold belt at the waist, a small pale-blue shoulder yoke embroidered in gold sewn onto the gown.
+
+Pose for 3D rigging: full body, straight front view facing the viewer, standing upright in a neutral A-pose: both arms hang straight and are held about 25 degrees away from the body, hands relaxed and open, clearly separated from the hips and the skirt with a visible gap on both sides; feet slightly apart and flat. Every limb is clearly visible, nothing is cropped.
+
+Style: realistic, photo-real painted figure with realistic anatomy and proportions, natural skin, realistic fabric; soft even studio light from the front, no strong cast shadows on the figure, no rim glow.
+
+Background: genuinely transparent alpha background (a real alpha channel, not a painted checkerboard, not grey). No ground, no floor shadow, no base or pedestal, no text, no labels, no frame. The figure is centred and fills about 92 percent of the image height. Portrait 2:3 (1024 x 1536).

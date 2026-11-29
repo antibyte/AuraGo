@@ -1,0 +1,7 @@
+Use the attached lineup image only as the style, colour and armour reference. Draw the KNIGHT of this army as a single armoured knight ON FOOT (no horse): full plate armour in the army's colours (ivory and cream-white cloth, polished bright silver steel, pale gold trim, small sky-blue accents), a great helm with a carved horse-head crest on top so the figure reads as the chess knight from far away, a tabard with a horse emblem, a sword in its scabbard at the belt, a small heater shield slung on his back.
+
+Pose for 3D rigging: full body, straight front view facing the viewer, standing upright in a neutral A-pose: both arms hang straight and are held about 25 degrees away from the body, hands open and clearly separated from the hips with a visible gap on both sides; legs straight, feet slightly apart and flat. Every limb is clearly visible, nothing is cropped.
+
+Style: realistic, photo-real painted figure with realistic anatomy and proportions, realistic steel and fabric; soft even studio light, no strong cast shadows.
+
+Background: genuinely transparent alpha background (a real alpha channel, not a painted checkerboard, not grey). No ground, no floor shadow, no base or pedestal, no text, no labels, no frame. The figure is centred and fills about 92 percent of the image height. Portrait 2:3 (1024 x 1536).

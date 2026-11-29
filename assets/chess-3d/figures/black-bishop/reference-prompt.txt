@@ -1,0 +1,11 @@
+Draw exactly this BISHOP from the attached image again, alone and large: the same man, the same face and beard, the same tall black mitre with crimson and bronze embroidery, the same crimson chasuble with bronze embroidery and the bronze pectoral cross. Change only the undergarment so that the whole costume is a closed, solid shape for 3D reconstruction:
+
+- Under the chasuble he wears a plain charcoal-black alb of smooth heavy wool that hangs straight down in a few smooth regular folds and ends just above the ankles, so both shoes are fully visible. Its hem is a wide crimson and bronze embroidered band with a perfectly straight, clean, continuous lower edge all around.
+- NO lace, NO fringe, NO tassels, NO cut-out or openwork patterns, NO ragged, torn or scalloped edges anywhere on any garment. Every garment edge is a clean, solid, straight line.
+- The chasuble keeps its shape and hangs over the alb to the knees with a clean embroidered border; no loose hanging strips or ribbons.
+
+Pose for 3D rigging: full body, straight front view facing the viewer, standing upright in a neutral A-pose: both arms hang straight and are held about 25 degrees away from the body, hands relaxed and open, clearly separated from the hips and the robe with a visible gap on both sides; feet slightly apart and flat. Every limb is clearly visible, nothing is cropped.
+
+Style: realistic, photo-real painted figure with realistic anatomy and proportions, natural skin, realistic fabric; soft even studio light from the front, no strong cast shadows on the figure, no rim glow.
+
+Background: genuinely transparent alpha background (a real alpha channel, not a painted checkerboard, not grey). No ground, no floor shadow, no base or pedestal, no text, no labels, no frame. The figure is centred and fills about 92 percent of the image height. Portrait 2:3 (1024 x 1536).

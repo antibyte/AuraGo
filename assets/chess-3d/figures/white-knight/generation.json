@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "figure": "white-knight",
+  "date": "2026-11-29",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "aa476dc01f2ac6ad3f7cb54c4d329063e78317ce3dd05d8ff94fc2210481eac5",
+    "prompt_file": "reference-prompt.txt",
+    "generator": "Codex CLI built-in image generation, drawn from the army lineup painting",
+    "lineup_sha256": "c4ba259407bc77cb268b996e63b4b8e2820ab635079df1d29bcb3dcff964d3b0",
+    "preparation": "alpha-trimmed, centred on a transparent 1024 square with a 5 % margin"
+  },
+  "varco": {
+    "flow_id": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+    "image_node_id": "a816efd5-c9cf-43f6-844a-cbe2ade2d810",
+    "generate_node_id": "5b27cb9c-2267-492c-a380-5bb3493c9526",
+    "mesh_task_id": "fab67eed-3295-4d71-89b3-843a48705c97",
+    "options": {
+      "count": [
+        {
+          "type": "int",
+          "value": 1
+        }
+      ],
+      "polygonCount": [
+        {
+          "type": "int",
+          "value": 50000
+        }
+      ],
+      "topology": [
+        {
+          "type": "string",
+          "value": "tri"
+        }
+      ],
+      "tPose": [
+        {
+          "type": "int",
+          "value": 1
+        }
+      ],
+      "useAlpha": [
+        {
+          "type": "int",
+          "value": 1
+        }
+      ],
+      "usePbrTexture": [
+        {
+          "type": "int",
+          "value": 0
+        }
+      ],
+      "textureSize": [
+        {
+          "type": "int",
+          "value": 2048
+        }
+      ],
+      "generateTexture": [
+        {
+          "type": "int",
+          "value": 1
+        }
+      ],
+      "license": [
+        {
+          "type": "string",
+          "value": "PRIVATE"
+        }
+      ]
+    },
+    "points": 200,
+    "license": "PRIVATE",
+    "rig_node_id": "d0016060-53bf-4149-8add-da33c0edb891",
+    "rig_task_id": "ca0733cc-49e0-4db0-8885-b122254a91f1",
+    "rigging_mode": "humanoid",
+    "raw_mesh_sha256": "71b340864c5235c93e52e20cb2e37026a807b1cb7fbc259dde1b4f2ae7fb78b4",
+    "raw_rig_sha256": "bbec294a48734a27cc8d38d6d95427a3becec07d3f273b12e006323623373c5a"
+  },
+  "clips": {
+    "walk": {
+      "varco_animation": "walk_looping",
+      "in_place": true,
+      "kept_frames": "all",
+      "node_id": "3916635f-b20a-4b16-b3c9-83955092cd73",
+      "task_id": "603cd7c3-bcb4-4d6b-a60f-ce9416c5f1c5",
+      "raw_sha256": "6761ba4f0ce8399a1a1a56e2fc42b9cc24aa1a7f02337e0679dee213eea74b25"
+    },
+    "idle": {
+      "varco_animation": "standing_idle_1_looping",
+      "in_place": true,
+      "kept_frames": "all",
+      "node_id": "6a0552ae-ae10-465d-8cca-e1acd03018d9",
+      "task_id": "132ee092-44a3-41dc-8ba8-557bde724838",
+      "raw_sha256": "80640702cea977c5f218004d995e43e4b9145bcbccd7f64bd3040632860d103c"
+    },
+    "fall": {
+      "varco_animation": "hit_fall",
+      "in_place": true,
+      "kept_frames": "all",
+      "node_id": "d6878951-0dcd-425d-887a-870700621f10",
+      "task_id": "b142397d-4b6a-461b-89ca-727ae1438203",
+      "raw_sha256": "5a8a58379c85ea948a68e279b4c70ba5ce333d3e3e98cfda440708a8bdf1815a"
+    },
+    "attack": {
+      "varco_animation": "sword_slash",
+      "in_place": true,
+      "kept_frames": "1-40",
+      "node_id": "b4873c32-239a-4dfd-8f50-aeec3686bf23",
+      "task_id": "a729cba3-b63e-4959-bfa3-35825bc49dd1",
+      "raw_sha256": "73350f04f892ab4aab542a3f9cb592dffc72cc0a4d3678114d76cb969fd6fdd0"
+    }
+  },
+  "local_source_blend_sha256": "78eed997e3733342c47bed14bd6645ac7b425ba0a66695d92993a43ceeb68eda",
+  "note": "Raw VARCO downloads and source.blend are not committed; re-download by node id (no regeneration, no points), run assemble.py, then build.py."
+}

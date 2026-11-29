@@ -1,0 +1,28 @@
+AuraGo living chess figures (figures-v1)
+
+These twelve figures are NOT covered by the MIT license that applies to the
+classic piece kit in ui/3d/chess/v1/ (see ../v1/LICENSE.txt).
+
+Provenance
+
+- Reference art: the army lineup paintings and the single-figure A-pose
+  references were made with the Codex CLI built-in image generation. The
+  prompts are kept next to the references in
+  assets/chess-3d/figures/<figure>/reference-prompt.txt.
+- Models and rigs: each figure is an image-to-3D model with a humanoid rig,
+  generated with VARCO 3D at PRIVATE visibility. Flow, node and task IDs and
+  the SHA-256 hashes of the raw downloads are kept in
+  assets/chess-3d/figures/<figure>/generation.json.
+- Animations: idle, walk, fall and attack are VARCO catalog motions
+  (standing_idle_1_looping, walk_looping, feminine_walk_looping, hit_fall and
+  sword_slash), retargeted to each rig by VARCO.
+
+Terms
+
+No open-source license is granted for these files. PRIVATE visibility on
+VARCO 3D does not by itself grant rights beyond the terms of service of VARCO
+3D and of the Codex CLI image generation under which the files were made.
+Check those terms before the figures are distributed outside this repository.
+
+The files in this directory are built by assets/chess-3d/figures/build.py.
+Do not edit them by hand.
