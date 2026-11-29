@@ -577,3 +577,18 @@ The 2f export benchmark `TestEffectsExportBenchmarkOptIn` is described in the 2f
     masks), `TestRenderAnimBlurEnableGate`, `TestSegmentedRenderAnim`, `TestLUTTablesAreStagedOncePerProcess` and
     `TestLUTInstancesAreBoundedPerProcess`; `golden.test` runs `TestPictureCasesCoverGroups` and
     `TestCompositingCasesCoverGroups`.
+
+## Voiceover speech assembly
+
+- `AssembleSpeech` (`speech.go`) joins one voiceover's synthesized pieces in one FFmpeg run. Pieces are `vo_NNN.wav` or
+  `vo_NNN.mp3` files directly in `SpeechOptions.Dir` (the server's staging directory). The extension forces the
+  demuxer (`-f wav` or `-f mp3`); the server picks it from the sniffed bytes, never from the provider's claim. Other
+  names, pieces in another directory, more than `MaxSpeechPieces` (200, the Windows command-line bound) and pauses
+  outside 0..5 s are refused before FFmpeg runs.
+- FFmpeg runs in `Dir` with bare input names (`ffmpegWorkDir`, `speechArgs`), so no staging path reaches the command
+  line.
+- `speechGraph`: each piece is `aresample=48000,aformat=fltp:mono`, every piece but the last gets
+  `apad=pad_len=<samples>`, then `concat=n=N:v=0:a=1[vo_out]`. The graph is passed through `-filter_complex_script`.
+- Output: AAC (`-c:a aac -b:a 160k`, 48 kHz, mono) in an MP4 with `+faststart` and `-map_metadata -1`. The size check
+  is as for renders: `-fs` is not exact, so a file at or above the cap is removed and `ErrOutputLimit` is returned.
+- Test: `go test ./internal/videostudio -run '^TestSpeechGraph$' -count=1`.

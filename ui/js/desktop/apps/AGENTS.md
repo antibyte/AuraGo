@@ -3963,6 +3963,20 @@ buttons and menu popovers remain excluded from those gestures.
     locales.
     Checks: `go test ./ui -run '(?i)DesktopVideoStudioPlan' -count=1` (strings) and
     `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '(?i)DesktopVideoStudioPlan' -count=1 -timeout 15m` (tour).
+- Voiceover (no new script; `video-studio-jobs.js`, `video-studio-plan.js`, `video-studio-plan-board.js`): the import-bar
+  `[data-action="open-voiceover"]` (`.vs-import-voice`, hidden unless `status.voiceover.available`) runs
+  `P.openVoiceover(s)`. Its voices come from `P.loadVoices(s)` (`GET …/voices`, cached 60 s per window and shared with
+  the board; `force` bypasses). Submit calls `P.createJob(s, {kind:'voiceover', text, voice}, …, placeVoiceover)`; the
+  hook places the asset with `addAssetToTrack(s, id, '', frame)` at the frame captured at submit, once the refresh
+  that loaded it ran. Board controls: `data-plan-field="audio.voice"`, `data-plan-action="voice"` / `"voice-all"`,
+  `data-plan-voice`, `data-plan-audio`, `data-plan-measured`. `voiceScene` runs `flush` first (a failed save starts
+  nothing), then posts `{kind, scene_id, text, voice}`; `voiceNext` runs the Read-all queue. `createJob` takes an
+  optional sixth argument `onFailed(error, job)`, called when polling rejects (including a 404); the board passes `lost`
+  to unlock the scene. Hiding the board (`board.hidden`) pauses its `<audio>` players. `renderJobs` calls
+  `VideoStudioPlan.jobsChanged(s)` after every job list change, which runs `refreshNarration`; the 412 narration-only
+  rebase is in `save()`. Strings: `videoStudio.voiceover.*` and `videoStudio.plan.voice*`. Checks:
+  `go test ./ui -run '(?i)DesktopVideoStudioVoiceoverStrings' -count=1` and
+  `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '(?i)DesktopVideoStudioPlanVoiceoverBrowser' -count=1 -timeout 15m`.
 
 ### Mission Control contract
 
