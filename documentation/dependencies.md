@@ -142,6 +142,15 @@ needs a hash-pinned source with `license: "CC0-1.0"`, as described in
 [`assets/aura-drift/audio/README.md`](../assets/aura-drift/audio/README.md). See
 [Aura Drift](aura-drift.md).
 
+StarTrader adds no vendor file and no runtime dependency. Its 3D view uses the same three.js bundle
+`ui/js/vendor/aura-drift/three-runtime.js` (the `window.AuraDriftThree` runtime, 0.186.1), and its music uses the same
+vendored Strudel engine `ui/js/vendor/strudel/` that Synth Studio uses, in its own sandboxed frame
+(`/api/desktop/startrader/strudel`). Its ship and station models and its pictures are shipped files under
+`ui/3d/startrader/v1/` and `ui/img/startrader/`. The authoring tools are not dependencies of the running game: Blender 5.2
+LTS with an OpenVDB module (the model scripts), Python 3.13 with numpy, Pillow, OpenCV and SciPy (the picture and pack
+scripts), the VARCO 3D image-to-3D service (the ship and station models) and the Codex CLI (the painted design sheets and
+the generated images). See [StarTrader](startrader.md) and `assets/startrader/AGENTS.md`.
+
 | Dependency | Supported version | Reason to retain the bound |
 | --- | --- | --- |
 | go-imap / go-message | go-imap 1.2.1; go-message 0.18.1 | Mailer uses the v1 IMAP client API with UIDVALIDITY and `BODY.PEEK`, plus the MIME parser and charset readers. A v2 migration must retain the protocol fixtures, unread-state behavior, cancellation, and MIME size bounds. |

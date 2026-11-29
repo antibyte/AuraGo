@@ -4795,6 +4795,20 @@ buttons and menu popovers remain excluded from those gestures.
 - `pixel*.js` implements the Pixel image editor. Its module structure, contracts, file ownership and test commands are in
   `## Pixel` at the top of this file. The sticker contracts below still apply to Pixel sticker layers.
 
+## StarTrader
+
+- `startrader` (category `games`) is a built-in offline space trading game. Its modules are the 98 classic scripts of
+  `ui/js/desktop/apps/startrader/`, loaded in the order of `assets/startrader/modules.json` (the loader entry in
+  `js/desktop/core/module-loader.js` and the Go guard must agree with it). The namespace is `window.StarTrader`; the
+  window entry is `StarTraderApp` (`render`, `dispose`, `debug`). Core modules are DOM-free and run in Node; state is
+  plain data; all randomness comes from seeded streams; texts are keys `startrader.<area>.<name>` with English in
+  `assets/startrader/i18n/en`. The six stylesheets are `css/desktop-app-startrader*.css`, scoped under `.stt-app`, with
+  `stt-` classes and `stt-is-*` state classes. The music is a Strudel frame served by `/api/desktop/startrader/strudel`.
+- Runtime rules, the load-order contract, the file map and the traps are in `ui/js/desktop/apps/startrader/AGENTS.md`;
+  the asset pipeline is in `assets/startrader/AGENTS.md`; the feature guide is `documentation/startrader.md`.
+- Verify `npm run test:startrader`, `go test ./ui -run '(?i)startrader'`, `go test ./internal/server -run '(?i)startrader'`
+  and the Node suites `scripts/test-startrader-*.mjs`.
+
 ## Ownership
 
 Owned by this subtree. Backend integration lives in `internal/server/` and app
@@ -6202,6 +6216,8 @@ registration lives in `internal/desktop/types.go`.
 <!-- pinball:start -->
 - `pinball/AGENTS.md` — Three-table pinball runtime, scene/physics/rules separation, input, local persistence and verification.
 <!-- pinball:end -->
+
+- `startrader/AGENTS.md` — Space trading game modules: load order contract, DOM-free core rules, text keys, state classes, file map and traps.
 
 - `looper.js` / `looper-monitor.js` own Looper v2 (`window.LooperApp` +
   `window.LooperMonitor`). A loop is goal + work + evaluate + optional finish.

@@ -135,6 +135,7 @@ Your data stays with the installation. **Hosted models still see their request i
 33. [Aura Drift](33-aura-drift.md) — Offline 3D racer with a 2D fallback: deterministic tyre physics, eight tracks and cars, seven modes, live weather, style scoring and weapons
 34. [Storymaker](34-storymaker.md) — Illustrated explainer videos: stage scenes, write the narration, export an MP4 with captions and stems, and let the AI author write the film from a topic
 36. [Synth Studio](36-synth-studio.md) — Five workspace modes, a library drawer, 3D knobs and faders, live EQ and filter response curves, stem export and a Strudel live-coding mode
+37. [StarTrader](37-startrader.md) — Offline space trading game: 64 seeded galaxies, living markets, factions at war, missions, the law, and 3D flight with a 2D tactical view
 
 [FAQ](faq.md) · [Handbook hub](../README.md) · [Release notes: audit remediation](../../release-notes-2026-10-audit-remediation.md)
 

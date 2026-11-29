@@ -76,6 +76,7 @@ Full maps with parts and one-liners: [Deutsche Übersicht](de/README.md) · [Eng
 | 33 · Aura Drift | [Aura Drift](de/33-aura-drift.md) | [Aura Drift](en/33-aura-drift.md) | Offline 3D racer with a 2D fallback: deterministic tyre physics, eight tracks and cars, seven modes, live weather, style scoring, weapons |
 | 34 · Storymaker | [Storymaker](de/34-storymaker.md) | [Storymaker](en/34-storymaker.md) | Illustrated explainer videos: stage scenes, write the narration, export an MP4, and let the AI author write the film |
 | 36 · Synth Studio | [Synth Studio](de/36-synth-studio.md) | [Synth Studio](en/36-synth-studio.md) | Five workspace modes, a library drawer, 3D knobs and faders, live EQ curves, stem export and a Strudel live-coding mode |
+| 37 · StarTrader | [StarTrader](de/37-startrader.md) | [StarTrader](en/37-startrader.md) | Offline space trading game: 64 galaxies, markets, factions at war, missions, 3D flight with a 2D view and a Strudel soundtrack |
 | FAQ | [FAQ](de/faq.md) | [FAQ](en/faq.md) | Quick answers |
 
 ## What this book is
@@ -84,7 +85,7 @@ AuraGo is a self-hosted Go agent for a home lab. The backend is one portable bin
 
 These chapters stay in sync with the product, not with a marketing checklist. If a sentence and the code disagree, the code wins. Deep dives for MeshCore, Game Maker, SIP, Speech Lab, Docker and web assets live next to this handbook under [`documentation/`](../).
 
-**Stand: 15 November 2026.** Both languages cover the same 35 chapters. German uses *du*.
+**Stand: 15 November 2026.** Both languages cover the same 36 chapters. German uses *du*.
 
 ## Nearby docs
 
@@ -94,5 +95,5 @@ These chapters stay in sync with the product, not with a marketing checklist. If
 - [Architecture](../architecture.md)
 - [Telegram](../telegram_setup.md)
 - [Security introduction](../security_introduction.md)
-- [Storymaker](../storymaker.md) · [Aura Drift](../aura-drift.md) · [Synth Studio](../synth-studio.md)
+- [Storymaker](../storymaker.md) · [Aura Drift](../aura-drift.md) · [Synth Studio](../synth-studio.md) · [StarTrader](../startrader.md)
 - [FindIt](../findit.md) · [Kaggle](../kaggle.md) · [Punk 3D pet](../desktop-punk-pet.md)

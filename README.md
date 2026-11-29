@@ -105,7 +105,7 @@ Your self-hosted AI agent can SSH into your NAS, talk over mesh radio, build a b
 | **Dev** | Code, shells, remote machines and tiny hardware | Code Studio · Terminal · Quick Connect · Virtual Computers · CYD Creator · ECalc · Log Viewer |
 | **System** | The machine, the store and your home lab | Files · Settings · Zipper · Launchpad · Software Store · Docker Manager · Infra · System World |
 | **Comms** | People, mail, radios and cameras | Phone · Mailer · MeshCore · Network Cameras · Bluetooth · RuView · HA Switchboard |
-| **Games** | Short breaks, and the desktop pets | Galaxa Deluxe · Aura Drift · AuraGolf · Chess · Retro Games · Pet Picker |
+| **Games** | Short breaks, and the desktop pets | Galaxa Deluxe · Aura Drift · StarTrader · AuraGolf · Chess · Retro Games · Pet Picker |
 | **Installed** | Managed Docker apps from the Software Store | Homarr · n8n · Node-RED · Open WebUI · code-server · Dozzle · God's Eye View and more |
 
 </details>
@@ -137,6 +137,7 @@ Take a break. The desktop comes with a small arcade, a chess board and a few pla
 
 - **Galaxa Deluxe.** Arcade shooter with 50 animated motifs, weapon evolutions, alien attack patterns and a synthwave soundtrack. [Guide](documentation/galaxa-expansion.md)
 - **Aura Drift.** Offline 3D racer with a 2D fallback: eight tracks and cars, seven modes, live weather, style scoring and twenty weapons. [Guide](documentation/aura-drift.md)
+- **StarTrader.** Offline space trading in 64 seeded galaxies: living markets, factions at war, missions and 3D flight with a 2D tactical view. [Guide](documentation/startrader.md) · [Chapter 37](documentation/manuals/en/37-startrader.md)
 - **AuraGolf.** 18 low-poly 3D minigolf holes for 1–4 players on one device. [Guide](documentation/minigolf.md)
 - **Chess.** Play against an agent opponent.
 - **Retro Games.** An archive.org player with about 72,500 titles, a 46-game Hall of Fame and favorites. [Guide](documentation/retro-games.md)
