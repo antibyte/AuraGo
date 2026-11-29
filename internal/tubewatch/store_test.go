@@ -129,3 +129,87 @@ func TestStoreSchemaAndCRUD(t *testing.T) {
 		t.Fatal("a newer schema version was accepted")
 	}
 }
+
+func TestStorePragmasSurviveReplacedConnections(t *testing.T) {
+	ctx := context.Background()
+	st := openTestStore(t)
+	st.db.SetConnMaxLifetime(time.Nanosecond)
+	for i := 0; i < 3; i++ {
+		time.Sleep(2 * time.Millisecond)
+		var fk, busy int
+		if err := st.db.QueryRow("PRAGMA foreign_keys").Scan(&fk); err != nil || fk != 1 {
+			t.Fatalf("foreign_keys = %d, %v", fk, err)
+		}
+		if err := st.db.QueryRow("PRAGMA busy_timeout").Scan(&busy); err != nil || busy != 5000 {
+			t.Fatalf("busy_timeout = %d, %v", busy, err)
+		}
+	}
+	if _, err := st.InsertVideo(ctx, Video{ID: vid(1), ChannelID: testChannel, Title: "orphan", PublishedAt: time.Now(), DetectedAt: time.Now()}); err == nil {
+		t.Fatal("video for an unknown channel was accepted")
+	}
+	if err := st.InsertChannel(ctx, Channel{ID: testChannel, Title: "c", Mode: ModeList, Status: ChannelOK, CreatedAt: time.Now()}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.InsertVideo(ctx, Video{ID: vid(1), ChannelID: testChannel, Title: "v", PublishedAt: time.Now(), DetectedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.InsertJob(ctx, Job{VideoID: vid(1), State: JobQueued}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.db.Exec("DELETE FROM channels WHERE id = ?", testChannel); err != nil {
+		t.Fatal(err)
+	}
+	var v, j int
+	_ = st.db.QueryRow("SELECT COUNT(*) FROM videos").Scan(&v)
+	_ = st.db.QueryRow("SELECT COUNT(*) FROM jobs").Scan(&j)
+	if v != 0 || j != 0 {
+		t.Fatalf("cascade left %d videos, %d jobs", v, j)
+	}
+}
+
+func TestStoreKnownVideoIDsNilOnError(t *testing.T) {
+	st := openTestStore(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if m, err := st.KnownVideoIDs(ctx, testChannel); err == nil || m != nil {
+		t.Fatalf("map = %v, err = %v", m, err)
+	}
+}
+
+func TestStorePruneKeepsLiveWork(t *testing.T) {
+	ctx := context.Background()
+	st := openTestStore(t)
+	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	if err := st.InsertChannel(ctx, Channel{ID: testChannel, Title: "c", Mode: ModeList, Status: ChannelOK, CreatedAt: now}, ""); err != nil {
+		t.Fatal(err)
+	}
+	old := now.Add(-200 * 24 * time.Hour)
+	jobs := map[int]*Job{1: {State: JobQueued}, 2: {State: JobDone, Delivery: DeliveryPending}, 3: {State: JobDone}, 4: {State: JobSummarizing}, 5: nil}
+	for n, j := range jobs {
+		if _, err := st.InsertVideo(ctx, Video{ID: vid(n), ChannelID: testChannel, Title: "v", PublishedAt: old, DetectedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+		if j != nil {
+			j.VideoID = vid(n)
+			if _, err := st.InsertJob(ctx, *j); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	ids, err := st.PruneVideos(ctx, testChannel, 50, now.Add(-RetentionAge))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]bool{}
+	for _, id := range ids {
+		got[id] = true
+	}
+	if len(ids) != 2 || !got[vid(3)] || !got[vid(5)] {
+		t.Fatalf("pruned %v", ids)
+	}
+	for _, n := range []int{1, 2, 4} {
+		if _, err := st.Video(ctx, vid(n)); err != nil {
+			t.Fatalf("video %d with live work was pruned: %v", n, err)
+		}
+	}
+}

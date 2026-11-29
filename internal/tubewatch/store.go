@@ -61,11 +61,11 @@ func OpenStore(path string) (*Store, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, fmt.Errorf("create tubewatch directory: %w", err)
 	}
-	db, err := sql.Open("sqlite", path)
+	// dbutil.Open puts foreign_keys, synchronous and busy_timeout into the DSN, so every pooled connection has them.
+	db, err := dbutil.Open(path, dbutil.WithMaxOpenConns(1))
 	if err != nil {
 		return nil, fmt.Errorf("open tubewatch database: %w", err)
 	}
-	db.SetMaxOpenConns(1)
 	fail := func(format string, err error) (*Store, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf(format, err)
@@ -83,7 +83,7 @@ func OpenStore(path string) (*Store, error) {
 			return fail("back up tubewatch database before migration: %w", err)
 		}
 	}
-	if _, err := db.Exec("PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;\n" + schemaSQL); err != nil {
+	if _, err := db.Exec(schemaSQL); err != nil {
 		return fail("migrate tubewatch database: %w", err)
 	}
 	if version < schemaVersion {
@@ -384,11 +384,14 @@ func (s *Store) KnownVideoIDs(ctx context.Context, channelID string) (map[string
 		return nil, err
 	}
 	ids, err := collectStrings(rows)
+	if err != nil {
+		return nil, err
+	}
 	known := make(map[string]bool, len(ids))
 	for _, id := range ids {
 		known[id] = true
 	}
-	return known, err
+	return known, nil
 }
 
 func (s *Store) MarkSeen(ctx context.Context, id string) error {
@@ -430,8 +433,10 @@ func (s *Store) PruneVideos(ctx context.Context, channelID string, keep int, cut
 		return nil, err
 	}
 	defer tx.Rollback()
+	// Videos with queued/running work or an undelivered notification are never pruned.
 	rows, err := tx.QueryContext(ctx, `SELECT id FROM videos WHERE channel_id = ? AND (published_at < ? OR id NOT IN
- (SELECT id FROM videos WHERE channel_id = ? ORDER BY published_at DESC, id DESC LIMIT ?))`, channelID, unixOf(cutoff), channelID, keep)
+ (SELECT id FROM videos WHERE channel_id = ? ORDER BY published_at DESC, id DESC LIMIT ?))
+ AND id NOT IN (SELECT video_id FROM jobs WHERE state IN ('queued','transcript','summarizing') OR delivery = 'pending')`, channelID, unixOf(cutoff), channelID, keep)
 	if err != nil {
 		return nil, err
 	}
