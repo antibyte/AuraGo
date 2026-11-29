@@ -26,9 +26,31 @@
         'aurago-peacock-3d': 'pavlo',
         'aurago-puppy-3d': 'buddy',
         'aurago-cat-3d': 'minka',
-        'aurago-crocodile-3d': 'kroko'
+        'aurago-crocodile-3d': 'kroko',
+        'aurago-chess-king-white-3d': 'chess-king-white',
+        'aurago-chess-king-black-3d': 'chess-king-black',
+        'aurago-chess-queen-white-3d': 'chess-queen-white',
+        'aurago-chess-queen-black-3d': 'chess-queen-black'
     };
 
     function petModelAssetFolder(id) {
         return Object.hasOwn(petModelFolders, id) ? petModelFolders[id] : '';
+    }
+
+    // White/black pairs: each colour is its own pet ID; the picker and the pet context menu
+    // only switch the active pet between the two IDs of a pair.
+    const petModelVariants = Object.freeze({
+        'chess-king': Object.freeze({ white: 'aurago-chess-king-white-3d', black: 'aurago-chess-king-black-3d' }),
+        'chess-queen': Object.freeze({ white: 'aurago-chess-queen-white-3d', black: 'aurago-chess-queen-black-3d' })
+    });
+
+    function petModelVariant(id) {
+        for (const group of Object.keys(petModelVariants)) {
+            const pair = petModelVariants[group];
+            if (id === pair.white || id === pair.black) {
+                const variant = id === pair.white ? 'white' : 'black';
+                return { group, variant, white: pair.white, black: pair.black, other: variant === 'white' ? pair.black : pair.white };
+            }
+        }
+        return null;
     }

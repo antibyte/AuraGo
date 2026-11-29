@@ -6982,11 +6982,33 @@
         'aurago-peacock-3d': 'pavlo',
         'aurago-puppy-3d': 'buddy',
         'aurago-cat-3d': 'minka',
-        'aurago-crocodile-3d': 'kroko'
+        'aurago-crocodile-3d': 'kroko',
+        'aurago-chess-king-white-3d': 'chess-king-white',
+        'aurago-chess-king-black-3d': 'chess-king-black',
+        'aurago-chess-queen-white-3d': 'chess-queen-white',
+        'aurago-chess-queen-black-3d': 'chess-queen-black'
     };
 
     function petModelAssetFolder(id) {
         return Object.hasOwn(petModelFolders, id) ? petModelFolders[id] : '';
+    }
+
+    // White/black pairs: each colour is its own pet ID; the picker and the pet context menu
+    // only switch the active pet between the two IDs of a pair.
+    const petModelVariants = Object.freeze({
+        'chess-king': Object.freeze({ white: 'aurago-chess-king-white-3d', black: 'aurago-chess-king-black-3d' }),
+        'chess-queen': Object.freeze({ white: 'aurago-chess-queen-white-3d', black: 'aurago-chess-queen-black-3d' })
+    });
+
+    function petModelVariant(id) {
+        for (const group of Object.keys(petModelVariants)) {
+            const pair = petModelVariants[group];
+            if (id === pair.white || id === pair.black) {
+                const variant = id === pair.white ? 'white' : 'black';
+                return { group, variant, white: pair.white, black: pair.black, other: variant === 'white' ? pair.black : pair.white };
+            }
+        }
+        return null;
     }
 
 ;
@@ -7965,7 +7987,29 @@
             const actions = [['wave', 'waving'], ['nod', 'nodding'], ['dance', 'dancing'], ['sit', 'sitting'], ['sleep', 'sleeping'], ['stand', 'idle']];
             items.splice(1, 0, ...actions.map(([label, motion]) => ({ label: t('desktop.pet_action_' + label), icon: 'heart', action: () => performModelAction(motion) })));
         }
+        const variant = petModelVariant(activePet() && activePet().id);
+        if (variant) {
+            items.splice(1, 0, {
+                label: t(variant.variant === 'white' ? 'desktop.pet_variant_to_black' : 'desktop.pet_variant_to_white'),
+                icon: 'refresh',
+                action: () => switchPetVariant(variant.other)
+            });
+        }
         showContextMenu(event.clientX, event.clientY, items);
+    }
+
+    async function switchPetVariant(id) {
+        try {
+            const body = await api('/api/desktop/pets?action=activate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id })
+            });
+            syncPetBootstrap({ active_pet_id: (body && body.active_pet_id) || id });
+            loadPet();
+        } catch (err) {
+            showDesktopNotification({ title: t('desktop.notification'), message: t('desktop.request_failed') });
+        }
     }
 
     function performModelAction(motion) {
@@ -8066,6 +8110,7 @@
         syncBootstrap: syncPetBootstrap,
         inspect3D: () => modelPet ? modelPet.inspect() : null,
         modelAssetFolder: petModelAssetFolder,
+        modelVariant: petModelVariant,
         saveSetting
     };
     initPetRuntime();

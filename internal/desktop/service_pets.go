@@ -551,6 +551,10 @@ func bundledDefaultPets() []bundledPet {
 		{Manifest: PetJSON{ID: "aurago-puppy-3d", DisplayName: "Buddy 3D", SpritesheetPath: "spritesheet.webp", Category: "mascot", Subcategory: "3d"}},
 		{Manifest: PetJSON{ID: "aurago-cat-3d", DisplayName: "Minka 3D", SpritesheetPath: "spritesheet.webp", Category: "mascot", Subcategory: "3d"}},
 		{Manifest: PetJSON{ID: "aurago-crocodile-3d", DisplayName: "Kroko 3D", SpritesheetPath: "spritesheet.webp", Category: "mascot", Subcategory: "3d"}},
+		{Manifest: PetJSON{ID: "aurago-chess-king-white-3d", DisplayName: "König 3D (Weiß)", SpritesheetPath: "spritesheet.webp", Category: "mascot", Subcategory: "3d"}},
+		{Manifest: PetJSON{ID: "aurago-chess-king-black-3d", DisplayName: "König 3D (Schwarz)", SpritesheetPath: "spritesheet.webp", Category: "mascot", Subcategory: "3d"}},
+		{Manifest: PetJSON{ID: "aurago-chess-queen-white-3d", DisplayName: "Königin 3D (Weiß)", SpritesheetPath: "spritesheet.webp", Category: "mascot", Subcategory: "3d"}},
+		{Manifest: PetJSON{ID: "aurago-chess-queen-black-3d", DisplayName: "Königin 3D (Schwarz)", SpritesheetPath: "spritesheet.webp", Category: "mascot", Subcategory: "3d"}},
 	}
 }
 

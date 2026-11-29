@@ -972,7 +972,29 @@
             const actions = [['wave', 'waving'], ['nod', 'nodding'], ['dance', 'dancing'], ['sit', 'sitting'], ['sleep', 'sleeping'], ['stand', 'idle']];
             items.splice(1, 0, ...actions.map(([label, motion]) => ({ label: t('desktop.pet_action_' + label), icon: 'heart', action: () => performModelAction(motion) })));
         }
+        const variant = petModelVariant(activePet() && activePet().id);
+        if (variant) {
+            items.splice(1, 0, {
+                label: t(variant.variant === 'white' ? 'desktop.pet_variant_to_black' : 'desktop.pet_variant_to_white'),
+                icon: 'refresh',
+                action: () => switchPetVariant(variant.other)
+            });
+        }
         showContextMenu(event.clientX, event.clientY, items);
+    }
+
+    async function switchPetVariant(id) {
+        try {
+            const body = await api('/api/desktop/pets?action=activate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id })
+            });
+            syncPetBootstrap({ active_pet_id: (body && body.active_pet_id) || id });
+            loadPet();
+        } catch (err) {
+            showDesktopNotification({ title: t('desktop.notification'), message: t('desktop.request_failed') });
+        }
     }
 
     function performModelAction(motion) {
@@ -1073,6 +1095,7 @@
         syncBootstrap: syncPetBootstrap,
         inspect3D: () => modelPet ? modelPet.inspect() : null,
         modelAssetFolder: petModelAssetFolder,
+        modelVariant: petModelVariant,
         saveSetting
     };
     initPetRuntime();

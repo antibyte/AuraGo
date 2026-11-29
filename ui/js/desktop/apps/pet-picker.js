@@ -97,6 +97,19 @@
             }
         }
 
+        // Which colour card of a variant pair is shown while neither is the active pet.
+        const shownVariant = new Map();
+
+        function variantInfo(id) {
+            return window.PetRuntime?.modelVariant?.(id) || null;
+        }
+
+        function variantCardVisible(pet, info) {
+            if (info.white === activeId) return pet.id === info.white;
+            if (info.black === activeId) return pet.id === info.black;
+            return pet.id === (shownVariant.get(info.group) || info.white);
+        }
+
         function renderGrid() {
             if (!pets.length) {
                 grid.innerHTML = `<div class="vd-pet-picker-empty">${esc(t('desktop.pet_empty'))}</div>`;
@@ -104,10 +117,17 @@
             }
             grid.innerHTML = pets.map(pet => {
                 const model = pet.subcategory === '3d' && window.PetRuntime?.modelAssetFolder?.(pet.id);
+                const info = variantInfo(pet.id);
+                const hidden = info && !variantCardVisible(pet, info);
+                const toggle = info ? `
+                    <div class="vd-pet-picker-variant" role="group" aria-label="${esc(t('desktop.pet_variant'))}">
+                        <button type="button" data-variant="white" data-group="${esc(info.group)}" aria-pressed="${info.variant === 'white'}">${esc(t('desktop.pet_variant_white'))}</button>
+                        <button type="button" data-variant="black" data-group="${esc(info.group)}" aria-pressed="${info.variant === 'black'}">${esc(t('desktop.pet_variant_black'))}</button>
+                    </div>` : '';
                 return `
-                <div class="vd-pet-picker-card${pet.id === activeId ? ' is-active' : ''}" data-id="${esc(pet.id)}">
+                <div class="vd-pet-picker-card${pet.id === activeId ? ' is-active' : ''}" data-id="${esc(pet.id)}"${hidden ? ' hidden' : ''}>
                     <div class="vd-pet-picker-thumb${model ? ' is-model' : ''}" style="background-image:url('${model ? '/3d/pets/' + model + '/thumbnail.png?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev') : petAssetURL(pet.id, pet.spritesheet)}')"></div>
-                    <div class="vd-pet-picker-name">${esc(pet.display_name || pet.id)}</div>
+                    <div class="vd-pet-picker-name">${esc(pet.display_name || pet.id)}</div>${toggle}
                     <div class="vd-pet-picker-desc">${esc(pet.description || '')}</div>
                     <button type="button" class="vd-pet-picker-select vd-btn-secondary" data-id="${esc(pet.id)}">${esc(t('desktop.pet_select'))}</button>
                 </div>
@@ -115,6 +135,19 @@
             }).join('');
             grid.querySelectorAll('.vd-pet-picker-select').forEach(btn => {
                 btn.addEventListener('click', () => activatePet(btn.dataset.id));
+            });
+            grid.querySelectorAll('.vd-pet-picker-variant button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const card = btn.closest('.vd-pet-picker-card');
+                    const info = variantInfo(card && card.dataset.id);
+                    if (!info || btn.dataset.variant === info.variant) return;
+                    if (activeId === info.white || activeId === info.black) {
+                        activatePet(info.other);
+                        return;
+                    }
+                    shownVariant.set(info.group, info.other);
+                    renderGrid();
+                });
             });
         }
 

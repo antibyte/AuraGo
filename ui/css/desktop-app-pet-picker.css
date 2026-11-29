@@ -174,3 +174,44 @@
     color: var(--vd-mat-primary-text, var(--vd-accent-contrast, #fff));
     border-color: var(--vd-mat-primary-border, var(--vd-accent));
 }
+
+.vd-pet-picker-card[hidden] {
+    display: none;
+}
+
+.vd-pet-picker-variant {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    margin-bottom: 8px;
+    border: 1px solid var(--vd-mat-btn-border, var(--vd-theme-border));
+    border-radius: 999px;
+    background: var(--vd-theme-control-bg);
+}
+
+.vd-pet-picker-variant button {
+    padding: 2px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--vd-theme-muted);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+
+.vd-pet-picker-variant button:hover {
+    color: var(--vd-text);
+}
+
+.vd-pet-picker-variant button[aria-pressed="true"] {
+    background: var(--vd-mat-primary, var(--vd-accent));
+    color: var(--vd-mat-primary-text, var(--vd-accent-contrast, #fff));
+}
+
+.vd-pet-picker-variant button:focus-visible {
+    outline: 2px solid var(--vd-accent);
+    outline-offset: 1px;
+}
