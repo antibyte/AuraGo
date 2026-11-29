@@ -384,6 +384,105 @@ check('input tape round-trips steering sign', unpacked.steer < -0.45 && unpacked
     check('nitro adds at least 24 km/h peak over full throttle from 100 km/h', peakGain >= 24, peakGain.toFixed(1));
 }
 
+/* Barrier physics parity, post-step wall resolution, and AI post-impact reaction. */
+{
+    const track = AD.buildTrack(AD.trackById('alpenpass'), 90210);
+    const p = AD.pointAt(track, 50);
+    const setupWallCar = (car) => {
+        const v = car.v;
+        v.car = AD.CARS[0]; v.carIndex = 0;
+        v.x = p.x + p.nx * (p.halfWidth - 2.0);
+        v.y = p.y + p.ny * (p.halfWidth - 2.0);
+        v.psi = Math.atan2(p.ty, p.tx) + 20 * Math.PI / 180;
+        v.vx = 55; v.vy = 0; v.r = 0;
+        car.lastS = 50;
+    };
+    const rPlayer = AD.createRace({ track, mode: 'quick', laps: 1, opponents: 1, weapons: false, seed: 90210, showGhost: false });
+    rPlayer.countdown = 0; rPlayer.state = 'running';
+    rPlayer.cars[1].v.out = true;
+    setupWallCar(rPlayer.cars[0]);
+
+    const rAi = AD.createRace({ track, mode: 'quick', laps: 1, opponents: 1, weapons: false, seed: 90210, showGhost: false });
+    rAi.countdown = 0; rAi.state = 'running';
+    rAi.cars[0].v.out = true;
+    setupWallCar(rAi.cars[1]);
+
+    const origAi = AD.aiInput;
+    let firstCrossed = false, firstContacts = 0, firstOffset = Infinity, firstLimit = 0;
+    try {
+        const fixed = { throttle: 1, brake: 0, steer: 0, handbrake: 0, fire: 0, boost: 0 };
+        AD.aiInput = () => ({ ...fixed });
+        for (let i = 0; i < 40; i++) {
+            Object.assign(rPlayer.playerInput, fixed);
+            const preP = AD.sampleTrack(track, rPlayer.cars[0].v.x, rPlayer.cars[0].v.y);
+            const preContacts = rPlayer.cars[0].v.wallContacts;
+            AD.stepRace(rPlayer, AD.STEP);
+            AD.stepRace(rAi, AD.STEP);
+            if (!firstCrossed && rPlayer.cars[0].v.wallContacts > preContacts) {
+                firstCrossed = true;
+                firstContacts = rPlayer.cars[0].v.wallContacts;
+                const postP = AD.sampleTrack(track, rPlayer.cars[0].v.x, rPlayer.cars[0].v.y);
+                firstOffset = Math.abs(postP.offset);
+                firstLimit = Math.max(2, postP.halfWidth - 1.5);
+            } else if (!firstCrossed && Math.abs(preP.offset) > Math.max(2, preP.halfWidth - 1.5)) {
+                firstCrossed = true;
+            }
+        }
+    } finally {
+        AD.aiInput = origAi;
+    }
+    const pv = rPlayer.cars[0].v, av = rAi.cars[1].v;
+    const parityDiff = Math.max(
+        Math.abs(pv.vx - av.vx), Math.abs(pv.vy - av.vy), Math.abs(pv.r - av.r),
+        Math.abs(pv.damage - av.damage), Math.abs(pv.wallContacts - av.wallContacts), Math.abs(pv.impact - av.impact)
+    );
+    check('player and AI vehicles behave identically in wall collisions', parityDiff < 1e-9 && pv.wallContacts > 0,
+        'diff=' + parityDiff + ' contacts=' + pv.wallContacts + '/' + av.wallContacts);
+    check('post-step wall resolution catches the wall on the exact crossing tick',
+        firstCrossed && firstContacts >= 1 && firstOffset <= firstLimit + 0.05,
+        'contacts=' + firstContacts + ' off=' + firstOffset.toFixed(3) + '/' + firstLimit.toFixed(3));
+
+    const hitAtAngle = deg => {
+        const v = AD.createVehicle(0, 11, deg * Math.PI / 180, 0);
+        v.vx = 55;
+        AD.resolveWall(v, { nx: 0, ny: 1, offset: 11, halfWidth: 12 }, AD.STEP);
+        return Math.hypot(v.vx, v.vy);
+    };
+    const grazeSpeed = hitAtAngle(3), hardSpeed = hitAtAngle(25);
+    check('hard 25 deg wall impact slows much more than a 3 deg graze',
+        hardSpeed < grazeSpeed * 0.85, 'graze=' + grazeSpeed.toFixed(1) + ' hard=' + hardSpeed.toFixed(1));
+
+    const scraper = AD.createVehicle(0, 11, -0.05, 0);
+    scraper.vx = 50;
+    const beforeScrape = Math.hypot(scraper.vx, scraper.vy);
+    AD.resolveWall(scraper, { nx: 0, ny: 1, offset: 11, halfWidth: 12 }, AD.STEP);
+    const afterScrape = Math.hypot(scraper.vx, scraper.vy);
+    check('scraping along a barrier with vn <= 0 still applies scrape drag',
+        afterScrape < beforeScrape, beforeScrape.toFixed(3) + ' -> ' + afterScrape.toFixed(3));
+
+    const aiReaction = seed => {
+        const r = AD.createRace({ track, mode: 'quick', laps: 1, opponents: 1, weapons: false, seed, showGhost: false });
+        r.countdown = 0; r.state = 'running';
+        r.cars[0].v.out = true;
+        const aiCar = r.cars[1];
+        aiCar.v.car = AD.CARS[0]; aiCar.v.carIndex = 0;
+        aiCar.v.x = p.x + p.nx * (p.halfWidth - 1.58);
+        aiCar.v.y = p.y + p.ny * (p.halfWidth - 1.58);
+        aiCar.v.psi = Math.atan2(p.ty, p.tx) + 22 * Math.PI / 180;
+        aiCar.v.vx = 48; aiCar.v.vy = 0; aiCar.v.r = 0;
+        aiCar.v.nitro = 1;
+        aiCar.lastS = 50;
+        for (let i = 0; i < 10 && aiCar.v.wallContacts === 0; i++) AD.stepRace(r, AD.STEP);
+        const inp = AD.aiInput(r, aiCar);
+        return { contacts: aiCar.v.wallContacts, impact: aiCar.v.impact, wallJolt: aiCar.ai.wallJolt, throttle: inp.throttle, boost: inp.boost };
+    };
+    const reactA = aiReaction(777), reactB = aiReaction(777);
+    check('AI reacts deterministically to a barrier hit (wallJolt, eased throttle, boost suppressed)',
+        reactA.contacts >= 1 && reactA.impact > 0.2 && reactA.wallJolt > 0 && reactA.throttle < 1 && reactA.boost === 0 &&
+        JSON.stringify(reactA) === JSON.stringify(reactB),
+        JSON.stringify(reactA));
+}
+
 if (failures.length) {
     console.error('\n' + failures.length + ' physics check(s) failed');
     process.exit(1);

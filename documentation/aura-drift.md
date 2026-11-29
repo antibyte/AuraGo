@@ -12,11 +12,12 @@ the earlier top-down plan `plans/2026-11-04-aura-drift-racing-plan.md`, which is
 - **The first human play-test happened:** the owner reported that every opponent was slower
   than the player, which made races dull. `aura-drift-ai.js` now shares the player's
   full-throttle ceiling and brakes against the track radius; `scripts/test-aura-drift-balance.mjs`
-  pins that parity. A later play-test found the steering too strong: the control axis is now
-  progressive and the wheel lock wider (see "Control feel" below). Sound mix, visual taste and
-  the rest of the driving feel are still unverified by a person, and nobody has listened to the
-  pack yet. The tests below check contracts and numbers, not enjoyment; further tuning waits for
-  more play feedback.
+  pins that parity. Later play-tests tuned steering progression/wheel lock (see "Control feel"
+  below) and added post-step impact-scaled barrier deceleration with subtle human-like AI line/pace
+  variation and post-wall-hit recovery while keeping vehicle physics identical between player and AI.
+  Sound mix, visual taste and the rest of the driving feel are still unverified by a person, and
+  nobody has listened to the pack yet. The tests below check contracts and numbers, not enjoyment;
+  further tuning waits for more play feedback.
 - **Frame cost is measured on one GPU only:** an Intel Arc B580 at the High tier, 1536×1152,
   during the countdown only: about 13 ms median per frame (about 4 ms JavaScript, 9 ms GPU).
   Nothing has been measured on an integrated GPU, and nothing during a full race.
@@ -372,8 +373,8 @@ complaints without giving the rivals a different solver:
   A key held for half a second still reaches the same heading change.
   `scripts/test-aura-drift-physics.mjs` pins the tap, the ratio, both wheel angles and the
   one-g corner; the camera checks above still own the direction.
-- Recorded tapes from older handling versions cannot replay: `AD.GHOST_HANDLING` sits at 6
-  after tuning steering/grip response, off-asphalt surfaces and booster thrust. Bump it with
+- Recorded tapes from older handling versions cannot replay: `AD.GHOST_HANDLING` sits at 7
+  after adding post-step wall resolution and impact-scaled barrier slowdown. Bump it with
   every further handling or elevation change.
 
 ## Physics, tracks and style
@@ -431,12 +432,15 @@ complaints without giving the rivals a different solver:
   6 m/s relative speed or more, then separate cleanly. Each driver earns 80 points times their
   own multiplier once per pass. Contact cancels that pair's bonus. The HUD shows pending
   points, the multiplier and the drift link timer.
-- **AI and balance:** opponents use the identical solver, so their straight-line ceiling is
-  the car's full-throttle force-balance speed (`AD.aiTerminalSpeed`), exactly what a player in
-  the same car reaches; weather, surface rolling resistance, damage, toast, hot-potato thrust
-  and nitro are included. A short fixed-window pure-pursuit aim keeps them on the racing line,
-  and a braking envelope over the track radius (rad/m) at fixed metre distances sets corner
-  speeds from grip, car handling and driver skill. Grip never reduces straight-line speed.
+- **AI and balance:** opponents use the identical solver and identical barrier physics
+  (post-step `resolveWall` with impact-scaled deceleration and continuous scrape drag), so their
+  straight-line ceiling is the car's full-throttle force-balance speed (`AD.aiTerminalSpeed`),
+  exactly what a player in the same car reaches; weather, surface rolling resistance, damage,
+  toast, hot-potato thrust, boost pads, overdrive and nitro are included. A short fixed-window
+  pure-pursuit aim keeps them on the racing line with subtle deterministic line/pace variation,
+  smoothed steering and a brief recovery pause after barrier impacts, while a braking envelope
+  over the track radius (rad/m) at fixed metre distances sets corner speeds from grip, car
+  handling and driver skill. Grip never reduces straight-line speed.
   Catch-up stays bounded and disclosed (at most 6 % target speed, never grip, in all sixteen
   languages), nitro is spent only on clean straights, and a two-stage recovery (brief reverse,
   then a deterministic marshal respawn) clears pinned cars.

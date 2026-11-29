@@ -4267,9 +4267,12 @@ buttons and menu popovers remain excluded from those gestures.
   `SPEED_TAPER` at 0.018 (a changed taper breaks the drift medal calibration); `cos(delta)` keeps
   full-lock cornering from getting stronger. `AD.SURFACES` keeps off-asphalt loose grip above 0.45
   and `aura-drift-core.js` floors weaker cars' handling stats while boosting pad/nitro/drift
-  thrust. Bump `AD.GHOST_HANDLING` (`6` after tuning steering/grip response and boosters) with
-  every handling, booster or elevation/physics change: older tapes cannot replay. Guards:
-  the tap, ratio, wheel-lock, full-throttle cornering, nitro punch and one-g checks in
+  thrust. `stepActor`/`outroStep` sample the track after `stepVehicle`/`stepAir` moves the car
+  and `AD.resolveWall` applies identical impact-scaled deceleration (`WALL_KEEP_BASE`..`WALL_KEEP_MIN`)
+  and continuous scrape drag (`WALL_SCRAPE_RATE`) for player, AI and ghost. Bump `AD.GHOST_HANDLING`
+  (`7` after post-step wall resolution and impact-scaled barrier slowdown) with every handling,
+  booster or elevation/physics change: older tapes cannot replay. Guards: the tap, ratio,
+  wheel-lock, full-throttle cornering, nitro punch, one-g and wall-parity checks in
   `scripts/test-aura-drift-physics.mjs`, plus the camera and browser direction checks above.
 - Hills and crest jumps: `aura-drift-track.js` supports $C^2$ `hills` (`z`, `slope`, `curveZ`
   on samples and `AD.evalHills` / `AD.roadProfileAt` / `AD.roadHeight`) on `alpenpass`,
@@ -4436,10 +4439,13 @@ buttons and menu popovers remain excluded from those gestures.
 - Tracks are closed Catmull-Rom splines with a 64 m spatial grid and 320 m chunk canvases
   (2D) or chunk geometry (3D) capped per quality tier.
 - AI pace matches the player: `AD.aiTerminalSpeed` solves the solver's own drive, drag and
-  rolling force balance for each car, surface and state, so rivals reach the same full-throttle
-  speed as an identical player car. Corner speeds come from a braking envelope over
-  `track.curvature` (rad/m) at fixed metre distances, scaled by grip, handling and driver
-  skill; grip never cuts straight-line speed. A short pure-pursuit aim (`12 + 0.5 * speed`)
+  rolling force balance for each car, surface, active boost pad/overdrive and state, so rivals
+  reach the same full-throttle speed as an identical player car. Corner speeds use `CORNER_G = 1.35`
+  (matching `AD.ARCADE_GRIP`) over `track.curvature` (rad/m) at fixed metre distances, scaled by
+  grip, handling, driver skill and deterministic pace/line rhythm (`phaseA..phaseC`). Smoothed
+  steering response, relaxed barrier repulsion (`corridor > 0.62`), and post-wall-hit recovery
+  (`wallJolt` easing throttle and suppressing nitro/handbrake briefly) keep opponents from driving
+  like rails while preserving identical vehicle physics. A short pure-pursuit aim (`12 + 0.5 * speed`)
   replaces the speed-growing look-ahead that cut corners and scraped walls. The bounded,
   disclosed 6% catch-up, overtaking line, handbrake slides where grip allows, reverse recovery
   and deterministic marshal respawn are unchanged; `scripts/test-aura-drift-balance.mjs` pins

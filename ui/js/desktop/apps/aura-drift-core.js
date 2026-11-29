@@ -298,8 +298,9 @@
     AD.BEST_KEY = 'aurago.desktop.aura-drift.best.v2';
     AD.OLD_BEST_KEY = 'aurago.desktop.aura-drift.best.v1';
     /* v3 was the linear 0.50 rad lock; v4 added progressive steering; v5 added
-       hilly track elevation; v6 tunes steering/grip response and booster strength. */
-    AD.GHOST_HANDLING = 6;
+       hilly track elevation; v6 tunes steering/grip response and booster strength;
+       v7 resolves wall contacts post-step with impact-scaled barrier slowdown. */
+    AD.GHOST_HANDLING = 7;
     const FINISHES_KEY = 'aurago.desktop.aura-drift.finishes.v1';
     AD.readFinishes = function () {
         try {

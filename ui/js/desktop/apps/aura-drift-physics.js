@@ -27,6 +27,10 @@
     const SPEED_TAPER = 0.018;
     const STEER_BUILD_RATE = 14;
     const WALL_MARGIN = 1.5;
+    const WALL_KEEP_BASE = 0.88;
+    const WALL_KEEP_MIN = 0.62;
+    const WALL_IMPACT_DRAG = 0.006;
+    const WALL_SCRAPE_RATE = 1.8;
 
     AD.createVehicle = function (x, y, heading, carIndex) {
         const car = AD.CARS[carIndex % AD.CARS.length];
@@ -256,7 +260,11 @@
             v.damage = clamp(v.damage + Math.min(18, vn * 0.55) * (v.overdrive > 0 ? 1.5 : 1), 0, 100);
             v.impact = Math.min(1, vn / 22);
             v.wallContacts++;
-            wx *= 0.88; wy *= 0.88;
+            const keep = clamp(WALL_KEEP_BASE - vn * WALL_IMPACT_DRAG, WALL_KEEP_MIN, WALL_KEEP_BASE);
+            wx *= keep; wy *= keep;
+        } else {
+            const scrape = Math.exp(-WALL_SCRAPE_RATE * (dt > 0 ? dt : AD.STEP));
+            wx *= scrape; wy *= scrape;
         }
         if (v.airborne) { v.wx = wx; v.wy = wy; }
         v.vx = wx * cos + wy * sin;

@@ -10,7 +10,7 @@
     /* Pace model. The solver's own force balance gives every driver the same
        full-throttle ceiling as a player in the same car; corners are limited
        by the radius in rad/m and the brakes. All distances are metres. */
-    const CORNER_G = 1.4;          /* arcade lateral allowance over mu*g */
+    const CORNER_G = 1.35;         /* matches AD.ARCADE_GRIP */
     const BRAKE_A = 5.5;           /* conservative deceleration, below BRAKE_FORCE/M: brake early, stay clean */
     const BRAKE_POINTS = [0, 16, 32, 52, 76, 104, 138, 178, 220];
 
@@ -43,15 +43,43 @@
         car.ai.stuckTime = 0;
         car.ai.pinnedTime = 0;
         car.ai.recover = 0;
+        car.ai.wallJolt = 0;
+        car.ai.steerCmd = 0;
+        car.ai.wallSeen = v.wallContacts;
         car.ai.respawns++;
         if (car.tally) car.tally.respawns++;
         AD.emit(race, 'respawn', { x: v.x, y: v.y, car: car.index });
     };
 
     AD.aiInput = function (race, car) {
-        const v = car.v, track = race.track;
+        const v = car.v, track = race.track, ai = car.ai;
+        if (ai.phaseA === undefined) {
+            const base = (race.seed || 0) + '/ai/' + car.index + '/' + (car.driver ? car.driver.id : 'p');
+            ai.phaseA = (AD.hashString(base + '/a') % 6283) / 1000;
+            ai.phaseB = (AD.hashString(base + '/b') % 6283) / 1000;
+            ai.phaseC = (AD.hashString(base + '/c') % 6283) / 1000;
+            ai.steerCmd = 0;
+            ai.wallSeen = v.wallContacts;
+            ai.wallJolt = 0;
+        }
+        if (v.wallContacts > ai.wallSeen) {
+            ai.wallSeen = v.wallContacts;
+            if (v.impact > 0.08) {
+                ai.wallJolt = Math.max(ai.wallJolt || 0, 0.14 + clamp(v.impact, 0, 1) * 0.24);
+            }
+        } else if (v.wallContacts < ai.wallSeen) {
+            ai.wallSeen = v.wallContacts;
+        }
+        if (ai.wallJolt > 0) ai.wallJolt = Math.max(0, ai.wallJolt - AD.STEP);
+
         const sample = AD.sampleTrack(track, v.x, v.y);
         const speed = Math.max(0, v.vx);
+        const skill = clamp(ai.skill || 1, 0.6, 1.05);
+        const imperfection = clamp(1.05 - skill, 0.04, 0.25);
+        const t = race.time || 0;
+        const lineWave = Math.sin(t * 0.63 + ai.phaseA) * 0.6 + Math.sin(t * 0.39 + ai.phaseB) * 0.4;
+        const paceWave = Math.sin(t * 0.51 + ai.phaseC);
+
         /* Pure pursuit aims at a fixed window, not one that grows to 85 m at
            top speed: a long aim point cuts tight corners and scrapes the wall.
            The smaller window also keeps `curvature` a local reading for lane,
@@ -59,7 +87,11 @@
            below, so they no longer depend on this look-ahead at all. */
         const ahead = AD.pointAt(track, sample.s + 12 + speed * 0.5);
         const curvature = Math.abs(ahead.tx * sample.ty - ahead.ty * sample.tx);
-        let lane = car.ai.lane * (1 - clamp(curvature * 4, 0, 0.8));
+        /* Obstacles and crates nudge the line (metres, positive = left of travel). */
+        const featBias = AD.featureLaneBias(race, car, sample);
+        let lane = ai.lane * (1 - clamp(curvature * 3.4, 0, 0.70));
+        /* Subtle human line wander, scaled down while lining up a pad, crate or ramp. */
+        lane += lineWave * track.width * 0.075 * (0.45 + imperfection * 3.0) * (featBias !== 0 ? 0.3 : 1);
         /* Overtaking line: a rival just ahead is worth moving around, but
            only if there is room on one side of the corridor. */
         for (const other of race.cars) {
@@ -72,14 +104,13 @@
             const side = Math.sign(-dx * Math.sin(v.psi) + dy * Math.cos(v.psi)) || 1;
             lane += side * track.width * 0.26 * (1 - dist / 16);
         }
-        /* Obstacles and crates nudge the line (metres, positive = left of travel). */
-        lane += AD.featureLaneBias(race, car, sample);
+        lane += featBias;
         lane = clamp(lane, -track.width * 0.38, track.width * 0.38);
         const tx = ahead.x + ahead.nx * lane, ty = ahead.y + ahead.ny * lane;
         const wanted = Math.atan2(ty - v.y, tx - v.x);
         const error = AD.wrapAngle(wanted - v.psi);
         const input = car.input;
-        input.steer = clamp(error * 2.4 - v.r * 0.22, -1, 1);
+        let desiredSteer = clamp(error * 2.25 - v.r * 0.18, -1, 1);
 
         /* Grip and corridor position cap the achievable corner speed, not the
            straight: the solver scales lateral tyre force with grip only, so a
@@ -90,29 +121,31 @@
         const surface = AD.drivingSurface(track, sample, v, race.conditions && race.conditions.state);
         const grip = clamp(surface.grip, 0.12, 1.3);
         const corridor = Math.abs(sample.offset) / Math.max(1, sample.halfWidth);
-        const corridorFactor = 1 - 0.4 * clamp((corridor - 0.55) / 0.45, 0, 1);
+        const corridorFactor = 1 - 0.38 * clamp((corridor - 0.58) / 0.42, 0, 1);
         let leader = car.progress;
         for (const other of race.cars) leader = Math.max(leader, other.progress);
         const gap = Math.max(0, leader - car.progress);
         /* Bounded, disclosed catch-up: at most +6% target speed, never extra grip. */
         const catchup = 1 + clamp((gap - 150) / 900, 0, 1) * 0.06;
-        car.ai.catchup = catchup > 1.001;
-        car.ai.catchupFactor = catchup;
+        ai.catchup = catchup > 1.001;
+        ai.catchupFactor = catchup;
 
         /* Drivers know their car: tyre grip and steering bite set how hard it
            can be thrown at a corner; skill separates the personalities. */
         const cd = v.car;
         const handling = Math.sqrt(Math.pow(clamp(cd.grip, 0.6, 1.4), 0.7) * Math.pow(clamp(cd.steerK, 0.6, 1.4), 0.3));
-        const pace = clamp(car.ai.aggression * (car.ai.skill || 1), 0.7, 1.25);
+        const paceNoise = 1 + paceWave * (0.02 + imperfection * 0.15);
+        const pace = clamp(ai.aggression * skill * paceNoise, 0.68, 1.22);
         const lateral = 9.81 * grip * AD.frontWaterGrip(v.planing) * CORNER_G * handling * pace;
         const braking = BRAKE_A * AD.wetBrakeGrip(surface.water, v.planing);
         /* Nitro is a shared resource: rivals spend it exactly like the player,
            and their straight-line ceiling accounts for the extra thrust. */
-        const boost = (v.nitro > 0.55 && curvature < 0.02 && speed > 46) ? 1 : 0;
+        const boost = (v.nitro > 0.55 && curvature < 0.02 && speed > 46 && ai.wallJolt <= 0) ? 1 : 0;
         const driveK = (v.hasBomb && race.rules && race.rules.driveK) || 1;
+        const thrustMul = Math.max(boost ? 2.1 : 1, v.overdrive > 0 ? 2.4 : 1, v.burst > 0 ? (v.burstPower || 1) : 1);
         const slopeAlong = sample.slope ? sample.slope * (Math.cos(v.psi) * sample.tx + Math.sin(v.psi) * sample.ty) : 0;
         const slopeForceK = clamp(Math.min(0, slopeAlong), -0.35, 0) * 0.42;
-        const straight = AD.aiTerminalSpeed(v, surface, driveK * (boost ? 2.1 : 1), slopeForceK) * catchup;
+        const straight = AD.aiTerminalSpeed(v, surface, driveK * thrustMul, slopeForceK) * catchup;
         /* Braking envelope: at each fixed distance ahead, the speed the local
            radius allows plus what the brakes can shed on the way there. Fixed
            metres, not a speed-scaled tangent sweep, keep the braking point
@@ -132,44 +165,54 @@
             if (allowed < target) target = allowed;
         }
         target = clamp(target, 10, 95);
-        car.ai.targetSpeed = target;
-        car.ai.straightSpeed = straight;
+        ai.targetSpeed = target;
+        ai.straightSpeed = straight;
         input.throttle = speed < target ? 1 : 0;
         input.brake = speed > target + 5 ? clamp((speed - target) / 14, 0, 1) : 0;
         /* Rivals throw the car into the corner: the handbrake makes them
            slide, which reads on screen and feeds the style score. It is only
            safe where there is grip left - on mud or ice it would be a
            wall-scraping convoy. */
-        input.handbrake = (curvature > 0.22 && speed > 24 && surface.grip > 0.6 && Math.abs(v.vy) < speed * HB_SLIP) ? 1 : 0;
+        input.handbrake = (curvature > 0.22 && speed > 24 && surface.grip > 0.6 && Math.abs(v.vy) < speed * HB_SLIP && ai.wallJolt <= 0) ? 1 : 0;
         /* Same nitro resource as the player: burn it on clean straights only. */
         input.boost = boost;
         input.fire = 0;
 
-        if (corridor > 0.5) {
-            input.steer = clamp(input.steer - Math.sign(sample.offset) * clamp((corridor - 0.5) * 1.6, 0, 0.85), -1, 1);
+        if (corridor > 0.62) {
+            desiredSteer = clamp(desiredSteer - Math.sign(sample.offset) * clamp((corridor - 0.62) * 1.4, 0, 0.74), -1, 1);
         }
+        const steerRate = (ai.wallJolt > 0 ? 10 : 14) + skill * 5;
+        ai.steerCmd = AD.smooth(ai.steerCmd || 0, desiredSteer, steerRate, AD.STEP);
+        input.steer = clamp(ai.steerCmd, -1, 1);
+
+        if (ai.wallJolt > 0) {
+            const ease = clamp(1 - ai.wallJolt * 2.0, 0.35, 1);
+            input.throttle = Math.min(input.throttle, ease);
+        }
+
         /* Two-stage recovery: hold the brake so the new reverse gear backs the
            car out straight, then let a marshal put it back on the racing line
            if it stays pinned. This keeps weapon spins from parking an opponent
            against a wall forever. */
-        car.ai.recover = Math.max(0, car.ai.recover - AD.STEP);
+        ai.recover = Math.max(0, ai.recover - AD.STEP);
         const pinned = speed < 4 && corridor > 0.65 && !v.airborne;
-        car.ai.stuckTime = pinned ? car.ai.stuckTime + AD.STEP : 0;
+        ai.stuckTime = pinned ? ai.stuckTime + AD.STEP : 0;
         /* The recovery below resets stuckTime every 0.5 s, so the marshal needs
            its own continuous count (the original 4 s rule could never fire). */
-        car.ai.pinnedTime = pinned ? (car.ai.pinnedTime || 0) + AD.STEP : 0;
-        if (car.ai.pinnedTime > 4) AD.respawnCar(race, car);
-        else if (car.ai.stuckTime > 0.5 && car.ai.recover <= 0) {
-            car.ai.recover = 1.1;
-            car.ai.stuckTime = 0;
+        ai.pinnedTime = pinned ? (ai.pinnedTime || 0) + AD.STEP : 0;
+        if (ai.pinnedTime > 4) AD.respawnCar(race, car);
+        else if (ai.stuckTime > 0.5 && ai.recover <= 0) {
+            ai.recover = 1.1;
+            ai.stuckTime = 0;
         }
-        if (car.ai.recover > 0) {
+        if (ai.recover > 0) {
             input.throttle = 0;
             input.brake = 1;
             input.handbrake = 0;
             input.fire = 0;
             input.boost = 0;
             input.steer = 0;
+            ai.steerCmd = 0;
             return input;
         }
         if (race.weapons && car.weapon && car.cooldown <= 0 && AD.aiWantsFire(race, car)) input.fire = 1;
