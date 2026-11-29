@@ -4146,8 +4146,14 @@
     // inside the caption.
     var MEDIUM_FEET_ON_SCREEN = 0.78;
 
-    // isV2(story): true for style.compose "v2".
-    function isV2(story) { return !!(story && story.style && story.style.compose === 'v2'); }
+    // level(story): the composition level of style.compose: 0 (none), 2 ("v2") or 3 ("v3"). Level 3 keeps every v2 rule.
+    function level(story) {
+        var c = story && story.style && story.style.compose;
+        return c === 'v3' ? 3 : (c === 'v2' ? 2 : 0);
+    }
+    // isV2(story): true for level 2 and up, so a v3 story gets every v2 rule. isV3(story): level 3 only.
+    function isV2(story) { return level(story) >= 2; }
+    function isV3(story) { return level(story) >= 3; }
 
     // heroScale(entry, depth): the scale that makes a prop of the catalog entry HERO_HEIGHT of the frame height at the given
     // depth scale: size.h * depth * scale = HERO_HEIGHT. An entry without size.h counts 0.15, as the renderers do.
@@ -4179,7 +4185,7 @@
     function pushInAmount(style) { return style && style.rhythm === 'calm' ? PUSH_IN_CALM : PUSH_IN; }
 
     SM.compose = {
-        isV2: isV2, heroScale: heroScale, hasOwnCamera: hasOwnCamera, pushInAmount: pushInAmount, mediumFocusY: mediumFocusY,
+        level: level, isV2: isV2, isV3: isV3, heroScale: heroScale, hasOwnCamera: hasOwnCamera, pushInAmount: pushInAmount, mediumFocusY: mediumFocusY,
         HERO_HEIGHT: HERO_HEIGHT, HERO_MIN: HERO_MIN, HERO_MAX: HERO_MAX, PUSH_IN: PUSH_IN, PUSH_IN_CALM: PUSH_IN_CALM,
         MEDIUM_FEET_ON_SCREEN: MEDIUM_FEET_ON_SCREEN
     };

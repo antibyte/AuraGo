@@ -238,3 +238,21 @@ check('compose v2: medium framing without captions, without compose and in 9:16 
     const target = mediumShot({ compose: 'v2' }, { framing: 'medium', target: 'left' });
     near(target.cy, target.stage.spot('left').y - 150, 1e-6, 'a camera target is not adjusted');
 });
+
+check('compose v3: level() is 0, 2 or 3 and a v3 story gets every v2 rule', () => {
+    assert.equal(SM.compose.level({}), 0);
+    assert.equal(SM.compose.level({ style: { compose: 'v2' } }), 2);
+    assert.equal(SM.compose.level({ style: { compose: 'v3' } }), 3);
+    assert.equal(SM.compose.level({ style: { compose: 'v4' } }), 0);
+    assert.equal(SM.compose.isV2({ style: { compose: 'v3' } }), true);
+    assert.equal(SM.compose.isV3({ style: { compose: 'v2' } }), false);
+    assert.equal(SM.compose.isV3({ style: { compose: 'v3' } }), true);
+    const b = compile(film({ compose: 'v2' })), c = compile(film({ compose: 'v3' }));
+    const actorB = entitiesOf(b).find(e => e.type === 'actor'), actorC = entitiesOf(c).find(e => e.type === 'actor');
+    near(actorC.y.at(0), actorB.y.at(0), 1e-9, 'v3 lifts the feet like v2');
+    const propsB = entitiesOf(b).filter(e => e.type === 'prop'), propsC = entitiesOf(c).filter(e => e.type === 'prop');
+    assert.deepEqual(propsC.map(e => e.baseScale), propsB.map(e => e.baseScale), 'the hero prop is enlarged alike');
+    const zoomAt = (out, s) => SM.camera.at(out.timeline.scenes[0].camera, s).zoom;
+    near(zoomAt(c, 60), zoomAt(b, 60), 1e-9, 'the push-in is the same');
+    assert.equal(c.timeline.style.compose, 'v2', 'the compiled style carries the v2 stage rules');
+});
