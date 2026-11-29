@@ -162,6 +162,7 @@
         const timers = new Set();
         const kitObj = {};
         let uid = 0;
+        kit.installGrain(layers.toast);
 
         function kel(tag, props, children) {
             if (signal && !(props && props.signal)) {
@@ -879,6 +880,92 @@
         kitObj.emblem = function (faction, px) { return kitObj.icon({ glyph: faction && faction.short ? faction.short : '?' }, px || 48); };
         return kitObj;
     }
+
+    // ---- film grain -----------------------------------------------------------------------------------------------
+    // The game's film grain is an irregular monochrome tile: fine pixel noise plus two wrap-around value-noise layers, so it
+    // has no visible pattern and no seams. The tile is drawn once into a canvas and handed to the stylesheet as a custom
+    // property of the game root (the sheets themselves carry no url()).
+
+    const GRAIN_SIZE = 192;
+    let grainUrl = null;
+
+    function grainRandom(seed) {
+        let a = seed >>> 0;
+        return function () {
+            a = (a + 0x6D2B79F5) >>> 0;
+            let t = a;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    // Smooth value noise on a lattice that wraps around, so the tile repeats without a seam.
+    function grainLattice(rnd, cell) {
+        const n = GRAIN_SIZE / cell;
+        const g = [];
+        for (let i = 0; i < n * n; i++) g.push(rnd());
+        return function (x, y) {
+            const fx = x / cell;
+            const fy = y / cell;
+            const x0 = Math.floor(fx);
+            const y0 = Math.floor(fy);
+            const tx = fx - x0;
+            const ty = fy - y0;
+            const sx = tx * tx * (3 - 2 * tx);
+            const sy = ty * ty * (3 - 2 * ty);
+            const a = g[(y0 % n) * n + (x0 % n)];
+            const b = g[(y0 % n) * n + ((x0 + 1) % n)];
+            const c = g[((y0 + 1) % n) * n + (x0 % n)];
+            const d = g[((y0 + 1) % n) * n + ((x0 + 1) % n)];
+            return (a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy;
+        };
+    }
+
+    kit.grainTile = function () {
+        if (grainUrl !== null) return grainUrl;
+        grainUrl = '';
+        const d = doc();
+        try {
+            const canvas = d && d.createElement ? d.createElement('canvas') : null;
+            const c2d = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+            if (!c2d || typeof c2d.createImageData !== 'function') return grainUrl;
+            canvas.width = GRAIN_SIZE;
+            canvas.height = GRAIN_SIZE;
+            const rnd = grainRandom(0x5772ad1);
+            const coarse = grainLattice(rnd, 48);
+            const mid = grainLattice(rnd, 12);
+            const fine = grainLattice(rnd, 3);
+            const img = c2d.createImageData(GRAIN_SIZE, GRAIN_SIZE);
+            for (let y = 0; y < GRAIN_SIZE; y++) {
+                for (let x = 0; x < GRAIN_SIZE; x++) {
+                    const v = 0.5 + (rnd() - 0.5) * 0.62 + (fine(x, y) - 0.5) * 0.5 + (mid(x, y) - 0.5) * 0.34 + (coarse(x, y) - 0.5) * 0.18;
+                    const gray = Math.max(0, Math.min(255, Math.round(v * 255)));
+                    const i = (y * GRAIN_SIZE + x) * 4;
+                    img.data[i] = gray;
+                    img.data[i + 1] = gray;
+                    img.data[i + 2] = gray;
+                    img.data[i + 3] = 255;
+                }
+            }
+            c2d.putImageData(img, 0, 0);
+            const url = canvas.toDataURL ? canvas.toDataURL('image/png') : '';
+            grainUrl = typeof url === 'string' && url.indexOf('data:image/png') === 0 ? url : '';
+        } catch (e) {
+            grainUrl = '';
+        }
+        return grainUrl;
+    };
+
+    // Hands the tile to the game root that contains `node` (custom property --stt-grain-tile); a missing canvas leaves the grain off.
+    kit.installGrain = function (node) {
+        const app = node && typeof node.closest === 'function' ? node.closest('.stt-app') : null;
+        if (!app || !app.style || typeof app.style.setProperty !== 'function') return false;
+        const url = kit.grainTile();
+        if (!url) return false;
+        app.style.setProperty('--stt-grain-tile', 'url("' + url + '")');
+        return true;
+    };
 
     kit.el = el;
     kit.create = create;

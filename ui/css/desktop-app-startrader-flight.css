@@ -67,11 +67,17 @@
 
 .stt-app .stt-hud-panel {
     position: relative;
-    background: linear-gradient(180deg, rgba(14, 12, 30, 0.66), var(--stt-hud-panel));
+    background: linear-gradient(180deg, rgba(14, 12, 30, 0.78), rgba(10, 8, 20, 0.7));
     border: 1px solid var(--stt-hud-edge);
     border-radius: 2px 10px 2px 10px;
     box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.35);
     padding: 0.55em 0.8em;
+}
+
+.stt-app .stt-hud-gauges.stt-hud-panel,
+.stt-app .stt-hud-weapons.stt-hud-panel,
+.stt-app .stt-hud-target.stt-hud-panel {
+    background: linear-gradient(180deg, rgba(16, 14, 34, 0.95), rgba(10, 8, 22, 0.93));
 }
 
 .stt-app .stt-hud-panel::before {
@@ -214,8 +220,14 @@
 .stt-app .stt-hud-line {
     position: relative;
     padding: 0.2em 0.8em 0.2em 1.5em;
+    align-self: flex-start;
+    max-width: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--stt-hud-edge);
     border-left: 3px solid var(--stt-hud-cream);
-    background: linear-gradient(90deg, rgba(10, 8, 20, 0.6), rgba(10, 8, 20, 0));
+    border-radius: 2px 8px 2px 8px;
+    background: linear-gradient(180deg, rgba(16, 14, 34, 0.93), rgba(10, 8, 22, 0.9));
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.35);
     font-size: 1.05em;
     line-height: 1.25;
 }
@@ -718,6 +730,21 @@
     display: none;
 }
 
+/* ---- something is open over the flight view (pause, map, status, hail, loading, fault): the flow sets stt-is-overlay on the
+   game root. The action buttons go away, the rest of the HUD recedes to about a third ------------------------------------ */
+.stt-app.stt-is-overlay .stt-hud {
+    opacity: 0.34;
+}
+
+.stt-app.stt-is-overlay .stt-hud-sos {
+    display: none;
+}
+
+.stt-app.stt-is-overlay .stt-touch {
+    visibility: hidden;
+    pointer-events: none;
+}
+
 /* ---- small windows ---------------------------------------------------------------------------------------- */
 @container (max-width: 760px) {
     .stt-app .stt-hud-weapons {
@@ -740,6 +767,10 @@
 @media (prefers-reduced-motion: no-preference) {
     .stt-app:not(.stt-reduced) .stt-hud-bar > i {
         transition: transform 0.12s linear;
+    }
+
+    .stt-app:not(.stt-reduced) .stt-hud {
+        transition: opacity 0.18s ease-out;
     }
 
     .stt-app:not(.stt-reduced) .stt-hud-line {

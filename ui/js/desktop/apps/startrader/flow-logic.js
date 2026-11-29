@@ -22,7 +22,8 @@
     const DT = 1 / 60;
     const MAX_STEPS = 30;
     const SLOTS = ['auto', '1', '2', '3'];
-    const FORCED_AUTOSAVES = ['newgame', 'launch', 'respawn', 'victory'];
+    // A dock is forced too: a landing within the gap after a launch must not leave the autosave at the place the flight began.
+    const FORCED_AUTOSAVES = ['newgame', 'launch', 'dock', 'respawn', 'victory'];
     const MAX_OVERLAYS = 2;
     const LOAD_REASONS = ['too_big', 'json', 'format', 'version', 'invalid'];
     const STORAGE_PREFIX = 'aurago.desktop.startrader.';

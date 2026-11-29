@@ -318,13 +318,38 @@
                 : '';
         }
 
+        // The head always names the sender: the captain, else the ship, else the role with the faction.
+        function senderName(c) {
+            if (c.npc && c.npc.name) return c.npc.name;
+            const own = c.title ? ctx.text(c.title) : '';
+            if (own) return own;
+            let ent = null;
+            try {
+                ent = st.sim && ST.dialogueVars && typeof ST.dialogueVars.entOf === 'function' ? ST.dialogueVars.entOf(st.sim, c.from) : null;
+            } catch (e) {
+                ent = null;
+            }
+            if (ent && ent.name) return ent.name;
+            const world = ctx.world();
+            const faction = c.faction && world && ST.factions ? ST.factions.get(world.seed, c.faction) : null;
+            let role = '';
+            if (c.tree === 'derelict' || (ent && ent.flags && ent.flags.derelict)) role = t('startrader.comm.sender_derelict');
+            else if (ent && ent.role) {
+                const key = 'startrader.role.' + (ent.role === 'civ' ? 'merchant' : ent.role);
+                const label = t(key);
+                role = label && label !== key ? label : '';
+            }
+            if (!role) role = t('startrader.comm.sender_unknown');
+            return faction && faction.name ? role + ' · ' + faction.name : role;
+        }
+
         function renderHead() {
             const c = st.convo;
-            const npcName = c.npc && c.npc.name ? c.npc.name : '';
-            titleEl.textContent = c.title ? ctx.text(c.title) : npcName;
+            const sender = senderName(c);
+            titleEl.textContent = sender;
             subEl.textContent = st.sim
-                ? fill('startrader.comm.hail_from', { name: npcName || titleEl.textContent })
-                : fill('startrader.comm.port_with', { name: npcName || titleEl.textContent });
+                ? fill('startrader.comm.hail_from', { name: sender })
+                : fill('startrader.comm.port_with', { name: sender });
             clear(crestEl);
             const world = ctx.world();
             const faction = c.faction && world ? ST.factions.get(world.seed, c.faction) : null;

@@ -3,7 +3,6 @@
     'use strict';
     const ST = root.StarTrader = root.StarTrader || {};
 
-    const MODELS_WAIT_MS = 8000;
     const SIM_TYPES_FALLBACK = ['kill', 'explode', 'board', 'dock', 'jumpout', 'crime'];
 
     function simTypes() {
@@ -250,11 +249,13 @@
             if (!S.sim || S.viewBusy) return;
             S.viewBusy = true;
             const cardOwner = !S.loading;
+            const cold = cardOwner && coldView();
             if (cardOwner) {
                 S.loading = true;
-                showLoading();
+                showLoading(cold);
             }
             try {
+                if (cold) await paintYield();
                 disposeView();
                 S.view = makeView(wantedKind());
                 await setSystemOrFallback();
@@ -286,7 +287,8 @@
             if (S.hud || !ST.hud || !ST.hud.create) return;
             S.hud = guard(() => ST.hud.create({
                 host: S.ctx.layers.hud, el: S.kit.el, t: S.ctx.texts.t, fill: S.ctx.texts.fill, text: S.ctx.texts.text,
-                settings: () => S.ctx.settings, lang: S.ctx.locale, fmt: S.ctx.fmt, signal: S.ctx.signal
+                settings: () => S.ctx.settings, lang: S.ctx.locale, fmt: S.ctx.fmt, signal: S.ctx.signal,
+                onAction: (id) => runAction(id)
             }), 'hud') || null;
         }
 
@@ -299,16 +301,23 @@
             bindActions();
         }
 
+        // One path for a flight action, whether it comes from a key, a touch button or a HUD button (decision E3).
+        function runAction(action) {
+            const name = (C.ACTION_MAP || {})[action];
+            const fn = name ? ac.handlers[name] : null;
+            if (typeof fn !== 'function') return false;
+            if (S.state !== 'space' || S.overlays.length || !S.sim || S.dying || S.loading || S.isPaused()) return false;
+            guard(fn, 'action:' + action);
+            return true;
+        }
+
         function bindActions() {
             if (actionsBound || !S.input || !S.input.on) return;
             actionsBound = true;
             const map = C.ACTION_MAP || {};
             Object.keys(map).forEach((action) => {
-                const fn = ac.handlers[map[action]];
-                if (typeof fn !== 'function') return;
-                guard(() => S.input.on(action, () => {
-                    if (S.state === 'space' && !S.overlays.length && S.sim && !S.dying && !S.loading) guard(fn, 'action:' + action);
-                }), 'input');
+                if (typeof ac.handlers[map[action]] !== 'function') return;
+                guard(() => S.input.on(action, () => { runAction(action); }), 'input');
             });
         }
 
@@ -599,70 +608,23 @@
 
         // ---- space lifecycle ----
 
-        // While the view loads the hub is gone and the stage is not ready: after a short moment a card says what is going on.
-        let loadingNode = null;
-        let loadingTimer = 0;
-
-        function hideLoading() {
-            if (loadingTimer) {
-                root.clearTimeout(loadingTimer);
-                S.timers.delete(loadingTimer);
-                loadingTimer = 0;
-            }
-            if (loadingNode && loadingNode.parentNode) loadingNode.parentNode.removeChild(loadingNode);
-            loadingNode = null;
-        }
-
-        function showLoading() {
-            hideLoading();
-            loadingTimer = root.setTimeout(() => {
-                S.timers.delete(loadingTimer);
-                loadingTimer = 0;
-                if (!S.loading || S.disposed || S.state !== 'space') return;
-                const panel = S.kit.panel({ tone: 'dark', title: S.ctx.texts.t('startrader.flow.launching'), children: [S.kit.el('p', { className: 'stt-label', text: S.ctx.texts.t('startrader.flow.launchingHint') })] });
-                loadingNode = S.kit.el('section', { className: ['stt-screen', 'stt-overlay', 'stt-screen--loading'], attrs: { role: 'status' } }, panel.root);
-                S.ctx.layers.screen.appendChild(loadingNode);
-            }, C.LOADING_CARD_MS);
-            S.timers.add(loadingTimer);
-        }
-
-        // The 3D view loads its models after setSystem: the card stays up until nothing visible is a stand-in box any more.
-        // A view without pending() (the 2D view) is ready at once; after MODELS_WAIT_MS the game goes on regardless.
-        function waitModels(view) {
-            if (!view || typeof view.pending !== 'function') return Promise.resolve();
-            const left = () => {
-                try {
-                    const n = view.pending();
-                    return typeof n === 'number' && n > 0;
-                } catch (e) {
-                    return false;
-                }
-            };
-            if (!left()) return Promise.resolve();
-            // The view keeps rendering (paused) behind the card so that models arriving late are swapped in.
-            S.modelWait = true;
-            return new Promise((resolve) => {
-                const startAt = S.now();
-                const poll = () => {
-                    S.timers.delete(timer);
-                    if (S.disposed || S.view !== view || !left() || S.now() - startAt >= MODELS_WAIT_MS) {
-                        S.modelWait = false;
-                        resolve();
-                        return;
-                    }
-                    timer = root.setTimeout(poll, 100);
-                    S.timers.add(timer);
-                };
-                let timer = root.setTimeout(poll, 100);
-                S.timers.add(timer);
-            });
-        }
+        const loading = ST.flowSpaceLoading && ST.flowSpaceLoading.create
+            ? ST.flowSpaceLoading.create(S, { guard: guard, wantedKind: wantedKind })
+            : { show() {}, hide() {}, waitModels: () => Promise.resolve(), paintYield: () => Promise.resolve(), coldView: () => false, dispose() {} };
+        const showLoading = (immediate) => loading.show(immediate);
+        const hideLoading = () => loading.hide();
+        const waitModels = (view) => loading.waitModels(view);
+        const paintYield = () => loading.paintYield();
+        const coldView = () => loading.coldView();
 
         async function enterSpace(camCmd) {
             S.loading = true;
             forceInputOff();
-            showLoading();
+            const cold = coldView();
+            showLoading(cold);
             try {
+                if (cold) await paintYield();
+                if (S.disposed || S.state !== 'space') return;
                 ensureView();
                 if (!S.view) S.toast('startrader.error.view', 'bad');
                 await setSystemOrFallback();
@@ -805,6 +767,7 @@
             fpsFrames.push(dt);
             if (fpsFrames.length > 60) fpsFrames.shift();
             if (!checkActive()) return ts;
+            S.syncOverlay();
             const shown = S.visibleScreens();
             for (let i = 0; i < shown.length; i++) {
                 const sc = shown[i];

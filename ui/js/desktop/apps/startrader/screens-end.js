@@ -80,7 +80,7 @@
                 if (s.fmt === 'text') return ctx.text(s.value);
                 const v = (typeof s.value === 'number' ? s.value : 0) * f;
                 if (s.fmt === 'credits') return ctx.fmt.credits(Math.round(v));
-                if (s.fmt === 'date') return ctx.fmt.num(v, 1);
+                if (s.fmt === 'date') return v >= 10 ? ctx.fmt.num(Math.round(v)) : ctx.fmt.num(v, 1);
                 return ctx.fmt.num(Math.round(v));
             }
 

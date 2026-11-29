@@ -1252,6 +1252,49 @@ await check('portraits-talk-alternates', async () => {
     }
 });
 
+// decision E1: one sky colour source for both views
+await check('sky-palette-final-colours', async () => {
+    const ST = loadCore(['sky-palette']);
+    const sp = ST.skyPalette;
+    assert.equal(typeof sp.of, 'function');
+    const hue = (c) => sp.hueOf(c);
+    const gap = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+    const sat = (c) => (Math.max(...c) - Math.min(...c)) / Math.max(...c, 1);
+    // the four galaxies of the first browser rounds: palette in, final colours out
+    const pals = {
+        ANDROMEDA: { a: '#dd3c7e', b: '#d23b2d', c: '#d9b98c', sky: '#1a0a10' },
+        POLARIS: { a: '#3c6edd', b: '#d24b2d', c: '#c18cd9', sky: '#0a0f1a' },
+        VEGA: { a: '#dd993c', b: '#3a2dd2', c: '#acd98c', sky: '#1a130a' },
+        ORION: { a: '#4f3cdd', b: '#6cd22d', c: '#d98cd0', sky: '#0c0a1a' }
+    };
+    Object.entries(pals).forEach(([name, pal]) => {
+        const r = sp.of(pal);
+        assert.deepEqual(J(sp.of(pal)), J(r), name + ' is deterministic');
+        ['base', 'cool', 'warm', 'third'].forEach((k) => {
+            assert.equal(r[k].length, 3, name + ' ' + k);
+            r[k].forEach((v) => assert.ok(Number.isInteger(v) && v >= 0 && v <= 255, name + ' ' + k + ' ' + v));
+        });
+        assert.ok(Math.max(...r.base) <= 40 && r.base[2] >= r.base[0] * 0.5, name + ' base is a deep blue-black');
+        assert.equal(Math.max(...r.cool), 255, name + ' cool carries full value (the views scale it)');
+        assert.ok(sat(r.cool) >= 0.6, name + ' cool reads as colour, not grey: ' + sat(r.cool));
+        assert.ok(sat(r.warm) >= 0.5, name + ' warm reads as colour');
+        assert.ok(gap(hue(r.third), hue(r.cool)) <= 12, name + ' third stays a wash of the cool hue');
+    });
+    // the cool colour keeps the palette hue where the palette has a blue-ish one
+    assert.ok(gap(hue(sp.of(pals.POLARIS).cool), 225) < 12);
+    // olive and yellow-green palettes lean towards blue instead of turning to mud
+    const olive = sp.of({ a: '#8a9a3a', b: '#8a9a3a', c: '#8a9a3a', sky: '#05060a' });
+    assert.ok(gap(hue(olive.cool), 225) < gap(hue([138, 154, 58]), 225), 'a yellow-green palette is pulled towards blue');
+    // no warm hue in the palette: the hot cores still lean to amber
+    const cold = sp.of({ a: '#3c6edd', b: '#3a5fd0', c: '#5a50dd', sky: '#05060a' });
+    assert.ok(gap(hue(cold.warm), 32) <= 24, 'warm leans to amber: ' + hue(cold.warm));
+    // broken input never throws
+    [null, undefined, {}, { a: 'nope' }, { a: '#12', sky: 5 }].forEach((p) => {
+        const r = sp.of(p);
+        assert.equal(r.cool.length, 3);
+    });
+});
+
 await check('art-file-lines', async () => {
     for (const f of ['art', 'portraits', 'planet-pixels', 'planet-art', 'ship-art', 'prop-art']) {
         const text = fs.readFileSync(path.join(appDir, f + '.js'), 'utf8');

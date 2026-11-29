@@ -74,6 +74,26 @@
         const foot = el('footer', { className: 'stt-hub__foot' });
         const rootEl = el('section', { className: ['stt-screen', 'stt-hub'], data: { tab: tabId } }, [backdrop, head, band, tabHost, content, foot]);
 
+        // a fade at the lower edge of the tab content shows that there is more below, only while there is
+        function updateMore() {
+            rootEl.classList.toggle('stt-is-more', content.scrollHeight - content.scrollTop - content.clientHeight > 12);
+        }
+        content.addEventListener('scroll', updateMore, { passive: true, signal: ctx.signal });
+        if (typeof ResizeObserver === 'function') {
+            const ro = new ResizeObserver(updateMore);
+            ro.observe(content);
+            Array.prototype.forEach.call(content.children, (c) => ro.observe(c));
+            ctx.signal.addEventListener('abort', () => ro.disconnect(), { once: true });
+            if (typeof MutationObserver === 'function') {
+                const mo = new MutationObserver(() => {
+                    Array.prototype.forEach.call(content.children, (c) => ro.observe(c));
+                    updateMore();
+                });
+                mo.observe(content, { childList: true });
+                ctx.signal.addEventListener('abort', () => mo.disconnect(), { once: true });
+            }
+        }
+
         // ---- header ----
 
         function dockData() {
@@ -191,10 +211,17 @@
             if (!d) return;
             const sys = safe(() => ST.world.system(d.world), null);
             const gal = safe(() => ST.world.galaxy(d.world), null);
-            const where = [sys ? sys.name : '', gal ? gal.name : '', fmt.date(d.world.day)].filter(Boolean).join(' · ');
+            const place = [sys ? sys.name : '', gal ? gal.name : ''].filter(Boolean).join(' · ');
+            const stardate = t('startrader.hub.stardate');
+            // the stardate is explained by a tooltip and an accessible label
+            const where = el('p', { className: 'stt-hub__where' }, [
+                place ? el('span', { text: place }) : null,
+                place ? el('span', { className: 'stt-hub__sep', text: '·', attrs: { 'aria-hidden': 'true' } }) : null,
+                el('span', { className: 'stt-hub__date', text: fmt.date(d.world.day), attrs: { title: stardate, 'aria-label': stardate + ' ' + fmt.date(d.world.day) } })
+            ]);
             const id = el('div', { className: 'stt-hub__id' }, [
                 el('h1', { className: 'stt-h1 stt-hub__name', text: d.dock.name }),
-                part(() => statsLine(d), 'stats'), el('p', { className: 'stt-hub__where', text: where })
+                part(() => statsLine(d), 'stats'), where
             ]);
             head.appendChild(part(() => thumb(d), 'thumb') || el('div', { className: 'stt-hub__thumb' }));
             head.appendChild(id);

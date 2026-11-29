@@ -26,54 +26,9 @@
         let camY = 0;
 
         // ---- the sky ---------------------------------------------------------------------------------------------
-        // Pre-rendered once per system: one seamless nebula picture (the palette's cool colour as the body, dark lanes, warm
+        // Pre-rendered once per system: one seamless nebula picture (the sky palette's cool colour as the body, dark lanes, warm
         // accents, a faint band of the galaxy). The stars are lists of unit positions drawn every frame as batched rects and
         // glow sprites that wrap around the window, so they stay crisp at any device pixel ratio and never show a seam.
-
-        function hueOf(hex) {
-            const c = ST.util && ST.util.rgb ? ST.util.rgb(hex) : [128, 128, 128];
-            const r = c[0] / 255;
-            const g = c[1] / 255;
-            const b = c[2] / 255;
-            const mx = Math.max(r, g, b);
-            const d = mx - Math.min(r, g, b);
-            if (d < 1e-4) return 0;
-            let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-            h *= 60;
-            return h < 0 ? h + 360 : h;
-        }
-
-        function hueGap(a, b) {
-            const d = Math.abs(a - b) % 360;
-            return d > 180 ? 360 - d : d;
-        }
-
-        // The palette's cool colour (the hue nearest to blue) and warm colour (nearest to amber) and the third one.
-        function pickColours(pal) {
-            const list = [pal.a, pal.b, pal.c].filter((c) => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c));
-            if (!list.length) return { cool: '#3a5fa8', warm: '#c8782e', third: '#6a3a8a' };
-            let cool = list[0];
-            let cg = 1e9;
-            list.forEach((c) => {
-                const g = hueGap(hueOf(c), 225);
-                if (g < cg) {
-                    cg = g;
-                    cool = c;
-                }
-            });
-            const rest = list.filter((c) => c !== cool);
-            let warm = rest[0] || cool;
-            let wg = 1e9;
-            rest.forEach((c) => {
-                const g = hueGap(hueOf(c), 32);
-                if (g < wg) {
-                    wg = g;
-                    warm = c;
-                }
-            });
-            const third = rest.filter((c) => c !== warm)[0] || cool;
-            return { cool, warm, third };
-        }
 
         // Value noise that repeats after `period` cells: lattice values from a shuffled table.
         function makeNoise(rng) {
@@ -131,24 +86,6 @@
             return t * t * (3 - 2 * t);
         }
 
-        function rgbOf(hex) {
-            return ST.util && ST.util.rgb ? ST.util.rgb(hex) : [90, 110, 160];
-        }
-
-        // Cool body colour: the palette hue at a fixed, moderate brightness, so every galaxy has a clear but dark sky.
-        function bodyColour(hex, light, sat) {
-            let c = rgbOf(hex);
-            if (sat > 1) {
-                // a muddy grey palette colour gets a deeper, bluer body
-                const m = (c[0] + c[1] + c[2]) / 3;
-                c = c.map((v) => Math.max(0, m + (v - m) * sat));
-                if (Math.max(c[0], c[1]) >= c[2] && sat > 1.2) c = [c[0] * 0.8, c[1] * 0.9, Math.max(c[2], Math.max(c[0], c[1]) * 0.9)];
-            }
-            const mx = Math.max(c[0], c[1], c[2], 1);
-            const k = light / mx;
-            return [c[0] * k, c[1] * k, c[2] * k];
-        }
-
         function bandAt(u, v, phase) {
             let s = (u - v + phase) % 1;
             if (s < 0) s += 1;
@@ -184,15 +121,12 @@
         }
 
         function buildNebula(rng, pal, res) {
-            const col = pickColours(pal);
-            const body = bodyColour(col.cool, 255, 1.6);
-            const body2 = bodyColour(col.third, 255, 1.4);
-            // the warm accent leans toward amber, so a galaxy whose palette has no warm hue still gets warm cores
-            const warmHex = ST.util && ST.util.mixHex && hueGap(hueOf(col.warm), 32) > 40 ? ST.util.mixHex(col.warm, '#ff9a4a', 0.8) : col.warm;
-            const warm = bodyColour(warmHex, 255);
-            const sky = rgbOf(pal.sky || '#05060d');
-            // a deep blue-black base that still carries a trace of the galaxy's own sky colour
-            const base = [2 + sky[0] * 0.25, 3 + sky[1] * 0.25, 7 + sky[2] * 0.3];
+            // every colour comes from the shared sky palette; this picture only scales their brightness
+            const col = ST.skyPalette ? ST.skyPalette.of(pal) : { base: [8, 10, 22], cool: [58, 95, 255], warm: [255, 150, 60], third: [110, 70, 255] };
+            const body = col.cool;
+            const body2 = col.third;
+            const warm = col.warm;
+            const base = col.base;
             const nz = makeNoise(rng);
             const offs = [rng.range(0, 40), rng.range(0, 40), rng.range(0, 40), rng.range(0, 40), rng.range(0, 40), rng.range(0, 40)];
             const phase = rng.next();
@@ -260,9 +194,9 @@
                     const k = cloud * 0.24;
                     const wk = hot * hot * cloud * 0.5;
                     const i = (y * res + x) * 4;
-                    let r = base[0] + (body[0] * (1 - mixB) + body2[0] * mixB) * k + warm[0] * wk + 150 * bandGlow * 0.07 + body[0] * bandGlow * 0.09;
-                    let gg = base[1] + (body[1] * (1 - mixB) + body2[1] * mixB) * k + warm[1] * wk + 150 * bandGlow * 0.07 + body[1] * bandGlow * 0.09;
-                    let b = base[2] + (body[2] * (1 - mixB) + body2[2] * mixB) * k + warm[2] * wk + 150 * bandGlow * 0.07 + body[2] * bandGlow * 0.09;
+                    let r = base[0] + (body[0] * (1 - mixB) + body2[0] * mixB) * k + warm[0] * wk + body[0] * bandGlow * 0.13;
+                    let gg = base[1] + (body[1] * (1 - mixB) + body2[1] * mixB) * k + warm[1] * wk + body[1] * bandGlow * 0.13;
+                    let b = base[2] + (body[2] * (1 - mixB) + body2[2] * mixB) * k + warm[2] * wk + body[2] * bandGlow * 0.13;
                     // soft shoulder so the brightest cloud cores never clip
                     r = Math.min(255, r * (1 - r / 900));
                     gg = Math.min(255, gg * (1 - gg / 900));

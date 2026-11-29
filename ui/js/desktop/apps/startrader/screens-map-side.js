@@ -87,7 +87,7 @@
                 table.appendChild(E('span', { className: 'stt-map__ph', text: T('startrader.map.sell') }));
                 entry.prices.rows.forEach(function (row) {
                     const good = ST.goods.get(row.id);
-                    table.appendChild(iconCanvas(good.icon, 24, repaints));
+                    table.appendChild(iconCanvas(good.icon, 30, repaints));
                     table.appendChild(E('span', { className: 'stt-map__pn', text: T(ST.goods.nameKey(row.id)) }));
                     table.appendChild(E('span', { className: 'stt-map__pv stt-num', text: row.buy === null ? '-' : num(row.buy) }));
                     table.appendChild(E('span', { className: 'stt-map__pv stt-num', text: row.sell === null ? '-' : num(row.sell) }));
@@ -179,6 +179,7 @@
                 if (gp) {
                     const sys = ST.galaxy.system(w.seed, w.loc.g, gp.gate.s);
                     const next = ST.galaxy.stub(w.seed, gp.gate.toG);
+                    sideBody.appendChild(kv('startrader.map.gate_jumps', String(gp.jumps)));
                     sideBody.appendChild(E('div', { className: 'stt-map__gate' }, [E('span', { text: F('startrader.map.gate_hint', { system: sys ? sys.name : '', galaxy: next ? next.name : '' }) })]));
                 } else {
                     sideBody.appendChild(E('div', { className: 'stt-map__note', text: T('startrader.map.no_route') }));
@@ -205,11 +206,12 @@
             let text;
             if (c.toG !== null && c.toG !== undefined) {
                 const stub = ST.galaxy.stub(w.seed, c.toG);
-                text = F('startrader.map.course_gate', { galaxy: stub ? stub.name : '' });
+                const n = ST.course.counts(w) || { hops: 0, jumps: 0 };
+                text = F('startrader.map.course_gate', { galaxy: stub ? stub.name : '', hops: n.hops, jumps: n.jumps });
             } else {
                 const dest = ST.galaxy.system(w.seed, c.g, c.path[c.path.length - 1]);
-                const idx = w.loc.g === c.g ? c.path.indexOf(w.loc.s) : -1;
-                text = F('startrader.map.course_line', { name: dest ? dest.name : '', jumps: Math.max(0, c.path.length - 1 - Math.max(idx, 0)) });
+                const n = ST.course.counts(w) || { jumps: 0 };
+                text = F('startrader.map.course_line', { name: dest ? dest.name : '', jumps: n.jumps });
             }
             return E('div', { className: 'stt-map__course', text: text });
         }

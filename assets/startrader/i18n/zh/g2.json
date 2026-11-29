@@ -9,7 +9,7 @@
   "startrader.cantina.active": "进行中 {n}/{max}",
   "startrader.cantina.posted_by": "发布者：{name}",
   "startrader.cantina.destination": "前往{name}",
-  "startrader.cantina.days_left": "剩{days}天",
+  "startrader.cantina.days_left": "剩{days}",
   "startrader.cantina.no_deadline": "无期限",
   "startrader.cantina.ready": "可交付",
   "startrader.cantina.risk": "风险",

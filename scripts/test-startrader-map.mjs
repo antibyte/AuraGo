@@ -9,7 +9,7 @@ import {
 } from './startrader-test-kit.mjs';
 
 const allowMissing = process.argv.includes('--allow-missing');
-const H_MODULES = ['map-math', 'map-view-galaxy', 'map-view', 'map-view-system', 'screens-map-model', 'screens-map-side', 'screens-map'];
+const H_MODULES = ['map-math', 'map-view-galaxy', 'map-view', 'map-view-universe', 'map-view-system', 'screens-map-model', 'screens-map-side', 'screens-map'];
 const H_FILES = ['course'].concat(H_MODULES);
 const CSS_FILE = 'ui/css/desktop-app-startrader-map.css';
 const FRAGMENT = 'assets/startrader/i18n/en/h.json';
@@ -1035,6 +1035,185 @@ await check('map-draw', () => {
     assert.equal(scaled, 1000);
     assert.equal(M.universeScale([{ mx: 250, my: 500 }]), 1);
     void path;
+});
+
+// ---- third round: system layout and names, galaxy padding and sky, course counts -------------------------------------
+
+// a recording 2D context: remembers the text it was asked to draw and answers measureText with 6 px per letter
+function recorder() {
+    const log = { texts: [], arcs: [] };
+    const target = { log };
+    return new Proxy(target, {
+        get(t, p) {
+            if (p in t) return t[p];
+            if (p === 'measureText') return (s) => ({ width: String(s).length * 6 });
+            if (p === 'createRadialGradient' || p === 'createLinearGradient') return () => ({ addColorStop() {} });
+            if (p === 'fillText' || p === 'strokeText') return (s, x, y) => { if (p === 'fillText') t.log.texts.push({ s: String(s), x, y }); };
+            if (p === 'arc') return (x, y, r) => { t.log.arcs.push([x, y, r]); };
+            return () => {};
+        },
+        set(t, p, v) { t[p] = v; return true; }
+    });
+}
+
+await check('map-system-layout', () => {
+    const g = ST.galaxy.START_G;
+    const galaxy = ST.galaxy.galaxy(SEED, g);
+    const W = mkWorld(g, 0);
+    const mode = ST.mapViewModes.system;
+    let withChildren = 0;
+    let withBelt = 0;
+    for (let s = 0; s < galaxy.systems.length; s++) {
+        const data = mode.data(W, { g, s }, null);
+        const cam = M.fit('system', 900, 440, mode.bounds(data));
+        const lay = mode.layout(data, cam, 900, 440);
+        assert.equal(lay.items.length, data.bodies.length, 'every body is laid out');
+        const byI = {};
+        lay.items.forEach((it) => { byI[it.b.body.i] = it; });
+        lay.items.forEach((it) => {
+            const body = it.b.body;
+            assert.ok(Number.isFinite(it.p[0]) && Number.isFinite(it.p[1]) && it.r > 0, 'finite position and size');
+            if (body.kind !== 'station' && body.kind !== 'asteroid' && !(body.parent >= 0)) {
+                assert.ok(it.r >= 20 * 0.55 && it.r <= 28.5, 'a planet is drawn 22 to 57 px wide at the fitted zoom: ' + it.r);
+            } else if (body.parent >= 0 && body.kind !== 'station') {
+                assert.ok(it.r < 14, 'a moon is smaller than a planet');
+            }
+            if (body.parent >= 0 && byI[body.parent]) {
+                withChildren += 1;
+                const par = byI[body.parent];
+                assert.ok(Math.hypot(it.p[0] - par.p[0], it.p[1] - par.p[1]) >= par.r + it.r - 0.001, 'a moon or station sits clear of its giant (' + body.id + ')');
+            }
+            if (body.kind === 'station' && data.system.belt) {
+                withBelt += 1;
+                const star = lay.star;
+                const d = Math.hypot(it.p[0] - star[0], it.p[1] - star[1]);
+                const b0 = data.system.belt.r0 * cam.zoom;
+                const b1 = data.system.belt.r1 * cam.zoom;
+                assert.ok(d + it.r * 1.2 <= b0 + 0.01 || d - it.r * 1.2 >= b1 - 0.01, 'a station is clear of the belt band (' + body.id + ')');
+            }
+        });
+        const pts = mode.points(data, cam, 900, 440).filter((p) => p.kind === 'body');
+        assert.equal(pts.length, data.bodies.length, 'every body can be picked');
+        assert.ok(pts.every((p) => p.hitR >= 3), 'the pick radius follows the drawn size');
+    }
+    assert.ok(withChildren > 0 && withBelt > 0, 'the seed has moons or stations beside giants and stations beside a belt');
+});
+
+await check('map-system-names', () => {
+    const g = ST.galaxy.START_G;
+    const galaxy = ST.galaxy.galaxy(SEED, g);
+    const W = mkWorld(g, 0);
+    const mode = ST.mapViewModes.system;
+    const M2 = ST.mapMath;
+    const planetArt = { sphere() { return true; }, starColor() { return '#fff4ea'; } };
+    const base = { world: W, labels: {}, accent: '#f2a93b', ink: '#e8e2d0', dim: '#9a9686', overlay: 'none', hover: null, sel: null, motion: false, time: 0, planetArt, propArt: null, shipArt: null, art: null };
+    let named = 0;
+    let total = 0;
+    for (let s = 0; s < galaxy.systems.length; s += 3) {
+        const data = mode.data(W, { g, s }, null);
+        const cam = M2.fit('system', 900, 540, mode.bounds(data));
+        const c2d = recorder();
+        mode.draw(c2d, cam, 900, 540, data, base);
+        const lay = mode.layout(data, cam, 900, 540);
+        const band = data.system.belt ? [data.system.belt.r0 * cam.zoom, data.system.belt.r1 * cam.zoom] : null;
+        const texts = c2d.log.texts;
+        data.bodies.forEach((b) => {
+            total += 1;
+            if (texts.some((t) => t.s === b.body.name)) named += 1;
+        });
+        texts.forEach((t) => {
+            const w = t.s.length * 6;
+            if (band) assert.equal(M2.rectHitsBand(t.x - 2, t.y - 11, w + 4, 14, lay.star[0], lay.star[1], band[0], band[1]), false, 'the name "' + t.s + '" is not on the belt band');
+            lay.items.forEach((it) => {
+                if (!it.b.dock) return;
+                const ring = Math.max(it.r + 4, (it.b.r + 400) * cam.zoom);
+                if (t.s !== it.b.body.name) assert.equal(M2.rectCrossesCircle(t.x - 2, t.y - 11, w + 4, 14, it.p[0], it.p[1], ring), false, 'the name "' + t.s + '" does not cross the ring of ' + it.b.body.name);
+            });
+        });
+    }
+    assert.ok(named / total > 0.8, 'nearly every body of the worlds list is named (' + named + ' of ' + total + ')');
+});
+
+await check('map-rect-band', () => {
+    assert.equal(M.rectHitsBand(0, 0, 10, 10, 100, 100, 50, 60), false, 'far corner inside the band radius is outside');
+    assert.equal(M.rectHitsBand(140, 95, 30, 10, 100, 100, 50, 60), true, 'a box across the band');
+    assert.equal(M.rectHitsBand(90, 90, 20, 20, 100, 100, 50, 60), false, 'a box inside the hole');
+    assert.equal(M.rectHitsBand(300, 300, 20, 20, 100, 100, 50, 60), false, 'a box outside');
+});
+
+await check('map-galaxy-padding', () => {
+    const g = ST.galaxy.START_G;
+    const W = mkWorld(g, 0);
+    const mode = ST.mapViewModes.galaxy;
+    const data = mode.data(W, { g }, null);
+    for (const [w, h] of [[886, 450], [600, 200], [520, 240], [1200, 700]]) {
+        const cam = M.fit('galaxy', w, h, mode.bounds(data, w, h));
+        let lo = Infinity;
+        data.galaxy.systems.forEach((sys) => {
+            const p = M.toScreen(cam, 'galaxy', w, h, sys.x, sys.y);
+            lo = Math.min(lo, p[0], p[1], w - p[0], h - p[1]);
+        });
+        assert.ok(lo >= 33, 'the outermost star keeps ' + Math.round(lo) + ' px from the frame at ' + w + 'x' + h);
+    }
+});
+
+await check('map-nebula', () => {
+    const g = ST.galaxy.START_G;
+    const pal = ST.galaxy.stub(SEED, g).palette;
+    const W = mkWorld(g, 0);
+    let canvases = 0;
+    let painted = null;
+    const mkCtx = () => ({
+        imageSmoothingEnabled: true, imageSmoothingQuality: 'low', globalAlpha: 1, fillStyle: '',
+        fillRect() {}, drawImage() {}, putImageData(img) { painted = img; },
+        createImageData(w, h) { return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; }
+    });
+    const makeCanvas = (w, h) => { canvases += 1; const ctx = mkCtx(); return { width: w, height: h, getContext: () => ctx }; };
+    const look = { world: W, makeCanvas };
+    const drawn = [];
+    const c2d = { drawImage(c, x, y) { drawn.push([c, x, y]); } };
+    const cam = { cx: 500, cy: 500, zoom: 1, z0: 1 };
+    assert.equal(M.nebula(c2d, cam, 400, 300, look, g, pal, 500, 500), true, 'painted');
+    const first = canvases;
+    assert.equal(M.nebula(c2d, { cx: 480, cy: 520, zoom: 1.4, z0: 1 }, 400, 300, look, g, pal, 500, 500), true);
+    assert.equal(canvases, first, 'the same galaxy and size is painted once, not per frame');
+    assert.ok(drawn.length === 2 && drawn[0][0] === drawn[1][0], 'the cached picture is drawn');
+    let lo = 255;
+    let hi = 0;
+    for (let i = 0; i < painted.data.length; i += 4) {
+        const v = painted.data[i] + painted.data[i + 1] + painted.data[i + 2];
+        lo = Math.min(lo, v);
+        hi = Math.max(hi, v);
+    }
+    assert.ok(hi - lo > 40, 'the cloud has structure (dark lanes and bright cores), range ' + (hi - lo));
+    M.nebula(c2d, cam, 640, 300, look, g, pal, 500, 500);
+    assert.equal(canvases, first + 2, 'another size is another picture (the picture and its half-size cloud)');
+    assert.equal(M.nebula(c2d, cam, 400, 300, {}, g, pal, 500, 500), false, 'without a canvas factory the caller keeps its flat sky');
+});
+
+await check('course-counts', () => {
+    const g = ST.galaxy.START_G;
+    const galaxy = ST.galaxy.galaxy(SEED, g);
+    const w = mkWorld(g, 0);
+    assert.equal(ST.course.counts(w), null, 'no course, no counts');
+    const path = threeSystemPath(galaxy);
+    ST.course.set(w, { g, path });
+    eq(ST.course.counts(w), { total: path.length - 1, jumps: path.length - 1, hops: 0, toG: null });
+    w.loc.s = path[1];
+    assert.equal(ST.course.counts(w).jumps, path.length - 2, 'the jumps still to go follow the ship along the stored path');
+    assert.equal(ST.course.counts(w).total, path.length - 1, 'the total stays');
+    // a gate course: the gate hops are the galaxy path, the jumps are the stored path to the first gate
+    const u = ST.galaxy.universe(SEED);
+    const far = u.galaxies.findIndex((x, i) => i !== g && (ST.course.galaxyPath(u, g, i) || []).length > 3);
+    assert.ok(far >= 0, 'a galaxy several gate hops away');
+    const w2 = mkWorld(g, 0);
+    const gp = ST.course.gatePlan(w2, g, 0, far);
+    assert.ok(gp, 'a gate plan');
+    ST.course.set(w2, { g, path: gp.path, toG: far });
+    const n = ST.course.counts(w2);
+    assert.equal(n.hops, ST.course.galaxyPath(u, g, far).length - 1, 'hops come from the galaxy path');
+    assert.equal(n.jumps, gp.path.length - 1, 'jumps come from the stored path');
+    assert.equal(n.toG, far);
 });
 
 console.log('pending ' + pendingCount);

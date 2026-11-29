@@ -243,6 +243,72 @@
             g.shipDraw(ctx, c.c2d, state.sel, 'hero', heroLivery(), c.w / 2, c.h / 2 + bob, c.w * 0.84, c.h * 0.84);
         }
 
+        function lengthText(r) {
+            return ctx.fill('startrader.yard.length', { m: ctx.fmt.num(ST.util.round(r.length, 1), 1) });
+        }
+
+        // The ship's real side picture as a blueprint: desaturated, tinted from the deep blueprint blue to the light ink by its
+        // brightness, with a crisp outline. A canvas that cannot be read keeps the flat ink silhouette.
+        function blueprintTint(o, w, h, ink) {
+            let img = null;
+            try {
+                img = o.getImageData(0, 0, w, h);
+            } catch (e) {
+                return false;
+            }
+            const d = img.data;
+            const n = w * h;
+            const light = parseInk(ink);
+            const deep = [Math.round(light[0] * 0.12 + 6), Math.round(light[1] * 0.26 + 20), Math.round(light[2] * 0.42 + 30)];
+            const lum = new Float32Array(n);
+            const alpha = new Uint8Array(n);
+            let lo = 1;
+            let hi = 0;
+            for (let i = 0; i < n; i++) {
+                const a = d[i * 4 + 3];
+                alpha[i] = a;
+                if (a < 8) continue;
+                const v = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255;
+                lum[i] = v;
+                if (v < lo) lo = v;
+                if (v > hi) hi = v;
+            }
+            const span = Math.max(0.08, hi - lo);
+            const reach = Math.max(1, Math.round(w / 260));
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    const i = y * w + x;
+                    const a = alpha[i];
+                    if (a < 8) continue;
+                    const edge = a >= 128 && (x < reach || y < reach || x >= w - reach || y >= h - reach
+                        || alpha[i - reach] < 128 || alpha[i + reach] < 128 || alpha[i - reach * w] < 128 || alpha[i + reach * w] < 128);
+                    const k = i * 4;
+                    if (edge) {
+                        d[k] = Math.min(255, light[0] + 30);
+                        d[k + 1] = Math.min(255, light[1] + 20);
+                        d[k + 2] = 255;
+                        d[k + 3] = 255;
+                        continue;
+                    }
+                    const v = Math.max(0, Math.min(1, (lum[i] - lo) / span));
+                    const m = 0.12 + 0.78 * Math.pow(v, 0.85);
+                    d[k] = Math.round(deep[0] + (light[0] - deep[0]) * m);
+                    d[k + 1] = Math.round(deep[1] + (light[1] - deep[1]) * m);
+                    d[k + 2] = Math.round(deep[2] + (light[2] - deep[2]) * m);
+                    d[k + 3] = Math.round(a * 0.94);
+                }
+            }
+            o.putImageData(img, 0, 0);
+            return true;
+        }
+
+        function parseInk(text) {
+            const m = /^#([0-9a-f]{6})$/i.exec(String(text || '').trim());
+            if (!m) return [207, 232, 255];
+            const v = parseInt(m[1], 16);
+            return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+        }
+
         function paintBlueprint() {
             const c = bpC;
             const tok = state.tok;
@@ -259,10 +325,12 @@
             const avail = Math.max(24, c.h - 46);
             const cy = 6 + avail / 2;
             const drawn = g.shipDraw(ctx, o, r.hull, 'side', null, c.w / 2, cy, c.w * 0.74, avail);
-            o.globalCompositeOperation = 'source-in';
-            o.fillStyle = tok.bpInk || '#ffffff';
-            o.fillRect(0, 0, offC.w, offC.h);
-            o.globalCompositeOperation = 'source-over';
+            if (!blueprintTint(o, offC.pw, offC.ph, tok.bpInk)) {
+                o.globalCompositeOperation = 'source-in';
+                o.fillStyle = tok.bpInk || '#ffffff';
+                o.fillRect(0, 0, offC.w, offC.h);
+                o.globalCompositeOperation = 'source-over';
+            }
             c.c2d.drawImage(offC.el, 0, 0, offC.pw, offC.ph, 0, 0, c.w, c.h);
             // dimension line
             const dw = drawn ? drawn.dw : c.w * 0.74;
@@ -292,7 +360,7 @@
             x.font = '600 11px ' + tok.font;
             x.textAlign = 'center';
             x.textBaseline = 'bottom';
-            x.fillText(ctx.fill('startrader.yard.length', { m: ctx.fmt.num(ST.util.round(r.length, 1), 1) }), c.w / 2, y - 4);
+            x.fillText(lengthText(r), c.w / 2, y - 4);
         }
 
         function paintAll() {
@@ -435,7 +503,7 @@
                 chip(ctx.t('startrader.stat.cargo'), hull.hidden > 0
                     ? ctx.fill('startrader.yard.cargo_hidden', { cargo: hull.cargo, hidden: hull.hidden })
                     : ctx.fill('startrader.yard.cargo_plain', { cargo: hull.cargo })),
-                chip(ctx.t('startrader.yard.length_label'), ctx.fill('startrader.yard.length', { m: ctx.fmt.num(ST.util.round(r.length, 1), 1) }), 'stt-yard-chip--len')
+                chip(ctx.t('startrader.yard.length_label'), lengthText(r), 'stt-yard-chip--len')
             );
             // price block
             kvBox.price.hidden = !!r.current;

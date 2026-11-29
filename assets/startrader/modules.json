@@ -301,6 +301,11 @@
       "kind": "dom"
     },
     {
+      "file": "sky-palette.js",
+      "wp": "J",
+      "kind": "core"
+    },
+    {
       "file": "view2d-sky.js",
       "wp": "J",
       "kind": "dom"
@@ -401,6 +406,11 @@
       "kind": "dom"
     },
     {
+      "file": "map-view-universe.js",
+      "wp": "H",
+      "kind": "dom"
+    },
+    {
       "file": "map-view-system.js",
       "wp": "H",
       "kind": "dom"
@@ -482,6 +492,11 @@
     },
     {
       "file": "flow-space-view.js",
+      "wp": "F",
+      "kind": "dom"
+    },
+    {
+      "file": "flow-space-loading.js",
       "wp": "F",
       "kind": "dom"
     },

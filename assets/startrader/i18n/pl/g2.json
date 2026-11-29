@@ -9,7 +9,7 @@
   "startrader.cantina.active": "Aktywne {n}/{max}",
   "startrader.cantina.posted_by": "Zlecił: {name}",
   "startrader.cantina.destination": "Do: {name}",
-  "startrader.cantina.days_left": "zostało {days} d",
+  "startrader.cantina.days_left": "zostało {days}",
   "startrader.cantina.no_deadline": "Bez terminu",
   "startrader.cantina.ready": "Gotowe do oddania",
   "startrader.cantina.risk": "Ryzyko",

@@ -69,7 +69,7 @@
         c.clearRect(0, 0, S, S);
         c.beginPath();
         c.arc(C, C, R + 3, 0, Math.PI * 2);
-        c.fillStyle = 'rgba(8,10,24,0.86)';
+        c.fillStyle = 'rgba(8,10,24,0.94)';
         c.fill();
         c.save();
         c.beginPath();

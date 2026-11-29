@@ -114,6 +114,8 @@
             className: 'stt-map__input', attrs: { type: 'search', autocomplete: 'off', spellcheck: 'false', placeholder: T('startrader.map.search'), 'aria-label': T('startrader.map.search') },
             on: { input: onSearchInput, keydown: onSearchKey, blur: closeResults }
         });
+        // a short placeholder where the field is narrow; the full text stays its accessible name
+        const placeholderFor = function () { return input.clientWidth && input.clientWidth < 190 ? T('startrader.map.search_short') : T('startrader.map.search'); };
         const resultBox = E('div', { className: 'stt-map__results stt-scroll', attrs: { role: 'listbox' } });
         resultBox.hidden = true;
         const paused = E('span', { className: 'stt-map__paused', text: T('startrader.map.paused') });
@@ -152,7 +154,14 @@
         };
         view_.setActive(false);
 
+        let sizeWatch = null;
+        if (typeof root.ResizeObserver === 'function') {
+            sizeWatch = new root.ResizeObserver(function () { input.placeholder = placeholderFor(); });
+            sizeWatch.observe(root_);
+            sizeWatch.observe(input);
+        }
         if (ctx.art && ctx.art.onChange) unsubs.push(ctx.art.onChange(function () { repaintAll(); }));
+        if (ST.shipArt && ST.shipArt.onChange) unsubs.push(ST.shipArt.onChange(function () { view_.redraw(); }));
         if (ctx.planetArt && ctx.planetArt.onChange) unsubs.push(ctx.planetArt.onChange(function () { view_.redraw(); repaintAll(); }));
         if (ST.propArt && ST.propArt.onChange) unsubs.push(ST.propArt.onChange(function () { view_.redraw(); }));
 
@@ -327,7 +336,7 @@
                     className: item.id === commodity ? 'stt-map__good stt-is-selected' : 'stt-map__good',
                     attrs: { type: 'button', title: name, 'aria-label': name, 'aria-pressed': item.id === commodity ? 'true' : 'false' },
                     on: { click: function () { commodity = item.id; play('tab'); pushOverlay(); renderPicker(); renderLegend(); } }
-                }, [iconCanvas(item.icon, 30, pickerPaints)]);
+                }, [E('span', { className: 'stt-map__good-tile' }, [iconCanvas(item.icon, 34, pickerPaints)]), E('span', { className: 'stt-map__good-name', text: name })]);
             }));
             picker.appendChild(E('div', { className: 'stt-map__picker-head' }, [E('span', { className: 'stt-map__sec', text: T('startrader.map.pick_goods') }), seg]));
             picker.appendChild(grid);
@@ -675,7 +684,8 @@
                 return;
             }
             play('mission_accept');
-            toast(F('startrader.map.course_set', { name: dest ? dest.name : '', jumps: route.jumps }), 'good');
+            const made = ST.course.counts(w);
+            toast(F('startrader.map.course_set', { name: dest ? dest.name : '', jumps: made ? made.total : route.jumps }), 'good');
             if (from === 'space' && ctx.actions && ctx.actions.setNav) {
                 const hop = ST.course.nextHop(w);
                 if (hop) ctx.actions.setNav(hop.kind === 'gate' ? { kind: 'gate' } : { kind: 'jump', id: hop.s, x: 0, y: 0 });
@@ -701,7 +711,8 @@
             }
             const stub = ST.galaxy.stub(w.seed, sel.g);
             play('mission_accept');
-            toast(F('startrader.map.course_set', { name: stub ? stub.name : '', jumps: gp.jumps }), 'good');
+            const made = ST.course.counts(w);
+            toast(F('startrader.map.course_set_gate', { name: stub ? stub.name : '', hops: made ? made.hops : 0, jumps: made ? made.jumps : gp.jumps }), 'good');
             if (from === 'space' && ctx.actions && ctx.actions.setNav) {
                 const hop = ST.course.nextHop(w);
                 if (hop) ctx.actions.setNav(hop.kind === 'gate' ? { kind: 'gate' } : { kind: 'jump', id: hop.s, x: 0, y: 0 });
@@ -876,6 +887,7 @@
             mvOpts.ink = token('--stt-h-ink', FALLBACK_INK);
             mvOpts.dim = token('--stt-h-ink-dim', FALLBACK_DIM);
             mvOpts.labels = { 'startrader.map.jump_zone': T('startrader.map.jump_zone') };
+            input.placeholder = placeholderFor();
             view_.setLabels(mvOpts.labels);
             paused.hidden = from !== 'space';
             view_.setSim(sim);
@@ -887,7 +899,7 @@
             view_.resize();
             homed.clear();
             if (mode === 'galaxy' && (!target || target.g === w.loc.g)) homeOnce(w.loc.g);
-            else if (mode === 'system' && !target) view_.focus({ g: w.loc.g, s: w.loc.s, home: true }, false);
+            else if (mode === 'system' && !target) view_.focus({ g: w.loc.g, s: w.loc.s }, false);
             if (target && typeof target.s === 'number' && mode === 'galaxy') view_.focus({ g: target.g, s: target.s, zoom: 2.4 }, false);
             sel = target && typeof target.s === 'number' && mode !== 'universe' ? { kind: 'system', g: target.g, s: target.s } : defaultSelection(mode, target);
             view_.select(sel);
@@ -925,6 +937,7 @@
             own.abort();
             unsubs.forEach(function (fn) { if (typeof fn === 'function') safe(fn, null); });
             unsubs.length = 0;
+            if (sizeWatch) sizeWatch.disconnect();
             view_.dispose();
         }
 

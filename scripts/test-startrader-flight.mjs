@@ -742,29 +742,34 @@ await check('hud-event-fields', HUD, () => {
         assert.equal(lines[0].tone, tone, JSON.stringify(ev));
     };
     const none = (ev, setup) => assert.equal(eventCase(env, ev, setup).length, 0, JSON.stringify(ev));
-    only({ type: 'shield', id: 1, state: 'down' }, 'startrader.hud.msg_shield_down', 'alert');
+    // twins: the core posts its own line at the same moment (startrader.sim.*), so the HUD adds none of its own
+    none({ type: 'shield', id: 1, state: 'down' });
     none({ type: 'shield', id: 1, state: 'up' });
     none({ type: 'shield', id: 5, state: 'down' });
     none({ type: 'shield', id: 1, down: true });
-    only({ type: 'alarm', level: 'danger', reason: 'missile' }, 'startrader.hud.msg_alarm_missile', 'alert');
-    only({ type: 'alarm', level: 'danger', reason: 'hull' }, 'startrader.hud.msg_alarm_hull', 'alert');
-    only({ type: 'alarm', level: 'warn', reason: 'police' }, 'startrader.hud.msg_alarm{', 'alert');
+    none({ type: 'alarm', level: 'danger', reason: 'missile' });
+    none({ type: 'alarm', level: 'danger', reason: 'hull' });
+    none({ type: 'alarm', level: 'danger', reason: 'police' });
+    only({ type: 'alarm', level: 'warn', reason: 'hostile' }, 'startrader.hud.msg_alarm{', 'alert');
+    only({ type: 'alarm', level: 'warn', reason: 'mass_lock' }, 'startrader.hud.msg_alarm{', 'alert');
     none({ type: 'alarm', level: 0, reason: 'missile' });
-    only({ type: 'charge', id: 1, state: 'start' }, 'startrader.hud.msg_jump_start', 'info');
-    only({ type: 'charge', id: 1, state: 'cancel' }, 'startrader.hud.msg_jump_abort', 'warn');
+    none({ type: 'charge', id: 1, state: 'start' });
+    none({ type: 'charge', id: 1, state: 'cancel' });
     none({ type: 'charge', id: 1, state: 'done' });
     only({ type: 'kill', id: 9, killer: 1, byPlayer: true, hull: 'corsair', name: 'Raider' }, 'startrader.hud.msg_kill{"name":"Raider"}', 'good');
     only({ type: 'kill', id: 9, killer: 1, byPlayer: false, hull: 'corsair' }, 'startrader.hud.msg_kill{"name":"startrader.hull.corsair.name"}', 'good');
     only({ type: 'kill', id: 9, killer: 0, byPlayer: true }, 'startrader.hud.msg_kill{"name":"startrader.hud.unknown"}', 'good');
     none({ type: 'kill', id: 9, killer: 4, byPlayer: false, down: true, kind: 'bolt', by: 1 });
-    only({ type: 'scoop', id: 3, by: 1, commodity: 'spices', qty: 4 }, 'startrader.hud.msg_scoop{"qty":"4","name":"startrader.goods.spices.name"}', 'good');
+    none({ type: 'scoop', id: 3, by: 1, commodity: 'spices', qty: 4 });
     none({ type: 'scoop', id: 3, by: 7, commodity: 'spices', qty: 4 });
     only({ type: 'crime', by: 1, crime: 'assault' }, 'startrader.hud.msg_crime{"crime":"startrader.law.crime.assault"}', 'alert');
     none({ type: 'crime', by: 7, crime: 'assault' });
     none({ type: 'crime', byPlayer: true, crime: 'assault' });
-    only({ type: 'cruise', id: 1, on: false, reason: 'mass_lock' }, 'startrader.hud.msg_cruise_blocked', 'warn');
-    only({ type: 'cruise', id: 1, on: true, reason: 'manual' }, 'startrader.hud.msg_cruise_on', 'info');
+    none({ type: 'cruise', id: 1, on: false, reason: 'mass_lock' });
+    none({ type: 'cruise', id: 1, on: true, reason: 'manual' });
+    only({ type: 'cruise', id: 1, on: true, reason: 'auto' }, 'startrader.hud.msg_cruise_on', 'info');
     only({ type: 'cruise', id: 1, on: false, reason: 'manual' }, 'startrader.hud.msg_cruise_off', 'info');
+    only({ type: 'cruise', id: 1, on: false, reason: 'auto' }, 'startrader.hud.msg_cruise_off', 'info');
     only({ type: 'msg', text: { key: 'startrader.sim.x', params: {} }, level: 'warn' }, 'startrader.sim.x{}', 'warn');
     only({ type: 'msg', text: { key: 'startrader.sim.x', params: {} } }, 'startrader.sim.x{}', 'info');
     only({ type: 'warp', speed: 4, reason: 'manual' }, 'startrader.sim.warp.on', 'info');
@@ -775,24 +780,22 @@ await check('hud-event-fields', HUD, () => {
     const { hud } = mkHud(env);
     const sim = mkSim();
     const world = mkWorld();
-    const evs = [{ type: 'charge', id: 1, state: 'start' }];
+    const evs = [{ type: 'cruise', id: 1, on: false, reason: 'manual' }];
     hud.update(sim, world, { now: 0, events: evs });
     hud.update(sim, world, { now: 100, events: evs });
     hud.update(sim, world, { now: 200, events: evs });
     assert.equal(hud.stats().lines[0].text.endsWith('×2'), false);
-    // local checks: low fuel once per system, hull critical once per 20 s
+    // local checks: low fuel once per system; the hull warning is the core's (startrader.sim.hull_critical), not the HUD's
     world.player.ship.fuel = 5;
     sim.ents[0].hp = 10;
     hud.update(sim, world, { now: 10000, events: [] });
     hud.update(sim, world, { now: 10200, events: [] });
     const text = hud.stats().lines.map((l) => l.text).join('|');
-    assert.ok(text.includes('msg_low_fuel') && text.includes('msg_hull_critical'), text);
+    assert.ok(text.includes('msg_low_fuel') && !text.includes('msg_hull_critical'), text);
     assert.ok(!text.includes('\u00d7'), 'each warning once');
-    hud.update(sim, world, { now: 17000, events: [] });
-    assert.equal(hud.stats().lines.length, 0, 'no repeat inside 20 s');
     hud.update(sim, world, { now: 31000, events: [] });
     const again = hud.stats().lines.map((l) => l.text).join('|');
-    assert.ok(again.includes('msg_hull_critical') && !again.includes('msg_low_fuel'), again);
+    assert.ok(!again.includes('msg_hull_critical') && !again.includes('msg_low_fuel'), again);
     hud.dispose();
 });
 
@@ -1731,6 +1734,17 @@ const lineCount = (file) => {
     if (text[text.length - 1] === '') text.pop();
     return text.length;
 };
+
+// decision E1: the 2D sky draws with the colours of ST.skyPalette and only scales their brightness
+await check('sky-colours-only-from-sky-palette', ['view2d-sky'], () => {
+    const text = fs.readFileSync(path.join(appDir, 'view2d-sky.js'), 'utf8');
+    assert.ok(/ST\.skyPalette \? ST\.skyPalette\.of\(pal\)/.test(text), 'the 2D sky does not take its colours from ST.skyPalette');
+    assert.ok(!/pickColours|bodyColour|hueOf|hueGap|mixHex|nearest to blue/.test(text), 'the 2D sky picks, shifts or saturates a colour of its own');
+    const nebula = text.slice(text.indexOf('function buildNebula'), text.indexOf('// Unit-square positions'));
+    assert.ok(!/\b150 \* bandGlow/.test(nebula) && !/rgbOf\(|pal\.sky/.test(nebula), 'the nebula bake adds a colour of its own');
+    const pal = fs.readFileSync(path.join(appDir, 'sky-palette.js'), 'utf8');
+    assert.ok(!/document|window\./.test(pal.replace(/typeof window[^\n]*/, '')) && /ST\.skyPalette = /.test(pal), 'sky-palette is not DOM-free');
+});
 
 await check('flight-file-lines', MY_FILES, () => {
     MY_FILES.forEach((f) => {

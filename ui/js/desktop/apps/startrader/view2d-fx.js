@@ -666,7 +666,8 @@
                 h.gradKey = key;
             }
             if (red) {
-                ctx.globalAlpha = p < 0.5 ? p * 2 : (1 - p) * 2;
+                // reduced motion: a soft colour wash that comes and goes, the ship and the sky stay readable through it
+                ctx.globalAlpha = 0.7 * (p < 0.5 ? p * 2 : (1 - p) * 2);
                 ctx.fillStyle = h.grad;
                 ctx.fillRect(0, 0, W, H);
                 const flash = p > 0.85 ? 0.25 * (1 - (p - 0.85) / 0.15) : 0;

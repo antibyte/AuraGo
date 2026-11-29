@@ -871,5 +871,38 @@ await check('newgame-name-clean', async () => {
     eq(validate({ name: 'N'.repeat(40) }).name.length, 24);
 });
 
+await check('kit-grain-tile', async () => {
+    // the film grain tile is drawn by the kit (the stylesheets carry no url()) and handed to the game root as a custom property
+    const sandbox = createSandbox();
+    const puts = [];
+    sandbox.document = {
+        createElement: () => ({
+            width: 0, height: 0,
+            getContext: () => ({ createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), putImageData: (img) => puts.push(img) }),
+            toDataURL: () => 'data:image/png;base64,AAAA'
+        })
+    };
+    loadInto(sandbox, ['ui-kit-text', 'ui-kit']);
+    const kit = sandbox.StarTrader.kit;
+    eq(kit.grainTile(), 'data:image/png;base64,AAAA');
+    eq(puts.length, 1);
+    const d = puts[0].data;
+    const grays = new Set();
+    for (let i = 0; i < d.length; i += 4) {
+        assert.ok(d[i] === d[i + 1] && d[i] === d[i + 2] && d[i + 3] === 255, 'monochrome and opaque');
+        grays.add(d[i]);
+    }
+    assert.ok(grays.size > 60, 'irregular grain: ' + grays.size + ' grey levels');
+    const set = [];
+    const app = { style: { setProperty: (k, v) => set.push([k, v]) } };
+    eq(kit.installGrain({ closest: (sel) => (sel === '.stt-app' ? app : null) }), true);
+    eq(set, [['--stt-grain-tile', 'url("data:image/png;base64,AAAA")']]);
+    eq(kit.installGrain(null), false);
+    const bare = createSandbox();
+    loadInto(bare, ['ui-kit-text', 'ui-kit']);
+    eq(bare.StarTrader.kit.grainTile(), '');
+    eq(bare.StarTrader.kit.installGrain({ closest: () => app }), false);
+});
+
 summary();
 if (pending) console.log('PENDING ' + pending + ' check(s) wait for files that are not on disk yet');

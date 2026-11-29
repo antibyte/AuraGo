@@ -321,6 +321,14 @@
         });
         sh.panel.body.appendChild(el('div', { className: 'stt-help' }, [tabs.root, body]));
 
+        // the fade at the lower edge shows only while the topic goes on below
+        function updateMore() {
+            body.classList.toggle('stt-is-more', body.scrollHeight - body.clientHeight - body.scrollTop > 2);
+        }
+        body.addEventListener('scroll', updateMore, { signal: ctx.signal, passive: true });
+        const watcher = typeof root.ResizeObserver === 'function' ? new root.ResizeObserver(updateMore) : null;
+        if (watcher) watcher.observe(body);
+
         function labelText(code) {
             const l = keyLabel(code);
             if (l.indexOf('startrader.help.keyNum|') === 0) {
@@ -367,6 +375,7 @@
             body.replaceChildren.apply(body, nodes);
             body.scrollTop = 0;
             tabs.set(topic);
+            updateMore();
         }
 
         return {
@@ -381,7 +390,7 @@
             hide: function () { sh.root.hidden = true; },
             refresh: render,
             key: sh.key,
-            dispose: sh.dispose
+            dispose: function () { if (watcher) watcher.disconnect(); sh.dispose(); }
         };
     }
 

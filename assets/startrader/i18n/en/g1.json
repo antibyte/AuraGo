@@ -66,6 +66,7 @@
   "startrader.outfit.no_outfitter": "This port has no outfitter. Repairs and fuel are still available.",
   "startrader.outfit.install": "Install",
   "startrader.outfit.install_price": "Install {price}",
+  "startrader.outfit.install_second_price": "Install a second one {price}",
   "startrader.outfit.installed": "{item} installed.",
   "startrader.outfit.remove": "Remove",
   "startrader.outfit.remove_refund": "Remove +{credits}",

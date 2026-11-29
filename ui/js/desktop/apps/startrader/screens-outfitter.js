@@ -330,10 +330,27 @@
             return ST.player.itemSellPrice(ctx.world(), ctx.dock(), cur.item) || 0;
         }
 
+        // Another empty slot of the same kind that takes the item (the core fits a second copy there).
+        function spareSlot(row, cur) {
+            const world = ctx.world();
+            if (!state.m || !world || !row || !cur) return null;
+            const list = state.m.slots.filter(function (r) { return r.slot === cur.slot && !r.item && r.index !== cur.index; });
+            for (let i = 0; i < list.length; i++) {
+                const chk = ST.ships.canFit(world.player.ship, list[i].slot, list[i].index, row.id);
+                if (chk && chk.ok) return list[i];
+            }
+            return null;
+        }
+
         function canInstall(row, cur) {
             const world = ctx.world();
             if (!state.m || state.m.tier < 1 || !row || !cur || !world) return { ok: false, reason: null };
-            if (cur.item === row.id) return { ok: false, reason: 'fitted' };
+            if (cur.item === row.id) {
+                // the item sits in the selected slot: a second copy goes into another free slot of the same kind, else nothing is offered
+                const spare = spareSlot(row, cur);
+                if (spare && row.ok && world.player.credits >= row.price) return { ok: true, reason: null, second: true, target: spare };
+                return { ok: false, reason: 'fitted' };
+            }
             if (!row.ok) return { ok: false, reason: row.reason };
             if (!row.fits) return { ok: false, reason: row.fitReason };
             if (world.player.credits < row.price - installedSell(cur)) return { ok: false, reason: 'no_credits' };
@@ -470,6 +487,12 @@
                 tabs[tab].classList.toggle('stt-sel', tab === state.tab);
                 tabs[tab].setAttribute('aria-selected', tab === state.tab ? 'true' : 'false');
             });
+            // the active tab stays in view when the row scrolls sideways
+            const act = tabs[state.tab];
+            if (act && tabRow.scrollWidth > tabRow.clientWidth) {
+                if (act.offsetLeft < tabRow.scrollLeft) tabRow.scrollLeft = act.offsetLeft;
+                else if (act.offsetLeft + act.offsetWidth > tabRow.scrollLeft + tabRow.clientWidth) tabRow.scrollLeft = act.offsetLeft + act.offsetWidth - tabRow.clientWidth;
+            }
             if (!m) return;
             if (m.tier < 1) {
                 itemList.appendChild(h('p', { className: 'stt-g-empty', text: ctx.t('startrader.outfit.no_outfitter') }));
@@ -548,7 +571,10 @@
             installBtn.disabled = !chk.ok && !poor;
             installBtn.classList.toggle('stt-is-disabled', poor);
             installBtn.setAttribute('aria-disabled', chk.ok ? 'false' : 'true');
-            installBtn.textContent = row ? ctx.fill('startrader.outfit.install_price', { price: ctx.fmt.credits(row.price) }) : ctx.t('startrader.outfit.install');
+            // what the button says is what the core does: a second copy, the plain install, or "Already fitted" with no price
+            if (chk.second) installBtn.textContent = ctx.fill('startrader.outfit.install_second_price', { price: ctx.fmt.credits(row.price) });
+            else if (chk.reason === 'fitted') installBtn.textContent = ctx.t('startrader.outfit.fitted');
+            else installBtn.textContent = row ? ctx.fill('startrader.outfit.install_price', { price: ctx.fmt.credits(row.price) }) : ctx.t('startrader.outfit.install');
             installBtn.title = chk.ok || !chk.reason ? '' : (chk.reason === 'fitted' ? ctx.t('startrader.outfit.fitted') : g.reasonText(ctx, chk.reason));
             removeBtn.disabled = locked || !cur || !cur.item;
             removeBtn.textContent = cur && cur.item ? ctx.fill('startrader.outfit.remove_refund', { credits: ctx.fmt.credits(refund) }) : ctx.t('startrader.outfit.remove');
@@ -687,11 +713,12 @@
             if (state.busy) return;
             const name = itemName(row.id);
             const run = function () {
-                const res = ST.player.buyItem(world, dock, cur.slot, cur.index, row.id);
+                const target = chk.target || cur;
+                const res = ST.player.buyItem(world, dock, target.slot, target.index, row.id);
                 if (done(res, 'startrader.outfit.installed', { item: name }, 'outfit.install')) staff.say('buy_ship');
                 else if (res && res.reason === 'no_credits') staff.say('cant_afford');
             };
-            if (cur.item && cur.item !== row.id) {
+            if (!chk.second && cur.item && cur.item !== row.id) {
                 state.busy = true;
                 g.confirm(ctx, 'startrader.outfit.replace_title', ctx.fill('startrader.outfit.replace', {
                     old: itemName(cur.item), 'new': name, refund: ctx.fmt.credits(installedSell(cur))

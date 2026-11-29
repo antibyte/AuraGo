@@ -27,7 +27,7 @@
             pendingDays: 0, lastFlushAt: 0, loading: false, dying: false, view: null, hud: null, input: null, no3d: false,
             viewToasted: false, fallingBack: false, timers: new Set(), screens: new Map(), main: null, autosaves: [],
             lastAutoAt: -1e9, refreshers: new Set(), closedConvos: new WeakSet(), disposed: false, size: null,
-            pending: new Set(), lastMusicKey: null, freeze: false
+            pending: new Set(), lastMusicKey: null, freeze: false, overlayOn: false, cardUp: false
         };
         S.now = typeof ctx.now === 'function' ? ctx.now : () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
         const t = ctx.texts.t;
@@ -364,6 +364,7 @@
             const node = S.faultNode;
             S.faultNode = null;
             if (node && node.parentNode) node.parentNode.removeChild(node);
+            if (node) syncOverlayClass();
         }
 
         // Shows a main screen; when it throws the failure is logged once and the player gets a card instead of a half-built screen.
@@ -380,6 +381,7 @@
             const node = faultCard(name, () => showMain(name, sc, params));
             S.faultNode = node;
             layers.screen.appendChild(node);
+            syncOverlayClass();
             return false;
         }
 
@@ -432,7 +434,24 @@
             ds.sttSub = hub && typeof hub.current === 'function' ? hub.current() || S.sub : (S.state === 'hub' ? S.sub : '');
             ds.sttOverlay = S.overlays.length ? S.overlays[S.overlays.length - 1].name : '';
             ds.sttView = S.view ? S.view.kind : '';
+            syncOverlayClass();
         }
+
+        // Decision E2: while anything is open over the flight view the game root carries stt-is-overlay (the flight
+        // stylesheet hides the HUD buttons and dims the HUD). Nothing counts once the flight is over.
+        function overlayOpen() {
+            if (S.state !== 'space' && S.state !== 'hyper') return false;
+            return S.overlays.length > 0 || S.holds > 0 || S.faulted || !!S.faultNode || !!S.cardUp || kit.modalOpen();
+        }
+
+        function syncOverlayClass() {
+            const on = overlayOpen();
+            if (on !== S.overlayOn) {
+                S.overlayOn = on;
+                rootEl.classList.toggle('stt-is-overlay', on);
+            }
+        }
+        S.syncOverlay = syncOverlayClass;
 
         // ---- transitions ----
 

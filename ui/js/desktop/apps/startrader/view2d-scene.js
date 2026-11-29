@@ -469,9 +469,18 @@
                     ctx.globalAlpha = 0.92;
                     ctx.lineWidth = 3;
                     ctx.strokeStyle = 'rgba(6,8,18,0.8)';
-                    ctx.strokeText(b.body.name, s[0], s[1] + r + 16);
+                    // a body bigger than the window keeps its name inside the picture (and clear of the HUD corner), not under the frame
+                    let lx = s[0];
+                    let ly = s[1] + r + 16;
+                    if ((ly > cam.H - 26 || lx < 60 || lx > cam.W - 60) && s[0] + r > 0 && s[0] - r < cam.W && s[1] + r > 0 && s[1] - r < cam.H) {
+                        lx = Math.min(cam.W - 80, Math.max(80, lx));
+                        ly = Math.min(cam.H - 30, Math.max(40, ly));
+                        if (ly > cam.H - 150 && lx < 620) ly = cam.H - 168;
+                        if (ly > cam.H - 190 && lx < 230) lx = 230;
+                    }
+                    ctx.strokeText(b.body.name, lx, ly);
                     ctx.fillStyle = '#fff0d2';
-                    ctx.fillText(b.body.name, s[0], s[1] + r + 16);
+                    ctx.fillText(b.body.name, lx, ly);
                     ctx.globalAlpha = 1;
                 }
             }

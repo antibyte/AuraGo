@@ -48,6 +48,7 @@
   "startrader.hub.cargo": "Cargo",
   "startrader.hub.fuel": "Fuel",
   "startrader.hub.news": "News",
+  "startrader.hub.stardate": "Stardate",
   "startrader.hub.noNews": "No news yet",
   "startrader.hub.nextHop": "Next jump: {system}",
   "startrader.hub.nextGate": "Next: gate to {galaxy}",

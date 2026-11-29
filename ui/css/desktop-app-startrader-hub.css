@@ -28,7 +28,7 @@
     isolation: isolate;
 }
 
-.stt-app.stt-h-short .stt-hub { --stt-hub-head: 88px; --stt-hub-pad: 14px; }
+.stt-app.stt-h-short .stt-hub { --stt-hub-head: 46px; --stt-hub-tabs: 34px; --stt-hub-foot: 46px; --stt-hub-pad: 12px; grid-template-rows: var(--stt-hub-head) 4px var(--stt-hub-tabs) minmax(0, 1fr) auto; }
 
 .stt-app .stt-hub__backdrop { z-index: -1; }
 
@@ -105,6 +105,7 @@
 }
 
 .stt-app .stt-hub__where { color: var(--stt-cream-2); }
+.stt-app .stt-hub__date { cursor: help; }
 .stt-app .stt-hub__stats > span:first-child { color: var(--stt-amber-hi); }
 .stt-app .stt-hub__sep { color: var(--stt-orange); }
 
@@ -167,11 +168,15 @@
     background: linear-gradient(180deg, rgba(6, 10, 24, .5), rgba(6, 10, 24, .8));
 }
 
+.stt-app .stt-hub.stt-is-more .stt-hub__content {
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 26px), transparent);
+    mask-image: linear-gradient(180deg, #000 calc(100% - 26px), transparent);
+}
 .stt-app .stt-hub__content > * { position: relative; inset: auto; flex: 1 0 auto; width: 100%; }
 .stt-app .stt-hub__content > .stt-market { flex: 1 1 0; min-height: 500px; }
-/* small windows: the market takes the height its three rows need (strip, goods list, trade bar) and the page scrolls, so the
-   goods list always keeps a usable height instead of what is left over */
-.stt-app.stt-w-compact .stt-hub__content > .stt-market { flex: 1 0 auto; min-height: 0; }
+/* small windows: the market scrolls as a page (strip, goods list, trade bar) so the goods list keeps a usable height; the
+   category tabs stay pinned at its top edge while the list scrolls below them */
+.stt-app.stt-w-compact .stt-hub__content > .stt-market { flex: 1 1 0; min-height: 0; }
 
 /* footer: purse, meters, news ticker, next hop, launch */
 .stt-app .stt-hub__foot {
@@ -238,9 +243,24 @@
 .stt-app.stt-w-compact .stt-hub__foot { flex-wrap: wrap; gap: 6px 12px; }
 .stt-app.stt-w-compact .stt-hub__ticker { order: 5; flex-basis: 100%; }
 .stt-app.stt-w-compact .stt-hub__meter { width: 110px; }
-.stt-app.stt-h-short .stt-hub__thumb { width: 56px; height: 56px; }
-.stt-app.stt-h-short .stt-hub__name { font-size: 24px; }
+.stt-app.stt-h-short .stt-hub__band { height: 4px; }
+.stt-app.stt-h-short .stt-hub__head { gap: 10px; }
+.stt-app.stt-h-short .stt-hub__thumb { width: 32px; height: 32px; box-shadow: 0 0 0 1.5px var(--stt-amber), 0 0 0 3px rgba(6, 10, 24, .75); }
+.stt-app.stt-h-short .stt-hub__thumb::after { box-shadow: inset -6px -4px 9px rgba(6, 10, 24, .55); }
+/* the head is one line: name, facts, legal chip */
+.stt-app.stt-h-short .stt-hub__id { display: flex; align-items: baseline; gap: 4px 12px; overflow: hidden; }
+.stt-app.stt-h-short .stt-hub__name { flex: 0 1 auto; font-size: 20px; line-height: 1.1; }
+.stt-app.stt-h-short .stt-hub__stats { flex: 1 1 0; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; font-size: 12px; }
 .stt-app.stt-h-short .stt-hub__where { display: none; }
+.stt-app.stt-h-short .stt-hub__faction { padding: 2px 3px; gap: 0; border-radius: 12px; background: rgba(6, 10, 24, .78); box-shadow: none; }
+.stt-app.stt-h-short .stt-hub__faction > :first-child,
+.stt-app.stt-h-short .stt-hub__faction-name,
+.stt-app.stt-h-short .stt-hub__badges > :nth-child(n + 2) { display: none; }
+.stt-app.stt-h-short .stt-hub__tabs .stt-tab { font-size: 14px; }
+.stt-app.stt-h-short .stt-hub__foot { gap: 6px 14px; padding-top: 4px; padding-bottom: 4px; box-shadow: inset 0 1px 0 var(--stt-line), 0 -4px 0 -2px var(--stt-orange); }
+.stt-app.stt-h-short .stt-hub__credits,
+.stt-app.stt-h-short .stt-hub__credits .stt-cr { font-size: 16px; }
+.stt-app.stt-h-short .stt-hub__launch { height: 34px; padding-inline: 18px; font-size: 18px; }
 /* small and short: the news line gives way so the content keeps its room (the news stay in the ship overview) */
 .stt-app.stt-w-compact.stt-h-short .stt-hub__ticker { display: none; }
 
@@ -453,7 +473,10 @@
 
 .stt-app .stt-good__head .stt-card__title {
     min-width: 0;
-    overflow-wrap: anywhere;
+    /* a name wraps only between words; screens-market.js shrinks a single word that is still too wide for its card */
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: manual;
     white-space: normal;
     line-height: 1.12;
     font-size: 14px;
@@ -475,11 +498,14 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 6px;
+    min-width: 0;
     min-height: 1.3em;
     font-size: 11.5px;
     color: var(--stt-ink-dim);
 }
 
+.stt-app .stt-good__hold { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stt-app .stt-good__hint { flex: none; white-space: nowrap; }
 .stt-app .stt-good__hint[data-tone='good'] { color: var(--stt-good); }
 .stt-app .stt-good__hint[data-tone='bad'] { color: var(--stt-bad); }
 
@@ -562,11 +588,30 @@
 .stt-app.stt-w-compact .stt-market {
     --stt-mk-gap: 8px;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 340px auto;
+    grid-template-rows: max-content max-content max-content;
     grid-template-areas: 'merchant' 'main' 'trade';
     overflow-x: hidden;
     overflow-y: auto;
 }
+
+.stt-app.stt-w-compact .stt-market__main { grid-template-rows: auto 340px; }
+.stt-app.stt-w-compact .stt-market__trade { position: relative; z-index: 4; }
+
+.stt-app.stt-w-compact .stt-market__bar {
+    position: sticky;
+    top: calc(-1 * var(--stt-mk-gap));
+    z-index: 3;
+    margin: calc(-1 * var(--stt-mk-gap)) calc(-1 * var(--stt-hub-pad, 10px)) 0;
+    padding: 6px var(--stt-hub-pad, 10px);
+    background: #0a112a;
+    box-shadow: 0 6px 10px -6px rgba(0, 0, 0, .7), inset 0 -1px 0 var(--stt-line);
+}
+
+/* the category tabs stay in one row; a row that is too narrow scrolls sideways without a scrollbar */
+.stt-app.stt-w-compact .stt-market__filter { scrollbar-width: none; }
+.stt-app.stt-w-compact .stt-market__filter::-webkit-scrollbar { display: none; }
+.stt-app.stt-w-compact .stt-market__filter .stt-tabs { flex-wrap: nowrap; width: max-content; min-width: 100%; }
+.stt-app.stt-w-compact .stt-market__filter .stt-tab { flex: 0 0 auto; padding: 0 10px; font-size: 14px; letter-spacing: .03em; white-space: nowrap; }
 
 .stt-app.stt-w-compact .stt-market__merchant {
     display: grid;
@@ -586,6 +631,14 @@
 .stt-app.stt-w-compact .stt-market__grid { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
 .stt-app.stt-w-compact .stt-good { min-width: 0; }
 .stt-app.stt-h-short .stt-market__bubble { min-height: 0; }
+/* short windows: the merchant is a slim strip (portrait, name, one line of speech) */
+.stt-app.stt-w-compact.stt-h-short .stt-market { --stt-mk-gap: 6px; }
+.stt-app.stt-w-compact.stt-h-short .stt-market__merchant { min-height: 0; padding: 10px 10px 6px; grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: 'bust name' 'bust meta' 'bubble bubble'; gap: 0 10px; }
+.stt-app.stt-w-compact.stt-h-short .stt-market__bust { width: 44px; height: 52px; }
+.stt-app.stt-w-compact.stt-h-short .stt-market__npc { font-size: 15px; }
+.stt-app.stt-w-compact.stt-h-short .stt-market__npc-meta { font-size: 11px; }
+.stt-app.stt-w-compact.stt-h-short .stt-market__bubble { margin-top: 4px; padding: 3px 8px; font-size: 11.5px; }
+.stt-app.stt-w-compact.stt-h-short .stt-market__say { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---- motion, only when allowed ------------------------------------------------------------------------------------------ */
 

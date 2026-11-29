@@ -120,7 +120,7 @@
                 dataKey = key;
                 dataDirty = false;
                 if (!data) return false;
-                const fresh = w > 0 && h > 0 ? ST.mapMath.fit(mode, w, h, m.bounds(data)) : { cx: 0, cy: 0, zoom: 1, z0: 1 };
+                const fresh = w > 0 && h > 0 ? ST.mapMath.fit(mode, w, h, m.bounds(data, w, h)) : { cx: 0, cy: 0, zoom: 1, z0: 1 };
                 const old = cams.get(key);
                 cam = old ? { cx: old.cx, cy: old.cy, zoom: old.zoom / old.z0 * fresh.z0, z0: fresh.z0 } : fresh;
                 if (!old) cams.set(key, cam);
@@ -130,7 +130,7 @@
 
         function bounds() {
             const m = modeOf(mode);
-            return m && data ? m.bounds(data) : { x0: 0, y0: 0, x1: 1, y1: 1 };
+            return m && data ? m.bounds(data, w, h) : { x0: 0, y0: 0, x1: 1, y1: 1 };
         }
 
         function mark() {
@@ -231,7 +231,7 @@
                 overlay: overlay, commodity: commodity, side: side, hover: hover, sel: selected, planned: route,
                 course: ST.course ? ST.course.get(world) : null, motion: !reduced(), time: ts / 1000,
                 reach: stats ? ST.mapMath.reach(stats, world.player.ship.fuel) : null, art: opts.art || ST.art,
-                planetArt: opts.planetArt || ST.planetArt, propArt: opts.propArt || ST.propArt, makeCanvas: makeCanvas, sim: sim
+                planetArt: opts.planetArt || ST.planetArt, propArt: opts.propArt || ST.propArt, shipArt: opts.shipArt || ST.shipArt, makeCanvas: makeCanvas, sim: sim
             };
         }
 
@@ -246,6 +246,25 @@
             safe(function () {
                 m.draw(c2d, cam, w, h, data, lookNow(ts === undefined ? now() : ts, world));
             }, null);
+            if (mode !== 'system') edgeFade();
+        }
+
+        // Stars and lines that run out of the frame fade into the dark of the chart over its last 22 px: nothing looks cut in half.
+        function edgeFade() {
+            const fw = Math.min(22, w / 4, h / 4);
+            if (!(fw > 4)) return;
+            const edge = 'rgba(4, 6, 14, 0.92)';
+            const none = 'rgba(4, 6, 14, 0)';
+            const strips = [[0, 0, fw, h, 0, 0, fw, 0], [w - fw, 0, fw, h, w, 0, w - fw, 0], [0, 0, w, fw, 0, 0, 0, fw], [0, h - fw, w, fw, 0, h, 0, h - fw]];
+            c2d.save();
+            strips.forEach(function (st) {
+                const gr = c2d.createLinearGradient(st[4], st[5], st[6], st[7]);
+                gr.addColorStop(0, edge);
+                gr.addColorStop(1, none);
+                c2d.fillStyle = gr;
+                c2d.fillRect(st[0], st[1], st[2], st[3]);
+            });
+            c2d.restore();
         }
 
         function updateHover(x, y, touch) {
@@ -445,7 +464,7 @@
             h = nh;
             if (changed && data && cam) {
                 const m = modeOf(mode);
-                const fresh = ST.mapMath.fit(mode, w, h, m.bounds(data));
+                const fresh = ST.mapMath.fit(mode, w, h, m.bounds(data, w, h));
                 cam = { cx: cam.cx, cy: cam.cy, zoom: cam.zoom / cam.z0 * fresh.z0, z0: fresh.z0 };
                 cams.set(dataKey, cam);
             }

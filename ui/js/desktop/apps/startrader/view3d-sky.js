@@ -18,9 +18,11 @@
     const NEB_VERT = 'varying vec3 vDir;\nvoid main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
     /* Hash without sine and without large products (no lattice blocks), quintic blending. Three layers of different scale:
        big warped clouds, ridged filaments inside them and fine wisps; dark dust lanes cut through the bright parts; the
-       cool palette colour carries the emission, the warm one shows only in small hot cores. */
+       cool sky-palette colour carries the emission, the warm one shows only in small hot cores; the shader scales these colours
+       and never changes them. The last three lines of main undo the black-point offset of the renderer's neutral tone mapping
+       (it removes the smallest channel of a dark colour, which would turn a dim nebula into a pure and shifted hue). */
     const NEB_FRAG = [
-        'uniform vec3 uBase; uniform vec3 uCool; uniform vec3 uWarm; uniform vec3 uOff; uniform vec3 uBand; uniform float uFine;',
+        'uniform vec3 uBase; uniform vec3 uCool; uniform vec3 uThird; uniform vec3 uWarm; uniform vec3 uOff; uniform vec3 uBand; uniform float uFine;',
         'varying vec3 vDir;',
         'float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }',
         'float n3(vec3 x) {',
@@ -58,29 +60,51 @@
         '  dens = clamp(dens, 0.0, 1.0) * dust;',
         '  float hot = fbm(p * 2.0 + vec3(6.0, 4.0, 2.0));',
         '  float core = pow(dens, 2.5) * smoothstep(0.52, 0.78, hot);',
-        '  vec3 cool = uCool;',
+        '  vec3 cool = mix(uCool, uThird, 0.5 * smoothstep(0.45, 0.8, hot));',
         '  vec3 col = uBase * (0.8 + 0.4 * big) + uBase * band * 1.8;',
         '  col += cool * dens * 0.10;',
-        '  col += mix(uCool, vec3(0.62, 0.74, 1.0), 0.45) * 0.05 * dens * dens * fil;',
+        '  col += cool * 0.05 * dens * dens * fil;',
         '  col += uWarm * 0.22 * core;',
         '  col += (h3(d * 913.0) - 0.5) * 0.0007;',
         '  float l = dot(col, vec3(0.2126, 0.7152, 0.0722));',
         '  col *= min(1.0, 0.10 / max(l, 0.0001));',
+        '  float x = min(col.r, min(col.g, col.b));',
+        '  float xs = x < 0.04 ? 0.4 * sqrt(x) : x + 0.04;',
+        '  col += xs < 0.08 ? xs - 6.25 * xs * xs : 0.04;',
         '  gl_FragColor = vec4(col, 1.0);',
         '}'
     ].join('\n');
 
     /* The star's disc is a quad that always faces the camera (a sphere would stretch into an ellipse at the edge of a wide
-       picture): hot centre, a darker and redder limb, a soft edge, tone-mapped like every basic material. */
+       picture). The quad is DISC_Q times as wide as the disc, so the corona can be drawn in the same shader (every value stays
+       below the bloom threshold of 1, or the bloom would wash the ships in front of the star white): a hot white
+       core that falls to the star's own saturated colour at the limb (a red dwarf stays red, a yellow-white star yellow-white),
+       a bright inner corona and a wide outer one that fades to nothing and has fine streamers; tone-mapped like every basic
+       material. */
+    const DISC_Q = 3.4;
     const DISC_VERT = 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
     const DISC_FRAG = [
-        'uniform vec3 uColor; varying vec2 vUv;',
+        'uniform vec3 uColor; uniform float uDisc; varying vec2 vUv;',
+        'float hh(float n) { return fract(sin(n * 12.9898) * 43758.5453); }',
+        'float pn(float x, float n) { float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hh(mod(i, n)), hh(mod(i + 1.0, n)), f); }',
         'void main() {',
-        '  float r = length(vUv * 2.0 - 1.0);',
+        '  vec2 p = (vUv * 2.0 - 1.0) / uDisc;',
+        '  float r = length(p);',
         '  float mu = sqrt(max(0.0, 1.0 - r * r));',
-        '  vec3 c = mix(uColor * vec3(1.0, 0.42, 0.16), uColor * vec3(1.0, 0.94, 0.84), pow(mu, 0.7)) * (0.10 + 0.55 * pow(mu, 1.3));',
-        '  float a = 1.0 - smoothstep(0.90, 1.0, r);',
-        '  gl_FragColor = vec4(c, a);',
+        '  float lum = dot(uColor, vec3(0.2126, 0.7152, 0.0722));',
+        '  float temp = clamp(1.0 - uColor.b, 0.0, 1.0);',
+        '  vec3 limb = max(mix(vec3(lum), uColor, 1.0 + temp), vec3(0.0)) * vec3(1.0, 1.0 - 0.35 * temp, 1.0 - 0.5 * temp);',
+        '  float heat = 1.0 - temp;',
+        '  vec3 disc = limb * (0.5 + 0.5 * pow(mu, 0.7));',
+        '  disc = mix(disc, vec3(1.0, 0.97, 0.9) * 0.99, heat * pow(mu, 2.0));',
+        '  float ang = atan(p.y, p.x) / 6.2831853 + 0.5;',
+        '  float st = 0.5 * pn(ang * 9.0, 9.0) + 0.3 * pn(ang * 23.0 + 0.37, 23.0) + 0.2 * pn(ang * 61.0 + 0.71, 61.0);',
+        '  float x = max(r - 1.0, 0.0);',
+        '  float cor = 0.6 * exp(-x * 8.0) + 0.34 * exp(-x * 2.6) * (0.04 + 3.0 * st * st * st);',
+        '  cor *= 1.0 - smoothstep(0.5, 1.0, x / (1.0 / uDisc - 1.0));',
+        '  vec3 corCol = mix(limb * 0.78, vec3(1.0, 0.95, 0.85), 0.2 * heat);',
+        '  float edge = 1.0 - smoothstep(0.93, 1.03, r);',
+        '  gl_FragColor = vec4(mix(corCol, disc, edge), max(edge, clamp(cor, 0.0, 1.0)));',
         '  #include <tonemapping_fragment>',
         '  #include <colorspace_fragment>',
         '}'
@@ -234,32 +258,18 @@
             const az = rng.range(0, Math.PI * 2);
             return new t3.Vector3(Math.sin(tilt) * Math.cos(az), Math.cos(tilt), Math.sin(tilt) * Math.sin(az)).normalize();
         }
+        /* Brightness only: the colour is scaled as a whole (never per channel), so its hue is the one of the sky palette. */
         function unit(c) {
-            const m = Math.max(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], 1e-4) / 0.30;
-            return [c[0] / m, c[1] / m, c[2] / m];
+            const m = Math.min(0.30 / Math.max(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], 1e-4), 1 / Math.max(c[0], c[1], c[2], 1e-4));
+            return [c[0] * m, c[1] * m, c[2] * m];
         }
-        /* The galaxy palette is one set of colours for both views, picked by the same rule as the 2D sky (view2d-sky pickColours):
-           the nebula takes the palette colour whose hue is nearest to blue (225 degrees), the small hot cores the one of the
-           rest nearest to amber (32 degrees); a warm colour that is not amber leans towards amber. */
-        function hueGap(a, b) {
-            const d = Math.abs(a - b) % 360;
-            return d > 180 ? 360 - d : d;
-        }
-        function hueOfHex(t3, hex) {
-            const o = { h: 0, s: 0, l: 0 };
-            try { new t3.Color(hex).getHSL(o, t3.SRGBColorSpace); } catch (e) { return 0; }
-            return o.h * 360;
-        }
-        function coolWarm(t3, pal) {
-            const list = ['a', 'b', 'c'].map(function (k) { return pal[k]; }).filter(function (c) { return typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c); });
-            if (!list.length) return { cool: '#3a5fa8', warm: '#c8782e' };
-            let cool = list[0], cg = 1e9;
-            list.forEach(function (c) { const g = hueGap(hueOfHex(t3, c), 225); if (g < cg) { cg = g; cool = c; } });
-            const rest = list.filter(function (c) { return c !== cool; });
-            let warm = rest[0] || cool, wg = 1e9;
-            rest.forEach(function (c) { const g = hueGap(hueOfHex(t3, c), 32); if (g < wg) { wg = g; warm = c; } });
-            if (hueGap(hueOfHex(t3, warm), 32) > 40) warm = mixHex(warm, '#ff9a4a', 0.8);
-            return { cool: cool, warm: warm };
+        /* The galaxy palette becomes the sky colours in ST.skyPalette, the same function the 2D sky draws with. */
+        function skyColours(pal) {
+            const sp = ST.skyPalette ? ST.skyPalette.of(pal) : { base: [8, 10, 22], cool: [58, 95, 255], warm: [255, 150, 60], third: [110, 70, 255] };
+            const hex = function (c) {
+                return '#' + c.map(function (v) { return (v < 16 ? '0' : '') + Math.round(v).toString(16); }).join('');
+            };
+            return { base: lin(hex(sp.base)), cool: unit(lin(hex(sp.cool))), warm: unit(lin(hex(sp.warm))), third: unit(lin(hex(sp.third))) };
         }
 
         // ---- nebula bake ------------------------------------------------------------------------------------
@@ -282,7 +292,7 @@
                 nebScene = new t3.Scene();
                 const mat = own(new t3.ShaderMaterial({
                     uniforms: {
-                        uBase: { value: new t3.Vector3() }, uCool: { value: new t3.Vector3() }, uWarm: { value: new t3.Vector3() },
+                        uBase: { value: new t3.Vector3() }, uCool: { value: new t3.Vector3() }, uThird: { value: new t3.Vector3() }, uWarm: { value: new t3.Vector3() },
                         uOff: { value: new t3.Vector3() }, uBand: { value: new t3.Vector3() }, uFine: { value: 1 }
                     },
                     vertexShader: NEB_VERT, fragmentShader: NEB_FRAG, side: t3.BackSide, depthWrite: false, depthTest: false
@@ -292,11 +302,11 @@
                 nebScene.add(nebMesh);
             }
             const u = nebMesh.material.uniforms;
-            const cw = coolWarm(t3, pal);
-            const cool = unit(lin(cw.cool)), warm = unit(lin(cw.warm));
-            const base = lin(mixHex(mixHex(pal.sky, '#03050c', 0.65), '#04081a', 0.5));
-            u.uBase.value.set(base[0] * 0.5, base[1] * 0.5, base[2] * 0.5 + 0.003);
+            const sc = skyColours(pal);
+            const base = sc.base, cool = sc.cool, warm = sc.warm, third = sc.third;
+            u.uBase.value.set(base[0] * 0.5, base[1] * 0.5, base[2] * 0.5);
             u.uCool.value.set(cool[0], cool[1], cool[2]);
+            u.uThird.value.set(third[0], third[1], third[2]);
             u.uWarm.value.set(warm[0], warm[1], warm[2]);
             u.uOff.value.set(off[0], off[1], off[2]);
             u.uBand.value.copy(band);
@@ -451,11 +461,11 @@
             function body(rad, hex) {
                 const c = new t3.Color(hex);
                 const mat = own(new t3.ShaderMaterial({
-                    uniforms: { uColor: { value: new t3.Vector3(c.r, c.g, c.b) } },
+                    uniforms: { uColor: { value: new t3.Vector3(c.r, c.g, c.b) }, uDisc: { value: 1 / DISC_Q } },
                     vertexShader: DISC_VERT, fragmentShader: DISC_FRAG, depthWrite: false, transparent: true
                 }));
                 const m = new t3.Mesh(own(new t3.PlaneGeometry(2, 2)), mat);
-                m.scale.setScalar(rad);
+                m.scale.setScalar(rad * DISC_Q);
                 m.frustumCulled = false;
                 K.far.scene.add(m);
                 return m;

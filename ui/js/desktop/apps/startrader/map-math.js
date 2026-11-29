@@ -227,7 +227,195 @@
         return Math.hypot(nx - cx, ny - cy) <= radius && Math.hypot(fx, fy) >= radius;
     }
 
+    /** True when the rectangle touches the ring between radius r0 and r1 around (cx, cy). */
+    function rectHitsBand(x, y, w, h, cx, cy, r0, r1) {
+        const nx = Math.max(x, Math.min(cx, x + w));
+        const ny = Math.max(y, Math.min(cy, y + h));
+        const fx = Math.max(Math.abs(cx - x), Math.abs(cx - (x + w)));
+        const fy = Math.max(Math.abs(cy - y), Math.abs(cy - (y + h)));
+        return Math.hypot(nx - cx, ny - cy) <= r1 && Math.hypot(fx, fy) >= r0;
+    }
+
+    // ---- galaxy chart backdrop: structured nebula and a fine star field, painted once per galaxy and size ------------------
+
+    const nebCache = new Map();
+    const NEB_CACHE_MAX = 4;
+
+    function smooth(a, b, v) {
+        const t = clamp((v - a) / (b - a), 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
+    function noiseTable(rng) {
+        const t = new Float32Array(1024);
+        for (let i = 0; i < t.length; i++) t[i] = rng.next();
+        return t;
+    }
+
+    function vnoise(t, x, y) {
+        const xi = Math.floor(x);
+        const yi = Math.floor(y);
+        const xf = x - xi;
+        const yf = y - yi;
+        const u = xf * xf * (3 - 2 * xf);
+        const v = yf * yf * (3 - 2 * yf);
+        const a = t[((xi * 73856093) ^ (yi * 19349663)) & 1023];
+        const b = t[(((xi + 1) * 73856093) ^ (yi * 19349663)) & 1023];
+        const c = t[((xi * 73856093) ^ ((yi + 1) * 19349663)) & 1023];
+        const d = t[(((xi + 1) * 73856093) ^ ((yi + 1) * 19349663)) & 1023];
+        return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    }
+
+    function fbm(t, x, y, octaves) {
+        let sum = 0;
+        let amp = 0.5;
+        let norm = 0;
+        let fx = x;
+        let fy = y;
+        for (let o = 0; o < octaves; o++) {
+            sum += amp * vnoise(t, fx, fy);
+            norm += amp;
+            amp *= 0.52;
+            const nx = fx * 1.97 + 17.3;
+            fy = fy * 1.97 - 9.1;
+            fx = nx;
+        }
+        return sum / norm;
+    }
+
+    /** The colours of the chart sky: the shared sky palette when it exists, else derived from the galaxy palette. */
+    function skyColors(pal) {
+        const sp = ST.skyPalette && typeof ST.skyPalette.of === 'function' ? (function () {
+            try {
+                return ST.skyPalette.of(pal);
+            } catch (e) {
+                return null;
+            }
+        })() : null;
+        if (sp && sp.base && sp.cool && sp.warm && sp.third) return sp;
+        const C = ST.util.rgb;
+        return { base: C(pal.sky), cool: C(pal.a), warm: C(pal.c), third: C(pal.b) };
+    }
+
+    function paintNebula(cv, W, H, s, pal, rng, mk) {
+        const g2 = cv.getContext('2d');
+        const col = skyColors(pal);
+        const base = col.base;
+        g2.fillStyle = 'rgb(' + Math.round(base[0]) + ',' + Math.round(base[1]) + ',' + Math.round(base[2]) + ')';
+        g2.fillRect(0, 0, cv.width, cv.height);
+        // the cloud itself is evaluated at half resolution and scaled up; the stars are painted at full resolution afterwards
+        const ds = 2;
+        const nw = Math.max(8, Math.ceil(W / ds));
+        const nh = Math.max(8, Math.ceil(H / ds));
+        const small = mk(8, 8);
+        const sg = small ? small.getContext('2d') : null;
+        if (sg) {
+            small.width = nw;
+            small.height = nh;
+            const img = sg.createImageData(nw, nh);
+            const px = img.data;
+            const t1 = noiseTable(rng);
+            const t2 = noiseTable(rng);
+            const t3 = noiseTable(rng);
+            const t4 = noiseTable(rng);
+            const cell = Math.max(150, Math.max(W, H) / 4.2);
+            const ox = rng.next() * 50;
+            const oy = rng.next() * 50;
+            for (let j = 0; j < nh; j++) {
+                for (let i = 0; i < nw; i++) {
+                    const x = (i * ds) / cell + ox;
+                    const y = (j * ds) / cell + oy;
+                    const a = fbm(t1, x, y, 6);
+                    const dens = smooth(0.4, 0.74, a);
+                    const lane = fbm(t2, x * 1.6 + 9, y * 1.6, 4);
+                    const ridge = 1 - Math.abs(lane * 2 - 1);
+                    const dark = smooth(0.8, 0.96, ridge) * smooth(0.3, 0.6, a);
+                    const tone = smooth(0.35, 0.65, fbm(t3, x * 0.8 + 40, y * 0.8, 3));
+                    const hot = smooth(0.58, 0.86, fbm(t4, x * 2.3, y * 2.3, 5)) * dens;
+                    const dust = (fbm(t3, x * 6.5, y * 6.5, 3) - 0.5) * 0.35;
+                    const body = clamp(dens * (0.62 + dust) * (1 - 0.9 * dark), 0, 1);
+                    const k = (j * nw + i) * 4;
+                    for (let c = 0; c < 3; c++) {
+                        const tint = col.cool[c] + (col.third[c] - col.cool[c]) * tone;
+                        const v = base[c] * (1 - body * 0.5) + tint * body * 0.56 + col.warm[c] * hot * hot * 0.5;
+                        px[k + c] = clamp(v, 0, 255);
+                    }
+                    px[k + 3] = 255;
+                }
+            }
+            sg.putImageData(img, 0, 0);
+            g2.imageSmoothingEnabled = true;
+            g2.imageSmoothingQuality = 'high';
+            g2.drawImage(small, 0, 0, cv.width, cv.height);
+        }
+        // fine crisp stars behind the nodes
+        const n = Math.round(W * H / 520);
+        const tints = ['#ffffff', '#ffffff', '#cfe0ff', '#ffe6c0', '#ffd0a0'];
+        for (let i = 0; i < n; i++) {
+            const x = rng.next() * W;
+            const y = rng.next() * H;
+            const r = rng.next();
+            const tint = tints[Math.floor(rng.next() * tints.length)];
+            if (r < 0.9) {
+                g2.globalAlpha = 0.18 + rng.next() * 0.5;
+                g2.fillStyle = tint;
+                g2.fillRect(Math.round(x * s), Math.round(y * s), Math.max(1, Math.round(s * 0.75)), Math.max(1, Math.round(s * 0.75)));
+            } else if (r < 0.985) {
+                g2.globalAlpha = 0.55 + rng.next() * 0.4;
+                g2.fillStyle = tint;
+                g2.fillRect(Math.round(x * s), Math.round(y * s), Math.round(s * 1.5), Math.round(s * 1.5));
+            } else {
+                g2.globalAlpha = 0.9;
+                g2.fillStyle = tint;
+                const cx = Math.round(x * s);
+                const cy = Math.round(y * s);
+                const q = Math.round(s * 2);
+                g2.fillRect(cx, cy, q, q);
+                g2.globalAlpha = 0.35;
+                g2.fillRect(cx - q * 2, cy + Math.round(q / 2) - 1, q * 5, Math.max(1, Math.round(s * 0.6)));
+                g2.fillRect(cx + Math.round(q / 2) - 1, cy - q * 2, Math.max(1, Math.round(s * 0.6)), q * 5);
+            }
+        }
+        g2.globalAlpha = 1;
+    }
+
+    /**
+     * The galaxy chart's sky: structured nebula with dark lanes in the galaxy's colours and a fine star field, a canvas painted once per
+     * galaxy and size and slid slowly with the camera (parallax 0.3). Returns false when it cannot be painted (the caller keeps its flat sky).
+     */
+    function nebula(c2d, cam, w, h, look, g, pal, cx, cy) {
+        if (!look || typeof look.makeCanvas !== 'function' || !pal || !look.world) return false;
+        const mx = w * 0.12;
+        const my = h * 0.12;
+        const W = Math.ceil(w + 2 * mx);
+        const H = Math.ceil(h + 2 * my);
+        const s = Math.min(2, root.devicePixelRatio || 1);
+        const key = look.world.seed + '|' + g + '|' + W + 'x' + H + '|' + s + '|' + [pal.a, pal.b, pal.c, pal.sky].join(',') + (ST.skyPalette ? '|sp' : '');
+        let hit = nebCache.get(key);
+        if (!hit) {
+            const cv = look.makeCanvas(Math.round(W * s), Math.round(H * s));
+            if (!cv || !cv.getContext || !cv.getContext('2d')) return false;
+            try {
+                paintNebula(cv, W, H, s, pal, ST.rng.stream(look.world.seed, 'mapnebula', g), look.makeCanvas);
+            } catch (e) {
+                return false;
+            }
+            hit = cv;
+            if (nebCache.size >= NEB_CACHE_MAX) nebCache.delete(nebCache.keys().next().value);
+            nebCache.set(key, hit);
+        } else {
+            nebCache.delete(key);
+            nebCache.set(key, hit);
+        }
+        const dx = clamp(-(cam.cx - cx) * cam.zoom * 0.3, -mx, mx);
+        const dy = clamp(-(cam.cy - cy) * cam.zoom * 0.3, -my, my);
+        c2d.drawImage(hit, -mx + dx, -my + dy, W, H);
+        return true;
+    }
+
     ST.mapMath = {
+        rectHitsBand: rectHitsBand,
+        nebula: nebula,
         rectCrossesCircle: rectCrossesCircle,
         fit: fit,
         toScreen: toScreen,

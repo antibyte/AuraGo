@@ -104,6 +104,7 @@
         const filterTabs = {};
         let roomBtn = null;
         let roomBtnLabel = null;
+        let fitRaf = 0;
 
         const portrait = el('canvas', { className: 'stt-market__portrait', attrs: { width: PORTRAIT_W, height: PORTRAIT_H, 'aria-hidden': 'true' } });
         const nameEl = el('h2', { className: 'stt-h2 stt-market__npc' });
@@ -291,17 +292,18 @@
             const badges = el('span', { className: 'stt-good__badges' });
             const spec = el('span', { className: 'stt-card__meta stt-good__spec' });
             const best = el('i', { className: 'stt-good__best', text: '◆', attrs: { 'aria-hidden': 'true' } });
+            const title = el('span', { className: 'stt-card__title', text: t(ST.goods.nameKey(r.id)) });
             const btn = el('button', {
                 className: ['stt-card', 'stt-good'], data: { id: r.id }, attrs: { type: 'button', role: 'option', tabindex: -1 }, signal: ctx.signal,
                 on: { click: () => select(r.id, false), dblclick: () => { select(r.id, false); trade(sideNow(limits())); } }
             }, [
                 el('span', { className: 'stt-good__icon' }, [kit.goodsIcon(r.id, 72), best]),
                 el('span', { className: 'stt-good__body' }, [
-                    el('span', { className: 'stt-good__head' }, [el('span', { className: 'stt-card__title', text: t(ST.goods.nameKey(r.id)) }), trend]),
+                    el('span', { className: 'stt-good__head' }, [title, trend]),
                     spec, prices, stock.root, el('span', { className: 'stt-good__foot' }, [hold, hint]), badges
                 ])
             ]);
-            const card = { id: r.id, btn: btn, trend: trend, prices: prices, stock: stock, hold: hold, hint: hint, badges: badges, spec: spec, best: best };
+            const card = { id: r.id, btn: btn, title: title, trend: trend, prices: prices, stock: stock, hold: hold, hint: hint, badges: badges, spec: spec, best: best };
             updateCard(card, r);
             return card;
         }
@@ -338,6 +340,26 @@
             c.btn.classList.toggle('stt-is-off', r.room !== room);
         }
 
+        // A goods name wraps only between words; a single word that is still too wide for its card gets a smaller size.
+        function fitTitles() {
+            fitRaf = 0;
+            if (!shown) return;
+            cards.forEach((c) => {
+                const node = c.title;
+                node.style.removeProperty('font-size');
+                let px = 14;
+                for (let guard = 0; guard < 8 && px > 8 && node.scrollWidth > node.clientWidth + 0.5; guard++) {
+                    px -= 1;
+                    node.style.setProperty('font-size', px + 'px');
+                }
+            });
+        }
+
+        function scheduleFit() {
+            if (fitRaf || !shown || typeof root.requestAnimationFrame !== 'function') return;
+            fitRaf = root.requestAnimationFrame(fitTitles);
+        }
+
         function paintSelection() {
             cards.forEach((c, id) => {
                 const on = id === selected;
@@ -372,6 +394,7 @@
                 grid.replaceChildren.apply(grid, nodes);
             }
             rows.forEach((r) => updateCard(cards.get(r.id), r));
+            scheduleFit();
             if (!selected || !rowOf(selected)) selected = rows.length ? rows[0].id : null;
             paintSelection();
         }
@@ -589,6 +612,8 @@
 
         function hide() {
             shown = false;
+            if (fitRaf && typeof root.cancelAnimationFrame === 'function') root.cancelAnimationFrame(fitRaf);
+            fitRaf = 0;
             if (unsubArt) {
                 unsubArt();
                 unsubArt = null;
@@ -656,7 +681,7 @@
             rootEl.remove();
         }
 
-        return { root: rootEl, show: show, hide: hide, refresh: refresh, key: key, frame: frame, resize: () => { portraitDirty = true; }, dispose: dispose };
+        return { root: rootEl, show: show, hide: hide, refresh: refresh, key: key, frame: frame, resize: () => { portraitDirty = true; scheduleFit(); }, dispose: dispose };
     }
 
     ST.screens.market = { create: create, roomOf: roomOf, rowsFor: rowsFor, portraitMood: portraitMood, supplyDir: supplyDir, SITUATIONS: SITUATIONS };

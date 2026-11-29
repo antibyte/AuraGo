@@ -27,7 +27,6 @@
     const STATS_MS = 500;
     const RADAR_PX = 168;
     const SPRITE_PX = 112;
-    const HULL_CRITICAL_MS = 20000;
 
     function isRef(v) {
         return !!v && typeof v === 'object' && typeof v.key === 'string';
@@ -88,7 +87,6 @@
         let statsAt = -1e9;
         let statsVal = null;
         let lowFuelFor = null;
-        let hullWarnAt = -1e9;
         let spriteKey = '';
         let unsub = null;
         let weaponSig = null;
@@ -404,27 +402,18 @@
                     say('startrader.hud.msg_kill', { name: name || t('startrader.hud.unknown') }, 'good', now);
                 }
                 break;
-            case 'scoop':
-                if (ev.by === pid) {
-                    const g = ST.goods && ST.goods.nameKey ? t(ST.goods.nameKey(ev.commodity)) : String(ev.commodity);
-                    say('startrader.hud.msg_scoop', { qty: num(ev.qty), name: g }, 'good', now);
-                }
-                break;
+            // The core posts its own line for the moment of a scoop, a missile lock, the hull alarm, the police call, a stopped
+            // cruise, a jump charge or its cancel and a lost shield (startrader.sim.*): the HUD adds none for those.
             case 'alarm':
-                if (ev.level === 'warn' || ev.level === 'danger') {
-                    say(ev.reason === 'missile' ? 'startrader.hud.msg_alarm_missile' : ev.reason === 'hull' ? 'startrader.hud.msg_alarm_hull' : 'startrader.hud.msg_alarm', null, 'alert', now);
+                if ((ev.level === 'warn' || ev.level === 'danger') && ev.reason !== 'missile' && ev.reason !== 'hull' && ev.reason !== 'police') {
+                    say('startrader.hud.msg_alarm', null, 'alert', now);
                 }
                 break;
             case 'cruise':
-                if (ev.reason === 'mass_lock') say('startrader.hud.msg_cruise_blocked', null, 'warn', now);
-                else say(ev.on ? 'startrader.hud.msg_cruise_on' : 'startrader.hud.msg_cruise_off', null, 'info', now);
-                break;
-            case 'charge':
-                if (ev.state === 'start') say('startrader.hud.msg_jump_start', null, 'info', now);
-                else if (ev.state === 'cancel') say('startrader.hud.msg_jump_abort', null, 'warn', now);
-                break;
-            case 'shield':
-                if (ev.id === pid && ev.state === 'down') say('startrader.hud.msg_shield_down', null, 'alert', now);
+                // only the changes the core says nothing about: a cruise the player switched off or the autopilot started or ended
+                if (ev.on === true ? ev.reason === 'auto' : ev.reason === 'manual' || ev.reason === 'auto') {
+                    say(ev.on ? 'startrader.hud.msg_cruise_on' : 'startrader.hud.msg_cruise_off', null, 'info', now);
+                }
                 break;
             case 'warp':
                 say(ev.speed === 4 ? 'startrader.sim.warp.on' : 'startrader.sim.warp.off', null, ev.reason === 'unsafe' ? 'warn' : 'info', now);
@@ -441,10 +430,6 @@
             if (cap > 0 && world.player.ship.fuel / cap < 0.15 && lowFuelFor !== key) {
                 lowFuelFor = key;
                 say('startrader.hud.msg_low_fuel', null, 'warn', now);
-            }
-            if (p && p.maxHp > 0 && p.hp / p.maxHp < 0.25 && now - hullWarnAt >= HULL_CRITICAL_MS) {
-                hullWarnAt = now;
-                say('startrader.hud.msg_hull_critical', null, 'alert', now);
             }
         }
 

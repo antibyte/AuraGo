@@ -212,18 +212,23 @@
                     sp.value = ship.fuel;
                     sp.frac = stats.fuel > 0 ? Math.max(0, Math.min(1, ship.fuel / stats.fuel)) : 0;
                     texts.fuel = ctx.fill('startrader.status.of', { cur: ctx.fmt.num(ST.util.round(ship.fuel, 1), 1), max: ctx.fmt.num(ST.util.round(stats.fuel, 1), 1) });
-                } else if (sp.stat === 'shield' && ent) {
-                    sp.value = ent.shield;
-                    sp.frac = ent.maxShield > 0 ? Math.max(0, Math.min(1, ent.shield / ent.maxShield)) : 0;
-                    texts.shield = ctx.fill('startrader.status.of', { cur: ctx.fmt.num(Math.floor(ent.shield)), max: ctx.fmt.num(Math.round(ent.maxShield)) });
+                } else if (sp.stat === 'shield') {
+                    const sNow = ent ? ent.shield : stats.shield;
+                    const sMax = ent ? ent.maxShield : stats.shield;
+                    sp.value = sNow;
+                    sp.frac = sMax > 0 ? Math.max(0, Math.min(1, sNow / sMax)) : 0;
+                    texts.shield = ctx.fill('startrader.status.of', { cur: ctx.fmt.num(Math.floor(sNow)), max: ctx.fmt.num(Math.round(sMax)) });
                 }
             });
             const bars = g.specBars(ctx, b);
             bars.update(list, { ref: null, texts: texts, delta: false });
             const barBox = h('div', { className: 'stt-status-bars' }, [bars.root]);
-            if (ent) {
-                barBox.appendChild(meter(ctx.t('startrader.stat.energy'), ent.maxEnergy > 0 ? ent.energy / ent.maxEnergy : 0,
-                    ctx.fill('startrader.status.of', { cur: ctx.fmt.num(Math.floor(ent.energy)), max: ctx.fmt.num(Math.round(ent.maxEnergy)) }), 'stt-energy'));
+            // docked, the shields and the energy are full: they come from the ship's own stats
+            const enNow = ent ? ent.energy : stats.energy;
+            const enMax = ent ? ent.maxEnergy : stats.energy;
+            if (enMax > 0) {
+                barBox.appendChild(meter(ctx.t('startrader.stat.energy'), enNow / enMax,
+                    ctx.fill('startrader.status.of', { cur: ctx.fmt.num(Math.floor(enNow)), max: ctx.fmt.num(Math.round(enMax)) }), 'stt-energy'));
             }
 
             const fitRows = [];

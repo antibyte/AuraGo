@@ -136,6 +136,26 @@
         return null;
     }
 
+    /**
+     * The numbers of the stored course, every one read from the stored path: total (jumps along the whole stored path), jumps (jumps
+     * still to fly along it from where the ship is), hops (gate hops still to go to the target galaxy; 0 for a course inside a galaxy)
+     * and toG. Null without a course.
+     */
+    function counts(world) {
+        const c = get(world);
+        const L = world && world.loc;
+        if (!c || !L) return null;
+        const here = L.g === c.g ? c.path.indexOf(L.s) : -1;
+        const total = c.path.length - 1;
+        const jumps = L.g === c.g ? Math.max(0, total - Math.max(here, 0)) : 0;
+        let hops = 0;
+        if (c.toG !== null && c.toG !== undefined && ST.galaxy) {
+            const gp = galaxyPath(ST.galaxy.universe(world.seed), L.g, c.toG);
+            hops = gp ? gp.length - 1 : 0;
+        }
+        return { total: total, jumps: jumps, hops: hops, toG: c.toG === undefined ? null : c.toG };
+    }
+
     function replan(world, plan, toG) {
         if (!plan) {
             clear(world);
@@ -214,6 +234,7 @@
         set: set,
         clear: clear,
         nextHop: nextHop,
+        counts: counts,
         step: step,
         galaxyPath: galaxyPath,
         gatePlan: gatePlan,

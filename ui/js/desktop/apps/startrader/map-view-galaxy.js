@@ -8,6 +8,7 @@
     const FONT_SMALL = '10px "Share Tech Mono", monospace';
     const DANGER = '#e04a3a';
     const PAD_GALAXY = 40;
+    const PAD_EDGE_PX = 36;
 
     function clamp(v, lo, hi) {
         return v < lo ? lo : (v > hi ? hi : v);
@@ -67,6 +68,7 @@
         return {
             mode: 'galaxy', g: g, galaxy: galaxy, stub: ST.galaxy.stub(world.seed, g), state: state, owners: owners,
             factions: ST.factions ? ST.factions.list(world.seed, g) : [], visited: visited,
+            extent: { x0: x0, y0: y0, x1: x1, y1: y1 },
             bounds: { x0: x0 - PAD_GALAXY, y0: y0 - PAD_GALAXY, x1: x1 + PAD_GALAXY, y1: y1 + PAD_GALAXY },
             gateNames: gateNames, haze: null, info: {}, front: null, paint: {}
         };
@@ -205,7 +207,14 @@
         const here = data.g === loc.g;
         const shade = 'rgba(6,10,24,0.78)';
 
-        ST.mapMath.backdrop(c2d, cam, w, h, look, 'map-galaxy', pal.sky, (data.bounds.x0 + data.bounds.x1) / 2, (data.bounds.y0 + data.bounds.y1) / 2);
+        const bx = (data.bounds.x0 + data.bounds.x1) / 2;
+        const by = (data.bounds.y0 + data.bounds.y1) / 2;
+        if (!M.nebula(c2d, cam, w, h, look, data.g, pal, bx, by)) M.backdrop(c2d, cam, w, h, look, 'map-galaxy', pal.sky, bx, by);
+        else if (look.overlay !== 'none') {
+            // an overlay paints its own colours over the stars: the sky steps back
+            c2d.fillStyle = 'rgba(4,6,14,0.5)';
+            c2d.fillRect(0, 0, w, h);
+        }
         drawGraticule(c2d, cam, w, h, pal.c);
 
         // territory haze
@@ -510,8 +519,22 @@
         });
     }
 
+    // The chart keeps about PAD_EDGE_PX pixels of room around the outermost star (halo, name and marks stay inside the frame):
+    // the padding in galaxy units follows the size of the frame it is fitted into.
+    function galaxyBounds(data, w, h) {
+        const e = data.extent;
+        if (!(w > 0 && h > 0) || !e) return data.bounds;
+        const ew = Math.max(1, e.x1 - e.x0);
+        const eh = Math.max(1, e.y1 - e.y0);
+        const padFor = function (extent, size) {
+            return size > PAD_EDGE_PX * 3 ? PAD_EDGE_PX * extent / (size - 2 * PAD_EDGE_PX) : 200;
+        };
+        const pad = Math.max(PAD_GALAXY, padFor(ew, w), padFor(eh, h));
+        return { x0: e.x0 - pad, y0: e.y0 - pad, x1: e.x1 + pad, y1: e.y1 + pad };
+    }
+
     const galaxyMode = {
-        bounds: function (data) { return data.bounds; },
+        bounds: function (data, w, h) { return galaxyBounds(data, w, h); },
         data: galaxyData,
         draw: drawGalaxy,
         points: galaxyPoints,

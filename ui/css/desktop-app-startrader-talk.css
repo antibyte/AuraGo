@@ -559,6 +559,8 @@
     border-radius: 10px 10px 0 0;
 }
 
+.stt-app .stt-adm--rep > .stt-panel__head { position: static; }
+
 .stt-app .stt-adm .stt-panel__body {
     min-height: min-content;
 }
@@ -824,7 +826,7 @@
 .stt-app .stt-comm__scrim {
     position: absolute;
     inset: 0;
-    background: var(--stt-g-scrim);
+    background: color-mix(in srgb, var(--stt-space-0) 64%, transparent);
 }
 
 .stt-app .stt-comm__window {

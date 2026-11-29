@@ -9,8 +9,8 @@ import { execFileSync } from 'node:child_process';
 import { APP_DIR, ROOT_DIR, loadInto } from './startrader-test-kit.mjs';
 
 const allowMissing = process.argv.includes('--allow-missing');
-const F_JS = ['ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-view', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'app', 'screens-title', 'screens-menus', 'screens-hub', 'screens-market'];
-const F_OWN = ['flow-space-view', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'app', 'screens-hub', 'screens-market'];
+const F_JS = ['ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-view', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'app', 'screens-title', 'screens-menus', 'screens-hub', 'screens-market'];
+const F_OWN = ['flow-space-view', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'app', 'screens-hub', 'screens-market'];
 const REAL_CORE = ['core', 'rng', 'names', 'data-goods', 'data-hulls', 'data-equipment', 'data-species', 'galaxy', 'galaxy-layout',
     'galaxy-attrs', 'galaxy-routes', 'factions', 'diplomacy', 'ships', 'economy', 'economy-trade', 'events', 'npc', 'player',
     'player-services', 'law', 'missions-data', 'missions-gen', 'missions', 'missions-spawn', 'dialogue-data', 'dialogue-data-port',
@@ -187,7 +187,7 @@ const settleN = async (n = 6) => { for (let i = 0; i < n; i++) await settle(); }
 
 function stubHarness(opts = {}) {
     const env = makeEnv();
-    env.load((opts.real ? REAL_CORE : ['core', 'rng']).concat(['music-tracks', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow']));
+    env.load((opts.real ? REAL_CORE : ['core', 'rng']).concat(['music-tracks', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow']));
     const ST = env.ST();
     const log = { advance: [], order: [], shows: [], toasts: [], modes: [], loops: [], plays: [], setSystem: 0, msgs: [], errors: [] };
     const doc = env.g.document;
@@ -295,7 +295,7 @@ function stubHarness(opts = {}) {
         ACTIONS: Object.keys(ST.flow.ACTION_MAP),
         create: () => ({ read: () => ST.flow.IDLE_INPUT, on: (a, fn) => { inputHandlers[a] = fn; return () => {}; }, setMode: (m) => log.modes.push('mode:' + m), dispose() {} })
     };
-    ST.hud = { create: () => ({ update() {}, message: (m) => log.msgs.push(m), dispose() {} }) };
+    ST.hud = { create: (o) => { log.hudOpts = o; return { update() {}, message: (m) => log.msgs.push(m), dispose() {} }; } };
     ST.view2d = {
         create: () => ({
             kind: '2d', canvas: doc.createElement('canvas'), setSystem: () => { log.setSystem += 1; return Promise.resolve(); }, render() {}, resize() {},
@@ -307,14 +307,21 @@ function stubHarness(opts = {}) {
     const flow = ST.flow.create(appCtx);
     flow.start();
     const shown = (n) => { const r = log.shows.filter((x) => x[0] === n).pop(); return r ? r[1] : undefined; };
-    return { env, ST, flow, log, screens, layers, appCtx, state, player, inputHandlers, storage, shown, setActive: (v) => { active = v; } };
+    return { env, ST, flow, log, screens, layers, appCtx, state, player, inputHandlers, storage, shown, rootEl, setActive: (v) => { active = v; } };
+}
+
+// A cold 3D launch lets the browser paint the loading card first (a frame and a task), so the tests give it frames.
+async function settleLaunch(h) {
+    await settleN();
+    h.env.frames(4);
+    await settleN();
+    h.env.frames(2);
 }
 
 async function launchStub(h, difficulty) {
     await h.flow.debug.newGame({ difficulty });
     h.flow.debug.launch();
-    await settleN();
-    h.env.frames(2);
+    await settleLaunch(h);
     return h.flow.debug.sim();
 }
 
@@ -360,7 +367,7 @@ await run('ui-load-without-dom', F_JS, () => {
         seen.push(Object.assign({}, kit));
         for (let j = 0; j < i; j++) Object.keys(seen[j]).forEach((k) => assert.equal(kit[k], seen[j][k], n + ' overwrote kit.' + k));
     });
-    env.load(['flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'screens-title', 'screens-menus', 'screens-hub', 'screens-market', 'app']);
+    env.load(['flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'screens-title', 'screens-menus', 'screens-hub', 'screens-market', 'app']);
     const ST = env.ST();
     ['format', 'makeText', 'maxAffordable', 'el', 'create', 'SHARED_CLASSES'].forEach((k) => assert.ok(ST.kit[k], 'kit.' + k));
     assert.equal(typeof ST.kitIcons.attach, 'function');
@@ -501,7 +508,7 @@ await run('kit-max-affordable', ['ui-kit-text'], () => {
 
 function flowModule(extra = []) {
     const env = makeEnv({ dom: false });
-    env.load(['core', 'rng', 'music-tracks'].concat(extra, ['flow-space-actions', 'flow-space', 'flow-logic', 'flow']));
+    env.load(['core', 'rng', 'music-tracks'].concat(extra, ['flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow']));
     return { env, ST: env.ST() };
 }
 
@@ -640,7 +647,7 @@ async function killPlayer(h) {
     for (let i = 0; i < 40 && h.flow.state().state === 'space'; i++) dbg.step(30);
 }
 
-const REAL_FILES = REAL_CORE.concat(['music-tracks', 'flow-logic', 'flow', 'flow-space-actions', 'flow-space']);
+const REAL_FILES = REAL_CORE.concat(['music-tracks', 'flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space']);
 
 await run('flow-death-difficulties', REAL_FILES, async () => {
     for (const [difficulty, pod, expectState, expectCanLoad, removed] of [
@@ -700,7 +707,7 @@ await run('flow-gate-jump', REAL_FILES.concat(['screens-map']), async () => {
     dbg.give({ credits: 200000, fuel: 99 });
     ST.course.set(w, { g: w.loc.g, path: [gate.s], toG: gate.toG });
     dbg.launch();
-    await settleN();
+    await settleLaunch(h);
     const gateBody = dbg.sim().bodies.find((b) => b.kind === 'gate');
     const ship = ST.sim.player(dbg.sim());
     if (gateBody) Object.assign(ship, { x: gateBody.x, y: gateBody.y, vx: 0, vy: 0 });
@@ -732,7 +739,7 @@ await run('flow-headless-career', REAL_FILES, async () => {
 
 // stub based flow checks (always run)
 
-await run('flow-stub-clock-flush', ['flow-logic', 'flow', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-stub-clock-flush', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
     const h = stubHarness();
     let steps = 0;
     const orig = h.ST.sim.step;
@@ -753,7 +760,7 @@ await run('flow-stub-clock-flush', ['flow-logic', 'flow', 'flow-space-actions', 
     assert.equal(h.flow.state().state, 'hub');
 });
 
-await run('flow-stub-death-plans', ['flow-logic', 'flow', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-stub-death-plans', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
     for (const [outcome, state, removed] of [['rescued', 'hub', false], ['pod', 'hub', false], ['dead', 'end', false], ['gameover', 'end', true]]) {
         const h = stubHarness();
         h.state.deathRes = { outcome, dock: 'g0-s0-b1', lostCargo: 0, fee: 5 };
@@ -769,7 +776,7 @@ await run('flow-stub-death-plans', ['flow-logic', 'flow', 'flow-space-actions', 
     }
 });
 
-await run('flow-hyper-mid', ['flow-logic', 'flow', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-hyper-mid', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
     for (const callMid of [false, true]) {
         const h = stubHarness({ hyper: (o) => { if (callMid) o.mid(); return new Promise(() => {}); } });
         const sim = await launchStub(h, 'normal');
@@ -786,18 +793,23 @@ await run('flow-hyper-mid', ['flow-logic', 'flow', 'flow-space-actions', 'flow-s
     }
 });
 
-await run('flow-sos-overlay-news-models', ['flow-logic', 'flow', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-sos-overlay-news-models', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
     // sos: refusals are named, a success shows nothing of its own (the hail opens the conversation)
     const h = stubHarness();
     const sim = await launchStub(h, 'normal');
     assert.equal(h.ST.flow.ACTION_MAP.sos, 'sos');
     assert.equal(typeof h.inputHandlers.sos, 'function', 'sos is bound');
-    for (const [reason, key] of [['full', 'startrader.sim.reason.full'], ['hostiles', 'startrader.sim.reason.hostiles'], ['cooldown', 'startrader.sim.reason.cooldown'], ['weird', 'startrader.reason.generic']]) {
+    for (const [reason, key] of [['ended', 'startrader.sim.reason.ended'], ['busy', 'startrader.sim.reason.busy'], ['full', 'startrader.sim.reason.full'],
+        ['cooldown', 'startrader.sim.reason.cooldown'], ['hostiles', 'startrader.sim.reason.hostiles'], ['weird', 'startrader.reason.generic']]) {
         h.ST.sim.callForHelp = () => ({ ok: false, reason });
         const n = h.log.msgs.length;
         h.inputHandlers.sos({ action: 'sos' });
         assert.equal(h.log.msgs.length, n + 1, reason);
         assert.equal(h.log.msgs[n].key, key, reason);
+        // the HUD button takes the same path (decision E3) and shows the same line
+        h.log.hudOpts.onAction('sos');
+        assert.equal(h.log.msgs.length, n + 2, reason + ' via the HUD button');
+        assert.equal(h.log.msgs[n + 1].key, key, reason + ' via the HUD button');
     }
     let calls = 0;
     h.ST.sim.callForHelp = (s, w) => { calls += 1; assert.ok(s === sim && w); return { ok: true, reason: null }; };
@@ -853,6 +865,8 @@ await run('flow-sos-overlay-news-models', ['flow-logic', 'flow', 'flow-space-act
     });
     h4.flow.debug.launch();
     await settleN();
+    h4.env.advance(100);
+    await settleN();
     h4.env.advance(7000);
     await settleN();
     assert.ok(!h4.log.modes.includes('mode:flight'));
@@ -862,11 +876,132 @@ await run('flow-sos-overlay-news-models', ['flow-logic', 'flow', 'flow-space-act
     assert.ok(h4.log.modes.includes('mode:flight'), 'released after 8 s');
 });
 
+await run('flow-overlay-class-hud-actions', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+    const h = stubHarness();
+    const sim = await launchStub(h, 'normal');
+    const on = () => h.rootEl.classList.contains('stt-is-overlay');
+    assert.equal(on(), false, 'free flight carries no overlay class');
+    // decision E3: the HUD gets onAction and it takes the action path, with the same gate as a key
+    assert.equal(typeof h.log.hudOpts.onAction, 'function');
+    let calls = 0;
+    h.ST.sim.callForHelp = () => { calls += 1; return { ok: true, reason: null }; };
+    h.log.hudOpts.onAction('sos');
+    assert.equal(calls, 1, 'the HUD button reaches callForHelp');
+    assert.equal(h.log.hudOpts.onAction('nonsense'), false);
+    // decision E2: any overlay, until the last one closes
+    assert.equal(h.flow.actions.openOverlay('pause'), true);
+    assert.equal(on(), true, 'pause');
+    h.log.hudOpts.onAction('sos');
+    assert.equal(calls, 1, 'no action behind an overlay');
+    assert.equal(h.flow.actions.openOverlay('map'), true);
+    h.flow.actions.closeOverlay();
+    assert.equal(on(), true, 'one overlay is still open');
+    h.flow.actions.closeOverlay();
+    assert.equal(on(), false, 'the last overlay closed');
+    // a comm overlay counts too
+    assert.equal(h.flow.debug.overlay('comm', { convo: { id: 'c' }, sim }), true);
+    assert.equal(on(), true, 'comm');
+    h.flow.actions.closeOverlay();
+    assert.equal(on(), false);
+    // a flight that ends with an overlay open leaves no class behind
+    assert.equal(h.flow.actions.openOverlay('help'), true);
+    assert.equal(on(), true);
+    assert.equal(h.flow.debug.dock(), true);
+    await settleN();
+    assert.equal(h.flow.state().state, 'hub');
+    assert.equal(on(), false, 'the class goes with the flight');
+    // the loading card: it sits on a backdrop and counts as an overlay
+    const h2 = stubHarness();
+    await h2.flow.debug.newGame({ difficulty: 'normal' });
+    let left = 2;
+    h2.ST.view3d.create = () => ({
+        kind: '3d', canvas: h2.env.g.document.createElement('canvas'), setSystem: () => Promise.resolve(), render() {}, resize() {}, setQuality() {},
+        camera() { return Promise.resolve(); }, screenToWorld: () => null, dispose() {}, hyper: () => Promise.resolve(), pending: () => left
+    });
+    h2.flow.debug.launch();
+    await settleN();
+    h2.env.advance(500);
+    await settleN();
+    const card = h2.layers.screen.children.find((n) => /stt-screen--loading/.test(n.className));
+    assert.ok(card, 'the loading card is up');
+    assert.ok(card.children.some((n) => /stt-backdrop/.test(n.className)), 'the card sits on a backdrop');
+    assert.equal(h2.rootEl.classList.contains('stt-is-overlay'), true, 'the loading card counts');
+    left = 0;
+    h2.env.advance(400);
+    await settleN();
+    h2.env.frames(2);
+    assert.equal(h2.rootEl.classList.contains('stt-is-overlay'), false, 'the card is gone');
+    // a fault in flight opens the pause overlay and counts as well
+    const h3 = stubHarness();
+    await launchStub(h3, 'normal');
+    h3.ST.sim.step = () => { throw new Error('sim boom'); };
+    h3.env.frames(3);
+    assert.equal(h3.rootEl.classList.contains('stt-is-overlay'), true, 'fault');
+});
+
+await run('flow-autosave-place', REAL_FILES.concat(['screens-title']), async () => {
+    const h = stubHarness({ real: true });
+    const dbg = h.flow.debug;
+    const ST = h.ST;
+    await dbg.newGame({ difficulty: 'normal', seed: 'AUTO1' });
+    const w = dbg.world();
+    const docks = ST.galaxy.dockables(ST.world.system(w));
+    assert.ok(docks.length >= 1);
+    dbg.launch();
+    await settleN();
+    h.env.frames(2);
+    // a landing right after the launch (inside the autosave gap) still moves the autosave to the new place
+    const target = docks[docks.length - 1];
+    assert.equal(dbg.dock(target.id), true);
+    await settleN();
+    assert.equal(h.flow.state().state, 'hub');
+    const row = ST.save.slots(h.storage).find((x) => x.slot === 'auto');
+    assert.ok(row && row.exists, 'an autosave exists');
+    assert.equal(row.dockName, target.name, 'the summary names the dock');
+    assert.equal(row.systemName, ST.world.system(dbg.world()).name);
+    // the continue card and the load list read the same summary
+    const where = (s) => s.dockName || s.systemName || '';
+    assert.equal(where(h.flow.actions.slots().find((x) => x.slot === 'auto')), target.name, 'load list');
+    assert.equal(h.flow.actions.slots().filter((x) => x.exists).length, 1);
+    // the continue card picks the same slot and shows the same place (screens-title helpers)
+    h.env.load(['screens-title']);
+    assert.ok(ST.screensF1, 'screens-title loaded');
+    {
+        const cont = ST.screensF1.continueSlot(h.flow.actions.slots().filter((x) => x.exists), h.flow.settings ? h.flow.settings().lastSlot : 'auto');
+        assert.ok(cont && cont.slot === 'auto', 'the continue card points at the autosave');
+        assert.equal(ST.screensF1.slotWhere(cont), target.name, 'continue card place');
+    }
+    // a second flight and landing: the autosave follows the player
+    dbg.launch();
+    await settleN();
+    h.env.frames(2);
+    const first = docks[0];
+    assert.equal(dbg.dock(first.id), true);
+    await settleN();
+    assert.equal(ST.save.slots(h.storage).find((x) => x.slot === 'auto').dockName, first.name);
+    // loading it lands at that place
+    h.flow.actions.quitToTitle();
+    await settleN();
+    assert.equal(h.flow.state().state, 'title');
+    assert.equal(h.flow.actions.continueGame(), true);
+    await settleN();
+    assert.equal(h.flow.state().state, 'hub');
+    assert.equal(dbg.world().loc.dock, first.id, 'loading lands at the saved dock');
+    // after a death the autosave is the last landing
+    dbg.launch();
+    await settleN();
+    await killPlayer(h);
+    await settleN();
+    if (h.flow.state().state === 'end') assert.equal(h.flow.actions.loadSlot('auto'), true);
+    await settleN();
+    assert.equal(dbg.world().loc.dock, first.id, 'load autosave after a death lands at the last dock');
+});
+
 await run('flow-actions-map', ['flow', 'input'], async () => {
     const env = makeEnv();
     env.load(['core', 'rng', 'input']);
     const input = env.ST().input;
-    env.load(['music-tracks', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow']);
+    env.load(['music-tracks', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow']);
     const actions = Array.from(input.ACTIONS);
     Object.keys(env.ST().flow.ACTION_MAP).forEach((k) => assert.ok(actions.includes(k), k + ' is an input action'));
     actions.forEach((k) => assert.ok(k in env.ST().flow.ACTION_MAP, k + ' has a flow handler'));
@@ -887,7 +1022,7 @@ await run('flow-sfx-names', ['sfx'], () => {
     });
 });
 
-await run('flow-overlays-port-comm', ['flow-logic', 'flow', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-overlays-port-comm', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
     const h = stubHarness();
     await h.flow.debug.newGame({});
     const a = h.flow.actions;
@@ -906,7 +1041,7 @@ await run('flow-overlays-port-comm', ['flow-logic', 'flow', 'flow-space-actions'
     assert.equal(h.flow.state().sim, null);
 });
 
-await run('flow-stub-career', ['flow-logic', 'flow', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-stub-career', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
     const h = stubHarness();
     await launchStub(h, 'normal');
     assert.equal(h.flow.debug.dock(), true);
@@ -922,7 +1057,7 @@ await run('flow-stub-career', ['flow-logic', 'flow', 'flow-space-actions', 'flow
     assert.equal(h.flow.goto('hyper'), false, 'hub to hyper is not in the table');
 });
 
-await run('flow-screen-fault', ['flow-logic', 'flow', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-screen-fault', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
     const h = stubHarness();
     // a screen that throws while it shows: logged once, the transition completes, a card with a way out replaces the broken screen
     const orig = h.ST.screens.hub.create;
@@ -958,7 +1093,7 @@ await run('flow-screen-fault', ['flow-logic', 'flow', 'flow-space-actions', 'flo
     assert.equal(h.flow.state().state, 'title');
 });
 
-await run('flow-mission-news', ['flow-logic', 'flow', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-mission-news', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
     const h = stubHarness();
     await launchStub(h, 'normal');
     // the core hands the mission answer to ST.missions.onEvent and drops it: the flow collects it around land
@@ -1124,14 +1259,14 @@ await run('screens-hub-market-render', ['screens-hub', 'screens-market', 'ui-kit
     ctl.abort();
 });
 
-await run('app-lifecycle', ['app', 'flow-logic', 'flow', 'flow-space-actions', 'flow-space', 'ui-kit', 'ui-kit-text', 'ui-kit-icons'], async () => {
+await run('app-lifecycle', ['app', 'flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'ui-kit', 'ui-kit-text', 'ui-kit-icons'], async () => {
     const env = makeEnv();
     const urls = [];
     env.g.fetch = async (url) => {
         urls.push(url);
         return { ok: true, text: async () => JSON.stringify({ 'startrader.boot.loading': 'Go', 'bad': 5 }) };
     };
-    env.load(['core', 'rng', 'music-tracks', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'app']);
+    env.load(['core', 'rng', 'music-tracks', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'app']);
     const ST = env.ST();
     const doc = env.g.document;
     const quiet = () => ({ unlock: () => Promise.resolve(true), play() {}, loop() { return null; }, suspend() {}, resume() {}, setVolume() {}, setMuted() {}, setSituation: () => true, state: () => ({ state: 'blocked' }), dispose() {} });
