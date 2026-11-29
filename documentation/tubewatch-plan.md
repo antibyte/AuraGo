@@ -45,6 +45,31 @@ described in the implementation sequence.
 | External assets rule | `ui/AGENTS.md` (lines 18 to 19 for the cookieconsent `cc-` prefix, lines 24 to 25 for the `ad` substring rule) and `ui/external_assets_test.go:24` `TestShippedWebAssetsLoadNothingExternal`. | No thumbnail or avatar is hotlinked from the browser. The server caches images and serves them from the app API. |
 | External links | `ui/js/desktop/apps/software-store.js:879` `safeExternalURL` validates a URL. `:903` opens it with `window.open(url, '_blank', 'noopener,noreferrer')`. | Reuse the same pattern. Only `https://www.youtube.com` links are opened, and channel and video URLs are built from validated IDs. |
 
+## Spike results (2026-11-29)
+
+Real requests from a German connection, made before planning:
+
+- `feeds/videos.xml?channel_id=UC...` returned 15 entries, 4 of them Shorts with
+  `https://www.youtube.com/shorts/<id>` links. `playlist_id=UULF<id without UC>`
+  returned 15 entries with no Shorts; `UUSH...` returned only Shorts. The `UULF`
+  feed is the default; the `/shorts/` link filter is the fallback.
+- Entries carry `yt:videoId`, `yt:channelId`, `published`, `updated`,
+  `media:description` and a `media:thumbnail` on varying hosts (`i4.ytimg.com`).
+  TubeWatch ignores the feed's thumbnail URL and builds
+  `https://i.ytimg.com/vi/<videoId>/mqdefault.jpg` from the validated ID.
+- A channel page request without cookies answers `302` to `consent.youtube.com`.
+  With the cookie `SOCS=CAI` it answers `200`, and `@handle`, `/user/...` and
+  `/c/...` pages all carry `<link rel="canonical" href="https://www.youtube.com/channel/UC...">`.
+  The page is about 1.5 MB and the canonical link sits near byte 906 000, so the
+  resolver scans the stream with a 3 MiB cap and stops at the first canonical link.
+  `og:title` and `og:image` follow right after it. The avatar host is
+  `yt3.googleusercontent.com`.
+- `https://www.youtube.com/oembed?url=<video URL>&format=json` returns
+  `author_url` as `https://www.youtube.com/@handle`, which then resolves like a
+  handle.
+- yt-dlp is not on the Windows development machine's PATH; tests use fakes, and
+  the existing Docker fallback covers servers without a native binary.
+
 ## Channels
 
 The owner can add a channel in three ways. The first is an @handle, such as
@@ -106,7 +131,8 @@ pause ends. The pause is recorded in the state so the app can explain it.
 Retention keeps the smaller of 90 days or 50 videos per channel. Pruning a video
 also deletes its cached thumbnail and its finished job records.
 
-Thumbnails and avatars are fetched only from `i.ytimg.com` and `yt3.ggpht.com`,
+Thumbnails and avatars are fetched only from `i.ytimg.com`,
+`yt3.googleusercontent.com` and `yt3.ggpht.com`,
 through the strict public client used for RSS. They are cached under
 `DataDir/tubewatch/thumbs/` and served through the app API with size caps.
 
@@ -234,7 +260,9 @@ prefix `tw-`. That prefix contains no `ad` substring and does not start with
 All routes live under `/api/desktop/tubewatch/`:
 
 - `GET state`: channels, videos, settings and capability hints.
-- `POST channels`: resolves an input and adds the channel.
+- `GET videos`: one page of the video list (filter, channel, cursor).
+- `POST channels/resolve`: resolves an input to a preview without saving it.
+- `POST channels`: adds a channel (the server resolves and validates it again).
 - `POST channels/import`: imports a Takeout CSV file.
 - `PATCH channels/{id}` and `DELETE channels/{id}`: change or remove a channel.
 - `POST videos/{id}/seen`: marks one video as seen.
@@ -249,11 +277,14 @@ All routes live under `/api/desktop/tubewatch/`:
 pass the CSRF origin check. Every response uses `Cache-Control: no-store`.
 
 The database has five tables: `channels`, `videos`, `jobs`, `settings` and `meta`.
-The `meta` table stores `user_version` for schema migrations. The store follows
+The schema version lives in `PRAGMA user_version`, as in Newspaper; `meta` holds
+runtime values such as the global pause and the daily summary counter. The exact
+schema and API shapes are fixed in `documentation/tubewatch/plans/2026-11-29-contract.md`. The store follows
 the Newspaper pattern (see the seams table). A backup runs before each migration.
 
 Outbound requests are limited to an allowlist of hosts: `www.youtube.com`,
-`i.ytimg.com` and `yt3.ggpht.com`. YepAPI and STT requests use their existing
+`i.ytimg.com`, `yt3.googleusercontent.com` and `yt3.ggpht.com`. A redirect to any
+other host, including `consent.youtube.com`, fails the request. YepAPI and STT requests use their existing
 clients and their existing configuration checks. Every route and every outbound
 class is declared in the audit manifests, and `tubewatch.db` is included in the
 SQLite backup coverage.
@@ -271,9 +302,8 @@ destinations.
 
 ## Implementation sequence
 
-1. **Spike and backend core.** First verify two things with real requests: that
-   the `UULF` feed works, and that handle resolution works without a consent
-   failure. Then build the `internal/tubewatch` package. It contains the store,
+1. **Backend core.** The spike is done (see Spike results). Build the
+   `internal/tubewatch` package. It contains the store,
    the resolver, the poller, the API, the thumbnail cache, and the audit and
    backup entries.
 2. **Desktop app.** Build the UI, the add and import flows, the settings panel,
