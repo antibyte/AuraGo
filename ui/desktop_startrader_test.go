@@ -754,7 +754,17 @@ func TestStarTraderLocalesStayInParity(t *testing.T) {
 	for _, name := range startraderGameFiles(t) {
 		src, _ := startraderRead(t, filepath.Join(startraderModuleDir, name))
 		for _, m := range startraderLiteralRE.FindAllStringSubmatch(src, -1) {
-			if strings.HasSuffix(m[1], ".") {
+			if strings.HasSuffix(m[1], ".") || strings.HasSuffix(m[1], "_") {
+				found := false
+				for key := range en {
+					if strings.HasPrefix(key, m[1]) {
+						found = true
+						break
+					}
+				}
+				if !found {
+					t.Errorf("%s builds text keys from the prefix %q, but en.json has no key that starts with it", name, m[1])
+				}
 				continue
 			}
 			if _, known := en[m[1]]; !known {
