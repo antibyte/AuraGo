@@ -86,6 +86,7 @@ Training runs on a GPU in your own Kaggle account. AuraGo prepares the data and 
 - AuraGo's network and filesystem-write permissions, a writable desktop and the Vault.
 - A ready dataset: the latest check run belongs to the current rows and found nothing blocking.
 - Acceptance of the base model's license where it requires one (Gemma, LFM). The Gemma Terms of Use have no version number; the app shows the date of their last change, 2026-04-01, as the version you agree to.
+- Administrator rights to start the run. An API token without the admin scope gets 403 `admin_required`.
 
 ### What to expect
 
@@ -104,12 +105,12 @@ A profile has a maximum row length in tokens. Longer rows are cut off at the end
 
 If the planned batch does not fit into the GPU's memory, the trainer halves the batch by itself and goes on. The run shows the hint `batch_reduced`; training takes a little longer and the result is the same kind. This happened in the test runs with long rows for Qwen and LFM. Only a single row that does not fit makes the run fail, with `oom`. Such a run ends after about three minutes, is cleaned up on Kaggle and shows the reason, for example: "one sequence of 1834 tokens does not fit into the memory of Tesla T4 (method lora)".
 
-The estimate in the start dialog is an upper bound. The proof runs took 5 to 11 minutes where the estimate said 21 to 24.
+The estimate in the start dialog is an upper bound. It differs between the presets, it includes the evaluation, and it comes from values measured for each base model. The proof runs took 5 to 11 minutes, which is inside the estimate.
 - Enough weekly GPU quota and no other Kaggle GPU run of AuraGo (the agent's or the Kaggle app's); `kaggle.max_remote_jobs` (default 1) is the limit. A job in state `unknown` keeps its slot until an administrator releases it in the Kaggle app.
 
 ### Preflight and the enable button
 
-The Training step lists every requirement, grouped by area. A red item blocks the start, a note only warns. An administrator sees **Enable for Chibi Sensei**: a dialog lists each Kaggle setting it will switch on, and confirming saves exactly those to `config.yaml` (Kaggle on, read-only off, the permissions on, the machine shape added to the allow-list). Others see what to ask the administrator for. Nothing is switched on implicitly. The connection test, the quota and the job list are read at most every 20 seconds; a start always reads them fresh.
+The Training step lists every requirement, grouped by area. A red item blocks the start, a note only warns. If Kaggle's time limit for runs is too short for the chosen plan, and the training would get less than its minimum time, the check blocks the start and names the minimum time. A limit that is below the plan's need but still leaves the training its minimum time is only a warning. An administrator sees **Enable for Chibi Sensei**: a dialog lists each Kaggle setting it will switch on, and confirming saves exactly those to `config.yaml` (Kaggle on, read-only off, the permissions on, the machine shape added to the allow-list). Others see what to ask the administrator for. Nothing is switched on implicitly. The connection test, the quota and the job list are read at most every 20 seconds; a start always reads them fresh.
 
 ### What leaves the machine
 
@@ -121,22 +122,23 @@ Data leaves only after you confirm the start dialog. It names the private datase
 
 ### During the run
 
-The monitor shows the run's phase (prepare, upload, start, train, download, cleanup) and the trainer's stages. Kaggle serves the notebook log while the session runs. AuraGo reads it once a minute and shows the progress and the loss chart as far as the log has reached. The first trainer lines arrive 20 to 40 seconds after the start. A stage that takes less than a minute, such as the training of a tiny dataset, can pass between two reads, and its progress bar is then never seen. The loss chart is complete after the run in every case.
+The monitor shows the run's phase (prepare, upload, start, train, download, cleanup) and the trainer's stages. Kaggle serves the notebook log while the session runs. AuraGo reads it every minute while it grows and every three minutes while it does not, and shows the progress and the loss chart as far as the log has reached. The first trainer lines arrive 20 to 40 seconds after the start. A stage that takes less than a minute, such as the training of a tiny dataset, can pass between two reads, and its progress bar is then never seen. The loss chart is complete after the run in every case.
 
 After the last trainer stage, Kaggle saves the notebook's files before it reports the session as finished. For the largest model, LFM 2.5 1.2B, that took about three minutes. The run stays in `train`, with all stages done, during that time, and then moves to `download`. Downloading two model files of 1.25 GB took another two and a half minutes on the test server.
 
-AuraGo's Kaggle operations show up in the Kaggle app's job list under `chibi-` names. A restart of AuraGo resumes the run; nothing is sent twice. If the status read fails after the run's deadline (its time limit plus 20 minutes), AuraGo waits up to 30 more minutes for a successful read before the run ends with `remote_timeout`; a successful read decides at once.
+AuraGo's Kaggle operations show up in the Kaggle app's job list under `chibi-` names. A restart of AuraGo resumes the run; nothing is sent twice. If the status read fails after the run's deadline (its time limit plus 20 minutes), AuraGo waits up to 30 more minutes for a successful read before the run ends with `remote_timeout`; a successful read decides at once. A single "not found" answer from Kaggle does not end the run; the run ends as failed only after Kaggle gave that answer three times in a row over at least a minute. After an upgrade that changes a model profile, a run that was prepared or running with the previous version fails with `profile_changed`, so do not upgrade while a run is active.
 
 ### Cancel
 
 - Before the notebook started, the run stops at once on your machine, and the uploaded data is cleaned up.
 - After that, AuraGo asks Kaggle once to stop the session. Kaggle normally does not allow that through the API, so the run shows **Stop on Kaggle** with the notebook link. GPU time ends when you stop the notebook there, and at the latest at the run's time limit. AuraGo keeps following the notebook until Kaggle reports that it ended; then it ends the run as cancelled and downloads nothing but the log tail.
 - A stop that arrives while the run is cleaning up changes nothing: the response shows the run unchanged, and the run ends as it was already going to. A stop that arrives before the run reaches cleaning ends it as `cancelled`, even when its results were just checked; files that were already downloaded stay with the run until you delete it.
+- If AuraGo cannot confirm that Kaggle stopped the notebook, the run view says so and links to the notebook. Stop the notebook on Kaggle yourself if it still runs.
 - Cancel also works while the desktop is read-only.
 
 ### Results
 
-A successful run stores `data/chibi_sensei/models/<run>/model-q8_0.gguf` (q8_0) and, for LoRA, the adapter, and shows a report card (loss before and after, and per task exact match, label accuracy or perplexity on the evaluation rows). A score that no evaluation row could be scored for shows `n/a`, not 0. The run's files list offers each file as a download. Deleting a finished run removes its files and records; it never touches Kaggle. With `delete_remote_after_run` and `allow_delete`, AuraGo deletes the Kaggle dataset and notebook after the run; otherwise, or when a delete fails, the run lists them as leftovers to delete on Kaggle. It lists a dataset or notebook only when Kaggle has it or it is unknown whether Kaggle created it; one that Kaggle refused to create is not listed.
+A successful run stores `data/chibi_sensei/models/<run>/model-q8_0.gguf` (q8_0) and, for LoRA, the adapter, and shows a report card (loss before and after, and per task exact match, label accuracy or perplexity on the evaluation rows). A score that no evaluation row could be scored for shows `n/a`, not 0. The run's files list offers each file as a download. Deleting a finished run removes its files and records; it never touches Kaggle. With `delete_remote_after_run` and `allow_delete`, AuraGo deletes the Kaggle dataset and notebook after the run; otherwise, or when a delete fails, the run lists them as leftovers to delete on Kaggle. It lists a dataset or notebook only when Kaggle has it or it is unknown whether Kaggle created it; one that Kaggle refused to create is not listed. A failed run keeps what was trained when it exists: the evaluation examples, the adapter and sometimes the tuned model file. The run view lists them.
 
 ### Settings
 
@@ -144,7 +146,7 @@ A successful run stores `data/chibi_sensei/models/<run>/model-q8_0.gguf` (q8_0) 
 |---|---|---|
 | `chibi_sensei.training.machine_shape` | `NvidiaTeslaT4` | Kaggle GPU (`NvidiaTeslaT4` or `NvidiaL4`); must also be in `kaggle.allowed_machine_shapes` |
 | `chibi_sensei.training.delete_remote_after_run` | `true` | delete dataset and notebook on Kaggle after the run (needs `kaggle.allow_delete`) |
-| `kaggle.remote_timeout_minutes` | `60` | upper limit of a run's session; the preflight warns below 1.5 × estimate + 15 |
+| `kaggle.remote_timeout_minutes` | `60` | upper limit of a run's session; the preflight warns below 1.5 × estimate + 15, and blocks when the training would get less than its minimum time |
 | `kaggle.max_transfer_mb`, `kaggle.max_storage_mb` | `2048`, `10240` | largest single download, and the Kaggle staging storage |
 | `kaggle.max_remote_jobs` | `1` | Kaggle GPU runs at the same time (all of AuraGo) |
 | `chibi_sensei.storage.max_gb` | `20` | database plus `data/chibi_sensei/` |
@@ -168,6 +170,7 @@ A successful run stores `data/chibi_sensei/models/<run>/model-q8_0.gguf` (q8_0) 
 | `kaggle_unavailable` | Kaggle stayed unreachable for six hours before the notebook was running, or while the results were downloaded | wait, then start again |
 | `desktop_readonly` | the read-only desktop stopped the run before the notebook was submitted | make the desktop writable and start again |
 | `kaggle_refused` | a Kaggle setting the run needs was switched off before the notebook was submitted | switch the missing setting on in the Training step's list "Before you start" and start again |
+| `kaggle_transfer_refused` | Kaggle refused the training data for its size or for its storage; the run fails at once, before the notebook starts, instead of waiting | free some Kaggle storage or raise the transfer limit in the Kaggle settings, then start again |
 | `profile_changed`, `packaging_failed`, `internal_error` | AuraGo could not build or continue the run | start again; report it with the log |
 | `cancelled_by_user` | you cancelled | – |
 
@@ -190,6 +193,8 @@ The run can show these hints while it runs and after it has ended. A hint alone 
 | `oom_step_skipped` | One training step ran out of memory and was skipped. Very long rows can cause this. |
 | `rows_truncated` | Some rows were longer than the maximum length and were cut off at the end. |
 | `smoke_failed` | The quick check after training got no answer from the model. The model file is kept and the run still succeeds. Try the chat in the Test step; if it fails there too, train again. |
+| `base_eval_skipped` | Too little session time was left for the base model's answers, so they were shortened or skipped to keep the training time. The comparison with the base model may be missing. |
+| `tuned_eval_failed` | The evaluation after training failed. The model is saved anyway; the comparison numbers and example answers are missing for this run. |
 
 A run that waits for Kaggle or the desktop shows a note for `kaggle_unavailable`, `desktop_readonly` or `kaggle_refused` until the wait ends. `cleanup_failed` means a Kaggle dataset or notebook could not be deleted; the run then lists it as a leftover. `staged_left` means temporary files of the run could not be removed from AuraGo's local Kaggle project folder after five attempts; the warning names the files. Cleaning retries those removals and waits while a local transfer of the run is active or cannot be read. Neither warning changes the result.
 
@@ -289,7 +294,7 @@ Not in this version: an LLM judge that scores the answers, and a configured prov
 
 ## Storage
 
-The dataset lives in `data/chibi_sensei.db` (SQLite), which is part of the backup inventory. Training runs add files under `data/chibi_sensei/`: `runs/<run>/` (the frozen split files, the notebook sent to Kaggle, status, manifest, metrics, evaluation samples and the log tail), `models/<run>/` (GGUF and adapter), `base/` (one GGUF per base model, revision and converter, shared by all runs) and `runtime/` (the llama.cpp runtime of the test chat, see [The local test runtime](#the-local-test-runtime)). A stored base GGUF whose size and sha256 match its record is authoritative: a run whose manifest declares another hash fails with `checksum_mismatch` and the stored file stays as it is. A run removes a base GGUF it found invalid only when it stored that file itself and no other run uses it. `chibi_sensei.storage.max_gb` (default 20) caps the used pages of the database (free pages after deletes do not count; the file itself does not shrink), these files and the test runtime together; the preflight checks free disk and the cap against 1.2 × the expected download. **`data/chibi_sensei/` is not part of AuraGo backups: copy a model you want to keep.** Deleting a project removes its rows, history, documents, checks, jobs, suggestions and runs with their files, and is refused while one of its runs is active. Deleting a finished run removes its files and records; base GGUFs stay. Neither touches Kaggle.
+The dataset lives in `data/chibi_sensei.db` (SQLite), which is part of the backup inventory. Training runs add files under `data/chibi_sensei/`: `runs/<run>/` (the frozen split files, the notebook sent to Kaggle, status, manifest, metrics, evaluation samples and the log tail), `models/<run>/` (GGUF and adapter), `base/` (one GGUF per base model, revision and converter, shared by all runs) and `runtime/` (the llama.cpp runtime of the test chat, see [The local test runtime](#the-local-test-runtime)). A stored base GGUF whose size and sha256 match its record is authoritative: a run whose manifest declares another hash fails with `checksum_mismatch` and the stored file stays as it is. A run removes a base GGUF it found invalid only when it stored that file itself and no other run uses it. `chibi_sensei.storage.max_gb` (default 20) caps the used pages of the database (free pages after deletes do not count; the file itself does not shrink), these files and the test runtime together; the preflight checks free disk and the cap against 1.2 × the expected download. **`data/chibi_sensei/` is not part of AuraGo backups: copy a model you want to keep.** Deleting a project removes its rows, history, documents, checks, jobs, suggestions and runs with their files, and is refused while one of its runs is active. Deleting a finished run removes its files and records; base GGUFs stay. If its files cannot be removed, the run stays in the list, so the delete can be repeated. Neither touches Kaggle.
 
 ## Settings
 
