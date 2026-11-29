@@ -311,7 +311,7 @@ func storymakerBeatSchema(compact bool, names StorymakerNames) map[string]interf
 		// The names travel in the phase packet and the validator lists the closest ones; the compact schema keeps its 900 tokens.
 		gesture, expression, ease = storymakerTyped("string"), storymakerTyped("string"), storymakerTyped("string")
 	}
-	op, with := storymakerEnum("zoom", "pan", "focus", "shake"), storymakerEnum("prev")
+	op, with := storymakerEnum("zoom", "pan", "focus", "shake", "wide", "medium", "close"), storymakerEnum("prev")
 	cuePhrase := map[string]interface{}{"type": "string", "maxLength": 60}
 	chartData := map[string]interface{}{
 		"labels": storymakerArray(storymakerTyped("string")),

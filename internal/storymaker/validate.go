@@ -1033,10 +1033,17 @@ func (v *validator) beat(bb string, j int, b *Beat, sc *Scene, env string, refs 
 	case "camera":
 		switch b.Op {
 		case "zoom", "pan", "focus", "shake":
+		case "wide", "medium", "close":
+			// A cut is instant: a length or an amount has no meaning, so it is a warning, not an error.
+			if b.Duration > 0 {
+				v.warnf(CodeInvalidValue, bb+"/duration", "A cut is instant; its duration is ignored.", `Remove "duration", or use "op": "focus" for a camera move.`)
+			} else if b.Amount > 0 {
+				v.warnf(CodeInvalidValue, bb+"/amount", "A cut is instant; its duration is ignored.", `Remove "amount", or use "op": "focus" for a camera move.`)
+			}
 		case "":
-			v.missing(bb, b, "op", " (zoom, pan, focus or shake)")
+			v.missing(bb, b, "op", " (zoom, pan, focus, shake, wide, medium or close)")
 		default:
-			v.errorf(CodeInvalidValue, bb+"/op", fmt.Sprintf("A camera op is zoom, pan, focus or shake, not %q.", clip(b.Op, 20)), `Use "op": "zoom".`)
+			v.errorf(CodeInvalidValue, bb+"/op", fmt.Sprintf("A camera op is zoom, pan, focus, shake, or a cut to wide, medium or close, not %q.", clip(b.Op, 20)), `Use "op": "medium" to cut to a medium shot, or "op": "zoom" to move the camera.`)
 		}
 		if b.Target != "" {
 			v.checkTarget(bb+"/target", b.Target, refs)

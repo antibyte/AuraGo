@@ -640,3 +640,31 @@ func TestValidateSayAndSpeaker(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateCameraCutOps(t *testing.T) {
+	cam := func(beat string) string {
+		return `{"id":"s1","actors":[{"cast":"anna"}],"beats":[` + beat + `]}`
+	}
+	for _, op := range []string{"wide", "medium", "close"} {
+		for _, compose := range []string{"", "v2", "v3"} {
+			s := storyOf(t, cam(`{"do":"camera","op":"`+op+`","target":"anna"}`))
+			s.Style.Compose = compose
+			for _, is := range Validate(&s, loadMini(t), DefaultLimits()) {
+				if is.Severity == SeverityError || strings.HasSuffix(is.Path, "/op") {
+					t.Errorf("%s at compose %q: %+v", op, compose, is)
+				}
+			}
+		}
+	}
+	is := findIssue(validateScenes(t, cam(`{"do":"camera","op":"cut"}`)), CodeInvalidValue, SeverityError, "/scenes/0/beats/0/op")
+	if is == nil || !strings.Contains(is.Message, `or a cut to wide, medium or close, not "cut"`) || !strings.Contains(is.Fix, `"op": "medium" to cut to a medium shot`) {
+		t.Fatalf("cut op: %+v", is)
+	}
+	is = findIssue(validateScenes(t, cam(`{"do":"camera","op":"medium","duration":2}`)), CodeInvalidValue, SeverityWarning, "/scenes/0/beats/0/duration")
+	if is == nil || is.Message != "A cut is instant; its duration is ignored." || !strings.Contains(is.Fix, `"op": "focus"`) {
+		t.Fatalf("cut duration: %+v", is)
+	}
+	if findIssue(validateScenes(t, cam(`{"do":"camera","op":"zoom","duration":2}`)), CodeInvalidValue, SeverityWarning, "/scenes/0/beats/0/duration") != nil {
+		t.Error("a zoom keeps its duration")
+	}
+}
