@@ -82,7 +82,8 @@
             if (typeof x.dispose === 'function') x.dispose();
         }
         function removeObj(o) { if (o && o.parent) o.parent.remove(o); }
-        function srgbFlag() { return q && q.post === false ? 1 : 0; }
+        /* 1 while the picture is drawn without the composer (tier without post, or the composer failed): the shaders encode sRGB themselves */
+        function srgbFlag() { return typeof K.srgb === 'function' ? K.srgb() : (q && q.post === false ? 1 : 0); }
         function rnd() { return Math.random(); }
         function sky() { return links.sky || (K.parts && K.parts.sky) || K.sky || null; }
         function ptl() { return links.particles || (K.parts && K.parts.particles) || K.particles || ownPart; }
@@ -323,8 +324,14 @@
             const hull = hullOf(ev.hull);
             const cls = ev.size || (hull && hull.size) || 1;
             const r = hull && hull.radius ? hull.radius : 12;
-            const cap = cls >= 4;
-            const size = r * (cls >= 3 ? 4.5 : 3.5);
+            /* one class rule and one size factor for both views (G7): ship-art.js decides by the hull radius */
+            let blast = { big: r >= 20, scale: r >= 20 ? 4.5 : 3.5 };
+            try {
+                const b = ST.shipArt && typeof ST.shipArt.blastOf === 'function' ? ST.shipArt.blastOf(r) : null;
+                if (b && b.scale > 0) blast = b;
+            } catch (e) { /* the numbers above */ }
+            const cap = !!blast.big;
+            const size = r * blast.scale;
             const dur = cap ? 1.6 : 0.9;
             const sc = scale();
             addBlast(ev.x, ev.y, size, cap ? 'b' : 'a', dur, 0);

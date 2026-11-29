@@ -501,7 +501,7 @@
             const b = ships.stats();
             return {
                 kind: '2d', ms: ema, dpr, zoom: cam.zoom, drawn: { ships: b.ships, shots: shown.shots, bodies: a.bodies, fx: shown.fx },
-                spheres: a.spheres, sprites: b.sprites
+                spheres: a.spheres, sprites: b.sprites, skyPending: !!a.skyPending
             };
         }
 

@@ -129,6 +129,8 @@
     }
 
     async function start() {
+        // The debug interface of the game exists only behind this switch, set before the game's scripts load (decision G4).
+        window.StarTraderDebug = true;
         host.style.width = size('w', 1280) + 'px';
         host.style.height = size('h', 800) + 'px';
         document.documentElement.lang = (params.get('lang') || 'en').slice(0, 2).toLowerCase();

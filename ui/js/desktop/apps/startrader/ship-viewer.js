@@ -7,6 +7,7 @@
     const FRAME_MS = 33;
     const SPIN_SPEED = 0.35;
     const RESUME_MS = 2000;
+    const NAP_MS = 400;
     const HERO = { yaw: -35 * DEG, pitch: 22 * DEG };
     let current = null;
 
@@ -53,13 +54,24 @@
         } catch (_) { /* context already gone */ }
     }
 
+    /* True when the context is a software rasteriser: the debug extension's names, or the plain renderer and vendor strings. */
+    function softwareGl(gl) {
+        const names = [];
+        try {
+            const ext = gl.getExtension('WEBGL_debug_renderer_info');
+            if (ext) { names.push(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL), gl.getParameter(ext.UNMASKED_VENDOR_WEBGL)); }
+            names.push(gl.getParameter(gl.RENDERER), gl.getParameter(gl.VENDOR));
+        } catch (_) { /* what was read is judged */ }
+        const name = names.map((n) => String(n || '')).join(' ');
+        return /swiftshader|llvmpipe|software/i.test(name) || /basic render/i.test(name);
+    }
+
     function create(opts) {
         opts = opts || {};
         const T = T3();
         if (!T || typeof T.WebGLRenderer !== 'function' || !root.document) return null;
         const settings = readSettings(opts.settings);
         if (settings.view === '2d') return null;
-        const quality = settings.quality || 'auto';
         const canvas = root.document.createElement('canvas');
         canvas.className = 'stt-ship-viewer';
         let renderer;
@@ -68,17 +80,11 @@
         } catch (_) { return null; }
         const gl = renderer.getContext ? renderer.getContext() : null;
         if (!gl) { try { renderer.dispose(); } catch (_) { /* nothing to free */ } return null; }
-        if (quality === 'auto') {
-            let name = '';
-            try {
-                const ext = gl.getExtension('WEBGL_debug_renderer_info');
-                name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : '';
-            } catch (_) { name = ''; }
-            if (/swiftshader|llvmpipe|software/i.test(name)) {
-                try { renderer.dispose(); } catch (_) { /* already gone */ }
-                loseContext(renderer);
-                return null;
-            }
+        /* every quality setting is judged: a software rasteriser gets no turntable */
+        if (softwareGl(gl)) {
+            try { renderer.dispose(); } catch (_) { /* already gone */ }
+            loseContext(renderer);
+            return null;
         }
 
         const dprCap = () => Math.min(root.devicePixelRatio || 1, 1.5);
@@ -111,6 +117,8 @@
         let lost = false;
         let dirty = true;
         let raf = 0;
+        let waking = false;
+        let napTimer = 0;
         let lastDraw = 0;
         let lastInput = -1e9;
         let dragId = null;
@@ -127,6 +135,10 @@
         if (ST.models && ST.models.acquire) { ST.models.acquire(); if (ST.models.load) ST.models.load(opts.signal); }
         if (current) { current.dispose(); current = null; }
 
+        /* the shipyard says when its window is not visible (G5): the turntable then neither draws nor asks for frames */
+        function active() {
+            try { return typeof opts.isActive === 'function' ? opts.isActive() !== false : true; } catch (_) { return true; }
+        }
         function reduced() { return !!readSettings(opts.settings).reducedMotion || !!opts.reducedMotion; }
         function animating() { return autoRotate && view === 'hero' && !reduced() && dragId === null; }
 
@@ -252,6 +264,13 @@
         function tick(now) {
             raf = 0;
             if (disposed) return;
+            if (!active()) {
+                /* asleep: no drawing and no frame request; a slow look at the window brings the turntable back */
+                waking = true;
+                if (!napTimer && typeof root.setTimeout === 'function') napTimer = root.setTimeout(() => { napTimer = 0; request(); }, NAP_MS);
+                return;
+            }
+            if (waking) { waking = false; lastDraw = now - FRAME_MS; dirty = true; }
             if (now - lastDraw >= FRAME_MS) {
                 const dt = Math.min(0.1, (now - lastDraw) / 1000);
                 if (root.document.hidden || !canvas.isConnected || lost) {
@@ -326,6 +345,8 @@
         function dispose() {
             if (disposed) return;
             disposed = true;
+            if (napTimer && typeof root.clearTimeout === 'function') root.clearTimeout(napTimer);
+            napTimer = 0;
             if (current === api) current = null;
             if (raf && typeof root.cancelAnimationFrame === 'function') root.cancelAnimationFrame(raf);
             raf = 0;
@@ -349,7 +370,9 @@
             else opts.signal.addEventListener('abort', onAbort, { once: true });
         }
 
-        const api = { canvas, set, resize, dispose };
+        /* the owner may wake a sleeping turntable at once (the window came back) */
+        function wake() { dirty = true; request(); }
+        const api = { canvas, set, resize, wake, dispose };
         current = api;
         applyView(view);
         buildInstance();

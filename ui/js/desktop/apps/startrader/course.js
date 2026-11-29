@@ -120,6 +120,41 @@
         return best;
     }
 
+    /** Whether the ship can jump from a to b in galaxy g by range (fuel is not looked at: it is refilled at a port). True when unknown. */
+    function hopFlyable(world, g, a, b) {
+        const stats = shipStats(world);
+        if (!stats || !ST.galaxy || !ST.routes) return true;
+        const galaxy = ST.galaxy.galaxy(world.seed, g);
+        if (!galaxy || !galaxy.systems[a] || !galaxy.systems[b]) return true;
+        return ST.routes.check(galaxy, a, b, stats).reason !== 'range';
+    }
+
+    /**
+     * What the rest of the stored course asks of the current ship: fuel (the sum over the hops still to fly), the fuel aboard, short
+     * (the tanks cannot carry it) and blocked (a hop is out of the ship's range). Null without a course on the ship's own path.
+     */
+    function outlook(world) {
+        const c = get(world);
+        const L = world && world.loc;
+        if (!c || !L || L.g !== c.g || !ST.galaxy || !ST.routes) return null;
+        const i = c.path.indexOf(L.s);
+        if (i < 0) return null;
+        const galaxy = ST.galaxy.galaxy(world.seed, c.g);
+        if (!galaxy) return null;
+        const stats = shipStats(world);
+        let fuel = 0;
+        let blocked = false;
+        for (let k = i; k < c.path.length - 1; k++) {
+            if (!galaxy.systems[c.path[k]] || !galaxy.systems[c.path[k + 1]]) continue;
+            const r = ST.routes.check(galaxy, c.path[k], c.path[k + 1], stats);
+            fuel += r.fuel;
+            if (stats && r.reason === 'range') blocked = true;
+        }
+        const ship = world.player && world.player.ship;
+        const have = ship && Number.isFinite(ship.fuel) ? ship.fuel : Infinity;
+        return { fuel: Math.round(fuel * 100) / 100, have: have, short: fuel > have + 1e-9, blocked: blocked };
+    }
+
     function nextHop(world) {
         const c = get(world);
         const L = world && world.loc;
@@ -191,7 +226,9 @@
             clear(world);
             return 'arrived';
         }
-        if (i >= 0) return 'onroute';
+        // on the path: the stored course stays while the ship can still fly its next hop (a shorter-range hull bought or flown after
+        // setting the course makes the hop impossible, and then the rest of the course is planned again with this ship)
+        if (i >= 0 && (i === len - 1 || hopFlyable(world, L.g, c.path[i], c.path[i + 1]))) return 'onroute';
         if (c.toG === null) {
             const galaxy = ST.galaxy.galaxy(world.seed, L.g);
             const route = galaxy ? ST.routes.plan(galaxy, L.s, c.path[len - 1], shipStats(world)) : null;
@@ -235,6 +272,7 @@
         clear: clear,
         nextHop: nextHop,
         counts: counts,
+        outlook: outlook,
         step: step,
         galaxyPath: galaxyPath,
         gatePlan: gatePlan,

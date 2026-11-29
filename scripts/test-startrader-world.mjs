@@ -1403,6 +1403,9 @@ await check('review-save-broken-slot', () => {
     const row = ST.save.slots(store).find((s) => s.slot === '1');
     assert.equal(row.exists, true);
     assert.equal(row.broken, true);
+    assert.equal(row.savedAt, null);
+    assert.equal(row.bytes, '{broken'.length);
+    for (const k of ['name', 'hull', 'credits', 'day']) assert.equal(k in row, false, 'a broken slot has no ' + k);
     assert.equal(ST.save.slots(store).find((s) => s.slot === '2').exists, false);
     assert.equal(ST.save.write(store, '1', at(fresh(), SHIPYARD)).ok, true);
     const ok = ST.save.slots(store).find((s) => s.slot === '1');
@@ -1443,6 +1446,51 @@ await check('review-clamp-flags-and-names', () => {
     n.player.ship.name = 'Bad\x07\u202ename  x';
     assert.equal(ST.save.clamp(jsonClone(n)).player.ship.name, ST.player.cleanName('Bad\x07\u202ename  x').slice(0, 24));
     assert.ok(!/[\x00-\x1f\u202a-\u202e]/.test(ST.save.clamp(jsonClone(n)).player.ship.name));
+});
+
+await check('player-quotes-match-purchases', () => {
+    let compared = 0, ammoSeen = 0, refundSeen = 0, unsupported = 0;
+    for (const hull of ['mule', 'corsair', 'sparrow']) {
+        for (const item of EQ.LIST) {
+            const base0 = at(fresh(), SHIPYARD);
+            setShip(base0, hull);
+            const slots = base0.player.ship.fit[item.slot] || [];
+            for (let i = 0; i < slots.length; i++) {
+                for (const occupied of [false, true]) {
+                    const a = jsonClone(base0);
+                    money(a, 1e7);
+                    if (!occupied) a.player.ship.fit[item.slot][i] = null;
+                    for (const cr of [1e7, 0]) {
+                        const w = jsonClone(a);
+                        w.player.credits = cr === 0 ? 1 : cr;
+                        const q = ST.player.quoteItem(w, item.slot, i, item.id);
+                        assert.ok(q.total >= 0, 'total is never negative');
+                        const before = w.player.credits;
+                        const r = ST.player.buyItem(w, SHIPYARD.id, item.slot, i, item.id);
+                        assert.equal(r.ok, q.ok, hull + ' ' + item.id + ' ok');
+                        if (!q.ok) { assert.equal(r.reason, q.reason); assert.equal(w.player.credits, before); continue; }
+                        compared++;
+                        if (q.ammoCost > 0) ammoSeen++;
+                        if (q.refund > 0) refundSeen++;
+                        assert.equal(before - w.player.credits, q.total, hull + ' ' + item.id + ' pays the quoted total');
+                        assert.equal(q.total, q.price + q.ammoCost - q.refund);
+                    }
+                    // removal
+                    const w2 = jsonClone(a);
+                    const rq = ST.player.quoteRemove(w2, item.slot, i);
+                    const c0 = w2.player.credits;
+                    const rs = ST.player.sellItem(w2, SHIPYARD.id, item.slot, i);
+                    assert.equal(rs.ok, rq.ok);
+                    if (rq.ok) { assert.equal(w2.player.credits - c0, rq.refund); unsupported++; } else assert.equal(rs.reason, rq.reason);
+                }
+            }
+        }
+    }
+    assert.ok(compared > 20 && ammoSeen > 0 && refundSeen > 0 && unsupported > 20, 'the sweep covers ammunition, refunds and removals');
+    const w = at(fresh(), SHIPYARD);
+    w.loc.dock = null;
+    assert.equal(ST.player.quoteItem(w, 'utility', 0, 'shield_1').reason, 'not_docked');
+    assert.equal(ST.player.quoteRemove(w, 'utility', 0).reason, 'not_docked');
 });
 
 summary();

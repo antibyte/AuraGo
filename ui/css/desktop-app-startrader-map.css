@@ -452,7 +452,8 @@
     gap: 6px;
 }
 
-.stt-app .stt-map__lg--note {
+.stt-app .stt-map__lg--note,
+.stt-app .stt-map__lg--inner {
     font-style: italic;
 }
 
@@ -556,8 +557,9 @@
 
 .stt-app .stt-map__head-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 6px 12px;
 }
 
 .stt-app .stt-map__row .stt-map__head-star {
@@ -567,7 +569,7 @@
 }
 
 .stt-app .stt-map__head-text {
-    flex: 1;
+    flex: 1 1 128px;
     min-width: 0;
 }
 
@@ -1087,7 +1089,7 @@
     .stt-app .stt-map__search:focus-within .stt-map__input {
         position: absolute;
         z-index: 7;
-        top: 0;
+        top: 38px;
         right: 0;
         width: min(260px, calc(100cqw - 24px));
         padding: 0 12px;
@@ -1100,6 +1102,7 @@
     }
 
     .stt-app .stt-map__search:focus-within .stt-map__results {
+        top: 74px;
         left: auto;
         right: 0;
         width: min(260px, calc(100cqw - 24px));

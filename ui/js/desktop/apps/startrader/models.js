@@ -48,8 +48,19 @@
         const m = new RegExp('(?:^|;)' + NAME_MARK + '([0-9]+)').exec(String(root.name || ''));
         return m ? Number(m[1]) || 0 : 0;
     }
+    /* A page that has been up for this long was not caught in a reload loop: the earlier reloads are forgotten, so a version
+       change much later in the same tab still heals itself. A loop reloads again within seconds and stays counted. */
+    const LOOP_WINDOW_MS = 60000;
+    function forgetOldReloads() {
+        const up = root.performance && typeof root.performance.now === 'function' ? root.performance.now() : 0;
+        if (!(up > LOOP_WINDOW_MS)) return;
+        reloadsMem = 0;
+        try { root.sessionStorage.removeItem(RELOAD_KEY); } catch (_) { /* memory count only */ }
+        try { root.name = String(root.name || '').replace(new RegExp('(^|;)' + NAME_MARK + '[0-9]+', 'g'), ''); } catch (_) { /* memory only */ }
+    }
     function reloadForNewVersion() {
         if (reloadPending) return false;
+        forgetOldReloads();
         let count = 0;
         try {
             count = Number(root.sessionStorage.getItem(RELOAD_KEY) || 0) || 0;
@@ -811,6 +822,8 @@
         st.ships = {}; st.props = {}; st.stands = {}; st.propStands = {}; st.assets = {};
         st.files = {}; st.filePending = {}; st.fileFailed = {}; st.requested = {};
         st.infos.clear();
+        /* a manifest request still in flight is dropped with the old generation (its late answer is ignored): the next load() asks again */
+        if (!st.manifest) st.manifestP = null;
         const dropped = queue.splice(0, queue.length);
         dropped.forEach((j) => { try { j.resolve(null); } catch (_) { /* settled */ } });
         st.gen++;

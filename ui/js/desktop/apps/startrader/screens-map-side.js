@@ -213,7 +213,10 @@
                 const n = ST.course.counts(w) || { jumps: 0 };
                 text = F('startrader.map.course_line', { name: dest ? dest.name : '', jumps: n.jumps });
             }
-            return E('div', { className: 'stt-map__course', text: text });
+            // what the rest of the course asks of this ship: a hop out of its range, or more fuel than the tanks hold
+            const out = ST.course.outlook ? ST.course.outlook(w) : null;
+            const warn = out && out.blocked ? 'startrader.map.course_range' : (out && out.short ? 'startrader.map.route_fuel' : null);
+            return E('div', { className: 'stt-map__course' }, [text, warn ? E('div', { className: 'stt-map__warn', text: T(warn) }) : null]);
         }
 
         return { dockBlock: dockBlock, systemCard: systemCard, bodyCard: bodyCard, galaxyCard: galaxyCard, courseLine: courseLine };

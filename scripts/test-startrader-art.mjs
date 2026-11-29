@@ -1295,6 +1295,109 @@ await check('sky-palette-final-colours', async () => {
     });
 });
 
+// ---- final round: shared helpers, info cache, mask retry, tint cache ----------------------------------------------
+await check('shipart-shared-helpers', async () => {
+    const A = makeEnv().ST.shipArt;
+    assert.deepEqual(J(A.DAMAGE), { smoke: 0.5, heavy: 0.25 });
+    for (const id of [0, 1, 7, 41, 1234]) {
+        for (const t of [0, 10, 123.5]) {
+            const want = t * 0.12 + ((id * 2.399963) % 6.283185);
+            assert.ok(Math.abs(A.wreckSpin({ id }, t) - want) < 1e-12, 'wreckSpin ' + id + ' ' + t);
+        }
+    }
+    // ten seconds later the wreck has turned by 1.2 rad more
+    assert.ok(Math.abs(A.wreckSpin({ id: 9 }, 10) - A.wreckSpin({ id: 9 }, 0) - 1.2) < 1e-12);
+    assert.deepEqual(J(A.blastOf(19.99)), { big: false, scale: 3.5 });
+    assert.deepEqual(J(A.blastOf(20)), { big: true, scale: 4.5 });
+    assert.deepEqual(J(A.blastOf(60)), { big: true, scale: 4.5 });
+    assert.equal(A.stanceColor('hostile'), '#ff5b45');
+    assert.equal(A.stanceColor('neutral'), '#ffcf6e');
+    assert.equal(A.stanceColor('friendly'), '#64e0a0');
+    assert.equal(A.stanceColor('whatever'), '#ffcf6e');
+    assert.equal(A.stanceColor(undefined), '#ffcf6e');
+    assert.equal(A.stanceColor('constructor'), '#ffcf6e');
+});
+
+await check('shipart-info-cache', async () => {
+    const env = makeEnv();
+    const ST = env.ST;
+    const man = manifestFor();
+    ST.models = { manifest: () => man };
+    ST.shipArt.info('sparrow', 'top');
+    await settle();
+    await settle();
+    const a = ST.shipArt.info('sparrow', 'top');
+    assert.equal(a.fallback, false);
+    assert.equal(a.pending, false);
+    assert.equal(ST.shipArt.info('sparrow', 'top'), a, 'a finished record is built once');
+    assert.notEqual(ST.shipArt.info('sparrow', 'side'), a);
+    // anything that changes (a picture, a mask, the manifest) drops it
+    ST.shipArt.clear();
+    ST.shipArt.info('sparrow', 'top');
+    await settle();
+    await settle();
+    const b = ST.shipArt.info('sparrow', 'top');
+    assert.notEqual(b, a);
+    assert.deepEqual(J(b), J(a));
+    // a silhouette is never cached: it turns into the real picture as soon as that is there
+    const fresh = makeEnv();
+    fresh.ST.models = { manifest: () => null };
+    const s1 = fresh.ST.shipArt.info('sparrow', 'top');
+    assert.equal(s1.fallback, true);
+    assert.notEqual(fresh.ST.shipArt.info('sparrow', 'top'), s1);
+});
+
+await check('shipart-mask-retry', async () => {
+    const env = makeEnv();
+    const ST = env.ST;
+    const man = manifestFor();
+    ST.models = { manifest: () => man };
+    env.fails = (src) => env.maskFails && /mask/.test(src);
+    env.maskFails = true;
+    const lv = { a: '#33aa55', b: '#224488', glow: '#ffffff' };
+    const masks = () => env.images.filter((i) => /top-mask/.test(i.src)).length;
+    ST.shipArt.sprite('sparrow', 'top', lv);
+    await settle();
+    await settle();
+    ST.shipArt.sprite('sparrow', 'top', lv);
+    await settle();
+    assert.equal(masks(), 1, 'one request so far');
+    const base = ST.shipArt.sprite('sparrow', 'top', null);
+    assert.equal(ST.shipArt.sprite('sparrow', 'top', lv), base, 'no recolour without the mask');
+    // not again at once ...
+    env.t += 5000;
+    ST.shipArt.sprite('sparrow', 'top', lv);
+    await settle();
+    assert.equal(masks(), 1, 'not before the retry delay');
+    // ... but once the delay is over and the network is back, the faction colours come
+    env.t += 20000;
+    env.maskFails = false;
+    ST.shipArt.sprite('sparrow', 'top', lv);
+    await settle();
+    await settle();
+    assert.equal(masks(), 2, 'asked again after the delay');
+    ST.shipArt.sprite('sparrow', 'top', lv);
+    env.flushFrames(3);
+    const tinted = ST.shipArt.sprite('sparrow', 'top', lv);
+    assert.notEqual(tinted, base, 'the livery is applied after the retry');
+});
+
+await check('art-tint-key-ignores-size', async () => {
+    const env = await loaded({ a: sheetOf('a', 1, 1, 100, 50, [[10, 5, 60, 30, 10, 5]], 'event') });
+    assert.equal(env.ST.art.draw(makeCtx(), 'a', 0, 0, 0, 100, 50), false);
+    await settle();
+    const ctx = makeCtx();
+    assert.equal(env.ST.art.draw(ctx, 'a', 0, 0, 0, 100, 50, { tint: '#c9b8ff' }), true);
+    const made = env.canvases;
+    // the same picture eased through ten sizes makes no further copy
+    for (let i = 0; i < 10; i++) env.ST.art.draw(ctx, 'a', 0, 0, 0, 20 + i * 7, 10 + i * 3.5, { tint: '#c9b8ff' });
+    assert.equal(env.canvases, made, 'no tinted copy per size');
+    const calls = ctx.calls.filter((c) => c[0] === 'drawImage');
+    assert.equal(calls[0][1].width, 60, 'the copy has the frame size');
+    const last = calls[calls.length - 1];
+    assert.ok(last[1].tag === 'canvas' && last[8] !== calls[0][8], 'and is drawn scaled');
+});
+
 await check('art-file-lines', async () => {
     for (const f of ['art', 'portraits', 'planet-pixels', 'planet-art', 'ship-art', 'prop-art']) {
         const text = fs.readFileSync(path.join(appDir, f + '.js'), 'utf8');

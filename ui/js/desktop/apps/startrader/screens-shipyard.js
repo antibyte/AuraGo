@@ -164,7 +164,7 @@
                 const cells = h('div', { className: 'stt-yard-swatches' });
                 list.forEach(function (hex) {
                     const cell = h('button', {
-                        className: 'stt-yard-swatch', attrs: { type: 'button', title: hex },
+                        className: 'stt-yard-swatch', attrs: { type: 'button', title: hex, 'aria-label': ctx.fill('startrader.yard.swatch_name', { part: ctx.t(labelKey), hex: hex }) },
                         on: { click: function () { g.play(ctx, 'ui.click'); setField(field, hex); } }
                     });
                     cell.style.backgroundColor = hex;
@@ -243,8 +243,23 @@
             g.shipDraw(ctx, c.c2d, state.sel, 'hero', heroLivery(), c.w / 2, c.h / 2 + bob, c.w * 0.84, c.h * 0.84);
         }
 
+        // The length is asked from the art at the moment it is drawn or printed (the sprite's real length once it is loaded, the hull
+        // radius before), so the dimension line and the chip always give one number for the ship that is selected now.
+        function lengthOf(r) {
+            let len = r.length;
+            if (ST.shipArt && typeof ST.shipArt.info === 'function') {
+                try {
+                    const inf = ST.shipArt.info(r.hull, 'side');
+                    if (inf && inf.length > 0) len = inf.length;
+                } catch (e) {
+                    len = r.length;
+                }
+            }
+            return len;
+        }
+
         function lengthText(r) {
-            return ctx.fill('startrader.yard.length', { m: ctx.fmt.num(ST.util.round(r.length, 1), 1) });
+            return ctx.fill('startrader.yard.length', { m: ctx.fmt.num(ST.util.round(lengthOf(r), 1), 1) });
         }
 
         // The ship's real side picture as a blueprint: desaturated, tinted from the deep blueprint blue to the light ink by its
@@ -369,7 +384,18 @@
             paintBlueprint();
         }
 
-        const repaint = g.scheduler(function () { if (state.shown) paintAll(); }, signal);
+        // A picture that arrives later is painted for the ship that is selected when it arrives: the chip is brought up to date
+        // with the dimension line, and nothing is kept from the selection of the moment the picture was asked for.
+        function syncLength() {
+            const r = state.sel ? rowOf(state.sel) : null;
+            if (r && state.lenChip && state.lenFor === r.hull) state.lenChip.textContent = lengthText(r);
+        }
+
+        const repaint = g.scheduler(function () {
+            if (!state.shown) return;
+            syncLength();
+            paintAll();
+        }, signal);
 
         // -- render
         function swatchMark() {
@@ -505,6 +531,8 @@
                     : ctx.fill('startrader.yard.cargo_plain', { cargo: hull.cargo })),
                 chip(ctx.t('startrader.yard.length_label'), lengthText(r), 'stt-yard-chip--len')
             );
+            state.lenChip = facts.querySelector('.stt-yard-chip--len .stt-yard-chip__v');
+            state.lenFor = r.hull;
             // price block
             kvBox.price.hidden = !!r.current;
             kvBox.net.hidden = !!r.current;
@@ -595,6 +623,7 @@
             try {
                 v = ST.shipViewer.create({
                     parent: heroBox, settings: ctx.settings, hull: spec.hull, livery: spec.livery, view: 'hero',
+                    isActive: function () { return typeof ctx.isActive !== 'function' || ctx.isActive() !== false; },
                     onLost: function () { viewerLost(false); }, signal: signal
                 });
             } catch (e) {

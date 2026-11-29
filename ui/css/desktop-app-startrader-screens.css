@@ -1209,6 +1209,10 @@
     opacity: 0.7;
 }
 
+.stt-app .stt-status.stt-is-hosted .stt-status-tabkey {
+    display: none;
+}
+
 .stt-app .stt-status .stt-status-body {
     flex: 1 1 auto;
     min-height: 0;
@@ -1239,7 +1243,9 @@
 .stt-app .stt-status .stt-status-shipright > .stt-status-card:first-child .stt-status-bars { flex: 1 1 auto; justify-content: center; gap: clamp(6px, 2.2vh, 22px); }
 .stt-app .stt-status .stt-status-bars > .stt-g-specs { gap: clamp(6px, 2.2vh, 22px); }
 /* the read-out spreads over the height of its card instead of leaving an empty band under the last bar */
-.stt-app .stt-status .stt-status-shipright > .stt-status-card:first-child .stt-status-bars > .stt-g-specs { flex: 1 1 auto; justify-content: space-evenly; gap: 6px; }
+/* every row of the read-out, the energy meter included, takes the same share of the card's height: the first row sits at the top edge */
+.stt-app .stt-status .stt-status-shipright > .stt-status-card:first-child .stt-status-bars { justify-content: space-between; gap: 6px; }
+.stt-app .stt-status .stt-status-shipright > .stt-status-card:first-child .stt-status-bars > .stt-g-specs { display: contents; }
 
 .stt-app .stt-status .stt-status-shipleft,
 .stt-app .stt-status .stt-status-shipright {

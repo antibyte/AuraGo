@@ -79,6 +79,55 @@
             return true;
         }
 
+        // A lane hop with too little fuel is allowed as a strained hop: the player is told the price first (decision H2).
+        // Returns the numbers of the question, or null when this is not a strained lane hop.
+        function strainQuote(sim, world, toS) {
+            const p = playerEnt(sim);
+            if (!p || !ST.routes || !ST.ships || !ST.world) return null;
+            const check = ST.routes.check(ST.world.galaxy(world), sim.s, toS, p.stats, world.player.ship.fuel);
+            if (check.ok || check.reason !== 'fuel' || !check.lane || !(check.fuel > 0)) return null;
+            const ship = world.player.ship;
+            const hp = ST.ships.stats(ship).hp;
+            const k = ST.world.K && ST.world.K.STRAIN_DMG > 0 ? ST.world.K.STRAIN_DMG : 0.3;
+            const raw = Math.ceil(k * hp * (1 - ship.fuel / check.fuel));
+            const points = Math.max(0, Math.min(raw, Math.round(ship.hp) - 1));
+            const dayK = ST.world.K && ST.world.K.STRAIN_DAYS > 0 ? ST.world.K.STRAIN_DAYS : 1.5;
+            return { points: points, percent: Math.round(100 * points / Math.max(1, hp)), days: Math.round(check.days * dayK * 10) / 10, fuel: ship.fuel };
+        }
+
+        async function strainAction(toS) {
+            const sim = S.sim;
+            const world = S.world;
+            const q = strainQuote(sim, world, toS);
+            if (!q) return false;
+            S.holds += 1;
+            env.syncInput();
+            let ok = false;
+            try {
+                ok = await S.kit.confirm({
+                    titleKey: 'startrader.flow.strainTitle', okKey: 'startrader.flow.strainOk', danger: true,
+                    message: { key: 'startrader.flow.strainText', params: { points: q.points, percent: q.percent, days: { days: q.days } } }
+                });
+            } finally {
+                S.holds -= 1;
+                env.syncInput();
+            }
+            // The flight went on meanwhile (or ended): the answer only counts for the same ship with the same tank.
+            if (!ok || S.disposed || S.sim !== sim || S.state !== 'space' || world.player.ship.fuel !== q.fuel) return false;
+            report('jump', ST.sim.requestJump(sim, world, toS, { strain: true }));
+            return true;
+        }
+
+        // The hop request of the jump key: a refusal for fuel on a lane turns into the strained-hop question.
+        function hopRequest(sim, toS) {
+            const r = ST.sim.requestJump(sim, S.world, toS);
+            if (r && r.ok === false && r.reason === 'fuel' && guard(() => strainQuote(sim, S.world, toS), 'course')) {
+                S.track(strainAction(toS));
+                return;
+            }
+            report('jump', r);
+        }
+
         function setNav(nav) {
             if (!S.sim || S.state !== 'space') return Promise.resolve(false);
             if (nav && nav.kind === 'gate') {
@@ -111,7 +160,7 @@
                     hudMsg({ key: 'startrader.flow.noRoute', params: {} }, 'warn');
                     return;
                 }
-                report('jump', ST.sim.requestJump(sim, S.world, toS));
+                hopRequest(sim, toS);
             },
             autopilot() { report('autopilot', ST.sim.setAutopilot(S.sim, !S.sim.autopilot)); },
             cruise() { report('cruise', ST.sim.toggleCruise(S.sim)); },

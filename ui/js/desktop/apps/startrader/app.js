@@ -91,8 +91,63 @@
         }
     }
 
+    // The window that runs the game (a card is not a game), if there is one besides windowId.
+    function liveSession(windowId) {
+        let found = null;
+        sessions.forEach((s, id) => {
+            if (!found && id !== windowId && !s.card && !s.disposed) found = s;
+        });
+        return found;
+    }
+
+    // Decision G2: one game at a time. A second window runs nothing and writes nothing; it says so and offers the way to the first.
+    function renderCard(host, windowId, shell, other) {
+        const locale = pickLocale(shell);
+        const controller = new AbortController();
+        const sess = { id: windowId, card: true, ready: false, disposed: false, flow: null, dictKeys: 0, locale: locale, music: null, sfx: null, cleanup: null };
+        sessions.set(windowId, sess);
+        const rootEl = plainEl('div', 'stt-app');
+        rootEl.tabIndex = -1;
+        rootEl.setAttribute('lang', locale);
+        rootEl.dataset.sttCard = 'other-window';
+        const title = shell && typeof shell.t === 'function' ? shell.t('desktop.app_startrader') : '';
+        const card = plainEl('div', 'stt-boot');
+        const heading = plainEl('h1', 'stt-boot__title', title && title !== 'desktop.app_startrader' ? title : 'StarTrader');
+        const message = plainEl('p', 'stt-boot__status', '');
+        const hint = plainEl('p', 'stt-boot__status', '');
+        const show = plainEl('button', 'stt-btn stt-btn--primary stt-btn--md', '');
+        const again = plainEl('button', 'stt-btn stt-btn--ghost stt-btn--md', '');
+        show.type = 'button';
+        again.type = 'button';
+        show.addEventListener('click', () => { if (shell && typeof shell.focusWindow === 'function') shell.focusWindow(other.id); }, { signal: controller.signal });
+        again.addEventListener('click', () => render(host, windowId, shell), { signal: controller.signal });
+        [heading, message, hint, show, again].forEach((n) => card.appendChild(n));
+        rootEl.appendChild(card);
+        host.replaceChildren(rootEl);
+        sess.root = rootEl;
+        sess.cleanup = () => {
+            sess.disposed = true;
+            controller.abort();
+            host.replaceChildren();
+        };
+        loadDictionaries(locale, controller.signal).then((d) => {
+            if (sess.disposed) return;
+            const word = (k) => d.dict[k] || d.fallback[k] || k;
+            message.textContent = word('startrader.flow.otherWindow');
+            hint.textContent = word('startrader.flow.otherWindowHint');
+            show.textContent = word('startrader.flow.otherWindowShow');
+            again.textContent = word('startrader.ui.retry');
+            rootEl.dataset.sttReady = '1';
+        }).catch(() => null);
+    }
+
     function render(host, windowId, shell) {
         dispose(windowId);
+        const other = liveSession(windowId);
+        if (other) {
+            renderCard(host, windowId, shell, other);
+            return;
+        }
         const sess = { id: windowId, ready: false, disposed: false, flow: null, dictKeys: 0, locale: 'en', music: null, sfx: null, cleanup: null };
         sessions.set(windowId, sess);
         const locale = pickLocale(shell);
@@ -192,15 +247,20 @@
                 if (root.console && root.console.warn) root.console.warn('[StarTrader] cleanup', err);
             }
         };
-        // What must survive the window closing or the page being left: the settings and an unsaved hub career.
+        // What must survive the window closing or the page being left: the settings and an unsaved hub career, at every
+        // difficulty (decision G1: on hard nothing can be undone by closing the window; the reason 'close' is never skipped).
         const saveBeforeLeaving = () => {
             step(() => {
                 if (!state.flow) return;
                 const st = state.flow.state();
-                if (st.state === 'hub' && st.dirty && st.world && st.world.settings.difficulty !== 'hard') state.flow.autosave('close');
+                if (st.state === 'hub' && st.dirty && st.world) state.flow.autosave('close');
             });
             step(flushSettings);
         };
+        // Decision G3: closing the window in flight asks the same question as Quit to title; anywhere else it closes at once.
+        if (shell && typeof shell.setWindowBeforeClose === 'function') {
+            step(() => shell.setWindowBeforeClose(windowId, () => (sess.disposed || !state.flow ? true : state.flow.confirmClose())));
+        }
         sess.cleanup = () => {
             sess.disposed = true;
             saveBeforeLeaving();
@@ -339,9 +399,13 @@
 
     // ---- debug API ----
 
+    function gameIds() {
+        return Array.from(sessions.keys()).filter((id) => !sessions.get(id).card);
+    }
+
     function current(windowId) {
-        if (windowId && sessions.has(windowId)) return sessions.get(windowId);
-        const ids = Array.from(sessions.keys());
+        if (windowId && sessions.has(windowId) && !sessions.get(windowId).card) return sessions.get(windowId);
+        const ids = gameIds();
         return ids.length ? sessions.get(ids[ids.length - 1]) : null;
     }
 
@@ -357,8 +421,8 @@
 
     const debug = {
         session(windowId) {
-            if (windowId) return sessions.has(windowId) ? windowId : null;
-            const ids = Array.from(sessions.keys());
+            if (windowId) return sessions.has(windowId) && !sessions.get(windowId).card ? windowId : null;
+            const ids = gameIds();
             return ids.length ? ids[ids.length - 1] : null;
         },
         newGame: (opts) => viaDebug((d) => d.newGame(opts), Promise.resolve(null)),
@@ -384,5 +448,9 @@
         world: () => viaDebug((d) => d.world(), null)
     };
 
-    root.StarTraderApp = { render: render, dispose: dispose, debug: debug };
+    // Decision G4: the debug interface exists only when the page set window.StarTraderDebug = true before this file ran
+    // (the harness page does; the shipped desktop never does).
+    const api = { render: render, dispose: dispose };
+    if (root.StarTraderDebug === true) api.debug = debug;
+    root.StarTraderApp = api;
 })(typeof window !== 'undefined' ? window : globalThis);

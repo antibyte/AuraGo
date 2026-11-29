@@ -969,6 +969,31 @@ check('music-dispose-clean', () => {
     assert.equal(e.clock.pending(), 0);
 });
 
+check('music-runtime-log-line-is-not-a-bad-code', () => {
+    // R10: a scheduler or synth log line during playback is noted, never a reason to silence the situation for good
+    const e = musicEnv();
+    e.music.setSituation('title', e.p);
+    const f = e.frames[0];
+    e.emit(f, { startrader: 1, type: 'ready', request: 0, message: 'gain:native' });
+    e.emit(f, { startrader: 1, type: 'playing', request: 1 });
+    assert.equal(e.music.state().state, 'playing');
+    e.emit(f, { startrader: 1, type: 'runtime', request: 1, message: '[cyclist] error: query failed' });
+    e.emit(f, { startrader: 1, type: 'runtime', request: 1, message: '[superdough] error: x' });
+    assert.equal(e.music.state().state, 'playing', 'the playing state stays');
+    assert.equal(e.box.__warnings.length, 1, 'noted once per situation');
+    e.music.setSituation('win', e.p);
+    e.clock.advance(1000);
+    e.emit(f, { startrader: 1, type: 'playing', request: 2 });
+    const sent = e.plays(f).length;
+    e.music.setSituation('title', e.p);
+    e.clock.advance(7000);
+    assert.equal(e.plays(f).length, sent + 1, 'coming back to the same situation plays it again');
+    // the player sends runtime lines under their own type and keeps 'error' for failed evaluations
+    const src = read('ui/js/desktop/apps/startrader/strudel-player.js');
+    assert.ok(src.includes("'runtime'") && src.includes("startsWith('[eval] error')"));
+    assert.ok(src.includes('ctx.resume().catch'), 'the sound button survives a rejected resume');
+});
+
 // ---------------------------------------------------------------- static checks
 
 check('player-protocol-static', () => {

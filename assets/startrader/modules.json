@@ -446,6 +446,11 @@
       "kind": "dom"
     },
     {
+      "file": "screens-outfitter-model.js",
+      "wp": "G",
+      "kind": "dom"
+    },
+    {
       "file": "screens-outfitter.js",
       "wp": "G",
       "kind": "dom"

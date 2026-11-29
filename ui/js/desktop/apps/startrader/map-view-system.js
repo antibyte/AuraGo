@@ -6,8 +6,13 @@
     const TWO_PI = Math.PI * 2;
     const FONT = '11px "Share Tech Mono", monospace';
     const SHADE = 'rgba(6,10,24,0.78)';
-    const ZONE_RADIUS = 2500;
+    const ZONE_FALLBACK = 2500; // the core's JUMP_CLEAR, read from ST.sim.C when the core is there
     const DOCK_RING = 400;
+    const PAD = 6; // the least air between two drawn bodies
+    const SR_MIN = 16; // the least drawn star radius in pixels (its disc is CORE_K of it): a star always reads as a star
+    const CORE_K = 0.55; // the star's drawn disc, as a share of its radius in pixels
+    const COMPANION_AT = 2.5; // G8: the companion's centre in star radii (+x of the simulation plane) ...
+    const COMPANION_R = 0.6; // ... and its radius in star radii
     const GATE_MAX = 19800;
     const DOCK_COLOR = '#f2a93b';
     const SHIP_PX = 26;
@@ -96,6 +101,82 @@
         return 20 + clamp((rad - 300) / 600, 0, 1) * 8;
     }
 
+    function jumpClear() {
+        const C = ST.sim && ST.sim.C;
+        return C && Number.isFinite(C.JUMP_CLEAR) ? C.JUMP_CLEAR : ZONE_FALLBACK;
+    }
+
+    function stationLikeOf(b) {
+        return b.body.kind === 'station' || (b.body.kind === 'asteroid' && !!b.dock);
+    }
+
+    // The chart is a chart, not a scale drawing: where the true orbits would draw bodies on each other or on the star (a red dwarf with
+    // close orbits), the distances from the star are stretched just enough to keep every orbit clear of the star and of the next
+    // orbit. The stretch is one increasing function of the distance from the star (anchors: the star's clearance, each orbit of a
+    // planet or moon, the two edges of the belt), so order and directions stay true, and so does "inside or outside a ring round the star".
+    function radialMap(items, system, z, starClear) {
+        const anchors = [];
+        items.forEach(function (it) {
+            if (stationLikeOf(it.b)) return;
+            anchors.push({ t: Math.hypot(it.b.x, it.b.y) * z, rad: it.r * (it.b.body.rings ? 1.5 : 1), belt: -1 });
+        });
+        if (system.belt) {
+            anchors.push({ t: system.belt.r0 * z, rad: 0, belt: 0 });
+            anchors.push({ t: system.belt.r1 * z, rad: 0, belt: 1 });
+        }
+        anchors.sort(function (a, b) { return a.t - b.t || a.belt - b.belt; });
+        const merged = [];
+        anchors.forEach(function (a) {
+            const back = merged[merged.length - 1];
+            if (back && a.belt < 0 && back.belt < 0 && Math.abs(a.t - back.t) < 0.5) back.rad = Math.max(back.rad, a.rad); // one orbit, the larger body counts
+            else merged.push({ t: a.t, rad: a.rad, belt: a.belt });
+        });
+        const T = [0];
+        const D = [0];
+        let prevD = 0;
+        let prevRad = starClear;
+        let first = true;
+        let beltT = 0;
+        let beltD = 0;
+        let shift = 0;
+        merged.forEach(function (a) {
+            let need = prevD + prevRad + a.rad + (first ? 0 : PAD);
+            if (a.belt === 0) beltT = a.t;
+            if (a.belt === 1) need = Math.max(need, beltD + (a.t - beltT));
+            const d = Math.max(a.t, need);
+            if (a.belt === 0) beltD = d;
+            T.push(a.t);
+            D.push(d);
+            shift = Math.max(shift, d - a.t);
+            prevD = d;
+            prevRad = a.rad;
+            first = false;
+        });
+        if (shift <= 4) {
+            // drawn apart by a few pixels at most: the true chart stands
+            const same = function (d) { return d; };
+            same.shift = 0;
+            same.outer = 0;
+            return same;
+        }
+        const n = T.length;
+        const last = D[n - 1] - T[n - 1];
+        const fn = function (d) {
+            if (!(d > 0)) return 0;
+            if (d >= T[n - 1]) return d + last;
+            for (let i = 1; i < n; i++) {
+                if (d <= T[i]) {
+                    const k = (d - T[i - 1]) / ((T[i] - T[i - 1]) || 1);
+                    return D[i - 1] + k * (D[i] - D[i - 1]);
+                }
+            }
+            return d;
+        };
+        fn.shift = shift;
+        fn.outer = last; // the stretch beyond the outermost orbit, in pixels
+        return fn;
+    }
+
     function layoutOf(data, cam, w, h) {
         const key = w + 'x' + h + '|' + cam.cx + '|' + cam.cy + '|' + cam.zoom;
         if (data.lay && data.lay.key === key) return data.lay;
@@ -104,10 +185,31 @@
         // the drawn sizes follow the zoom a little and the size of the frame a lot (a small chart gets smaller spheres)
         const f = clamp(Math.sqrt(z / cam.z0), 0.85, 2) * clamp(Math.min(w, h) / 440, 0.5, 1.1);
         const star = M.toScreen(cam, 'system', w, h, 0, 0);
+        const sr = Math.max(SR_MIN, data.system.star.radius * z);
+        const starClear = sr * CORE_K * (data.system.star.binary ? COMPANION_AT + COMPANION_R : 1) + 8;
         const items = data.bodies.map(function (b, idx) {
             const p = M.toScreen(cam, 'system', w, h, b.x, b.y);
             return { b: b, idx: idx, id: b.body.id, p: p, r: clamp(Math.max(nominalR(b.body) * f, b.r * z), 3, 2000), true_: [p[0], p[1]], moved: false, flex: b.r * z < nominalR(b.body) * f };
         });
+        const radial = radialMap(items, data.system, z, starClear);
+        const warped = radial.shift > 0;
+        // every point of the chart (a body, the ship, traffic, the gate) is stretched the same way
+        const pos = function (x, y) {
+            const p = M.toScreen(cam, 'system', w, h, x, y);
+            if (!warped) return p;
+            const dx = p[0] - star[0];
+            const dy = p[1] - star[1];
+            const d = Math.hypot(dx, dy);
+            if (d < 1e-6) return p;
+            const k = radial(d) / d;
+            return [star[0] + dx * k, star[1] + dy * k];
+        };
+        if (warped) {
+            items.forEach(function (it) {
+                it.p = pos(it.b.x, it.b.y);
+                it.true_ = [it.p[0], it.p[1]];
+            });
+        }
         const byI = {};
         items.forEach(function (it) { byI[it.b.body.i] = it; });
         const isChild = function (it) { return typeof it.b.body.parent === 'number' && it.b.body.parent >= 0 && !!byI[it.b.body.parent]; };
@@ -148,9 +250,9 @@
         });
         // a free station is never drawn on the asteroid belt
         const belt = data.system.belt;
+        const b0 = belt ? radial(belt.r0 * z) : 0;
+        const b1 = belt ? radial(belt.r1 * z) : 0;
         if (belt) {
-            const b0 = belt.r0 * z;
-            const b1 = belt.r1 * z;
             items.forEach(function (it) {
                 // a mining rig (a docked rock) is a station too: its icon and ring leave the band
                 if (it.b.body.kind !== 'station' && !(it.b.body.kind === 'asteroid' && it.b.dock)) return;
@@ -160,17 +262,17 @@
                 // the dock ring (1.25 r + 5) and the halo of the icon stay clear of the dotted band as well
                 const pad = it.r * 1.25 + 12;
                 if (d + pad > b0 && d - pad < b1) {
-                    const to = (d - b0) < (b1 - d) ? b0 - pad : b1 + pad;
+                    const to = (d - b0) < (b1 - d) ? Math.max(b0 - pad, starClear + pad) : b1 + pad;
                     it.p = [star[0] + dx / d * to, star[1] + dy / d * to];
                     it.moved = true;
                 }
             });
         }
         // a station never sits on another body's disc or ring: it moves to the nearest free spot around its parent (or where it is)
-        const stationLike = function (it) { return it.b.body.kind === 'station' || (it.b.body.kind === 'asteroid' && it.b.dock); };
+        const stationLike = function (it) { return stationLikeOf(it.b); };
         const discR = function (o) { return o.r * (o.b.body.rings ? 2.1 : 1); };
-        const b0s = belt ? belt.r0 * z : 0;
-        const b1s = belt ? belt.r1 * z : 0;
+        const b0s = b0;
+        const b1s = b1;
         items.forEach(function (it) {
             if (!stationLike(it)) return;
             const mine = it.r * 1.25 + 6;
@@ -180,7 +282,7 @@
                     if (o === it) continue;
                     if (Math.hypot(x - o.p[0], y - o.p[1]) < discR(o) + mine + (stationLike(o) ? it.r * 0.4 : 0)) return true;
                 }
-                if (Math.hypot(x - star[0], y - star[1]) < mine + 14) return true;
+                if (Math.hypot(x - star[0], y - star[1]) < mine + starClear) return true; // never on the star (or its companion)
                 if (belt) {
                     const d = Math.hypot(x - star[0], y - star[1]);
                     if (d + mine + 6 > b0s && d - mine - 6 < b1s) return true;
@@ -193,7 +295,7 @@
             const cy = par ? par.p[1] : it.p[1];
             const base = par ? par.r * (par.b.body.rings ? 2.1 : 1) + mine + 2 : mine + 6;
             const away = Math.atan2(cy - star[1], cx - star[0]);
-            for (let k = 0; k < 4; k++) {
+            for (let k = 0; k < 8; k++) {
                 for (let a = 0; a < 12; a++) {
                     const ang = away + (a % 2 ? 1 : -1) * Math.ceil(a / 2) * Math.PI / 6;
                     const x = cx + Math.cos(ang) * (base + k * 10);
@@ -205,10 +307,27 @@
                     }
                 }
             }
+            // nothing free around it: at least off the star, in its own direction
+            const sd = Math.hypot(it.p[0] - star[0], it.p[1] - star[1]);
+            if (sd < mine + starClear) {
+                const ux = sd < 0.5 ? 1 : (it.p[0] - star[0]) / sd;
+                const uy = sd < 0.5 ? 0 : (it.p[1] - star[1]) / sd;
+                it.p = [star[0] + ux * (mine + starClear + 2), star[1] + uy * (mine + starClear + 2)];
+                it.moved = true;
+            }
         });
         const byId = {};
         items.forEach(function (it) { byId[it.id] = it; });
-        data.lay = { key: key, items: items, byId: byId, star: star };
+        // the orbit lines and the belt band as drawn, and the stretch itself for the ring round the star
+        const orbits = [];
+        const seenOrbit = new Set();
+        data.bodies.forEach(function (b) {
+            const orbit = Math.round(Math.hypot(b.x, b.y));
+            if (seenOrbit.has(orbit) || orbit < 1) return;
+            seenOrbit.add(orbit);
+            orbits.push(radial(orbit * z));
+        });
+        data.lay = { key: key, items: items, byId: byId, star: star, pos: pos, radial: radial, warped: warped, orbits: orbits, band: belt ? [b0, b1] : null, starClear: starClear, sr: sr };
         return data.lay;
     }
 
@@ -299,6 +418,7 @@
         const accent = look.accent;
         const world = look.world;
         const lay = layoutOf(data, cam, w, h);
+        const Q = lay.pos; // a place of the simulation on the chart, drawn apart near the star like the bodies
 
         M.backdrop(c2d, cam, w, h, {}, '', ST.util.mixHex('#04060c', starColor, 0.07), 0, 0);
         // the star's warm wash over the dark chart: the system reads as lit by its sun, not as a bare diagram
@@ -322,18 +442,25 @@
         });
         c2d.restore();
 
-        // no-jump zones
-        const zone = ZONE_RADIUS * z;
+        // no-jump zones: the core refuses a jump within (radius + JUMP_CLEAR) of the star and of every body, round its true place. On a
+        // chart drawn apart near the star only the star's zone is drawn (round the star, so "inside" stays true under the stretch).
+        const clear = jumpClear();
+        const zone = lay.radial((system.star.radius + clear) * z);
         c2d.save();
         c2d.fillStyle = ink;
         c2d.globalAlpha = 0.06;
         c2d.beginPath();
         c2d.moveTo(star[0] + zone, star[1]);
         c2d.arc(star[0], star[1], zone, 0, TWO_PI);
-        lay.items.forEach(function (it) {
-            c2d.moveTo(it.p[0] + zone, it.p[1]);
-            c2d.arc(it.p[0], it.p[1], zone, 0, TWO_PI);
-        });
+        if (!lay.warped) {
+            data.bodies.forEach(function (b) {
+                if (b.body.kind === 'gate') return;
+                const p = P(b.x, b.y);
+                const rr = (b.r + clear) * z;
+                c2d.moveTo(p[0] + rr, p[1]);
+                c2d.arc(p[0], p[1], rr, 0, TWO_PI);
+            });
+        }
         c2d.fill();
         c2d.globalAlpha = 0.14;
         c2d.strokeStyle = ink;
@@ -346,22 +473,17 @@
         c2d.strokeStyle = ink;
         c2d.globalAlpha = 0.25;
         c2d.lineWidth = 1;
-        const seen = new Set();
-        const orbitPx = [];
-        data.bodies.forEach(function (b) {
-            const orbit = Math.round(Math.hypot(b.x, b.y));
-            if (seen.has(orbit) || orbit < 1) return;
-            seen.add(orbit);
-            orbitPx.push(orbit * z);
+        const orbitPx = lay.orbits;
+        orbitPx.forEach(function (rr) {
             c2d.beginPath();
-            c2d.arc(star[0], star[1], orbit * z, 0, TWO_PI);
+            c2d.arc(star[0], star[1], rr, 0, TWO_PI);
             c2d.stroke();
         });
         c2d.restore();
-        const band = system.belt ? [system.belt.r0 * z, system.belt.r1 * z] : null;
-        if (system.belt) {
-            const mid = (system.belt.r0 + system.belt.r1) / 2 * z;
-            const width = Math.max(2, (system.belt.r1 - system.belt.r0) * z);
+        const band = lay.band;
+        if (band) {
+            const mid = (band[0] + band[1]) / 2;
+            const width = Math.max(2, band[1] - band[0]);
             c2d.save();
             c2d.strokeStyle = ink;
             c2d.globalAlpha = 0.07;
@@ -376,7 +498,7 @@
         }
 
         // star
-        const sr = Math.max(6, system.star.radius * z);
+        const sr = lay.sr;
         const glow = c2d.createRadialGradient(star[0], star[1], 0, star[0], star[1], sr * 2.6);
         glow.addColorStop(0, M.rgba(starColor, 0.95));
         glow.addColorStop(0.38, M.rgba(starColor, 0.5));
@@ -385,11 +507,22 @@
         c2d.fillRect(star[0] - sr * 2.6, star[1] - sr * 2.6, sr * 5.2, sr * 5.2);
         c2d.fillStyle = starColor;
         c2d.beginPath();
-        c2d.arc(star[0], star[1], sr * 0.55, 0, TWO_PI);
+        c2d.arc(star[0], star[1], sr * CORE_K, 0, TWO_PI);
         c2d.fill();
         if (system.star.binary) {
+            // G8: the companion, as in the other views: a disc of 0.6 star radii, its centre 2.5 star radii from the star's centre in +x
+            // (the drawn disc stands for the star's radius), in the star's colour darkened by a fifth
+            const vr = sr * CORE_K;
+            const cc = ST.util.mixHex(starColor, '#000000', 0.2);
+            const cx = star[0] + COMPANION_AT * vr;
+            const cg = c2d.createRadialGradient(cx, star[1], 0, cx, star[1], vr * COMPANION_R * 2.4);
+            cg.addColorStop(0, M.rgba(cc, 0.55));
+            cg.addColorStop(1, M.rgba(cc, 0));
+            c2d.fillStyle = cg;
+            c2d.fillRect(cx - vr * COMPANION_R * 2.4, star[1] - vr * COMPANION_R * 2.4, vr * COMPANION_R * 4.8, vr * COMPANION_R * 4.8);
+            c2d.fillStyle = cc;
             c2d.beginPath();
-            c2d.arc(star[0] + sr * 1.05, star[1] - sr * 0.3, sr * 0.3, 0, TWO_PI);
+            c2d.arc(cx, star[1], vr * COMPANION_R, 0, TWO_PI);
             c2d.fill();
         }
 
@@ -429,7 +562,7 @@
 
         // gate
         if (data.gate) {
-            const p = P(data.gate.x, data.gate.y);
+            const p = Q(data.gate.x, data.gate.y);
             c2d.save();
             c2d.strokeStyle = ink;
             c2d.lineWidth = 2;
@@ -451,10 +584,10 @@
         // the nav target of the flight: a diamond, and a dashed line from the ship
         if (data.nav) {
             const navIt = data.nav.id ? lay.byId[data.nav.id] : null;
-            const p = navIt ? navIt.p : P(data.nav.x, data.nav.y);
+            const p = navIt ? navIt.p : Q(data.nav.x, data.nav.y);
             c2d.save();
             if (data.player) {
-                const from = P(data.player.x, data.player.y);
+                const from = Q(data.player.x, data.player.y);
                 c2d.strokeStyle = accent;
                 c2d.globalAlpha = 0.55;
                 c2d.lineWidth = 1.2;
@@ -481,14 +614,14 @@
 
         // traffic
         data.contacts.forEach(function (c) {
-            const p = P(c.x, c.y);
+            const p = Q(c.x, c.y);
             arrow(c2d, p[0], p[1], c.heading, 5, M.STANCE[c.stance] || M.STANCE.neutral);
         });
         // the player: in flight at the ship's place, docked beside the port's body (outward, heading along the orbit)
         let shipAt = null;
         const ownShip = world.player && world.player.ship ? world.player.ship : null;
         if (data.player) {
-            const p = P(data.player.x, data.player.y);
+            const p = Q(data.player.x, data.player.y);
             shipAt = { x: p[0], y: p[1] };
             shipMarker(c2d, look, data.player.hull || (ownShip && ownShip.hull), data.player.livery || (ownShip && ownShip.livery), p[0], p[1], data.player.heading || 0, SHIP_PX);
         } else if (world.loc.dock && world.loc.g === data.g && world.loc.s === data.s && lay.byId[world.loc.dock]) {
@@ -522,9 +655,9 @@
                 rr = Math.max(8, it.r * (it.b.body.kind === 'station' ? 1.25 : 1) + 5);
             } else if (pick.kind === 'ship') {
                 const c = data.contacts.find(function (e) { return e.id === pick.entId; });
-                if (c) p = P(c.x, c.y);
+                if (c) p = Q(c.x, c.y);
             } else if (pick.kind === 'gate' && data.gate) {
-                p = P(data.gate.x, data.gate.y);
+                p = Q(data.gate.x, data.gate.y);
                 rr = 15;
             } else if (pick.kind === 'system') {
                 p = star;
@@ -568,12 +701,12 @@
         });
         placer.block(star[0] - sr * 1.2, star[1] - sr * 1.2, sr * 2.4, sr * 2.4);
         if (data.gate) {
-            const gp = M.toScreen(cam, 'system', w, h, data.gate.x, data.gate.y);
+            const gp = o.lay.pos(data.gate.x, data.gate.y);
             placer.block(gp[0] - 17, gp[1] - 17, 34, 34);
         }
         if (o.shipAt) placer.block(o.shipAt.x - SHIP_PX * 0.7, o.shipAt.y - SHIP_PX * 0.7, SHIP_PX * 1.4, SHIP_PX * 1.4);
         if (data.nav) {
-            const np = M.toScreen(cam, 'system', w, h, data.nav.x, data.nav.y);
+            const np = o.lay.pos(data.nav.x, data.nav.y);
             placer.block(np[0] - 15, np[1] - 15, 30, 30);
         }
         const wanted = o.names.slice().sort(function (a, b) {
@@ -685,14 +818,14 @@
         const lay = layoutOf(data, cam, w, h);
         const out = [];
         data.contacts.forEach(function (c) {
-            const p = M.toScreen(cam, 'system', w, h, c.x, c.y);
+            const p = lay.pos(c.x, c.y);
             out.push({ kind: 'ship', g: data.g, s: data.s, entId: c.id, sx: p[0], sy: p[1] });
         });
         lay.items.forEach(function (it) {
             out.push({ kind: 'body', g: data.g, s: data.s, bodyId: it.id, sx: it.p[0], sy: it.p[1], hitR: it.r + 2 });
         });
         if (data.gate) {
-            const p = M.toScreen(cam, 'system', w, h, data.gate.x, data.gate.y);
+            const p = lay.pos(data.gate.x, data.gate.y);
             out.push({ kind: 'gate', g: data.g, s: data.s, sx: p[0], sy: p[1] });
         }
         const sp = M.toScreen(cam, 'system', w, h, 0, 0);
@@ -706,9 +839,28 @@
         return null;
     }
 
+    // The fitted extent, with the stretch of a chart drawn apart near the star added (the outer bodies move out by that much).
+    function boundsOf(data, w, h) {
+        if (!(w > 0 && h > 0) || !ST.mapMath) return data.bounds;
+        const key = w + 'x' + h;
+        if (data.fitKey === key) return data.fitBounds;
+        let b = data.bounds;
+        for (let i = 0; i < 2; i++) {
+            const cam = ST.mapMath.fit('system', w, h, b);
+            const lay = layoutOf(data, cam, w, h);
+            const add = lay.radial.outer / (cam.zoom || 1);
+            if (!(add > 0)) break;
+            const e = data.bounds.x1 + add;
+            b = { x0: -e, y0: -e, x1: e, y1: e };
+        }
+        data.fitKey = key;
+        data.fitBounds = b;
+        return b;
+    }
+
     ST.mapViewModes = ST.mapViewModes || {};
     ST.mapViewModes.system = {
-        bounds: function (data) { return data.bounds; },
+        bounds: boundsOf,
         data: systemData,
         draw: drawSystem,
         points: systemPoints,

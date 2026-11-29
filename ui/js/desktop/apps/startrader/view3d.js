@@ -8,7 +8,8 @@
     const PART_NAMES = ['sky', 'planets', 'ships', 'particles', 'fx', 'post', 'hyper', 'cameras'];
     const DEFAULT_PALETTE = { a: '#3a5a8a', b: '#c8742e', c: '#ffd9a0', sky: '#050814' };
 
-    /* K.0 rule 11: one row per key, one column per tier (low, medium, high, ultra). msaa stays 0 in every tier: a multisampled
+    /* K.0 rule 11: one row per key, one column per tier (low, medium, high, ultra); every row is read by a part (draw-call and
+       triangle budgets are not rows: the governor steers by measured frame time). msaa stays 0 in every tier: a multisampled
        half-float composer target showed black pictures on every third frame in the real browser; ultra gets its edges from
        SMAA at a pixel ratio of 2. */
     const ROWS = {
@@ -16,12 +17,10 @@
         aa: ['none', 'fxaa', 'smaa', 'smaa'], msaa: [0, 0, 0, 0], skyFace: [384, 512, 1024, 1024],
         env: [false, true, true, true], stars: [1500, 3000, 5000, 8000], twinkle: [false, false, true, true],
         planetTex: [512, 1024, 2048, 2048], planetSeg: [32, 48, 64, 96], clouds: ['nearest', 'all', 'all', 'all'], atmosphere: ['nearest', 'all', 'all', 'all'],
-        shellsAll: [false, true, true, true],
         flare: [false, true, true, true], particles: [600, 1500, 3000, 5000], fxScale: [0.4, 0.7, 1.0, 1.3],
         bolts: [128, 256, 512, 512], trailPoints: [0, 16, 24, 32], beltRocks: [150, 400, 800, 1200],
         beltDust: [1500, 3000, 5000, 8000], rockSpin: [false, true, true, true], flashLights: [0, 1, 2, 2],
-        shipsFull: [8, 14, 24, 40], shields: [4, 8, 12, 16], calls: [120, 180, 260, 350],
-        triangles: [250000, 500000, 900000, 1500000]
+        shipsFull: [8, 14, 24, 40], shields: [4, 8, 12, 16]
     };
     const QUALITY = (function () {
         const table = {};
@@ -53,22 +52,46 @@
         try { return (typeof s === 'function' ? s() : s) || {}; } catch (_) { return {}; }
     }
 
-    let supportedCache = null;
-    function supported() {
-        if (supportedCache !== null) return supportedCache;
-        let ok = false;
+    /* True when the context is a software rasteriser (SwiftShader, llvmpipe, the Windows basic driver). The names come from the debug
+       extension when the browser offers it; the plain renderer and vendor strings are asked as well. */
+    function softwareGl(gl) {
+        const names = [];
+        try {
+            const ext = gl.getExtension('WEBGL_debug_renderer_info');
+            if (ext) { names.push(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL), gl.getParameter(ext.UNMASKED_VENDOR_WEBGL)); }
+            names.push(gl.getParameter(gl.RENDERER), gl.getParameter(gl.VENDOR));
+        } catch (_) { /* what was read is judged */ }
+        const name = names.map((n) => String(n || '')).join(' ');
+        return /swiftshader|llvmpipe|software/i.test(name) || /basic render/i.test(name);
+    }
+
+    /* What this browser can do for the 3D view, asked once with a canvas of its own: { webgl2, software, ok, reason }.
+       reason is '' (3D is possible), 'webgl2' (no WebGL 2 context), 'software' (only a software rasteriser) or 'unsupported'
+       (no three.js or no page). The settings screen reads it to say why 3D is not offered. */
+    let probeCache = null;
+    function probe() {
+        if (probeCache) return probeCache;
+        const out = { webgl2: false, software: false, ok: false, reason: 'unsupported' };
         try {
             if (T3() && root.document && typeof T3().WebGLRenderer === 'function') {
                 const c = root.document.createElement('canvas');
-                const gl = c.getContext('webgl2') || c.getContext('webgl');
-                ok = !!gl;
-                const lose = gl && gl.getExtension ? gl.getExtension('WEBGL_lose_context') : null;
-                if (lose) lose.loseContext();
+                const gl = c.getContext('webgl2');
+                out.reason = 'webgl2';
+                if (gl) {
+                    out.webgl2 = true;
+                    out.software = softwareGl(gl);
+                    out.reason = out.software ? 'software' : '';
+                    out.ok = !out.software;
+                    const lose = gl.getExtension ? gl.getExtension('WEBGL_lose_context') : null;
+                    if (lose) lose.loseContext();
+                }
             }
-        } catch (_) { ok = false; }
-        supportedCache = ok;
-        return ok;
+        } catch (_) { out.ok = false; }
+        probeCache = Object.freeze(out);
+        return probeCache;
     }
+    /* WebGL 2 is needed (three.js has no WebGL 1 path); a software rasteriser is a separate reason. */
+    function supported() { return probe().webgl2; }
 
     function fail(reason) { api.lastFailure = reason; return null; }
 
@@ -100,20 +123,14 @@
         let renderer = null;
         try {
             renderer = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
-        } catch (_) { return fail('renderer'); }
+        } catch (_) { return fail(probe().webgl2 ? 'renderer' : 'webgl2'); }
         const gl = renderer.getContext ? renderer.getContext() : null;
         if (!gl) { try { renderer.dispose(); } catch (_) { /* nothing to free */ } return fail('renderer'); }
-        if (quality0 === 'auto') {
-            let name = '';
-            try {
-                const ext = gl.getExtension('WEBGL_debug_renderer_info');
-                name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : '';
-            } catch (_) { name = ''; }
-            if (/swiftshader|llvmpipe|software/i.test(name)) {
-                try { renderer.dispose(); } catch (_) { /* already gone */ }
-                loseContext(renderer);
-                return fail('software');
-            }
+        /* every quality setting is judged: an explicit tier on a software rasteriser would run at a few frames a second with the governor off */
+        if (softwareGl(gl)) {
+            try { renderer.dispose(); } catch (_) { /* already gone */ }
+            loseContext(renderer);
+            return fail('software');
         }
         renderer.outputColorSpace = T.SRGBColorSpace;
         renderer.toneMapping = T.NeutralToneMapping;
@@ -152,6 +169,15 @@
         far.camera.position.copy(near.camera.position);
 
         const parts = {};
+        const turns = new Set();
+        function turn() {
+            if (disposed || typeof root.setTimeout !== 'function') return Promise.resolve();
+            return new Promise((resolve) => {
+                const rec = { id: 0, resolve };
+                rec.id = root.setTimeout(() => { turns.delete(rec); resolve(); }, 0);
+                turns.add(rec);
+            });
+        }
         const K = {
             T, renderer, canvas, far, near, q: QUALITY[tier], tier,
             opts: { grain: !!settings().grain, reducedMotion: false },
@@ -166,6 +192,14 @@
                 return null;
             },
             spawn(kind, params) { if (parts.fx && parts.fx.spawn) parts.fx.spawn(kind, params); },
+            /* 1 while the picture is drawn without the composer (a tier without post, or a composer that failed): shaders then encode sRGB themselves */
+            srgb() {
+                const p = parts.post;
+                if (p && typeof p.enabled === 'boolean') return p.enabled ? 0 : 1;
+                return K.q && K.q.post === false ? 1 : 0;
+            },
+            /* a turn of the event loop for long set-up work (resolved at once when the view is gone) */
+            yieldNow() { return turn(); },
             shake(amount) { if (!K.opts.reducedMotion && parts.cameras && parts.cameras.shake) parts.cameras.shake(amount); }
         };
         function reducedNow() {
@@ -176,6 +210,8 @@
         K.opts.reducedMotion = reducedNow();
 
         function teardown() {
+            turns.forEach((rec) => { if (typeof root.clearTimeout === 'function') root.clearTimeout(rec.id); rec.resolve(); });
+            turns.clear();
             for (let i = PART_NAMES.length - 1; i >= 0; i--) {
                 const part = parts[PART_NAMES[i]];
                 if (part && part.dispose) { try { part.dispose(); } catch (_) { /* keep disposing */ } }
@@ -361,20 +397,64 @@
                 const again = ST.models.load();
                 if (again && typeof again.then === 'function') again.then(() => { if (my === token && !disposed) ST.models.preload(propIds(s, system)); });
             }
-            const jobs = [];
+            /* The parts are set up one after the other with a turn of the event loop between them, so that the loading card keeps moving
+               (the nebula bake and the planet textures go on in slices of their own and are counted by pending()). */
+            let held = false;
+            if (drawn === 0) { gate++; held = true; gateUntil = nowMs() + GATE_MAX_MS; }
+            const release = () => { if (held) { held = false; gate = Math.max(0, gate - 1); } };
             const fatal = { ships: 1, sky: 1, planets: 1 };
-            for (const n of ['ships', 'fx', 'particles', 'sky', 'planets']) {
-                const part = parts[n];
-                if (!part || !part.setSystem) continue;
-                const warn = (err) => { if (root.console) root.console.warn('StarTrader view3d: setSystem', n, err); if (fatal[n]) throw err; };
-                try { jobs.push(Promise.resolve(part.setSystem(spec)).catch(warn)); } catch (err) {
-                    if (fatal[n]) return Promise.reject(err);
-                    if (root.console) root.console.warn('StarTrader view3d: setSystem', n, err);
-                }
-            }
+            const order = ['ships', 'fx', 'particles', 'sky', 'planets'];
             post.setGrade(K.palette, K.opts);
-            return Promise.all(jobs).then(() => {
-                if (my === token && !disposed) post.setGrade(K.palette, K.opts);
+            const run = (i) => {
+                if (my !== token || disposed) return Promise.resolve();
+                if (i >= order.length) return Promise.resolve();
+                const n = order[i];
+                const part = parts[n];
+                if (!part || !part.setSystem) return run(i + 1);
+                const warn = (err) => { if (root.console) root.console.warn('StarTrader view3d: setSystem', n, err); if (fatal[n]) throw err; };
+                let p;
+                try { p = Promise.resolve(part.setSystem(spec)); } catch (err) {
+                    if (fatal[n]) return Promise.reject(err);
+                    warn(err);
+                    p = Promise.resolve();
+                }
+                return p.catch(warn).then(() => turn()).then(() => run(i + 1));
+            };
+            return turn().then(() => run(0)).then(() => {
+                if (my !== token || disposed) { release(); return; }
+                post.setGrade(K.palette, K.opts);
+                warmUp(my, release);
+            }, (err) => { release(); throw err; });
+        }
+
+        /* Until the first picture the frames are not drawn while the set-up slices run and the programs of both scenes are linked in
+           parallel with the page (compileAsync), for at most GATE_MAX_MS; pending() counts it. */
+        const GATE_MAX_MS = 6000;
+        let gate = 0;
+        let gateUntil = 0;
+        let warmed = false;
+        function warmUp(my, release) {
+            if (typeof renderer.compileAsync !== 'function' || typeof renderer.getRenderTarget !== 'function' || drawn > 0) { release(); return; }
+            const link = (sc) => {
+                if (my !== token || disposed || lost) return Promise.resolve();
+                try {
+                    const prev = renderer.getRenderTarget();
+                    const target = post.target ? post.target() : null;
+                    if (target) renderer.setRenderTarget(target);
+                    let p = null;
+                    try { p = renderer.compileAsync(sc.scene, sc.camera); } finally { renderer.setRenderTarget(prev); }
+                    return Promise.resolve(p).catch(() => null);
+                } catch (_) { return Promise.resolve(); }
+            };
+            const passes = (i) => {
+                if (my !== token || disposed || lost || typeof post.warmPass !== 'function') return Promise.resolve();
+                let more = false;
+                try { more = post.warmPass(i); } catch (_) { more = false; }
+                return more ? turn().then(() => passes(i + 1)) : Promise.resolve();
+            };
+            link(far).then(() => turn()).then(() => link(near)).then(() => turn()).then(() => passes(0)).catch(() => null).then(() => {
+                warmed = true;
+                release();
             });
         }
 
@@ -497,6 +577,7 @@
         }
         function render(frame) {
             if (disposed || lost || K.size.w === 0 || !frame) return;
+            if (gate > 0 && drawn === 0 && nowMs() < gateUntil) return;   // set-up slices run and the programs are still being linked off the main thread
             const t0 = nowMs();
             const rawDt = clamp(Number(frame.dt) || 0, 0, 0.1);
             const reduced = reducedNow();
@@ -527,8 +608,8 @@
             sinceSet += rawDt;
             if (!frame.paused && !hyperActive && sinceSet > 1) governor(rawDt);
             commitSize();
-            if (drawn === 0) {
-                /* link the shaders of both scenes before the first picture that is shown */
+            if (drawn === 0 && !warmed) {
+                /* no parallel link possible: link the shaders of both scenes before the first picture that is shown */
                 try { renderer.compile(far.scene, far.camera); renderer.compile(near.scene, near.camera); } catch (_) { /* compiled on first draw */ }
             }
             renderer.info.reset();
@@ -548,8 +629,12 @@
            Stand-ins that stay because a file failed for good are not counted. */
         function pending() {
             if (disposed) return 0;
+            /* slices of the set-up that are still to run: the nebula bake, the first planet textures, the shader link */
+            let busy = gate > 0 && nowMs() < gateUntil ? gate : 0;
+            try { busy += parts.sky.busy() | 0; } catch (_) { /* no busy() */ }
+            try { busy += parts.planets.busy() | 0; } catch (_) { /* no busy() */ }
             const m = ST.models && typeof ST.models.stats === 'function' ? ST.models.stats() : null;
-            if (!m) return 0;
+            if (!m) return busy;
             /* only objects of this scene count (their stand-ins), not unrelated preloads that are in flight
                in the model cache; the manifest itself counts while it is missing */
             let n = m.manifest || m.failed ? 0 : 1;
@@ -557,7 +642,7 @@
             try { stand += parts.ships.stats().standIns | 0; } catch (_) { /* no stats */ }
             try { stand += parts.planets.stats().standIns | 0; } catch (_) { /* no stats */ }
             if (n > 0 || (m.pending | 0) > 0 || !m.failed) n += stand;
-            return n;
+            return n + busy;
         }
         function stats() {
             let ships = 0, particles = 0, standIns = 0;
@@ -618,6 +703,6 @@
         };
     }
 
-    const api = { create, QUALITY, supported, math, lastFailure: '' };
+    const api = { create, QUALITY, supported, probe, math, lastFailure: '' };
     ST.view3d = api;
 })(typeof window !== 'undefined' ? window : globalThis);

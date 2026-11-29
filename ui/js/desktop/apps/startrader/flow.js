@@ -183,7 +183,7 @@
         }
 
         function pickContinueSlot() {
-            const rows = slots().filter((x) => x.exists);
+            const rows = slots().filter((x) => x.exists && !x.broken);
             if (!rows.length) return null;
             const last = rows.find((x) => x.slot === ctx.settings.lastSlot);
             if (last) return last.slot;
@@ -226,6 +226,15 @@
                 S.toast('startrader.slots.corrupt', 'warn');
                 return false;
             }
+            // A hard save made in flight is a ship left behind: its fate is settled before anything of the running game is touched,
+            // so a failure leaves the player where they were, with a message.
+            const abandoned = !!(world.settings && world.settings.difficulty === 'hard' && world.flags && world.flags.inFlight === true);
+            const res = abandoned ? safe(() => ST.world.death(world, null), 'death') : null;
+            if (abandoned && !res) {
+                S.toast('startrader.slots.corrupt', 'warn');
+                refreshAll('slots');
+                return false;
+            }
             closeAllOverlays();
             if (space) space.leaveSpace();
             S.sim = null;
@@ -235,11 +244,9 @@
             ctx.settings.lastSlot = slot;
             ctx.saveSettings();
             if (ST.course && ST.course.step) safe(() => ST.course.step(world), 'course');
-            if (world.settings && world.settings.difficulty === 'hard' && world.flags && world.flags.inFlight === true) {
+            if (abandoned) {
                 const auto = slotRow('auto');
-                const res = safe(() => ST.world.death(world, null), 'death');
-                if (!res) return false;
-                applyPlan(deathPlan(res, !!auto.exists, { key: 'startrader.flow.cause.abandoned', params: {} }));
+                applyPlan(deathPlan(res, !!(auto.exists && !auto.broken), { key: 'startrader.flow.cause.abandoned', params: {} }));
                 if (Array.isArray(res.msgs)) res.msgs.slice(0, 3).forEach((m) => S.toast(m, 'good'));
                 return true;
             }
@@ -247,10 +254,11 @@
         }
 
         async function createCareer(o, skipConfirm) {
-            if (!skipConfirm && slotRow('auto').exists) {
+            const auto = slotRow('auto');
+            if (!skipConfirm && auto.exists) {
                 const ok = await kit.confirm({
                     titleKey: 'startrader.slots.replaceAuto', danger: true,
-                    message: { key: 'startrader.slots.replaceAutoText', params: {} }
+                    message: { key: auto.broken ? 'startrader.flow.replaceAutoBroken' : 'startrader.slots.replaceAutoText', params: {} }
                 });
                 if (!ok || S.disposed) return false;
             }
@@ -288,20 +296,30 @@
             transition('end', Object.assign({ summary: summary }, plan.end));
         }
 
+        // The question before a flight is left (quit to title, closing the window); the flight is held while it is open.
+        async function askLeaveFlight() {
+            const hard = S.world && S.world.settings.difficulty === 'hard';
+            S.holds += 1;
+            try {
+                return await kit.confirm({
+                    titleKey: 'startrader.flow.quitTitle', danger: true,
+                    message: { key: hard ? 'startrader.flow.quitSpaceHard' : 'startrader.flow.quitSpace', params: {} }
+                });
+            } finally {
+                S.holds -= 1;
+            }
+        }
+
+        // The window's before-close answer: no question outside the flight, the quit question in it.
+        async function confirmClose() {
+            if (S.disposed || (S.state !== 'space' && S.state !== 'hyper')) return true;
+            return (await askLeaveFlight()) === true;
+        }
+
         async function quitToTitle(force) {
             if (S.state === 'title' || S.state === 'boot' || S.state === 'hyper') return;
             if (S.state === 'space' && !force) {
-                const hard = S.world && S.world.settings.difficulty === 'hard';
-                S.holds += 1;
-                let ok = false;
-                try {
-                    ok = await kit.confirm({
-                        titleKey: 'startrader.flow.quitTitle', danger: true,
-                        message: { key: hard ? 'startrader.flow.quitSpaceHard' : 'startrader.flow.quitSpace', params: {} }
-                    });
-                } finally {
-                    S.holds -= 1;
-                }
+                const ok = await askLeaveFlight();
                 if (!ok || S.disposed || S.state !== 'space') return;
                 flushClock();
             } else if (S.state === 'hub' && S.dirty) {
@@ -337,6 +355,8 @@
                 ? kit.button({ labelKey: key, kind: kind, onClick: fn })
                 : kit.el('button', { text: t(key), on: { click: fn } }));
             const buttons = [button('startrader.ui.retry', 'primary', () => safe(retry, 'retry:' + name))];
+            // A pane that opened over another screen can be dismissed with the mouse, however often it fails again.
+            if (OVERLAYS.indexOf(name) >= 0) buttons.push(button('startrader.ui.close', 'ghost', () => safe(closeOverlay, 'close:' + name)));
             if (S.state !== 'title') buttons.push(button('startrader.pause.quit', 'danger', () => S.track(quitToTitle(true))));
             const title = fill('startrader.error.screen', { name: name });
             const actions = kit.el('div', { className: 'stt-modal__actions' }, buttons);
@@ -641,8 +661,10 @@
             const p = m.params || {};
             const key = m.id + '|' + (p.key !== undefined ? p.key : JSON.stringify(p));
             if (key === S.lastMusicKey) return;
-            const ok = safe(() => ctx.music.setSituation(m.id, m.params), 'music');
-            if (ok !== false) S.lastMusicKey = key;
+            // The key is what was asked for last, whether the player took it, delayed it or dropped a pending change for it:
+            // a request that went back to the playing track must not leave the key of the cancelled one behind.
+            safe(() => ctx.music.setSituation(m.id, m.params), 'music');
+            S.lastMusicKey = key;
         }
 
         function musicChanged(st) {
@@ -666,6 +688,8 @@
         function onKey(ev) {
             if (ev.defaultPrevented || ev.ctrlKey || ev.altKey || ev.metaKey || editable(ev.target)) return;
             if (!ctx.isActive() || kit.modalOpen()) return;
+            // A held Escape would open the pause menu and close it again on the next repeat.
+            if (ev.repeat && ev.key === 'Escape') return;
             const top = S.overlays[S.overlays.length - 1];
             const taken = () => ev.preventDefault();
             if (top && typeof top.screen.key === 'function' && safe(() => top.screen.key(ev), 'key')) {
@@ -872,7 +896,7 @@
 
         return {
             start: start, goto: goto, state: state, actions: actions, resize: resize, dispose: dispose, musicChanged: musicChanged,
-            setActive: () => { if (space) space.checkActive(); }, debug: debug, autosave: autosave
+            setActive: () => { if (space) space.checkActive(); }, debug: debug, autosave: autosave, confirmClose: confirmClose
         };
     }
 

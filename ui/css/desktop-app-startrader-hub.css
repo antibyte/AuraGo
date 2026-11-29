@@ -178,6 +178,18 @@
    category tabs stay pinned at its top edge while the list scrolls below them */
 .stt-app.stt-w-compact .stt-hub__content > .stt-market { flex: 1 1 0; min-height: 0; }
 
+/* a low tab area: the market fits the area (goods list scrolls inside), the trade card stays in view and is slimmer */
+.stt-app .stt-hub.stt-is-low .stt-hub__content > .stt-market { flex: 1 1 0; min-height: 0; }
+.stt-app .stt-hub.stt-is-low .stt-market { --stt-mk-gap: 8px; }
+.stt-app .stt-hub.stt-is-low .stt-market__trade { padding: 12px 12px 8px; gap: 5px; }
+.stt-app .stt-hub.stt-is-low .stt-market__trade-icon { width: 30px; height: 30px; }
+.stt-app .stt-hub.stt-is-low .stt-market__trade-info { font-size: 12px; }
+.stt-app .stt-hub.stt-is-low .stt-market__total { font-size: 16px; }
+.stt-app .stt-hub.stt-is-low .stt-market__filter { scrollbar-width: none; }
+.stt-app .stt-hub.stt-is-low .stt-market__filter::-webkit-scrollbar { display: none; }
+.stt-app .stt-hub.stt-is-low .stt-market__filter .stt-tabs { flex-wrap: nowrap; width: max-content; min-width: 100%; }
+.stt-app .stt-hub.stt-is-low .stt-market__filter .stt-tab { flex: 0 0 auto; padding: 0 10px; font-size: 14px; letter-spacing: .03em; white-space: nowrap; }
+
 /* footer: purse, meters, news ticker, next hop, launch */
 .stt-app .stt-hub__foot {
     display: flex;
@@ -215,9 +227,15 @@
 .stt-app .stt-hub__ticker-text {
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    line-height: 1.2;
     font-size: 13px;
+    overflow-wrap: anywhere;
 }
+.stt-app.stt-h-short .stt-hub__ticker-text { -webkit-line-clamp: 1; line-clamp: 1; white-space: nowrap; }
 
 .stt-app .stt-hub__hop {
     flex: none;
@@ -401,6 +419,23 @@
 .stt-app .stt-market__bar { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .stt-app .stt-market__filter { flex: 1 1 auto; min-width: 0; overflow-x: auto; }
 .stt-app .stt-market__room { flex: none; }
+.stt-app .stt-market__filter.stt-is-more-end {
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+}
+.stt-app .stt-market__filter.stt-is-more-start {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px);
+    mask-image: linear-gradient(90deg, transparent, #000 36px);
+}
+.stt-app .stt-market__filter.stt-is-more-start.stt-is-more-end {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+}
+/* the goods list shows by a fade at its lower edge that it goes on below, until the last row is reached */
+.stt-app .stt-market__grid.stt-is-more {
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 44px), transparent);
+    mask-image: linear-gradient(180deg, #000 calc(100% - 44px), transparent);
+}
 
 .stt-app .stt-market__grid {
     display: grid;
@@ -497,14 +532,15 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 6px;
+    gap: 0 6px;
     min-width: 0;
     min-height: 1.3em;
     font-size: 11.5px;
     color: var(--stt-ink-dim);
 }
 
-.stt-app .stt-good__hold { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the hold line wraps (a longer word of another language) instead of being cut off */
+.stt-app .stt-good__hold { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
 .stt-app .stt-good__hint { flex: none; white-space: nowrap; }
 .stt-app .stt-good__hint[data-tone='good'] { color: var(--stt-good); }
 .stt-app .stt-good__hint[data-tone='bad'] { color: var(--stt-bad); }

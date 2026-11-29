@@ -83,7 +83,13 @@
         fmt.date = function (day) { return f('startrader.fmt.stardate', { sd: num(STARDATE_EPOCH + (Number(day) || 0), 1) }); };
         fmt.days = function (d) {
             const v = Number(d) || 0;
-            return f('startrader.fmt.days', { n: num(v, Math.abs(v) < 10 ? 1 : 0) });
+            // a whole number of days has no decimals ("3 d"); a fraction under ten days keeps one
+            return f('startrader.fmt.days', { n: num(v, Number.isInteger(v) || Math.abs(v) >= 10 ? 0 : 1) });
+        };
+        // a count of whole days (news and rumours): "3 d", in the unit of the language
+        fmt.daysWhole = function (d) {
+            const v = Math.max(0, Math.round(Number(d) || 0));
+            return f('startrader.fmt.days', { n: num(v, 0) });
         };
         fmt.ago = function (day, today) {
             const gap = (Number(today) || 0) - (Number(day) || 0);
@@ -141,6 +147,8 @@
             const tpl = t(key);
             return tpl.replace(PARAM_ID, function (m, name) {
                 if (!params || typeof params !== 'object' || !has(params, name)) return m;
+                // a parameter named days is a duration wherever it stands (the news and rumour templates pass a bare number)
+                if (name === 'days' && typeof params[name] === 'number') return (fmt.daysWhole || fmt.days)(params[name]);
                 return param(params[name], depth + 1);
             });
         }

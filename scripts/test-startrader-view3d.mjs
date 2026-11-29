@@ -202,13 +202,16 @@ needs('ship-info-derived', ['models'], () => {
 needs('quality-table', ['view3d'], () => {
     const Q = ST.view3d.QUALITY;
     const keys = ['dpr', 'post', 'bloom', 'aa', 'msaa', 'skyFace', 'env', 'stars', 'twinkle', 'planetTex', 'planetSeg', 'clouds', 'atmosphere',
-        'flare', 'particles', 'fxScale', 'bolts', 'trailPoints', 'beltRocks', 'beltDust', 'rockSpin', 'flashLights', 'shipsFull', 'shields', 'calls', 'triangles'];
+        'flare', 'particles', 'fxScale', 'bolts', 'trailPoints', 'beltRocks', 'beltDust', 'rockSpin', 'flashLights', 'shipsFull', 'shields'];
     const tiers = ['low', 'medium', 'high', 'ultra'];
     for (const t of tiers) {
         assert.ok(Q[t] && Object.isFrozen(Q[t]), t + ' row');
         for (const k of keys) assert.ok(k in Q[t], t + ' lacks ' + k);
     }
-    for (const k of ['dpr', 'calls', 'triangles', 'particles', 'bolts']) {
+    // R6: rows nobody reads are not advertised (draw-call and triangle budgets, shellsAll); every row is read by a part
+    for (const k of ['calls', 'triangles', 'shellsAll']) assert.ok(!(k in Q.high), 'unread row ' + k);
+    for (const k of ['clouds', 'atmosphere']) assert.ok(src['view3d-planets'].includes('q.' + k), 'row ' + k + ' is not read by the planets');
+    for (const k of ['dpr', 'particles', 'bolts']) {
         for (let i = 1; i < tiers.length; i++) assert.ok(Q[tiers[i]][k] >= Q[tiers[i - 1]][k], k + ' decreases at ' + tiers[i]);
     }
     assert.ok(Object.isFrozen(Q));
@@ -409,6 +412,133 @@ if (present.includes('models')) {
 }
 needs('reload-cap-without-storage', ['models'], () => {
     assert.equal(reloadsSeen, 3, 'a broken sessionStorage must still cap the reloads at 3 (got ' + reloadsSeen + ')');
+});
+
+// ---- final round (V3D) -------------------------------------------------------------------------------------------------------
+const MANIFEST = { version: 1, ships: {} };
+// R1: a manifest request that is still in flight when the last user lets go must not leave the cache stuck on a dead promise
+let retry = null;
+if (present.includes('models')) {
+    const sb = createSandbox();
+    const waiting = [];
+    let calls = 0;
+    sb.AuraDriftThree = {};
+    sb.fetch = () => { calls++; return new Promise((resolve) => waiting.push(() => resolve({ status: 200, ok: true, json: () => Promise.resolve(MANIFEST) }))); };
+    loadInto(sb, CORE, { need: [] });
+    loadInto(sb, ['models-props', 'models'].filter((n) => present.includes(n)), { need: [] });
+    const M = sb.StarTrader.models;
+    M.acquire();
+    const first = M.load();
+    M.release();
+    waiting.shift()();
+    const late = await first;
+    const again = M.load();
+    const callsAfter = calls;
+    if (waiting.length) waiting.shift()();
+    const m2 = await again;
+    retry = { late, callsAfter, got: !!m2, kept: !!M.manifest() };
+}
+needs('manifest-refetched-after-release', ['models'], () => {
+    assert.equal(retry.late, null, 'the stale answer is dropped');
+    assert.equal(retry.callsAfter, 2, 'the next load() must fetch the manifest again (it reused the dead request)');
+    assert.ok(retry.got && retry.kept, 'the second manifest request did not fill the cache');
+});
+// R4: a tab that has run for a while forgets its earlier reloads; a loop (fast reloads) stays capped
+async function reloadsWith(upMs, stored) {
+    const sb = createSandbox();
+    const store = { 'aurago.startrader.version-reload': String(stored) };
+    sb.sessionStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+    sb.performance = { now: () => upMs };
+    let n = 0;
+    sb.location = { reload() { n++; } };
+    sb.fetch = () => Promise.resolve({ status: 409, ok: false, json: () => Promise.resolve({}) });
+    loadInto(sb, CORE, { need: [] });
+    loadInto(sb, ['models-props', 'models'].filter((x) => present.includes(x)), { need: [] });
+    await sb.StarTrader.models.load().catch(() => {});
+    return { n, stored: store['aurago.startrader.version-reload'] };
+}
+let quickLoop = null, oldTab = null;
+if (present.includes('models')) { quickLoop = await reloadsWith(2000, 3); oldTab = await reloadsWith(120000, 3); }
+needs('reload-count-forgotten-after-a-minute', ['models'], () => {
+    assert.equal(quickLoop.n, 0, 'a reload loop (3 reloads within a minute) must stay capped');
+    assert.equal(oldTab.n, 1, 'a tab that ran for two minutes must heal itself again after earlier reloads');
+    assert.equal(oldTab.stored, '1', 'the count starts again from the forgotten state');
+});
+
+// R2 / R8: the software probe judges every quality tier; a browser without WebGL 2 gets its own reason
+function fakeGl(name, hidden) {
+    return {
+        getExtension: (n) => (n === 'WEBGL_debug_renderer_info' && !hidden ? { UNMASKED_RENDERER_WEBGL: 1, UNMASKED_VENDOR_WEBGL: 2 } : null),
+        getParameter: (p) => (p === 1 ? name : p === 2 ? 'Google Inc.' : ''), isContextLost: () => false
+    };
+}
+function viewSandbox(glName, o = {}) {
+    const sb = createSandbox();
+    const gl = o.noWebgl2 ? null : fakeGl(glName, o.hidden);
+    sb.document = { createElement: () => ({ className: '', style: {}, addEventListener() {}, remove() {}, getContext: (t) => (t === 'webgl2' ? gl : null) }) };
+    sb.AuraDriftThree = {
+        WebGLRenderer: class { constructor() { if (o.noWebgl2) throw new Error('no context'); } getContext() { return gl; } dispose() {} forceContextLoss() {} }
+    };
+    loadInto(sb, CORE, { need: [] });
+    loadInto(sb, present, { need: [] });
+    return { sb };
+}
+needs('software-probe-every-tier', ['view3d', 'ship-viewer'], () => {
+    for (const quality of ['auto', 'low', 'medium', 'high', 'ultra']) {
+        const { sb } = viewSandbox('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)');
+        const V = sb.StarTrader.view3d;
+        assert.equal(V.create({ settings: () => ({ quality }) }), null, quality + ': a software rasteriser must not get the 3D view');
+        assert.equal(V.lastFailure, 'software', quality + ': failure reason');
+        assert.equal(sb.StarTrader.shipViewer.create({ settings: () => ({ quality }) }), null, quality + ': ship viewer');
+    }
+    const hw = viewSandbox('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0)');
+    try { hw.sb.StarTrader.view3d.create({ settings: () => ({ quality: 'low' }) }); } catch (_) { /* the fake renderer lacks the rest */ }
+    assert.notEqual(hw.sb.StarTrader.view3d.lastFailure, 'software', 'a hardware name was taken for software');
+    const p = viewSandbox('llvmpipe (LLVM 15.0.7, 256 bits)').sb.StarTrader.view3d.probe();
+    assert.deepEqual([p.ok, p.reason, p.webgl2], [false, 'software', true]);
+    assert.equal(viewSandbox('Intel(R) UHD Graphics').sb.StarTrader.view3d.probe().ok, true);
+});
+needs('no-webgl2-has-its-own-reason', ['view3d'], () => {
+    const { sb } = viewSandbox('', { noWebgl2: true });
+    assert.equal(sb.StarTrader.view3d.supported(), false);
+    assert.equal(sb.StarTrader.view3d.create({ settings: () => ({ quality: 'high' }) }), null);
+    assert.equal(sb.StarTrader.view3d.lastFailure, 'webgl2');
+    assert.equal(sb.StarTrader.view3d.probe().reason, 'webgl2');
+});
+
+// R3, R7, R10-R14, L1: what the sources must do (the browser pictures show the rest)
+needs('wrecks-are-pooled', ['view3d-ships'], () => {
+    const s = src['view3d-ships'];
+    assert.ok(s.includes('pool[WRECK_KEY]') && !s.includes('!inst.wreck && list.length < POOL_MAX'), 'wrecks are rebuilt each time they come back');
+});
+needs('srgb-follows-the-composer', ['view3d', 'view3d-sky', 'view3d-planets', 'view3d-fx', 'view3d-fx-particles'], () => {
+    assert.ok(/srgb\(\) \{[\s\S]{0,200}p\.enabled \? 0 : 1/.test(src.view3d), 'view3d has no K.srgb from the composer state');
+    for (const n of ['view3d-sky', 'view3d-planets', 'view3d-fx', 'view3d-fx-particles']) assert.ok(src[n].includes('K.srgb()'), n + ' reads the tier instead of the composer state');
+});
+needs('both-views-draw-the-same', ['view3d-ships', 'view3d-fx', 'view3d-sky'], () => {
+    const s = src['view3d-ships'];
+    assert.ok(s.includes('stanceColor(rec.ent.stance)') && !s.includes('rec.ent.livery.glow ? tmpC.set'), 'far ships are not dots in their stance colour');
+    assert.ok(s.includes('ST.shipArt.DAMAGE') && s.includes('lim.heavy') && s.includes('lim.smoke'), 'damage smoke thresholds do not come from ST.shipArt.DAMAGE');
+    assert.ok(s.includes('wreckSpin(rec.ent') && !s.includes('rotation.set(0.25 * Math.sin'), 'the wreck turn does not come from ST.shipArt.wreckSpin');
+    assert.ok(src['view3d-fx'].includes('ST.shipArt.blastOf(r)') && src['view3d-fx'].includes('blast.scale'), 'the blast class does not come from ST.shipArt.blastOf');
+    const sky = src['view3d-sky'];
+    assert.ok(!sky.includes("typeof info.binary === 'object'") && sky.includes('shadeHex(colHex, -0.2)') && sky.includes('star.sx + 2.5 * R'), 'the companion star differs from decision G8');
+    // the fallbacks are exactly the numbers of decision G7
+    assert.ok(s.includes('t * 0.12 + ((ent.id * 2.399963) % 6.283185)') && s.includes('d.smoke > 0 ? d.smoke : 0.5') && s.includes('d.heavy > 0 ? d.heavy : 0.25'), 'G7 fallbacks');
+});
+needs('set-up-in-slices', ['view3d', 'view3d-sky', 'view3d-planets'], () => {
+    assert.ok(/yieldNow\(\) \{ return turn\(\); \}/.test(src.view3d) && src.view3d.includes('.then(() => turn()).then(() => run(i + 1))'), 'setSystem does not yield between the parts');
+    assert.ok(src.view3d.includes('compileAsync') && src.view3d.includes('gate > 0 && drawn === 0'), 'the shader link is not done in parallel');
+    assert.ok(/parts\.sky\.busy\(\)/.test(src.view3d) && /parts\.planets\.busy\(\)/.test(src.view3d), 'pending() does not count the slices');
+    assert.ok(src['view3d-sky'].includes('compileAsync') && src['view3d-sky'].includes('fenceSync') && src['view3d-sky'].includes('busy: function () { return bakeBusy; }'), 'the nebula bake is one block again');
+    assert.ok(src['view3d-planets'].includes('ST.planetArt.request(') && !/ST\.planetArt\.texture\(e\.body, size\)/.test(src['view3d-planets']), 'planet textures are made in one block again');
+});
+
+// R9 / G5: the turntable stops drawing and asking for frames while its window is not visible, and comes back
+needs('turntable-honours-isactive', ['ship-viewer'], () => {
+    const v = src['ship-viewer'];
+    assert.ok(v.includes('opts.isActive') && /if \(!active\(\)\) \{[\s\S]{0,400}return;\s*\}/.test(v), 'tick does not stop while inactive');
+    assert.ok(v.includes('napTimer') && /clearTimeout\(napTimer\)/.test(v) && /function wake\(\)/.test(v), 'the sleeping turntable cannot come back or leaks its timer');
 });
 
 // 20

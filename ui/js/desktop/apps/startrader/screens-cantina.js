@@ -97,6 +97,14 @@
         const state = { tab: 'board', open: new Set(), shown: false, said: 'greet', variant: 0 };
         let bubble = null;
         let painters = [];
+        // The observers of the canvases of one build live in the controller of that build and end when it is rebuilt.
+        let barAc = null;
+        let boardAc = null;
+
+        function fresh(old) {
+            if (old) old.abort();
+            return new AbortController();
+        }
 
         const roomBox = el('div', { className: 'stt-cantina__room', attrs: { 'aria-hidden': 'true' } });
         const barBox = el('aside', { className: 'stt-cantina__bar' });
@@ -137,7 +145,7 @@
             ST.screensG.observe(cv.el, function () {
                 cv.resize(px, px);
                 paint();
-            }, sig);
+            }, boardAc.signal);
             return cv.el;
         }
 
@@ -159,7 +167,7 @@
             ST.screensG.observe(cv.el, function () {
                 cv.resize(px, px);
                 paint();
-            }, sig);
+            }, boardAc.signal);
             return cv.el;
         }
 
@@ -205,6 +213,7 @@
 
         function renderBar(world, dock) {
             clear(barBox);
+            barAc = fresh(barAc);
             const npc = bartender(world, dock);
             const cv = ST.screensG.canvas(ctx, BUST_W, BUST_H, 'stt-cantina__bust');
             function paintBust() {
@@ -216,7 +225,7 @@
             ST.screensG.observe(cv.el, function () {
                 cv.resize(BUST_W, BUST_H);
                 paintBust();
-            }, sig);
+            }, barAc.signal);
             const buttons = TOPICS.map(function (topic) {
                 return kit.button({
                     labelKey: topic.key,
@@ -376,7 +385,7 @@
                 attrs: { type: 'button', role: 'tab', 'aria-selected': on ? 'true' : 'false' },
                 text: text,
                 on: { click: function () { setTab(id); } },
-                signal: sig
+                signal: boardAc.signal
             });
         }
 
@@ -385,6 +394,7 @@
             const dock = ctx.dock();
             // Board painters are rebuilt together with the cards; the bartender painter is kept.
             painters = painters.filter(function (fn) { return fn.keep === true; });
+            boardAc = fresh(boardAc);
             clear(boardBox);
             if (!world || !dock) return;
             const offers = cards(world, dock);
@@ -413,6 +423,7 @@
             const world = ctx.world();
             const dock = ctx.dock();
             painters = [];
+            if (barAc) barAc.abort();
             clear(barBox);
             clear(boardBox);
             if (!world || !dock) return;
@@ -445,6 +456,8 @@
                 if (unsubArt) unsubArt();
                 painters = [];
                 bubble = null;
+                if (barAc) barAc.abort();
+                if (boardAc) boardAc.abort();
                 ac.abort();
             }
         };

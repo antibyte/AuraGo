@@ -286,6 +286,7 @@
                 '/js/desktop/apps/startrader/screens-market.js',
                 '/js/desktop/apps/startrader/screens-shared.js',
                 '/js/desktop/apps/startrader/screens-shipyard.js',
+                '/js/desktop/apps/startrader/screens-outfitter-model.js',
                 '/js/desktop/apps/startrader/screens-outfitter.js',
                 '/js/desktop/apps/startrader/screens-cantina.js',
                 '/js/desktop/apps/startrader/screens-admin.js',

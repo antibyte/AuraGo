@@ -162,6 +162,8 @@
 
         const state = { shown: false, repay: 0, said: 'greet', variant: 0 };
         let painters = [];
+        // the observers of the canvases of one build end when the screen is rebuilt
+        let buildAc = null;
 
         const roomBox = el('div', { className: 'stt-admin__room', attrs: { 'aria-hidden': 'true' } });
         const headBox = el('header', { className: 'stt-admin__head' });
@@ -230,7 +232,7 @@
             G().observe(cv.el, function () {
                 cv.resize(px, px);
                 paint();
-            }, sig);
+            }, buildAc.signal);
             return cv.el;
         }
 
@@ -282,7 +284,7 @@
             G().observe(cv.el, function () {
                 cv.resize(FACE_W, FACE_H);
                 paint();
-            }, sig);
+            }, buildAc.signal);
             const title = m.owner
                 ? fill('startrader.admin.title', { faction: m.owner.name })
                 : t('startrader.admin.title_free');
@@ -588,6 +590,8 @@
             const world = ctx.world();
             const dock = ctx.dock();
             painters = [];
+            if (buildAc) buildAc.abort();
+            buildAc = new AbortController();
             clear(headBox);
             clear(gridBox);
             if (!world || !dock) return;
@@ -625,6 +629,7 @@
                 state.shown = false;
                 if (unsubArt) unsubArt();
                 painters = [];
+                if (buildAc) buildAc.abort();
                 ac.abort();
             }
         };

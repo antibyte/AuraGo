@@ -153,7 +153,9 @@
             if (!s.exists) { run(); return; }
             kit.confirm({
                 titleKey: 'startrader.slots.overwriteTitle', danger: true,
-                message: { key: 'startrader.slots.overwrite', params: { name: s.name || '' } }
+                message: s.broken
+                    ? { key: 'startrader.slots.overwriteBroken', params: { slot: slotLabel(s.slot) } }
+                    : { key: 'startrader.slots.overwrite', params: { name: s.name || '' } }
             }).then(function (yes) { if (yes) run(); });
         }
 
@@ -165,7 +167,11 @@
             const auto = s.slot === 'auto';
             const info = [];
             const buttons = [];
-            if (s.exists) {
+            if (s.exists && s.broken) {
+                // a slot that holds text nobody can read: shown as damaged (never as empty), with a way to delete it
+                info.push(el('p', { className: 'stt-slot__name', text: t('startrader.slots.broken') }));
+                info.push(el('p', { className: 'stt-slot__meta', text: ctx.fill('startrader.slots.brokenHint', { slot: slotLabel(s.slot) }) }));
+            } else if (s.exists) {
                 let hull = '';
                 try { hull = s.hull ? t(ST.hulls.nameKey(s.hull)) : ''; } catch (e) { hull = String(s.hull || ''); }
                 const where = ST.screensF1.slotWhere(s);
@@ -176,13 +182,13 @@
                 ]));
             } else info.push(el('p', { className: 'stt-slot__empty', text: t('startrader.slots.empty') }));
             if (mode === 'load') {
-                if (s.exists) buttons.push(kit.button({ labelKey: 'startrader.slots.load', kind: 'primary', size: 'sm', onClick: function () { doLoad(s); } }));
+                if (s.exists && !s.broken) buttons.push(kit.button({ labelKey: 'startrader.slots.load', kind: 'primary', size: 'sm', onClick: function () { doLoad(s); } }));
                 if (s.exists) buttons.push(kit.button({ labelKey: 'startrader.slots.deleteBtn', kind: 'danger', size: 'sm', onClick: function () { doDelete(s); } }));
             } else if (!auto) {
                 buttons.push(kit.button({ labelKey: 'startrader.slots.save', kind: 'primary', size: 'sm', onClick: function () { doSave(s); } }));
                 if (s.exists) buttons.push(kit.button({ labelKey: 'startrader.slots.deleteBtn', kind: 'danger', size: 'sm', onClick: function () { doDelete(s); } }));
             }
-            return el('article', { className: ['stt-slot', s.exists ? 'stt-is-filled' : 'stt-is-empty'], data: { slot: s.slot } }, [
+            return el('article', { className: ['stt-slot', s.exists ? 'stt-is-filled' : 'stt-is-empty', s.broken ? 'stt-is-broken' : null], data: { slot: s.slot } }, [
                 el('div', { className: 'stt-slot__tag stt-num', text: slotLabel(s.slot) }),
                 el('div', { className: 'stt-slot__info' }, info),
                 el('div', { className: 'stt-slot__actions' }, buttons)

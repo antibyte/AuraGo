@@ -997,6 +997,202 @@ await run('flow-autosave-place', REAL_FILES.concat(['screens-title']), async () 
     assert.equal(dbg.world().loc.dock, first.id, 'load autosave after a death lands at the last dock');
 });
 
+await run('flow-leave-saves-at-every-difficulty', REAL_FILES, async () => {
+    // G1: a sale two hundred milliseconds after docking survives close and quit, at normal and at hard
+    for (const difficulty of ['normal', 'hard']) {
+        for (const how of ['close', 'quit']) {
+            const h = stubHarness({ real: true });
+            const dbg = h.flow.debug;
+            await dbg.newGame({ difficulty, seed: 'LEAVE-' + difficulty });
+            dbg.launch();
+            await settleN();
+            h.env.frames(2);
+            assert.equal(dbg.dock(), true);
+            await settleN();
+            assert.equal(h.flow.state().state, 'hub');
+            h.env.advance(200);
+            const before = dbg.world().player.credits;
+            h.ST.player.addCredits(dbg.world(), 777, 'sale');
+            h.flow.actions.changed('market');
+            assert.equal(h.flow.state().dirty, true);
+            if (how === 'close') assert.equal(h.flow.autosave('close'), true, difficulty + ' close save is not skipped by the gap');
+            else await h.flow.actions.quitToTitle();
+            await settleN();
+            const saved = h.ST.save.read(h.storage, 'auto');
+            assert.ok(saved.ok, difficulty + ' ' + how);
+            assert.equal(saved.world.player.credits, before + 777, difficulty + ' ' + how + ': the sale is in the save');
+            assert.ok(Array.from(dbg.autosaves).indexOf(how) >= 0);
+            if (how === 'close') assert.ok(h.ST.flowLogic.FORCED_AUTOSAVES.includes('quit'));
+        }
+    }
+    assert.ok(!read('app').includes("difficulty !== 'hard'"), 'app.js has no hard exception for the close save');
+});
+
+await run('flow-final-faults', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+    // R2: a death that throws still ends the flight with the end screen, not a half-torn-down flight behind the pause menu
+    {
+        const h = stubHarness();
+        h.ST.world.death = () => { throw new Error('death boom'); };
+        const sim = await launchStub(h, 'normal');
+        h.storage.set('aurago.desktop.startrader.save.auto.v1', JSON.stringify({ world: h.flow.debug.world(), savedAt: 1 }));
+        sim.events.push({ type: 'death', id: 1, killer: 0, pod: false });
+        h.flow.debug.step(2);
+        h.flow.debug.step(100);
+        assert.equal(h.flow.state().state, 'end', 'R2 end screen');
+        assert.equal(h.flow.state().overlay, null, 'R2 no pause menu left over');
+        assert.equal(h.log.shows.filter((x) => x[0] === 'gameover').length, 1);
+        assert.equal(h.shown('gameover').canLoad, true, 'R2 the autosave can still be loaded');
+    }
+    // R4: a hard flight save whose death cannot be settled leaves the player where they were, with a message
+    {
+        const h = stubHarness();
+        h.ST.world.death = () => { throw new Error('death boom'); };
+        h.storage.set('aurago.desktop.startrader.save.auto.v1', JSON.stringify({
+            world: { v: 1, seed: 's', day: 1, player: { name: 'T', credits: 1, ship: { hull: 'sparrow', fuel: 1 }, passes: {}, cargo: {} }, loc: { g: 0, s: 0, dock: 'g0-s0-b1', pos: null },
+                settings: { difficulty: 'hard' }, flags: { inFlight: true }, news: [], log: [], merchants: {} }, savedAt: 1
+        }));
+        assert.equal(h.flow.actions.continueGame(), false);
+        assert.equal(h.flow.state().state, 'title', 'R4 the title stays');
+        assert.equal(h.flow.state().world, null, 'R4 no loaded world is left behind');
+        assert.equal(h.log.toasts.some((t) => t[0] === 'startrader.slots.corrupt'), true, 'R4 a message');
+        await h.flow.debug.newGame({ difficulty: 'normal' });
+        const mine = h.flow.state().world;
+        h.storage.set('aurago.desktop.startrader.save.1.v1', h.storage.get('aurago.desktop.startrader.save.auto.v1').replace('"normal"', '"hard"').replace('"flags":{}', '"flags":{"inFlight":true}'));
+        h.log.toasts.length = 0;
+        h.flow.actions.loadSlot('1');
+        assert.equal(h.flow.state().state, 'hub', 'R4 from the hub the career goes on');
+        assert.ok(h.flow.state().world === mine, 'R4 the running career is untouched');
+    }
+    // R6: a pane that fails to build has a Close button; the hub's own card keeps retry and quit only
+    {
+        const h = stubHarness();
+        delete h.ST.screens.settings;
+        assert.equal(h.flow.actions.openOverlay('settings'), true);
+        const buttons = (node) => { const out = []; const walk = (n) => { if (n.tagName && String(n.tagName).toUpperCase() === 'BUTTON') out.push(n); (n.children || []).forEach(walk); }; walk(node); return out; };
+        const pane = h.layers.overlay.children[0];
+        assert.equal(buttons(pane).length, 2, 'R6 retry and close at the title');
+        assert.ok(buttons(pane).some((b) => b.textContent === 'startrader.ui.close'));
+    }
+    // R5: a held Escape does not flicker the pause menu
+    {
+        const h = stubHarness();
+        await h.flow.debug.newGame({ difficulty: 'normal' });
+        const key = (extra) => h.rootEl.dispatchEvent(Object.assign({ type: 'keydown', key: 'Escape', repeat: false, preventDefault() {}, target: h.rootEl }, extra));
+        key({ repeat: true });
+        assert.equal(h.flow.state().overlay, null, 'R5 a repeat alone opens nothing');
+        key({});
+        assert.equal(h.flow.state().overlay, 'pause');
+        key({ repeat: true });
+        assert.equal(h.flow.state().overlay, 'pause', 'R5 the repeat does not close it again');
+        key({});
+        assert.equal(h.flow.state().overlay, null);
+    }
+    // R7: no view at all holds the flight behind the pause menu; Resume builds the view again
+    {
+        const h = stubHarness();
+        const make = h.ST.view2d.create;
+        h.ST.view2d.create = () => null;
+        await h.flow.debug.newGame({ difficulty: 'normal' });
+        h.flow.debug.launch();
+        await settleLaunch(h);
+        assert.equal(h.flow.state().state, 'space');
+        assert.equal(h.flow.state().overlay, 'pause', 'R7 the pause menu opens');
+        assert.equal(h.log.toasts.some((t) => t[0] === 'startrader.error.view'), true);
+        const tick = h.flow.debug.sim().tick;
+        h.env.frames(30);
+        assert.equal(h.flow.debug.sim().tick, tick, 'R7 the flight does not run unseen');
+        h.ST.view2d.create = make;
+        h.flow.actions.closeOverlay();
+        await settleLaunch(h);
+        assert.equal(h.flow.state().view, '2d', 'R7 Resume builds the view');
+        assert.equal(h.flow.state().overlay, null);
+        h.env.frames(10);
+        assert.ok(h.flow.debug.sim().tick > tick, 'R7 the flight runs again');
+    }
+    // R9: a music request that went back to the playing track must not leave the key of the cancelled change behind
+    {
+        const h = stubHarness();
+        const asked = [];
+        const sim = await launchStub(h, 'normal');
+        asked.length = 0;
+        // the third request returns to the playing track: the music drops the pending change and answers false
+        h.appCtx.music.setSituation = (name) => { asked.push(name); return asked.length !== 3; };
+        for (const alert of [0.8, 0.4, 0.8, 0.4]) {
+            sim.alert = alert;
+            h.env.advance(600);
+        }
+        assert.deepEqual(asked.slice(-4), ['combat', 'tension', 'combat', 'tension'], 'R9 the second tension is asked for again');
+    }
+});
+
+await run('flow-broken-slots-and-strain', REAL_FILES, async () => {
+    // H1: a damaged slot is never picked by Continue; the replace question says the old save cannot be read
+    {
+        const h = stubHarness({ real: true });
+        await h.flow.debug.newGame({ difficulty: 'normal', seed: 'BROKEN1' });
+        assert.equal(h.flow.actions.saveSlot('1'), true);
+        await h.flow.actions.quitToTitle();
+        const real = h.ST.save.slots;
+        h.ST.save.slots = (st) => real(st).map((r) => (r.slot === 'auto' ? { slot: 'auto', exists: true, broken: true, bytes: 9, savedAt: null } : r));
+        assert.equal(h.flow.actions.continueGame(), true);
+        assert.equal(h.appCtx.settings.lastSlot, '1', 'H1 continue skipped the damaged autosave');
+        await h.flow.actions.quitToTitle();
+        const asked = [];
+        h.appCtx.kit.confirm = (o) => { asked.push(o.message.key); return Promise.resolve(false); };
+        h.flow.actions.goto('newgame');
+        assert.equal(await h.flow.actions.newGame({ seed: 'X', name: 'N', scenario: 'trader', difficulty: 'normal' }), false);
+        assert.deepEqual(asked, ['startrader.flow.replaceAutoBroken'], 'H1 the question names the unreadable save');
+    }
+    // H2: a lane hop with too little fuel asks first and strains only on yes
+    {
+        let found = null;
+        for (const seed of ['STRAIN1', 'STRAIN2', 'STRAIN3', 'STRAIN4']) {
+            const h = stubHarness({ real: true });
+            await h.flow.debug.newGame({ difficulty: 'normal', seed });
+            const w = h.flow.debug.world();
+            const stats = h.ST.ships.stats(w.player.ship);
+            const hop = h.ST.routes.neighbors(h.ST.world.galaxy(w), w.loc.s, stats).find((x) => x.lane && x.fuel >= 2);
+            if (hop) { found = { h, hop }; break; }
+        }
+        assert.ok(found, 'a seed with a lane hop exists');
+        const { h, hop } = found;
+        const dbg = h.flow.debug;
+        const asks = [];
+        let reply = false;
+        h.appCtx.kit.confirm = (o) => { asks.push(o); return Promise.resolve(reply); };
+        const w = dbg.world();
+        dbg.give({ fuel: 0 });
+        h.ST.course.set(w, { g: w.loc.g, path: [w.loc.s, hop.to] });
+        const hp0 = w.player.ship.hp;
+        dbg.launch();
+        await settleLaunch(h);
+        const sim = dbg.sim();
+        const C = h.ST.sim.C;
+        const free = sim.bodies.reduce((m, b) => Math.max(m, b.x + b.r + C.JUMP_CLEAR + 100), 0);
+        Object.assign(h.ST.sim.player(sim), { x: free, y: 0, vx: 0, vy: 0 });
+        h.inputHandlers.jump({ action: 'jump' });
+        await settleN();
+        assert.equal(asks.length, 1, 'H2 one question');
+        assert.equal(asks[0].message.key, 'startrader.flow.strainText');
+        assert.ok(asks[0].message.params.points > 0 && asks[0].message.params.percent > 0 && asks[0].message.params.days.days > 0);
+        assert.equal(sim.jump, null, 'H2 a no starts nothing');
+        assert.equal(h.flow.state().paused, false, 'H2 the hold ends with the answer');
+        reply = true;
+        h.inputHandlers.jump({ action: 'jump' });
+        await settleN();
+        assert.equal(asks.length, 2);
+        assert.ok(sim.jump && sim.jump.strain === true, 'H2 the jump charges as a strained one');
+        for (let i = 0; i < 600 && dbg.world().loc.s !== hop.to; i++) dbg.step(60);
+        await settleN();
+        h.env.advance(6000);
+        assert.equal(dbg.world().loc.s, hop.to);
+        assert.ok(dbg.world().player.ship.hp < hp0, 'H2 the hull took damage');
+        assert.equal(dbg.world().player.ship.fuel, 0);
+        assert.ok(dbg.world().log.some((l) => l.text && l.text.key === 'startrader.log.strain'), 'H2 the core wrote the strain line');
+        assert.ok(h.log.msgs.some((m) => m.key === 'startrader.log.strain'), 'H2 the line is shown');
+    }
+});
+
 await run('flow-actions-map', ['flow', 'input'], async () => {
     const env = makeEnv();
     env.load(['core', 'rng', 'input']);
@@ -1266,6 +1462,7 @@ await run('app-lifecycle', ['app', 'flow-logic', 'flow', 'flow-space-loading', '
         urls.push(url);
         return { ok: true, text: async () => JSON.stringify({ 'startrader.boot.loading': 'Go', 'bad': 5 }) };
     };
+    env.g.StarTraderDebug = true;
     env.load(['core', 'rng', 'music-tracks', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'app']);
     const ST = env.ST();
     const doc = env.g.document;
@@ -1304,17 +1501,103 @@ await run('app-lifecycle', ['app', 'flow-logic', 'flow', 'flow-space-loading', '
     assert.deepEqual([snap.ready, snap.state, snap.locale, snap.dictKeys, artLoads], [true, 'title', 'de', 1, 1]);
     assert.equal(app.debug.sim(), null);
     assert.equal(app.debug.dock(), false);
-    app.render(host, 'w2', { t: (k) => k, isActive: () => true });
+    // G2: a second window runs no game: it shows the card, writes no save and its button brings the first window forward
+    const host2 = doc.createElement('div');
+    doc.body.appendChild(host2);
+    const focused = [];
+    const writes = [];
+    ST.save.write = (...args) => { writes.push(args); return { ok: true }; };
+    app.render(host2, 'w2', { t: (k) => k, isActive: () => true, focusWindow: (id) => focused.push(id) });
     await settleN(10);
-    assert.equal(app.debug.session(), 'w2');
+    const card = host2.children[0];
+    assert.equal(card.dataset.sttCard, 'other-window');
+    assert.equal(card.dataset.sttState, undefined, 'no game state in the card');
+    assert.equal(card.dataset.sttReady, '1');
+    assert.equal(card.querySelectorAll('button').length, 2);
+    card.querySelectorAll('button')[0].dispatchEvent({ type: 'click' });
+    assert.deepEqual(focused, ['w1']);
+    assert.equal(app.debug.session(), 'w1', 'the card is not a game session');
+    assert.equal(app.debug.snapshot().state, 'title');
+    assert.equal(writes.length, 0, 'the second window writes no save');
     app.dispose('w2');
-    assert.equal(app.debug.session(), 'w1');
+    assert.equal(host2.children.length, 0);
+    // the first window gone: a window can start the game again
     app.dispose('w1');
+    app.render(host, 'w3', { t: (k) => k, isActive: () => true });
+    await settleN(10);
+    assert.equal(host.children[0].dataset.sttReady, '1');
+    assert.equal(app.debug.session(), 'w3');
+    app.dispose('w3');
     assert.equal(app.debug.session(), null);
     assert.equal(host.children.length, 0);
     assert.equal(artDisposes, 2, 'one ST.art.dispose per session');
     assert.equal(app.debug.snapshot(), null);
     assert.equal(app.debug.step(3).length, 0);
+});
+
+await run('app-debug-switch-before-close', ['app', 'flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'ui-kit', 'ui-kit-text', 'ui-kit-icons'], async () => {
+    // G4: without window.StarTraderDebug the page gets no debug interface at all
+    const bare = makeEnv();
+    bare.load(['core', 'rng', 'music-tracks', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'app']);
+    const shipped = bare.run('StarTraderApp');
+    assert.equal(shipped.debug, undefined, 'the shipped desktop has no debug object');
+    assert.equal(typeof shipped.render, 'function');
+    assert.equal(bare.run('typeof StarTraderApp.debug'), 'undefined');
+    const harness = makeEnv();
+    harness.g.StarTraderDebug = true;
+    harness.load(['core', 'rng', 'music-tracks', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'app']);
+    assert.equal(typeof harness.run('StarTraderApp').debug.newGame, 'function');
+    const lax = makeEnv();
+    lax.g.StarTraderDebug = 'yes';
+    lax.load(['app']);
+    assert.equal(lax.run('StarTraderApp').debug, undefined, 'only the boolean true opens it');
+    // G3: the window's before-close handler answers no in flight until the player confirms, yes at a dock
+    const h = stubHarness({ real: true });
+    const answers = [];
+    let reply = false;
+    h.appCtx.kit.confirm = (o) => { answers.push(o.message.key); return Promise.resolve(reply); };
+    await h.flow.debug.newGame({ difficulty: 'normal' });
+    assert.equal(await h.flow.confirmClose(), true, 'at a dock the window closes at once');
+    assert.deepEqual(answers, []);
+    h.flow.debug.launch();
+    await settleLaunch(h);
+    assert.equal(h.flow.state().state, 'space');
+    assert.equal(await h.flow.confirmClose(), false, 'in flight the answer is no until the player confirms');
+    assert.deepEqual(answers, ['startrader.flow.quitSpace']);
+    reply = true;
+    assert.equal(await h.flow.confirmClose(), true);
+    assert.equal(h.flow.state().state, 'space', 'asking does not leave the flight by itself');
+    const hard = stubHarness({ real: true });
+    const hardAsks = [];
+    hard.appCtx.kit.confirm = (o) => { hardAsks.push(o.message.key); return Promise.resolve(false); };
+    await hard.flow.debug.newGame({ difficulty: 'hard' });
+    hard.flow.debug.launch();
+    await settleLaunch(hard);
+    assert.equal(await hard.flow.confirmClose(), false);
+    assert.deepEqual(hardAsks, ['startrader.flow.quitSpaceHard']);
+    assert.equal(hard.flow.state().state, 'space');
+    assert.equal(hard.flow.state().paused, false, 'the hold ends with the answer');
+    // the app registers the handler through the shell and closes at once while no game runs
+    const env = makeEnv();
+    env.g.fetch = async () => ({ ok: true, text: async () => '{}' });
+    env.g.StarTraderDebug = true;
+    env.load(['core', 'rng', 'music-tracks', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'app']);
+    const ST = env.ST();
+    ST.world = { dock: () => null };
+    ST.sim = {};
+    ST.save = { slots: () => [] };
+    ST.screens = { title: { create: () => ({ root: env.g.document.createElement('section'), show() {}, hide() {}, refresh() {}, dispose() {} }) } };
+    const host = env.g.document.createElement('div');
+    env.g.document.body.appendChild(host);
+    const handlers = new Map();
+    const app = env.run('StarTraderApp');
+    app.render(host, 'wc', { t: (k) => k, isActive: () => true, setWindowBeforeClose: (id, fn) => handlers.set(id, fn) });
+    assert.equal(typeof handlers.get('wc'), 'function', 'the app registers a before-close handler');
+    assert.equal(await handlers.get('wc')(), true, 'before the game booted the window closes at once');
+    await settleN(10);
+    assert.equal(await handlers.get('wc')(), true, 'at the title the window closes at once');
+    app.dispose('wc');
+    assert.equal(await handlers.get('wc')(), true, 'a disposed session never blocks the close');
 });
 
 await run('market-situations', ['screens-market', 'npc'], () => {

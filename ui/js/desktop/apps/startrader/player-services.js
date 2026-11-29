@@ -231,19 +231,21 @@
         return { copy: copy, before: before, res: res };
     }
 
-    function buyItem(world, dockArg, slot, index, itemId) {
+    // The one price rule of the outfitter: quoteItem is what buyItem charges, quoteRemove is what sellItem pays.
+    function quoteAt(world, dockArg, slot, index, itemId) {
+        const none = { ok: false, reason: null, price: 0, ammoCost: 0, refund: 0, total: 0, net: 0 };
+        const bad = function (reason) { return Object.assign({}, none, { reason: reason }); };
         const dock = dockOf(world, dockArg);
-        const none = { paid: 0, refund: 0 };
-        if (!dock) return fail('no_market', none);
-        if (world.loc.dock !== dock.id) return fail('not_docked', none);
-        if (dock.services.outfitter < 1) return fail('service', none);
+        if (!dock) return bad('no_market');
+        if (world.loc.dock !== dock.id) return bad('not_docked');
+        if (dock.services.outfitter < 1) return bad('service');
         const entry = listedItem(world, dock, itemId);
-        if (!entry || !entry.present) return fail('stock', none);
-        if (entry.item.techMin > dock.tech) return fail('tech', none);
+        if (!entry || !entry.present) return bad('stock');
+        if (entry.item.techMin > dock.tech) return bad('tech');
         const plan = swapPlan(world, slot, index, itemId);
-        if (!plan.res.ok) return fail(plan.res.reason, none);
+        if (!plan.res.ok) return bad(plan.res.reason);
         const st = ST.ships.stats(plan.copy);
-        if (st.cargo < ST.ships.cargoUsed(world.player, world)) return fail('no_space', none);
+        if (st.cargo < ST.ships.cargoUsed(world.player, world)) return bad('no_space');
         const item = entry.item;
         let ammoCost = 0;
         if (item.weapon && item.weapon.ammo > 0) {
@@ -253,17 +255,36 @@
         }
         const removed = plan.res.removed ? ST.equipment.get(plan.res.removed) : null;
         const refund = (removed ? Math.round(0.5 * removed.price) : 0);
-        const paid = entry.price + ammoCost;
-        if (paid - refund > world.player.credits) return fail('no_credits', none);
-        world.player.ship = plan.copy;
-        P().addCredits(world, refund - paid, 'outfit');
-        P().log(world, textOf('startrader.log.item_bought', { item: { item: itemId } }));
-        return { ok: true, reason: null, paid: paid, refund: refund };
+        const net = entry.price + ammoCost - refund;
+        const out = { ok: net <= world.player.credits, reason: null, price: entry.price, ammoCost: ammoCost, refund: refund, total: Math.max(0, net), net: net };
+        if (!out.ok) out.reason = 'no_credits';
+        Object.defineProperty(out, 'plan', { value: plan.copy, enumerable: false });
+        return out;
     }
 
-    function sellItem(world, dockArg, slot, index) {
-        const dock = dockOf(world, dockArg);
+    // Public quotes for the dock the player is docked at (the hub shows these, it has no price formula of its own).
+    function quoteItem(world, slot, index, itemId) {
+        const q = world.loc && world.loc.dock ? quoteAt(world, world.loc.dock, slot, index, itemId) : null;
+        return q || { ok: false, reason: 'not_docked', price: 0, ammoCost: 0, refund: 0, total: 0, net: 0 };
+    }
+
+    function quoteRemove(world, slot, index) {
+        const q = world.loc && world.loc.dock ? removeAt(world, world.loc.dock, slot, index) : fail('not_docked', { refund: 0 });
+        return { ok: q.ok, reason: q.reason, refund: q.refund };
+    }
+
+    function buyItem(world, dockArg, slot, index, itemId) {
+        const q = quoteAt(world, dockArg, slot, index, itemId);
+        if (!q.ok) return fail(q.reason, { paid: 0, refund: 0 });
+        world.player.ship = q.plan;
+        P().addCredits(world, -q.net, 'outfit');
+        P().log(world, textOf('startrader.log.item_bought', { item: { item: itemId } }));
+        return { ok: true, reason: null, paid: q.price + q.ammoCost, refund: q.refund };
+    }
+
+    function removeAt(world, dockArg, slot, index) {
         const none = { refund: 0 };
+        const dock = dockOf(world, dockArg);
         if (!dock) return fail('no_market', none);
         if (world.loc.dock !== dock.id) return fail('not_docked', none);
         if (dock.services.outfitter < 1) return fail('service', none);
@@ -275,9 +296,17 @@
         const plan = swapPlan(world, slot, index, null);
         if (ST.ships.stats(plan.copy).cargo < ST.ships.cargoUsed(world.player, world)) return fail('no_space', none);
         const refund = Math.round(0.5 * ST.equipment.get(id).price) + ammoRefundOf(plan.before, plan.copy);
-        world.player.ship = plan.copy;
-        P().addCredits(world, refund, 'outfit');
-        return { ok: true, reason: null, refund: refund };
+        const out = { ok: true, reason: null, refund: refund };
+        Object.defineProperty(out, 'plan', { value: plan.copy, enumerable: false });
+        return out;
+    }
+
+    function sellItem(world, dockArg, slot, index) {
+        const q = removeAt(world, dockArg, slot, index);
+        if (!q.ok) return fail(q.reason, { refund: 0 });
+        world.player.ship = q.plan;
+        P().addCredits(world, q.refund, 'outfit');
+        return { ok: true, reason: null, refund: q.refund };
     }
 
     function buyAmmo(world, dockArg, itemId, n) {
@@ -509,6 +538,8 @@
         itemSellPrice: itemSellPrice,
         shipOffer: shipOffer,
         buyShip: buyShip,
+        quoteItem: quoteItem,
+        quoteRemove: quoteRemove,
         buyItem: buyItem,
         sellItem: sellItem,
         buyAmmo: buyAmmo,

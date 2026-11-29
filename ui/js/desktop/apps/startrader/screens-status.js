@@ -532,6 +532,7 @@
             state.shown = true;
             state.sim = p.sim || null;
             state.from = p.from || 'hub';
+            rootEl.classList.toggle('stt-is-hosted', state.from === 'hub');
             state.section = SECTIONS.indexOf(p.section) >= 0 ? p.section : 'ship';
             state.newsN = NEWS_PAGE;
             state.logN = LOG_PAGE;
@@ -562,6 +563,16 @@
             if (k === 'Escape' || k === 'i' || k === 'I') {
                 close();
                 return true;
+            }
+            // docked, the digits belong to the hub's tabs (they are printed there); the sections use the arrow keys
+            if (state.from === 'hub') {
+                if (k === 'ArrowLeft' || k === 'ArrowRight') {
+                    const at = SECTIONS.indexOf(state.section) + (k === 'ArrowRight' ? 1 : -1);
+                    g.play(ctx, 'ui.tab');
+                    setSection(SECTIONS[(at + SECTIONS.length) % SECTIONS.length]);
+                    return true;
+                }
+                return false;
             }
             const n = Number(k);
             if (n >= 1 && n <= SECTIONS.length && k.length === 1) {

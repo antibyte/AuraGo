@@ -245,6 +245,22 @@
             renderDirect();
         }
 
+        /* Links the programs of the composer's passes one pass per call (the others switched off for that call), so the first
+           real picture does not link them all in one stretch. Returns true while passes remain. */
+        function warmPass(i) {
+            if (disposed || !enabled || !composer || !composer.passes) return false;
+            const list = composer.passes;
+            if (i >= list.length) return false;
+            const was = list.map(function (p) { return p.enabled; });
+            try {
+                list.forEach(function (p, k) { p.enabled = k === i && was[k]; });
+                if (list[i].enabled) composer.render(0);
+            } catch (e) { /* the real render reports it */ } finally {
+                list.forEach(function (p, k) { p.enabled = was[k]; });
+            }
+            return i + 1 < list.length;
+        }
+
         function resize(w, h, dpr) {
             if (!composer) return;
             composer.setPixelRatio(dpr);
@@ -276,6 +292,9 @@
         const api = {
             get enabled() { return enabled && !disposed; },
             render: render,
+            warmPass: warmPass,
+            /* the render target the composer draws the scenes to (null without a composer): shader programs are keyed by it */
+            target: function () { return enabled && !disposed ? rt : null; },
             setSystem: function () {},
             update: function () {},
             resize: resize,

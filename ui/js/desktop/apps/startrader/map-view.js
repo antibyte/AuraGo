@@ -11,6 +11,7 @@
     const HOLD_DELAY_MS = 180;
     const PAN_STEP = 48;
     const PAN_SPEED = 600;
+    const PARK_MS = 400;
     const OVERLAYS = ['none', 'political', 'economy', 'security', 'price'];
     const MODES = ['galaxy', 'system', 'universe'];
 
@@ -77,6 +78,8 @@
         let h = 0;
         let dpr = 1;
         let raf = 0;
+        let parkTimer = 0;
+        let noteWarp = false;
         let dirty = true;
         let tween = null;
         let lastTs = 0;
@@ -138,14 +141,42 @@
             schedule();
         }
 
+        // Whether the game's window is on show (the screen context's isActive); true when the host does not tell.
+        function visible() {
+            if (typeof opts.isActive !== 'function') return true;
+            return safe(opts.isActive, true) !== false;
+        }
+
         function schedule() {
-            if (raf || disposed || !active || typeof requestAnimationFrame !== 'function') return;
+            if (raf || parkTimer || disposed || !active || typeof requestAnimationFrame !== 'function') return;
+            if (!visible()) {
+                park();
+                return;
+            }
             raf = requestAnimationFrame(frame);
+        }
+
+        // A hidden window draws nothing and runs no frame loop; a slow check brings the chart back when the window returns.
+        function park() {
+            if (parkTimer || disposed || typeof setTimeout !== 'function') return;
+            parkTimer = setTimeout(function () {
+                parkTimer = 0;
+                if (disposed || !active) return;
+                if (visible()) {
+                    lastTs = 0;
+                    dirty = true;
+                    schedule();
+                } else {
+                    park();
+                }
+            }, PARK_MS);
         }
 
         function cancel() {
             if (raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf);
             raf = 0;
+            if (parkTimer && typeof clearTimeout === 'function') clearTimeout(parkTimer);
+            parkTimer = 0;
             lastTs = 0;
         }
 
@@ -174,7 +205,11 @@
         function frame(ts) {
             raf = 0;
             if (disposed || !active) return;
-            const dt = lastTs ? Math.min(0.1, (ts - lastTs) / 1000) : 0.016;
+            if (!visible()) {
+                park();
+                return;
+            }
+            const dt =lastTs ? Math.min(0.1, (ts - lastTs) / 1000) : 0.016;
             lastTs = ts;
             let again = false;
             if (tween) {
@@ -247,6 +282,12 @@
                 m.draw(c2d, cam, w, h, data, lookNow(ts === undefined ? now() : ts, world));
             }, null);
             if (mode !== 'system') edgeFade();
+            // a system chart drawn apart near the star says so in the screen's legend
+            const warped = mode === 'system' && !!(data && data.lay && data.lay.warped);
+            if (warped !== noteWarp) {
+                noteWarp = warped;
+                if (typeof opts.onWarp === 'function') safe(function () { opts.onWarp(warped); }, null);
+            }
         }
 
         // Stars and lines that run out of the frame fade into the dark of the chart over its last 22 px: nothing looks cut in half.
@@ -413,10 +454,11 @@
             const k = ev.key;
             if (Object.prototype.hasOwnProperty.call(PAN_KEYS, k)) {
                 const v = PAN_KEYS[k];
-                if (!ev.repeat && !held.has(k)) {
+                const hk = heldKey(k);
+                if (!ev.repeat && !held.has(hk)) {
                     tween = null;
                     panPx(v[0] * PAN_STEP, v[1] * PAN_STEP);
-                    held.set(k, { dx: v[0], dy: v[1], t0: now() });
+                    held.set(hk, { dx: v[0], dy: v[1], t0: now() });
                     schedule();
                 }
                 return true;
@@ -441,8 +483,13 @@
             return false;
         }
 
+        // Shift turns "d" into "D" between the press and the release: a letter is held under one name either way.
+        function heldKey(k) {
+            return typeof k === 'string' && k.length === 1 ? k.toLowerCase() : k;
+        }
+
         function onKeyUp(ev) {
-            if (held.delete(ev.key) && !held.size) lastTs = 0;
+            if (held.delete(heldKey(ev.key)) && !held.size) lastTs = 0;
         }
 
         // ---- public ----------------------------------------------------------------------------------

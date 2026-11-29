@@ -35,6 +35,8 @@
         const sky = ST.view2dSky && ST.view2dSky.create ? ST.view2dSky.create({ ctx, cam, R }) : null;
         const stat = { bodies: 0, spheres: 0 };
         let sys = null;
+        const beltSeen = [];
+        let surfaceCtl = null; // aborts the surface renders of the system just left
         let W = 1;
         let H = 1;
         let camX = 0;
@@ -77,9 +79,24 @@
                 system = ST.galaxy.system(seed, g, s);
             } catch (e) { /* the sky falls back to the default palette */ }
             const rng = ST.rng.stream(seed, 'v2d-sky', systemId);
+            // the sky is baked in slices over the next frames: until it is ready the picture of the system just left (or a coarse
+            // preview of this one) stays on screen, so a jump never stalls a frame
+            if (sys && sys.job) sys.job.cancel();
             let ground = null;
+            let job = null;
             try {
-                ground = sky ? sky.build(rng, pal, cam.quality) : null;
+                if (sky && typeof sky.buildSliced === 'function') {
+                    const kept = sys && sys.ground ? sys.ground : null;
+                    job = sky.buildSliced(rng, pal, cam.quality, (g) => {
+                        if (sys && sys.key === key) {
+                            sys.ground = g;
+                            sys.job = null;
+                        }
+                    }, !kept);
+                    ground = kept || job.preview;
+                } else {
+                    ground = sky ? sky.build(rng, pal, cam.quality) : null;
+                }
             } catch (e) {
                 // the sky is only a backdrop: without it the bare sky colour stays and the system is built once all the same
                 if (root.console && root.console.warn) root.console.warn('StarTrader view2d: sky failed', e);
@@ -120,11 +137,15 @@
             }
             // the surfaces are made one after the other: the planet nearest to the player first
             wanted.sort((a, b) => a.d - b.d);
+            if (surfaceCtl) surfaceCtl.abort();
+            surfaceCtl = typeof root.AbortController === 'function' ? new root.AbortController() : null;
+            const sig = surfaceCtl ? surfaceCtl.signal : env.signal;
             wanted.forEach((w) => {
-                if (ST.planetArt && ST.planetArt.request) ST.planetArt.request(w.body, 512, env.signal).catch(() => {});
+                if (ST.planetArt && ST.planetArt.request) ST.planetArt.request(w.body, 512, sig).catch(() => {});
             });
             sys = {
-                key, systemId, pal, ground, belt, beltSeed: { seed: seed, g: g, s: s }, beltGen: null, bodies, system,
+                key, systemId, pal, ground, job, belt, beltSeed: { seed: seed, g: g, s: s }, beltGen: null, bodies, system,
+                binary: !!(system && system.star && system.star.binary),
                 starClass: (system && system.star && system.star.cls) || 'G', starR: (system && system.star && system.star.radius) || 400
             };
             warmProps(bodies);
@@ -172,6 +193,35 @@
             return g;
         }
 
+        // The companion of a double star (the rule of all three pictures of a system): a disc of 0.6 times the star's radius
+        // whose centre lies 2.5 star radii from the star's centre in the +x direction, in the star's colour darkened by a fifth.
+        function drawCompanion(x, y, r, color) {
+            const U = ST.util;
+            const tone = U && U.shadeHex ? U.shadeHex(color, -0.2) : color;
+            const c = cam.toScreen(x + 2.5 * r, y);
+            const rp = Math.max(1.5, 0.6 * r * cam.zoom);
+            const gs = Math.min(1024, 4 * rp);
+            if (c[0] + gs < 0 || c[0] - gs > W || c[1] + gs < 0 || c[1] - gs > H) return;
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.5;
+            ctx.drawImage(colorGlow(glowCache, tone, 256), c[0] - gs, c[1] - gs, gs * 2, gs * 2);
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1;
+            if (rp < 4) {
+                ctx.fillStyle = tone;
+            } else {
+                const hot = U && U.mixHex ? U.mixHex(tone, '#ffffff', 0.55) : tone;
+                const g = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], rp);
+                g.addColorStop(0, hot);
+                g.addColorStop(0.7, tone);
+                g.addColorStop(1, U && U.shadeHex ? U.shadeHex(tone, -0.3) : tone);
+                ctx.fillStyle = g;
+            }
+            ctx.beginPath();
+            ctx.arc(c[0], c[1], rp, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
         // The star: a corona that breathes, a disc painted from a hot centre to a darker, redder limb, and soft granules.
         function layerStar() {
             if (!sys) return;
@@ -192,6 +242,7 @@
             ctx.globalCompositeOperation = 'source-over';
             ctx.globalAlpha = 1;
             const rpx = Math.max(2, r * cam.zoom);
+            if (sys.binary) drawCompanion(x, y, r, color);
             if (rpx < 6) {
                 ctx.fillStyle = color;
                 ctx.beginPath();
@@ -282,7 +333,9 @@
             const cap = typeof P.beltBudget === 'function' ? P.beltBudget(cam.quality) : (ROCKS[cam.quality] || 600);
             const clock = cam.reduced || cam.quality === 'low' || !Number.isFinite(R.sim.t) ? 0 : R.sim.t;
             const cells = gen.cellsNear(camX, camY, Math.hypot(W, H) / 2 / cam.zoom + 100);
-            const seen = [];
+            // the records of the visible rocks are reused from frame to frame: no allocation while flying through the belt
+            const seen = beltSeen;
+            let n = 0;
             for (let c = 0; c < cells.length; c++) {
                 const list = gen.rocks(cells[c]);
                 for (let i = 0; i < list.length; i++) {
@@ -292,16 +345,28 @@
                     const sx = c0[0] + rk.x * cam.zoom;
                     const sy = c0[1] - rk.y * cam.zoom;
                     if (sx < -len - 3 || sx > W + len + 3 || sy < -len - 3 || sy > H + len + 3) continue;
-                    seen.push({ rk, sx, sy, len, d: Math.hypot(rk.x - camX, rk.y - camY) });
+                    let o = seen[n];
+                    if (!o) {
+                        o = {};
+                        seen[n] = o;
+                    }
+                    n++;
+                    o.rk = rk;
+                    o.sx = sx;
+                    o.sy = sy;
+                    o.len = len;
+                    o.d = Math.hypot(rk.x - camX, rk.y - camY);
                 }
             }
-            if (seen.length > cap) {
-                seen.sort((a, b) => a.rk.keep - b.rk.keep || a.d - b.d);
-                seen.length = cap;
+            // only a binding budget needs the order of the keep ranks
+            let list = seen;
+            if (n > cap) {
+                list = seen.slice(0, n).sort((a, b) => a.rk.keep - b.rk.keep || a.d - b.d);
+                n = cap;
             }
             ctx.beginPath();
-            for (let i = 0; i < seen.length; i++) {
-                const o = seen[i];
+            for (let i = 0; i < n; i++) {
+                const o = list[i];
                 const yaw = o.rk.rot + o.rk.spin * clock;
                 if (o.len >= MIN_PIC && P.draw(ctx, o.rk.node, o.sx, o.sy, { length: o.len, angle: P.topAngle(yaw) })) continue;
                 const sz = Math.max(1, Math.min(3, o.len));
@@ -546,8 +611,14 @@
             orbits: wrap(layerOrbits),
             bodies: wrap(layerBodies),
             jumpRings: wrap(layerJumpRings),
-            stats: () => stat,
+            stats: () => {
+                stat.skyPending = !!(sys && sys.job && sys.job.pending);
+                return stat;
+            },
             reset() {
+                if (sys && sys.job) sys.job.cancel();
+                if (surfaceCtl) surfaceCtl.abort();
+                surfaceCtl = null;
                 sys = null;
                 if (sky) sky.reset();
             }

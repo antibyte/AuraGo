@@ -93,13 +93,15 @@
             return Math.exp(-d * d);
         }
 
+        // (a generator: it yields now and then, like the nebula's own loops)
         // Where the picture shows a window-sized stretch of cloud: the screen centre at the star starts there, so a system never
         // opens on an empty patch. Cell means of the cloud strength over a window-sized block, picked at the 80th percentile.
-        function focusOf(field, res, lo, hi) {
+        function* focusOf(field, res, lo, hi) {
             const G = 32;
             const cell = new Float32Array(G * G);
             const n = res / G;
             for (let y = 0; y < res; y++) {
+                if ((y & 31) === 0) yield;
                 for (let x = 0; x < res; x++) {
                     const dn = (field[y * res + x] - lo) / (hi - lo);
                     cell[Math.floor(y / n) * G + Math.floor(x / n)] += smooth(0, 1, dn) / (n * n);
@@ -120,7 +122,9 @@
             return { u: pick.u, v: pick.v };
         }
 
-        function buildNebula(rng, pal, res) {
+        // A generator: it yields every few rows, so a caller may spread the work over many frames (buildSliced) or run it to the
+        // end in one go (buildGround). Its result is the generator's return value.
+        function* nebulaSteps(rng, pal, res) {
             // every colour comes from the shared sky palette; this picture only scales their brightness
             const col = ST.skyPalette ? ST.skyPalette.of(pal) : { base: [8, 10, 22], cool: [58, 95, 255], warm: [255, 150, 60], third: [110, 70, 255] };
             const body = col.cool;
@@ -142,6 +146,7 @@
             const wv = new Float32Array(res * res);
             const hist = new Uint32Array(256);
             for (let y = 0; y < res; y++) {
+                if ((y & 1) === 0) yield;
                 const v = y / res;
                 for (let x = 0; x < res; x++) {
                     const u = x / res;
@@ -166,6 +171,7 @@
             const lo = pct(0.5);
             const hi = Math.max(lo + 0.05, pct(0.97));
             for (let y = 0; y < res; y++) {
+                if ((y & 1) === 0) yield;
                 const v = y / res;
                 for (let x = 0; x < res; x++) {
                     const u = x / res;
@@ -207,8 +213,10 @@
                     px[i + 3] = 255;
                 }
             }
+            yield;
             g.putImageData(img, 0, 0);
-            return { canvas: c, band: bandMap, res, colours: col, focus: focusOf(field, res, lo, hi) };
+            yield;
+            return { canvas: c, band: bandMap, res, colours: col, focus: yield* focusOf(field, res, lo, hi) };
         }
 
         // Unit-square positions with a size class, a colour and a brightness; sorted by bucket on build.
@@ -244,9 +252,12 @@
             return { list, sizes };
         }
 
-        function buildGround(rng, pal, quality) {
-            const res = quality === 'low' ? 320 : quality === 'medium' ? 512 : 768;
-            const neb = buildNebula(rng, pal, res);
+        function resOf(quality) {
+            return quality === 'low' ? 320 : quality === 'medium' ? 512 : 768;
+        }
+
+        // The stars of a finished nebula picture (they take the picture's band as their acceptance map).
+        function groundOf(rng, neb, res) {
             const band = neb.band;
             const bandAccept = (u, v) => 0.04 + 0.96 * band[Math.min(res - 1, Math.floor(v * res)) * res + Math.min(res - 1, Math.floor(u * res))];
             const layers = {
@@ -260,6 +271,69 @@
                 bright.push({ u: rng.next(), v: rng.next(), ci: pickColour(rng), size: rng.range(18, 54), spike: i < 5, ph: rng.range(0, 6.28) });
             }
             return { neb: neb.canvas, nebRes: res, layers, bright, focus: neb.focus };
+        }
+
+        function runAll(it) {
+            let r = it.next();
+            while (!r.done) r = it.next();
+            return r.value;
+        }
+
+        function buildGround(rng, pal, quality) {
+            const res = resOf(quality);
+            return groundOf(rng, runAll(nebulaSteps(rng, pal, res)), res);
+        }
+
+        // The same picture in slices: unless wantPreview is false, a coarse preview at once (about a tenth of the work, the same seed and so the same clouds),
+        // the full picture over the next frames, each slice at most SLICE_MS long. done(ground) is called when it is ready.
+        const SLICE_MS = 5;
+        const PREVIEW_RES = 112;
+
+        function clock() {
+            return root.performance && typeof root.performance.now === 'function' ? root.performance.now() : Date.now();
+        }
+
+        function buildSliced(rng, pal, quality, done, wantPreview) {
+            const res = resOf(quality);
+            let preview = null;
+            if (wantPreview !== false && res > PREVIEW_RES && ST.rng && typeof ST.rng.fromState === 'function' && typeof rng.state === 'function') {
+                const lo = ST.rng.fromState(rng.state());
+                preview = groundOf(lo, runAll(nebulaSteps(lo, pal, PREVIEW_RES)), PREVIEW_RES);
+            }
+            const it = nebulaSteps(rng, pal, res);
+            let timer = null;
+            let dead = false;
+            const job = {
+                preview,
+                get pending() {
+                    return !dead && timer !== null;
+                },
+                cancel() {
+                    dead = true;
+                    if (timer !== null) root.clearTimeout(timer);
+                    timer = null;
+                }
+            };
+            function tick() {
+                timer = null;
+                if (dead) return;
+                const t0 = clock();
+                try {
+                    let r = it.next();
+                    while (!r.done && clock() - t0 < SLICE_MS) r = it.next();
+                    if (!r.done) {
+                        timer = root.setTimeout(tick, 0);
+                        return;
+                    }
+                    dead = true;
+                    done(groundOf(rng, r.value, res));
+                } catch (e) {
+                    dead = true;
+                    if (root.console && root.console.warn) root.console.warn('StarTrader view2d: sky failed', e);
+                }
+            }
+            timer = root.setTimeout(tick, 0);
+            return job;
         }
 
         const starGlowCache = new Map();
@@ -433,6 +507,7 @@
 
         return {
             build: buildGround,
+            buildSliced,
             draw,
             reset() {
                 starGlowCache.clear();

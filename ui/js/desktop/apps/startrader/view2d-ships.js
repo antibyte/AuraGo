@@ -3,7 +3,8 @@
     'use strict';
     const ST = root.StarTrader = root.StarTrader || {};
 
-    const STANCE = { hostile: '#ff5b45', neutral: '#ffcf6e', friendly: '#64e0a0' };
+    const STANCE_FALLBACK = { hostile: '#ff5b45', neutral: '#ffcf6e', friendly: '#64e0a0' };
+    const DAMAGE_FALLBACK = { smoke: 0.5, heavy: 0.25 };
     const GLOW_BUDGET = 60;
     const SMOKE_BUDGET = 24;
     const FLASH_MS = 120;
@@ -19,6 +20,13 @@
         c.width = w;
         c.height = h;
         return c;
+    }
+
+    // The marker colour of a stance: one table for both views (ST.shipArt.stanceColor).
+    function stanceColor(stance) {
+        const A = ST.shipArt;
+        if (A && typeof A.stanceColor === 'function') return A.stanceColor(stance);
+        return STANCE_FALLBACK[stance] || STANCE_FALLBACK.neutral;
     }
 
     function hullOf(id) {
@@ -90,13 +98,21 @@
             return g;
         }
 
+        function isCruising(e) {
+            if (e.id === R.sim.playerId && R.sim.cruise) return true;
+            return !!(e.flags && e.flags.cruiseT > 0.5);
+        }
+
         function drawGlows(e, radius, lenPx, ghost, budget) {
             const info = ST.shipArt && ST.shipArt.info ? ST.shipArt.info(e.hull, 'top') : null;
             const color = (e.livery && e.livery.glow) || '#ffb060';
             const glow = colorGlow(glowCache, color, 64);
             const thr = e.ctl && Number.isFinite(e.ctl.thrust) ? e.ctl.thrust : 0;
             const boost = e.ctl && e.ctl.boost ? 0.4 : 0;
-            const f = 0.6 + 0.8 * Math.max(0, thr) + boost;
+            // a cruising ship burns as for a thrust of at least 0.8, with a plume 1.8 times as long (as in the 3D view)
+            const cruise = isCruising(e);
+            const thrNow = cruise ? Math.max(thr, 0.8) : thr;
+            const f = 0.6 + 0.8 * Math.max(0, thrNow) + boost;
             const p = drawnPos(e, R.alpha);
             const h = e.heading || 0;
             const fx0 = Math.cos(h);
@@ -123,9 +139,9 @@
                 const size = Math.max(2, er * cam.zoom * f * 3);
                 if (s[0] + size < 0 || s[0] - size > W || s[1] + size < 0 || s[1] - size > H) continue;
                 ctx.drawImage(glow, s[0] - size / 2, s[1] - size / 2, size, size);
-                const burn = Math.max(thr, boost > 0 ? 0.9 : 0);
+                const burn = Math.max(thrNow, boost > 0 ? 0.9 : 0);
                 if (burn > 0.05 && size >= 8) {
-                    const fl = size * (0.6 + 2.2 * burn);
+                    const fl = size * (0.6 + 2.2 * burn) * (cruise ? 1.8 : 1);
                     ctx.save();
                     ctx.translate(s[0], s[1]);
                     ctx.rotate(-h);
@@ -175,15 +191,18 @@
             ctx.globalAlpha = 1;
         }
 
-        // A badly damaged ship trails smoke and a few embers: 2 puffs under 40 percent hull, 4 under 20; puffs drift astern and
-        // grow while they fade. Pure function of the clock and the ship's id, so nothing is stored per ship.
+        // A damaged ship trails smoke: 2 puffs under ST.shipArt.DAMAGE.smoke of its hull (half), 4 puffs and embers under
+        // DAMAGE.heavy (a quarter); puffs drift astern and grow while they fade. A disabled ship shows sparks and ion
+        // flicker instead. Pure function of the clock and the ship's id, so nothing is stored per ship.
         function drawDamage(e, sx, sy, lenPx, frac, budget) {
+            const D = (ST.shipArt && ST.shipArt.DAMAGE) || DAMAGE_FALLBACK;
+            const heavy = frac < D.heavy;
             const art = ST.art;
             const fx = (art && art.FX) || { particles: 'fx-particles', smokeA: 5, spark: 0 };
             const h = e.heading || 0;
             const dx = -Math.cos(h);
             const dy = Math.sin(h);
-            const n = frac < 0.2 ? 4 : 2;
+            const n = heavy ? 4 : 2;
             const t = cam.reduced ? 0.5 : R.now / 1000;
             for (let k = 0; k < n && budget.smoke > 0; k++) {
                 budget.smoke--;
@@ -206,7 +225,7 @@
                     ctx.fill();
                     ctx.globalAlpha = 1;
                 }
-                if (phase < 0.18 && !cam.reduced) {
+                if (heavy && phase < 0.18 && !cam.reduced) {
                     ctx.globalCompositeOperation = 'lighter';
                     ctx.globalAlpha = (1 - phase / 0.18) * 0.9;
                     ctx.fillStyle = '#ff9a3c';
@@ -217,6 +236,41 @@
                     ctx.globalAlpha = 1;
                 }
             }
+        }
+
+        // A disabled ship: flickering blue ion arcs over the hull and a few orange sparks that jump from it.
+        function drawDisabled(e, sx, sy, lenPx, budget) {
+            if (budget.smoke <= 0) return;
+            budget.smoke--;
+            const t = cam.reduced ? 0.5 : R.now / 1000;
+            ctx.globalCompositeOperation = 'lighter';
+            for (let k = 0; k < 3; k++) {
+                const ph = (t * (1.7 + k * 0.6) + e.id * 0.31 + k * 0.37) % 1;
+                const a = Math.sin(e.id * 7.3 + k * 2.1) * Math.PI * 2;
+                const rr = lenPx * (0.12 + 0.2 * ((k * 0.381 + e.id * 0.17) % 1));
+                const x = sx + Math.cos(a) * rr;
+                const y = sy + Math.sin(a) * rr;
+                const on = cam.reduced ? 0.6 : ph < 0.35 ? 1 - ph / 0.35 : 0;
+                if (on <= 0.02) continue;
+                const size = Math.max(8, lenPx * 0.22);
+                ctx.globalAlpha = on;
+                ctx.drawImage(colorGlow(glowCache, '#6fc8ff', 64), x - size / 2, y - size / 2, size, size);
+                if (!cam.reduced) {
+                    const sp = Math.max(2, lenPx * 0.045);
+                    ctx.globalAlpha = on;
+                    ctx.fillStyle = '#ffb04a';
+                    ctx.fillRect(x + Math.cos(a + ph * 6) * lenPx * 0.1 * ph - sp / 2, y + Math.sin(a + ph * 6) * lenPx * 0.1 * ph - sp / 2, sp, sp);
+                }
+            }
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1;
+        }
+
+        // the turn of a wreck around its heading: the same angle as the 3D view at the same simulation time
+        function wreckTurn(e) {
+            const A = ST.shipArt;
+            const t = R.sim && Number.isFinite(R.sim.t) ? R.sim.t : 0;
+            return A && typeof A.wreckSpin === 'function' ? A.wreckSpin(e, t) : 0;
         }
 
         function radiusOf(e) {
@@ -262,7 +316,7 @@
                 if (s[0] + margin < 0 || s[0] - margin > W || s[1] + margin < 0 || s[1] - margin > H) continue;
                 drawn++;
                 if (lenPx < 6 && !isP) {
-                    ctx.fillStyle = STANCE[e.stance] || '#ffcf6e';
+                    ctx.fillStyle = stanceColor(e.stance);
                     ctx.beginPath();
                     ctx.arc(s[0], s[1], 1.5, 0, Math.PI * 2);
                     ctx.fill();
@@ -280,7 +334,7 @@
                 const derelict = !!(e.flags && e.flags.derelict);
                 // a wreck wears the derelict's own picture, scaled to its hull length, and has no engine glow
                 if (derelict && ST.propArt && ST.propArt.draw) {
-                    real = ST.propArt.draw(ctx, 'derelict', s[0], s[1], { length: lenPx, angle: Math.PI / 2 - (e.heading || 0) }) === true;
+                    real = ST.propArt.draw(ctx, 'derelict', s[0], s[1], { length: lenPx, angle: Math.PI / 2 - (e.heading || 0) - wreckTurn(e) }) === true;
                 }
                 if (!real && ST.shipArt && ST.shipArt.draw) {
                     real = ST.shipArt.draw(ctx, e.hull, 'top', e.livery || null, s[0], s[1],
@@ -288,7 +342,7 @@
                 }
                 if (real) sprites++;
                 else {
-                    ctx.fillStyle = STANCE[e.stance] || '#ffcf6e';
+                    ctx.fillStyle = stanceColor(e.stance);
                     ctx.beginPath();
                     ctx.arc(s[0], s[1], Math.max(2, lenPx * 0.22), 0, Math.PI * 2);
                     ctx.fill();
@@ -296,7 +350,10 @@
                 ctx.globalAlpha = 1;
                 if (glows && lenPx >= 12 && !e.disabled && !derelict) drawGlows(e, radius, lenPx, ghost, budget);
                 if (real && glows && lenPx >= 36 && !derelict) drawNavLights(e, s[0], s[1], lenPx, Math.PI / 2 - (e.heading || 0), ghost, budget);
-                if (!derelict && lenPx >= 14 && e.maxHp > 0 && e.hp > 0 && e.hp / e.maxHp < 0.4) drawDamage(e, s[0], s[1], lenPx, e.hp / e.maxHp, budget);
+                if (!derelict && lenPx >= 14) {
+                    if (e.disabled) drawDisabled(e, s[0], s[1], lenPx, budget);
+                    else if (e.maxHp > 0 && e.hp > 0 && e.hp / e.maxHp < ((ST.shipArt && ST.shipArt.DAMAGE) || DAMAGE_FALLBACK).smoke) drawDamage(e, s[0], s[1], lenPx, e.hp / e.maxHp, budget);
+                }
             }
             stat.ships = drawn;
             stat.sprites = sprites;
@@ -356,7 +413,7 @@
             const tg = sim.target ? findEnt(sim, sim.target) : null;
             if (tg) {
                 const tp = drawnPos(tg, R.alpha);
-                const color = STANCE[tg.stance] || '#ffcf6e';
+                const color = stanceColor(tg.stance);
                 const dist = Math.hypot(tp[0] - pos[0], tp[1] - pos[1]);
                 if (!edgeMarker(tp[0], tp[1], color, distLabel(dist), 'arrow')) {
                     const s = cam.toScreen(tp[0], tp[1]);

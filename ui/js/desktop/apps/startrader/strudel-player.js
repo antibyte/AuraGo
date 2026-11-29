@@ -151,7 +151,8 @@
     document.addEventListener(strudel.logKey, event => {
         const detail = event.detail;
         if (request && typeof detail?.message === 'string' && (detail.type === 'error' || /^\[[^\]]+\] error:/.test(detail.message))) {
-            send('error', { request, message: detail.message.slice(0, 500) });
+            // Only a failed evaluation is a failure of the code; any other log line (scheduler, synth) is a runtime note the host only logs.
+            send(detail.message.startsWith('[eval] error') ? 'error' : 'runtime', { request, message: detail.message.slice(0, 500) });
         }
     });
 
@@ -201,7 +202,7 @@
         }
 
         sound.onclick = async () => {
-            await ctx.resume();
+            await ctx.resume().catch(() => {});
             sound.hidden = ctx.state === 'running';
             if (sound.hidden) send('playing', { request });
         };

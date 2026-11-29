@@ -438,7 +438,7 @@
             }
             setRel(st, war.a, war.b, -45);
             st.truces.push({ a: Math.min(war.a, war.b), b: Math.max(war.a, war.b), until: S.e + 8 });
-            say(S, rng, 'ceasefire', war.a, war.b, { days: EPOCH_DAYS * (S.e - war.since) });
+            say(S, rng, 'ceasefire', war.a, war.b, { days: { days: Math.max(1, Math.round(EPOCH_DAYS * (S.e - war.since))) } });
         });
         st.wars = keep;
     }

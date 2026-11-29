@@ -33,6 +33,7 @@
     let frameMs = 0;
     let frameArmed = false;
     let epoch = 0;
+    const infos = new Map();         // hull|view -> the finished info record (dropped whenever anything changes)
 
     function ver() {
         return encodeURIComponent(root.BUILD_VERSION || root.AURAGO_BUILD_VERSION || 'dev');
@@ -64,6 +65,7 @@
     }
 
     function notify(id) {
+        infos.clear();
         Array.from(listeners).forEach(function (fn) {
             try {
                 fn(id);
@@ -338,12 +340,16 @@
     }
 
     function ensureMask(hullId, view, entry, base) {
-        if (base.mask || base.maskState !== 'idle' || !entry.hasMask) return;
+        if (base.mask || !entry.hasMask) return;
+        // a failed mask is asked for again after RETRY_MS (requestImage allows one more try per picture)
+        if (base.maskState === 'error' && now() - (base.maskErrAt || 0) >= RETRY_MS) base.maskState = 'idle';
+        if (base.maskState !== 'idle') return;
         base.maskState = 'loading';
         const rec = requestImage(entry.spr.mask, function (ok) {
             const cur = images.get('/img/startrader/ships/' + entry.spr.mask + '?v=' + ver());
             if (!ok || !cur || !cur.img) {
                 base.maskState = 'error';
+                base.maskErrAt = now();
                 return;
             }
             buildMask(base, cur.img);
@@ -354,7 +360,10 @@
             buildMask(base, rec.img);
             releaseImage(rec);
         }
-        else if (rec.state === 'error' && (rec.retried || now() - rec.errorAt < RETRY_MS)) base.maskState = 'idle';
+        else if (rec.state === 'error' && (rec.retried || now() - rec.errorAt < RETRY_MS)) {
+            base.maskState = 'error';
+            base.maskErrAt = now();
+        }
     }
 
     // ---- recolour scheduling ------------------------------------------------------------------------------
@@ -656,7 +665,18 @@
         };
     }
 
+    // The record of a finished picture is built once and shared (callers must not change it); it is dropped when a picture,
+    // a mask or the manifest changes. A record that is still pending or a silhouette is made anew every time.
     function info(hullId, view) {
+        const ck = (typeof hullId === 'string' ? hullId : 'sparrow') + '|' + viewOf(view);
+        const hit = infos.get(ck);
+        if (hit && manifest() === hit.m) return hit.rec;
+        const rec = buildInfo(hullId, view);
+        if (!rec.pending && !rec.fallback) infos.set(ck, { m: lastManifest, rec: rec });
+        return rec;
+    }
+
+    function buildInfo(hullId, view) {
         const r = resolve(hullId, view, null);
         r.pending = r.pending || jobQ.some(function (j) {
             return j.hullId === r.id && j.view === r.view;
@@ -866,6 +886,7 @@
         bases.clear();
         tinted.clear();
         tintBytes = 0;
+        infos.clear();
         silhouettes.clear();
         lightSpots.clear();
         jobQ.length = 0;
@@ -876,5 +897,29 @@
         lastManifest = null;
     }
 
-    ST.shipArt = { sprite: sprite, draw: draw, info: info, lights: lights, onChange: onChange, recolour: recolour, clear: clear, manifest: manifest };
+    // ---- what both views draw the same way (decision G7) ---------------------------------------------------
+    // Smoke below half hull, heavy smoke and sparks below a quarter.
+    const DAMAGE = { smoke: 0.5, heavy: 0.25 };
+    const STANCE_COLOUR = { hostile: '#ff5b45', neutral: '#ffcf6e', friendly: '#64e0a0' };
+
+    // The extra turn (radians) of a derelict around its drawn heading at simulation time t (seconds).
+    function wreckSpin(ent, t) {
+        return t * 0.12 + (((ent && Number(ent.id) || 0) * 2.399963) % 6.283185);
+    }
+
+    // The explosion picture and its size as a multiple of the hull radius.
+    function blastOf(hullRadius) {
+        const big = hullRadius >= 20;
+        return { big: big, scale: big ? 4.5 : 3.5 };
+    }
+
+    // The colour of a ship's marker (and of the dot of a ship too far away for a model) by its stance to the player.
+    function stanceColor(stance) {
+        return Object.prototype.hasOwnProperty.call(STANCE_COLOUR, stance) ? STANCE_COLOUR[stance] : STANCE_COLOUR.neutral;
+    }
+
+    ST.shipArt = {
+        DAMAGE: DAMAGE, wreckSpin: wreckSpin, blastOf: blastOf, stanceColor: stanceColor, sprite: sprite, draw: draw, info: info, lights: lights, onChange: onChange, recolour: recolour, clear: clear,
+        manifest: manifest
+    };
 })(typeof window !== 'undefined' ? window : globalThis);

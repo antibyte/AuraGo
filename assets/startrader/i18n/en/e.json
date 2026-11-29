@@ -15,7 +15,7 @@
   "startrader.sim.reason.no_dock": "There is no docking port here.",
   "startrader.sim.reason.no_target": "No target selected.",
   "startrader.sim.reason.not_disabled": "The target is not disabled.",
-  "startrader.sim.reason.busy": "A transmission is already open.",
+  "startrader.sim.reason.busy": "Not now: a transmission, a docking or a jump charge is in progress.",
   "startrader.sim.reason.unsafe": "Time warp is not safe right now.",
   "startrader.sim.reason.no_nav": "No navigation point set.",
   "startrader.sim.reason.docking": "The docking sequence is running.",

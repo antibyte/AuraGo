@@ -196,7 +196,8 @@
             if (typeof x.dispose === 'function') x.dispose();
         }
         function removeObj(o) { if (o && o.parent) o.parent.remove(o); }
-        function srgbFlag() { return q && q.post === false ? 1 : 0; }
+        /* 1 while the picture is drawn without the composer (tier without post, or the composer failed): the shaders encode sRGB themselves */
+        function srgbFlag() { return typeof K.srgb === 'function' ? K.srgb() : (q && q.post === false ? 1 : 0); }
         function lin(hex) {
             const c = new (T().Color)(hex);
             return [c.r, c.g, c.b];
@@ -337,12 +338,22 @@
         function applyTexture(e, tex) {
             const t3 = T();
             const maxA = K.renderer && K.renderer.capabilities && K.renderer.capabilities.getMaxAnisotropy ? K.renderer.capabilities.getMaxAnisotropy() : 1;
+            /* a better texture replaces the first one: free the old surface textures (the ring texture stays) */
+            if (e.surfTex && e.surfTex.length) {
+                e.surfTex.forEach(function (t) {
+                    const at = e.tex.indexOf(t);
+                    if (at >= 0) e.tex.splice(at, 1);
+                    disown(t);
+                });
+            }
+            e.surfTex = [];
             function ct(cv, repeat) {
                 const t = own(new t3.CanvasTexture(cv));
                 t.colorSpace = t3.SRGBColorSpace;
                 t.anisotropy = Math.min(4, maxA);
                 if (repeat) t.wrapS = t3.RepeatWrapping;
                 e.tex.push(t);
+                e.surfTex.push(t);
                 return t;
             }
             const u = e.mat.uniforms;
@@ -352,30 +363,79 @@
             if (tex.emissive) { u.emissiveMap.value = ct(tex.emissive, true); u.uHasEm.value = 1; }
             if (tex.atmo && e.atmo) e.atmo.material.uniforms.uColor.value.fromArray(lin(tex.atmo));
             if (tex.clouds && e.kind !== 'gasgiant') {
-                const cu = lightUniforms();
-                cu.map = { value: ct(tex.clouds, true) };
-                const cm = own(new t3.ShaderMaterial({
-                    uniforms: cu, vertexShader: SURF_VERT, fragmentShader: CLOUD_FRAG, transparent: true, depthWrite: false
-                }));
-                e.cloud = new t3.Mesh(sphere, cm);
-                e.cloud.scale.setScalar(1.025);
-                e.cloud.frustumCulled = false;
-                e.grp.add(e.cloud);
+                if (e.cloud) e.cloud.material.uniforms.map.value = ct(tex.clouds, true);
+                else {
+                    const cu = lightUniforms();
+                    cu.map = { value: ct(tex.clouds, true) };
+                    const cm = own(new t3.ShaderMaterial({
+                        uniforms: cu, vertexShader: SURF_VERT, fragmentShader: CLOUD_FRAG, transparent: true, depthWrite: false
+                    }));
+                    e.cloud = new t3.Mesh(sphere, cm);
+                    e.cloud.scale.setScalar(1.025);
+                    e.cloud.frustumCulled = false;
+                    e.grp.add(e.cloud);
+                }
             }
+            /* upload now, in this turn, instead of in the middle of a drawn frame */
+            if (K.renderer && typeof K.renderer.initTexture === 'function') {
+                e.surfTex.forEach(function (t) { try { K.renderer.initTexture(t); } catch (err) { /* uploaded on first draw */ } });
+            }
+            if (!e.textured) texturedCount++;
             e.textured = true;
-            texturedCount++;
         }
 
+        /* Textures come from the time-sliced generator of ST.planetArt (the page is never blocked for a whole texture): the first
+           picture of every planet is small and quick, the full size follows one planet at a time. */
+        let texAbort = null;
+        let inflight = null;
+        const upgrades = [];
+        function texSizes(e) {
+            const full = e.big ? q.planetTex : Math.max(256, (q.planetTex / 2) | 0);
+            return { first: Math.min(512, full), full: full };
+        }
         function generateOne() {
+            if (inflight) return;
+            let e = null, pass = 1;
             while (queue.length) {
-                const e = queue.shift();
-                if (!e || e.textured || !entries.has(e.id) || !e.body) continue;
-                const size = e.big ? q.planetTex : Math.max(256, (q.planetTex / 2) | 0);
+                const c = queue.shift();
+                if (c && entries.get(c.id) === c && c.body && !c.textured) { e = c; break; }
+            }
+            if (!e) {
+                /* the full size is only worth its cost for a planet that is big in the picture (its radius in pixels) */
+                for (let i = upgrades.length - 1; i >= 0; i--) if (!upgrades[i] || entries.get(upgrades[i].id) !== upgrades[i]) upgrades.splice(i, 1);
+                for (let i = 0; i < upgrades.length; i++) {
+                    if (!(upgrades[i].px >= 100)) continue;
+                    e = upgrades.splice(i, 1)[0];
+                    pass = 2;
+                    break;
+                }
+            }
+            if (!e) return;
+            const sz = texSizes(e);
+            if (!ST.planetArt || typeof ST.planetArt.request !== 'function') {
                 let tex = null;
-                try { tex = ST.planetArt && ST.planetArt.texture ? ST.planetArt.texture(e.body, size) : null; } catch (err) { tex = null; }
+                try { tex = ST.planetArt && ST.planetArt.texture ? ST.planetArt.texture(e.body, sz.full) : null; } catch (err) { tex = null; }
                 if (tex && tex.map) applyTexture(e, tex);
                 return;
             }
+            const job = { e: e, pass: pass };
+            inflight = job;
+            const done = function () { if (inflight === job) inflight = null; };
+            let p = null;
+            try { p = ST.planetArt.request(e.body, pass === 1 ? sz.first : sz.full, texAbort ? texAbort.signal : undefined); } catch (err) { p = null; }
+            Promise.resolve(p).then(function (tex) {
+                done();
+                if (disposed || entries.get(e.id) !== e || !tex || !tex.map) return;
+                applyTexture(e, tex);
+                if (pass === 1 && sz.full > sz.first) upgrades.push(e);
+            }, done);
+        }
+        /* planets that still show their flat colour although a first texture is on its way */
+        function textureBusy() {
+            let n = inflight && inflight.pass === 1 && inflight.e.big ? 1 : 0;
+            /* only the three nearest planets (the ones flagged big) hold the loading card; the others follow while the player flies */
+            for (let i = 0; i < queue.length; i++) if (entries.get(queue[i].id) === queue[i] && !queue[i].textured && queue[i].big) n++;
+            return n;
         }
 
         // ---- props ------------------------------------------------------------------------------------------
@@ -647,6 +707,10 @@
             });
             entries.clear();
             queue.length = 0;
+            upgrades.length = 0;
+            inflight = null;
+            if (texAbort) { try { texAbort.abort(); } catch (err) { /* already aborted */ } }
+            texAbort = typeof AbortController === 'function' ? new AbortController() : null;
             texturedCount = 0;
         }
 
@@ -660,41 +724,69 @@
             return p ? { x: p.x, y: p.y } : { x: K.origin.x, y: K.origin.y };
         }
 
-        function syncBodies() {
-            if (!sim || !sim.bodies) return;
-            const seen = new Set();
-            for (let i = 0; i < sim.bodies.length; i++) {
-                const sb = sim.bodies[i];
-                if (sb.kind === 'star') continue;
-                seen.add(sb.id);
-                if (entries.has(sb.id)) { entries.get(sb.id).sb = sb; continue; }
-                if (sb.kind === 'gate' || sb.kind === 'station' || sb.kind === 'asteroid') makeProp(sb);
-                else {
-                    const e = makePlanet(sb);
-                    if (e.body) queue.push(e);
-                }
+        function syncOne(sb) {
+            if (sb.kind === 'star') return;
+            if (entries.has(sb.id)) { entries.get(sb.id).sb = sb; return; }
+            if (sb.kind === 'gate' || sb.kind === 'station' || sb.kind === 'asteroid') makeProp(sb);
+            else {
+                const e = makePlanet(sb);
+                if (e.body) queue.push(e);
             }
+        }
+        function finishBodies() {
             const pa = arrival();
             queue.sort(function (a, b) { return Math.hypot(a.sb.x - pa.x, a.sb.y - pa.y) - Math.hypot(b.sb.x - pa.x, b.sb.y - pa.y); });
             for (let i = 0; i < queue.length && i < 3; i++) queue[i].big = true;
         }
+        function syncBodies() {
+            if (!sim || !sim.bodies) return;
+            for (let i = 0; i < sim.bodies.length; i++) syncOne(sim.bodies[i]);
+            finishBodies();
+        }
 
+        let setToken = 0;
+        let slicing = 0;
+        const turnIds = new Set();
+        function yieldTurn() {
+            return new Promise(function (resolve) {
+                if (typeof root.setTimeout !== 'function') { resolve(); return; }
+                const id = root.setTimeout(function () { turnIds.delete(id); resolve(); }, 0);
+                turnIds.add(id);
+            });
+        }
+        /* The set-up runs in slices (bodies one by one, belt, buoys) with a turn between them, so the loading card keeps moving;
+           a newer setSystem call supersedes a running one. */
         function setSystem(nspec) {
             spec = nspec || spec;
             q = K.q || q;
             if (disposed || !T() || !spec) return Promise.resolve();
+            const my = ++setToken;
             ensureShared();
             sim = spec.sim || null;
             shared.srgb.value = srgbFlag();
             clearEntries();
             ensureSphere();
             starFromSim();
-            syncBodies();
-            buildBelt();
-            buildBuoys();
             nearIds = null;
             evalClock = 0;
-            return Promise.resolve();
+            const list = sim && sim.bodies ? sim.bodies.slice() : [];
+            slicing++;
+            const stale = function () { return disposed || my !== setToken; };
+            const bodiesFrom = function (i) {
+                if (stale()) return Promise.resolve();
+                const t0 = Date.now();
+                let k = i;
+                for (; k < list.length && Date.now() - t0 < 8; k++) syncOne(list[k]);
+                if (k < list.length) return yieldTurn().then(function () { return bodiesFrom(k); });
+                return Promise.resolve();
+            };
+            const done = function () { slicing--; };
+            return yieldTurn().then(function () { return bodiesFrom(0); }).then(function () {
+                if (stale()) return null;
+                finishBodies();
+                return yieldTurn();
+            }).then(function () { if (!stale()) buildBelt(); return yieldTurn(); })
+                .then(function () { if (!stale()) buildBuoys(); }).then(function () { done(); }, function (err) { done(); throw err; });
         }
 
         function pickShells() {
@@ -733,10 +825,14 @@
                     e.spin += dt * SPIN;
                     e.mesh.rotation.y = e.spin;
                     const dist = Math.max(1, e.grp.position.distanceTo(cam.position));
-                    const big = r * pxPer / dist >= 2;
-                    const allow = big && (K.tier !== 'low' || (nearIds && nearIds.has(e.id)));
-                    if (e.atmo) { e.atmo.visible = allow; e.atmo.scale.setScalar(1.07 * r); }
-                    if (e.cloud) { e.cloud.visible = allow; e.cloud.scale.setScalar(1.025 * r); e.cloud.rotation.y = e.spin * 1.15; }
+                    e.px = r * pxPer / dist;
+                    const big = e.px >= 2;
+                    /* the tier table says which shells every planet gets ('all') and which only the nearest two ('nearest') */
+                    const isNear = !!(nearIds && nearIds.has(e.id));
+                    const allowAtmo = big && (q.atmosphere === 'all' || isNear);
+                    const allowCloud = big && (q.clouds === 'all' || isNear);
+                    if (e.atmo) { e.atmo.visible = allowAtmo; e.atmo.scale.setScalar(1.07 * r); }
+                    if (e.cloud) { e.cloud.visible = allowCloud; e.cloud.scale.setScalar(1.025 * r); e.cloud.rotation.y = e.spin * 1.15; }
                     if (e.ringPivot) { e.ringPivot.visible = big; e.ring.scale.setScalar(r * e.ringInner); }
                 }
             }
@@ -771,8 +867,11 @@
         function dispose() {
             if (disposed) return;
             disposed = true;
+            turnIds.forEach(function (id) { root.clearTimeout(id); });
+            turnIds.clear();
             if (unsub) { try { unsub(); } catch (e) { /* ignore */ } unsub = null; }
             clearEntries();
+            if (texAbort) { try { texAbort.abort(); } catch (err) { /* already aborted */ } texAbort = null; }
             freeBelt();
             freeBuoys();
             mine.forEach(function (o) { if (o && typeof o.dispose === 'function') o.dispose(); });
@@ -802,6 +901,7 @@
 
         return {
             setSystem: setSystem, update: update, setTier: setTier, restore: restore, dispose: dispose,
+            busy: textureBusy,
             stats: function () {
                 let rocks = 0, props = 0, standIns = 0;
                 belt.meshes.forEach(function (m) { if (m) rocks += m.count; });

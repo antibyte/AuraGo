@@ -83,6 +83,8 @@
         let resultIndex = 0;
         const repaints = [];
         const legendPaints = [];
+        let warpOn = false; // the system chart is drawn apart near the star (the legend says so)
+        let warpEl = null;
         const pickerPaints = [];
         const unsubs = [];
         const homed = new Set();
@@ -111,7 +113,7 @@
             });
         });
         const input = E('input', {
-            className: 'stt-map__input', attrs: { type: 'search', autocomplete: 'off', spellcheck: 'false', placeholder: T('startrader.map.search'), 'aria-label': T('startrader.map.search') },
+            className: 'stt-map__input', attrs: { type: 'search', autocomplete: 'off', spellcheck: 'false', placeholder: T('startrader.map.search'), 'aria-label': T('startrader.map.search'), title: T('startrader.map.search'), 'aria-keyshortcuts': '/' },
             on: { input: onSearchInput, keydown: onSearchKey, blur: closeResults }
         });
         // a short placeholder where the field is narrow; the full text stays its accessible name
@@ -143,6 +145,11 @@
         const mvOpts = {
             canvas: canvas, world: world, sim: null, art: ctx.art, planetArt: ctx.planetArt, accent: FALLBACK_ACCENT,
             ink: FALLBACK_INK, dim: FALLBACK_DIM, reducedMotion: reduced, onHover: onHover, onSelect: onSelect, signal: sig,
+            onWarp: function (on) {
+                warpOn = on;
+                syncWarpNote();
+            },
+            isActive: function () { return typeof ctx.isActive === 'function' ? ctx.isActive() !== false : true; },
             labels: { 'startrader.map.jump_zone': T('startrader.map.jump_zone') }
         };
         const mv = ST.mapView && ST.mapView.create ? ST.mapView.create(mvOpts) : null;
@@ -316,6 +323,15 @@
                 });
             }
             items.forEach(function (n) { legend.appendChild(n); });
+            syncWarpNote();
+        }
+
+        // The legend line "inner orbits are drawn apart" is there only while the system chart is drawn that way.
+        function syncWarpNote() {
+            if (!warpEl) warpEl = E('span', { className: 'stt-map__lg stt-map__lg--inner', text: T('startrader.map.legend_inner') });
+            const want = warpOn && mode === 'system';
+            if (want && warpEl.parentNode !== legend) legend.appendChild(warpEl);
+            else if (!want && warpEl.parentNode === legend) legend.removeChild(warpEl);
         }
 
         // ---- price picker ----
@@ -662,6 +678,17 @@
             return route;
         }
 
+        // A course set with another hull (a shorter range after a purchase or a respawn) is planned again for this ship, or dropped with a
+        // word to the player, before the chart shows it.
+        function keepCourseFlyable(w) {
+            if (!ST.course || !ST.course.get(w)) return;
+            const before = ST.course.get(w).path.join(',');
+            const res = safe(function () { return ST.course.step(w); }, 'none');
+            if (res === 'lost') toast(T('startrader.map.course_lost'), 'warn');
+            else if (res === 'replanned' && ST.course.get(w) && ST.course.get(w).path.join(',') !== before) toast(T('startrader.map.course_replanned'), 'good');
+            if ((res === 'lost' || res === 'replanned') && ctx.actions && ctx.actions.changed) ctx.actions.changed('course');
+        }
+
         function afterCourse() {
             plan = null;
             view_.setRoute(null);
@@ -882,6 +909,7 @@
             sim = p.sim || (from === 'space' && ctx.sim ? ctx.sim() : null);
             mode = MODES.indexOf(p.mode) >= 0 ? p.mode : (from === 'space' ? 'system' : 'galaxy');
             plan = null;
+            keepCourseFlyable(w);
             shown = true;
             mvOpts.accent = token('--stt-h-accent', FALLBACK_ACCENT);
             mvOpts.ink = token('--stt-h-ink', FALLBACK_INK);

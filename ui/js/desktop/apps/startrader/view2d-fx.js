@@ -102,10 +102,12 @@
             const cached = cam.last && Number.isFinite(ev.id) ? cam.last(ev.id) : null;
             let r = cached && cached.radius > 0 ? cached.radius : hullRadius(ev.hull);
             if (!r) r = SIZE_RADIUS[ev.size] || 12;
-            const large = r >= 20 || ev.size === 'large';
+            // one rule for both views: the large picture from a hull radius of 20, at 4.5 (large) or 3.5 times the radius
+            const A = ST.shipArt;
+            const blast = A && typeof A.blastOf === 'function' ? A.blastOf(r) : { big: r >= 20, scale: r >= 20 ? 4.5 : 3.5 };
             addSprite({
-                kind: 'sheet', sheet: large ? FX.large : FX.small, frame: 0, frames: FX.explosionFrames, x: ev.x, y: ev.y,
-                size: 5 * r, t0: now, dur: 900, add: false, color: '#ffb347'
+                kind: 'sheet', sheet: blast.big ? FX.large : FX.small, frame: 0, frames: FX.explosionFrames, x: ev.x, y: ev.y,
+                size: blast.scale * r, t0: now, dur: 900, add: false, color: '#ffb347'
             });
             addSprite({ kind: 'flash', x: ev.x, y: ev.y, size: 4.4 * r, t0: now, dur: 180, alpha: reduced() ? 0.25 : 0.6, color: '#fff2d0' });
             if (r >= 14) {

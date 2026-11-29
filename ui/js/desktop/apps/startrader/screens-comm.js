@@ -4,6 +4,14 @@
     const ST = root.StarTrader = root.StarTrader || {};
     ST.screens = ST.screens || {};
 
+    // Where Tab or Shift+Tab goes in a modal dialog: the opposite end at an end (or from outside), else the browser's own step (null).
+    function tabTarget(list, active, back, inside) {
+        if (!list || !list.length) return null;
+        if (back && (active === list[0] || !inside)) return list[list.length - 1];
+        if (!back && (active === list[list.length - 1] || !inside)) return list[0];
+        return null;
+    }
+
     const CPS = 40;
     const MAX_CHOICES = 6;
     const LOCK_MS = 250;
@@ -366,7 +374,18 @@
             if (!st.shown) return false;
             const k = ev.key;
             // Tab keeps moving focus and the function keys keep their shell meaning; everything else is modal.
-            if (k === 'Tab' || /^F\d+$/.test(k)) return false;
+            if (/^F\d+$/.test(k)) return false;
+            if (k === 'Tab') {
+                // the dialog is modal: Tab and Shift+Tab wrap inside it and never reach the dock behind
+                const f = Array.prototype.slice.call(rootEl.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled])'))
+                    .filter(function (n) { return !n.hidden && n.tabIndex !== -1; });
+                const at = root.document ? root.document.activeElement : null;
+                const to = tabTarget(f, at, ev.shiftKey, rootEl.contains(at));
+                if (!to) return false;
+                ev.preventDefault();
+                to.focus();
+                return true;
+            }
             if (k === ' ' || k === 'Enter') {
                 ev.preventDefault();
                 if (st.typing) {
@@ -439,5 +458,5 @@
         };
     }
 
-    ST.screens.comm = { create: create, revealCount: revealCount, choiceForKey: choiceForKey };
+    ST.screens.comm = { create: create, revealCount: revealCount, choiceForKey: choiceForKey, tabTarget: tabTarget };
 })(typeof window !== 'undefined' ? window : globalThis);

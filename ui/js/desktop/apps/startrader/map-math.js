@@ -240,6 +240,7 @@
 
     const nebCache = new Map();
     const NEB_CACHE_MAX = 4;
+    const NEB_STEP = 160;
 
     function smooth(a, b, v) {
         const t = clamp((v - a) / (b - a), 0, 1);
@@ -387,8 +388,9 @@
         if (!look || typeof look.makeCanvas !== 'function' || !pal || !look.world) return false;
         const mx = w * 0.12;
         const my = h * 0.12;
-        const W = Math.ceil(w + 2 * mx);
-        const H = Math.ceil(h + 2 * my);
+        // sized in steps of NEB_STEP: resizing the frame by a few pixels does not paint the whole cloud again at every pixel of width
+        const W = Math.ceil((w + 2 * mx) / NEB_STEP) * NEB_STEP;
+        const H = Math.ceil((h + 2 * my) / NEB_STEP) * NEB_STEP;
         const s = Math.min(2, root.devicePixelRatio || 1);
         const key = look.world.seed + '|' + g + '|' + W + 'x' + H + '|' + s + '|' + [pal.a, pal.b, pal.c, pal.sky].join(',') + (ST.skyPalette ? '|sp' : '');
         let hit = nebCache.get(key);

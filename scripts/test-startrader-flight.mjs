@@ -60,7 +60,11 @@ function makeCtx() {
             if (p === 'createLinearGradient' || p === 'createRadialGradient') {
                 return (...a) => { calls.push([p, ...a]); return { addColorStop() {} }; };
             }
-            return (...a) => { calls.push([p, ...a]); };
+            return (...a) => {
+                const rec = [p, ...a];
+                if (p === 'arc') rec.fill = props.fillStyle;   // the colour an arc is filled with, for the dots of far ships
+                calls.push(rec);
+            };
         },
         set(t, p, v) { props[p] = v; return true; }
     });
@@ -197,6 +201,11 @@ function makeEnv(opts = {}) {
     ST.shipArt = {
         draw(ctx, hull, view, livery, x, y, o) { env.draws.push({ hull, view, livery, x, y, o }); ctx.drawImage(shipCanvas, x, y); return true; },
         info() { return { w: 128, h: 128, mpp: 0.1, length: 20, width: 12, engines: [[-1, -9, 3], [1, -9, 3]] }; },
+        // the shared rules of both views (the real ones are checked in the art suite)
+        DAMAGE: { smoke: 0.5, heavy: 0.25 },
+        wreckSpin: (ent, t) => t * 0.12 + ((ent.id * 2.399963) % 6.283185),
+        blastOf: (r) => ({ big: r >= 20, scale: r >= 20 ? 4.5 : 3.5 }),
+        stanceColor: (s) => ({ hostile: '#ff5b45', neutral: '#ffcf6e', friendly: '#64e0a0' }[s] || '#ffcf6e'),
         manifest() { return env.manifest || null; },
         onChange(fn) { env.artHandlers.push(fn); return () => { env.artHandlers = env.artHandlers.filter((f) => f !== fn); }; }
     };
@@ -1077,7 +1086,7 @@ await check('view2d-ground-once', VIEW, async () => {
     const ctx = view.canvas.getContext('2d');
     ctx.calls.length = 0;
     view.render(vf(env, sim, world));
-    const pics = ctx.calls.filter((c) => c[0] === 'drawImage' && c[1] && [320, 512, 768].includes(c[1].width)).length;
+    const pics = ctx.calls.filter((c) => c[0] === 'drawImage' && c[1] && [112, 320, 512, 768].includes(c[1].width)).length;
     assert.ok(pics >= 1 && pics <= 4, 'nebula picture only: ' + pics);
     assert.ok(ctx.calls.filter((c) => c[0] === 'fillRect').length > 100, 'stars are drawn as rects grouped by colour');
     view.dispose();
@@ -1254,23 +1263,23 @@ await check('fx2d-explode-size', ['view2d-fx'], () => {
     };
     const FX = makeEnv().ST.art.FX;
     let d = run({ id: 5, size: 1, hull: 'sparrow' }, 40);
-    deq(J([d.sheet, d.w]), [FX.large, 200]);
+    deq(J([d.sheet, d.w]), [FX.large, 180]);
     d = run({ id: 5, size: 4, hull: 'sparrow' }, 0);
-    deq(J([d.sheet, d.w]), [FX.small, 45]);
+    deq(J([d.sheet, d.w]), [FX.small, 31.5]);
     d = run({ id: 5, size: 2 });
-    deq(J([d.sheet, d.w]), [FX.small, 90]);
+    deq(J([d.sheet, d.w]), [FX.small, 63]);
     d = run({ id: 5, size: 3 });
-    deq(J([d.sheet, d.w]), [FX.large, 160]);
+    deq(J([d.sheet, d.w]), [FX.large, 144]);
     d = run({ id: 5, size: 4 });
-    deq(J([d.sheet, d.w]), [FX.large, 240]);
+    deq(J([d.sheet, d.w]), [FX.large, 216]);
     d = run({ id: 5, size: 'large' });
-    deq(J([d.sheet, d.w]), [FX.large, 160]);
+    deq(J([d.sheet, d.w]), [FX.large, 144]);
     d = run({ id: 5, size: 'medium' });
-    deq(J([d.sheet, d.w]), [FX.small, 90]);
+    deq(J([d.sheet, d.w]), [FX.small, 63]);
     d = run({ id: 5 });
-    deq(J([d.sheet, d.w]), [FX.small, 60]);
+    deq(J([d.sheet, d.w]), [FX.small, 42]);
     d = run({ id: 5, hull: 'bastion' });
-    deq(J([d.sheet, d.w]), [FX.large, 300]);
+    deq(J([d.sheet, d.w]), [FX.large, 270]);
     assert.equal(d.idx, 0);
     // debris only for radius >= 14 and flash alpha follows reduced motion
     const big = mkFx();
@@ -1632,7 +1641,7 @@ await check('view2d-derelict-picture', PROP_VIEW, () => {
     const d = a.env.propDraws.filter((x) => x.id === 'derelict');
     assert.equal(d.length, 1);
     near(d[0].o.length, 2 * 14, 1e-9);
-    near(d[0].o.angle, Math.PI / 2 - 1.0);
+    near(d[0].o.angle, Math.PI / 2 - 1.0 - a.env.ST.shipArt.wreckSpin({ id: 2 }, 0));
     assert.equal(a.env.draws.filter((x) => x.hull === 'mule').length, 0, 'not drawn as a mule');
     const glows = a.ctx.calls.filter((c) => c[0] === 'drawImage' && c[1] && c[1].width === 64).length;
     assert.equal(glows, 2, 'only the player has engine glow');
@@ -1883,6 +1892,216 @@ await check('flight-text-keys', ['assets/startrader/i18n/en/j.json', 'hud', 'inp
     owned('e.json', reasons.map((r) => 'startrader.sim.reason.' + r).concat(['startrader.sim.warp.on', 'startrader.sim.warp.off']), 'e.json');
     owned('d.json', ['assault', 'attack_police', 'murder', 'scan_refusal'].map((c) => 'startrader.law.crime.' + c), 'd.json');
     Object.keys(frag).forEach((k) => assert.ok(!/^startrader\.(sim|law)\./.test(k), 'foreign key defined here ' + k));
+});
+
+// ---- final round: sliced sky, the shared damage/cruise/wreck/binary rules of both views, the radar's pixel ratio --------
+await check('view2d-sky-sliced', VIEW, async () => {
+    const { env, view, ctx } = mkView({ quality: 'high' });
+    // a clock that moves, so the slices are measured as in a browser
+    let tick = 0;
+    env.box.performance = { now: () => (tick += 0.4) };
+    let timers = 0;
+    const realSet = env.box.setTimeout;
+    env.box.setTimeout = (fn, ms) => { timers++; return realSet(fn, ms); };
+    const sim = mkSim();
+    const world = mkWorld();
+    const widths = () => {
+        ctx.calls.length = 0;
+        view.render(vf(env, sim, world));
+        return ctx.calls.filter((c) => c[0] === 'drawImage' && c[1] && [112, 320, 512, 768].includes(c[1].width)).map((c) => c[1].width);
+    };
+    await view.setSystem({ world, sim });
+    // the first frame of a system never waits for the picture: the coarse preview shows, the real one is still to come
+    assert.ok(env.timers.length >= 1, 'the full picture is baked in slices');
+    deq(widths().slice(0, 1), [112]);
+    timers = 0;
+    let guard = 0;
+    while (env.timers.length && guard++ < 5000) env.advance(1);
+    assert.ok(timers > 25, 'many slices, not one: ' + timers);
+    assert.ok(widths().every((w) => w === 768), 'the full picture replaced the preview');
+    // a jump keeps the picture of the system just left on screen until the new one is ready
+    sim.s = 3;
+    const during = widths();
+    assert.ok(during.length >= 1 && during.every((w) => w === 768), 'old picture stays: ' + during);
+    assert.equal(env.timers.length >= 1, true);
+    // leaving the window cancels the bake
+    view.dispose();
+    assert.equal(env.timers.length, 0, 'no timer survives dispose');
+});
+
+await check('view2d-sky-sliced-same-picture', ['view2d-sky', 'rng'], async () => {
+    const env = makeEnv({ modules: ['core', 'rng', 'sky-palette', 'view2d-sky'] });
+    const pal = { a: '#3a5fa8', b: '#a8542a', c: '#6a3a8a', sky: '#05060d' };
+    const sky = env.ST.view2dSky.create({ ctx: makeCtx(), cam: { quality: 'low' }, R: { now: 0 } });
+    const sync = sky.build(env.ST.rng.stream('s', 'a'), pal, 'low');
+    let got = null;
+    const job = sky.buildSliced(env.ST.rng.stream('s', 'a'), pal, 'low', (g) => { got = g; });
+    assert.equal(got, null, 'not finished at once');
+    assert.equal(job.preview && job.preview.nebRes, 112);
+    let guard = 0;
+    while (!got && guard++ < 5000) env.advance(1);
+    assert.ok(got, 'finished');
+    deq(J(got.focus), J(sync.focus));
+    deq(J(got.layers.band.list.slice(0, 50)), J(sync.layers.band.list.slice(0, 50)));
+    assert.equal(got.nebRes, sync.nebRes);
+    // cancelled: never finishes
+    let late = null;
+    const j2 = sky.buildSliced(env.ST.rng.stream('s', 'b'), pal, 'low', (g) => { late = g; });
+    j2.cancel();
+    env.advance(100000);
+    assert.equal(late, null);
+    assert.equal(env.timers.length, 0);
+});
+
+function smokePuffs(env) {
+    const FX = env.ST.art.FX;
+    return env.artDraws.filter((d) => d.sheet === FX.particles && d.idx === FX.smokeA).length;
+}
+
+await check('view2d-damage-thresholds', VIEW, () => {
+    const puffs = (hp, extra = {}) => {
+        const { env, view } = mkView();
+        const sim = mkSim();
+        sim.ents.push(mkEnt(2, Object.assign({ x: 80, y: 0, hp, maxHp: 100 }, extra)));
+        env.artDraws.length = 0;
+        view.render(vf(env, sim, mkWorld()));
+        view.dispose();
+        return smokePuffs(env);
+    };
+    assert.equal(puffs(55), 0, 'no smoke above half hull');
+    assert.equal(puffs(45), 2, 'light smoke below half');
+    assert.equal(puffs(26), 2);
+    assert.equal(puffs(22), 4, 'heavy smoke below a quarter');
+    assert.equal(puffs(5), 4);
+    assert.equal(puffs(60, { disabled: 1e9 }), 0, 'a disabled ship shows ion and sparks, not smoke');
+    assert.equal(puffs(10, { disabled: 1e9 }), 0);
+});
+
+await check('view2d-disabled-ion', VIEW, () => {
+    const glows = (extra) => {
+        const { env, view, ctx } = mkView();
+        const sim = mkSim();
+        sim.ents.push(mkEnt(2, Object.assign({ x: 80, y: 0 }, extra)));
+        ctx.calls.length = 0;
+        view.render(vf(env, sim, mkWorld()));
+        view.dispose();
+        return ctx.calls.filter((c) => c[0] === 'drawImage' && c[1] && c[1].width === 64).length;
+    };
+    const base = glows({});
+    assert.ok(glows({ disabled: 1e9 }) >= 3, 'a disabled ship flickers with ion arcs');
+    assert.ok(base >= 4, 'a ship under way shows its engines');
+});
+
+await check('view2d-cruise-glow', VIEW, () => {
+    const run = (extra) => {
+        const { env, view, ctx } = mkView();
+        const sim = mkSim();
+        sim.ents.push(mkEnt(2, Object.assign({ x: 80, y: 0 }, extra)));
+        ctx.calls.length = 0;
+        view.render(vf(env, sim, mkWorld()));
+        view.dispose();
+        const g = ctx.calls.filter((c) => c[0] === 'drawImage' && c[1] && c[1].width === 64);
+        const f = ctx.calls.filter((c) => c[0] === 'drawImage' && c[1] && c[1].width === 128 && c[1].height === 48);
+        return { glow: g.map((c) => c[4]), flame: f.map((c) => c[4]) };
+    };
+    const ctl = (thrust) => ({ thrust, turn: 0, face: null, fire: false, fire2: false, boost: false });
+    const idle = run({});
+    const cruise = run({ flags: { cruiseT: 1 } });
+    const burn = run({ ctl: ctl(0.8) });
+    assert.equal(cruise.glow.length, idle.glow.length, 'the same engines');
+    assert.ok(cruise.flame.length > idle.flame.length, 'a cruising ship shows its flame without thrust input');
+    near(cruise.glow[0], burn.glow[0], 1e-9);
+    assert.ok(cruise.glow[0] > idle.glow[0], 'and its glow is that of a thrust of 0.8');
+    // the plume is 1.8 times as long as at the same thrust without cruise
+    near(cruise.flame[0] / burn.flame[0], 1.8, 1e-9);
+});
+
+await check('view2d-wreck-spin', PROP_VIEW, () => {
+    const angleAt = (t) => {
+        const m = mkPropView();
+        const sim = mkSim({ t });
+        sim.ents.push(mkEnt(2, { hull: 'mule', x: 100, y: 50, heading: 1.0, disabled: 1e9, flags: { derelict: true } }));
+        m.view.render(vf(m.env, sim, mkWorld()));
+        const d = m.env.propDraws.filter((x) => x.id === 'derelict')[0];
+        const spin = m.env.ST.shipArt.wreckSpin;
+        m.view.dispose();
+        return { angle: d.o.angle, spin };
+    };
+    const a = angleAt(0);
+    const b = angleAt(10);
+    near(a.angle, Math.PI / 2 - 1.0 - a.spin({ id: 2 }, 0), 1e-9);
+    near(b.angle, Math.PI / 2 - 1.0 - a.spin({ id: 2 }, 10), 1e-9);
+    near(a.angle - b.angle, 1.2, 1e-9);
+});
+
+await check('view2d-far-ship-stance-dot', VIEW, () => {
+    const dotColours = (stance) => {
+        const { env, view, ctx } = mkView({ zoom: 1 / 64 });
+        const sim = mkSim();
+        sim.ents.push(mkEnt(2, { x: 1500, y: 0, stance }));
+        view.render(vf(env, sim, mkWorld()));
+        ctx.calls.length = 0;
+        view.render(vf(env, sim, mkWorld()));
+        const styles = ctx.calls.filter((c) => c[0] === 'arc' && Math.abs(c[3] - 1.5) < 1e-9).map((c) => c.fill);
+        view.dispose();
+        return styles;
+    };
+    const A = makeEnv().ST.shipArt;
+    ['hostile', 'neutral', 'friendly'].forEach((s) => assert.ok(dotColours(s).includes(A.stanceColor(s)), 'dot of ' + s));
+});
+
+await check('view2d-binary-companion', VIEW, () => {
+    const arcs = (binary) => {
+        const { env, view, ctx } = mkView();
+        env.ST.galaxy.system = () => ({ star: { cls: 'G', radius: 400, binary }, belt: null });
+        const sim = mkSim();
+        view.render(vf(env, sim, mkWorld()));
+        ctx.calls.length = 0;
+        view.render(vf(env, sim, mkWorld()));
+        const z = view.stats().zoom;
+        const c = view.worldToScreen(2.5 * 300, 0);
+        const list = ctx.calls.filter((x) => x[0] === 'arc' && Math.abs(x[1] - c.x) < 1e-6 && Math.abs(x[2] - c.y) < 1e-6 && Math.abs(x[3] - 0.6 * 300 * z) < 1e-6);
+        view.dispose();
+        return list.length;
+    };
+    assert.ok(arcs(true) >= 1, 'a disc of 0.6 star radii, 2.5 radii to the +x side of the star');
+    assert.equal(arcs(false), 0);
+});
+
+await check('view2d-surface-requests-cancelled', VIEW, async () => {
+    const { env, view } = mkView();
+    const signals = [];
+    env.ST.planetArt.request = (body, size, signal) => { signals.push(signal); return Promise.resolve(null); };
+    const sim = mkSim();
+    const world = mkWorld();
+    await view.setSystem({ world, sim });
+    assert.ok(signals.length >= 1 && signals.every((s) => s && s.aborted === false), 'surfaces of the system are asked for');
+    const first = signals.slice();
+    sim.s = 4;
+    await view.setSystem({ world, sim });
+    assert.ok(first.every((s) => s.aborted === true), 'the system just left is not rendered on');
+    const second = signals.slice(first.length);
+    assert.ok(second.length >= 1 && second.every((s) => s.aborted === false));
+    view.dispose();
+    assert.ok(second.every((s) => s.aborted === true), 'and none after dispose');
+});
+
+await check('hud-radar-follows-pixel-ratio', HUD, () => {
+    const env = makeEnv();
+    env.box.devicePixelRatio = 1;
+    const { hud } = mkHud(env);
+    const sim = mkSim();
+    const world = mkWorld();
+    const cv = findAll(hud.root, (n) => n.tag === 'canvas')[0];
+    const w1 = cv.width;
+    hud.update(sim, world, { now: 0, events: [], viewKind: '2d' });
+    env.box.devicePixelRatio = 2;
+    hud.update(sim, world, { now: 1000, events: [], viewKind: '2d' });
+    assert.equal(cv.width, w1 * 2, 'the radar picture is sharp on the new monitor');
+    env.box.devicePixelRatio = 1;
+    hud.update(sim, world, { now: 2000, events: [], viewKind: '2d' });
+    assert.equal(cv.width, w1);
+    hud.dispose();
 });
 
 console.log((failed ? 'FAILED' : 'ok') + ' ' + passed + ' passed' + (pending ? ', ' + pending + ' pending' : ''));

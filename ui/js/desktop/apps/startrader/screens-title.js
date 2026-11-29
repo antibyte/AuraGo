@@ -54,7 +54,9 @@
     }
 
     // The slot that continueGame would pick: settings.lastSlot when it exists, else the newest savedAt.
-    function continueSlot(slots, lastSlot) {
+    // A damaged slot (one that exists but cannot be read) is never picked.
+    function continueSlot(all, lastSlot) {
+        const slots = (all || []).filter(function (s) { return s && !s.broken; });
         const last = slots.find(function (s) { return String(s.slot) === String(lastSlot); });
         if (last) return last;
         let best = null;

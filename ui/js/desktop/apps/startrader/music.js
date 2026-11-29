@@ -398,10 +398,19 @@
                 if (target !== null) sendPlay(target);
                 return;
             }
-            if (type !== 'playing' && type !== 'sound' && type !== 'error') return;
+            if (type !== 'playing' && type !== 'sound' && type !== 'error' && type !== 'runtime') return;
             if (!Number.isSafeInteger(data.request)) return;
             const current = inflight !== 0 && data.request === inflight;
             const lastAcked = ackedRequest !== 0 && data.request === ackedRequest;
+            if (type === 'runtime') {
+                // A scheduler or synth log line during playback: noted once per situation, never a reason to silence the code for good.
+                const key = 'runtime:' + (situation || '');
+                if ((current || lastAcked) && !warned.has(key)) {
+                    warned.add(key);
+                    if (root.console && root.console.warn) root.console.warn('[startrader] music', typeof data.message === 'string' ? data.message.slice(0, 500) : '');
+                }
+                return;
+            }
             if (type === 'error') {
                 if (current || lastAcked) onError(data);
                 return;

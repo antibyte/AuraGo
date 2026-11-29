@@ -1087,8 +1087,7 @@ await check('map-system-layout', () => {
                 withBelt += 1;
                 const star = lay.star;
                 const d = Math.hypot(it.p[0] - star[0], it.p[1] - star[1]);
-                const b0 = data.system.belt.r0 * cam.zoom;
-                const b1 = data.system.belt.r1 * cam.zoom;
+                const [b0, b1] = lay.band; // the band as drawn (inner orbits may be drawn apart)
                 assert.ok(d + it.r * 1.2 <= b0 + 0.01 || d - it.r * 1.2 >= b1 - 0.01, 'a station is clear of the belt band (' + body.id + ')');
             }
         });
@@ -1115,7 +1114,7 @@ await check('map-system-names', () => {
         const c2d = recorder();
         mode.draw(c2d, cam, 900, 540, data, base);
         const lay = mode.layout(data, cam, 900, 540);
-        const band = data.system.belt ? [data.system.belt.r0 * cam.zoom, data.system.belt.r1 * cam.zoom] : null;
+        const band = lay.band;
         const texts = c2d.log.texts;
         data.bodies.forEach((b) => {
             total += 1;
@@ -1188,6 +1187,10 @@ await check('map-nebula', () => {
     assert.ok(hi - lo > 40, 'the cloud has structure (dark lanes and bright cores), range ' + (hi - lo));
     M.nebula(c2d, cam, 640, 300, look, g, pal, 500, 500);
     assert.equal(canvases, first + 2, 'another size is another picture (the picture and its half-size cloud)');
+    // R5: a few pixels of window drag reuse the picture, a real change of size does not
+    const before = canvases;
+    for (let dw = 1; dw <= 12; dw++) M.nebula(c2d, cam, 640 + dw, 300 + (dw % 3), look, g, pal, 500, 500);
+    assert.ok(canvases - before <= 2, 'a drag of 12 pixels paints the cloud at most once more (' + (canvases - before) + ' canvases)');
     assert.equal(M.nebula(c2d, cam, 400, 300, {}, g, pal, 500, 500), false, 'without a canvas factory the caller keeps its flat sky');
 });
 
@@ -1214,6 +1217,195 @@ await check('course-counts', () => {
     assert.equal(n.hops, ST.course.galaxyPath(u, g, far).length - 1, 'hops come from the galaxy path');
     assert.equal(n.jumps, gp.path.length - 1, 'jumps come from the stored path');
     assert.equal(n.toG, far);
+});
+
+// ---- final round: R1 jump rings, R2 course against the ship, R3 held pan keys, R6 hidden window, L1 tight systems -------------------
+
+await check('course-range-replan', () => {
+    // R2: a course set with a long-range hull is planned again when the ship that flies it has a shorter range
+    const g = ST.galaxy.START_G;
+    const galaxy = ST.galaxy.galaxy(SEED, g);
+    const statsOf = (hull) => ST.ships.stats({ hull, hp: 100, fuel: 500, fit: {}, ammo: {} });
+    const hulls = ST.hulls.LIST.map((h) => h.id).sort((a, b) => statsOf(b).range - statsOf(a).range);
+    const longHull = hulls[0];
+    const shortHull = hulls[hulls.length - 1];
+    assert.ok(statsOf(longHull).range > statsOf(shortHull).range, 'two hulls with different range');
+    const longStats = statsOf(longHull);
+    const shortStats = statsOf(shortHull);
+    let found = null;
+    for (let t = 1; t < galaxy.systems.length && !found; t++) {
+        const route = ST.routes.plan(galaxy, 0, t, longStats);
+        if (!route.ok || route.path.length < 3) continue;
+        const hop = ST.routes.check(galaxy, route.path[1], route.path[2], shortStats, 999);
+        if (hop.reason === 'range') found = route;
+    }
+    assert.ok(found, 'a course whose second hop only the long-range hull can fly');
+    const w = mkWorld(g, 0);
+    w.player.ship.hull = longHull;
+    ST.course.set(w, { g, path: found.path });
+    w.loc.s = found.path[1];
+    assert.equal(ST.course.step(w), 'onroute', 'the ship that planned it can fly it');
+    assert.equal(ST.course.outlook(w).blocked, false);
+    w.player.ship.hull = shortHull; // a purchase or a respawn in a smaller ship
+    assert.equal(ST.course.outlook(w).blocked, true, 'the course line can tell the hop is out of range');
+    const res = ST.course.step(w);
+    assert.notEqual(res, 'onroute', 'a hop the ship cannot jump is not kept');
+    const kept = ST.course.get(w);
+    if (res === 'replanned') {
+        assert.equal(kept.path[0], found.path[1]);
+        assert.equal(kept.path[kept.path.length - 1], found.path[found.path.length - 1]);
+        for (let i = 0; i + 1 < kept.path.length; i++) {
+            assert.notEqual(ST.routes.check(galaxy, kept.path[i], kept.path[i + 1], shortStats, 999).reason, 'range', 'every hop of the new course can be flown');
+        }
+    } else {
+        assert.equal(res, 'lost');
+        assert.equal(kept, null);
+    }
+});
+
+await check('course-outlook-fuel', () => {
+    // R4: the course knows what it asks of the tanks
+    const g = ST.galaxy.START_G;
+    const galaxy = ST.galaxy.galaxy(SEED, g);
+    const path = threeSystemPath(galaxy);
+    const w = mkWorld(g, 0);
+    assert.equal(ST.course.outlook(w), null, 'no course, no outlook');
+    ST.course.set(w, { g, path });
+    const full = ST.course.outlook(w);
+    assert.equal(full.short, false);
+    assert.ok(full.fuel > 0);
+    w.player.ship.fuel = full.fuel / 2;
+    const low = ST.course.outlook(w);
+    assert.equal(low.short, true, 'less fuel aboard than the whole course needs');
+    assert.equal(low.fuel, full.fuel);
+    w.loc.s = path[1];
+    assert.ok(ST.course.outlook(w).fuel < full.fuel, 'the outlook counts the hops still to fly');
+});
+
+await check('map-held-keys', () => {
+    // R3: Shift between the press and the release of a pan key must not leave the key held
+    const dom = sandbox.__dom;
+    const g = ST.galaxy.START_G;
+    const W = mkWorld(g, 0);
+    const canvas = dom.doc.createElement('canvas');
+    const mv = ST.mapView.create({ canvas, world: () => W, planetArt: null, accent: '#f2a93b', ink: '#e8e2d0', dim: '#9a9686', reducedMotion: () => true, labels: {} });
+    mv.setMode('galaxy');
+    mv.resize();
+    const ups = dom.doc.listeners.keyup || [];
+    assert.ok(ups.length > 0, 'the view listens for key releases');
+    const up = (k) => ups.slice().forEach((fn) => fn({ key: k }));
+    const drain = () => { sandbox.__raf.flush(5000); sandbox.__raf.flush(5100); sandbox.__raf.flush(5200); };
+    drain();
+    for (const [down, release] of [['D', 'd'], ['d', 'D'], ['A', 'a'], ['ArrowLeft', 'ArrowLeft']]) {
+        assert.equal(mv.key({ key: down, shiftKey: down !== down.toLowerCase() }), true);
+        up(release);
+        drain();
+        assert.equal(sandbox.__raf.queue.length, 0, 'press ' + down + ', release ' + release + ': no pan is left running');
+    }
+    mv.dispose();
+});
+
+await check('map-hidden-window', () => {
+    // R6: a hidden window runs no frame loop; it comes back when the window does
+    const dom = sandbox.__dom;
+    const g = ST.galaxy.START_G;
+    const W = mkWorld(g, 0);
+    const canvas = dom.doc.createElement('canvas');
+    let shown = false;
+    const timers = [];
+    const realSet = sandbox.setTimeout;
+    const realClear = sandbox.clearTimeout;
+    sandbox.setTimeout = (fn) => { timers.push(fn); return timers.length; };
+    sandbox.clearTimeout = () => {};
+    try {
+        const mv = ST.mapView.create({ canvas, world: () => W, accent: '#f2a93b', ink: '#e8e2d0', dim: '#9a9686', reducedMotion: () => false, labels: {}, isActive: () => shown });
+        mv.setMode('galaxy');
+        mv.setActive(true);
+        mv.redraw();
+        sandbox.__raf.flush(7000);
+        sandbox.__raf.flush(7100);
+        assert.equal(sandbox.__raf.queue.length, 0, 'no animation frame is asked for while the window is hidden');
+        assert.ok(timers.length > 0, 'a slow check waits for the window');
+        shown = true;
+        timers.splice(0).forEach((fn) => fn());
+        assert.ok(sandbox.__raf.queue.length > 0, 'the chart draws again when the window returns');
+        mv.dispose();
+    } finally {
+        sandbox.setTimeout = realSet;
+        sandbox.clearTimeout = realClear;
+    }
+});
+
+await check('map-jump-rings', () => {
+    // R1: the no-jump zones are the core's own (body radius plus JUMP_CLEAR, round the true place)
+    const g = ST.galaxy.START_G;
+    const galaxy = ST.galaxy.galaxy(SEED, g);
+    const W = mkWorld(g, 0);
+    const mode = ST.mapViewModes.system;
+    const M2 = ST.mapMath;
+    const planetArt = { sphere() { return true; }, starColor() { return '#fff4ea'; } };
+    const base = { world: W, labels: {}, accent: '#f2a93b', ink: '#e8e2d0', dim: '#9a9686', overlay: 'none', hover: null, sel: null, motion: false, time: 0, planetArt, propArt: null, shipArt: null, art: null };
+    const clear = ST.sim && ST.sim.C && Number.isFinite(ST.sim.C.JUMP_CLEAR) ? ST.sim.C.JUMP_CLEAR : 2500;
+    let steady = 0;
+    for (let s = 0; s < galaxy.systems.length && steady < 3; s++) {
+        const data = mode.data(W, { g, s }, null);
+        const cam = M2.fit('system', 1100, 700, mode.bounds(data));
+        const lay = mode.layout(data, cam, 1100, 700);
+        const c2d = recorder();
+        mode.draw(c2d, cam, 1100, 700, data, base);
+        const near = (x, y, r) => c2d.log.arcs.some((a) => Math.abs(a[0] - x) < 0.5 && Math.abs(a[1] - y) < 0.5 && Math.abs(a[2] - r) < 0.5);
+        const z = cam.zoom;
+        const starRing = lay.radial((data.system.star.radius + clear) * z);
+        assert.ok(near(lay.star[0], lay.star[1], starRing), 'a ring of (star radius + JUMP_CLEAR) round the star in ' + data.system.name);
+        if (!lay.warped) {
+            steady += 1;
+            data.bodies.forEach((b) => {
+                const p = M2.toScreen(cam, 'system', 1100, 700, b.x, b.y);
+                assert.ok(near(p[0], p[1], (b.r + clear) * z), 'a ring of (radius + JUMP_CLEAR) round the true place of ' + b.body.id);
+            });
+        }
+    }
+    assert.ok(steady > 0, 'the seed has a system that is drawn to scale');
+});
+
+await check('map-system-tight', () => {
+    // L1: a chart drawn apart near the star keeps every body clear of the star and of the next body, in order
+    const g = ST.galaxy.START_G;
+    const galaxy = ST.galaxy.galaxy(SEED, g);
+    const W = mkWorld(g, 0);
+    const mode = ST.mapViewModes.system;
+    const M2 = ST.mapMath;
+    let warpedSeen = 0;
+    let binarySeen = 0;
+    for (const [cw, ch] of [[900, 440], [560, 300]]) {
+        for (let s = 0; s < galaxy.systems.length; s++) {
+            const data = mode.data(W, { g, s }, null);
+            const cam = M2.fit('system', cw, ch, mode.bounds(data));
+            const lay = mode.layout(data, cam, cw, ch);
+            if (lay.warped) warpedSeen += 1;
+            if (data.system.star.binary) binarySeen += 1;
+            const free = lay.items.filter((it) => !(it.b.body.kind === 'station' || it.b.body.parent >= 0 || (it.b.body.kind === 'asteroid' && it.b.dock)));
+            free.forEach((it) => {
+                const d = Math.hypot(it.p[0] - lay.star[0], it.p[1] - lay.star[1]);
+                assert.ok(d - it.r >= lay.starClear - 0.5, data.system.name + ': ' + it.id + ' clear of the star (' + d.toFixed(1) + ' vs ' + lay.starClear.toFixed(1) + ')');
+            });
+            for (let i = 0; i < free.length; i++) {
+                for (let j = i + 1; j < free.length; j++) {
+                    const a = free[i];
+                    const b = free[j];
+                    const ta = Math.hypot(a.b.x, a.b.y);
+                    const tb = Math.hypot(b.b.x, b.b.y);
+                    if (Math.abs(ta - tb) < 1) continue;
+                    const da = Math.hypot(a.p[0] - lay.star[0], a.p[1] - lay.star[1]);
+                    const db = Math.hypot(b.p[0] - lay.star[0], b.p[1] - lay.star[1]);
+                    assert.equal(ta < tb, da < db, data.system.name + ': orbit order kept for ' + a.id + ' and ' + b.id);
+                    assert.ok(Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) >= a.r + b.r - 0.5, data.system.name + ': ' + a.id + ' and ' + b.id + ' do not overlap');
+                }
+            }
+        }
+    }
+    assert.ok(warpedSeen > 0, 'the seed has a tight system');
+    assert.ok(binarySeen > 0, 'the seed has a double star');
 });
 
 console.log('pending ' + pendingCount);

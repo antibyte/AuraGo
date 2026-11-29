@@ -152,6 +152,22 @@
         ]);
         const rootEl = el('section', { className: ['stt-screen', 'stt-market'] }, [merchant, main, trade$]);
 
+        // Fades at the edges that have more: the category row scrolls sideways and the goods list downwards, and both say so.
+        function updateEdges() {
+            const maxL = filterHost.scrollWidth - filterHost.clientWidth;
+            filterHost.classList.toggle('stt-is-more-end', maxL > 2 && filterHost.scrollLeft < maxL - 2);
+            filterHost.classList.toggle('stt-is-more-start', maxL > 2 && filterHost.scrollLeft > 2);
+            grid.classList.toggle('stt-is-more', grid.scrollHeight - grid.clientHeight - grid.scrollTop > 2);
+        }
+        filterHost.addEventListener('scroll', updateEdges, { passive: true, signal: ctx.signal });
+        grid.addEventListener('scroll', updateEdges, { passive: true, signal: ctx.signal });
+        if (typeof ResizeObserver === 'function') {
+            const edgeWatch = new ResizeObserver(updateEdges);
+            edgeWatch.observe(filterHost);
+            edgeWatch.observe(grid);
+            ctx.signal.addEventListener('abort', () => edgeWatch.disconnect(), { once: true });
+        }
+
         // ---- helpers ----
 
         const world = () => ctx.world();
@@ -397,6 +413,7 @@
             scheduleFit();
             if (!selected || !rowOf(selected)) selected = rows.length ? rows[0].id : null;
             paintSelection();
+            updateEdges();
         }
 
         function select(id, focus) {
@@ -539,6 +556,7 @@
             }
             w.set(filter);
             if (filterHost.firstChild !== w.root) filterHost.replaceChildren(w.root);
+            updateEdges();
         }
 
         function applyRoom() {
@@ -681,7 +699,7 @@
             rootEl.remove();
         }
 
-        return { root: rootEl, show: show, hide: hide, refresh: refresh, key: key, frame: frame, resize: () => { portraitDirty = true; scheduleFit(); }, dispose: dispose };
+        return { root: rootEl, show: show, hide: hide, refresh: refresh, key: key, frame: frame, resize: () => { portraitDirty = true; scheduleFit(); updateEdges(); }, dispose: dispose };
     }
 
     ST.screens.market = { create: create, roomOf: roomOf, rowsFor: rowsFor, portraitMood: portraitMood, supplyDir: supplyDir, SITUATIONS: SITUATIONS };

@@ -954,7 +954,7 @@ await check('diplo-news', () => {
                     assert.ok(gal.factions.some((f) => f.name === item.text.params.a && f.key === item.text.params.aKey));
                 }
                 if (['incident', 'front', 'claim'].includes(suffix)) assert.ok(item.text.params.sys && item.text.params.sysId);
-                if (suffix === 'ceasefire') assert.ok(item.text.params.days >= 0);
+                if (suffix === 'ceasefire') assert.ok(item.text.params.days.days >= 1 && Number.isInteger(item.text.params.days.days));
                 assert.ok(['war', 'battle', 'peace', null].includes(item.art));
                 kinds.add(suffix);
             }

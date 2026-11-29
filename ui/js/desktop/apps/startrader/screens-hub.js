@@ -76,6 +76,8 @@
 
         // a fade at the lower edge of the tab content shows that there is more below, only while there is
         function updateMore() {
+            // a low tab area (a window about 640 px high): the market gives up its minimum height and slims the trade card
+            if (content.clientHeight > 0) rootEl.classList.toggle('stt-is-low', content.clientHeight < 440);
             rootEl.classList.toggle('stt-is-more', content.scrollHeight - content.scrollTop - content.clientHeight > 12);
         }
         content.addEventListener('scroll', updateMore, { passive: true, signal: ctx.signal });

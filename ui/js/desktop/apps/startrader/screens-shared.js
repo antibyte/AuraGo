@@ -333,7 +333,9 @@
         let poll = 0;
         let on = false;
         let t0 = 0;
+        // a hidden or minimised window runs no loop of the screens (decision G5)
         function active() {
+            if (typeof ctx.isActive === 'function' && ctx.isActive() === false) return false;
             return !ctx.actions || typeof ctx.actions.isActive !== 'function' || ctx.actions.isActive();
         }
         function frame(now) {

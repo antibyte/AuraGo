@@ -226,7 +226,8 @@
             mine.delete(x);
             if (typeof x.dispose === 'function') x.dispose();
         }
-        function srgbFlag() { return q && q.post === false ? 1 : 0; }
+        /* 1 while the picture is drawn without the composer (tier without post, or the composer failed): the shaders encode sRGB themselves */
+        function srgbFlag() { return typeof K.srgb === 'function' ? K.srgb() : (q && q.post === false ? 1 : 0); }
         function mixHex(a, b, t) { return ST.util && ST.util.mixHex ? ST.util.mixHex(a, b, t) : a; }
         function shadeHex(h, a) { return ST.util && ST.util.shadeHex ? ST.util.shadeHex(h, a) : h; }
         function starColor(cls, fallback) {
@@ -273,9 +274,10 @@
         }
 
         // ---- nebula bake ------------------------------------------------------------------------------------
-        function bake() {
+        /* Everything the bake needs, built without drawing: the cube target, the nebula scene and its uniforms. Null when it cannot be baked. */
+        function bakeSetup() {
             const t3 = T();
-            if (!t3 || !K.renderer || !spec) return;
+            if (!t3 || !K.renderer || !spec) return null;
             const sys = K.system || spec.system || {};
             const rng = stream(K.seed, 'sky', sys.id || 'sys');
             const pal = K.palette || { a: '#4a6fa5', b: '#c9783a', c: '#f4e3b8', sky: '#05060a' };
@@ -311,24 +313,99 @@
             u.uOff.value.set(off[0], off[1], off[2]);
             u.uBand.value.copy(band);
             u.uFine.value = face >= 512 ? 1 : 0.5;
-            try {
-                cubeCam.update(K.renderer, nebScene);
-                K.far.scene.background = cubeRT.texture;
-                baked = true;
-                if (q.env) {
-                    if (!pmrem) pmrem = new t3.PMREMGenerator(K.renderer);
-                    if (envRT) envRT.dispose();
-                    envRT = pmrem.fromCubemap(cubeRT.texture);
-                    K.near.scene.environment = envRT.texture;
-                    if ('environmentIntensity' in K.near.scene) K.near.scene.environmentIntensity = 0.6;
-                } else {
-                    if (envRT) { envRT.dispose(); envRT = null; }
-                    K.near.scene.environment = null;
-                }
-            } catch (e) {
-                baked = false;
-                K.far.scene.background = new t3.Color(pal.sky);
+            return { t3: t3, pal: pal };
+        }
+        function bakeFail(b) {
+            baked = false;
+            K.far.scene.background = new b.t3.Color(b.pal.sky);
+        }
+        function bakeDraw(b) {
+            cubeCam.update(K.renderer, nebScene);
+            K.far.scene.background = cubeRT.texture;
+            baked = true;
+        }
+        function bakeEnvironment(b) {
+            if (q.env) {
+                if (!pmrem) pmrem = new b.t3.PMREMGenerator(K.renderer);
+                if (envRT) envRT.dispose();
+                envRT = pmrem.fromCubemap(cubeRT.texture);
+                K.near.scene.environment = envRT.texture;
+                if ('environmentIntensity' in K.near.scene) K.near.scene.environmentIntensity = 0.6;
+            } else {
+                if (envRT) { envRT.dispose(); envRT = null; }
+                K.near.scene.environment = null;
             }
+        }
+        /* The whole bake in one go (a restored context, the first picture of a test): the sliced path below is the one a player sees. */
+        function bake() {
+            bakeTok++;
+            const b = bakeSetup();
+            if (!b) return;
+            try { bakeDraw(b); bakeEnvironment(b); } catch (e) { bakeFail(b); }
+        }
+
+        /* The same bake in slices: the shader is linked in parallel (compileAsync), the six faces and the environment follow in
+           separate turns, so the loading card keeps moving. busy counts the slices still to come; a newer call or dispose stops it. */
+        let bakeTok = 0;
+        let bakeBusy = 0;
+        function bakeSliced() {
+            const my = ++bakeTok;
+            const alive = function () { return my === bakeTok && !disposed && !!spec; };
+            const b = bakeSetup();
+            if (!b) return;
+            if (!baked) K.far.scene.background = new b.t3.Color(b.pal.sky);
+            bakeBusy++;
+            const turn = function () { return K.yieldNow ? K.yieldNow() : Promise.resolve(); };
+            /* the six faces are heavy for the graphics chip: wait for it without holding the page (a fence polled between turns) */
+            const gpuDone = function () {
+                const gl = K.renderer && K.renderer.getContext ? K.renderer.getContext() : null;
+                if (!gl || typeof gl.fenceSync !== 'function' || typeof gl.clientWaitSync !== 'function') return Promise.resolve();
+                const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+                gl.flush();
+                const t0 = Date.now();
+                const poll = function () {
+                    if (!alive()) { try { gl.deleteSync(fence); } catch (e) { /* gone */ } return Promise.resolve(); }
+                    const st = gl.clientWaitSync(fence, 0, 0);
+                    if (st === gl.ALREADY_SIGNALED || st === gl.CONDITION_SATISFIED || st === gl.WAIT_FAILED || Date.now() - t0 > 4000) {
+                        try { gl.deleteSync(fence); } catch (e) { /* gone */ }
+                        return Promise.resolve();
+                    }
+                    return turn().then(poll);
+                };
+                return poll();
+            };
+            const link = function () {
+                /* programs are keyed by the target they draw to: link them for the cube target, not for the canvas */
+                try {
+                    const r = K.renderer;
+                    if (typeof r.compileAsync !== 'function' || typeof r.getRenderTarget !== 'function') return Promise.resolve();
+                    const prev = r.getRenderTarget();
+                    r.setRenderTarget(cubeRT);
+                    let p = null;
+                    try { p = r.compileAsync(nebScene, K.far.camera); } finally { r.setRenderTarget(prev); }
+                    return Promise.resolve(p).catch(function () { return null; });
+                } catch (e) { return Promise.resolve(); }
+            };
+            link().then(function () { return alive() ? turn() : null; }).then(function () {
+                if (!alive()) return null;
+                bakeDraw(b);
+                return gpuDone();
+            }).then(function () {
+                if (!alive()) return null;
+                if (q.env && pmrem === null && typeof b.t3.PMREMGenerator === 'function') {
+                    pmrem = new b.t3.PMREMGenerator(K.renderer);
+                    if (typeof pmrem.compileCubemapShader === 'function') { pmrem.compileCubemapShader(); return turn(); }
+                }
+                return null;
+            }).then(function () {
+                if (!alive()) return null;
+                bakeEnvironment(b);
+                return gpuDone();
+            }).catch(function () {
+                if (alive()) bakeFail(b);
+            }).then(function () {
+                bakeBusy = Math.max(0, bakeBusy - 1);
+            });
         }
 
         // ---- stars ------------------------------------------------------------------------------------------
@@ -494,7 +571,8 @@
             addLight(3.2);
             if (info.binary) {
                 const cr = R * 0.6;
-                const cc = typeof info.binary === 'object' ? starColor(info.binary.cls, shadeHex(colHex, -0.2)) : shadeHex(colHex, -0.2);
+                /* G8: system.star.binary is a boolean; the companion is the star's colour darkened by a fifth, in every view */
+                const cc = shadeHex(colHex, -0.2);
                 star.comp = body(cr, cc);
                 star.compCorona = halo(cr, cc, 0.7);
                 star.compR = cr;
@@ -557,7 +635,7 @@
             if (disposed || !T()) return Promise.resolve();
             try {
                 buildStar();
-                bake();
+                bakeSliced();
                 buildStars();
                 buildDust();
                 buildFlash();
@@ -644,7 +722,7 @@
             }
             if (star.comp) {
                 const cr = star.compR;
-                starPos(star.comp.position, star.sx + 2.5 * R, star.sy, -(cr + 150));
+                starPos(star.comp.position, star.sx + 2.5 * R, star.sy, -(R + 150));
                 star.comp.quaternion.copy(cam.quaternion);
                 if (star.compCorona) {
                     star.compCorona.position.copy(star.comp.position);
@@ -708,6 +786,7 @@
             flash = [];
             flare.forEach(function (s) { removeObj(s); s.material.dispose(); });
             flare = [];
+            bakeTok++;
             if (K.far.scene.background === (cubeRT && cubeRT.texture)) K.far.scene.background = null;
             if (K.near.scene.environment === (envRT && envRT.texture)) K.near.scene.environment = null;
             if (envRT) envRT.dispose();
@@ -721,6 +800,7 @@
         return {
             setSystem: setSystem, update: update, setTier: setTier, restore: restore, dispose: dispose,
             rebake: function () { bake(); },
+            busy: function () { return bakeBusy; },
             stats: function () { return { baked: baked, face: cubeRT ? cubeRT.width : 0, stars: starPts ? starPts.geometry.getAttribute('position').count : 0 }; },
             starScreen: function () { return screen ? { x: screen.x, y: screen.y, visible: screen.visible } : null; },
             flashLights: function () { return flash.slice(); }

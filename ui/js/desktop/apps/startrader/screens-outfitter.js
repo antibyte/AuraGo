@@ -4,205 +4,23 @@
     const ST = root.StarTrader = root.StarTrader || {};
     ST.screens = ST.screens || {};
 
-    const SLOTS = ['primary', 'secondary', 'turret', 'utility'];
-    const WEAPON_SLOTS = ['primary', 'secondary', 'turret'];
-    const TABS = ['primary', 'secondary', 'turret', 'defence', 'drive', 'cargo', 'systems'];
-    const DELTA_STATS = ['hp', 'shield', 'energy', 'speed', 'accel', 'turn', 'cargo', 'hidden', 'fuel', 'range', 'mass', 'dps'];
-    const DELTA_DIGITS = { turn: 2, accel: 1, mass: 1, dps: 1, fuel: 1 };
-    const CATS = {
-        defence: ['shield_1', 'shield_2', 'shield_3', 'armour_1', 'armour_2', 'armour_3', 'ecm', 'point_defence', 'cloak'],
-        drive: ['engine_1', 'engine_2', 'engine_3', 'afterburner', 'jump_drive_1', 'jump_drive_2', 'jump_drive_3', 'fuel_scoop'],
-        cargo: ['cargo_rack', 'hidden_compartment', 'cargo_scoop', 'tractor_beam'],
-        systems: ['scanner_1', 'scanner_2', 'scanner_3', 'trade_computer', 'repair_drone', 'escape_pod', 'docking_computer']
-    };
-    const MARK_GAP = 22;
-    const MARK_EDGE = 11;
-    const HIT_RADIUS = 14;
+    const OM = ST.outfitterModel;
+    const TABS = OM.TABS;
+    const DELTA_DIGITS = OM.DELTA_DIGITS;
+    const MARK_GAP = OM.MARK_GAP;
+    const MARK_EDGE = OM.MARK_EDGE;
+    const HIT_RADIUS = OM.HIT_RADIUS;
+    const kindOfTab = OM.kindOfTab;
+    const category = OM.category;
+    const ammoCap = OM.ammoCap;
+    const fillUnits = OM.fillUnits;
+    const delta = OM.delta;
+    const spread = OM.spread;
+    const markers = OM.markers;
+    const model = OM.model;
 
     function G() {
         return ST.screensG;
-    }
-
-    function sign(v) {
-        return v > 0 ? 1 : (v < 0 ? -1 : 0);
-    }
-
-    function kindOfTab(tab) {
-        return tab === 'primary' || tab === 'secondary' || tab === 'turret' ? tab : 'utility';
-    }
-
-    // ---- pure helpers -----------------------------------------------------------------------------
-
-    function category(itemId) {
-        const item = ST.equipment.get(itemId);
-        if (item && item.slot !== 'utility') return item.slot;
-        const names = Object.keys(CATS);
-        for (let i = 0; i < names.length; i++) if (CATS[names[i]].indexOf(itemId) >= 0) return names[i];
-        return 'systems';
-    }
-
-    function ammoCap(ship, itemId) {
-        const item = ST.equipment.get(itemId);
-        const per = item && item.weapon ? Number(item.weapon.ammo) || 0 : 0;
-        if (per <= 0) return 0;
-        let n = 0;
-        WEAPON_SLOTS.forEach(function (slot) {
-            ((ship.fit && ship.fit[slot]) || []).forEach(function (id) { if (id === itemId) n++; });
-        });
-        return per * n;
-    }
-
-    function fillUnits(fuel, cap, credits, price) {
-        const room = Math.floor((cap - fuel) * 10 + 1e-9) / 10;
-        let afford = room;
-        if (price > 0) afford = Math.floor(credits / price * 10 + 1e-9) / 10;
-        return Math.max(0, Math.min(room, afford));
-    }
-
-    function delta(ship, slot, index, itemId) {
-        const from = ST.ships.stats(ship);
-        const copy = ST.util.deepCopy(ship);
-        ST.ships.fit(copy, slot, index, itemId);
-        const to = ST.ships.stats(copy);
-        const out = [];
-        DELTA_STATS.forEach(function (stat) {
-            const a = Number(from[stat]) || 0;
-            const b = Number(to[stat]) || 0;
-            if (Math.abs(b - a) < 0.005 * Math.max(1, Math.abs(a))) return;
-            let better = sign(b - a);
-            if (stat === 'mass') better = -better;
-            out.push({ stat: stat, from: a, to: b, better: better });
-        });
-        return out;
-    }
-
-    function clampTo(v, lo, hi) {
-        return v < lo ? lo : (v > hi ? hi : v);
-    }
-
-    // Pushes marker pairs apart along x until they are `gap` apart; results stay inside [edge, size - edge].
-    function spread(list, w, h, gap, edge) {
-        list.forEach(function (m) {
-            m.x = clampTo(m.x, edge, w - edge);
-            m.y = clampTo(m.y, edge, h - edge);
-        });
-        for (let pass = 0; pass < 8; pass++) {
-            let moved = false;
-            for (let i = 0; i < list.length; i++) {
-                for (let j = i + 1; j < list.length; j++) {
-                    const a = list[i];
-                    const b = list[j];
-                    const dx = b.x - a.x;
-                    const dy = b.y - a.y;
-                    if (Math.hypot(dx, dy) >= gap) continue;
-                    const need = Math.sqrt(Math.max(0, gap * gap - dy * dy)) + 1e-6;
-                    const dir = dx >= 0 ? 1 : -1;
-                    b.x = clampTo(a.x + dir * need, edge, w - edge);
-                    if (Math.hypot(b.x - a.x, b.y - a.y) < gap) a.x = clampTo(b.x - dir * need, edge, w - edge);
-                    moved = true;
-                }
-            }
-            if (!moved) break;
-        }
-        return list;
-    }
-
-    function markers(hullId, info) {
-        const hull = ST.hulls.get(hullId);
-        const slots = hull ? hull.slots : { primary: 0, secondary: 0, turret: 0 };
-        const w = info && info.w > 0 ? info.w : 384;
-        const h = info && info.h > 0 ? info.h : 384;
-        const cx = w / 2;
-        const cy = h / 2;
-        const real = info && info.hardpoints && info.mpp > 0 ? info.hardpoints : null;
-        const out = [];
-        ['primary', 'secondary', 'turret'].forEach(function (slot) {
-            const n = slots[slot] || 0;
-            for (let k = 0; k < n; k++) {
-                let x;
-                let y;
-                const hp = real && real[slot] ? real[slot][k] : null;
-                if (hp) {
-                    x = (typeof info.cx === 'number' ? info.cx : cx) + hp[0] / info.mpp;
-                    y = (typeof info.cy === 'number' ? info.cy : cy) - hp[1] / info.mpp;
-                } else if (slot === 'primary') {
-                    x = cx + (k - (n - 1) / 2) * 0.16 * w;
-                    y = cy - 0.38 * h;
-                } else if (slot === 'secondary') {
-                    x = cx + (k % 2 ? 1 : -1) * 0.30 * w;
-                    y = cy + (0.02 + 0.12 * Math.floor(k / 2)) * h;
-                } else {
-                    x = cx;
-                    y = cy + (-0.06 + 0.16 * k) * h;
-                }
-                out.push({ slot: slot, index: k, x: x, y: y });
-            }
-        });
-        return spread(out, w, h, MARK_GAP, MARK_EDGE);
-    }
-
-    function model(world, dock, sel) {
-        const player = world.player;
-        const ship = player.ship;
-        const hull = ST.hulls.get(ship.hull);
-        const stats = ST.ships.stats(ship);
-        const slots = [];
-        SLOTS.forEach(function (slot) {
-            const n = hull.slots[slot] || 0;
-            for (let i = 0; i < n; i++) {
-                const item = ship.fit && ship.fit[slot] && ship.fit[slot][i] ? ship.fit[slot][i] : null;
-                const eq = item ? ST.equipment.get(item) : null;
-                const has = !!(eq && eq.weapon && eq.weapon.ammo > 0);
-                slots.push({
-                    slot: slot, index: i, item: item,
-                    ammo: has ? (ship.ammo && ship.ammo[item]) || 0 : null,
-                    ammoCap: has ? ammoCap(ship, item) : null
-                });
-            }
-        });
-        const stock = (ST.player.outfitterStock(world, dock) || []).filter(function (r) { return !r.kind || r.kind === 'item'; });
-        const items = [];
-        stock.forEach(function (r) {
-            const eq = ST.equipment.get(r.id);
-            if (!eq || (sel && eq.slot !== sel.slot)) return;
-            let fits = false;
-            let fitReason = null;
-            if (sel) {
-                const chk = ST.ships.canFit(ship, sel.slot, sel.index, r.id);
-                fits = !!(chk && chk.ok);
-                fitReason = fits ? null : (chk && chk.reason) || null;
-            }
-            const avail = r.available !== undefined ? !!r.available : !!r.ok;
-            items.push({
-                id: r.id, cat: category(r.id), price: r.price, sell: ST.player.itemSellPrice(world, dock, r.id),
-                ok: avail, reason: avail ? null : (r.reason || null), fits: fits, fitReason: fitReason
-            });
-        });
-        items.sort(function (a, b) {
-            const ta = ST.equipment.get(a.id).tier;
-            const tb = ST.equipment.get(b.id).tier;
-            return ta - tb || a.price - b.price || (a.id < b.id ? -1 : (a.id > b.id ? 1 : 0));
-        });
-        let repairCost = ST.ships.repairCost(ship);
-        if (typeof ST.player.prices === 'function' && ship.hp < stats.hp) {
-            try {
-                const pr = ST.player.prices(world, dock);
-                if (pr && typeof pr.repair === 'number') repairCost = pr.repair;
-            } catch (e) {
-                // the catalogue cost stays
-            }
-        }
-        if (ship.hp >= stats.hp) repairCost = 0;
-        const fuelPrice = ST.economy.fuelPrice(world, dock);
-        return {
-            tier: dock.services ? dock.services.outfitter : 0,
-            slots: slots,
-            items: items,
-            services: {
-                hp: ship.hp, maxHp: stats.hp, repairCost: repairCost, fuel: ship.fuel, fuelCap: stats.fuel, fuelPrice: fuelPrice,
-                fillUnits: fillUnits(ship.fuel, stats.fuel, player.credits, fuelPrice)
-            }
-        };
     }
 
     // ---- screen -----------------------------------------------------------------------------------
@@ -250,6 +68,8 @@
         const removeBtn = b.btn({ label: ctx.t('startrader.outfit.remove'), className: 'stt-outfit-removebtn', onClick: function () { remove(); } });
         const ammoMinus = b.btn({ label: '−', size: 'sm', silent: false, className: 'stt-outfit-step', onClick: function () { stepAmmo(-1); } });
         const ammoPlus = b.btn({ label: '+', size: 'sm', className: 'stt-outfit-step', onClick: function () { stepAmmo(1); } });
+        ammoMinus.setAttribute('aria-label', ctx.t('startrader.outfit.ammo_less'));
+        ammoPlus.setAttribute('aria-label', ctx.t('startrader.outfit.ammo_more'));
         const ammoVal = h('span', { className: 'stt-outfit-ammoval' });
         const ammoCost = h('span', { className: 'stt-outfit-ammocost' });
         const ammoBuy = b.btn({ label: ctx.t('startrader.outfit.buy_ammo'), size: 'sm', className: 'stt-outfit-ammobuy', onClick: function () { buyAmmo(); } });
@@ -342,19 +162,25 @@
             return null;
         }
 
+        // What an install costs: the listed price plus the ammunition fill of a new launcher, less the refund of the replaced item.
         function canInstall(row, cur) {
             const world = ctx.world();
             if (!state.m || state.m.tier < 1 || !row || !cur || !world) return { ok: false, reason: null };
+            let target = cur;
+            let spare = null;
             if (cur.item === row.id) {
                 // the item sits in the selected slot: a second copy goes into another free slot of the same kind, else nothing is offered
-                const spare = spareSlot(row, cur);
-                if (spare && row.ok && world.player.credits >= row.price) return { ok: true, reason: null, second: true, target: spare };
-                return { ok: false, reason: 'fitted' };
+                spare = spareSlot(row, cur);
+                if (!spare || !row.ok) return { ok: false, reason: 'fitted' };
+                target = spare;
+            } else {
+                if (!row.ok) return { ok: false, reason: row.reason };
+                if (!row.fits) return { ok: false, reason: row.fitReason };
             }
-            if (!row.ok) return { ok: false, reason: row.reason };
-            if (!row.fits) return { ok: false, reason: row.fitReason };
-            if (world.player.credits < row.price - installedSell(cur)) return { ok: false, reason: 'no_credits' };
-            return { ok: true, reason: null };
+            const q = OM.quoteInstall(world, target.slot, target.index, row);
+            if (!q.ok && q.reason && q.reason !== 'no_credits') return { ok: false, reason: q.reason, quote: q };
+            if (world.player.credits < q.total) return spare ? { ok: false, reason: 'fitted' } : { ok: false, reason: 'no_credits', quote: q };
+            return spare ? { ok: true, reason: null, second: true, target: spare, quote: q } : { ok: true, reason: null, quote: q };
         }
 
         // -- icons and painting
@@ -565,17 +391,19 @@
             if (row && !locked) detailLine.textContent = itemName(row.id) + ' — ' + ctx.t(ST.equipment.descKey(row.id));
             // install / remove
             const chk = canInstall(row, cur);
-            const refund = installedSell(cur);
+            const refund = cur && cur.item ? OM.quoteRemove(world, cur.slot, cur.index).refund : 0;
             // a refusal for lack of credits stays clickable: the shipwright answers
             const poor = !chk.ok && chk.reason === 'no_credits';
             installBtn.disabled = !chk.ok && !poor;
             installBtn.classList.toggle('stt-is-disabled', poor);
             installBtn.setAttribute('aria-disabled', chk.ok ? 'false' : 'true');
             // what the button says is what the core does: a second copy, the plain install, or "Already fitted" with no price
-            if (chk.second) installBtn.textContent = ctx.fill('startrader.outfit.install_second_price', { price: ctx.fmt.credits(row.price) });
+            const gross = chk.quote ? chk.quote.price + chk.quote.ammoCost : (row ? row.price : 0);
+            if (chk.second) installBtn.textContent = ctx.fill('startrader.outfit.install_second_price', { price: ctx.fmt.credits(gross) });
             else if (chk.reason === 'fitted') installBtn.textContent = ctx.t('startrader.outfit.fitted');
-            else installBtn.textContent = row ? ctx.fill('startrader.outfit.install_price', { price: ctx.fmt.credits(row.price) }) : ctx.t('startrader.outfit.install');
+            else installBtn.textContent = row ? ctx.fill('startrader.outfit.install_price', { price: ctx.fmt.credits(gross) }) : ctx.t('startrader.outfit.install');
             installBtn.title = chk.ok || !chk.reason ? '' : (chk.reason === 'fitted' ? ctx.t('startrader.outfit.fitted') : g.reasonText(ctx, chk.reason));
+            if (!installBtn.title && chk.quote && chk.quote.ammoCost > 0) installBtn.title = ctx.fill('startrader.outfit.install_ammo_note', { ammo: ctx.fmt.credits(chk.quote.ammoCost) });
             removeBtn.disabled = locked || !cur || !cur.item;
             removeBtn.textContent = cur && cur.item ? ctx.fill('startrader.outfit.remove_refund', { credits: ctx.fmt.credits(refund) }) : ctx.t('startrader.outfit.remove');
             // ammunition
@@ -720,9 +548,9 @@
             };
             if (!chk.second && cur.item && cur.item !== row.id) {
                 state.busy = true;
-                g.confirm(ctx, 'startrader.outfit.replace_title', ctx.fill('startrader.outfit.replace', {
-                    old: itemName(cur.item), 'new': name, refund: ctx.fmt.credits(installedSell(cur))
-                })).then(function (ok) {
+                const q = chk.quote;
+                const params = { old: itemName(cur.item), 'new': name, refund: ctx.fmt.credits(q ? q.refund : installedSell(cur)), ammo: ctx.fmt.credits(q ? q.ammoCost : 0) };
+                g.confirm(ctx, 'startrader.outfit.replace_title', ctx.fill(q && q.ammoCost > 0 ? 'startrader.outfit.replace_ammo' : 'startrader.outfit.replace', params)).then(function (ok) {
                     state.busy = false;
                     if (ok && state.shown && !signal.aborted) run();
                 });
@@ -735,10 +563,20 @@
             const world = ctx.world();
             const dock = ctx.dock();
             const cur = slotRow();
-            if (!cur || !cur.item || !state.m || state.m.tier < 1) return;
+            if (!cur || !cur.item || !state.m || state.m.tier < 1 || state.busy) return;
             const name = itemName(cur.item);
-            const res = ST.player.sellItem(world, dock, cur.slot, cur.index);
-            done(res, 'startrader.outfit.removed', { item: name, credits: ctx.fmt.credits(res && res.refund ? res.refund : 0) }, 'outfit.remove');
+            const run = function () {
+                const res = ST.player.sellItem(world, dock, cur.slot, cur.index);
+                done(res, 'startrader.outfit.removed', { item: name, credits: ctx.fmt.credits(res && res.refund ? res.refund : 0) }, 'outfit.remove');
+            };
+            // selling a module is not undone: it is asked, as the replacement is
+            state.busy = true;
+            g.confirm(ctx, 'startrader.outfit.remove_title', ctx.fill('startrader.outfit.remove_confirm', {
+                item: name, credits: ctx.fmt.credits(OM.quoteRemove(world, cur.slot, cur.index).refund)
+            })).then(function (ok) {
+                state.busy = false;
+                if (ok && state.shown && !signal.aborted) run();
+            });
         }
 
         function stepAmmo(d) {
@@ -877,13 +715,21 @@
             const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
             if (typing || ev.ctrlKey || ev.metaKey || ev.altKey) return false;
             const k = ev.key;
-            if (k === 'Tab') {
-                if (ev.preventDefault) ev.preventDefault();
-                cycleSlot(ev.shiftKey ? -1 : 1);
+            // Tab keeps its job (it walks through the tabs, the list and the buttons), so a keyboard player reaches every control
+            const go = OM.keyIntent(k, !!(ev.target && tabRow.contains(ev.target)));
+            if (go && go.type === 'slot') {
+                cycleSlot(go.dir);
                 return true;
             }
-            if (k === 'ArrowUp' || k === 'ArrowDown') {
-                moveItem(k === 'ArrowDown' ? 1 : -1);
+            if (go && go.type === 'tab') {
+                const next = TABS[(TABS.indexOf(state.tab) + go.dir + TABS.length) % TABS.length];
+                g.play(ctx, 'ui.tab');
+                setTab(next);
+                if (tabs[next].focus) tabs[next].focus();
+                return true;
+            }
+            if (go && go.type === 'item') {
+                moveItem(go.dir);
                 return true;
             }
             if (k === 'Enter') {
@@ -912,6 +758,9 @@
     ST.screens.outfitter = {
         create: create,
         model: model,
+        quoteInstall: OM.quoteInstall,
+        quoteRemove: OM.quoteRemove,
+        keyIntent: OM.keyIntent,
         category: category,
         markers: markers,
         delta: delta,

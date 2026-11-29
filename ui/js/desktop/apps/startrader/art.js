@@ -440,9 +440,11 @@
         }
     }
 
-    function tinted(id, index, img, f, tint, dw, dh) {
-        const w = Math.max(1, Math.min(1024, Math.round(dw)));
-        const h = Math.max(1, Math.min(1024, Math.round(dh)));
+    // The tinted copy has the frame's own pixel size and is drawn scaled, so its cache key does not depend on the size on
+    // screen (a picture that eases through a zoom would otherwise make a new copy every frame).
+    function tinted(id, index, img, f, tint) {
+        const w = Math.max(1, Math.min(1024, Math.round(f[2])));
+        const h = Math.max(1, Math.min(1024, Math.round(f[3])));
         const key = id + '|' + index + '|' + tint + '|' + w + '|' + h;
         const hit = tintCache.get(key);
         if (hit) return hit;
@@ -501,7 +503,7 @@
             let sw = f[2];
             let sh = f[3];
             if (o.tint && o.tint !== '#ffffff') {
-                const t = tinted(sheetId, index, img, f, o.tint, dw, dh);
+                const t = tinted(sheetId, index, img, f, o.tint);
                 if (t) {
                     src = t;
                     sx = 0;

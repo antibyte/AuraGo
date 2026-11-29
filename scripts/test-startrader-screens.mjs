@@ -6,7 +6,7 @@ import path from 'node:path';
 import { APP_DIR, CORE, ROOT_DIR, SEED, check, createSandbox, loadInto, summary } from './startrader-test-kit.mjs';
 
 const ALLOW = process.argv.includes('--allow-missing');
-const G1 = ['screens-shared', 'screens-shipyard', 'screens-outfitter', 'screens-status'];
+const G1 = ['screens-shared', 'screens-shipyard', 'screens-outfitter-model', 'screens-outfitter', 'screens-status'];
 const G2 = ['screens-cantina', 'screens-admin', 'screens-comm', 'screens-end'];
 const PURE = ['core', 'rng', 'data-goods', 'data-hulls', 'data-equipment'];
 const CSS_FILES = ['ui/css/desktop-app-startrader-screens.css', 'ui/css/desktop-app-startrader-talk.css'];
@@ -902,6 +902,296 @@ await check('kit-grain-tile', async () => {
     loadInto(bare, ['ui-kit-text', 'ui-kit']);
     eq(bare.StarTrader.kit.grainTile(), '');
     eq(bare.StarTrader.kit.installGrain({ closest: () => app }), false);
+});
+
+// =================================================================================================
+// final review round: quotes, keys, observers, damaged slots, durations
+
+// A small fake DOM (the same shape as the flow suite's) so that real screens can be built and driven without a browser.
+function domSandbox(modules, dict) {
+    const sandbox = createSandbox();
+    const observers = { live: 0, made: 0 };
+    class FEl {
+        constructor(tag) {
+            Object.assign(this, { tagName: String(tag).toUpperCase(), childNodes: [], parentNode: null, attrs: new Map(), dataset: {}, cls: new Set(), listeners: [], nodeType: 1, disabled: false, tabIndex: 0 });
+            this.style = { values: {}, setProperty(k, v) { this.values[k] = v; } };
+            this.scrollTop = 0;
+            this.scrollLeft = 0;
+        }
+        get children() { return this.childNodes.filter((n) => n.nodeType === 1); }
+        get firstChild() { return this.childNodes[0] || null; }
+        get className() { return Array.from(this.cls).join(' '); }
+        set className(v) { this.cls = new Set(String(v).split(/\s+/).filter(Boolean)); }
+        get classList() {
+            const s = this.cls;
+            const toggle = (c, f) => { const on = f === undefined ? !s.has(c) : !!f; if (on) s.add(c); else s.delete(c); return on; };
+            return { add: (...c) => c.forEach((x) => s.add(x)), remove: (...c) => c.forEach((x) => s.delete(x)), contains: (c) => s.has(c), toggle };
+        }
+        get hidden() { return this.attrs.has('hidden'); }
+        set hidden(v) { if (v) this.attrs.set('hidden', ''); else this.attrs.delete('hidden'); }
+        get textContent() { return this.childNodes.map((n) => (n.nodeType === 3 ? n.data : n.textContent)).join(''); }
+        set textContent(v) { this.childNodes.forEach((n) => { n.parentNode = null; }); this.childNodes = String(v) === '' ? [] : [{ nodeType: 3, data: String(v), parentNode: this }]; }
+        get title() { return this.attrs.get('title') || ''; }
+        set title(v) { this.attrs.set('title', String(v)); }
+        setAttribute(k, v) { if (k === 'class') this.className = v; else this.attrs.set(k, String(v)); }
+        getAttribute(k) { return k === 'class' ? this.className : (this.attrs.has(k) ? this.attrs.get(k) : null); }
+        removeAttribute(k) { this.attrs.delete(k); }
+        appendChild(n) { if (n.parentNode && n.parentNode.removeChild) n.parentNode.removeChild(n); n.parentNode = this; this.childNodes.push(n); return n; }
+        removeChild(n) { const i = this.childNodes.indexOf(n); if (i >= 0) this.childNodes.splice(i, 1); n.parentNode = null; return n; }
+        replaceChildren(...nodes) {
+            this.childNodes.slice().forEach((n) => this.removeChild(n));
+            nodes.flat().forEach((n) => { if (n !== null && n !== undefined && n !== '') this.appendChild(typeof n === 'string' ? { nodeType: 3, data: n, parentNode: null } : n); });
+        }
+        remove() { if (this.parentNode) this.parentNode.removeChild(this); }
+        contains(n) { for (let x = n; x; x = x.parentNode) if (x === this) return true; return false; }
+        closest() { return null; }
+        querySelectorAll(sel) {
+            const out = [];
+            const walk = (n) => n.children.forEach((c) => {
+                if (sel[0] === '.' ? c.cls.has(sel.slice(1)) : c.tagName.toLowerCase() === sel) out.push(c);
+                walk(c);
+            });
+            walk(this);
+            return out;
+        }
+        querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+        addEventListener(type, fn, opts) {
+            if (opts && opts.signal) {
+                if (opts.signal.aborted) return;
+                opts.signal.addEventListener('abort', () => this.removeEventListener(type, fn));
+            }
+            this.listeners.push({ type, fn });
+        }
+        removeEventListener(type, fn) { this.listeners = this.listeners.filter((l) => l.type !== type || l.fn !== fn); }
+        click() { if (!this.disabled) this.listeners.filter((l) => l.type === 'click').forEach((l) => l.fn({ target: this, preventDefault() {} })); }
+        focus() { sandbox.document.activeElement = this; }
+        getBoundingClientRect() { return { left: 0, top: 0, width: 300, height: 200, right: 300, bottom: 200 }; }
+        getContext() { return new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => ({ width: 0 })), set: (t, k, v) => { t[k] = v; return true; } }); }
+    }
+    sandbox.AbortController = AbortController;
+    sandbox.setTimeout = () => 0;
+    sandbox.clearTimeout = () => {};
+    sandbox.requestAnimationFrame = () => 0;
+    sandbox.cancelAnimationFrame = () => {};
+    sandbox.ResizeObserver = class {
+        constructor() { this.on = false; observers.made += 1; }
+        observe() { if (!this.on) { this.on = true; observers.live += 1; } }
+        disconnect() { if (this.on) { this.on = false; observers.live -= 1; } }
+    };
+    const doc = {
+        activeElement: null,
+        createElement(tag) { const n = new FEl(tag); n.ownerDocument = doc; return n; },
+        createTextNode(data) { return { nodeType: 3, data, parentNode: null }; }
+    };
+    sandbox.document = doc;
+    loadInto(sandbox, modules, { need: ['core'] });
+    const ST = sandbox.StarTrader;
+    const text = ST.kit.makeText({ dict, world: () => null });
+    const fmt = ST.kit.format.create('en', (k, p) => text.fill(k, p));
+    return { sandbox, ST, doc, observers, text, fmt };
+}
+
+const KIT_MODULES = CORE.concat(['ui-kit-text', 'ui-kit-icons', 'ui-kit']);
+
+function screenCtx(H, world, dock, extra) {
+    const ST = H.ST;
+    const log = { toasts: [], confirms: [] };
+    const ac = new AbortController();
+    const kitOpts = { t: H.text.t, fill: H.text.fill, text: H.text.text, fmt: H.fmt, signal: ac.signal, layers: { modal: H.doc.createElement('div'), toast: H.doc.createElement('div') }, reduced: () => true };
+    const kit = ST.kit.create(kitOpts);
+    if (ST.kitIcons && ST.kitIcons.attach) ST.kitIcons.attach(kit, kitOpts);
+    const ctx = Object.assign({
+        el: kit.el, kit: kit, t: H.text.t, fill: H.text.fill, text: H.text.text, fmt: H.fmt, world: () => world, dock: () => dock,
+        sim: () => null, art: { url: () => null, onChange: () => () => {} }, portraits: null, shipArt: null, planetArt: null,
+        sfx: { play() {} }, settings: {}, setSetting() {}, onRefresh: () => () => {}, signal: ac.signal, reduced: () => true, isActive: () => true,
+        layers: {}, log, abort: () => ac.abort(),
+        actions: { changed() {}, back() {}, isActive: () => true }
+    }, extra || {});
+    Object.assign(kit, { toast: (m) => log.toasts.push(m), confirm: () => { log.confirms.push(1); return Promise.resolve(true); } });
+    return ctx;
+}
+
+// R1/R6: an install and a removal are quoted with the ammunition, and the quote is what the core charges and pays.
+await gate('outfit-quote-ammo', CORE.concat(['screens-outfitter-model', 'screens-outfitter']), async () => {
+    const ST = fullST();
+    const O = ST.screens.outfitter;
+    assert.equal(typeof O.quoteInstall, 'function', 'quoteInstall');
+    assert.equal(typeof O.quoteRemove, 'function', 'quoteRemove');
+    const world = newWorld(ST);
+    const dock = dockWhere(ST, world, (d) => d.services.outfitter >= 1) || ST.world.dock(world);
+    world.loc.dock = dock.id;
+    world.player.ship = ST.ships.create('caravel', {});
+    const stock = ST.player.outfitterStock(world, dock);
+    let checked = 0;
+    let withAmmo = 0;
+    for (const row of stock) {
+        const eq = ST.equipment.get(row.id);
+        if (!eq || !eq.weapon || !(eq.weapon.ammo > 0) || !(row.available !== undefined ? row.available : row.ok)) continue;
+        const idx = world.player.ship.fit[eq.slot].findIndex((x) => !x);
+        if (idx < 0) continue;
+        const before = world.player.credits;
+        const q = O.quoteInstall(world, eq.slot, idx, row);
+        if (q.ammoCost > 0) withAmmo += 1;
+        assert.equal(q.total, Math.max(0, q.price + q.ammoCost - q.refund), row.id + ' total');
+        const res = ST.player.buyItem(world, dock, eq.slot, idx, row.id);
+        assert.ok(res.ok, row.id + ' bought: ' + res.reason);
+        assert.equal(before - world.player.credits, q.total, row.id + ': the quote is what the core takes');
+        // removing it pays the item and the unspent rounds, as quoted
+        const rq = O.quoteRemove(world, eq.slot, idx);
+        const mid = world.player.credits;
+        const sold = ST.player.sellItem(world, dock, eq.slot, idx);
+        assert.ok(sold.ok, row.id + ' sold');
+        assert.equal(world.player.credits - mid, rq.refund, row.id + ': the removal quote is what the core pays');
+        if (q.ammoCost > 0) assert.ok(rq.refund > Math.round(0.5 * eq.price), row.id + ' refund includes the rounds');
+        checked += 1;
+    }
+    assert.ok(checked > 0 && withAmmo > 0, 'at least one ammunition weapon with a magazine was checked');
+});
+
+// R2/R3: Tab keeps its job at the outfitter and a modal dialog wraps it.
+await gate('outfit-keys-tab', CORE.concat(['screens-outfitter-model', 'screens-outfitter']), async () => {
+    const ST = pureST();
+    const intent = ST.screens.outfitter.keyIntent;
+    assert.equal(typeof intent, 'function');
+    assert.equal(intent('Tab', false), null, 'Tab is not consumed');
+    eq(intent(']', false), { type: 'slot', dir: 1 });
+    eq(intent('[', true), { type: 'slot', dir: -1 });
+    eq(intent('ArrowRight', true), { type: 'tab', dir: 1 });
+    eq(intent('ArrowLeft', true), { type: 'tab', dir: -1 });
+    assert.equal(intent('ArrowLeft', false), null, 'the sideways arrows belong to the tab row');
+    eq(intent('ArrowDown', false), { type: 'item', dir: 1 });
+});
+
+await gate('comm-tab-trap', ['screens-comm'], async () => {
+    const ST = pureST();
+    const trap = ST.screens.comm.tabTarget;
+    const list = ['first', 'middle', 'last'];
+    assert.equal(trap(list, 'last', false, true), 'first', 'Tab at the last wraps to the first');
+    assert.equal(trap(list, 'first', true, true), 'last', 'Shift+Tab at the first wraps to the last');
+    assert.equal(trap(list, 'middle', false, true), null, 'in the middle the browser steps on');
+    assert.equal(trap(list, 'middle', true, true), null);
+    assert.equal(trap(list, null, false, false), 'first', 'focus outside the dialog is pulled back in');
+    assert.equal(trap(list, null, true, false), 'last');
+    assert.equal(trap([], 'x', false, true), null);
+});
+
+// R4: the observers of a rebuilt picture are released with it; their number does not grow with the number of builds.
+await gate('screens-observers-bounded', CORE.concat(['screens-admin', 'screens-cantina']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-admin', 'screens-cantina']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    world.player.credits = 100000;
+    const dock = ST.galaxy.dockables(ST.galaxy.system(world.seed, world.loc.g, world.loc.s)).find((d) => d.services && d.services.cantina && d.services.admin)
+        || ST.world.dock(world);
+    world.loc.dock = dock.id;
+    for (const name of ['admin', 'cantina']) {
+        const ctx = screenCtx(H, world, dock);
+        const screen = ST.screens[name].create(ctx);
+        screen.show({});
+        const once = H.observers.live;
+        for (let i = 0; i < 25; i++) screen.refresh();
+        assert.ok(H.observers.live <= once + 1, name + ': observers stay bounded (' + once + ' -> ' + H.observers.live + ')');
+        screen.dispose();
+        ctx.abort();
+    }
+});
+
+// R1 at the screen: the install button names the price with the magazine and is not offered when that is out of reach.
+await gate('outfit-install-button', CORE.concat(['screens-outfitter-model', 'screens-outfitter']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-outfitter-model', 'screens-outfitter']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    const dock = dockWhere(ST, world, (d) => d.services.outfitter >= 1);
+    assert.ok(dock, 'a dock with an outfitter');
+    world.loc.dock = dock.id;
+    world.player.ship = ST.ships.create('caravel', {});
+    const row = ST.player.outfitterStock(world, dock).find((r) => {
+        const e = ST.equipment.get(r.id);
+        return e && e.weapon && e.weapon.ammo > 0 && e.slot === 'secondary' && (r.available !== undefined ? r.available : r.ok);
+    });
+    assert.ok(row, 'an ammunition launcher in stock');
+    const q = ST.screens.outfitter.quoteInstall(world, 'secondary', 0, row);
+    assert.ok(q.ammoCost > 0);
+    const ctx = screenCtx(H, world, dock);
+    const screen = ST.screens.outfitter.create(ctx);
+    // enough for the item but not for the magazine
+    world.player.credits = row.price + Math.floor(q.ammoCost / 2);
+    screen.show({ slot: 'secondary', index: 0 });
+    const btn = screen.root.querySelector('.stt-outfit-installbtn');
+    const tab = screen.root.querySelectorAll('.stt-outfit-tab').find((n) => n.textContent === dict['startrader.outfit.cat_secondary']);
+    assert.ok(btn && tab);
+    // select the launcher in the list
+    const item = screen.root.querySelectorAll('.stt-outfit-item').find((n) => n.textContent.includes(dict[ST.equipment.nameKey(row.id)]));
+    assert.ok(item, 'the launcher is listed');
+    item.click();
+    assert.ok(btn.textContent.includes(H.fmt.credits(row.price + q.ammoCost)), 'the label names the price with the magazine: ' + btn.textContent);
+    assert.ok(btn.classList.contains('stt-is-disabled') || btn.disabled, 'out of reach: not offered');
+    world.player.credits = row.price + q.ammoCost + 10;
+    screen.refresh();
+    assert.ok(!btn.disabled && !btn.classList.contains('stt-is-disabled'), 'in reach: offered');
+    screen.dispose();
+    ctx.abort();
+});
+
+// R5: docked, the digit keys belong to the hub's tabs; in flight the sections keep them.
+await gate('status-digits-hub', CORE.concat(['screens-outfitter-model', 'screens-outfitter', 'screens-status']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-outfitter-model', 'screens-outfitter', 'screens-status']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    const dock = ST.world.dock(world);
+    const ctx = screenCtx(H, world, dock);
+    const screen = ST.screens.status.create(ctx);
+    const press = (k) => screen.key({ key: k, ctrlKey: false, metaKey: false, altKey: false, preventDefault() {} });
+    screen.show({ from: 'hub', section: 'ship' });
+    assert.equal(press('1'), false, 'docked: 1 is left to the hub tab');
+    assert.equal(press('3'), false);
+    assert.equal(press('ArrowRight'), true, 'docked: the arrows walk through the sections');
+    screen.show({ from: 'flight', section: 'ship', sim: null });
+    assert.equal(press('3'), true, 'in flight: the digits select sections');
+    screen.dispose();
+    ctx.abort();
+});
+
+// L7: a damaged slot is never the one Continue picks.
+await check('title-continue-skips-broken', async () => {
+    const sandbox = createSandbox();
+    loadInto(sandbox, ['core', 'rng', 'names', 'screens-title']);
+    const pick = sandbox.StarTrader.screensF1.continueSlot;
+    const slots = [{ slot: 1, exists: true, broken: true, savedAt: 9000 }, { slot: 2, exists: true, name: 'Ok', savedAt: 100 }];
+    assert.equal(pick(slots, 1).slot, 2, 'the last used slot is damaged: the readable one is picked');
+    assert.equal(pick([slots[0]], 1), null, 'only a damaged slot: nothing to continue');
+    assert.equal(pick(slots, undefined).slot, 2);
+});
+
+// G9: a count of days in a news or rumour text reads through the duration format.
+await check('text-days-duration', async () => {
+    const sandbox = createSandbox();
+    loadInto(sandbox, ['ui-kit-text']);
+    const kit = sandbox.StarTrader.kit;
+    const text = kit.makeText({ dict: { 'k.news': 'Cheap for about {days}.', 'startrader.fmt.days': '{n} d' } });
+    const fmt = kit.format.create('en', (k, p) => text.fill(k, p));
+    const t2 = kit.makeText({ dict: { 'k.news': 'Cheap for about {days}.', 'startrader.fmt.days': '{n} d' }, fmt });
+    eq(t2.text({ key: 'k.news', params: { days: 3 } }), 'Cheap for about 3 d.');
+    eq(t2.text({ key: 'k.news', params: { days: 2.6 } }), 'Cheap for about 3 d.');
+    eq(t2.text({ key: 'k.news', params: { days: { days: 4 } } }), 'Cheap for about 4 d.', 'a whole typed duration has no decimals');
+    eq(t2.text({ key: 'k.news', params: { days: { days: 2.5 } } }), 'Cheap for about 2.5 d.');
+});
+
+// The new texts of this round exist.
+await check('hub-round-keys', async () => {
+    const { dict } = loadKeys();
+    for (const key of ['startrader.slots.broken', 'startrader.slots.brokenHint', 'startrader.slots.overwriteBroken', 'startrader.outfit.remove_title',
+        'startrader.outfit.remove_confirm', 'startrader.outfit.replace_ammo', 'startrader.outfit.install_ammo_note', 'startrader.outfit.ammo_less',
+        'startrader.outfit.ammo_more', 'startrader.yard.swatch_name']) {
+        assert.equal(typeof dict[key], 'string', key);
+    }
+    // every key the menus and the title use is in the dictionary
+    for (const name of ['screens-menus', 'screens-title']) {
+        for (const m of readRel(APP_DIR + '/' + name + '.js').matchAll(/'(startrader\.slots\.[A-Za-z0-9_]+)'/g)) assert.equal(typeof dict[m[1]], 'string', m[1]);
+    }
 });
 
 summary();

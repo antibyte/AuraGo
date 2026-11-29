@@ -99,7 +99,8 @@
         function rnd() { return Math.random(); }
         function rr(a, b) { return a + (b - a) * rnd(); }
 
-        function srgbFlag() { return q && q.post === false ? 1 : 0; }
+        /* 1 while the picture is drawn without the composer (tier without post, or the composer failed): the shaders encode sRGB themselves */
+        function srgbFlag() { return typeof K.srgb === 'function' ? K.srgb() : (q && q.post === false ? 1 : 0); }
 
         function makeBatch(cap, additive) {
             const t3 = T();

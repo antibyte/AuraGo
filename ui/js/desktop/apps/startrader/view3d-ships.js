@@ -70,6 +70,28 @@
         try { h = ST.hulls && ST.hulls.get ? ST.hulls.get(id) : null; } catch (_) { h = null; }
         return h && h.radius > 0 ? h.radius : 12;
     }
+    /* G7: both views draw the same thing; the helpers live in ship-art.js, the numbers below are the fallback of the decision. */
+    const STANCE_FALLBACK = { hostile: '#ff5b45', neutral: '#ffcf6e', friendly: '#64e0a0' };
+    function stanceColor(stance) {
+        try {
+            const c = ST.shipArt && typeof ST.shipArt.stanceColor === 'function' ? ST.shipArt.stanceColor(stance) : null;
+            if (typeof c === 'string' && c) return c;
+        } catch (_) { /* table below */ }
+        return STANCE_FALLBACK[stance] || STANCE_FALLBACK.neutral;
+    }
+    function damageLimits() {
+        const d = ST.shipArt && ST.shipArt.DAMAGE;
+        return { smoke: d && d.smoke > 0 ? d.smoke : 0.5, heavy: d && d.heavy > 0 ? d.heavy : 0.25 };
+    }
+    function wreckSpin(ent, t) {
+        try {
+            if (ST.shipArt && typeof ST.shipArt.wreckSpin === 'function') {
+                const v = ST.shipArt.wreckSpin(ent, t);
+                if (Number.isFinite(v)) return v;
+            }
+        } catch (_) { /* formula below */ }
+        return t * 0.12 + ((ent.id * 2.399963) % 6.283185);
+    }
     function defaultLivery(id) {
         try { return ST.ships && ST.ships.defaultLivery ? ST.ships.defaultLivery(id) : null; } catch (_) { return null; }
     }
@@ -182,16 +204,26 @@
         function isWreck(ent) { return !!(ent && ent.flags && ent.flags.derelict); }
         /* A wreck (ent.flags.derelict) is the "derelict" prop scaled to the hull's length: no engines, lights or livery. */
         function acquireWreck(ent) {
+            const radius = hullRadius(ent.hull);
+            /* wrecks are pooled like ships (one list for all hulls): a model that comes back only gets its length again */
+            const spare = pool[WRECK_KEY];
+            if (spare && spare.length) {
+                const w = spare.pop();
+                w.scale = radius / (w.unit > 0 ? w.unit : 30);
+                w.radius = radius;
+                w.model.scale.setScalar(w.scale);
+                return w;
+            }
             const pi = ST.models && ST.models.propInstance ? ST.models.propInstance('derelict') : null;
             if (!pi || !pi.root) return null;
-            const radius = hullRadius(ent.hull);
-            const s = radius / (pi.radius > 0 ? pi.radius : 30);
+            const unit = pi.radius > 0 ? pi.radius : 30;
+            const s = radius / unit;
             pi.root.scale.setScalar(s);
             const group = new T.Group();
             group.add(pi.root);
             near.add(group);
             return {
-                wreck: true, real: pi.real, gen: ST.models.gen(), root: group, pivot: group, model: pi.root, scale: s, radius,
+                wreck: true, real: pi.real, gen: ST.models.gen(), root: group, pivot: group, model: pi.root, scale: s, unit, radius,
                 engines: [], lights: [], glow: null, glowColor: null, setLivery() {}, refresh() {},
                 dispose() { pi.dispose(); if (group.parent) group.parent.remove(group); }
             };
@@ -228,8 +260,9 @@
             if (rec.cloakLook) { setCloakLook(inst, false); rec.cloakLook = false; }
             inst.root.visible = false;
             inst.model.scale.setScalar(inst.scale);
-            const list = pool[rec.hull] || (pool[rec.hull] = []);
-            if (!inst.wreck && list.length < POOL_MAX && !dirty.has(rec.hull) && inst.gen === ST.models.gen()) list.push(inst);
+            const key = inst.wreck ? WRECK_KEY : rec.hull;
+            const list = pool[key] || (pool[key] = []);
+            if (list.length < POOL_MAX && !dirty.has(key) && inst.gen === ST.models.gen()) list.push(inst);
             else inst.dispose();
         }
         function applyDirty() {
@@ -237,6 +270,7 @@
             dirty.forEach((hull) => {
                 if (hull === WRECK_KEY) {
                     recs.forEach((rec) => { if (rec.inst && rec.inst.wreck) { rec.inst.dispose(); rec.inst = null; } });
+                    if (pool[WRECK_KEY]) { pool[WRECK_KEY].forEach((i) => i.dispose()); pool[WRECK_KEY] = []; }
                     return;
                 }
                 const list = pool[hull];
@@ -439,7 +473,8 @@
                 if (!wantFull) {
                     if (rec.inst) parkInst(rec);
                     if (nd < MAX_DOTS) {
-                        const gl = rec.ent.livery && rec.ent.livery.glow ? tmpC.set(rec.ent.livery.glow) : tmpC.set('#ffb060');
+                        /* a far ship is a dot in its stance colour, as in the 2D view */
+                        const gl = tmpC.set(stanceColor(rec.ent.stance));
                         dots.pos.array[nd * 3] = rec.x - ox; dots.pos.array[nd * 3 + 1] = 0; dots.pos.array[nd * 3 + 2] = -(rec.y - oy);
                         dots.col.array[nd * 3] = gl.r; dots.col.array[nd * 3 + 1] = gl.g; dots.col.array[nd * 3 + 2] = gl.b;
                         dots.size.array[nd] = 3;
@@ -470,8 +505,12 @@
                 if (wantCloak !== rec.cloakLook) { setCloakLook(inst, wantCloak); rec.cloakLook = wantCloak; }
                 inst.root.position.set(rec.x - ox, 0, -(rec.y - oy));
                 if (inst.wreck) {
-                    const tt = K.time * 0.12 + rec.phase;
-                    inst.root.rotation.set(0.25 * Math.sin(tt * 1.3), rec.h + Math.PI / 2 + tt, 0.3 * Math.sin(tt * 0.9 + 1));
+                    /* the same extra turn around the drawn heading as the 2D view, from the simulation time (G7): the 2D view draws the
+                       angle PI/2 - heading - turn (clockwise on the screen), which is the heading + turn here (a yaw about +y turns
+                       counter-clockwise seen from above); only a slight rock besides */
+                    const spin = wreckSpin(rec.ent, sim && Number.isFinite(sim.t) ? sim.t : K.time);
+                    const rock = K.time * 0.12 + rec.phase;
+                    inst.root.rotation.set(0.1 * Math.sin(rock * 1.3), rec.h + Math.PI / 2 + spin, 0.12 * Math.sin(rock * 0.9 + 1));
                 } else {
                     inst.root.rotation.y = rec.h + Math.PI / 2;
                     inst.pivot.rotation.z = rec.bank;
@@ -554,9 +593,10 @@
         function damageFx(rec, dt) {
             const frac = rec.hp;
             let smoke = 0, sparks = 0, ion = 0;
+            const lim = damageLimits();
             if (rec.disabled) { sparks = 8; ion = 6; }
-            else if (frac < 0.25) { smoke = 14; sparks = 4; }
-            else if (frac < 0.5) smoke = 6;
+            else if (frac < lim.heavy) { smoke = 14; sparks = 4; }
+            else if (frac < lim.smoke) smoke = 6;
             if (!smoke && !sparks && !ion) return;
             rec.smoke += smoke * dt; rec.sparks += sparks * dt; rec.ion += ion * dt;
             while (rec.smoke >= 1) { rec.smoke -= 1; K.spawn('smoke', spot(rec)); }

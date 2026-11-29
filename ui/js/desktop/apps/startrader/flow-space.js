@@ -258,8 +258,12 @@
                 if (cold) await paintYield();
                 disposeView();
                 S.view = makeView(wantedKind());
-                await setSystemOrFallback();
-                await waitModels(S.view);
+                if (S.view) {
+                    await setSystemOrFallback();
+                    await waitModels(S.view);
+                } else {
+                    noView();
+                }
             } finally {
                 if (cardOwner) {
                     S.loading = false;
@@ -478,7 +482,7 @@
             forceInputOff();
             S.flushClock();
             const fromS = world.loc.s;
-            const jumped = ac.withMissionNews(() => guard(() => (gate ? ST.world.gateJump(world, sim) : ST.world.jump(world, sim, end.toS)), 'jump'));
+            const jumped = ac.withMissionNews(() => guard(() => (gate ? ST.world.gateJump(world, sim) : ST.world.jump(world, sim, end.toS, { strain: end.strain === true })), 'jump'));
             const r = jumped.value;
             if (r === undefined && S.faulted) return;
             if (r && r.ok === false) {
@@ -492,6 +496,10 @@
             presetNav(next);
             S.gateOk = null;
             ac.showNews(jumped.news);
+            if (r && r.strained) {
+                const days = Math.round((r.days || 0) * 10) / 10;
+                guard(() => hudMsg({ key: 'startrader.log.strain', params: { system: ST.world.system(world).name, days: { days: days } } }, 'warn'), 'strain');
+            }
             S.track(startHyper(next));
         }
 
@@ -584,12 +592,12 @@
             const sim = S.sim;
             const world = S.world;
             const autoRow = S.slots().find((x) => x.slot === 'auto');
-            const autoExists = !!(autoRow && autoRow.exists);
+            const autoExists = !!(autoRow && autoRow.exists && !autoRow.broken);
             S.flushClock();
             const died = ac.withMissionNews(() => guard(() => ST.world.death(world, sim), 'death'));
+            // A death that could not be settled (res is empty) still ends the flight: the plan for no result is the end screen.
             const res = died.value;
             leaveSpace();
-            if (!res) return;
             S.applyPlan(C.deathPlan(res, autoExists, S.deathCause || { key: 'startrader.flow.cause.lost', params: {} }));
             ac.showNews(died.news);
         }
@@ -617,6 +625,13 @@
         const paintYield = () => loading.paintYield();
         const coldView = () => loading.coldView();
 
+        // Neither view could be built: the flight stays held behind the pause menu (Load and Quit are there) and Resume tries again.
+        function noView() {
+            S.toast('startrader.error.view', 'bad');
+            S.faulted = true;
+            guard(() => S.openOverlay('pause'), 'pause');
+        }
+
         async function enterSpace(camCmd) {
             S.loading = true;
             forceInputOff();
@@ -626,7 +641,10 @@
                 if (cold) await paintYield();
                 if (S.disposed || S.state !== 'space') return;
                 ensureView();
-                if (!S.view) S.toast('startrader.error.view', 'bad');
+                if (!S.view) {
+                    noView();
+                    return;
+                }
                 await setSystemOrFallback();
                 if (S.disposed || S.state !== 'space') return;
                 await waitModels(S.view);
@@ -713,7 +731,8 @@
         }
 
         function simFrame(dt, now) {
-            const paused = S.isPaused() || S.loading || S.viewBusy;
+            // A flight without a view is held: nothing may run where the player cannot see it.
+            const paused = S.isPaused() || S.loading || S.viewBusy || (S.state === 'space' && !S.view);
             let events = [];
             const sim = S.sim;
             if (!sim || !S.world) return;
@@ -881,7 +900,11 @@
 
         return {
             start: start, launch: launch, enterSpace: enterSpace, leaveSpace: leaveSpace, hideStage: () => showStage(false),
-            onPauseChange: () => { syncInput(); if (S.isPaused()) stopAllLoops(); }, syncInput: syncInput, setNav: (nav) => ac.setNav(nav),
+            onPauseChange: () => {
+                syncInput();
+                if (S.isPaused()) stopAllLoops();
+                else if (S.state === 'space' && S.sim && !S.view && !S.loading && !S.viewBusy) S.track(enterSpace('launch'));
+            }, syncInput: syncInput, setNav: (nav) => ac.setNav(nav),
             endComm: (convo) => ac.endComm(convo), handleEnd: handleEnd, debugStep: debugStep, applySetting: applySetting, resize: resize,
             setView: setView, dispose: dispose, disposeParts: disposeParts, fps: fps, camera: camera, toggleView: toggleView,
             forceInputOff: forceInputOff, checkActive: checkActive, resetSimState: resetSimState,

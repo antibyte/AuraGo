@@ -199,9 +199,16 @@
         }
 
         const radarCanvas = mk('canvas', 'stt-hud-radar-canvas', null, { role: 'img', 'aria-label': t('startrader.hud.radar') });
-        const dpr = Math.min(2, Number(root.devicePixelRatio) || 1);
-        radarCanvas.width = Math.round(RADAR_PX * dpr);
-        radarCanvas.height = Math.round(RADAR_PX * dpr);
+        // the backing store follows the device pixel ratio (the window may move to another monitor)
+        let radarDpr = 0;
+        function fitRadar() {
+            const dpr = Math.min(2, Number(root.devicePixelRatio) || 1);
+            if (dpr === radarDpr) return;
+            radarDpr = dpr;
+            radarCanvas.width = Math.round(RADAR_PX * dpr);
+            radarCanvas.height = Math.round(RADAR_PX * dpr);
+        }
+        fitRadar();
         const radarBox = mk('div', 'stt-hud-radar');
         radarBox.appendChild(radarCanvas);
         const gauges = { hull: gauge('hull'), shield: gauge('shield'), energy: gauge('energy'), fuel: gauge('fuel') };
@@ -729,6 +736,7 @@
             writeTarget(sim, world, p, st);
             if (now - lastRadar >= RADAR_MS) {
                 lastRadar = now;
+                fitRadar();
                 const rs = ST.hudRadar ? ST.hudRadar.draw(radarCanvas, sim, p, sim.target ? findEnt(sim, sim.target) : null, viewKind) : null;
                 if (rs) {
                     stats.radar++;
