@@ -6765,7 +6765,11 @@ registration lives in `internal/desktop/types.go`.
   load failures use `desktop.load_failed`. Webamp unsupported-browser errors
   use `desktop.winamp_unsupported`; launcher `notifyError` maps the
   English sentinel and reuses `desktop.load_failed` for other
-  load failures. Leave the Webamp skin unchanged. No child DOX
+  load failures. Webamp starts in its built-in double-size mode when
+  `webampHasRoomForDoubleSize()` finds at least 640x640 px in
+  `vd-window-layer`; cramped desktops keep the classic 275 px size, and
+  Webamp's own menu can still toggle the mode. Leave the Webamp skin
+  unchanged. Verify `TestDesktopMusicPlayerUsesLocalWebamp`. No child DOX
   file needed.
 - The todo window stays readable while it refreshes: a reload restores the
   focused field, the caret inside it and the checklist item the user was

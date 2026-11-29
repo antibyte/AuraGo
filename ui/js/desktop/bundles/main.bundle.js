@@ -27272,6 +27272,18 @@ if (appId === 'pixel') {
     }
 
 
+    // The classic skin is 275 px wide. Double size renders the fixed main and
+    // equalizer windows at 550 px, so a cramped desktop keeps the original size.
+    const WEBAMP_DOUBLE_SIZE_MIN_WIDTH = 640;
+    const WEBAMP_DOUBLE_SIZE_MIN_HEIGHT = 640;
+
+    function webampHasRoomForDoubleSize() {
+        const layer = $('vd-window-layer');
+        const width = (layer && layer.clientWidth) || window.innerWidth;
+        const height = (layer && layer.clientHeight) || window.innerHeight;
+        return width >= WEBAMP_DOUBLE_SIZE_MIN_WIDTH && height >= WEBAMP_DOUBLE_SIZE_MIN_HEIGHT;
+    }
+
     function webampHostNode() {
         const parent = $('vd-window-layer') || document.body;
         let host = $('vd-webamp-host');
@@ -27356,7 +27368,7 @@ if (appId === 'pixel') {
             disposeWebampMusic(current.windowId);
         }
 
-        const webamp = new Webamp({ initialTracks: tracks });
+        const webamp = new Webamp({ initialTracks: tracks, enableDoubleSizeMode: webampHasRoomForDoubleSize() });
         state.webampMusic = { instance: webamp, windowId: ownerWindowId || '', unsubscribeClose: null };
         if (typeof webamp.onClose === 'function') {
             state.webampMusic.unsubscribeClose = webamp.onClose(() => {

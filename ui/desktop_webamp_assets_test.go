@@ -18,6 +18,13 @@ func TestDesktopWebampAssetsAreEmbedded(t *testing.T) {
 	if len(bundle) < 900000 {
 		t.Fatalf("Webamp ESM bundle is unexpectedly small: %d bytes", len(bundle))
 	}
+	// The Desktop default size uses Webamp's own double-size mode; a vendor
+	// update that drops it would silently restore the tiny 275 px skin.
+	for _, want := range []string{"enableDoubleSizeMode", "TOGGLE_DOUBLESIZE_MODE"} {
+		if !strings.Contains(string(bundle), want) {
+			t.Fatalf("Webamp bundle no longer supports double-size mode (missing %q)", want)
+		}
+	}
 	license, err := Content.ReadFile("js/vendor/webamp/LICENSE.txt")
 	if err != nil {
 		t.Fatalf("Webamp license missing from embedded UI: %v", err)
@@ -62,7 +69,9 @@ func TestDesktopMusicPlayerUsesLocalWebamp(t *testing.T) {
 	for _, want := range []string{
 		"const WEBAMP_MODULE_PATH = '/js/vendor/webamp/webamp.bundle.min.mjs'",
 		"import(WEBAMP_MODULE_PATH)",
-		"new Webamp({ initialTracks: tracks })",
+		"new Webamp({ initialTracks: tracks, enableDoubleSizeMode: webampHasRoomForDoubleSize() })",
+		"function webampHasRoomForDoubleSize()",
+		"width >= WEBAMP_DOUBLE_SIZE_MIN_WIDTH && height >= WEBAMP_DOUBLE_SIZE_MIN_HEIGHT",
 		"renderWhenReady(webampHostNode())",
 		"setTracksToPlay(tracks)",
 		"loadMusicLibrary('Music')",
