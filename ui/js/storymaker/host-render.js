@@ -13,10 +13,11 @@
     var MIME = { png: 'image/png', webp: 'image/webp', raw: 'application/octet-stream' };
     var MAX_FONT_BYTES = 8 * 1048576;   // boot.fonts[].max_bytes names the one exception
 
-    function errorBody(err, sceneId) {
+    function errorBody(err, sceneId, continues) {
         var e = H.asError(err), out = { code: e.code, message: String(e.message).slice(0, 600) };
         var sid = sceneId || e.scene_id;
         if (sid) out.scene_id = sid;
+        if (continues) out.continues = true;
         return out;
     }
 
@@ -115,9 +116,11 @@
                 if (!reply.pending) return reply;
             }
         }
-        async function postError(err, sceneId) {
-            try { await post('/error', JSON.stringify(errorBody(err, sceneId)), { 'Content-Type': 'application/json' }); } catch (e) { /* the listener is gone */ }
+        async function postError(err, sceneId, continues) {
+            try { await post('/error', JSON.stringify(errorBody(err, sceneId, continues)), { 'Content-Type': 'application/json' }); } catch (e) { /* the listener is gone */ }
         }
+        // Non-fatal scene errors: the page goes on, so each POST is awaited before the report.
+        var pendingErrors = [];
 
         try {
             // The render page has no stylesheet (its CSP has no style-src): layout goes through the CSSOM, which needs none. The
@@ -176,7 +179,7 @@
                 return fontFetches[key];
             }
 
-            env.onError = function (e) { status.lastError = e; postError(e, e.scene_id); };
+            env.onError = function (e) { status.lastError = e; pendingErrors.push(postError(e, e.scene_id, true)); };
             env.requestAssets = async function (keys) {
                 var assets = {}, missing = [];
                 await Promise.all(keys.map(async function (key) {
@@ -264,6 +267,7 @@
                 }));
             }
             status.phase = 'reporting';
+            try { await Promise.all(pendingErrors); } catch (e) { /* postError swallows its own failures */ }
             var answer = await post('/report', JSON.stringify(rep), { 'Content-Type': 'application/json' });
             // Go answers at once and mixes in the background. A stand-in may still answer {start:true}.
             if (answer.pending && !answer.start && !answer.error) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
+	"fmt"
 	"io/fs"
 	"regexp"
 	"sort"
@@ -87,10 +88,13 @@ func (s *Studio) runCode(ctx context.Context, op string, args map[string]any) St
 	s.writes[id]++
 	s.lastCodeIssueCount[id] = count
 	if count > 0 {
+		fix := "Fix the reported lines and call put_code again with the same rev."
 		if count > 4 {
 			result.Errors = result.Errors[:4]
+			// Only four are shown: the model must know that more of the same kind wait, or it fixes four lines per round.
+			fix = fmt.Sprintf("The source has %d errors; the first 4 are shown. Fix every line with the same mistake, not only these, then call put_code again with the same rev.", count)
 		}
-		return sceneWriteRefused(op, id, CodeCodeError, "The source did not bundle; the saved source and bundle are unchanged.", "Fix the reported lines and call put_code again with the same rev.", map[string]any{"errors": result.Errors, "corrections_left": StudioSceneChargedLimit - s.charged[id]})
+		return sceneWriteRefused(op, id, CodeCodeError, "The source did not bundle; the saved source and bundle are unchanged.", fix, map[string]any{"errors": result.Errors, "error_count": count, "corrections_left": StudioSceneChargedLimit - s.charged[id]})
 	}
 	match := etag
 	if missing {

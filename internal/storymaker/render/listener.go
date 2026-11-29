@@ -113,6 +113,8 @@ type PageError struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
 	SceneID string `json:"scene_id,omitempty"`
+	// Continues marks an error the page survives: it goes on and still sends its report.
+	Continues bool `json:"continues,omitempty"`
 }
 
 // Hooks connect the listener to the render job.

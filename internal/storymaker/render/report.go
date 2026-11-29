@@ -209,6 +209,7 @@ type reportExpect struct {
 	MaxFrames      int
 	CatalogVersion string
 	SceneIDs       []string
+	CodeScenes     map[string]bool     // ids of the code scenes, for the repair hint
 	Catalog        *storymaker.Catalog // sfx refs
 	SFXEvents      int                 // sfx share of MaxEvents, from sfxEventBound
 	// Blocks holds the measured blocks by id. Only they may have audio events.

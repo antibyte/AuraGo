@@ -123,3 +123,15 @@ func TestFreeAPICardNamesTheBlocks(t *testing.T) {
 	}
 	t.Logf("api card bytes: %d", len(card))
 }
+
+func TestFreeAPICardTeachesFacadeAndStringColours(t *testing.T) {
+	card := FreeAPICard(map[string]string{"bg": "#101820"}, SafeBox{X: 96, Y: 54, W: 1728, H: 803})
+	for _, want := range []string{"NOT a canvas", "'$accent'", "fill(color)"} {
+		if !strings.Contains(card, want) {
+			t.Errorf("card misses %q", want)
+		}
+	}
+	if len(card) > 2400 {
+		t.Errorf("card has %d bytes, bound 2400", len(card))
+	}
+}

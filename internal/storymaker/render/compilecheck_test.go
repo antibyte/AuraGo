@@ -277,3 +277,78 @@ func TestCompileCheckReportsAFailedProbe(t *testing.T) {
 		}
 	})
 }
+
+func TestMergeSceneErrors(t *testing.T) {
+	want := reportExpect{SceneIDs: []string{"s1", "s2", "s3", "s4", "s5"}, CodeScenes: map[string]bool{"s3": true, "s5": true}}
+	summary := storymaker.CompileSummary{Available: true, Issues: []storymaker.Issue{
+		{Severity: storymaker.SeverityError, SceneID: "s3", Code: storymaker.CodeCompileFailed, Message: "boom: from the report"},
+		{Severity: storymaker.SeverityWarning, SceneID: "s5", Code: storymaker.CodeDeadStretch, Message: "nothing moves"},
+	}}
+	got := mergeSceneErrors(summary, []PageError{
+		{Code: "scene_threw", Message: "again s3", SceneID: "s3", Continues: true},
+		{Code: "scene_threw", Message: "x is not defined", SceneID: "s5", Continues: true},
+		{Code: "scene_threw", Message: "plain", SceneID: "s2", Continues: true},
+	}, want)
+	count := map[string]int{}
+	for _, is := range got.Issues {
+		if is.Severity == storymaker.SeverityError {
+			count[is.SceneID]++
+		}
+	}
+	if !got.Available || count["s3"] != 1 || count["s5"] != 1 || count["s2"] != 1 {
+		t.Fatalf("issues = %+v", got.Issues)
+	}
+	for _, is := range got.Issues {
+		switch {
+		case is.SceneID == "s5" && is.Code == storymaker.CodeCompileFailed:
+			if is.Fix != compileCodeSceneFix || is.Path != "/scenes/4" || !strings.Contains(is.Message, "x is not defined") {
+				t.Errorf("s5 issue = %+v", is)
+			}
+		case is.SceneID == "s2":
+			if is.Fix != compileSceneFix {
+				t.Errorf("s2 issue = %+v", is)
+			}
+		}
+	}
+}
+
+func TestSceneErrorCollector(t *testing.T) {
+	c := &sceneErrorCollector{}
+	if !c.add(PageError{Code: "a", SceneID: "s1", Continues: true}) || !c.add(PageError{Code: "b", SceneID: "s1", Continues: true}) {
+		t.Error("a continuing scene error must not be fatal")
+	}
+	if c.add(PageError{Code: "c", Continues: true}) || c.add(PageError{Code: "d", SceneID: "s2"}) {
+		t.Error("an error without a scene, or without the flag, is fatal")
+	}
+	if got := c.list(); len(got) != 3 || got[0].Code != "a" {
+		t.Errorf("collected %+v, want first per scene plus the fatal ones", got)
+	}
+}
+
+func TestCompileCheckCollectsEverySceneError(t *testing.T) {
+	run := func(t *testing.T, errs []string) storymaker.CompileSummary {
+		page := &fakePage{crashed: make(chan struct{})}
+		page.script = play(t, playOptions{frames: 24, errorsBeforeReport: errs})
+		runner, id := compileCheckRunner(t, page)
+		got, err := runner.CompileCheck(context.Background(), id, Settings{Limits: storymaker.DefaultLimits()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	t.Run("continuing errors wait for the report", func(t *testing.T) {
+		got := run(t, []string{`{"code":"scene_threw","message":"first","scene_id":"s1","continues":true}`, `{"code":"scene_threw","message":"second","scene_id":"nope","continues":true}`})
+		if !got.Available || got.DurationMS == 0 {
+			t.Fatalf("the check ended before the report: %+v", got)
+		}
+		if len(got.Issues) != 2 || got.Issues[0].SceneID != "s1" || !strings.Contains(got.Issues[0].Message, "first") || got.Issues[1].SceneID != "" {
+			t.Errorf("issues = %+v", got.Issues)
+		}
+	})
+	t.Run("a fatal error ends the check", func(t *testing.T) {
+		got := run(t, []string{`{"code":"scene_threw","message":"first","scene_id":"s1","continues":true}`, `{"code":"render_failed","message":"fatal"}`})
+		if !got.Available || got.DurationMS != 0 || len(got.Issues) != 2 || !strings.Contains(got.Issues[1].Message, "fatal") {
+			t.Errorf("summary = %+v", got)
+		}
+	})
+}
