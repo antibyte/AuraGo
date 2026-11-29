@@ -146,6 +146,7 @@ check('scene worker: build reports duration, needs and issues; frame returns a b
     assert.equal(frameEarly.ok, false, 'a frame before build is an error');
     const built = await c.call({ type: 'build', opts });
     assert.equal(built.ok, true); assert.equal(built.duration, 5);
+    assert.deepEqual(plain(built.cuts), [], 'the build reply carries the camera cuts (none in s3)');
     assert.deepEqual(plain(built.needs), ['catalog:rig/human.json', 'font:default/400']);
     const loaded = await c.call({ type: 'assets', assets: { 'catalog:rig/human.json': files.rig }, fonts: [font] });
     assert.equal(loaded.ok, true);

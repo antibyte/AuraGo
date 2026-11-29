@@ -5282,7 +5282,7 @@
                 code: codeInfo ? { error: codeInfo.error || null, duration: codeInfo.duration || null } : null, stages: {},
                 codeLayout: codeInfo && codeInfo.blocks ? SM.blocks.revive(codeInfo.blocks, cat) : null,
                 // worker only (never in the report or the schedule): the camera cuts and the beat times that checks and the layout read
-                cuts: SM.camera.cutTimes(built.camera, fps),
+                cuts: isCode ? (codeInfo && codeInfo.cuts ? codeInfo.cuts.slice(0, SM.camera.MAX_CUTS) : []) : SM.camera.cutTimes(built.camera, fps),
                 beatTimes: (built.log || []).map(function (l) { return { j: l.j, do: l.kind, start: l.start, end: l.end }; })
             };
             scenes.push(scene);
@@ -6572,7 +6572,7 @@
         var motionEnd = SM.camera.end(cam);
         state.entities.forEach(function (e) { var end = S.entityEnd(e); if (end > motionEnd) motionEnd = end; });
         var duration = state.duration !== null ? state.duration : Math.min(MAX_DURATION, Math.max(1, motionEnd + 0.5));
-        return { duration: duration, explicit: state.duration !== null, entities: state.entities, camera: cam, onFrame: state.onFrame, needs: SM.textures.expand(opts.catalog, Object.keys(state.needs).sort()), issues: state.issues, stage: stage, env: boardEnv, variant: opts.variant === 'night' ? 'night' : 'day' };
+        return { duration: duration, explicit: state.duration !== null, cuts: SM.camera.cutTimes(cam, opts.fps), entities: state.entities, camera: cam, onFrame: state.onFrame, needs: SM.textures.expand(opts.catalog, Object.keys(state.needs).sort()), issues: state.issues, stage: stage, env: boardEnv, variant: opts.variant === 'night' ? 'night' : 'day' };
     }
 
     // ---- the restricted 2D facade passed to api.onFrame(fn)
@@ -6921,7 +6921,7 @@
                 var built;
                 try { built = SM.codescene.build(fn, msg.opts); } catch (err) { throw sceneError(err, 'Scene "' + msg.opts.sceneId + '"'); }
                 this.built = built;
-                return { payload: { duration: built.duration, explicit: built.explicit, needs: built.needs, issues: built.issues, blocks: SM.blocks.serialize(built.entities, built.camera) } };
+                return { payload: { duration: built.duration, explicit: built.explicit, cuts: built.cuts, needs: built.needs, issues: built.issues, blocks: SM.blocks.serialize(built.entities, built.camera) } };
             }
             case 'assets': {
                 var assets = msg.assets || {}, k;

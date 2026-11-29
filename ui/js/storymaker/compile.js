@@ -139,7 +139,7 @@
                 code: codeInfo ? { error: codeInfo.error || null, duration: codeInfo.duration || null } : null, stages: {},
                 codeLayout: codeInfo && codeInfo.blocks ? SM.blocks.revive(codeInfo.blocks, cat) : null,
                 // worker only (never in the report or the schedule): the camera cuts and the beat times that checks and the layout read
-                cuts: SM.camera.cutTimes(built.camera, fps),
+                cuts: isCode ? (codeInfo && codeInfo.cuts ? codeInfo.cuts.slice(0, SM.camera.MAX_CUTS) : []) : SM.camera.cutTimes(built.camera, fps),
                 beatTimes: (built.log || []).map(function (l) { return { j: l.j, do: l.kind, start: l.start, end: l.end }; })
             };
             scenes.push(scene);

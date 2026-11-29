@@ -1,6 +1,8 @@
 // Shots inside a scene (film feel part A): the cut ops wide, medium and close, the minimum shot length, SM.camera.cutTimes,
 // the automatic cut plan (v3) and the layout run in a scene with cuts.
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { loadPlayer } from '../storymaker-test-support.mjs';
 import { t } from '../storymaker-test-context.mjs';
 
 const { check, near } = t;
@@ -129,4 +131,23 @@ check('compose v3: a two-actor scene goes wide, medium, wide at the talking stre
     const one = film({ compose: 'v3' }); one.scenes[0].actors.pop();
     assert.equal(sceneOf(compile(one)).cuts.length, 0, 'one actor');
     assert.equal(sceneOf(compile(film({ compose: 'v3' }, { camera: { framing: 'wide', target: 'left' } }))).cuts.length, 0, 'an own camera');
+});
+
+// runScene(source): builds the code scene s3 of the shared firewall fixture from this source.
+function runScene(source) {
+    const ctx = loadPlayer();
+    vm.runInContext(t.bundleScene(source, 's3'), ctx);
+    const C = ctx.StorymakerCore, plan = C.planTiming(t.firewall, {}, t.catalog), sc = plan.scenes.s3;
+    const opts = { sceneId: 's3', index: sc.index, catalog: t.catalog, aspect: '16:9', width: 1920, height: 1080, fps: 30, cues: sc.cues, palette: plan.palette, families: plan.fontFamilies, styleFont: 'default', safe: t.catalog.stage.safe, environment: sc.environment, variant: sc.variant };
+    return { build: () => C.codescene.build(ctx.self.__smScene, opts) };
+}
+
+check('a code scene camera tween with dur 0 is a cut: the code-scene info carries it and the compiled scene keeps it', () => {
+    const src = 'export default function scene(api) { api.duration(6); api.camera.zoom(1.9, { start: 2, dur: 0 }); api.camera.pan("right", { start: 4, dur: 0 }); api.camera.zoom(1.2, { start: 1, dur: 0.8 }); }';
+    const info = runScene(src).build();
+    assert.deepEqual(Array.from(info.cuts), [2, 4], 'a tween is no cut');
+    const story = { schema: 'storymaker/1', title: 'C', format: { aspect: '16:9', fps: 30 }, style: {}, cast: [], scenes: [{ id: 'c', kind: 'code', narration: 'Eins.' }] };
+    const out = SM.compile(story, {}, t.catalog, { codeScenes: { c: { duration: info.duration, explicit: true, cuts: info.cuts } } });
+    assert.equal(sceneOf(out).cuts.join(), '2,4');
+    assert.equal(sceneOf(SM.compile(story, {}, t.catalog, { codeScenes: { c: { duration: 6 } } })).cuts.length, 0);
 });
