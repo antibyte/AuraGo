@@ -169,12 +169,12 @@ while Space is held.
 | Bubble Shield | `shield` | 1 | 1.2 | 0 | no | Blocks hits for four seconds and repairs a little |
 | Rubber Ducks | `ducks` | 1 | 1.4 | 80 | no | Five ducks chase a rival |
 | Railgun | `railgun` | 1 | 2.0 | 220 | no | Charges, then a beam; breaks shields |
-| Toast Torch | `flamethrower` | 1 | 0.5 | 18 | yes | Fire ahead; melts frost |
+| Toast Torch | `flamethrower` | 1 | 0.5 | 24 | yes | Fire ahead; melts frost |
 | Frost Grenade | `frost` | 1 | 1.2 | 30 | no | Ice patch that freezes cars; flames melt it |
 | Air Horn | `air_horn` | 1 | 1.0 | 18 | no | Shoves rivals away and clears projectiles |
 | Black Hole | `black_hole` | 1 | 1.8 | 45 | no | Sucks in everything nearby, you included |
 | Disco Ball | `disco` | 1 | 1.4 | 20 | no | Rivals wobble in time while steering |
-| Boxing Glove | `glove` | 1 | 1.0 | 7 | no | Punches whoever is right in front |
+| Boxing Glove | `glove` | 1 | 1.0 | 11 | no | Punches whoever is right in front |
 | Harpoon | `harpoon` | 1 | 1.6 | 60 | no | Tows you to the next rival on a rope |
 | Cow Catapult | `cow` | 1 | 2.0 | 180 | no | Lobs a cow in front of a rival; she lands softly |
 | Cloak | `cloak` | 1 | 1.2 | 0 | no | Three seconds invisible and untouchable, no firing |

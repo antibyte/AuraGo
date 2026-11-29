@@ -95,7 +95,7 @@
            collision weight and shove but not the handling feel. */
         const c = v.car;
         const Mm = M * c.mass, IZm = IZ * c.mass, CFm = CF * c.mass, CRm = CR * c.mass;
-        const power = c.power * (1 - 0.32 * clamp(v.damage / 100, 0, 1)) * (v.toast > 0 ? 0.6 : 1);
+        const power = c.power * (1 - 0.32 * clamp(v.damage / 100, 0, 1)) * (v.toast > 0 ? 0.45 : 1);
         const overdrive = v.overdrive > 0;
 
         const speed = Math.abs(v.vx);
@@ -140,10 +140,11 @@
         if (v.burst > 0 && !reversing && !disabled) {
             drive = Math.max(drive * v.burstPower, 3200 * c.mass);
         }
-        /* Drifting at speed refills the nitro resource (deterministic state). */
+        if (v.steerWobble > 0) drive *= 0.80;
+        /* Drifting at speed refills the nitro resource (deterministic state), except during oil spins or disco wobble. */
         const draft = clamp((env && env.slipstream) || 0, 0, 1);
         v.slipstream = draft;
-        if (!disabled && speed > 12 && v.slip > 2.0) {
+        if (!disabled && v.steerWobble <= 0 && v.oilFilm < 0.25 && speed > 12 && v.slip > 2.0) {
             v.nitro = Math.min(1, v.nitro + dt * clamp(v.slip * 0.045, 0, 0.2) * c.driftNitro);
         }
         /* Slipstreaming a rival's wake refills nitro and trims drag. */
@@ -159,15 +160,18 @@
         v.oilFilm = AD.smooth(v.oilFilm, oil, oil > v.oilFilm ? 18 : 4, dt);
         if (oil > 0) v.oilSide = env.oilSide || 0;
         const slick = v.oilFilm * clamp((speed - 5) / 18, 0, 1);
+        if (slick > 0 && !reversing) drive *= (1 - 0.75 * slick);
         const braking = reversing ? 0 : (brake * BRAKE_FORCE * c.mass + handbrake * 5200 * c.mass) * brakeFade *
             AD.wetBrakeGrip(water, v.planing);
         const drag = DRAG * c.dragK * (1 - 0.32 * draft) * v.vx * Math.abs(v.vx);
         const rolling = roll * Mm * G * dir * brakeFade;
         const waterDrag = puddle * Mm * 3.4 * clamp(speed / 30, 0, 1);
+        const empDrag = disabled && v.vx > 8 ? Mm * 3.8 : 0;
+        const oilDrag = slick > 0 && v.vx > 8 ? Mm * 14 * slick : 0;
         const slope = env && env.sample && env.sample.slope ? env.sample.slope : 0;
         const slopeAlong = slope ? slope * (Math.cos(v.psi) * env.sample.tx + Math.sin(v.psi) * env.sample.ty) : 0;
         const slopeForce = slopeAlong ? Mm * G * clamp(slopeAlong, -0.35, 0.35) * 0.42 : 0;
-        const fx = drive - dir * (braking + waterDrag) - drag - rolling - slopeForce;
+        const fx = drive - dir * (braking + waterDrag + empDrag + oilDrag) - drag - rolling - slopeForce;
 
         const transfer = clamp(fx * CG_HEIGHT / L, -0.15 * Mm * G, 0.15 * Mm * G);
         const fzf = Math.max(900 * c.mass, Mm * G * B / L - transfer);
@@ -183,13 +187,13 @@
            harder the lever has to work, otherwise a drift is impossible. */
         const muFront = gripNow * AD.ARCADE_GRIP * (0.92 + 0.08 * c.steerK) * AD.frontWaterGrip(v.planing);
         const muRear = gripNow * AD.ARCADE_GRIP * (handbrake ? AD.ARCADE_HANDBRAKE_GRIP : 1) *
-            (1 - 0.28 * v.planing - 0.52 * slick);
+            (1 - 0.28 * v.planing - 0.68 * slick);
         const fyf = clamp(-CFm * alphaF, -muFront * fzf, muFront * fzf);
         const fyr = clamp(-CRm * alphaR, -muRear * fzr, muRear * fzr);
 
         const ax = fx / Mm + v.vy * v.r;
         const ay = (fyf * Math.cos(delta) + fyr) / Mm - v.vx * v.r;
-        const rdot = (A * fyf * Math.cos(delta) - B * fyr) / IZm + slick * v.oilSide * 0.95;
+        const rdot = (A * fyf * Math.cos(delta) - B * fyr) / IZm + slick * v.oilSide * 1.1;
 
         v.vx += ax * dt;
         v.vy += ay * dt;

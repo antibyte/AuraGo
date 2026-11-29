@@ -549,9 +549,10 @@
         function drawStatus(car) {
             const v = car.v, items = [];
             if (v.shield > 0) items.push([tr('hud.shield'), v.shield / 4, '#5eead4']);
-            if (v.frozen > 0) items.push([tr('hud.frozen'), v.frozen / 0.8, '#bae6fd']);
-            if (v.toast > 0) items.push([tr('hud.toast'), v.toast / 0.6, '#fb923c']);
-            if (v.steerWobble > 0) items.push([tr('hud.disco'), v.steerWobble / 0.3, '#f472b6']);
+            if (v.disabled > 0) items.push([weaponName('emp'), v.disabled / 2.0, '#38bdf8']);
+            if (v.frozen > 0) items.push([tr('hud.frozen'), v.frozen / 1.35, '#bae6fd']);
+            if (v.toast > 0) items.push([tr('hud.toast'), v.toast / 1.8, '#fb923c']);
+            if (v.steerWobble > 0) items.push([tr('hud.disco'), v.steerWobble / 0.5, '#f472b6']);
             if (v.cloak > 0) items.push([tr('hud.cloak'), v.cloak / 3, '#99f6e4']);
             if (v.overdrive > 0) items.push([tr('hud.overdrive'), v.overdrive / 3, '#f97316']);
             if (!items.length) return;
@@ -779,6 +780,31 @@
                     if (evt.car === 0) {
                         hitFlash = evt.heavy ? 0.9 : 0.55;
                         if (evt.weapon && AD.WEAPONS[evt.weapon] && evt.by !== 0) say(weaponName(evt.weapon), '#ff7a7a', 40, '', 1.2);
+                    }
+                    break;
+                case 'emp_hit':
+                    if (evt.car === 0 && evt.by !== 0) {
+                        hitFlash = 0.65;
+                        say(weaponName('emp'), '#38bdf8', 42, '', 1.2);
+                    }
+                    break;
+                case 'frost_burst':
+                    if (evt.frozen > 0 && evt.by !== 0 && race && race.cars[0] && race.cars[0].v.frozen > 0 &&
+                        AD.distance(evt.x, evt.y, race.cars[0].v.x, race.cars[0].v.y) < (evt.r || 8) + 0.5) {
+                        hitFlash = 0.55;
+                        say(tr('hud.frozen'), '#bae6fd', 42, '', 1.2);
+                    }
+                    break;
+                case 'horn':
+                    if (Array.isArray(evt.victims) && evt.victims.includes(0) && evt.car !== 0) {
+                        hitFlash = 0.65;
+                        say(weaponName('air_horn'), '#fbbf24', 42, '', 1.1);
+                    }
+                    break;
+                case 'harpoon_attach':
+                    if (evt.target === 0 && evt.car !== 0) {
+                        hitFlash = 0.45;
+                        say(weaponName('harpoon'), '#94a3b8', 38, '', 1.1);
                     }
                     break;
                 case 'toast': if (me) say(tr('hud.toast'), '#fb923c', 50); break;

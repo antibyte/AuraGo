@@ -656,7 +656,7 @@
         }
 
         /* ---- hazards, projectiles, tethers ------------------------------------------------------ */
-        const POOLS = ['oil', 'ice', 'mine', 'hole', 'disco', 'shadow', 'rocket', 'bratwurst', 'duck', 'grenade', 'discoShot',
+        const POOLS = ['oil', 'bubblegum', 'ice', 'mine', 'hole', 'disco', 'shadow', 'rocket', 'bratwurst', 'duck', 'grenade', 'discoShot',
             'harpoon', 'glove', 'holeShot', 'cowA', 'cowB'];
         const place = (o, x, y, z, psi, slope) => {
             o.group.position.set(x, y, z);

@@ -229,10 +229,10 @@
 
         const effective = AD.copyInput(input);
         if (v.disabled > 0) { effective.throttle = 0; effective.boost = 0; }
-        if (v.frozen > 0) { effective.throttle = 0; effective.steer *= 0.2; }
+        if (v.frozen > 0) { effective.throttle = 0; effective.boost = 0; effective.steer *= 0.2; }
         if (v.steerWobble > 0) {
-            v.wobblePhase += dt * 11;
-            effective.steer = clamp(effective.steer + 0.45 * Math.sin(v.wobblePhase), -1, 1);
+            v.wobblePhase += dt * 5.2;
+            effective.steer = clamp(effective.steer + 0.85 * Math.sin(v.wobblePhase), -1, 1);
         }
         if (v.airborne) {
             v.planing = 0; v.oilFilm = 0; v.oilSide = 0;

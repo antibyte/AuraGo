@@ -4274,6 +4274,13 @@ buttons and menu popovers remain excluded from those gestures.
   booster or elevation/physics change: older tapes cannot replay. Guards: the tap, ratio,
   wheel-lock, full-throttle cornering, nitro punch, one-g and wall-parity checks in
   `scripts/test-aura-drift-physics.mjs`, plus the camera and browser direction checks above.
+- Weapons (`aura-drift-weapons.js`, `aura-drift-projectiles.js`): forward projectiles (`rocket`,
+  `mg`, `ducks`, `harpoon`) inherit shooter-relative forward speed so they overtake full-speed
+  racers; `emp_charge` and `rail_charge`/`rail_aim` track the live shooter during charge; `air_horn`
+  and `glove` shove rivals ahead laterally instead of boosting them forward; `hit`-source launches
+  land with `wobble`/`crash` and never award perfect-landing bursts, nitro or tricks; `'bubblegum'`
+  belongs in `aura-drift-actors.js` `POOLS` so 3D hazard meshes recycle. Guard:
+  `scripts/test-aura-drift-weapons.mjs` and `scripts/test-aura-drift-balance.mjs`.
 - Hills and crest jumps: `aura-drift-track.js` supports $C^2$ `hills` (`z`, `slope`, `curveZ`
   on samples and `AD.evalHills` / `AD.roadProfileAt` / `AD.roadHeight`) on `alpenpass`,
   `wuesten-canyon`, `wald-rallye`, `gletscherpass`, `industrie-ring` and hilly `dailyTrack`

@@ -47,8 +47,8 @@
         };
     };
 
-    function newFlight() {
-        return { paid: {}, done: {}, nitro: 0, rollDone: false, flipDone: false, cork: false, cows: [] };
+    function newFlight(source) {
+        return { source: source || 'ramp', paid: {}, done: {}, nitro: 0, rollDone: false, flipDone: false, cork: false, cows: [] };
     }
 
     function quirkTrickK(actor) {
@@ -123,7 +123,7 @@
         v.onRamp = -1;
         v.driftCharge = 0; v.driftLevel = 0;
         st.driftGrace = 0;
-        st.flight = newFlight();
+        st.flight = newFlight(source);
         st.chain = 0; st.chainPoints = 0;
         /* A pedal that is already down at takeoff is not a flip command until it was released. */
         st.latchThrottle = v.throttle > 0.3;
@@ -207,7 +207,26 @@
         v.wx = 0; v.wy = 0;
         st.plan = null; st.flight = null;
         st.hillCooldown = 0.45;
+        const hitFlight = fl.source === 'hit';
         if (hop) {
+            st.chain = 0; st.chainPoints = 0;
+            return;
+        }
+        if (hitFlight) {
+            const landedQuality = quality === 'crash' ? 'crash' : 'wobble';
+            if (quality === 'crash') {
+                v.vx *= 0.7; v.vy *= 0.7; v.r *= 0.5;
+                v.landWobble = Math.max(v.landWobble, 1.4);
+                v.damage = clamp(v.damage + 6, 0, 100);
+                if (actor.tally) actor.tally.crashLandings++;
+            } else {
+                v.landWobble = Math.max(v.landWobble, 0.55);
+            }
+            v.impact = Math.max(v.impact, clamp(impactSpeed / 18, 0.15, 0.9));
+            if (actor.tally) actor.tally.airTime += airTime;
+            AD.emit(race, 'landing', {
+                car: actor.index, x: v.x, y: v.y, quality: landedQuality, airTime: airTime, points: 0, nitro: 0
+            });
             st.chain = 0; st.chainPoints = 0;
             return;
         }
@@ -299,7 +318,7 @@
         v.impact = Math.max(0, v.impact - dt * 2.2);
 
         const roadRate = nextSample ? (nextSample.slope || 0) * (v.wx * nextSample.tx + v.wy * nextSample.ty) : 0;
-        detectTricks(race, actor, st, v);
+        if (!st.flight || st.flight.source !== 'hit') detectTricks(race, actor, st, v);
         if ((v.z <= 0 && v.vz <= roadRate) || v.airTime > 12) land(race, actor, nextSample);
     };
 

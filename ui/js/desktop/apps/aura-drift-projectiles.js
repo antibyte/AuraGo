@@ -42,6 +42,9 @@
             v.vx *= spec.speed;
             if (v.airborne) { v.wx *= spec.speed; v.wy *= spec.speed; }
         }
+        if ((spec.speed !== undefined && spec.speed < 0.85) || spec.disable || spec.freeze) {
+            v.burst = 0;
+        }
         if (spec.spin) { v.r += spec.spin; v.spinKick = spec.spin > 0 ? 1 : -1; }
         if (spec.push) {
             const m = spec.push.m / mass * knock;
@@ -104,8 +107,8 @@
         let frozen = 0;
         for (const car of race.cars) {
             if (car.index === p.owner || !grounded(car)) continue;
-            if (AD.distance(car.v.x, car.v.y, p.tx, p.ty) >= 5) continue;
-            if (AD.applyHit(race, car, { by: p.owner, x: p.tx, y: p.ty, quiet: true, freeze: 0.8, weapon: 'frost' })) frozen++;
+            if (AD.distance(car.v.x, car.v.y, p.tx, p.ty) >= 8) continue;
+            if (AD.applyHit(race, car, { by: p.owner, x: p.tx, y: p.ty, quiet: true, freeze: 1.35, speed: 0.72, weapon: 'frost' })) frozen++;
         }
         AD.emit(race, 'frost_burst', { x: p.tx, y: p.ty, r: 8, frozen: frozen, by: p.owner });
     }
@@ -142,9 +145,9 @@
     const STEP = {
         rocket(race, p, dt) {
             const t = validTarget(race, p.target);
-            if (t) steer(p, t.v.x, t.v.y, 2.4, dt);
+            if (t) steer(p, t.v.x, t.v.y, 3.2, dt);
             advance(p, dt);
-            return strike(race, p, { weapon: 'rocket', heavy: true, damage: 26, speed: 0.72, launch: 7 });
+            return strike(race, p, { weapon: 'rocket', heavy: true, damage: 26, speed: 0.65, launch: 7 });
         },
         bullet(race, p, dt) {
             advance(p, dt);
@@ -166,14 +169,14 @@
                     t = validTarget(race, p.target);
                 }
             }
-            if (t) steer(p, t.v.x, t.v.y, 1.8, dt);
+            if (t) steer(p, t.v.x, t.v.y, 3.0, dt);
             p.wob += dt * 14;
             p.z = 0.5 * Math.abs(Math.sin(p.wob));
             advance(p, dt);
             const car = firstCar(race, p, 0);
             if (!car) return false;
-            const spin = (race.rng() < 0.5 ? -1 : 1) * 1.1;
-            if (AD.applyHit(race, car, { by: p.owner, x: p.x, y: p.y, weapon: 'ducks', damage: 3, speed: 0.93, spin: spin })) {
+            const spin = (race.rng() < 0.5 ? -1 : 1) * 1.4;
+            if (AD.applyHit(race, car, { by: p.owner, x: p.x, y: p.y, weapon: 'ducks', damage: 5, speed: 0.88, spin: spin })) {
                 AD.emit(race, 'duck_hit', { car: car.index, x: p.x, y: p.y, by: p.owner });
             }
             return true;
@@ -209,6 +212,30 @@
                 return true;
             }
             return false;
+        },
+        emp_charge(race, p) {
+            const owner = race.cars[p.owner];
+            if (!owner || owner.v.out) return true;
+            p.x = owner.v.x;
+            p.y = owner.v.y;
+            p.psi = owner.v.psi;
+            return false;
+        },
+        rail_charge(race, p) {
+            const owner = race.cars[p.owner];
+            if (!owner || owner.v.out) return true;
+            const cos = Math.cos(owner.v.psi), sin = Math.sin(owner.v.psi);
+            p.x = owner.v.x + cos * 2.4;
+            p.y = owner.v.y + sin * 2.4;
+            p.psi = owner.v.psi;
+            const aim = race.beams.find(b => b.type === 'rail_aim' && b.car === p.owner);
+            if (aim) {
+                aim.x = p.x;
+                aim.y = p.y;
+                aim.x2 = p.x + cos * 220;
+                aim.y2 = p.y + sin * 220;
+            }
+            return false;
         }
     };
 
@@ -221,7 +248,7 @@
             for (const car of race.cars) {
                 if (car === owner || car.v.out) continue;
                 if (AD.distance(owner.v.x, owner.v.y, car.v.x, car.v.y) >= 30) continue;
-                if (AD.applyHit(race, car, { by: owner.index, quiet: true, disable: 1.5, weapon: 'emp' })) {
+                if (AD.applyHit(race, car, { by: owner.index, quiet: true, disable: 2.0, speed: 0.78, weapon: 'emp' })) {
                     AD.emit(race, 'emp_hit', { x: car.v.x, y: car.v.y, car: car.index, by: owner.index });
                 }
             }
@@ -229,7 +256,10 @@
         rail_charge(race, p) {
             const owner = race.cars[p.owner];
             if (!owner || owner.v.out) return;
-            const cos = Math.cos(p.psi), sin = Math.sin(p.psi), L = 220;
+            const cos = Math.cos(owner.v.psi), sin = Math.sin(owner.v.psi), L = 220;
+            p.x = owner.v.x + cos * 2.4;
+            p.y = owner.v.y + sin * 2.4;
+            p.psi = owner.v.psi;
             const x2 = p.x + cos * L, y2 = p.y + sin * L;
             race.beams.push({ type: 'rail', x: p.x, y: p.y, x2: x2, y2: y2, ttl: 0.25, car: p.owner });
             let hits = 0;
@@ -237,10 +267,10 @@
                 if (car === owner || car.v.out || car.v.cloak > 0 || !grounded(car)) continue;
                 const dx = car.v.x - p.x, dy = car.v.y - p.y;
                 const fwd = dx * cos + dy * sin, lat = Math.abs(-dx * sin + dy * cos);
-                if (fwd < 0 || fwd > L || lat > 0.9 + car.v.car.radius * 0.5) continue;
+                if (fwd < 0 || fwd > L || lat > 1.15 + car.v.car.radius * 0.55) continue;
                 if (AD.applyHit(race, car, {
                     by: p.owner, x: car.v.x, y: car.v.y, weapon: 'railgun', heavy: true,
-                    damage: 22, speed: 0.78, breakShield: true
+                    damage: 22, speed: 0.65, breakShield: true
                 })) hits++;
             }
             AD.emit(race, 'rail_fire', { car: p.owner, x: p.x, y: p.y, x2: x2, y2: y2, hits: hits });
@@ -252,11 +282,12 @@
             let hit = false;
             if (target) {
                 const r = kit.rel(owner.v, target.v);
-                if (r.dist <= 8.75 && r.ang <= 0.9) {
-                    const dx = target.v.x - owner.v.x, dy = target.v.y - owner.v.y, d = Math.max(0.01, Math.hypot(dx, dy));
+                if (r.dist <= 13.5 && r.ang <= 0.95) {
+                    const side = Math.abs(r.lat) > 0.2 ? Math.sign(r.lat) : (target.index % 2 ? 1 : -1);
+                    const ux = -Math.sin(owner.v.psi) * side, uy = Math.cos(owner.v.psi) * side;
                     hit = AD.applyHit(race, target, {
                         by: p.owner, x: target.v.x, y: target.v.y, weapon: 'glove', heavy: true, shock: true,
-                        damage: 6, speed: 0.75, launch: 9, push: { x: dx / d, y: dy / d, m: 6 }
+                        damage: 6, speed: 0.62, launch: 9, spin: side * 1.1, push: { x: ux, y: uy, m: 8 }
                     });
                 }
             }
@@ -328,9 +359,9 @@
             }
             if (reason) { breakTow(race, car, reason); continue; }
             if (!ov.airborne && !tv.airborne) {
-                const goal = Math.max(0, tv.vx) + 8;
-                if (ov.vx < goal) ov.vx = Math.min(goal, ov.vx + 18 * dt);
-                if (tv.vx > 0) tv.vx = Math.max(0, tv.vx - 3 * dt);   /* stand-in for power x0.6 plus rope drag */
+                const goal = Math.max(0, tv.vx) + 12;
+                if (ov.vx < goal) ov.vx = Math.min(goal, ov.vx + 24 * dt);
+                if (tv.vx > 0) tv.vx = Math.max(0, tv.vx - 11 * dt);
             }
         }
     }
@@ -409,13 +440,19 @@
                     if (v.out || v.cloak > 0) continue;
                     const d = AD.distance(h.x, h.y, v.x, v.y);
                     if (d >= h.r) continue;
-                    pullToward(v, h.x - v.x, h.y - v.y, h.pull * (1 - d / h.r) * (v.shield > 0 ? 0.5 : 1), dt);
+                    const f = (1 - d / h.r) * (v.shield > 0 ? 0.5 : 1) * (car.index === h.owner ? 0.5 : 1);
+                    pullToward(v, h.x - v.x, h.y - v.y, h.pull * f, dt);
+                    if (v.boost <= 0 && v.overdrive <= 0) {
+                        const damp = Math.exp(-1.15 * f * dt);
+                        v.vx *= damp;
+                        if (v.airborne) { v.wx *= damp; v.wy *= damp; }
+                    }
                 }
             } else if (h.type === 'disco') {
                 for (const car of race.cars) {
                     const v = car.v;
                     if (car.index === h.owner || v.out || v.cloak > 0 || v.shield > 0) continue;
-                    if (AD.distance(h.x, h.y, v.x, v.y) < h.r) v.steerWobble = Math.max(v.steerWobble, 0.3);
+                    if (AD.distance(h.x, h.y, v.x, v.y) < h.r) v.steerWobble = Math.max(v.steerWobble, 0.5);
                 }
             }
         }
@@ -436,8 +473,9 @@
                 const film = 1 - (distance / h.r) ** 2;
                 if (film <= (env.oil || 0)) continue;
                 const lateral = (h.y - v.y) * Math.cos(v.psi) - (h.x - v.x) * Math.sin(v.psi);
+                const raw = lateral / (h.r * 0.55);
                 env.oil = film;
-                env.oilSide = clamp(lateral / (h.r * 0.55) + 0.22 * Math.cos(h.x + h.y), -1, 1);
+                env.oilSide = Math.abs(raw) > 0.25 ? clamp(raw, -1, 1) : (Math.cos(h.x + h.y) >= 0 ? 0.85 : -0.85);
             }
         }
     };
@@ -447,12 +485,15 @@
         const v = car.v;
         if (v.frozen > 0) v.frozen = Math.max(0, v.frozen - dt);
         if (v.steerWobble > 0) v.steerWobble = Math.max(0, v.steerWobble - dt);
-        const wasToast = v.toast > 0;
         if (v.toast > 0) v.toast = Math.max(0, v.toast - dt);
-        if (v.heat >= 1) {
-            v.toast = Math.max(v.toast, 0.6);
+        if (v.heat >= 1 && v.toast <= 0) {
+            v.toast = 1.8;
             v.heat = 0;
-            if (!wasToast) AD.emit(race, 'toast', { car: car.index });
+            v.vx *= 0.76;
+            if (v.airborne) { v.wx *= 0.76; v.wy *= 0.76; }
+            AD.emit(race, 'toast', { car: car.index });
+        } else if (v.toast > 0) {
+            v.heat = 0;
         } else if (v.heat > 0) {
             v.heat = Math.max(0, v.heat - 0.25 * dt);
         }
