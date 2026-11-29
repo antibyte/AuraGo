@@ -218,8 +218,9 @@ func storymakerAgentCreateProject(ctx context.Context, acc *storymakerAccess, to
 	if utf8.RuneCountInString(title) > storymakerStartTitleRunes {
 		title = strings.TrimSpace(string([]rune(title)[:storymakerStartTitleRunes]))
 	}
-	// An agent project gets the composition rules of the player: captions clear of the floor, a readable hero prop, a slow push-in.
-	project, _, _, err := acc.rt.projects.CreateWithOptions(ctx, title, aspect, 0, nil, storymaker.CreateOptions{Compose: "v2", Mode: mode})
+	// An agent project gets the composition rules of the player (v3 keeps every v2 rule): captions clear of the floor, a readable
+	// hero prop, a slow push-in, and the film-feel rules.
+	project, _, _, err := acc.rt.projects.CreateWithOptions(ctx, title, aspect, 0, nil, storymaker.CreateOptions{Compose: "v3", Mode: mode})
 	if err != nil {
 		return "", err
 	}

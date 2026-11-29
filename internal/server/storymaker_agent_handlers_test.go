@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -76,6 +77,10 @@ func TestStorymakerAgentRoutesRefuseDisabledReadOnlyAndBusy(t *testing.T) {
 	decodeBody(t, w, &started)
 	if !storymaker.ValidProjectID(started.ProjectID) || started.Job.Kind != render.KindAgent {
 		t.Fatalf("start answer = %+v", started)
+	}
+	// An agent project is created with compose v3 (every v2 rule plus the film-feel rules).
+	if raw, _, err := rt.projects.LoadStory(context.Background(), started.ProjectID); err != nil || !strings.Contains(string(raw), `"compose": "v3"`) {
+		t.Fatalf("the story of a new agent project must carry compose v3: %v %s", err, raw)
 	}
 
 	// A second job of the same project is refused and names the job in the way.
