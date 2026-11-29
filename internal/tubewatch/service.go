@@ -88,6 +88,7 @@ func (s *Service) Start(ctx context.Context) {
 		defer s.wg.Done()
 		s.poller.run(ctx)
 	}()
+	s.startWorker(ctx, s.opts)
 }
 
 func (s *Service) Close() error {
