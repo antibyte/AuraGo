@@ -1,6 +1,8 @@
 (function () {
     'use strict';
 
+    const activeListeners = new Map();
+
     function render(host, windowId, context) {
         const ctx = context || {};
         const esc = typeof ctx.esc === 'function' ? ctx.esc : function (s) { return String(s || '').replace(/[&<>"']/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]; }); };
@@ -104,11 +106,37 @@
             return window.PetRuntime?.modelVariant?.(id) || null;
         }
 
-        function variantCardVisible(pet, info) {
-            if (info.white === activeId) return pet.id === info.white;
-            if (info.black === activeId) return pet.id === info.black;
-            return pet.id === (shownVariant.get(info.group) || info.white);
+        function hasPet(id) {
+            return pets.some(pet => pet.id === id);
         }
+
+        function variantCardVisible(pet, info) {
+            if (info.white === activeId && hasPet(info.white)) return pet.id === info.white;
+            if (info.black === activeId && hasPet(info.black)) return pet.id === info.black;
+            const wanted = shownVariant.get(info.group);
+            if (wanted && hasPet(wanted)) return pet.id === wanted;
+            return pet.id === (hasPet(info.white) ? info.white : info.black);
+        }
+
+        function focusVariantToggle(group, variant) {
+            const btn = Array.from(grid.querySelectorAll('.vd-pet-picker-card:not([hidden]) .vd-pet-picker-variant button'))
+                .find(b => b.dataset.group === group && b.dataset.variant === variant);
+            if (btn) btn.focus();
+        }
+
+        // Keeps open pickers in sync after the active pet changes elsewhere; it only sets state and re-renders.
+        function onActiveChanged(event) {
+            const id = event && event.detail && event.detail.id;
+            if (typeof id !== 'string' || id === activeId) return;
+            activeId = id;
+            renderGrid();
+        }
+        window.addEventListener('aurago:pet-active-changed', onActiveChanged);
+        const removeActiveListener = function () {
+            window.removeEventListener('aurago:pet-active-changed', onActiveChanged);
+        };
+        if (typeof ctx.registerWindowCleanup === 'function') ctx.registerWindowCleanup(windowId, removeActiveListener);
+        activeListeners.set(windowId, removeActiveListener);
 
         function renderGrid() {
             if (!pets.length) {
@@ -119,7 +147,7 @@
                 const model = pet.subcategory === '3d' && window.PetRuntime?.modelAssetFolder?.(pet.id);
                 const info = variantInfo(pet.id);
                 const hidden = info && !variantCardVisible(pet, info);
-                const toggle = info ? `
+                const toggle = info && hasPet(info.white) && hasPet(info.black) ? `
                     <div class="vd-pet-picker-variant" role="group" aria-label="${esc(t('desktop.pet_variant'))}">
                         <button type="button" data-variant="white" data-group="${esc(info.group)}" aria-pressed="${info.variant === 'white'}">${esc(t('desktop.pet_variant_white'))}</button>
                         <button type="button" data-variant="black" data-group="${esc(info.group)}" aria-pressed="${info.variant === 'black'}">${esc(t('desktop.pet_variant_black'))}</button>
@@ -137,16 +165,17 @@
                 btn.addEventListener('click', () => activatePet(btn.dataset.id));
             });
             grid.querySelectorAll('.vd-pet-picker-variant button').forEach(btn => {
-                btn.addEventListener('click', () => {
+                btn.addEventListener('click', async () => {
                     const card = btn.closest('.vd-pet-picker-card');
                     const info = variantInfo(card && card.dataset.id);
-                    if (!info || btn.dataset.variant === info.variant) return;
+                    if (!info || btn.dataset.variant === info.variant || !hasPet(info.other)) return;
                     if (activeId === info.white || activeId === info.black) {
-                        activatePet(info.other);
-                        return;
+                        await activatePet(info.other);
+                    } else {
+                        shownVariant.set(info.group, info.other);
+                        renderGrid();
                     }
-                    shownVariant.set(info.group, info.other);
-                    renderGrid();
+                    focusVariantToggle(info.group, btn.dataset.variant);
                 });
             });
         }
@@ -161,6 +190,7 @@
                 activeId = body.active_pet_id || id;
                 syncPetBootstrap({ active_pet_id: body.active_pet_id || id });
                 renderGrid();
+                window.dispatchEvent(new CustomEvent('aurago:pet-active-changed', { detail: { id: activeId } }));
                 if (window.PetRuntime && typeof window.PetRuntime.load === 'function') window.PetRuntime.load();
             } catch (err) {
                 notify({ title: t('desktop.notification'), message: t('desktop.request_failed') });
@@ -225,7 +255,11 @@
         load();
     }
 
-    function dispose() {}
+    function dispose(windowId) {
+        const remove = activeListeners.get(windowId);
+        if (remove) remove();
+        activeListeners.delete(windowId);
+    }
 
     window.PetPickerApp = { render, dispose };
 })();

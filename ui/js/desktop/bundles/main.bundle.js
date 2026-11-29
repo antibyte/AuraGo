@@ -8005,8 +8005,10 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ id })
             });
-            syncPetBootstrap({ active_pet_id: (body && body.active_pet_id) || id });
+            const activeId = (body && body.active_pet_id) || id;
+            syncPetBootstrap({ active_pet_id: activeId });
             loadPet();
+            window.dispatchEvent(new CustomEvent('aurago:pet-active-changed', { detail: { id: activeId } }));
         } catch (err) {
             showDesktopNotification({ title: t('desktop.notification'), message: t('desktop.request_failed') });
         }
