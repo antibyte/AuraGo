@@ -1,0 +1,107 @@
+{
+  "pinout": "ft232rl",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 3,
+        "ground": 4,
+        "signal": 15,
+        "data": 4,
+        "nc": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "TXD",
+          "type": "data",
+          "ref": "FTDI FT_000053 v2.07, Figure 3.1 and Tables 3.1 to 3.4 (pages 7 to 9); FTDI FT232R datasheet v1.04, Figures 2 and 3"
+        },
+        {
+          "number": "4",
+          "name": "VCCIO",
+          "type": "power",
+          "ref": "FTDI FT_000053 v2.07, Figure 3.1 and Tables 3.1 to 3.4 (pages 7 to 9); FTDI FT232R datasheet v1.04, Figures 2 and 3"
+        },
+        {
+          "number": "5",
+          "name": "RXD",
+          "type": "data",
+          "ref": "FTDI FT_000053 v2.07, Figure 3.1 and Tables 3.1 to 3.4 (pages 7 to 9); FTDI FT232R datasheet v1.04, Figures 2 and 3"
+        },
+        {
+          "number": "7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "FTDI FT_000053 v2.07, Figure 3.1 and Tables 3.1 to 3.4 (pages 7 to 9); FTDI FT232R datasheet v1.04, Figures 2 and 3"
+        },
+        {
+          "number": "8",
+          "name": "NC",
+          "type": "nc",
+          "ref": "FTDI FT_000053 v2.07, Figure 3.1 and Tables 3.1 to 3.4 (pages 7 to 9); FTDI FT232R datasheet v1.04, Figures 2 and 3"
+        },
+        {
+          "number": "12",
+          "name": "CBUS4",
+          "type": "signal",
+          "ref": "FTDI FT_000053 v2.07, Figure 3.1 and Tables 3.1 to 3.4 (pages 7 to 9); FTDI FT232R datasheet v1.04, Figures 2 and 3"
+        },
+        {
+          "number": "15",
+          "name": "USBDP",
+          "type": "data",
+          "ref": "FTDI FT_000053 v2.07, Figure 3.1 and Tables 3.1 to 3.4 (pages 7 to 9); FTDI FT232R datasheet v1.04, Figures 2 and 3"
+        },
+        {
+          "number": "16",
+          "name": "USBDM",
+          "type": "data",
+          "ref": "FTDI FT_000053 v2.07, Figure 3.1 and Tables 3.1 to 3.4 (pages 7 to 9); FTDI FT232R datasheet v1.04, Figures 2 and 3"
+        },
+        {
+          "number": "17",
+          "name": "3V3OUT",
+          "type": "power",
+          "ref": "FTDI FT_000053 v2.07, Figure 3.1 and Tables 3.1 to 3.4 (pages 7 to 9); FTDI FT232R datasheet v1.04, Figures 2 and 3"
+        },
+        {
+          "number": "19",
+          "name": "RESET#",
+          "type": "signal",
+          "ref": "FTDI FT_000053 v2.07, Figure 3.1 and Tables 3.1 to 3.4 (pages 7 to 9); FTDI FT232R datasheet v1.04, Figures 2 and 3"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "FTDI FT_000053 v2.07, Figure 3.1 and Tables 3.1 to 3.4 (pages 7 to 9); FTDI FT232R datasheet v1.04, Figures 2 and 3"
+        },
+        {
+          "number": "25",
+          "name": "AGND",
+          "type": "ground",
+          "ref": "FTDI FT_000053 v2.07, Figure 3.1 and Tables 3.1 to 3.4 (pages 7 to 9); FTDI FT232R datasheet v1.04, Figures 2 and 3"
+        },
+        {
+          "number": "26",
+          "name": "TEST",
+          "type": "signal",
+          "ref": "FTDI FT_000053 v2.07, Figure 3.1 and Tables 3.1 to 3.4 (pages 7 to 9); FTDI FT232R datasheet v1.04, Figures 2 and 3"
+        },
+        {
+          "number": "27",
+          "name": "OSCI",
+          "type": "signal",
+          "ref": "FTDI FT_000053 v2.07, Figure 3.1 and Tables 3.1 to 3.4 (pages 7 to 9); FTDI FT232R datasheet v1.04, Figures 2 and 3"
+        },
+        {
+          "number": "28",
+          "name": "OSCO",
+          "type": "signal",
+          "ref": "FTDI FT_000053 v2.07, Figure 3.1 and Tables 3.1 to 3.4 (pages 7 to 9); FTDI FT232R datasheet v1.04, Figures 2 and 3"
+        }
+      ]
+    }
+  ]
+}

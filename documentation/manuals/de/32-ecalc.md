@@ -6,7 +6,7 @@ Rest. Bei Widerständen schlägt es außerdem den nächsten Normwert aus einer E
 Normwerten** findet Normwerte, die in Reihe oder parallel einen Zielwiderstand erreichen.
 
 ECalc enthält 118 Rechner in zwölf Kategorien, 49 Nachschlagetabellen (siehe [Tabellen](#tabellen)), sieben Bauteilcode-Seiten (siehe
-[Bauteilcodes](#bauteilcodes)) und 245 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen und ICs (siehe [Pinbelegungen](#pinbelegungen)).
+[Bauteilcodes](#bauteilcodes)) und 318 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen und ICs (siehe [Pinbelegungen](#pinbelegungen)).
 Der Agent kann mit denselben Formeln rechnen, Tabellen, Codes und Pinbelegungen lesen und für dich einen
 Rechner öffnen (siehe [ECalc mit dem Agenten nutzen](#ecalc-mit-dem-agenten-nutzen)). ECalc läuft in deinem Browser. Es braucht keinen Provider und hat keinen
 eigenen Schalter unter **Config**.
@@ -452,7 +452,7 @@ Widerstandsfarben folgen IEC 60062:2016. Wo Hersteller noch eine ältere Toleran
 
 ## Pinbelegungen
 
-Die Kategorie **Pinbelegungen** enthält 245 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen, IC-Gehäusen und anderen Bauteilen mit Anschlüssen. Öffne eine Pinbelegung aus der Kategorie. Die Liste ist in die acht Gruppen **Daten und Video**, **Audio**, **PC-Netzteil und Lüfter**, **Boards**, **Module und Sensoren**, **Debug und Schnittstellen**, **ICs** und **Fahrzeug und Netz** gegliedert; die Gruppen stehen am Ende dieses Abschnitts.
+Die Kategorie **Pinbelegungen** enthält 318 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen, IC-Gehäusen und anderen Bauteilen mit Anschlüssen. Öffne eine Pinbelegung aus der Kategorie. Die Liste ist in die acht Gruppen **Daten und Video**, **Audio**, **PC-Netzteil und Lüfter**, **Boards**, **Module und Sensoren**, **Debug und Schnittstellen**, **ICs** und **Fahrzeug und Netz** gegliedert; die Gruppen stehen am Ende dieses Abschnitts.
 
 Eine Pinbelegungsseite zeigt:
 
@@ -465,7 +465,7 @@ Eine Pinbelegungsseite zeigt:
 - **Pin-Tabelle:** die Spalten **Pin**, **Name**, **Funktion**, **Typ**, **Ader** und **Hinweise**. Die Spalte Ader erscheint nur, wenn ein Pin der Variante eine Aderfarbe hat.
 - **Hinweise und Quelle:** unten auf der Seite die Hinweise der Pinbelegung und die Quelle, aus der sie stammt.
 
-**Zwei Ansichten.** 104 der 245 Pinbelegungen haben die Auswahl **Ansicht**. Ihre beiden Ansichten tragen die Namen der Pinbelegung, zum Beispiel *Stecker (Kabelende)* und *Buchse (am Host oder Hub)*. Die Zeichnung zeigt die Kontakte so, wie man sie sieht, wenn man auf die Steckseite schaut, also die Seite, an der das Gegenstück ansteckt. Stecker und Buchse liegen sich beim Stecken gegenüber. Von ihren Steckseiten gesehen sind sie deshalb spiegelbildlich: links und rechts vertauschen sich. ECalc zeichnet die gezeichnete Ansicht der Pinbelegung unverändert und die andere als Spiegelbild. Zahlen und Namen bleiben lesbar, aber die Kontakte wechseln die Seite der Zeichnung. Boards und ICs haben eine feste Ansicht ohne Auswahl; einzige Ausnahme ist die 40-polige Stiftleiste des Raspberry Pi, die eine Auswahl hat.
+**Zwei Ansichten.** 104 der 318 Pinbelegungen haben die Auswahl **Ansicht**. Ihre beiden Ansichten tragen die Namen der Pinbelegung, zum Beispiel *Stecker (Kabelende)* und *Buchse (am Host oder Hub)*. Die Zeichnung zeigt die Kontakte so, wie man sie sieht, wenn man auf die Steckseite schaut, also die Seite, an der das Gegenstück ansteckt. Stecker und Buchse liegen sich beim Stecken gegenüber. Von ihren Steckseiten gesehen sind sie deshalb spiegelbildlich: links und rechts vertauschen sich. ECalc zeichnet die gezeichnete Ansicht der Pinbelegung unverändert und die andere als Spiegelbild. Zahlen und Namen bleiben lesbar, aber die Kontakte wechseln die Seite der Zeichnung. Boards und ICs haben eine feste Ansicht ohne Auswahl; einzige Ausnahme ist die 40-polige Stiftleiste des Raspberry Pi, die eine Auswahl hat.
 
 **SOT-Gehäuse.** Die beiden SOT-Beispiele sind von oben gezeichnet, mit der Beschriftung nach oben, wie die Datenblätter sie zeigen. Bei SOT-23 liegt Pin 1 unten links, Pin 2 unten rechts und Pin 3 allein oben. Bei SOT-223 laufen die Pins 1 bis 3 unten von links nach rechts, und die Fahne ist Pin 4 oben. Wie die TO-92-Seite listen die SOT-Seiten nur Beispiele. Sie haben eine feste Ansicht ohne Auswahl.
 
@@ -494,7 +494,7 @@ Eine Pinbelegungsseite zeigt:
 
 **Näherungen.** Die Winkel der 13-poligen Anhängersteckdose liegen innerhalb von etwa 7 Grad der Zeichnung des Herstellers; die Kontaktnummern sind exakt. Die Winkel des Typ-2-Steckers sind aus einer kleinen Zeichnung gerundet (etwa 5 Grad). Die vier Sideband-Kontakte S1 bis S4 von 12VHPWR und 12V-2x6 sind in der Größe der Leistungskontakte gezeichnet; die echten sind kleiner.
 
-**Nicht aufgenommen.** Diese Teile fehlen, weil ihre Belegung nicht aus einer verlässlichen Quelle geprüft werden konnte: der CEE-Stecker 2P+E und 3P+N+E (Lage von Außen- und Neutralleiter), der JST-XH-Balancerstecker, der speakON-Stecker NL4, die große SD-Karte, der Treiber ULN2803 ohne A (der ULN2803A ist enthalten), die USB-zu-TTL-Adapterplatinen mit CP2102 und mit CH340 (keine zwei lesbaren Quellen für eine Belegung), die kleinen CAN-Transceiver-Platinen, die Relaisplatine mit einem Kanal (die Quellen widersprechen sich bei Öffner und Schließer und bei der aktiven Pegellage), die Reglermodule mit AMS1117 und XL4015, das Sunton ESP32-2432S024 (die Richtung seiner Steckverbinder ist nirgends lesbar) und der Digispark (die Seite des Herstellers war nicht erreichbar). Der Steckverbinder P1 des Guition JC2432W328 ist nicht gezeichnet.
+**Nicht aufgenommen.** Diese Teile fehlen, weil ihre Belegung nicht aus einer verlässlichen Quelle geprüft werden konnte: der CEE-Stecker 2P+E und 3P+N+E (Lage von Außen- und Neutralleiter), der JST-XH-Balancerstecker, der speakON-Stecker NL4, die große SD-Karte, der Treiber ULN2803 ohne A (der ULN2803A ist enthalten), die USB-zu-TTL-Adapterplatinen mit CP2102 und mit CH340 (keine zwei lesbaren Quellen für eine Belegung), die kleinen CAN-Transceiver-Platinen, die Relaisplatine mit einem Kanal (die Quellen widersprechen sich bei Öffner und Schließer und bei der aktiven Pegellage), die Reglermodule mit AMS1117 und XL4015, das Sunton ESP32-2432S024 (die Richtung seiner Steckverbinder ist nirgends lesbar), der Digispark (die Seite des Herstellers war nicht erreichbar), der TL071 (das Datenblatt von Texas Instruments widerspricht sich, ob die Pins 1 und 5 Offset-Null oder nicht angeschlossen sind, und kein zweites Herstellerdatenblatt konnte geöffnet werden), der XR2206 (kein Herstellerdokument war erreichbar) sowie die Arduino Due und die Arduino Zero (für sie wurde keine Pinbelegung geschrieben). Der ATmega32A ist im Eintrag ATmega32 nicht genannt, weil sein Datenblatt nicht geöffnet werden konnte; der Eintrag stützt sich auf die Datenblätter des ATmega32 und des ATmega16. Der Steckverbinder P1 des Guition JC2432W328 ist nicht gezeichnet.
 
 ### Daten und Video
 
@@ -609,6 +609,9 @@ Eine Pinbelegungsseite zeigt:
 - nice!nano v2 (nRF52840)
 - Adafruit HUZZAH32 ESP32 Feather
 - Adafruit Feather RP2040
+- Guition JC3248W535
+- Guition JC8048W550
+- Wireless-Tag WT32-SC01 Plus
 
 ### Module und Sensoren
 
@@ -732,6 +735,33 @@ Eine Pinbelegungsseite zeigt:
 - ATtiny85 (DIP-8)
 - MCP3008 (DIP-16)
 - MCP23017 (DIP-28)
+- NE556 (DIP-14)
+- LM741 (DIP-8)
+- ULN2803A (DIP-18)
+- SN75176B (DIP-8)
+- 24LC32A / 24LC64 / 24LC256 (DIP-8)
+- ATtiny13A (DIP-8)
+- PCF8574 / PCF8574A (DIP-16)
+- DS1307 (DIP-8)
+- DS3231 (SO-16)
+- MCP2515 (DIP-18)
+- MCP2551 (DIP-8)
+- W25Q32JV / W25Q64JV / W25Q128JV (SOIC-8)
+- CH340G (SOP-16)
+- FT232RL (SSOP-28)
+- MAX7219 / MAX7221 (DIP-24)
+- MCP3208 (DIP-16)
+- TB6612FNG (SSOP-24)
+- ATtiny24A / ATtiny44A / ATtiny84A (DIP-14)
+- ATtiny2313A / ATtiny4313 (DIP-20)
+- PIC16F627A / PIC16F628A / PIC16F648A (DIP-18)
+- PIC12F629 / PIC12F675 (DIP-8)
+- ATmega32 / ATmega16 (DIP-40)
+- PIC16F874A / PIC16F877A (DIP-40)
+- SN65HVD230 / SN65HVD231 (SOIC-8)
+- MCP4131 / MCP4151 (DIP-8)
+- PCF8591 (DIP-16)
+- TM1637 (SOP-20)
 - SN74HC00 (DIP-14)
 - SN74HC04 (DIP-14)
 - SN74HC14 (DIP-14)
@@ -750,12 +780,55 @@ Eine Pinbelegungsseite zeigt:
 - CD4011B (DIP-14)
 - CD4013B (DIP-14)
 - CD4511B (DIP-16)
-- NE556 (DIP-14)
-- LM741 (DIP-8)
-- ULN2803A (DIP-18)
-- SN75176B (DIP-8)
-- 24LC32A / 24LC64 / 24LC256 (DIP-8)
-- ATtiny13A (DIP-8)
+- SN74HC164 (DIP-14)
+- SN74HC573A (DIP-20)
+- SN74HC244 (DIP-20)
+- CD4066B / SN74HC4066 (DIP-14)
+- CD74HC4067 (DIP-24)
+- SN74HC125 (DIP-14)
+- CD4060B (DIP-16)
+- CD4040B (DIP-16)
+- CD4093B (DIP-14)
+- CD4081B (DIP-14)
+- CD4071B (DIP-14)
+- CD4069UB (DIP-14)
+- SN74HC393 (DIP-14)
+- SN74HC157 (DIP-16)
+- SN74HC273 (DIP-20)
+- SN74HC374 (DIP-20)
+- SN74HC574 (DIP-20)
+- SN74HC541 (DIP-20)
+- CD4094B (DIP-16)
+- CD4052B (DIP-16)
+- CD4053B (DIP-16)
+- CD4049UB / CD4050B (DIP-16)
+- SN74HC193 (DIP-16)
+- SN74HC151 (DIP-16)
+- SN74HC153 (DIP-16)
+- SN74HC148 (DIP-16)
+- 74HC283 (DIP-16)
+- SN74HC175 (DIP-16)
+- 74HC123 (DIP-16)
+- CD4026B (DIP-16)
+- CD4046B (DIP-16)
+- CD4047B (DIP-14)
+- L79xx / LM79xx (TO-220)
+- LM337 (TO-220)
+- LM2596 (TO-220-5)
+- TL072 / TL082 (DIP-8)
+- NE5532 (DIP-8)
+- LM311 (DIP-8)
+- MC34063A (DIP-8)
+- TL494 (DIP-16)
+- UC3842 / UC3843 / UC3844 / UC3845 (DIP-8)
+- IR2110 (DIP-14)
+- IR2104 (DIP-8)
+- 6N137 (DIP-8)
+- 4N25 / 4N35 (DIP-6)
+- MOC3021 / MOC3041 (DIP-6)
+- TDA2030 / TDA2030A / LM1875 (Pentawatt)
+- ICL7660 / ICL7660A (DIP-8)
+- LM3914 (DIP-18)
 
 ### Fahrzeug und Netz
 

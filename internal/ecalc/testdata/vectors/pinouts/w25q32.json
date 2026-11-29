@@ -1,0 +1,64 @@
+{
+  "pinout": "w25q32",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 2,
+        "data": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/CS",
+          "type": "data",
+          "ref": "Winbond W25Q32JV Rev. G, W25Q64JV Rev. J and W25Q128JV Rev. F, Figure 1a and section 3.3 (8-pin SOIC)"
+        },
+        {
+          "number": "2",
+          "name": "DO (IO1)",
+          "type": "data",
+          "ref": "Winbond W25Q32JV Rev. G, W25Q64JV Rev. J and W25Q128JV Rev. F, Figure 1a and section 3.3 (8-pin SOIC)"
+        },
+        {
+          "number": "3",
+          "name": "/WP (IO2)",
+          "type": "signal",
+          "ref": "Winbond W25Q32JV Rev. G, W25Q64JV Rev. J and W25Q128JV Rev. F, Figure 1a and section 3.3 (8-pin SOIC)"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Winbond W25Q32JV Rev. G, W25Q64JV Rev. J and W25Q128JV Rev. F, Figure 1a and section 3.3 (8-pin SOIC)"
+        },
+        {
+          "number": "5",
+          "name": "DI (IO0)",
+          "type": "data",
+          "ref": "Winbond W25Q32JV Rev. G, W25Q64JV Rev. J and W25Q128JV Rev. F, Figure 1a and section 3.3 (8-pin SOIC)"
+        },
+        {
+          "number": "6",
+          "name": "CLK",
+          "type": "data",
+          "ref": "Winbond W25Q32JV Rev. G, W25Q64JV Rev. J and W25Q128JV Rev. F, Figure 1a and section 3.3 (8-pin SOIC)"
+        },
+        {
+          "number": "7",
+          "name": "/HOLD or /RESET (IO3)",
+          "type": "signal",
+          "ref": "Winbond W25Q32JV Rev. G, W25Q64JV Rev. J and W25Q128JV Rev. F, Figure 1a and section 3.3 (8-pin SOIC)"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Winbond W25Q32JV Rev. G, W25Q64JV Rev. J and W25Q128JV Rev. F, Figure 1a and section 3.3 (8-pin SOIC)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "pinout": "max7219",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 2,
+        "signal": 17,
+        "data": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DIN",
+          "type": "data",
+          "ref": "Maxim 19-4452 Rev 4, Pin Configuration (page 1) and Pin Description (page 5)"
+        },
+        {
+          "number": "2",
+          "name": "DIG 0",
+          "type": "signal",
+          "ref": "Maxim 19-4452 Rev 4, Pin Configuration (page 1) and Pin Description (page 5)"
+        },
+        {
+          "number": "3",
+          "name": "DIG 4",
+          "type": "signal",
+          "ref": "Maxim 19-4452 Rev 4, Pin Configuration (page 1) and Pin Description (page 5)"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Maxim 19-4452 Rev 4, Pin Configuration (page 1) and Pin Description (page 5)"
+        },
+        {
+          "number": "9",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Maxim 19-4452 Rev 4, Pin Configuration (page 1) and Pin Description (page 5)"
+        },
+        {
+          "number": "11",
+          "name": "DIG 1",
+          "type": "signal",
+          "ref": "Maxim 19-4452 Rev 4, Pin Configuration (page 1) and Pin Description (page 5)"
+        },
+        {
+          "number": "12",
+          "name": "LOAD (CS)",
+          "type": "data",
+          "ref": "Maxim 19-4452 Rev 4, Pin Configuration (page 1) and Pin Description (page 5)"
+        },
+        {
+          "number": "13",
+          "name": "CLK",
+          "type": "data",
+          "ref": "Maxim 19-4452 Rev 4, Pin Configuration (page 1) and Pin Description (page 5)"
+        },
+        {
+          "number": "14",
+          "name": "SEG A",
+          "type": "signal",
+          "ref": "Maxim 19-4452 Rev 4, Pin Configuration (page 1) and Pin Description (page 5)"
+        },
+        {
+          "number": "18",
+          "name": "ISET",
+          "type": "signal",
+          "ref": "Maxim 19-4452 Rev 4, Pin Configuration (page 1) and Pin Description (page 5)"
+        },
+        {
+          "number": "19",
+          "name": "V+",
+          "type": "power",
+          "ref": "Maxim 19-4452 Rev 4, Pin Configuration (page 1) and Pin Description (page 5)"
+        },
+        {
+          "number": "22",
+          "name": "SEG DP",
+          "type": "signal",
+          "ref": "Maxim 19-4452 Rev 4, Pin Configuration (page 1) and Pin Description (page 5)"
+        },
+        {
+          "number": "23",
+          "name": "SEG D",
+          "type": "signal",
+          "ref": "Maxim 19-4452 Rev 4, Pin Configuration (page 1) and Pin Description (page 5)"
+        },
+        {
+          "number": "24",
+          "name": "DOUT",
+          "type": "data",
+          "ref": "Maxim 19-4452 Rev 4, Pin Configuration (page 1) and Pin Description (page 5)"
+        }
+      ]
+    }
+  ]
+}

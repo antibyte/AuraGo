@@ -1,0 +1,58 @@
+{
+  "pinout": "ds1307",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "ground": 1,
+        "signal": 3,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "X1",
+          "type": "signal",
+          "ref": "Maxim DS1307 REV 100208, Pin Description (page 6) and Pin Configurations (page 1); Dallas DS1307 (100101), Pin Assignment"
+        },
+        {
+          "number": "3",
+          "name": "VBAT",
+          "type": "power",
+          "ref": "Maxim DS1307 REV 100208, Pin Description (page 6); Dallas DS1307 (100101), Pin Assignment"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Maxim DS1307 REV 100208, Pin Description (page 6); Dallas DS1307 (100101), Pin Assignment"
+        },
+        {
+          "number": "5",
+          "name": "SDA",
+          "type": "data",
+          "ref": "Maxim DS1307 REV 100208, Pin Description (page 6); Dallas DS1307 (100101), Pin Assignment"
+        },
+        {
+          "number": "6",
+          "name": "SCL",
+          "type": "data",
+          "ref": "Maxim DS1307 REV 100208, Pin Description (page 6); Dallas DS1307 (100101), Pin Assignment"
+        },
+        {
+          "number": "7",
+          "name": "SQW/OUT",
+          "type": "signal",
+          "ref": "Maxim DS1307 REV 100208, Pin Description (page 6); Dallas DS1307 (100101), Pin Assignment"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Maxim DS1307 REV 100208, Pin Description (page 6); Dallas DS1307 (100101), Pin Assignment"
+        }
+      ]
+    }
+  ]
+}

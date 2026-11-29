@@ -1,0 +1,101 @@
+{
+ "pinout": "jc3248w535",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 4,
+    "ground": 4,
+    "signal": 7,
+    "data": 13,
+    "io": 14
+   },
+   "pins": [
+    {
+     "number": "P2.1",
+     "name": "GPIO5",
+     "type": "io",
+     "ref": "Maker schematic JC3248W535 V1.0, sheet 1: P2 pin 1 IO5 (and IO5 through R25 to the battery divider); done.land board photo: silk IO5 at the dot end of P2"
+    },
+    {
+     "number": "P2.6",
+     "name": "GPIO46",
+     "type": "io",
+     "ref": "Maker schematic V1.0, sheet 1: P2 pin 6 IO46; board photo: silk IO5, IO6, IO7, IO15, IO16, IO46, IO9, IO14; ESP32-S3 datasheet: GPIO46 strapping pin"
+    },
+    {
+     "number": "P3.2",
+     "name": "3V3",
+     "type": "power",
+     "ref": "Maker schematic V1.0, sheet 1: P3 1 GND, 2 3.3V, 3 IO17, 4 IO18; board photo: silk GND, 3V3, IO17, IO18 from the dot"
+    },
+    {
+     "number": "P4.4",
+     "name": "GPIO18",
+     "type": "io",
+     "ref": "Maker schematic V1.0, sheet 1: P4 (HC-1.0-4PLT) pin 4 IO18; board photo: silk IO18 at the fourth pin of P4"
+    },
+    {
+     "number": "P1.1",
+     "name": "+5V",
+     "type": "power",
+     "ref": "Maker schematic V1.0, sheet 1: P1 pin 1 VIN, through Q1 to 5V; board photo: silk +5V at the dot end of P1"
+    },
+    {
+     "number": "P1.2",
+     "name": "GPIO43",
+     "type": "io",
+     "ref": "Maker schematic V1.0, sheet 1: P1 pin 2 TXD2 through R6 100 ohm to U0TXD; ESP32-S3 datasheet: U0TXD = GPIO43; board photo: silk TX"
+    },
+    {
+     "number": "P5.BAT+",
+     "name": "BAT+",
+     "type": "power",
+     "ref": "done.land board photo: silk B+ beside the contact of P5 nearer to the USB-C side; maker schematic sheet 2: P5 pin 2 on the net BAT (BAT+)"
+    },
+    {
+     "number": "LCD.CS",
+     "name": "GPIO45",
+     "type": "signal",
+     "ref": "Maker schematic V1.0, sheet 2: LCD1 pin 8 CS = IO45; maker demo pincfg.h: TFT_CS 45; Arduino_GFX: 45 /* CS */"
+    },
+    {
+     "number": "LCD.D3",
+     "name": "GPIO39",
+     "type": "data",
+     "ref": "Maker schematic V1.0, sheet 2: LCD1 pin 16 QA3 = IO39; maker demo pincfg.h: TFT_SDA3 39; Arduino_GFX: 39 /* D3 */"
+    },
+    {
+     "number": "LCD.BL",
+     "name": "GPIO1",
+     "type": "signal",
+     "ref": "Maker schematic V1.0, sheet 2: IO1 to the gate of Q2 (backlight cathode switch); maker demo: TFT_BLK 1; Arduino_GFX: GFX_BL 1"
+    },
+    {
+     "number": "CTP.SDA",
+     "name": "GPIO4",
+     "type": "data",
+     "ref": "Maker schematic V1.0, sheet 2: LCD1 pin 3 TP-SDA = IO4; maker demo: TOUCH_PIN_NUM_I2C_SDA 4; ESPHome configuration: sda 4"
+    },
+    {
+     "number": "CTP.INT",
+     "name": "GPIO3",
+     "type": "signal",
+     "ref": "Maker schematic V1.0, sheet 1: IO3 through R17 0R to TP_INT; maker demo: TOUCH_PIN_NUM_INT 3"
+    },
+    {
+     "number": "SD.CS",
+     "name": "GPIO10",
+     "type": "signal",
+     "ref": "Maker schematic V1.0, sheet 1: IO10 TF_CS to CD/DAT3 of TF1"
+    },
+    {
+     "number": "I2S.BCLK",
+     "name": "GPIO42",
+     "type": "data",
+     "ref": "Maker schematic V1.0, sheet 2: IO42 through R22 to BCLK of U4; maker demo: AUDIO_I2S_BCK_IO 42"
+    }
+   ]
+  }
+ ]
+}

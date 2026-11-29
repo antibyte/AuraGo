@@ -1,0 +1,88 @@
+{
+  "pinout": "cd4026",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 7,
+        "data": 7
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CLOCK",
+          "type": "signal",
+          "ref": "TI SCHS031B, page 1, CD4026B terminal diagram (Top View) and CD4026B functional diagram (read as a rendered image)"
+        },
+        {
+          "number": "2",
+          "name": "CLOCK INHIBIT",
+          "type": "signal",
+          "ref": "TI SCHS031B, page 1, CD4026B terminal diagram (Top View) and CD4026B functional diagram (read as a rendered image)"
+        },
+        {
+          "number": "3",
+          "name": "DISPLAY ENABLE IN",
+          "type": "signal",
+          "ref": "TI SCHS031B, page 1, CD4026B terminal diagram (Top View) and CD4026B functional diagram (read as a rendered image)"
+        },
+        {
+          "number": "5",
+          "name": "CARRY OUT",
+          "type": "signal",
+          "ref": "TI SCHS031B, page 1, CD4026B terminal diagram (Top View) and CD4026B functional diagram (read as a rendered image)"
+        },
+        {
+          "number": "6",
+          "name": "f",
+          "type": "data",
+          "ref": "TI SCHS031B, page 1, CD4026B terminal diagram (Top View) and CD4026B functional diagram (read as a rendered image)"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "TI SCHS031B, page 1, CD4026B terminal diagram (Top View) and CD4026B functional diagram (read as a rendered image)"
+        },
+        {
+          "number": "9",
+          "name": "d",
+          "type": "data",
+          "ref": "TI SCHS031B, page 1, CD4026B terminal diagram (Top View) and CD4026B functional diagram (read as a rendered image)"
+        },
+        {
+          "number": "10",
+          "name": "a",
+          "type": "data",
+          "ref": "TI SCHS031B, page 1, CD4026B terminal diagram (Top View) and CD4026B functional diagram (read as a rendered image)"
+        },
+        {
+          "number": "13",
+          "name": "c",
+          "type": "data",
+          "ref": "TI SCHS031B, page 1, CD4026B terminal diagram (Top View) and CD4026B functional diagram (read as a rendered image)"
+        },
+        {
+          "number": "14",
+          "name": "UNGATED C SEGMENT OUT",
+          "type": "signal",
+          "ref": "TI SCHS031B, page 1, CD4026B terminal diagram (Top View) and CD4026B functional diagram (read as a rendered image)"
+        },
+        {
+          "number": "15",
+          "name": "RESET",
+          "type": "signal",
+          "ref": "TI SCHS031B, page 1, CD4026B terminal diagram (Top View) and CD4026B functional diagram (read as a rendered image)"
+        },
+        {
+          "number": "16",
+          "name": "VDD",
+          "type": "power",
+          "ref": "TI SCHS031B, page 1, CD4026B terminal diagram (Top View) and CD4026B functional diagram (read as a rendered image)"
+        }
+      ]
+    }
+  ]
+}

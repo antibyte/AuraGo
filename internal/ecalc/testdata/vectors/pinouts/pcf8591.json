@@ -1,0 +1,100 @@
+{
+  "pinout": "pcf8591",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 2,
+        "signal": 11,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "AIN0",
+          "type": "signal",
+          "ref": "Philips PCF8591 product specification 1998 Jul 02 (copy on www.elecrow.com), section 6 Pinning, table and Fig.2 (page 5)"
+        },
+        {
+          "number": "4",
+          "name": "AIN3",
+          "type": "signal",
+          "ref": "Philips PCF8591 product specification 1998 Jul 02 (copy on www.elecrow.com), section 6 Pinning, table and Fig.2 (page 5)"
+        },
+        {
+          "number": "5",
+          "name": "A0",
+          "type": "signal",
+          "ref": "Philips PCF8591 product specification 1998 Jul 02 (copy on www.elecrow.com), section 6 Pinning, table and Fig.2 (page 5)"
+        },
+        {
+          "number": "6",
+          "name": "A1",
+          "type": "signal",
+          "ref": "Philips PCF8591 product specification 1998 Jul 02 (copy on www.elecrow.com), section 6 Pinning, table and Fig.2 (page 5)"
+        },
+        {
+          "number": "7",
+          "name": "A2",
+          "type": "signal",
+          "ref": "Philips PCF8591 product specification 1998 Jul 02 (copy on www.elecrow.com), section 6 Pinning, table and Fig.2 (page 5)"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Philips PCF8591 product specification 1998 Jul 02 (copy on www.elecrow.com), section 6 Pinning, table and Fig.2 (page 5)"
+        },
+        {
+          "number": "9",
+          "name": "SDA",
+          "type": "data",
+          "ref": "Philips PCF8591 product specification 1998 Jul 02 (copy on www.elecrow.com), section 6 Pinning, table and Fig.2 (page 5)"
+        },
+        {
+          "number": "10",
+          "name": "SCL",
+          "type": "data",
+          "ref": "Philips PCF8591 product specification 1998 Jul 02 (copy on www.elecrow.com), section 6 Pinning, table and Fig.2 (page 5)"
+        },
+        {
+          "number": "11",
+          "name": "OSC",
+          "type": "signal",
+          "ref": "Philips PCF8591 product specification 1998 Jul 02 (copy on www.elecrow.com), section 6 Pinning, table and Fig.2 (page 5)"
+        },
+        {
+          "number": "12",
+          "name": "EXT",
+          "type": "signal",
+          "ref": "Philips PCF8591 product specification 1998 Jul 02 (copy on www.elecrow.com), section 6 Pinning, table and Fig.2 (page 5)"
+        },
+        {
+          "number": "13",
+          "name": "AGND",
+          "type": "ground",
+          "ref": "Philips PCF8591 product specification 1998 Jul 02 (copy on www.elecrow.com), section 6 Pinning, table and Fig.2 (page 5)"
+        },
+        {
+          "number": "14",
+          "name": "VREF",
+          "type": "signal",
+          "ref": "Philips PCF8591 product specification 1998 Jul 02 (copy on www.elecrow.com), section 6 Pinning, table and Fig.2 (page 5)"
+        },
+        {
+          "number": "15",
+          "name": "AOUT",
+          "type": "signal",
+          "ref": "Philips PCF8591 product specification 1998 Jul 02 (copy on www.elecrow.com), section 6 Pinning, table and Fig.2 (page 5)"
+        },
+        {
+          "number": "16",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Philips PCF8591 product specification 1998 Jul 02 (copy on www.elecrow.com), section 6 Pinning, table and Fig.2 (page 5)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "pinout": "moc3021",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 4,
+        "nc": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "Anode",
+          "type": "signal",
+          "ref": "onsemi MOC3023M/D Rev. 3 (MOC3021M) and MOC3043M/D Rev. 4 (MOC3041M) page 1 schematic: pin 1 ANODE (both sheets)"
+        },
+        {
+          "number": "2",
+          "name": "Cathode",
+          "type": "signal",
+          "ref": "onsemi MOC3023M/D Rev. 3 (MOC3021M) and MOC3043M/D Rev. 4 (MOC3041M) page 1 schematic: pin 2 CATHODE (both sheets)"
+        },
+        {
+          "number": "3",
+          "name": "NC",
+          "type": "nc",
+          "ref": "onsemi MOC3023M/D Rev. 3 (MOC3021M) and MOC3043M/D Rev. 4 (MOC3041M) page 1 schematic: pin 3 N/C (both sheets)"
+        },
+        {
+          "number": "4",
+          "name": "MT",
+          "type": "signal",
+          "ref": "onsemi MOC3023M/D Rev. 3 (MOC3021M) and MOC3043M/D Rev. 4 (MOC3041M) page 1 schematic: pin 4 MAIN TERM. (both sheets)"
+        },
+        {
+          "number": "5",
+          "name": "NC*",
+          "type": "nc",
+          "ref": "onsemi MOC3023M/D Rev. 3 (MOC3021M) and MOC3043M/D Rev. 4 (MOC3041M) page 1 schematic: pin 5 NC*, '*DO NOT CONNECT (TRIAC SUBSTRATE)' (both sheets)"
+        },
+        {
+          "number": "6",
+          "name": "MT",
+          "type": "signal",
+          "ref": "onsemi MOC3023M/D Rev. 3 (MOC3021M) and MOC3043M/D Rev. 4 (MOC3041M) page 1 schematic: pin 6 MAIN TERM. (both sheets)"
+        }
+      ]
+    }
+  ]
+}

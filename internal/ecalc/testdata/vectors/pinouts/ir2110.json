@@ -1,0 +1,100 @@
+{
+  "pinout": "ir2110",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 4,
+        "ground": 2,
+        "signal": 5,
+        "nc": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "LO",
+          "type": "signal",
+          "ref": "Infineon PD60147 rev. V, page 5 Lead Assignments, 14 Lead PDIP: lead 1 LO (bottom right of the maker's figure)"
+        },
+        {
+          "number": "2",
+          "name": "COM",
+          "type": "ground",
+          "ref": "Infineon PD60147 rev. V, page 5 Lead Assignments, 14 Lead PDIP: lead 2 COM; page 4 Lead Definitions: COM Low side return"
+        },
+        {
+          "number": "3",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Infineon PD60147 rev. V, page 5 Lead Assignments, 14 Lead PDIP: lead 3 VCC; page 4 Lead Definitions: VCC Low side supply"
+        },
+        {
+          "number": "4",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Infineon PD60147 rev. V, page 5 Lead Assignments, 14 Lead PDIP: position 4 has no lead and no label in the figure"
+        },
+        {
+          "number": "5",
+          "name": "VS",
+          "type": "power",
+          "ref": "Infineon PD60147 rev. V, page 5 Lead Assignments, 14 Lead PDIP: lead 5 VS; page 4 Lead Definitions: VS High side floating supply return"
+        },
+        {
+          "number": "6",
+          "name": "VB",
+          "type": "power",
+          "ref": "Infineon PD60147 rev. V, page 5 Lead Assignments, 14 Lead PDIP: lead 6 VB; page 4 Lead Definitions: VB High side floating supply"
+        },
+        {
+          "number": "7",
+          "name": "HO",
+          "type": "signal",
+          "ref": "Infineon PD60147 rev. V, page 5 Lead Assignments, 14 Lead PDIP: lead 7 HO; page 4 Lead Definitions: HO High side gate drive output"
+        },
+        {
+          "number": "8",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Infineon PD60147 rev. V, page 5 Lead Assignments, 14 Lead PDIP: position 8 has no lead and no label in the figure"
+        },
+        {
+          "number": "9",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Infineon PD60147 rev. V, page 5 Lead Assignments, 14 Lead PDIP: lead 9 VDD; page 4 Lead Definitions: VDD Logic supply"
+        },
+        {
+          "number": "10",
+          "name": "HIN",
+          "type": "signal",
+          "ref": "Infineon PD60147 rev. V, page 5 Lead Assignments, 14 Lead PDIP: lead 10 HIN; page 4 Lead Definitions: HIN"
+        },
+        {
+          "number": "11",
+          "name": "SD",
+          "type": "signal",
+          "ref": "Infineon PD60147 rev. V, page 5 Lead Assignments, 14 Lead PDIP: lead 11 SD; page 4 Lead Definitions: SD Logic input for shutdown, no overbar; block diagram non-inverting input buffer"
+        },
+        {
+          "number": "12",
+          "name": "LIN",
+          "type": "signal",
+          "ref": "Infineon PD60147 rev. V, page 5 Lead Assignments, 14 Lead PDIP: lead 12 LIN; page 4 Lead Definitions: LIN"
+        },
+        {
+          "number": "13",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Infineon PD60147 rev. V, page 5 Lead Assignments, 14 Lead PDIP: lead 13 VSS; page 4 Lead Definitions: VSS Logic ground"
+        },
+        {
+          "number": "14",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Infineon PD60147 rev. V, page 5 Lead Assignments, 14 Lead PDIP: position 14 has no lead and no label in the figure"
+        }
+      ]
+    }
+  ]
+}

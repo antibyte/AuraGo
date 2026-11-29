@@ -1,0 +1,32 @@
+{
+  "pinout": "l79xx",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GROUND",
+          "type": "ground",
+          "ref": "TI SNOSBQ7C, Figure 1 (TO-220 front view), bottom lead GROUND, rotated to leads down; ST DocID2149 Rev 22, Figure 2, GND; onsemi MC7900/D Rev. 21, page 1, Pin 1 Ground"
+        },
+        {
+          "number": "2",
+          "name": "INPUT",
+          "type": "power",
+          "ref": "TI SNOSBQ7C, Figure 1, middle lead INPUT and tab INPUT; ST DocID2149 Rev 22, Figure 2, IN on the middle lead and at the tab; onsemi MC7900/D, Pin 2 Input, heatsink surface connected to Pin 2"
+        },
+        {
+          "number": "3",
+          "name": "OUTPUT",
+          "type": "power",
+          "ref": "TI SNOSBQ7C, Figure 1, top lead OUTPUT, rotated to leads down; ST DocID2149 Rev 22, Figure 2, OUT; onsemi MC7900/D, Pin 3 Output"
+        }
+      ]
+    }
+  ]
+}

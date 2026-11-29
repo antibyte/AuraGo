@@ -1,0 +1,63 @@
+{
+  "pinout": "uc3842",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 6
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "COMP",
+          "type": "signal",
+          "ref": "TI SLUS223H, Figure 5-1 and Table 5-1 (COMP 1); onsemi UC3842B/D Rev. 18, page 1, Compensation 1"
+        },
+        {
+          "number": "2",
+          "name": "VFB",
+          "type": "signal",
+          "ref": "TI SLUS223H, Figure 5-1 and Table 5-1 (VFB 2); onsemi UC3842B/D, Voltage Feedback 2"
+        },
+        {
+          "number": "3",
+          "name": "ISENSE",
+          "type": "signal",
+          "ref": "TI SLUS223H, Figure 5-1 and Table 5-1 (ISENSE 3); onsemi UC3842B/D, Current Sense 3"
+        },
+        {
+          "number": "4",
+          "name": "RT/CT",
+          "type": "signal",
+          "ref": "TI SLUS223H, Figure 5-1 and Table 5-1 (RT/CT 4); onsemi UC3842B/D, RT/CT 4"
+        },
+        {
+          "number": "5",
+          "name": "GROUND",
+          "type": "ground",
+          "ref": "TI SLUS223H, Figure 5-1 and Table 5-1 (GROUND 5); onsemi UC3842B/D, GND 5"
+        },
+        {
+          "number": "6",
+          "name": "OUTPUT",
+          "type": "signal",
+          "ref": "TI SLUS223H, Figure 5-1 and Table 5-1 (OUTPUT 6); onsemi UC3842B/D, Output 6"
+        },
+        {
+          "number": "7",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SLUS223H, Figure 5-1 and Table 5-1 (VCC 7); onsemi UC3842B/D, VCC 7"
+        },
+        {
+          "number": "8",
+          "name": "VREF",
+          "type": "signal",
+          "ref": "TI SLUS223H, Figure 5-1 and Table 5-1 (VREF 8); onsemi UC3842B/D, Vref 8"
+        }
+      ]
+    }
+  ]
+}

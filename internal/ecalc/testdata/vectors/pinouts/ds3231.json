@@ -1,0 +1,77 @@
+{
+  "pinout": "ds3231",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "ground": 1,
+        "signal": 3,
+        "data": 2,
+        "nc": 8
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "32kHz",
+          "type": "signal",
+          "ref": "Maxim DS3231 19-5170 Rev 10, Pin Configuration (page 18) and Pin Description (page 9)"
+        },
+        {
+          "number": "2",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Maxim DS3231 19-5170 Rev 10, Pin Configuration (page 18) and Pin Description (page 9)"
+        },
+        {
+          "number": "3",
+          "name": "INT/SQW",
+          "type": "signal",
+          "ref": "Maxim DS3231 19-5170 Rev 10, Pin Configuration (page 18) and Pin Description (page 9)"
+        },
+        {
+          "number": "4",
+          "name": "RST",
+          "type": "signal",
+          "ref": "Maxim DS3231 19-5170 Rev 10, Pin Configuration (page 18) and Pin Description (page 9)"
+        },
+        {
+          "number": "5",
+          "name": "N.C.",
+          "type": "nc",
+          "ref": "Maxim DS3231 19-5170 Rev 10, Pin Configuration (page 18) and Pin Description (page 9)"
+        },
+        {
+          "number": "12",
+          "name": "N.C.",
+          "type": "nc",
+          "ref": "Maxim DS3231 19-5170 Rev 10, Pin Configuration (page 18) and Pin Description (page 9)"
+        },
+        {
+          "number": "13",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Maxim DS3231 19-5170 Rev 10, Pin Configuration (page 18) and Pin Description (page 9)"
+        },
+        {
+          "number": "14",
+          "name": "VBAT",
+          "type": "power",
+          "ref": "Maxim DS3231 19-5170 Rev 10, Pin Configuration (page 18) and Pin Description (page 9)"
+        },
+        {
+          "number": "15",
+          "name": "SDA",
+          "type": "data",
+          "ref": "Maxim DS3231 19-5170 Rev 10, Pin Configuration (page 18) and Pin Description (page 9)"
+        },
+        {
+          "number": "16",
+          "name": "SCL",
+          "type": "data",
+          "ref": "Maxim DS3231 19-5170 Rev 10, Pin Configuration (page 18) and Pin Description (page 9)"
+        }
+      ]
+    }
+  ]
+}

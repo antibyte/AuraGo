@@ -1,0 +1,76 @@
+{
+  "pinout": "cd4049",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 12,
+        "nc": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SCHS046L, section 4, Figure 4-1 and Pin Functions CD4049UB (pages 3 and 4); onsemi MC14049B/D, page 1, pin assignment"
+        },
+        {
+          "number": "2",
+          "name": "G",
+          "type": "signal",
+          "ref": "TI SCHS046L, section 4, Figure 4-1 and Pin Functions CD4049UB (pages 3 and 4); onsemi MC14049B/D, page 1, pin assignment"
+        },
+        {
+          "number": "3",
+          "name": "A",
+          "type": "signal",
+          "ref": "TI SCHS046L, section 4, Figure 4-1 and Pin Functions CD4049UB (pages 3 and 4); onsemi MC14049B/D, page 1, pin assignment"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "TI SCHS046L, section 4, Figure 4-1 and Pin Functions CD4049UB (pages 3 and 4); onsemi MC14049B/D, page 1, pin assignment"
+        },
+        {
+          "number": "9",
+          "name": "D",
+          "type": "signal",
+          "ref": "TI SCHS046L, section 4, Figure 4-1 and Pin Functions CD4049UB (pages 3 and 4); onsemi MC14049B/D, page 1, pin assignment"
+        },
+        {
+          "number": "10",
+          "name": "J",
+          "type": "signal",
+          "ref": "TI SCHS046L, section 4, Figure 4-1 and Pin Functions CD4049UB (pages 3 and 4); onsemi MC14049B/D, page 1, pin assignment"
+        },
+        {
+          "number": "13",
+          "name": "NC",
+          "type": "nc",
+          "ref": "TI SCHS046L, Pin Functions (NC: 13, 16) and Figure 4-1 (page 3); onsemi MC14049B/D, page 1: pins 13 and 16 not connected internally"
+        },
+        {
+          "number": "14",
+          "name": "F",
+          "type": "signal",
+          "ref": "TI SCHS046L, section 4, Figure 4-1 and Pin Functions CD4049UB (pages 3 and 4); onsemi MC14049B/D, page 1, pin assignment"
+        },
+        {
+          "number": "15",
+          "name": "L",
+          "type": "signal",
+          "ref": "TI SCHS046L, section 4, Figure 4-1 and Pin Functions CD4049UB (pages 3 and 4); onsemi MC14049B/D, page 1, pin assignment"
+        },
+        {
+          "number": "16",
+          "name": "NC",
+          "type": "nc",
+          "ref": "TI SCHS046L, section 4, Figure 4-1 and Pin Functions CD4049UB (pages 3 and 4); onsemi MC14049B/D, page 1, pin assignment"
+        }
+      ]
+    }
+  ]
+}

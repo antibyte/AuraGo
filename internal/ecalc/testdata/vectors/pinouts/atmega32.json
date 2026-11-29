@@ -1,0 +1,184 @@
+{
+  "pinout": "atmega32",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "ground": 2,
+        "signal": 4,
+        "io": 32
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PB0",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "2",
+          "name": "PB1",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "3",
+          "name": "PB2",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "4",
+          "name": "PB3",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "5",
+          "name": "PB4",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "6",
+          "name": "PB5",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "7",
+          "name": "PB6",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "8",
+          "name": "PB7",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "9",
+          "name": "RESET",
+          "type": "signal",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "10",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "11",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "12",
+          "name": "XTAL2",
+          "type": "signal",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "13",
+          "name": "XTAL1",
+          "type": "signal",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "14",
+          "name": "PD0",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "15",
+          "name": "PD1",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "20",
+          "name": "PD6",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "21",
+          "name": "PD7",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "22",
+          "name": "PC0",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "23",
+          "name": "PC1",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "24",
+          "name": "PC2",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "27",
+          "name": "PC5",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "28",
+          "name": "PC6",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "29",
+          "name": "PC7",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "30",
+          "name": "AVCC",
+          "type": "power",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "31",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "32",
+          "name": "AREF",
+          "type": "signal",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "33",
+          "name": "PA7",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        },
+        {
+          "number": "40",
+          "name": "PA0",
+          "type": "io",
+          "ref": "Atmel 2503Q-AVR-02/11 (ATmega32), Figure 1 (PDIP, page 2) and Tables 22, 25, 28, 31; ATmega16 2466T-AVR-07/10 Figure 1 (page 2) gives the same pins"
+        }
+      ]
+    }
+  ]
+}

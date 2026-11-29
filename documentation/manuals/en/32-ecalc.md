@@ -2,7 +2,7 @@
 
 ECalc is a formula collection for electronics in the Virtual Desktop. A calculator page shows the circuit, the formula and the results side by side, and it recalculates while you type. You enter the values you know and ECalc works out the rest. For resistors it also suggests the nearest standard value from an E series, and the standard-value combiner finds standard values that reach a target resistance, in series or in parallel.
 
-ECalc has 118 calculators in twelve categories, 49 reference tables (see [Tables](#tables)), seven component code pages (see [Component Codes](#component-codes)) and 245 pinouts of connectors, board headers, modules, ICs and other parts with pins (see [Pinouts](#pinouts)). The agent can calculate with the same formulas, read the tables, codes and pinouts, and open a calculator for you (see [Using ECalc from the Agent](#using-ecalc-from-the-agent)). ECalc runs in your browser. It needs no provider and has no switch of its own in **Config**.
+ECalc has 118 calculators in twelve categories, 49 reference tables (see [Tables](#tables)), seven component code pages (see [Component Codes](#component-codes)) and 318 pinouts of connectors, board headers, modules, ICs and other parts with pins (see [Pinouts](#pinouts)). The agent can calculate with the same formulas, read the tables, codes and pinouts, and open a calculator for you (see [Using ECalc from the Agent](#using-ecalc-from-the-agent)). ECalc runs in your browser. It needs no provider and has no switch of its own in **Config**.
 
 ## Table of Contents
 1. [Opening ECalc](#opening-ecalc)
@@ -439,7 +439,7 @@ Resistor colours follow IEC 60062:2016. Where makers still print an older tolera
 
 ## Pinouts
 
-The **Pinouts** category holds 245 pinouts of connectors, board headers, modules, IC packages and other parts with pins. Open a pinout from the category. The list is sorted into the eight groups **Data and video**, **Audio**, **PC power and fans**, **Boards**, **Modules and sensors**, **Debug and interfaces**, **ICs** and **Vehicle and mains**; the groups are listed at the end of this section.
+The **Pinouts** category holds 318 pinouts of connectors, board headers, modules, IC packages and other parts with pins. Open a pinout from the category. The list is sorted into the eight groups **Data and video**, **Audio**, **PC power and fans**, **Boards**, **Modules and sensors**, **Debug and interfaces**, **ICs** and **Vehicle and mains**; the groups are listed at the end of this section.
 
 A pinout page shows:
 
@@ -452,7 +452,7 @@ A pinout page shows:
 - **Pin table:** the columns **Pin**, **Name**, **Function**, **Type**, **Wire** and **Notes**. The Wire column appears only when a pin of the variant has a wire colour.
 - **Notes and source:** the notes of the pinout and the source it was taken from, at the foot of the page.
 
-**Two views.** 104 of the 245 pinouts have a **View** choice. Their two views carry the names of the item, for example *Plug (cable end)* and *Receptacle (on the host or hub)*. The drawing shows the contacts as you see them when you look at the mating face, the face that meets the other part. A plug and its socket face each other when they are mated, so seen from their mating faces they are mirror images: left and right swap. ECalc draws the view that the pinout stores as its drawn view as it is, and the other view as the mirror image. Numbers and names stay readable, but the contacts move to the other side of the drawing. Boards and ICs have one fixed view and no choice. The Raspberry Pi 40-pin header is the one board with a View choice.
+**Two views.** 104 of the 318 pinouts have a **View** choice. Their two views carry the names of the item, for example *Plug (cable end)* and *Receptacle (on the host or hub)*. The drawing shows the contacts as you see them when you look at the mating face, the face that meets the other part. A plug and its socket face each other when they are mated, so seen from their mating faces they are mirror images: left and right swap. ECalc draws the view that the pinout stores as its drawn view as it is, and the other view as the mirror image. Numbers and names stay readable, but the contacts move to the other side of the drawing. Boards and ICs have one fixed view and no choice. The Raspberry Pi 40-pin header is the one board with a View choice.
 
 **SOT packages.** The two SOT examples are drawn from above, with the marking side up, as the datasheets show them. On SOT-23, pin 1 is at the lower left, pin 2 at the lower right and pin 3 alone at the top. On SOT-223, pins 1 to 3 run along the bottom from left to right, and the tab is pin 4 at the top. Like the TO-92 page, the SOT pages list examples only. They have one fixed view and no **View** choice.
 
@@ -481,7 +481,7 @@ A pinout page shows:
 
 **Approximations.** The angles of the 13-pin trailer socket are within about 7 degrees of the maker's drawing; the contact numbers are exact. The angles of the Type 2 connector are rounded from a small drawing (about 5 degrees). The four sideband contacts S1 to S4 of the 12VHPWR and 12V-2x6 connector are drawn at the size of the power contacts; the real ones are smaller.
 
-**Not included.** These are left out because their pins could not be verified from a reliable source: the CEE 2P+E and 3P+N+E plugs (the positions of line and neutral), the JST-XH balance plug, the speakON NL4 connector, the full-size SD card, the plain ULN2803 driver (the ULN2803A is included), the CP2102 and CH340 USB to TTL adapter boards (no two readable sources for one layout), the small CAN transceiver boards, the one-channel relay board (its sources disagree on NO and NC and on the active level), the AMS1117 and XL4015 regulator modules, the Sunton ESP32-2432S024 (the direction of its connectors cannot be read anywhere) and the Digispark (its maker's site could not be reached). The connector P1 of the Guition JC2432W328 is not drawn.
+**Not included.** These are left out because their pins could not be verified from a reliable source: the CEE 2P+E and 3P+N+E plugs (the positions of line and neutral), the JST-XH balance plug, the speakON NL4 connector, the full-size SD card, the plain ULN2803 driver (the ULN2803A is included), the CP2102 and CH340 USB to TTL adapter boards (no two readable sources for one layout), the small CAN transceiver boards, the one-channel relay board (its sources disagree on NO and NC and on the active level), the AMS1117 and XL4015 regulator modules, the Sunton ESP32-2432S024 (the direction of its connectors cannot be read anywhere), the Digispark (its maker's site could not be reached), the TL071 (the Texas Instruments datasheet contradicts itself on whether pins 1 and 5 are offset null or not connected, and no second maker's sheet could be opened), the XR2206 (no maker document could be reached), and the Arduino Due and Arduino Zero (no pinout was written for them). The ATmega32A is not named in the ATmega32 item, because its datasheet could not be opened; the item rests on the ATmega32 and ATmega16 datasheets. The connector P1 of the Guition JC2432W328 is not drawn.
 
 ### Data and video
 
@@ -596,6 +596,9 @@ A pinout page shows:
 - nice!nano v2 (nRF52840)
 - Adafruit HUZZAH32 ESP32 Feather
 - Adafruit Feather RP2040
+- Guition JC3248W535
+- Guition JC8048W550
+- Wireless-Tag WT32-SC01 Plus
 
 ### Modules and sensors
 
@@ -719,6 +722,33 @@ A pinout page shows:
 - ATtiny85 (DIP-8)
 - MCP3008 (DIP-16)
 - MCP23017 (DIP-28)
+- NE556 (DIP-14)
+- LM741 (DIP-8)
+- ULN2803A (DIP-18)
+- SN75176B (DIP-8)
+- 24LC32A / 24LC64 / 24LC256 (DIP-8)
+- ATtiny13A (DIP-8)
+- PCF8574 / PCF8574A (DIP-16)
+- DS1307 (DIP-8)
+- DS3231 (SO-16)
+- MCP2515 (DIP-18)
+- MCP2551 (DIP-8)
+- W25Q32JV / W25Q64JV / W25Q128JV (SOIC-8)
+- CH340G (SOP-16)
+- FT232RL (SSOP-28)
+- MAX7219 / MAX7221 (DIP-24)
+- MCP3208 (DIP-16)
+- TB6612FNG (SSOP-24)
+- ATtiny24A / ATtiny44A / ATtiny84A (DIP-14)
+- ATtiny2313A / ATtiny4313 (DIP-20)
+- PIC16F627A / PIC16F628A / PIC16F648A (DIP-18)
+- PIC12F629 / PIC12F675 (DIP-8)
+- ATmega32 / ATmega16 (DIP-40)
+- PIC16F874A / PIC16F877A (DIP-40)
+- SN65HVD230 / SN65HVD231 (SOIC-8)
+- MCP4131 / MCP4151 (DIP-8)
+- PCF8591 (DIP-16)
+- TM1637 (SOP-20)
 - SN74HC00 (DIP-14)
 - SN74HC04 (DIP-14)
 - SN74HC14 (DIP-14)
@@ -737,12 +767,55 @@ A pinout page shows:
 - CD4011B (DIP-14)
 - CD4013B (DIP-14)
 - CD4511B (DIP-16)
-- NE556 (DIP-14)
-- LM741 (DIP-8)
-- ULN2803A (DIP-18)
-- SN75176B (DIP-8)
-- 24LC32A / 24LC64 / 24LC256 (DIP-8)
-- ATtiny13A (DIP-8)
+- SN74HC164 (DIP-14)
+- SN74HC573A (DIP-20)
+- SN74HC244 (DIP-20)
+- CD4066B / SN74HC4066 (DIP-14)
+- CD74HC4067 (DIP-24)
+- SN74HC125 (DIP-14)
+- CD4060B (DIP-16)
+- CD4040B (DIP-16)
+- CD4093B (DIP-14)
+- CD4081B (DIP-14)
+- CD4071B (DIP-14)
+- CD4069UB (DIP-14)
+- SN74HC393 (DIP-14)
+- SN74HC157 (DIP-16)
+- SN74HC273 (DIP-20)
+- SN74HC374 (DIP-20)
+- SN74HC574 (DIP-20)
+- SN74HC541 (DIP-20)
+- CD4094B (DIP-16)
+- CD4052B (DIP-16)
+- CD4053B (DIP-16)
+- CD4049UB / CD4050B (DIP-16)
+- SN74HC193 (DIP-16)
+- SN74HC151 (DIP-16)
+- SN74HC153 (DIP-16)
+- SN74HC148 (DIP-16)
+- 74HC283 (DIP-16)
+- SN74HC175 (DIP-16)
+- 74HC123 (DIP-16)
+- CD4026B (DIP-16)
+- CD4046B (DIP-16)
+- CD4047B (DIP-14)
+- L79xx / LM79xx (TO-220)
+- LM337 (TO-220)
+- LM2596 (TO-220-5)
+- TL072 / TL082 (DIP-8)
+- NE5532 (DIP-8)
+- LM311 (DIP-8)
+- MC34063A (DIP-8)
+- TL494 (DIP-16)
+- UC3842 / UC3843 / UC3844 / UC3845 (DIP-8)
+- IR2110 (DIP-14)
+- IR2104 (DIP-8)
+- 6N137 (DIP-8)
+- 4N25 / 4N35 (DIP-6)
+- MOC3021 / MOC3041 (DIP-6)
+- TDA2030 / TDA2030A / LM1875 (Pentawatt)
+- ICL7660 / ICL7660A (DIP-8)
+- LM3914 (DIP-18)
 
 ### Vehicle and mains
 

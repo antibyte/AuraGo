@@ -1,0 +1,64 @@
+{
+  "pinout": "opto_6n137",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 4,
+        "nc": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Vishay 84732 Rev. 2.2, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 1 NC"
+        },
+        {
+          "number": "2",
+          "name": "A",
+          "type": "signal",
+          "ref": "Vishay 84732 Rev. 2.2, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 2 A"
+        },
+        {
+          "number": "3",
+          "name": "C",
+          "type": "signal",
+          "ref": "Vishay 84732 Rev. 2.2, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 3 C"
+        },
+        {
+          "number": "4",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Vishay 84732 Rev. 2.2, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 4 NC"
+        },
+        {
+          "number": "5",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Vishay 84732 Rev. 2.2, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 5 GND; description: 0.1 µF bypass between pin 5 and 8"
+        },
+        {
+          "number": "6",
+          "name": "VO",
+          "type": "signal",
+          "ref": "Vishay 84732 Rev. 2.2, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 6 VO; truth table page 2; recommended operating conditions RL 330 Ω to 4 kΩ"
+        },
+        {
+          "number": "7",
+          "name": "VE",
+          "type": "signal",
+          "ref": "Vishay 84732 Rev. 2.2, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 7 VE; description: enable function on pin 7; truth table page 2 (LED on: H -> L, L -> H, NC -> L)"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Vishay 84732 Rev. 2.2, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 8 VCC; recommended operating conditions page 3, absolute maximum 7 V on page 2"
+        }
+      ]
+    }
+  ]
+}

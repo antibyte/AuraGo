@@ -1,0 +1,50 @@
+{
+  "pinout": "opto_4n35",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 5,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "Anode",
+          "type": "signal",
+          "ref": "Vishay 81181 Rev. 1.2 (4N35) and 83725 Rev. 1.8 (4N25) page 1 pin figure: pin 1 A (both sheets)"
+        },
+        {
+          "number": "2",
+          "name": "Cathode",
+          "type": "signal",
+          "ref": "Vishay 81181 Rev. 1.2 (4N35) and 83725 Rev. 1.8 (4N25) page 1 pin figure: pin 2 C, drawn at the LED (both sheets)"
+        },
+        {
+          "number": "3",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Vishay 81181 Rev. 1.2 (4N35) and 83725 Rev. 1.8 (4N25) page 1 pin figure: pin 3 NC (both sheets)"
+        },
+        {
+          "number": "4",
+          "name": "Emitter",
+          "type": "signal",
+          "ref": "Vishay 81181 Rev. 1.2 (4N35) and 83725 Rev. 1.8 (4N25) page 1 pin figure: pin 4 E, drawn at the emitter arrow (both sheets)"
+        },
+        {
+          "number": "5",
+          "name": "Collector",
+          "type": "signal",
+          "ref": "Vishay 81181 Rev. 1.2 (4N35) and 83725 Rev. 1.8 (4N25) page 1 pin figure: pin 5 C, drawn at the collector (both sheets)"
+        },
+        {
+          "number": "6",
+          "name": "Base",
+          "type": "signal",
+          "ref": "Vishay 81181 Rev. 1.2 (4N35) and 83725 Rev. 1.8 (4N25) page 1 pin figure: pin 6 B (both sheets)"
+        }
+      ]
+    }
+  ]
+}

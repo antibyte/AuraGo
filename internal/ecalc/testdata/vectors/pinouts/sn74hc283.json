@@ -1,0 +1,76 @@
+{
+  "pinout": "sn74hc283",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 2,
+        "data": 12
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "S1",
+          "type": "data",
+          "ref": "TI SCHS176E (CD74HC283), section 4, pin figure (page 3, read as a rendered image)"
+        },
+        {
+          "number": "3",
+          "name": "A1",
+          "type": "data",
+          "ref": "TI SCHS176E (CD74HC283), section 4, pin figure (page 3, read as a rendered image)"
+        },
+        {
+          "number": "4",
+          "name": "S0",
+          "type": "data",
+          "ref": "TI SCHS176E (CD74HC283), section 4, pin figure (page 3, read as a rendered image)"
+        },
+        {
+          "number": "5",
+          "name": "A0",
+          "type": "data",
+          "ref": "TI SCHS176E (CD74HC283), section 4, pin figure (page 3, read as a rendered image)"
+        },
+        {
+          "number": "7",
+          "name": "CIN",
+          "type": "signal",
+          "ref": "TI SCHS176E (CD74HC283), section 4, pin figure (page 3, read as a rendered image)"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SCHS176E (CD74HC283), section 4, pin figure (page 3, read as a rendered image)"
+        },
+        {
+          "number": "9",
+          "name": "COUT",
+          "type": "signal",
+          "ref": "TI SCHS176E (CD74HC283), section 4, pin figure (page 3, read as a rendered image)"
+        },
+        {
+          "number": "10",
+          "name": "S3",
+          "type": "data",
+          "ref": "TI SCHS176E (CD74HC283), section 4, pin figure (page 3, read as a rendered image)"
+        },
+        {
+          "number": "13",
+          "name": "S2",
+          "type": "data",
+          "ref": "TI SCHS176E (CD74HC283), section 4, pin figure (page 3, read as a rendered image)"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SCHS176E (CD74HC283), section 4, pin figure (page 3, read as a rendered image)"
+        }
+      ]
+    }
+  ]
+}

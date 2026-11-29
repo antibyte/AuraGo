@@ -1,0 +1,64 @@
+{
+  "pinout": "pic12f675",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 1,
+        "io": 5
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip DS41190G, Pin Diagrams (page 4, 8-pin PDIP) and Table 1-1 (page 8)"
+        },
+        {
+          "number": "2",
+          "name": "GP5/T1CKI/OSC1/CLKIN",
+          "type": "io",
+          "ref": "Microchip DS41190G, Pin Diagrams (page 4, 8-pin PDIP) and Table 1-1 (page 8)"
+        },
+        {
+          "number": "3",
+          "name": "GP4/T1G/OSC2/CLKOUT",
+          "type": "io",
+          "ref": "Microchip DS41190G, Pin Diagrams (page 4, 8-pin PDIP) and Table 1-1 (page 8)"
+        },
+        {
+          "number": "4",
+          "name": "GP3/MCLR/VPP",
+          "type": "signal",
+          "ref": "Microchip DS41190G, Pin Diagrams (page 4, 8-pin PDIP) and Table 1-1 (page 8)"
+        },
+        {
+          "number": "5",
+          "name": "GP2/T0CKI/INT/COUT",
+          "type": "io",
+          "ref": "Microchip DS41190G, Pin Diagrams (page 4, 8-pin PDIP) and Table 1-1 (page 8)"
+        },
+        {
+          "number": "6",
+          "name": "GP1/CIN-/ICSPCLK",
+          "type": "io",
+          "ref": "Microchip DS41190G, Pin Diagrams (page 4, 8-pin PDIP) and Table 1-1 (page 8)"
+        },
+        {
+          "number": "7",
+          "name": "GP0/CIN+/ICSPDAT",
+          "type": "io",
+          "ref": "Microchip DS41190G, Pin Diagrams (page 4, 8-pin PDIP) and Table 1-1 (page 8)"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Microchip DS41190G, Pin Diagrams (page 4, 8-pin PDIP) and Table 1-1 (page 8)"
+        }
+      ]
+    }
+  ]
+}

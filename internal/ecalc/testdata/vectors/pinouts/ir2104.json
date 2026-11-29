@@ -1,0 +1,63 @@
+{
+  "pinout": "ir2104",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 3,
+        "ground": 1,
+        "signal": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Infineon (International Rectifier) PD60046-S, page 4 Lead Assignments, 8 Lead PDIP: lead 1 VCC; Lead Definitions: VCC Low side and logic fixed supply"
+        },
+        {
+          "number": "2",
+          "name": "IN",
+          "type": "signal",
+          "ref": "Infineon (International Rectifier) PD60046-S, page 4 Lead Assignments, 8 Lead PDIP: lead 2 IN; Lead Definitions: IN Logic input for high and low side gate driver outputs (HO and LO), in phase with HO"
+        },
+        {
+          "number": "3",
+          "name": "SD",
+          "type": "signal",
+          "ref": "Infineon (International Rectifier) PD60046-S, page 4 Lead Assignments, 8 Lead PDIP: lead 3 SD drawn with an overbar; Lead Definitions: SD Logic input for shutdown"
+        },
+        {
+          "number": "4",
+          "name": "COM",
+          "type": "ground",
+          "ref": "Infineon (International Rectifier) PD60046-S, page 4 Lead Assignments, 8 Lead PDIP: lead 4 COM; Lead Definitions: COM Low side return"
+        },
+        {
+          "number": "5",
+          "name": "LO",
+          "type": "signal",
+          "ref": "Infineon (International Rectifier) PD60046-S, page 4 Lead Assignments, 8 Lead PDIP: lead 5 LO; Lead Definitions: LO Low side gate drive output"
+        },
+        {
+          "number": "6",
+          "name": "VS",
+          "type": "power",
+          "ref": "Infineon (International Rectifier) PD60046-S, page 4 Lead Assignments, 8 Lead PDIP: lead 6 VS; Lead Definitions: VS High side floating supply return"
+        },
+        {
+          "number": "7",
+          "name": "HO",
+          "type": "signal",
+          "ref": "Infineon (International Rectifier) PD60046-S, page 4 Lead Assignments, 8 Lead PDIP: lead 7 HO; Lead Definitions: HO High side gate drive output"
+        },
+        {
+          "number": "8",
+          "name": "VB",
+          "type": "power",
+          "ref": "Infineon (International Rectifier) PD60046-S, page 4 Lead Assignments, 8 Lead PDIP: lead 8 VB; Lead Definitions: VB High side floating supply"
+        }
+      ]
+    }
+  ]
+}

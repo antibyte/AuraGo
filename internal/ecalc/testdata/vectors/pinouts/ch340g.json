@@ -1,0 +1,88 @@
+{
+  "pinout": "ch340g",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "ground": 1,
+        "signal": 9,
+        "data": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "WCH CH340DS1 V3D, section 4 pin table (SOP16 column); KiCad symbol CH340G"
+        },
+        {
+          "number": "2",
+          "name": "TXD",
+          "type": "data",
+          "ref": "WCH CH340DS1 V3D, section 4 pin table (SOP16 column); KiCad symbol CH340G"
+        },
+        {
+          "number": "3",
+          "name": "RXD",
+          "type": "data",
+          "ref": "WCH CH340DS1 V3D, section 4 pin table (SOP16 column); KiCad symbol CH340G"
+        },
+        {
+          "number": "4",
+          "name": "V3",
+          "type": "power",
+          "ref": "WCH CH340DS1 V3D, section 4 pin table (SOP16 column); KiCad symbol CH340G"
+        },
+        {
+          "number": "5",
+          "name": "UD+",
+          "type": "data",
+          "ref": "WCH CH340DS1 V3D, section 4 pin table (SOP16 column); KiCad symbol CH340G"
+        },
+        {
+          "number": "6",
+          "name": "UD-",
+          "type": "data",
+          "ref": "WCH CH340DS1 V3D, section 4 pin table (SOP16 column); KiCad symbol CH340G"
+        },
+        {
+          "number": "7",
+          "name": "XI",
+          "type": "signal",
+          "ref": "WCH CH340DS1 V3D, section 4 pin table (SOP16 column); KiCad symbol CH340G"
+        },
+        {
+          "number": "8",
+          "name": "XO",
+          "type": "signal",
+          "ref": "WCH CH340DS1 V3D, section 4 pin table (SOP16 column); KiCad symbol CH340G"
+        },
+        {
+          "number": "13",
+          "name": "DTR#",
+          "type": "signal",
+          "ref": "WCH CH340DS1 V3D, section 4 pin table (SOP16 column); KiCad symbol CH340G"
+        },
+        {
+          "number": "14",
+          "name": "RTS#",
+          "type": "signal",
+          "ref": "WCH CH340DS1 V3D, section 4 pin table (SOP16 column); KiCad symbol CH340G"
+        },
+        {
+          "number": "15",
+          "name": "R232",
+          "type": "signal",
+          "ref": "WCH CH340DS1 V3D, section 4 pin table (SOP16 column); KiCad symbol CH340G"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "WCH CH340DS1 V3D, section 4 pin table (SOP16 column); KiCad symbol CH340G"
+        }
+      ]
+    }
+  ]
+}

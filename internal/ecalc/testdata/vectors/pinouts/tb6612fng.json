@@ -1,0 +1,75 @@
+{
+  "pinout": "tb6612fng",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 4,
+        "ground": 5,
+        "signal": 15
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "AO1",
+          "type": "signal",
+          "ref": "Toshiba TB6612FNG datasheet (2008-05-09 copy, host www.pololu.com), Block Diagram (page 2) and Pin Functions table (page 2); 2012-11-01 copy (host www.adafruit.com) Pin Functions table"
+        },
+        {
+          "number": "3",
+          "name": "PGND1",
+          "type": "ground",
+          "ref": "Toshiba TB6612FNG datasheet (2008-05-09 copy, host www.pololu.com), Block Diagram (page 2) and Pin Functions table (page 2); 2012-11-01 copy (host www.adafruit.com) Pin Functions table"
+        },
+        {
+          "number": "13",
+          "name": "VM2",
+          "type": "power",
+          "ref": "Toshiba TB6612FNG datasheet (2008-05-09 copy, host www.pololu.com), Block Diagram (page 2) and Pin Functions table (page 2); 2012-11-01 copy (host www.adafruit.com) Pin Functions table"
+        },
+        {
+          "number": "14",
+          "name": "VM3",
+          "type": "power",
+          "ref": "Toshiba TB6612FNG datasheet (2008-05-09 copy, host www.pololu.com), Block Diagram (page 2) and Pin Functions table (page 2); 2012-11-01 copy (host www.adafruit.com) Pin Functions table"
+        },
+        {
+          "number": "15",
+          "name": "PWMB",
+          "type": "signal",
+          "ref": "Toshiba TB6612FNG datasheet (2008-05-09 copy, host www.pololu.com), Block Diagram (page 2) and Pin Functions table (page 2); 2012-11-01 copy (host www.adafruit.com) Pin Functions table"
+        },
+        {
+          "number": "18",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Toshiba TB6612FNG datasheet (2008-05-09 copy, host www.pololu.com), Block Diagram (page 2) and Pin Functions table (page 2); 2012-11-01 copy (host www.adafruit.com) Pin Functions table"
+        },
+        {
+          "number": "19",
+          "name": "STBY",
+          "type": "signal",
+          "ref": "Toshiba TB6612FNG datasheet (2008-05-09 copy, host www.pololu.com), Block Diagram (page 2) and Pin Functions table (page 2); 2012-11-01 copy (host www.adafruit.com) Pin Functions table"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Toshiba TB6612FNG datasheet (2008-05-09 copy, host www.pololu.com), Block Diagram (page 2) and Pin Functions table (page 2); 2012-11-01 copy (host www.adafruit.com) Pin Functions table"
+        },
+        {
+          "number": "21",
+          "name": "AIN1",
+          "type": "signal",
+          "ref": "Toshiba TB6612FNG datasheet (2008-05-09 copy, host www.pololu.com), Block Diagram (page 2) and Pin Functions table (page 2); 2012-11-01 copy (host www.adafruit.com) Pin Functions table"
+        },
+        {
+          "number": "24",
+          "name": "VM1",
+          "type": "power",
+          "ref": "Toshiba TB6612FNG datasheet (2008-05-09 copy, host www.pololu.com), Block Diagram (page 2) and Pin Functions table (page 2); 2012-11-01 copy (host www.adafruit.com) Pin Functions table"
+        }
+      ]
+    }
+  ]
+}

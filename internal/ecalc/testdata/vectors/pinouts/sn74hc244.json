@@ -1,0 +1,64 @@
+{
+  "pinout": "sn74hc244",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 2,
+        "data": 16
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1OE",
+          "type": "signal",
+          "ref": "TI SCLS130I, section 4, Figure 4-1 and pin table (page 3)"
+        },
+        {
+          "number": "2",
+          "name": "1A1",
+          "type": "data",
+          "ref": "TI SCLS130I, section 4, Figure 4-1 and pin table (page 3)"
+        },
+        {
+          "number": "3",
+          "name": "2Y4",
+          "type": "data",
+          "ref": "TI SCLS130I, section 4, Figure 4-1 and pin table (page 3)"
+        },
+        {
+          "number": "10",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SCLS130I, section 4, Figure 4-1 and pin table (page 3)"
+        },
+        {
+          "number": "11",
+          "name": "2A1",
+          "type": "data",
+          "ref": "TI SCLS130I, section 4, Figure 4-1 and pin table (page 3)"
+        },
+        {
+          "number": "18",
+          "name": "1Y1",
+          "type": "data",
+          "ref": "TI SCLS130I, section 4, Figure 4-1 and pin table (page 3); onsemi MC74HC244A/D Rev. 18, pin assignment (page 1)"
+        },
+        {
+          "number": "19",
+          "name": "2OE",
+          "type": "signal",
+          "ref": "TI SCLS130I, section 4, Figure 4-1 and pin table (page 3); onsemi MC74HC244A/D Rev. 18, pin assignment (page 1)"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SCLS130I, section 4, Figure 4-1 and pin table (page 3)"
+        }
+      ]
+    }
+  ]
+}

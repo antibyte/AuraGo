@@ -1,0 +1,976 @@
+# More logic ICs in DIP packages (74HC and CD4000 series). The sources behind every item are in
+# documentation/ecalc-sources/pinouts/ics/; a changed pin updates that record, this file and the item's vector together.
+
+- id: sn74hc164
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC164 (DIP-14)", da: "SN74HC164 (DIP-14)", de: "SN74HC164 (DIP-14)", el: "SN74HC164 (DIP-14)", en: "SN74HC164 (DIP-14)", es: "SN74HC164 (DIP-14)", fr: "SN74HC164 (DIP-14)", hi: "SN74HC164 (DIP-14)", it: "SN74HC164 (DIP-14)", ja: "SN74HC164 (DIP-14)", nl: "SN74HC164 (DIP-14)", "no": "SN74HC164 (DIP-14)", pl: "SN74HC164 (DIP-14)", pt: "SN74HC164 (DIP-14)", sv: "SN74HC164 (DIP-14)", zh: "SN74HC164 (DIP-14)"}
+  doc: {en: "8-bit serial-in, parallel-out shift register with two AND-gated serial inputs and an asynchronous clear, drawn as the 14-pin PDIP from above.", de: "8-Bit-Schieberegister mit seriellem Eingang und parallelen Ausgängen, zwei UND-verknüpften seriellen Eingängen und asynchronem Löschen, gezeichnet als 14-poliges PDIP von oben."}
+  notes: {en: "Supply 2 V to 6 V. The level shifted into the first stage is A AND B: hold the serial input you do not use high, a low on either one shifts in a 0. Each rising edge of CLK moves the data one stage from QA towards QH; a low on CLR sets all eight outputs low at once, whatever the clock does. The part has no storage register and no output enable, so the outputs change with every clock edge while data is shifted in. The outputs are split: QA to QD on pins 3 to 6, QE to QH on pins 10 to 13. Hold unused inputs at VCC or GND.", de: "Versorgung 2 V bis 6 V. In die erste Stufe wird A UND B geschoben: Den nicht benutzten seriellen Eingang auf high legen, ein low an einem der beiden schiebt eine 0 ein. Jede steigende Flanke an CLK schiebt die Daten um eine Stufe von QA in Richtung QH; ein low an CLR setzt alle acht Ausgänge sofort auf low, unabhängig vom Takt. Der Baustein hat kein Speicherregister und keine Ausgangsfreigabe, die Ausgänge ändern sich also beim Einschieben mit jeder Taktflanke. Die Ausgänge sind geteilt: QA bis QD an den Pins 3 bis 6, QE bis QH an den Pins 10 bis 13. Unbenutzte Eingänge an VCC oder GND legen."}
+  tags: ["sn74hc164", "74hc164", "hc164", "74164", "164", "mc74hc164a", "shift register", "schieberegister", "serial in parallel out", "sipo", "output expander", "ausgangserweiterung", "logic", "logik", "dip14", "dip-14"]
+  source: "Texas Instruments SN54HC164, SN74HC164 datasheet SCLS115G (September 2015), section 6, pin figure and table Pin Functions; cross-checked against onsemi MC74HC164A/D Rev. 10 (September 2026), page 1, pin assignment"
+  shape:
+    type: dip
+    pins: 14
+  pins:
+    - {number: "1", name: "A", function: {en: "Serial input A: the first stage takes A AND B", de: "Serieller Eingang A: die erste Stufe übernimmt A UND B"}, type: data}
+    - {number: "2", name: "B", function: {en: "Serial input B, AND-gated with A", de: "Serieller Eingang B, mit A UND-verknüpft"}, type: data}
+    - {number: "3", name: "QA", function: {en: "Parallel output A, the first stage", de: "Paralleler Ausgang A, die erste Stufe"}, type: data}
+    - {number: "4", name: "QB", function: {en: "Parallel output B", de: "Paralleler Ausgang B"}, type: data}
+    - {number: "5", name: "QC", function: {en: "Parallel output C", de: "Paralleler Ausgang C"}, type: data}
+    - {number: "6", name: "QD", function: {en: "Parallel output D", de: "Paralleler Ausgang D"}, type: data}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "8", name: "CLK", function: {en: "Clock: a rising edge shifts the data one stage towards QH", de: "Takt: eine steigende Flanke schiebt die Daten um eine Stufe in Richtung QH"}, type: data}
+    - {number: "9", name: "CLR", function: {en: "Clear, active low: low sets QA to QH low at once", de: "Löschen, aktiv low: low setzt QA bis QH sofort auf low"}, type: signal}
+    - {number: "10", name: "QE", function: {en: "Parallel output E", de: "Paralleler Ausgang E"}, type: data}
+    - {number: "11", name: "QF", function: {en: "Parallel output F", de: "Paralleler Ausgang F"}, type: data}
+    - {number: "12", name: "QG", function: {en: "Parallel output G", de: "Paralleler Ausgang G"}, type: data}
+    - {number: "13", name: "QH", function: {en: "Parallel output H, the last stage", de: "Paralleler Ausgang H, die letzte Stufe"}, type: data}
+    - {number: "14", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: sn74hc573
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC573A (DIP-20)", da: "SN74HC573A (DIP-20)", de: "SN74HC573A (DIP-20)", el: "SN74HC573A (DIP-20)", en: "SN74HC573A (DIP-20)", es: "SN74HC573A (DIP-20)", fr: "SN74HC573A (DIP-20)", hi: "SN74HC573A (DIP-20)", it: "SN74HC573A (DIP-20)", ja: "SN74HC573A (DIP-20)", nl: "SN74HC573A (DIP-20)", "no": "SN74HC573A (DIP-20)", pl: "SN74HC573A (DIP-20)", pt: "SN74HC573A (DIP-20)", sv: "SN74HC573A (DIP-20)", zh: "SN74HC573A (DIP-20)"}
+  doc: {en: "Octal transparent D-type latch with a common latch enable and 3-state outputs, drawn as the 20-pin PDIP from above.", de: "Achtfaches transparentes D-Latch mit gemeinsamer Latch-Freigabe und Tri-State-Ausgängen, gezeichnet als 20-poliges PDIP von oben."}
+  notes: {en: "Supply 2 V to 6 V. The inputs 1D to 8D run down the left side (pins 2 to 9) and each output sits straight across: 1Q on pin 19 down to 8Q on pin 12. While LE is high the outputs follow the inputs; when LE goes low the data is held. OE is active low: high makes all eight outputs high-impedance but does not change the stored data. TI advises a pull-up resistor from OE to VCC so that the outputs stay off during power-up. Hold unused inputs at VCC or GND. The SN74HC373 is the same function with another pin order.", de: "Versorgung 2 V bis 6 V. Die Eingänge 1D bis 8D liegen links untereinander (Pins 2 bis 9), jeder Ausgang liegt direkt gegenüber: 1Q an Pin 19 bis hinunter zu 8Q an Pin 12. Solange LE high ist, folgen die Ausgänge den Eingängen; geht LE auf low, bleiben die Daten gespeichert. OE ist aktiv low: high schaltet alle acht Ausgänge hochohmig, ändert aber die gespeicherten Daten nicht. TI empfiehlt einen Pull-up-Widerstand von OE nach VCC, damit die Ausgänge beim Einschalten abgeschaltet bleiben. Unbenutzte Eingänge an VCC oder GND legen. Der SN74HC373 hat die gleiche Funktion mit anderer Pinreihenfolge."}
+  tags: ["sn74hc573", "sn74hc573a", "74hc573", "hc573", "74573", "573", "mc74hc573a", "latch", "transparent latch", "d latch", "octal latch", "address latch", "adresslatch", "zwischenspeicher", "3-state", "tri-state", "logic", "logik", "dip20", "dip-20"]
+  source: "Texas Instruments SN54HC573A, SN74HC573A datasheet SCLS147G (April 2022), section 5, pin figure and table Pin Functions; cross-checked against onsemi MC74HC573A/D Rev. 20 (February 2026), page 1, pin assignment and logic diagram"
+  shape:
+    type: dip
+    pins: 20
+  pins:
+    - {number: "1", name: "OE", function: {en: "Output enable, active low: high makes all outputs high-impedance", de: "Ausgangsfreigabe, aktiv low: high schaltet alle Ausgänge hochohmig"}, type: signal}
+    - {number: "2", name: "1D", function: {en: "Data input 1", de: "Dateneingang 1"}, type: data}
+    - {number: "3", name: "2D", function: {en: "Data input 2", de: "Dateneingang 2"}, type: data}
+    - {number: "4", name: "3D", function: {en: "Data input 3", de: "Dateneingang 3"}, type: data}
+    - {number: "5", name: "4D", function: {en: "Data input 4", de: "Dateneingang 4"}, type: data}
+    - {number: "6", name: "5D", function: {en: "Data input 5", de: "Dateneingang 5"}, type: data}
+    - {number: "7", name: "6D", function: {en: "Data input 6", de: "Dateneingang 6"}, type: data}
+    - {number: "8", name: "7D", function: {en: "Data input 7", de: "Dateneingang 7"}, type: data}
+    - {number: "9", name: "8D", function: {en: "Data input 8", de: "Dateneingang 8"}, type: data}
+    - {number: "10", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "11", name: "LE", function: {en: "Latch enable: high passes the inputs through, low holds the data", de: "Latch-Freigabe: high lässt die Eingänge durch, low hält die Daten"}, type: signal}
+    - {number: "12", name: "8Q", function: {en: "Output 8", de: "Ausgang 8"}, type: data}
+    - {number: "13", name: "7Q", function: {en: "Output 7", de: "Ausgang 7"}, type: data}
+    - {number: "14", name: "6Q", function: {en: "Output 6", de: "Ausgang 6"}, type: data}
+    - {number: "15", name: "5Q", function: {en: "Output 5", de: "Ausgang 5"}, type: data}
+    - {number: "16", name: "4Q", function: {en: "Output 4", de: "Ausgang 4"}, type: data}
+    - {number: "17", name: "3Q", function: {en: "Output 3", de: "Ausgang 3"}, type: data}
+    - {number: "18", name: "2Q", function: {en: "Output 2", de: "Ausgang 2"}, type: data}
+    - {number: "19", name: "1Q", function: {en: "Output 1", de: "Ausgang 1"}, type: data}
+    - {number: "20", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: sn74hc244
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC244 (DIP-20)", da: "SN74HC244 (DIP-20)", de: "SN74HC244 (DIP-20)", el: "SN74HC244 (DIP-20)", en: "SN74HC244 (DIP-20)", es: "SN74HC244 (DIP-20)", fr: "SN74HC244 (DIP-20)", hi: "SN74HC244 (DIP-20)", it: "SN74HC244 (DIP-20)", ja: "SN74HC244 (DIP-20)", nl: "SN74HC244 (DIP-20)", "no": "SN74HC244 (DIP-20)", pl: "SN74HC244 (DIP-20)", pt: "SN74HC244 (DIP-20)", sv: "SN74HC244 (DIP-20)", zh: "SN74HC244 (DIP-20)"}
+  doc: {en: "Octal non-inverting buffer and line driver with 3-state outputs in two groups of four, each with its own output enable, drawn as the 20-pin PDIP from above.", de: "Achtfacher nicht invertierender Puffer und Leitungstreiber mit Tri-State-Ausgängen in zwei Vierergruppen mit je einer Ausgangsfreigabe, gezeichnet als 20-poliges PDIP von oben."}
+  notes: {en: "Supply 2 V to 6 V. Inputs and outputs alternate along each side. Group 1 has its inputs on the left (1A1 to 1A4 on pins 2, 4, 6, 8) and its outputs on the right (1Y1 to 1Y4 on pins 18, 16, 14, 12); group 2 is the other way round, inputs 2A1 to 2A4 on pins 11, 13, 15, 17 and outputs 2Y1 to 2Y4 on pins 9, 7, 5, 3. Each input faces its own output across the package. 1OE (pin 1) and 2OE (pin 19) are active low: high makes the four outputs of that group high-impedance. TI advises a pull-up resistor from each OE to VCC so that the outputs stay off during power-up. Do not leave inputs open; hold unused ones at VCC or GND. The SN74HC541 has all inputs on one side and all outputs on the other.", de: "Versorgung 2 V bis 6 V. Ein- und Ausgänge wechseln sich an jeder Seite ab. Gruppe 1 hat die Eingänge links (1A1 bis 1A4 an den Pins 2, 4, 6, 8) und die Ausgänge rechts (1Y1 bis 1Y4 an den Pins 18, 16, 14, 12); bei Gruppe 2 ist es umgekehrt, Eingänge 2A1 bis 2A4 an den Pins 11, 13, 15, 17 und Ausgänge 2Y1 bis 2Y4 an den Pins 9, 7, 5, 3. Jeder Eingang liegt seinem Ausgang direkt gegenüber. 1OE (Pin 1) und 2OE (Pin 19) sind aktiv low: high schaltet die vier Ausgänge der Gruppe hochohmig. TI empfiehlt je einen Pull-up-Widerstand von OE nach VCC, damit die Ausgänge beim Einschalten abgeschaltet bleiben. Eingänge nicht offen lassen; unbenutzte an VCC oder GND legen. Der SN74HC541 hat alle Eingänge auf einer und alle Ausgänge auf der anderen Seite."}
+  tags: ["sn74hc244", "74hc244", "hc244", "74244", "244", "mc74hc244a", "buffer", "puffer", "line driver", "leitungstreiber", "bus driver", "bustreiber", "octal buffer", "3-state", "tri-state", "logic", "logik", "dip20", "dip-20"]
+  source: "Texas Instruments SN54HC244, SN74HC244 datasheet SCLS130I (February 2026), section 4, Figure 4-1 and pin table; cross-checked against onsemi MC74HC244A/D Rev. 18 (July 2024), page 1, pin assignment"
+  shape:
+    type: dip
+    pins: 20
+  pins:
+    - {number: "1", name: "1OE", function: {en: "Group 1, output enable, active low: high makes 1Y1 to 1Y4 high-impedance", de: "Gruppe 1, Ausgangsfreigabe, aktiv low: high schaltet 1Y1 bis 1Y4 hochohmig"}, type: signal}
+    - {number: "2", name: "1A1", function: {en: "Group 1, input 1", de: "Gruppe 1, Eingang 1"}, type: data}
+    - {number: "3", name: "2Y4", function: {en: "Group 2, output 4", de: "Gruppe 2, Ausgang 4"}, type: data}
+    - {number: "4", name: "1A2", function: {en: "Group 1, input 2", de: "Gruppe 1, Eingang 2"}, type: data}
+    - {number: "5", name: "2Y3", function: {en: "Group 2, output 3", de: "Gruppe 2, Ausgang 3"}, type: data}
+    - {number: "6", name: "1A3", function: {en: "Group 1, input 3", de: "Gruppe 1, Eingang 3"}, type: data}
+    - {number: "7", name: "2Y2", function: {en: "Group 2, output 2", de: "Gruppe 2, Ausgang 2"}, type: data}
+    - {number: "8", name: "1A4", function: {en: "Group 1, input 4", de: "Gruppe 1, Eingang 4"}, type: data}
+    - {number: "9", name: "2Y1", function: {en: "Group 2, output 1", de: "Gruppe 2, Ausgang 1"}, type: data}
+    - {number: "10", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "11", name: "2A1", function: {en: "Group 2, input 1", de: "Gruppe 2, Eingang 1"}, type: data}
+    - {number: "12", name: "1Y4", function: {en: "Group 1, output 4", de: "Gruppe 1, Ausgang 4"}, type: data}
+    - {number: "13", name: "2A2", function: {en: "Group 2, input 2", de: "Gruppe 2, Eingang 2"}, type: data}
+    - {number: "14", name: "1Y3", function: {en: "Group 1, output 3", de: "Gruppe 1, Ausgang 3"}, type: data}
+    - {number: "15", name: "2A3", function: {en: "Group 2, input 3", de: "Gruppe 2, Eingang 3"}, type: data}
+    - {number: "16", name: "1Y2", function: {en: "Group 1, output 2", de: "Gruppe 1, Ausgang 2"}, type: data}
+    - {number: "17", name: "2A4", function: {en: "Group 2, input 4", de: "Gruppe 2, Eingang 4"}, type: data}
+    - {number: "18", name: "1Y1", function: {en: "Group 1, output 1", de: "Gruppe 1, Ausgang 1"}, type: data}
+    - {number: "19", name: "2OE", function: {en: "Group 2, output enable, active low: high makes 2Y1 to 2Y4 high-impedance", de: "Gruppe 2, Ausgangsfreigabe, aktiv low: high schaltet 2Y1 bis 2Y4 hochohmig"}, type: signal}
+    - {number: "20", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: cd4066
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4066B / SN74HC4066 (DIP-14)", da: "CD4066B / SN74HC4066 (DIP-14)", de: "CD4066B / SN74HC4066 (DIP-14)", el: "CD4066B / SN74HC4066 (DIP-14)", en: "CD4066B / SN74HC4066 (DIP-14)", es: "CD4066B / SN74HC4066 (DIP-14)", fr: "CD4066B / SN74HC4066 (DIP-14)", hi: "CD4066B / SN74HC4066 (DIP-14)", it: "CD4066B / SN74HC4066 (DIP-14)", ja: "CD4066B / SN74HC4066 (DIP-14)", nl: "CD4066B / SN74HC4066 (DIP-14)", "no": "CD4066B / SN74HC4066 (DIP-14)", pl: "CD4066B / SN74HC4066 (DIP-14)", pt: "CD4066B / SN74HC4066 (DIP-14)", sv: "CD4066B / SN74HC4066 (DIP-14)", zh: "CD4066B / SN74HC4066 (DIP-14)"}
+  doc: {en: "Quad bilateral analog switch with one control input per switch, drawn as the 14-pin PDIP from above. The pin names are those of the CD4066B; the SN74HC4066 has the same pin assignment.", de: "Vierfacher bidirektionaler Analogschalter mit je einem Steuereingang, gezeichnet als 14-poliges PDIP von oben. Die Pinnamen sind die des CD4066B; der SN74HC4066 hat die gleiche Pinbelegung."}
+  notes: {en: "A high level on a control input switches its switch on, a low level switches it off; the switches conduct both ways, and the signal must stay between VSS and VDD. The control pins are not next to their switches: A is pin 13, B pin 5, C pin 6, D pin 12. CD4066B: supply 3 V to 18 V (20 V absolute maximum), control levels VSS and VDD, about 125 Ω on-resistance at 15 V (TI). SN74HC4066: the same pin assignment, named 1A, 1B, 1C to 4A, 4B, 4C, GND and VCC; TI gives 1 V to 6 V and advises digital signals only at or below 2 V, about 50 Ω at 4.5 V; onsemi's MC74HC4066A is specified for 2 V to 12 V. The two families are not interchangeable above 6 V. TI calls the CD4066B pin-for-pin compatible with the CD4016B. Do not leave control inputs open.", de: "Ein High-Pegel am Steuereingang schaltet den zugehörigen Schalter ein, ein Low-Pegel aus; die Schalter leiten in beide Richtungen, und das Signal muss zwischen VSS und VDD bleiben. Die Steuereingänge liegen nicht neben ihren Schaltern: A ist Pin 13, B Pin 5, C Pin 6, D Pin 12. CD4066B: Versorgung 3 V bis 18 V (20 V absoluter Grenzwert), Steuerpegel VSS und VDD, etwa 125 Ω Einschaltwiderstand bei 15 V (TI). SN74HC4066: gleiche Pinbelegung, dort 1A, 1B, 1C bis 4A, 4B, 4C, GND und VCC genannt; TI nennt 1 V bis 6 V und empfiehlt bei 2 V und darunter nur digitale Signale, etwa 50 Ω bei 4,5 V; der MC74HC4066A von onsemi ist für 2 V bis 12 V spezifiziert. Oberhalb von 6 V sind die beiden Familien nicht austauschbar. TI nennt den CD4066B pinkompatibel zum CD4016B. Steuereingänge nicht offen lassen."}
+  tags: ["cd4066", "cd4066b", "4066", "mc14066b", "hef4066", "sn74hc4066", "74hc4066", "hc4066", "mc74hc4066a", "cd4016", "4016", "bilateral switch", "analog switch", "analogschalter", "quad switch", "transmission gate", "cmos", "4000", "dip14", "dip-14"]
+  source: "Texas Instruments CD4066B datasheet SCHS051J (August 2024), section 4, Figure 4-1 and Table 4-1; Texas Instruments SN74HC4066 datasheet SCLS325K (February 2024), section 4, Figure 4-1 and Table 4-1; cross-checked against onsemi MC14066B/D Rev. 11 (August 2025), page 1, pin assignment, and onsemi MC74HC4066A/D Rev. 14 (November 2025), page 2, pin assignment"
+  shape:
+    type: dip
+    pins: 14
+  pins:
+    - {number: "1", name: "SIG A IN/OUT", function: {en: "Switch A, in/out", de: "Schalter A, Ein-/Ausgang"}, type: io}
+    - {number: "2", name: "SIG A OUT/IN", function: {en: "Switch A, out/in", de: "Schalter A, Aus-/Eingang"}, type: io}
+    - {number: "3", name: "SIG B OUT/IN", function: {en: "Switch B, out/in", de: "Schalter B, Aus-/Eingang"}, type: io}
+    - {number: "4", name: "SIG B IN/OUT", function: {en: "Switch B, in/out", de: "Schalter B, Ein-/Ausgang"}, type: io}
+    - {number: "5", name: "CONTROL B", function: {en: "Control of switch B: high switches it on", de: "Steuereingang von Schalter B: high schaltet ihn ein"}, type: signal}
+    - {number: "6", name: "CONTROL C", function: {en: "Control of switch C: high switches it on", de: "Steuereingang von Schalter C: high schaltet ihn ein"}, type: signal}
+    - {number: "7", name: "VSS", function: {en: "Ground: the low level of the control inputs and the lower limit of the signal (GND on the SN74HC4066)", de: "Masse: der Low-Pegel der Steuereingänge und die untere Grenze des Signals (GND beim SN74HC4066)"}, type: ground}
+    - {number: "8", name: "SIG C IN/OUT", function: {en: "Switch C, in/out", de: "Schalter C, Ein-/Ausgang"}, type: io}
+    - {number: "9", name: "SIG C OUT/IN", function: {en: "Switch C, out/in", de: "Schalter C, Aus-/Eingang"}, type: io}
+    - {number: "10", name: "SIG D OUT/IN", function: {en: "Switch D, out/in", de: "Schalter D, Aus-/Eingang"}, type: io}
+    - {number: "11", name: "SIG D IN/OUT", function: {en: "Switch D, in/out", de: "Schalter D, Ein-/Ausgang"}, type: io}
+    - {number: "12", name: "CONTROL D", function: {en: "Control of switch D: high switches it on", de: "Steuereingang von Schalter D: high schaltet ihn ein"}, type: signal}
+    - {number: "13", name: "CONTROL A", function: {en: "Control of switch A: high switches it on", de: "Steuereingang von Schalter A: high schaltet ihn ein"}, type: signal}
+    - {number: "14", name: "VDD", function: {en: "Positive supply: CD4066B 3 V to 18 V; SN74HC4066 (VCC) up to 6 V", de: "Positive Versorgung: CD4066B 3 V bis 18 V; SN74HC4066 (VCC) bis 6 V"}, type: power}
+
+- id: cd74hc4067
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD74HC4067 (DIP-24)", da: "CD74HC4067 (DIP-24)", de: "CD74HC4067 (DIP-24)", el: "CD74HC4067 (DIP-24)", en: "CD74HC4067 (DIP-24)", es: "CD74HC4067 (DIP-24)", fr: "CD74HC4067 (DIP-24)", hi: "CD74HC4067 (DIP-24)", it: "CD74HC4067 (DIP-24)", ja: "CD74HC4067 (DIP-24)", nl: "CD74HC4067 (DIP-24)", "no": "CD74HC4067 (DIP-24)", pl: "CD74HC4067 (DIP-24)", pt: "CD74HC4067 (DIP-24)", sv: "CD74HC4067 (DIP-24)", zh: "CD74HC4067 (DIP-24)"}
+  doc: {en: "16-channel analog multiplexer and demultiplexer with four select inputs and an active-low enable, drawn as the 24-pin DIP from above; TI's pin figure (N, DW or DB package) serves the 24-pin PDIP, SOIC and SSOP alike.", de: "Analogmultiplexer und -Demultiplexer mit 16 Kanälen, vier Auswahleingängen und einer Freigabe mit aktiv low, gezeichnet als 24-poliges DIP von oben; TIs Pinbelegung (Gehäuse N, DW oder DB) gilt für PDIP, SOIC und SSOP mit 24 Pins gleichermaßen."}
+  notes: {en: "Supply 2 V to 6 V (the CD74HCT4067: 4.5 V to 5.5 V). S3, S2, S1 and S0 select the channel as a binary number, S0 is the lowest bit. E is active low: with E high no channel is on. The switches conduct both ways and break before they make; the signal must stay between GND and VCC, there is no negative supply pin. Typical on-resistance 70 Ω at 4.5 V. The channels count backwards along both sides: I7 down to I0 on pins 2 to 9, I15 down to I8 on pins 16 to 23. S2 and S3 are swapped against the order of S0 and S1: S0 is pin 10, S1 pin 11, S3 pin 13 and S2 pin 14. Breakout boards print their own labels (often SIG, C0 to C15, EN); the silk screen decides there.", de: "Versorgung 2 V bis 6 V (CD74HCT4067: 4,5 V bis 5,5 V). S3, S2, S1 und S0 wählen den Kanal als Binärzahl, S0 ist das niedrigste Bit. E ist aktiv low: Bei E high ist kein Kanal eingeschaltet. Die Schalter leiten in beide Richtungen und unterbrechen vor dem Schließen (break before make); das Signal muss zwischen GND und VCC bleiben, einen Pin für eine negative Versorgung gibt es nicht. Typischer Einschaltwiderstand 70 Ω bei 4,5 V. Die Kanäle zählen an beiden Seiten rückwärts: I7 bis I0 an den Pins 2 bis 9, I15 bis I8 an den Pins 16 bis 23. S2 und S3 liegen gegenüber der Reihenfolge von S0 und S1 vertauscht: S0 ist Pin 10, S1 Pin 11, S3 Pin 13 und S2 Pin 14. Breakout-Platinen tragen eigene Beschriftungen (oft SIG, C0 bis C15, EN); dort entscheidet der Aufdruck."}
+  tags: ["cd74hc4067", "74hc4067", "hc4067", "4067", "cd74hct4067", "74hct4067", "analog multiplexer", "analogmultiplexer", "analog switch", "analogschalter", "mux", "demux", "16-channel", "16-kanal", "multiplexer breakout", "soic24", "so24", "ssop24", "dip24", "dip-24"]
+  source: "Texas Instruments CD74HC4067, CD74HCT4067 datasheet SCHS209D (December 2024), section 4, Figure 4-1 and pin table, and Table 4-1 truth table"
+  shape:
+    type: dip
+    pins: 24
+  pins:
+    - {number: "1", name: "COMMON INPUT/OUTPUT", function: {en: "Common in/out: connected to the selected channel", de: "Gemeinsamer Ein-/Ausgang: mit dem gewählten Kanal verbunden"}, type: io}
+    - {number: "2", name: "I7", function: {en: "Channel 7 in/out", de: "Kanal 7, Ein-/Ausgang"}, type: io}
+    - {number: "3", name: "I6", function: {en: "Channel 6 in/out", de: "Kanal 6, Ein-/Ausgang"}, type: io}
+    - {number: "4", name: "I5", function: {en: "Channel 5 in/out", de: "Kanal 5, Ein-/Ausgang"}, type: io}
+    - {number: "5", name: "I4", function: {en: "Channel 4 in/out", de: "Kanal 4, Ein-/Ausgang"}, type: io}
+    - {number: "6", name: "I3", function: {en: "Channel 3 in/out", de: "Kanal 3, Ein-/Ausgang"}, type: io}
+    - {number: "7", name: "I2", function: {en: "Channel 2 in/out", de: "Kanal 2, Ein-/Ausgang"}, type: io}
+    - {number: "8", name: "I1", function: {en: "Channel 1 in/out", de: "Kanal 1, Ein-/Ausgang"}, type: io}
+    - {number: "9", name: "I0", function: {en: "Channel 0 in/out", de: "Kanal 0, Ein-/Ausgang"}, type: io}
+    - {number: "10", name: "S0", function: {en: "Channel select S0, least significant bit", de: "Kanalauswahl S0, niederwertigstes Bit"}, type: signal}
+    - {number: "11", name: "S1", function: {en: "Channel select S1", de: "Kanalauswahl S1"}, type: signal}
+    - {number: "12", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "13", name: "S3", function: {en: "Channel select S3, most significant bit", de: "Kanalauswahl S3, höchstwertiges Bit"}, type: signal}
+    - {number: "14", name: "S2", function: {en: "Channel select S2", de: "Kanalauswahl S2"}, type: signal}
+    - {number: "15", name: "E", function: {en: "Enable, active low: high switches all channels off", de: "Freigabe, aktiv low: high schaltet alle Kanäle ab"}, type: signal}
+    - {number: "16", name: "I15", function: {en: "Channel 15 in/out", de: "Kanal 15, Ein-/Ausgang"}, type: io}
+    - {number: "17", name: "I14", function: {en: "Channel 14 in/out", de: "Kanal 14, Ein-/Ausgang"}, type: io}
+    - {number: "18", name: "I13", function: {en: "Channel 13 in/out", de: "Kanal 13, Ein-/Ausgang"}, type: io}
+    - {number: "19", name: "I12", function: {en: "Channel 12 in/out", de: "Kanal 12, Ein-/Ausgang"}, type: io}
+    - {number: "20", name: "I11", function: {en: "Channel 11 in/out", de: "Kanal 11, Ein-/Ausgang"}, type: io}
+    - {number: "21", name: "I10", function: {en: "Channel 10 in/out", de: "Kanal 10, Ein-/Ausgang"}, type: io}
+    - {number: "22", name: "I9", function: {en: "Channel 9 in/out", de: "Kanal 9, Ein-/Ausgang"}, type: io}
+    - {number: "23", name: "I8", function: {en: "Channel 8 in/out", de: "Kanal 8, Ein-/Ausgang"}, type: io}
+    - {number: "24", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: sn74hc125
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC125 (DIP-14)", da: "SN74HC125 (DIP-14)", de: "SN74HC125 (DIP-14)", el: "SN74HC125 (DIP-14)", en: "SN74HC125 (DIP-14)", es: "SN74HC125 (DIP-14)", fr: "SN74HC125 (DIP-14)", hi: "SN74HC125 (DIP-14)", it: "SN74HC125 (DIP-14)", ja: "SN74HC125 (DIP-14)", nl: "SN74HC125 (DIP-14)", "no": "SN74HC125 (DIP-14)", pl: "SN74HC125 (DIP-14)", pt: "SN74HC125 (DIP-14)", sv: "SN74HC125 (DIP-14)", zh: "SN74HC125 (DIP-14)"}
+  doc: {en: "Quad non-inverting bus buffer with 3-state outputs and one active-low output enable per buffer, drawn as the 14-pin PDIP from above.", de: "Vierfacher nicht invertierender Bustreiber mit Tri-State-Ausgängen und je einer Ausgangsfreigabe mit aktiv low, gezeichnet als 14-poliges PDIP von oben."}
+  notes: {en: "Supply 2 V to 6 V. Each buffer passes A to Y while its OE is low; with OE high the output is high-impedance. The order differs between the two sides: buffers 1 and 2 run OE, A, Y by rising pin number (pins 1 to 6), buffers 3 and 4 run Y, A, OE (3Y pin 8, 3A pin 9, 3OE pin 10; 4Y pin 11, 4A pin 12, 4OE pin 13). Terminate the inputs of unused buffers at VCC or GND and leave their outputs open. The 74HC126 has the same pin assignment with active-high enables (onsemi).", de: "Versorgung 2 V bis 6 V. Jeder Puffer gibt A an Y weiter, solange sein OE low ist; bei OE high ist der Ausgang hochohmig. Die Reihenfolge ist auf beiden Seiten verschieden: Bei Puffer 1 und 2 folgen OE, A, Y mit steigender Pin-Nummer (Pins 1 bis 6), bei Puffer 3 und 4 Y, A, OE (3Y Pin 8, 3A Pin 9, 3OE Pin 10; 4Y Pin 11, 4A Pin 12, 4OE Pin 13). Die Eingänge unbenutzter Puffer an VCC oder GND legen und ihre Ausgänge offen lassen. Der 74HC126 hat die gleiche Pinbelegung mit Freigaben, die aktiv high sind (onsemi)."}
+  tags: ["sn74hc125", "74hc125", "hc125", "74125", "125", "mc74hc125a", "74hc126", "buffer", "puffer", "bus buffer", "bustreiber", "3-state", "tri-state", "level shifter", "pegelwandler", "logic", "logik", "dip14", "dip-14"]
+  source: "Texas Instruments SN74HC125, SN54HC125 datasheet SCLS104F (April 2021), section 5, Figure 5-1 and table Pin Functions; cross-checked against onsemi MC74HC125A/D Rev. 18 (September 2026), page 2, Figures 1 and 2"
+  shape:
+    type: dip
+    pins: 14
+  pins:
+    - {number: "1", name: "1OE", function: {en: "Buffer 1, output enable, active low: high makes 1Y high-impedance", de: "Puffer 1, Ausgangsfreigabe, aktiv low: high schaltet 1Y hochohmig"}, type: signal}
+    - {number: "2", name: "1A", function: {en: "Buffer 1, input", de: "Puffer 1, Eingang"}, type: signal}
+    - {number: "3", name: "1Y", function: {en: "Buffer 1, output", de: "Puffer 1, Ausgang"}, type: signal}
+    - {number: "4", name: "2OE", function: {en: "Buffer 2, output enable, active low: high makes 2Y high-impedance", de: "Puffer 2, Ausgangsfreigabe, aktiv low: high schaltet 2Y hochohmig"}, type: signal}
+    - {number: "5", name: "2A", function: {en: "Buffer 2, input", de: "Puffer 2, Eingang"}, type: signal}
+    - {number: "6", name: "2Y", function: {en: "Buffer 2, output", de: "Puffer 2, Ausgang"}, type: signal}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "8", name: "3Y", function: {en: "Buffer 3, output", de: "Puffer 3, Ausgang"}, type: signal}
+    - {number: "9", name: "3A", function: {en: "Buffer 3, input", de: "Puffer 3, Eingang"}, type: signal}
+    - {number: "10", name: "3OE", function: {en: "Buffer 3, output enable, active low: high makes 3Y high-impedance", de: "Puffer 3, Ausgangsfreigabe, aktiv low: high schaltet 3Y hochohmig"}, type: signal}
+    - {number: "11", name: "4Y", function: {en: "Buffer 4, output", de: "Puffer 4, Ausgang"}, type: signal}
+    - {number: "12", name: "4A", function: {en: "Buffer 4, input", de: "Puffer 4, Eingang"}, type: signal}
+    - {number: "13", name: "4OE", function: {en: "Buffer 4, output enable, active low: high makes 4Y high-impedance", de: "Puffer 4, Ausgangsfreigabe, aktiv low: high schaltet 4Y hochohmig"}, type: signal}
+    - {number: "14", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: cd4060
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4060B (DIP-16)", da: "CD4060B (DIP-16)", de: "CD4060B (DIP-16)", el: "CD4060B (DIP-16)", en: "CD4060B (DIP-16)", es: "CD4060B (DIP-16)", fr: "CD4060B (DIP-16)", hi: "CD4060B (DIP-16)", it: "CD4060B (DIP-16)", ja: "CD4060B (DIP-16)", nl: "CD4060B (DIP-16)", "no": "CD4060B (DIP-16)", pl: "CD4060B (DIP-16)", pt: "CD4060B (DIP-16)", sv: "CD4060B (DIP-16)", zh: "CD4060B (DIP-16)"}
+  doc: {en: "CMOS 14-stage ripple-carry binary counter and divider with a built-in oscillator for an RC network or a crystal, drawn as the 16-pin PDIP from above.", de: "CMOS-Binärzähler und -Teiler mit 14 Stufen und eingebautem Oszillator für ein RC-Glied oder einen Quarz, gezeichnet als 16-poliges PDIP von oben."}
+  notes: {en: "Supply 3 V to 18 V (20 V absolute maximum). Only ten of the fourteen stages have a pin: Q4 to Q10 and Q12 to Q14; Q1, Q2, Q3 and Q11 are not brought out. Qn divides the clock by 2 to the power n (Q4 by 16, Q14 by 16384). The counter advances on the falling edge at pin 11. RESET is active high: it sets all stages to zero and stops the oscillator; hold it low to count. RC oscillator (TI Fig. 12): RS from pin 11, RX from pin 10 and CX from pin 9 meet in one node; the period is about 2.2 × RX × CX and RS should be 2 to 10 times RX. TI does not recommend the RC oscillator below 7 V when RX is under 50 kΩ. A crystal goes between pin 11 and pin 10. onsemi calls pin 11 CLOCK, pin 10 OUT 1 and pin 9 OUT 2.", de: "Versorgung 3 V bis 18 V (20 V absoluter Grenzwert). Nur zehn der vierzehn Stufen haben einen Pin: Q4 bis Q10 und Q12 bis Q14; Q1, Q2, Q3 und Q11 sind nicht herausgeführt. Qn teilt den Takt durch 2 hoch n (Q4 durch 16, Q14 durch 16384). Der Zähler schaltet mit der fallenden Flanke an Pin 11 weiter. RESET ist aktiv high: Es setzt alle Stufen auf null und hält den Oszillator an; zum Zählen auf low halten. RC-Oszillator (TI Bild 12): RS von Pin 11, RX von Pin 10 und CX von Pin 9 treffen sich in einem Knoten; die Periode ist etwa 2,2 × RX × CX, und RS soll das 2- bis 10-Fache von RX betragen. TI empfiehlt den RC-Oszillator nicht unter 7 V, wenn RX kleiner als 50 kΩ ist. Ein Quarz kommt zwischen Pin 11 und Pin 10. onsemi nennt Pin 11 CLOCK, Pin 10 OUT 1 und Pin 9 OUT 2."}
+  tags: ["cd4060", "cd4060b", "4060", "mc14060b", "hef4060", "binary counter", "binärzähler", "ripple counter", "divider", "frequency divider", "frequenzteiler", "teiler", "oscillator", "oszillator", "timer", "32768", "cmos", "4000", "logic", "logik", "dip16", "dip-16"]
+  source: "Texas Instruments CD4060B datasheet SCHS049C (October 2003), page 1 functional diagram and page 4 terminal diagram (top view), Figs. 12 and 13; cross-checked against onsemi MC14060B/D Rev. 11 (March 2022), page 1, pin assignment"
+  shape:
+    type: dip
+    pins: 16
+  pins:
+    - {number: "1", name: "Q12", function: {en: "Counter output of stage 12: clock divided by 4096", de: "Zählerausgang der Stufe 12: Takt geteilt durch 4096"}, type: data}
+    - {number: "2", name: "Q13", function: {en: "Counter output of stage 13: clock divided by 8192", de: "Zählerausgang der Stufe 13: Takt geteilt durch 8192"}, type: data}
+    - {number: "3", name: "Q14", function: {en: "Counter output of stage 14: clock divided by 16384", de: "Zählerausgang der Stufe 14: Takt geteilt durch 16384"}, type: data}
+    - {number: "4", name: "Q6", function: {en: "Counter output of stage 6: clock divided by 64", de: "Zählerausgang der Stufe 6: Takt geteilt durch 64"}, type: data}
+    - {number: "5", name: "Q5", function: {en: "Counter output of stage 5: clock divided by 32", de: "Zählerausgang der Stufe 5: Takt geteilt durch 32"}, type: data}
+    - {number: "6", name: "Q7", function: {en: "Counter output of stage 7: clock divided by 128", de: "Zählerausgang der Stufe 7: Takt geteilt durch 128"}, type: data}
+    - {number: "7", name: "Q4", function: {en: "Counter output of stage 4: clock divided by 16", de: "Zählerausgang der Stufe 4: Takt geteilt durch 16"}, type: data}
+    - {number: "8", name: "VSS", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "9", name: "φO", function: {en: "Oscillator output: the capacitor of the RC network connects here", de: "Oszillatorausgang: hier wird der Kondensator des RC-Glieds angeschlossen"}, type: signal}
+    - {number: "10", name: "~φO", function: {en: "Inverted oscillator output: the timing resistor of the RC network or the crystal connects here", de: "Invertierter Oszillatorausgang: hier wird der frequenzbestimmende Widerstand des RC-Glieds oder der Quarz angeschlossen"}, type: signal}
+    - {number: "11", name: "φI", function: {en: "Clock and oscillator input with Schmitt trigger: the counter advances on the falling edge", de: "Takt- und Oszillatoreingang mit Schmitt-Trigger: der Zähler schaltet mit der fallenden Flanke weiter"}, type: signal}
+    - {number: "12", name: "RESET", function: {en: "Reset, active high: sets all stages to zero and stops the oscillator", de: "Reset, aktiv high: setzt alle Stufen auf null und hält den Oszillator an"}, type: signal}
+    - {number: "13", name: "Q9", function: {en: "Counter output of stage 9: clock divided by 512", de: "Zählerausgang der Stufe 9: Takt geteilt durch 512"}, type: data}
+    - {number: "14", name: "Q8", function: {en: "Counter output of stage 8: clock divided by 256", de: "Zählerausgang der Stufe 8: Takt geteilt durch 256"}, type: data}
+    - {number: "15", name: "Q10", function: {en: "Counter output of stage 10: clock divided by 1024", de: "Zählerausgang der Stufe 10: Takt geteilt durch 1024"}, type: data}
+    - {number: "16", name: "VDD", function: {en: "Supply, 3 V to 18 V", de: "Versorgung, 3 V bis 18 V"}, type: power}
+
+- id: cd4040
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4040B (DIP-16)", da: "CD4040B (DIP-16)", de: "CD4040B (DIP-16)", el: "CD4040B (DIP-16)", en: "CD4040B (DIP-16)", es: "CD4040B (DIP-16)", fr: "CD4040B (DIP-16)", hi: "CD4040B (DIP-16)", it: "CD4040B (DIP-16)", ja: "CD4040B (DIP-16)", nl: "CD4040B (DIP-16)", "no": "CD4040B (DIP-16)", pl: "CD4040B (DIP-16)", pt: "CD4040B (DIP-16)", sv: "CD4040B (DIP-16)", zh: "CD4040B (DIP-16)"}
+  doc: {en: "CMOS 12-stage ripple-carry binary counter and divider with all twelve outputs brought out, drawn as the 16-pin PDIP from above.", de: "CMOS-Binärzähler und -Teiler mit 12 Stufen, alle zwölf Ausgänge herausgeführt, gezeichnet als 16-poliges PDIP von oben."}
+  notes: {en: "Supply 3 V to 18 V (20 V absolute maximum). The counter advances on the falling edge of the clock at pin 10; the input has a Schmitt trigger, so slow edges are allowed. R (pin 11) is active high: a high level sets all outputs low; hold it low to count. Qn divides the clock by 2 to the power n (Q1 by 2, Q12 by 4096). The outputs are scattered around the package: Q1 is pin 9, Q2 pin 7, Q3 pin 6, Q4 pin 5, Q5 pin 3, Q6 pin 2, Q7 pin 4, Q8 pin 13, Q9 pin 12, Q10 pin 14, Q11 pin 15 and Q12 pin 1. It is a ripple counter: the outputs do not change at the same instant, so decoded states can show short glitches. The CD4020B and CD4060B have other pin assignments.", de: "Versorgung 3 V bis 18 V (20 V absoluter Grenzwert). Der Zähler schaltet mit der fallenden Flanke des Takts an Pin 10 weiter; der Eingang hat einen Schmitt-Trigger, langsame Flanken sind also erlaubt. R (Pin 11) ist aktiv high: Ein High-Pegel setzt alle Ausgänge auf low; zum Zählen auf low halten. Qn teilt den Takt durch 2 hoch n (Q1 durch 2, Q12 durch 4096). Die Ausgänge liegen verstreut am Gehäuse: Q1 ist Pin 9, Q2 Pin 7, Q3 Pin 6, Q4 Pin 5, Q5 Pin 3, Q6 Pin 2, Q7 Pin 4, Q8 Pin 13, Q9 Pin 12, Q10 Pin 14, Q11 Pin 15 und Q12 Pin 1. Es ist ein asynchroner Zähler (Ripple Counter): Die Ausgänge schalten nicht gleichzeitig, dekodierte Zustände können also kurze Störimpulse zeigen. CD4020B und CD4060B haben andere Pinbelegungen."}
+  tags: ["cd4040", "cd4040b", "4040", "mc14040b", "hef4040", "binary counter", "binärzähler", "ripple counter", "divider", "frequency divider", "frequenzteiler", "teiler", "counter", "zähler", "cmos", "4000", "logic", "logik", "dip16", "dip-16"]
+  source: "Texas Instruments CD4020B, CD4024B, CD4040B datasheet SCHS030D (December 2003), page 1, terminal assignment CD4040B (top view) and CD4040B functional diagram; cross-checked against onsemi MC14040B/D Rev. 12 (March 2022), page 1, pin assignment"
+  shape:
+    type: dip
+    pins: 16
+  pins:
+    - {number: "1", name: "Q12", function: {en: "Counter output of stage 12: clock divided by 4096", de: "Zählerausgang der Stufe 12: Takt geteilt durch 4096"}, type: data}
+    - {number: "2", name: "Q6", function: {en: "Counter output of stage 6: clock divided by 64", de: "Zählerausgang der Stufe 6: Takt geteilt durch 64"}, type: data}
+    - {number: "3", name: "Q5", function: {en: "Counter output of stage 5: clock divided by 32", de: "Zählerausgang der Stufe 5: Takt geteilt durch 32"}, type: data}
+    - {number: "4", name: "Q7", function: {en: "Counter output of stage 7: clock divided by 128", de: "Zählerausgang der Stufe 7: Takt geteilt durch 128"}, type: data}
+    - {number: "5", name: "Q4", function: {en: "Counter output of stage 4: clock divided by 16", de: "Zählerausgang der Stufe 4: Takt geteilt durch 16"}, type: data}
+    - {number: "6", name: "Q3", function: {en: "Counter output of stage 3: clock divided by 8", de: "Zählerausgang der Stufe 3: Takt geteilt durch 8"}, type: data}
+    - {number: "7", name: "Q2", function: {en: "Counter output of stage 2: clock divided by 4", de: "Zählerausgang der Stufe 2: Takt geteilt durch 4"}, type: data}
+    - {number: "8", name: "VSS", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "9", name: "Q1", function: {en: "Counter output of stage 1: clock divided by 2", de: "Zählerausgang der Stufe 1: Takt geteilt durch 2"}, type: data}
+    - {number: "10", name: "φ", function: {en: "Clock input with Schmitt trigger: the counter advances on the falling edge", de: "Takteingang mit Schmitt-Trigger: der Zähler schaltet mit der fallenden Flanke weiter"}, type: signal}
+    - {number: "11", name: "R", function: {en: "Reset, active high: sets all outputs low", de: "Reset, aktiv high: setzt alle Ausgänge auf low"}, type: signal}
+    - {number: "12", name: "Q9", function: {en: "Counter output of stage 9: clock divided by 512", de: "Zählerausgang der Stufe 9: Takt geteilt durch 512"}, type: data}
+    - {number: "13", name: "Q8", function: {en: "Counter output of stage 8: clock divided by 256", de: "Zählerausgang der Stufe 8: Takt geteilt durch 256"}, type: data}
+    - {number: "14", name: "Q10", function: {en: "Counter output of stage 10: clock divided by 1024", de: "Zählerausgang der Stufe 10: Takt geteilt durch 1024"}, type: data}
+    - {number: "15", name: "Q11", function: {en: "Counter output of stage 11: clock divided by 2048", de: "Zählerausgang der Stufe 11: Takt geteilt durch 2048"}, type: data}
+    - {number: "16", name: "VDD", function: {en: "Supply, 3 V to 18 V", de: "Versorgung, 3 V bis 18 V"}, type: power}
+
+- id: cd4093
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4093B (DIP-14)", da: "CD4093B (DIP-14)", de: "CD4093B (DIP-14)", el: "CD4093B (DIP-14)", en: "CD4093B (DIP-14)", es: "CD4093B (DIP-14)", fr: "CD4093B (DIP-14)", hi: "CD4093B (DIP-14)", it: "CD4093B (DIP-14)", ja: "CD4093B (DIP-14)", nl: "CD4093B (DIP-14)", "no": "CD4093B (DIP-14)", pl: "CD4093B (DIP-14)", pt: "CD4093B (DIP-14)", sv: "CD4093B (DIP-14)", zh: "CD4093B (DIP-14)"}
+  doc: {en: "Quad 2-input NAND gate with Schmitt-trigger inputs (CMOS 4000 series), drawn as the 14-pin PDIP from above.", de: "Vierfach-NAND-Gatter mit 2 Eingängen und Schmitt-Trigger-Eingängen (CMOS-4000er-Reihe), gezeichnet als 14-poliges PDIP von oben."}
+  notes: {en: "Supply 3 V to 18 V (20 V absolute maximum). Both inputs of every gate have hysteresis, typically 0.9 V at 5 V and 2.3 V at 10 V, and there is no limit on the input rise and fall times. The outputs sit in the middle of each side, J on pin 3 and K on pin 4, L on pin 10 and M on pin 11; the inputs take the outer pins. This is the pin assignment of the CD4011B, not that of the 74HC00. One gate makes an oscillator (TI Fig. 18): a resistor from the output back to one input, a capacitor from that input to VSS, the other input at VDD or used as the enable. Tie unused inputs to VSS or VDD.", de: "Versorgung 3 V bis 18 V (20 V absoluter Grenzwert). Beide Eingänge jedes Gatters haben Hysterese, typisch 0,9 V bei 5 V und 2,3 V bei 10 V, und die Anstiegs- und Abfallzeit am Eingang ist nicht begrenzt. Die Ausgänge liegen in der Mitte jeder Seite, J an Pin 3 und K an Pin 4, L an Pin 10 und M an Pin 11; die Eingänge belegen die äußeren Pins. Das ist die Pinbelegung des CD4011B, nicht die des 74HC00. Ein Gatter ergibt einen Oszillator (TI Bild 18): ein Widerstand vom Ausgang zurück an einen Eingang, ein Kondensator von diesem Eingang nach VSS, der andere Eingang an VDD oder als Freigabe. Unbenutzte Eingänge an VSS oder VDD legen."}
+  tags: ["cd4093", "cd4093b", "4093", "mc14093b", "hef4093", "nand", "schmitt trigger", "schmitt-trigger", "hysteresis", "hysterese", "oscillator", "oszillator", "debounce", "entprellen", "gate", "gatter", "cmos", "4000", "logic", "logik", "dip14", "dip-14"]
+  source: "Texas Instruments CD4093B datasheet SCHS115D (September 2003), page 1 functional diagram and page 4 terminal assignment (top view); cross-checked against onsemi MC14093B/D Rev. 11 (August 2025), page 1, pin assignment"
+  shape:
+    type: dip
+    pins: 14
+  pins:
+    - {number: "1", name: "A", function: {en: "Gate 1, input A", de: "Gatter 1, Eingang A"}, type: signal}
+    - {number: "2", name: "B", function: {en: "Gate 1, input B", de: "Gatter 1, Eingang B"}, type: signal}
+    - {number: "3", name: "J", function: {en: "Gate 1, output J: NAND of A and B", de: "Gatter 1, Ausgang J: NAND aus A und B"}, type: signal}
+    - {number: "4", name: "K", function: {en: "Gate 2, output K: NAND of C and D", de: "Gatter 2, Ausgang K: NAND aus C und D"}, type: signal}
+    - {number: "5", name: "C", function: {en: "Gate 2, input C", de: "Gatter 2, Eingang C"}, type: signal}
+    - {number: "6", name: "D", function: {en: "Gate 2, input D", de: "Gatter 2, Eingang D"}, type: signal}
+    - {number: "7", name: "VSS", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "8", name: "E", function: {en: "Gate 3, input E", de: "Gatter 3, Eingang E"}, type: signal}
+    - {number: "9", name: "F", function: {en: "Gate 3, input F", de: "Gatter 3, Eingang F"}, type: signal}
+    - {number: "10", name: "L", function: {en: "Gate 3, output L: NAND of E and F", de: "Gatter 3, Ausgang L: NAND aus E und F"}, type: signal}
+    - {number: "11", name: "M", function: {en: "Gate 4, output M: NAND of G and H", de: "Gatter 4, Ausgang M: NAND aus G und H"}, type: signal}
+    - {number: "12", name: "G", function: {en: "Gate 4, input G", de: "Gatter 4, Eingang G"}, type: signal}
+    - {number: "13", name: "H", function: {en: "Gate 4, input H", de: "Gatter 4, Eingang H"}, type: signal}
+    - {number: "14", name: "VDD", function: {en: "Supply, 3 V to 18 V", de: "Versorgung, 3 V bis 18 V"}, type: power}
+
+- id: cd4081
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4081B (DIP-14)", da: "CD4081B (DIP-14)", de: "CD4081B (DIP-14)", el: "CD4081B (DIP-14)", en: "CD4081B (DIP-14)", es: "CD4081B (DIP-14)", fr: "CD4081B (DIP-14)", hi: "CD4081B (DIP-14)", it: "CD4081B (DIP-14)", ja: "CD4081B (DIP-14)", nl: "CD4081B (DIP-14)", "no": "CD4081B (DIP-14)", pl: "CD4081B (DIP-14)", pt: "CD4081B (DIP-14)", sv: "CD4081B (DIP-14)", zh: "CD4081B (DIP-14)"}
+  doc: {en: "Quad 2-input AND gate (CMOS 4000 series), drawn as the 14-pin PDIP from above.", de: "Vierfach-UND-Gatter mit 2 Eingängen (CMOS-4000er-Reihe), gezeichnet als 14-poliges PDIP von oben."}
+  notes: {en: "Supply 3 V to 18 V (20 V absolute maximum). The outputs sit in the middle of each side, J on pin 3 and K on pin 4, L on pin 10 and M on pin 11; the inputs take the outer pins. This is the pin assignment of the CD4011B and CD4071B, not that of the 74HC08: pins 4 and 10 are outputs here and inputs on the 74HC08, pins 6 and 8 the other way round. Tie unused inputs to VSS or VDD; onsemi advises VDD for the unused input of an AND gate that is in use.", de: "Versorgung 3 V bis 18 V (20 V absoluter Grenzwert). Die Ausgänge liegen in der Mitte jeder Seite, J an Pin 3 und K an Pin 4, L an Pin 10 und M an Pin 11; die Eingänge belegen die äußeren Pins. Das ist die Pinbelegung des CD4011B und CD4071B, nicht die des 74HC08: Pin 4 und 10 sind hier Ausgänge und beim 74HC08 Eingänge, bei Pin 6 und 8 ist es umgekehrt. Unbenutzte Eingänge an VSS oder VDD legen; onsemi empfiehlt VDD für den unbenutzten Eingang eines benutzten UND-Gatters."}
+  tags: ["cd4081", "cd4081b", "4081", "mc14081b", "hef4081", "and", "und", "gate", "gatter", "cmos", "4000", "logic", "logik", "dip14", "dip-14"]
+  source: "Texas Instruments CD4073B, CD4081B, CD4082B datasheet SCHS057C (September 2003), page 1 CD4081B functional diagram and page 4 terminal assignments CD4081B (top view); cross-checked against onsemi MC14001B/D Rev. 13 (November 2025), page 2, pin assignments MC14081B"
+  shape:
+    type: dip
+    pins: 14
+  pins:
+    - {number: "1", name: "A", function: {en: "Gate 1, input A", de: "Gatter 1, Eingang A"}, type: signal}
+    - {number: "2", name: "B", function: {en: "Gate 1, input B", de: "Gatter 1, Eingang B"}, type: signal}
+    - {number: "3", name: "J", function: {en: "Gate 1, output J: A AND B", de: "Gatter 1, Ausgang J: A UND B"}, type: signal}
+    - {number: "4", name: "K", function: {en: "Gate 2, output K: C AND D", de: "Gatter 2, Ausgang K: C UND D"}, type: signal}
+    - {number: "5", name: "C", function: {en: "Gate 2, input C", de: "Gatter 2, Eingang C"}, type: signal}
+    - {number: "6", name: "D", function: {en: "Gate 2, input D", de: "Gatter 2, Eingang D"}, type: signal}
+    - {number: "7", name: "VSS", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "8", name: "E", function: {en: "Gate 3, input E", de: "Gatter 3, Eingang E"}, type: signal}
+    - {number: "9", name: "F", function: {en: "Gate 3, input F", de: "Gatter 3, Eingang F"}, type: signal}
+    - {number: "10", name: "L", function: {en: "Gate 3, output L: E AND F", de: "Gatter 3, Ausgang L: E UND F"}, type: signal}
+    - {number: "11", name: "M", function: {en: "Gate 4, output M: G AND H", de: "Gatter 4, Ausgang M: G UND H"}, type: signal}
+    - {number: "12", name: "G", function: {en: "Gate 4, input G", de: "Gatter 4, Eingang G"}, type: signal}
+    - {number: "13", name: "H", function: {en: "Gate 4, input H", de: "Gatter 4, Eingang H"}, type: signal}
+    - {number: "14", name: "VDD", function: {en: "Supply, 3 V to 18 V", de: "Versorgung, 3 V bis 18 V"}, type: power}
+
+- id: cd4071
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4071B (DIP-14)", da: "CD4071B (DIP-14)", de: "CD4071B (DIP-14)", el: "CD4071B (DIP-14)", en: "CD4071B (DIP-14)", es: "CD4071B (DIP-14)", fr: "CD4071B (DIP-14)", hi: "CD4071B (DIP-14)", it: "CD4071B (DIP-14)", ja: "CD4071B (DIP-14)", nl: "CD4071B (DIP-14)", "no": "CD4071B (DIP-14)", pl: "CD4071B (DIP-14)", pt: "CD4071B (DIP-14)", sv: "CD4071B (DIP-14)", zh: "CD4071B (DIP-14)"}
+  doc: {en: "Quad 2-input OR gate (CMOS 4000 series), drawn as the 14-pin PDIP from above.", de: "Vierfach-ODER-Gatter mit 2 Eingängen (CMOS-4000er-Reihe), gezeichnet als 14-poliges PDIP von oben."}
+  notes: {en: "Supply 3 V to 18 V (20 V absolute maximum). The outputs sit in the middle of each side, J on pin 3 and K on pin 4, L on pin 10 and M on pin 11; the inputs take the outer pins. This is the pin assignment of the CD4011B and CD4081B, not that of the 74HC32: pins 4 and 10 are outputs here and inputs on the 74HC32, pins 6 and 8 the other way round. Tie unused inputs to VSS or VDD; onsemi advises VSS for the unused input of an OR gate that is in use.", de: "Versorgung 3 V bis 18 V (20 V absoluter Grenzwert). Die Ausgänge liegen in der Mitte jeder Seite, J an Pin 3 und K an Pin 4, L an Pin 10 und M an Pin 11; die Eingänge belegen die äußeren Pins. Das ist die Pinbelegung des CD4011B und CD4081B, nicht die des 74HC32: Pin 4 und 10 sind hier Ausgänge und beim 74HC32 Eingänge, bei Pin 6 und 8 ist es umgekehrt. Unbenutzte Eingänge an VSS oder VDD legen; onsemi empfiehlt VSS für den unbenutzten Eingang eines benutzten ODER-Gatters."}
+  tags: ["cd4071", "cd4071b", "4071", "mc14071b", "hef4071", "or", "oder", "gate", "gatter", "cmos", "4000", "logic", "logik", "dip14", "dip-14"]
+  source: "Texas Instruments CD4071B, CD4072B, CD4075B datasheet SCHS056D (August 2003), page 4 terminal assignments CD4071B (top view) and page 1 CD4071B functional diagram; cross-checked against onsemi MC14001B/D Rev. 13 (November 2025), page 2, pin assignments MC14071B"
+  shape:
+    type: dip
+    pins: 14
+  pins:
+    - {number: "1", name: "A", function: {en: "Gate 1, input A", de: "Gatter 1, Eingang A"}, type: signal}
+    - {number: "2", name: "B", function: {en: "Gate 1, input B", de: "Gatter 1, Eingang B"}, type: signal}
+    - {number: "3", name: "J", function: {en: "Gate 1, output J: A OR B", de: "Gatter 1, Ausgang J: A ODER B"}, type: signal}
+    - {number: "4", name: "K", function: {en: "Gate 2, output K: C OR D", de: "Gatter 2, Ausgang K: C ODER D"}, type: signal}
+    - {number: "5", name: "C", function: {en: "Gate 2, input C", de: "Gatter 2, Eingang C"}, type: signal}
+    - {number: "6", name: "D", function: {en: "Gate 2, input D", de: "Gatter 2, Eingang D"}, type: signal}
+    - {number: "7", name: "VSS", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "8", name: "E", function: {en: "Gate 3, input E", de: "Gatter 3, Eingang E"}, type: signal}
+    - {number: "9", name: "F", function: {en: "Gate 3, input F", de: "Gatter 3, Eingang F"}, type: signal}
+    - {number: "10", name: "L", function: {en: "Gate 3, output L: E OR F", de: "Gatter 3, Ausgang L: E ODER F"}, type: signal}
+    - {number: "11", name: "M", function: {en: "Gate 4, output M: G OR H", de: "Gatter 4, Ausgang M: G ODER H"}, type: signal}
+    - {number: "12", name: "G", function: {en: "Gate 4, input G", de: "Gatter 4, Eingang G"}, type: signal}
+    - {number: "13", name: "H", function: {en: "Gate 4, input H", de: "Gatter 4, Eingang H"}, type: signal}
+    - {number: "14", name: "VDD", function: {en: "Supply, 3 V to 18 V", de: "Versorgung, 3 V bis 18 V"}, type: power}
+
+- id: cd4069
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4069UB (DIP-14)", da: "CD4069UB (DIP-14)", de: "CD4069UB (DIP-14)", el: "CD4069UB (DIP-14)", en: "CD4069UB (DIP-14)", es: "CD4069UB (DIP-14)", fr: "CD4069UB (DIP-14)", hi: "CD4069UB (DIP-14)", it: "CD4069UB (DIP-14)", ja: "CD4069UB (DIP-14)", nl: "CD4069UB (DIP-14)", "no": "CD4069UB (DIP-14)", pl: "CD4069UB (DIP-14)", pt: "CD4069UB (DIP-14)", sv: "CD4069UB (DIP-14)", zh: "CD4069UB (DIP-14)"}
+  doc: {en: "Hex inverter of the unbuffered kind (CMOS 4000 series), drawn as the 14-pin PDIP from above.", de: "Sechsfach-Inverter in ungepufferter Ausführung (CMOS-4000er-Reihe), gezeichnet als 14-poliges PDIP von oben."}
+  notes: {en: "Supply 3 V to 18 V (20 V absolute maximum). On the left side each input sits above its output (A pin 1, G pin 2); on the right side the output has the lower number: J is pin 8 and D pin 9, L is pin 12 and F pin 13. This is the same arrangement as the 74HC04. UB means unbuffered: each inverter is a single stage (onsemi), so its switching point is soft and the part also works as a linear amplifier. That is why TI lists oscillators and high-input-impedance amplifiers among the uses and shows crystal and RC oscillator circuits; for clean logic levels from slow signals a buffered or Schmitt-trigger part is the better choice. Do not leave inputs open; tie unused ones to VSS or VDD.", de: "Versorgung 3 V bis 18 V (20 V absoluter Grenzwert). Links liegt jeder Eingang über seinem Ausgang (A Pin 1, G Pin 2); rechts hat der Ausgang die kleinere Nummer: J ist Pin 8 und D Pin 9, L ist Pin 12 und F Pin 13. Das ist die gleiche Anordnung wie beim 74HC04. UB bedeutet ungepuffert: Jeder Inverter besteht aus einer einzigen Stufe (onsemi), sein Umschaltpunkt ist also weich, und der Baustein arbeitet auch als linearer Verstärker. Deshalb nennt TI Oszillatoren und Verstärker mit hohem Eingangswiderstand als Anwendungen und zeigt Quarz- und RC-Oszillatorschaltungen; für saubere Logikpegel aus langsamen Signalen ist ein gepufferter oder ein Schmitt-Trigger-Baustein die bessere Wahl. Eingänge nicht offen lassen; unbenutzte an VSS oder VDD legen."}
+  tags: ["cd4069", "cd4069ub", "4069", "4069ub", "mc14069ub", "hef4069", "inverter", "hex inverter", "not", "unbuffered", "ungepuffert", "oscillator", "oszillator", "crystal oscillator", "quarzoszillator", "gate", "gatter", "cmos", "4000", "logic", "logik", "dip14", "dip-14"]
+  source: "Texas Instruments CD4069UB datasheet SCHS054E (January 2019), section 5, pin figure and table Pin Functions; cross-checked against onsemi MC14069UB/D Rev. 12 (August 2025), page 1, pin assignment"
+  shape:
+    type: dip
+    pins: 14
+  pins:
+    - {number: "1", name: "A", function: {en: "Inverter 1, input A", de: "Inverter 1, Eingang A"}, type: signal}
+    - {number: "2", name: "G", function: {en: "Inverter 1, output G: inverse of A", de: "Inverter 1, Ausgang G: A invertiert"}, type: signal}
+    - {number: "3", name: "B", function: {en: "Inverter 2, input B", de: "Inverter 2, Eingang B"}, type: signal}
+    - {number: "4", name: "H", function: {en: "Inverter 2, output H: inverse of B", de: "Inverter 2, Ausgang H: B invertiert"}, type: signal}
+    - {number: "5", name: "C", function: {en: "Inverter 3, input C", de: "Inverter 3, Eingang C"}, type: signal}
+    - {number: "6", name: "I", function: {en: "Inverter 3, output I: inverse of C", de: "Inverter 3, Ausgang I: C invertiert"}, type: signal}
+    - {number: "7", name: "VSS", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "8", name: "J", function: {en: "Inverter 4, output J: inverse of D", de: "Inverter 4, Ausgang J: D invertiert"}, type: signal}
+    - {number: "9", name: "D", function: {en: "Inverter 4, input D", de: "Inverter 4, Eingang D"}, type: signal}
+    - {number: "10", name: "K", function: {en: "Inverter 5, output K: inverse of E", de: "Inverter 5, Ausgang K: E invertiert"}, type: signal}
+    - {number: "11", name: "E", function: {en: "Inverter 5, input E", de: "Inverter 5, Eingang E"}, type: signal}
+    - {number: "12", name: "L", function: {en: "Inverter 6, output L: inverse of F", de: "Inverter 6, Ausgang L: F invertiert"}, type: signal}
+    - {number: "13", name: "F", function: {en: "Inverter 6, input F", de: "Inverter 6, Eingang F"}, type: signal}
+    - {number: "14", name: "VDD", function: {en: "Supply, 3 V to 18 V", de: "Versorgung, 3 V bis 18 V"}, type: power}
+
+- id: sn74hc393
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC393 (DIP-14)", da: "SN74HC393 (DIP-14)", de: "SN74HC393 (DIP-14)", el: "SN74HC393 (DIP-14)", en: "SN74HC393 (DIP-14)", es: "SN74HC393 (DIP-14)", fr: "SN74HC393 (DIP-14)", hi: "SN74HC393 (DIP-14)", it: "SN74HC393 (DIP-14)", ja: "SN74HC393 (DIP-14)", nl: "SN74HC393 (DIP-14)", "no": "SN74HC393 (DIP-14)", pl: "SN74HC393 (DIP-14)", pt: "SN74HC393 (DIP-14)", sv: "SN74HC393 (DIP-14)", zh: "SN74HC393 (DIP-14)"}
+  doc: {en: "Dual 4-bit binary ripple counter with one clock and one active-high clear per counter, drawn as the 14-pin PDIP from above.", de: "Zweifacher 4-Bit-Binärzähler (asynchron) mit je einem Takt und einem Löscheingang mit aktiv high, gezeichnet als 14-poliges PDIP von oben."}
+  notes: {en: "Supply 2 V to 6 V. Each counter advances on the falling edge of its CLK; QA is the lowest bit, QD the highest. CLR is active high and acts at once: a high level sets the four outputs low, so hold it low to count. This is the opposite of the 74HC161 and 74HC74, whose clear is active low. Counter 2 mirrors counter 1 on the other side: 2CLK on pin 13 faces 1CLR on pin 2, and its outputs run 2QA pin 11 down to 2QD pin 8. For a divide-by-256 counter connect 1QD to 2CLK. It is a ripple counter, so the outputs do not change at the same instant. Hold unused inputs at VCC or GND.", de: "Versorgung 2 V bis 6 V. Jeder Zähler schaltet mit der fallenden Flanke an seinem CLK weiter; QA ist das niedrigste, QD das höchste Bit. CLR ist aktiv high und wirkt sofort: Ein High-Pegel setzt die vier Ausgänge auf low, zum Zählen also auf low halten. Das ist umgekehrt wie beim 74HC161 und 74HC74, deren Löscheingang aktiv low ist. Zähler 2 liegt gespiegelt zu Zähler 1 auf der anderen Seite: 2CLK an Pin 13 liegt gegenüber von 1CLR an Pin 2, und seine Ausgänge laufen von 2QA an Pin 11 hinunter zu 2QD an Pin 8. Für einen Teiler durch 256 wird 1QD mit 2CLK verbunden. Es ist ein asynchroner Zähler (Ripple Counter), die Ausgänge schalten also nicht gleichzeitig. Unbenutzte Eingänge an VCC oder GND legen."}
+  tags: ["sn74hc393", "74hc393", "hc393", "74393", "393", "mc74hc393a", "counter", "zähler", "binary counter", "binärzähler", "ripple counter", "divider", "frequency divider", "frequenzteiler", "teiler", "logic", "logik", "dip14", "dip-14"]
+  source: "Texas Instruments SN54HC393, SN74HC393 datasheet SCLS143E (December 2024), section 3, pin figure and Table 3-1; cross-checked against onsemi MC74HC393A/D Rev. 10 (September 2026), page 1, pin assignment"
+  shape:
+    type: dip
+    pins: 14
+  pins:
+    - {number: "1", name: "1CLK", function: {en: "Counter 1, clock: counts on the falling edge", de: "Zähler 1, Takt: zählt mit der fallenden Flanke"}, type: signal}
+    - {number: "2", name: "1CLR", function: {en: "Counter 1, clear, active high: high sets 1QA to 1QD low at once", de: "Zähler 1, Löschen, aktiv high: high setzt 1QA bis 1QD sofort auf low"}, type: signal}
+    - {number: "3", name: "1QA", function: {en: "Counter 1, output A, least significant bit", de: "Zähler 1, Ausgang A, niederwertigstes Bit"}, type: data}
+    - {number: "4", name: "1QB", function: {en: "Counter 1, output B", de: "Zähler 1, Ausgang B"}, type: data}
+    - {number: "5", name: "1QC", function: {en: "Counter 1, output C", de: "Zähler 1, Ausgang C"}, type: data}
+    - {number: "6", name: "1QD", function: {en: "Counter 1, output D, most significant bit", de: "Zähler 1, Ausgang D, höchstwertiges Bit"}, type: data}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "8", name: "2QD", function: {en: "Counter 2, output D, most significant bit", de: "Zähler 2, Ausgang D, höchstwertiges Bit"}, type: data}
+    - {number: "9", name: "2QC", function: {en: "Counter 2, output C", de: "Zähler 2, Ausgang C"}, type: data}
+    - {number: "10", name: "2QB", function: {en: "Counter 2, output B", de: "Zähler 2, Ausgang B"}, type: data}
+    - {number: "11", name: "2QA", function: {en: "Counter 2, output A, least significant bit", de: "Zähler 2, Ausgang A, niederwertigstes Bit"}, type: data}
+    - {number: "12", name: "2CLR", function: {en: "Counter 2, clear, active high: high sets 2QA to 2QD low at once", de: "Zähler 2, Löschen, aktiv high: high setzt 2QA bis 2QD sofort auf low"}, type: signal}
+    - {number: "13", name: "2CLK", function: {en: "Counter 2, clock: counts on the falling edge", de: "Zähler 2, Takt: zählt mit der fallenden Flanke"}, type: signal}
+    - {number: "14", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: sn74hc157
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC157 (DIP-16)", da: "SN74HC157 (DIP-16)", de: "SN74HC157 (DIP-16)", el: "SN74HC157 (DIP-16)", en: "SN74HC157 (DIP-16)", es: "SN74HC157 (DIP-16)", fr: "SN74HC157 (DIP-16)", hi: "SN74HC157 (DIP-16)", it: "SN74HC157 (DIP-16)", ja: "SN74HC157 (DIP-16)", nl: "SN74HC157 (DIP-16)", "no": "SN74HC157 (DIP-16)", pl: "SN74HC157 (DIP-16)", pt: "SN74HC157 (DIP-16)", sv: "SN74HC157 (DIP-16)", zh: "SN74HC157 (DIP-16)"}
+  doc: {en: "Quad 2-line to 1-line data selector (multiplexer) with a common select input and a common active-low strobe, drawn as the 16-pin PDIP from above.", de: "Vierfacher 2-zu-1-Datenselektor (Multiplexer) mit gemeinsamem Auswahleingang und gemeinsamem Strobe-Eingang mit aktiv low, gezeichnet als 16-poliges PDIP von oben."}
+  notes: {en: "Supply 2 V to 6 V. One select pin switches all four channels together: A/B low puts 1A to 4A on the outputs, A/B high puts 1B to 4B there; the outputs are not inverted. G is active low: with G high all four outputs are low, whatever the other inputs do; they are not high-impedance, the part has no 3-state outputs. Channels 1 and 2 run A, B, Y by rising pin number (pins 2 to 7); channels 3 and 4 are the other way round, with the output on the lowest number: 3Y pin 9, 3B pin 10, 3A pin 11, 4Y pin 12, 4B pin 13, 4A pin 14. Hold unused inputs at VCC or GND.", de: "Versorgung 2 V bis 6 V. Ein Auswahlpin schaltet alle vier Kanäle gemeinsam um: A/B low legt 1A bis 4A an die Ausgänge, A/B high 1B bis 4B; die Ausgänge sind nicht invertiert. G ist aktiv low: Bei G high sind alle vier Ausgänge low, unabhängig von den übrigen Eingängen; sie sind nicht hochohmig, der Baustein hat keine Tri-State-Ausgänge. Bei Kanal 1 und 2 folgen A, B, Y mit steigender Pin-Nummer (Pins 2 bis 7); bei Kanal 3 und 4 ist es umgekehrt, der Ausgang hat die kleinste Nummer: 3Y Pin 9, 3B Pin 10, 3A Pin 11, 4Y Pin 12, 4B Pin 13, 4A Pin 14. Unbenutzte Eingänge an VCC oder GND legen."}
+  tags: ["sn74hc157", "74hc157", "hc157", "74157", "157", "mc74hc157a", "multiplexer", "mux", "data selector", "datenselektor", "2-to-1", "2:1", "quad multiplexer", "logic", "logik", "dip16", "dip-16"]
+  source: "Texas Instruments SN54HC157, SN74HC157 datasheet SCLS113F (February 2025), section 3, pin figure and table Pin Functions; cross-checked against onsemi MC74HC157A/D Rev. 14 (November 2026), page 2, pin assignment and logic diagram"
+  shape:
+    type: dip
+    pins: 16
+  pins:
+    - {number: "1", name: "A/B", function: {en: "Select: low routes the A inputs to the outputs, high the B inputs", de: "Auswahl: low legt die A-Eingänge an die Ausgänge, high die B-Eingänge"}, type: signal}
+    - {number: "2", name: "1A", function: {en: "Channel 1, data input A", de: "Kanal 1, Dateneingang A"}, type: data}
+    - {number: "3", name: "1B", function: {en: "Channel 1, data input B", de: "Kanal 1, Dateneingang B"}, type: data}
+    - {number: "4", name: "1Y", function: {en: "Channel 1, output", de: "Kanal 1, Ausgang"}, type: data}
+    - {number: "5", name: "2A", function: {en: "Channel 2, data input A", de: "Kanal 2, Dateneingang A"}, type: data}
+    - {number: "6", name: "2B", function: {en: "Channel 2, data input B", de: "Kanal 2, Dateneingang B"}, type: data}
+    - {number: "7", name: "2Y", function: {en: "Channel 2, output", de: "Kanal 2, Ausgang"}, type: data}
+    - {number: "8", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "9", name: "3Y", function: {en: "Channel 3, output", de: "Kanal 3, Ausgang"}, type: data}
+    - {number: "10", name: "3B", function: {en: "Channel 3, data input B", de: "Kanal 3, Dateneingang B"}, type: data}
+    - {number: "11", name: "3A", function: {en: "Channel 3, data input A", de: "Kanal 3, Dateneingang A"}, type: data}
+    - {number: "12", name: "4Y", function: {en: "Channel 4, output", de: "Kanal 4, Ausgang"}, type: data}
+    - {number: "13", name: "4B", function: {en: "Channel 4, data input B", de: "Kanal 4, Dateneingang B"}, type: data}
+    - {number: "14", name: "4A", function: {en: "Channel 4, data input A", de: "Kanal 4, Dateneingang A"}, type: data}
+    - {number: "15", name: "G", function: {en: "Strobe, active low: high forces all four outputs low", de: "Strobe, aktiv low: high setzt alle vier Ausgänge auf low"}, type: signal}
+    - {number: "16", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: sn74hc273
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC273 (DIP-20)", da: "SN74HC273 (DIP-20)", de: "SN74HC273 (DIP-20)", el: "SN74HC273 (DIP-20)", en: "SN74HC273 (DIP-20)", es: "SN74HC273 (DIP-20)", fr: "SN74HC273 (DIP-20)", hi: "SN74HC273 (DIP-20)", it: "SN74HC273 (DIP-20)", ja: "SN74HC273 (DIP-20)", nl: "SN74HC273 (DIP-20)", "no": "SN74HC273 (DIP-20)", pl: "SN74HC273 (DIP-20)", pt: "SN74HC273 (DIP-20)", sv: "SN74HC273 (DIP-20)", zh: "SN74HC273 (DIP-20)"}
+  doc: {en: "Octal D-type flip-flop with a common clock and a common active-low clear, drawn as the 20-pin PDIP from above.", de: "Achtfaches D-Flipflop mit gemeinsamem Takt und gemeinsamem Löscheingang mit aktiv low, gezeichnet als 20-poliges PDIP von oben."}
+  notes: {en: "Supply 2 V to 6 V. A rising edge at CLK stores all eight D inputs at once. CLR is active low and acts at once, without the clock: low sets all eight outputs low, so hold it high for normal operation. The outputs are always driven; the part has no output enable (the 74HC374 and 74HC574 have one instead of the clear). Inputs and outputs are interleaved in the pattern Q, D, D, Q: 1Q pin 2, 1D pin 3, 2D pin 4, 2Q pin 5, and so on up the other side to 8D pin 18 and 8Q pin 19. Hold unused inputs at VCC or GND.", de: "Versorgung 2 V bis 6 V. Eine steigende Flanke an CLK übernimmt alle acht D-Eingänge gleichzeitig. CLR ist aktiv low und wirkt sofort, ohne Takt: low setzt alle acht Ausgänge auf low, im Normalbetrieb also auf high halten. Die Ausgänge sind immer aktiv; der Baustein hat keine Ausgangsfreigabe (74HC374 und 74HC574 haben stattdessen eine Freigabe und keinen Löscheingang). Ein- und Ausgänge wechseln im Muster Q, D, D, Q: 1Q Pin 2, 1D Pin 3, 2D Pin 4, 2Q Pin 5 und so weiter die andere Seite hinauf bis 8D Pin 18 und 8Q Pin 19. Unbenutzte Eingänge an VCC oder GND legen."}
+  tags: ["sn74hc273", "74hc273", "hc273", "74273", "273", "mc74hc273a", "flip-flop", "flipflop", "d flip-flop", "octal flip-flop", "register", "output port", "ausgangsport", "logic", "logik", "dip20", "dip-20"]
+  source: "Texas Instruments SN54HC273, SN74HC273 datasheet SCLS136F (April 2022), section 5, pin figure and Table 5-1; cross-checked against onsemi MC74HC273A/D Rev. 19 (July 2024), page 1, pin assignment"
+  shape:
+    type: dip
+    pins: 20
+  pins:
+    - {number: "1", name: "CLR", function: {en: "Clear, active low: low sets all eight outputs low at once", de: "Löschen, aktiv low: low setzt alle acht Ausgänge sofort auf low"}, type: signal}
+    - {number: "2", name: "1Q", function: {en: "Output 1", de: "Ausgang 1"}, type: data}
+    - {number: "3", name: "1D", function: {en: "Data input 1", de: "Dateneingang 1"}, type: data}
+    - {number: "4", name: "2D", function: {en: "Data input 2", de: "Dateneingang 2"}, type: data}
+    - {number: "5", name: "2Q", function: {en: "Output 2", de: "Ausgang 2"}, type: data}
+    - {number: "6", name: "3Q", function: {en: "Output 3", de: "Ausgang 3"}, type: data}
+    - {number: "7", name: "3D", function: {en: "Data input 3", de: "Dateneingang 3"}, type: data}
+    - {number: "8", name: "4D", function: {en: "Data input 4", de: "Dateneingang 4"}, type: data}
+    - {number: "9", name: "4Q", function: {en: "Output 4", de: "Ausgang 4"}, type: data}
+    - {number: "10", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "11", name: "CLK", function: {en: "Clock: a rising edge stores the eight D inputs", de: "Takt: eine steigende Flanke übernimmt die acht D-Eingänge"}, type: data}
+    - {number: "12", name: "5Q", function: {en: "Output 5", de: "Ausgang 5"}, type: data}
+    - {number: "13", name: "5D", function: {en: "Data input 5", de: "Dateneingang 5"}, type: data}
+    - {number: "14", name: "6D", function: {en: "Data input 6", de: "Dateneingang 6"}, type: data}
+    - {number: "15", name: "6Q", function: {en: "Output 6", de: "Ausgang 6"}, type: data}
+    - {number: "16", name: "7Q", function: {en: "Output 7", de: "Ausgang 7"}, type: data}
+    - {number: "17", name: "7D", function: {en: "Data input 7", de: "Dateneingang 7"}, type: data}
+    - {number: "18", name: "8D", function: {en: "Data input 8", de: "Dateneingang 8"}, type: data}
+    - {number: "19", name: "8Q", function: {en: "Output 8", de: "Ausgang 8"}, type: data}
+    - {number: "20", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: sn74hc374
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC374 (DIP-20)", da: "SN74HC374 (DIP-20)", de: "SN74HC374 (DIP-20)", el: "SN74HC374 (DIP-20)", en: "SN74HC374 (DIP-20)", es: "SN74HC374 (DIP-20)", fr: "SN74HC374 (DIP-20)", hi: "SN74HC374 (DIP-20)", it: "SN74HC374 (DIP-20)", ja: "SN74HC374 (DIP-20)", nl: "SN74HC374 (DIP-20)", "no": "SN74HC374 (DIP-20)", pl: "SN74HC374 (DIP-20)", pt: "SN74HC374 (DIP-20)", sv: "SN74HC374 (DIP-20)", zh: "SN74HC374 (DIP-20)"}
+  doc: {en: "Octal edge-triggered D-type flip-flop with 3-state outputs, a common clock and an active-low output enable, drawn as the 20-pin PDIP from above.", de: "Achtfaches flankengetriggertes D-Flipflop mit Tri-State-Ausgängen, gemeinsamem Takt und Ausgangsfreigabe mit aktiv low, gezeichnet als 20-poliges PDIP von oben."}
+  notes: {en: "Supply 2 V to 6 V. A rising edge at CLK stores all eight D inputs. OE is active low: high makes the eight outputs high-impedance but does not touch the stored data, which can still be clocked in. TI advises a pull-up resistor from OE to VCC so that the outputs stay off during power-up. Inputs and outputs are interleaved in the pattern Q, D, D, Q: 1Q pin 2, 1D pin 3, 2D pin 4, 2Q pin 5, and so on up the other side to 8D pin 18 and 8Q pin 19. The 74HC574 is the same function with all inputs on one side and all outputs on the other; the two are not pin-compatible. The 74HC273 has this pin order with a clear on pin 1 instead of the output enable. Hold unused inputs at VCC or GND.", de: "Versorgung 2 V bis 6 V. Eine steigende Flanke an CLK übernimmt alle acht D-Eingänge. OE ist aktiv low: high schaltet die acht Ausgänge hochohmig, verändert aber die gespeicherten Daten nicht; sie lassen sich weiterhin eintakten. TI empfiehlt einen Pull-up-Widerstand von OE nach VCC, damit die Ausgänge beim Einschalten abgeschaltet bleiben. Ein- und Ausgänge wechseln im Muster Q, D, D, Q: 1Q Pin 2, 1D Pin 3, 2D Pin 4, 2Q Pin 5 und so weiter die andere Seite hinauf bis 8D Pin 18 und 8Q Pin 19. Der 74HC574 hat die gleiche Funktion mit allen Eingängen auf einer und allen Ausgängen auf der anderen Seite; die beiden sind nicht pinkompatibel. Der 74HC273 hat diese Pinreihenfolge mit einem Löscheingang an Pin 1 statt der Ausgangsfreigabe. Unbenutzte Eingänge an VCC oder GND legen."}
+  tags: ["sn74hc374", "74hc374", "hc374", "74374", "374", "mc74hc374a", "flip-flop", "flipflop", "d flip-flop", "octal flip-flop", "register", "3-state", "tri-state", "bus register", "busregister", "logic", "logik", "dip20", "dip-20"]
+  source: "Texas Instruments SN54HC374, SN74HC374 datasheet SCLS141G (April 2022), section 4, pin figure; cross-checked against onsemi MC74HC374A/D Rev. 17 (July 2024), page 1, pin assignment"
+  shape:
+    type: dip
+    pins: 20
+  pins:
+    - {number: "1", name: "OE", function: {en: "Output enable, active low: high makes all outputs high-impedance", de: "Ausgangsfreigabe, aktiv low: high schaltet alle Ausgänge hochohmig"}, type: signal}
+    - {number: "2", name: "1Q", function: {en: "Output 1", de: "Ausgang 1"}, type: data}
+    - {number: "3", name: "1D", function: {en: "Data input 1", de: "Dateneingang 1"}, type: data}
+    - {number: "4", name: "2D", function: {en: "Data input 2", de: "Dateneingang 2"}, type: data}
+    - {number: "5", name: "2Q", function: {en: "Output 2", de: "Ausgang 2"}, type: data}
+    - {number: "6", name: "3Q", function: {en: "Output 3", de: "Ausgang 3"}, type: data}
+    - {number: "7", name: "3D", function: {en: "Data input 3", de: "Dateneingang 3"}, type: data}
+    - {number: "8", name: "4D", function: {en: "Data input 4", de: "Dateneingang 4"}, type: data}
+    - {number: "9", name: "4Q", function: {en: "Output 4", de: "Ausgang 4"}, type: data}
+    - {number: "10", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "11", name: "CLK", function: {en: "Clock: a rising edge stores the eight D inputs", de: "Takt: eine steigende Flanke übernimmt die acht D-Eingänge"}, type: data}
+    - {number: "12", name: "5Q", function: {en: "Output 5", de: "Ausgang 5"}, type: data}
+    - {number: "13", name: "5D", function: {en: "Data input 5", de: "Dateneingang 5"}, type: data}
+    - {number: "14", name: "6D", function: {en: "Data input 6", de: "Dateneingang 6"}, type: data}
+    - {number: "15", name: "6Q", function: {en: "Output 6", de: "Ausgang 6"}, type: data}
+    - {number: "16", name: "7Q", function: {en: "Output 7", de: "Ausgang 7"}, type: data}
+    - {number: "17", name: "7D", function: {en: "Data input 7", de: "Dateneingang 7"}, type: data}
+    - {number: "18", name: "8D", function: {en: "Data input 8", de: "Dateneingang 8"}, type: data}
+    - {number: "19", name: "8Q", function: {en: "Output 8", de: "Ausgang 8"}, type: data}
+    - {number: "20", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: sn74hc574
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC574 (DIP-20)", da: "SN74HC574 (DIP-20)", de: "SN74HC574 (DIP-20)", el: "SN74HC574 (DIP-20)", en: "SN74HC574 (DIP-20)", es: "SN74HC574 (DIP-20)", fr: "SN74HC574 (DIP-20)", hi: "SN74HC574 (DIP-20)", it: "SN74HC574 (DIP-20)", ja: "SN74HC574 (DIP-20)", nl: "SN74HC574 (DIP-20)", "no": "SN74HC574 (DIP-20)", pl: "SN74HC574 (DIP-20)", pt: "SN74HC574 (DIP-20)", sv: "SN74HC574 (DIP-20)", zh: "SN74HC574 (DIP-20)"}
+  doc: {en: "Octal edge-triggered D-type flip-flop with 3-state outputs, inputs on one side and outputs on the other, drawn as the 20-pin PDIP from above.", de: "Achtfaches flankengetriggertes D-Flipflop mit Tri-State-Ausgängen, Eingänge auf der einen und Ausgänge auf der anderen Seite, gezeichnet als 20-poliges PDIP von oben."}
+  notes: {en: "Supply 2 V to 6 V. The inputs 1D to 8D run down the left side (pins 2 to 9) and each output sits straight across: 1Q on pin 19 down to 8Q on pin 12. A rising edge at CLK stores all eight D inputs. OE is active low: high makes the eight outputs high-impedance but does not touch the stored data. The 74HC374 is the same function with interleaved inputs and outputs; the two are not pin-compatible. The 74HC573 has this pin order but is a transparent latch: its pin 11 is a level-sensitive latch enable, not an edge-triggered clock. Hold unused inputs at VCC or GND.", de: "Versorgung 2 V bis 6 V. Die Eingänge 1D bis 8D liegen links untereinander (Pins 2 bis 9), jeder Ausgang liegt direkt gegenüber: 1Q an Pin 19 bis hinunter zu 8Q an Pin 12. Eine steigende Flanke an CLK übernimmt alle acht D-Eingänge. OE ist aktiv low: high schaltet die acht Ausgänge hochohmig, verändert aber die gespeicherten Daten nicht. Der 74HC374 hat die gleiche Funktion mit abwechselnd angeordneten Ein- und Ausgängen; die beiden sind nicht pinkompatibel. Der 74HC573 hat diese Pinreihenfolge, ist aber ein transparentes Latch: Sein Pin 11 ist eine pegelgesteuerte Latch-Freigabe, kein flankengetriggerter Takt. Unbenutzte Eingänge an VCC oder GND legen."}
+  tags: ["sn74hc574", "74hc574", "hc574", "74574", "574", "mc74hc574a", "flip-flop", "flipflop", "d flip-flop", "octal flip-flop", "register", "3-state", "tri-state", "bus register", "busregister", "output port", "ausgangsport", "logic", "logik", "dip20", "dip-20"]
+  source: "Texas Instruments SN54HC574, SN74HC574 datasheet SCLS148H (May 2022), section 4, pin figure; cross-checked against onsemi MC74HC574A/D Rev. 19 (July 2024), page 1, pin assignment"
+  shape:
+    type: dip
+    pins: 20
+  pins:
+    - {number: "1", name: "OE", function: {en: "Output enable, active low: high makes all outputs high-impedance", de: "Ausgangsfreigabe, aktiv low: high schaltet alle Ausgänge hochohmig"}, type: signal}
+    - {number: "2", name: "1D", function: {en: "Data input 1", de: "Dateneingang 1"}, type: data}
+    - {number: "3", name: "2D", function: {en: "Data input 2", de: "Dateneingang 2"}, type: data}
+    - {number: "4", name: "3D", function: {en: "Data input 3", de: "Dateneingang 3"}, type: data}
+    - {number: "5", name: "4D", function: {en: "Data input 4", de: "Dateneingang 4"}, type: data}
+    - {number: "6", name: "5D", function: {en: "Data input 5", de: "Dateneingang 5"}, type: data}
+    - {number: "7", name: "6D", function: {en: "Data input 6", de: "Dateneingang 6"}, type: data}
+    - {number: "8", name: "7D", function: {en: "Data input 7", de: "Dateneingang 7"}, type: data}
+    - {number: "9", name: "8D", function: {en: "Data input 8", de: "Dateneingang 8"}, type: data}
+    - {number: "10", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "11", name: "CLK", function: {en: "Clock: a rising edge stores the eight D inputs", de: "Takt: eine steigende Flanke übernimmt die acht D-Eingänge"}, type: data}
+    - {number: "12", name: "8Q", function: {en: "Output 8", de: "Ausgang 8"}, type: data}
+    - {number: "13", name: "7Q", function: {en: "Output 7", de: "Ausgang 7"}, type: data}
+    - {number: "14", name: "6Q", function: {en: "Output 6", de: "Ausgang 6"}, type: data}
+    - {number: "15", name: "5Q", function: {en: "Output 5", de: "Ausgang 5"}, type: data}
+    - {number: "16", name: "4Q", function: {en: "Output 4", de: "Ausgang 4"}, type: data}
+    - {number: "17", name: "3Q", function: {en: "Output 3", de: "Ausgang 3"}, type: data}
+    - {number: "18", name: "2Q", function: {en: "Output 2", de: "Ausgang 2"}, type: data}
+    - {number: "19", name: "1Q", function: {en: "Output 1", de: "Ausgang 1"}, type: data}
+    - {number: "20", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: sn74hc541
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC541 (DIP-20)", da: "SN74HC541 (DIP-20)", de: "SN74HC541 (DIP-20)", el: "SN74HC541 (DIP-20)", en: "SN74HC541 (DIP-20)", es: "SN74HC541 (DIP-20)", fr: "SN74HC541 (DIP-20)", hi: "SN74HC541 (DIP-20)", it: "SN74HC541 (DIP-20)", ja: "SN74HC541 (DIP-20)", nl: "SN74HC541 (DIP-20)", "no": "SN74HC541 (DIP-20)", pl: "SN74HC541 (DIP-20)", pt: "SN74HC541 (DIP-20)", sv: "SN74HC541 (DIP-20)", zh: "SN74HC541 (DIP-20)"}
+  doc: {en: "Octal non-inverting buffer and line driver with 3-state outputs, inputs on one side and outputs on the other, drawn as the 20-pin PDIP from above.", de: "Achtfacher nicht invertierender Puffer und Leitungstreiber mit Tri-State-Ausgängen, Eingänge auf der einen und Ausgänge auf der anderen Seite, gezeichnet als 20-poliges PDIP von oben."}
+  notes: {en: "Supply 2 V to 6 V. The inputs A1 to A8 run down the left side (pins 2 to 9) and each output sits straight across: Y1 on pin 18 down to Y8 on pin 11. The two output enables are combined: the outputs are active only while OE1 (pin 1) and OE2 (pin 19) are both low; if either one is high, all eight outputs are high-impedance. The 74HC244 is the same kind of buffer in two groups of four with interleaved inputs and outputs; the two are not pin-compatible. Hold unused inputs at VCC or GND.", de: "Versorgung 2 V bis 6 V. Die Eingänge A1 bis A8 liegen links untereinander (Pins 2 bis 9), jeder Ausgang liegt direkt gegenüber: Y1 an Pin 18 bis hinunter zu Y8 an Pin 11. Die beiden Ausgangsfreigaben sind verknüpft: Die Ausgänge sind nur aktiv, solange OE1 (Pin 1) und OE2 (Pin 19) beide low sind; ist eine von beiden high, sind alle acht Ausgänge hochohmig. Der 74HC244 ist ein Puffer gleicher Art in zwei Vierergruppen mit abwechselnd angeordneten Ein- und Ausgängen; die beiden sind nicht pinkompatibel. Unbenutzte Eingänge an VCC oder GND legen."}
+  tags: ["sn74hc541", "74hc541", "hc541", "74541", "541", "mc74hc541a", "buffer", "puffer", "line driver", "leitungstreiber", "bus driver", "bustreiber", "octal buffer", "3-state", "tri-state", "logic", "logik", "dip20", "dip-20"]
+  source: "Texas Instruments SN54HC541, SN74HC541 datasheet SCLS305E (May 2022), section 5, pin figure and table Pin Functions; cross-checked against onsemi MC74HC541A/D Rev. 12 (September 2024), page 1, pin assignment"
+  shape:
+    type: dip
+    pins: 20
+  pins:
+    - {number: "1", name: "OE1", function: {en: "Output enable 1, active low: the outputs are on only while OE1 and OE2 are both low", de: "Ausgangsfreigabe 1, aktiv low: die Ausgänge sind nur aktiv, wenn OE1 und OE2 beide low sind"}, type: signal}
+    - {number: "2", name: "A1", function: {en: "Input 1", de: "Eingang 1"}, type: data}
+    - {number: "3", name: "A2", function: {en: "Input 2", de: "Eingang 2"}, type: data}
+    - {number: "4", name: "A3", function: {en: "Input 3", de: "Eingang 3"}, type: data}
+    - {number: "5", name: "A4", function: {en: "Input 4", de: "Eingang 4"}, type: data}
+    - {number: "6", name: "A5", function: {en: "Input 5", de: "Eingang 5"}, type: data}
+    - {number: "7", name: "A6", function: {en: "Input 6", de: "Eingang 6"}, type: data}
+    - {number: "8", name: "A7", function: {en: "Input 7", de: "Eingang 7"}, type: data}
+    - {number: "9", name: "A8", function: {en: "Input 8", de: "Eingang 8"}, type: data}
+    - {number: "10", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "11", name: "Y8", function: {en: "Output 8", de: "Ausgang 8"}, type: data}
+    - {number: "12", name: "Y7", function: {en: "Output 7", de: "Ausgang 7"}, type: data}
+    - {number: "13", name: "Y6", function: {en: "Output 6", de: "Ausgang 6"}, type: data}
+    - {number: "14", name: "Y5", function: {en: "Output 5", de: "Ausgang 5"}, type: data}
+    - {number: "15", name: "Y4", function: {en: "Output 4", de: "Ausgang 4"}, type: data}
+    - {number: "16", name: "Y3", function: {en: "Output 3", de: "Ausgang 3"}, type: data}
+    - {number: "17", name: "Y2", function: {en: "Output 2", de: "Ausgang 2"}, type: data}
+    - {number: "18", name: "Y1", function: {en: "Output 1", de: "Ausgang 1"}, type: data}
+    - {number: "19", name: "OE2", function: {en: "Output enable 2, active low: the outputs are on only while OE1 and OE2 are both low", de: "Ausgangsfreigabe 2, aktiv low: die Ausgänge sind nur aktiv, wenn OE1 und OE2 beide low sind"}, type: signal}
+    - {number: "20", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: cd4094
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4094B (DIP-16)", da: "CD4094B (DIP-16)", de: "CD4094B (DIP-16)", el: "CD4094B (DIP-16)", en: "CD4094B (DIP-16)", es: "CD4094B (DIP-16)", fr: "CD4094B (DIP-16)", hi: "CD4094B (DIP-16)", it: "CD4094B (DIP-16)", ja: "CD4094B (DIP-16)", nl: "CD4094B (DIP-16)", "no": "CD4094B (DIP-16)", pl: "CD4094B (DIP-16)", pt: "CD4094B (DIP-16)", sv: "CD4094B (DIP-16)", zh: "CD4094B (DIP-16)"}
+  doc: {en: "CMOS 8-stage shift-and-store bus register: serial input, a storage latch per stage, 3-state parallel outputs and two serial outputs, drawn as the 16-pin PDIP from above.", de: "CMOS-Schiebe- und Speicherregister mit 8 Stufen: serieller Eingang, ein Speicherlatch je Stufe, parallele Tri-State-Ausgänge und zwei serielle Ausgänge, gezeichnet als 16-poliges PDIP von oben."}
+  notes: {en: "Supply 3 V to 18 V (20 V absolute maximum). A rising edge at CLOCK shifts DATA in. While STROBE is high the storage latches follow the shift register; when STROBE goes low they hold. OUTPUT ENABLE is active high: high drives Q1 to Q8, low makes them high-impedance. This is the opposite of the 74HC595, whose OE is active low; the pin order differs too. Q1 to Q4 are on pins 4 to 7; Q5 to Q8 run backwards on pins 14 down to 11. For cascading take QS (pin 9), which changes on the rising clock edge, to DATA of the next register; Q'S (pin 10) carries the same bit half a clock later, on the falling edge, for slow clock edges. There is no reset input. Tie unused inputs to VSS or VDD.", de: "Versorgung 3 V bis 18 V (20 V absoluter Grenzwert). Eine steigende Flanke an CLOCK schiebt DATA ein. Solange STROBE high ist, folgen die Speicherlatches dem Schieberegister; geht STROBE auf low, halten sie. OUTPUT ENABLE ist aktiv high: high schaltet Q1 bis Q8 durch, low schaltet sie hochohmig. Das ist umgekehrt wie beim 74HC595, dessen OE aktiv low ist; auch die Pinreihenfolge ist eine andere. Q1 bis Q4 liegen an den Pins 4 bis 7; Q5 bis Q8 laufen rückwärts an den Pins 14 bis 11. Zum Kaskadieren QS (Pin 9), das mit der steigenden Taktflanke wechselt, an DATA des nächsten Registers legen; Q'S (Pin 10) führt dasselbe Bit einen halben Takt später, mit der fallenden Flanke, für langsame Taktflanken. Einen Reset-Eingang gibt es nicht. Unbenutzte Eingänge an VSS oder VDD legen."}
+  tags: ["cd4094", "cd4094b", "4094", "mc14094b", "hef4094", "shift register", "schieberegister", "serial in parallel out", "sipo", "latch", "strobe", "output expander", "ausgangserweiterung", "3-state", "tri-state", "cmos", "4000", "logic", "logik", "dip16", "dip-16"]
+  source: "Texas Instruments CD4094B datasheet SCHS063B (July 2003), page 1, Fig. 1 terminal assignment (top view) and functional diagram; cross-checked against onsemi MC14094B/D Rev. 11 (March 2022), page 2, pin assignment and truth table"
+  shape:
+    type: dip
+    pins: 16
+  pins:
+    - {number: "1", name: "STROBE", function: {en: "Strobe: high lets the storage latches follow the shift register, low holds them", de: "Strobe: high lässt die Speicherlatches dem Schieberegister folgen, low hält sie"}, type: signal}
+    - {number: "2", name: "DATA", function: {en: "Serial data input", de: "Serieller Dateneingang"}, type: data}
+    - {number: "3", name: "CLOCK", function: {en: "Shift clock: a rising edge shifts DATA in", de: "Schiebetakt: eine steigende Flanke schiebt DATA ein"}, type: data}
+    - {number: "4", name: "Q1", function: {en: "Parallel output 1, the first stage", de: "Paralleler Ausgang 1, die erste Stufe"}, type: data}
+    - {number: "5", name: "Q2", function: {en: "Parallel output 2", de: "Paralleler Ausgang 2"}, type: data}
+    - {number: "6", name: "Q3", function: {en: "Parallel output 3", de: "Paralleler Ausgang 3"}, type: data}
+    - {number: "7", name: "Q4", function: {en: "Parallel output 4", de: "Paralleler Ausgang 4"}, type: data}
+    - {number: "8", name: "VSS", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "9", name: "QS", function: {en: "Serial output of the last stage, changes on the rising clock edge; for cascading", de: "Serieller Ausgang der letzten Stufe, wechselt mit der steigenden Taktflanke; zum Kaskadieren"}, type: data}
+    - {number: "10", name: "Q'S", function: {en: "Serial output delayed to the falling clock edge; for cascading with slow clock edges", de: "Serieller Ausgang, auf die fallende Taktflanke verzögert; zum Kaskadieren bei langsamen Taktflanken"}, type: data}
+    - {number: "11", name: "Q8", function: {en: "Parallel output 8, the last stage", de: "Paralleler Ausgang 8, die letzte Stufe"}, type: data}
+    - {number: "12", name: "Q7", function: {en: "Parallel output 7", de: "Paralleler Ausgang 7"}, type: data}
+    - {number: "13", name: "Q6", function: {en: "Parallel output 6", de: "Paralleler Ausgang 6"}, type: data}
+    - {number: "14", name: "Q5", function: {en: "Parallel output 5", de: "Paralleler Ausgang 5"}, type: data}
+    - {number: "15", name: "OUTPUT ENABLE", function: {en: "Output enable, active high: low makes Q1 to Q8 high-impedance", de: "Ausgangsfreigabe, aktiv high: low schaltet Q1 bis Q8 hochohmig"}, type: signal}
+    - {number: "16", name: "VDD", function: {en: "Supply, 3 V to 18 V", de: "Versorgung, 3 V bis 18 V"}, type: power}
+
+- id: cd4052
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4052B (DIP-16)", da: "CD4052B (DIP-16)", de: "CD4052B (DIP-16)", el: "CD4052B (DIP-16)", en: "CD4052B (DIP-16)", es: "CD4052B (DIP-16)", fr: "CD4052B (DIP-16)", hi: "CD4052B (DIP-16)", it: "CD4052B (DIP-16)", ja: "CD4052B (DIP-16)", nl: "CD4052B (DIP-16)", "no": "CD4052B (DIP-16)", pl: "CD4052B (DIP-16)", pt: "CD4052B (DIP-16)", sv: "CD4052B (DIP-16)", zh: "CD4052B (DIP-16)"}
+  doc: {en: "CMOS dual 4-channel analog multiplexer and demultiplexer (a differential 4:1 switch) with two select inputs, an inhibit input and a separate negative supply, drawn as the 16-pin PDIP from above.", de: "CMOS-Analogmultiplexer und -Demultiplexer mit zweimal 4 Kanälen (differentieller 4:1-Schalter), zwei Auswahleingängen, einem Sperreingang und einer eigenen negativen Versorgung, gezeichnet als 16-poliges PDIP von oben."}
+  notes: {en: "B and A select the channel pair as a binary number, A is the lowest bit: 00 connects X0 and Y0, 01 X1 and Y1, 10 X2 and Y2, 11 X3 and Y3, and both multiplexers always switch together. With INH high no channel is on. The control inputs switch between VSS (0) and VDD (1). The channels are not in order around the package: Y0 is pin 1, Y2 pin 2, Y3 pin 4, Y1 pin 5 on the left, X3 pin 11, X0 pin 12, X1 pin 14, X2 pin 15 on the right, and the two common pins sit on 3 (Y) and 13 (X). The switches conduct both ways: as a demultiplexer the COM pin is the input. TI gives 3 V to 20 V for a single supply and ±3 V to ±10 V for a dual supply, with 20 V as the absolute maximum. With a single supply connect VEE to VSS. The 74HC4052 is a different family and its pin assignment is not covered here.", de: "B und A wählen das Kanalpaar als Binärzahl, A ist das niedrigste Bit: 00 verbindet X0 und Y0, 01 X1 und Y1, 10 X2 und Y2, 11 X3 und Y3; beide Multiplexer schalten immer gemeinsam. Bei INH high ist kein Kanal eingeschaltet. Die Steuereingänge schalten zwischen VSS (0) und VDD (1). Die Kanäle liegen nicht der Reihe nach am Gehäuse: links Y0 an Pin 1, Y2 an Pin 2, Y3 an Pin 4, Y1 an Pin 5, rechts X3 an Pin 11, X0 an Pin 12, X1 an Pin 14, X2 an Pin 15, die beiden gemeinsamen Pins liegen an 3 (Y) und 13 (X). Die Schalter leiten in beide Richtungen: Als Demultiplexer ist der COM-Pin der Eingang. TI nennt 3 V bis 20 V bei einfacher und ±3 V bis ±10 V bei doppelter Versorgung, 20 V als absoluten Grenzwert. Bei einfacher Versorgung VEE mit VSS verbinden. Der 74HC4052 ist eine andere Familie, seine Belegung ist hier nicht abgedeckt."}
+  tags: ["cd4052", "cd4052b", "4052", "mc14052b", "hef4052", "dual 4-channel multiplexer", "analog multiplexer", "analogmultiplexer", "analog switch", "analogschalter", "differential multiplexer", "mux", "demux", "cmos", "4000", "dip16", "dip-16"]
+  source: "Texas Instruments CD4051B, CD4052B, CD4053B datasheet SCHS047O (May 2026), section 4, Figure 4-2 and Table 4-2, and section 7.4 Table 7-1 truth table"
+  shape:
+    type: dip
+    pins: 16
+  pins:
+    - {number: "1", name: "Y CH 0 IN/OUT", function: {en: "Channel Y0 in/out", de: "Kanal Y0, Ein-/Ausgang"}, type: io}
+    - {number: "2", name: "Y CH 2 IN/OUT", function: {en: "Channel Y2 in/out", de: "Kanal Y2, Ein-/Ausgang"}, type: io}
+    - {number: "3", name: "Y COM OUT/IN", function: {en: "Y common out/in: connected to the selected Y channel", de: "Y gemeinsamer Aus-/Eingang: mit dem gewählten Y-Kanal verbunden"}, type: io}
+    - {number: "4", name: "Y CH 3 IN/OUT", function: {en: "Channel Y3 in/out", de: "Kanal Y3, Ein-/Ausgang"}, type: io}
+    - {number: "5", name: "Y CH 1 IN/OUT", function: {en: "Channel Y1 in/out", de: "Kanal Y1, Ein-/Ausgang"}, type: io}
+    - {number: "6", name: "INH", function: {en: "Inhibit: high switches all channels off", de: "Sperre: high schaltet alle Kanäle ab"}, type: signal}
+    - {number: "7", name: "VEE", function: {en: "Negative supply of the analog signal path", de: "Negative Versorgung des analogen Signalwegs"}, type: power}
+    - {number: "8", name: "VSS", function: {en: "Ground, the low level of the control inputs", de: "Masse, der Low-Pegel der Steuereingänge"}, type: ground}
+    - {number: "9", name: "B", function: {en: "Channel select B, most significant bit", de: "Kanalauswahl B, höchstwertiges Bit"}, type: signal}
+    - {number: "10", name: "A", function: {en: "Channel select A, least significant bit", de: "Kanalauswahl A, niederwertigstes Bit"}, type: signal}
+    - {number: "11", name: "X CH 3 IN/OUT", function: {en: "Channel X3 in/out", de: "Kanal X3, Ein-/Ausgang"}, type: io}
+    - {number: "12", name: "X CH 0 IN/OUT", function: {en: "Channel X0 in/out", de: "Kanal X0, Ein-/Ausgang"}, type: io}
+    - {number: "13", name: "X COM IN/OUT", function: {en: "X common out/in: connected to the selected X channel", de: "X gemeinsamer Aus-/Eingang: mit dem gewählten X-Kanal verbunden"}, type: io}
+    - {number: "14", name: "X CH 1 IN/OUT", function: {en: "Channel X1 in/out", de: "Kanal X1, Ein-/Ausgang"}, type: io}
+    - {number: "15", name: "X CH 2 IN/OUT", function: {en: "Channel X2 in/out", de: "Kanal X2, Ein-/Ausgang"}, type: io}
+    - {number: "16", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
+
+- id: cd4053
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4053B (DIP-16)", da: "CD4053B (DIP-16)", de: "CD4053B (DIP-16)", el: "CD4053B (DIP-16)", en: "CD4053B (DIP-16)", es: "CD4053B (DIP-16)", fr: "CD4053B (DIP-16)", hi: "CD4053B (DIP-16)", it: "CD4053B (DIP-16)", ja: "CD4053B (DIP-16)", nl: "CD4053B (DIP-16)", "no": "CD4053B (DIP-16)", pl: "CD4053B (DIP-16)", pt: "CD4053B (DIP-16)", sv: "CD4053B (DIP-16)", zh: "CD4053B (DIP-16)"}
+  doc: {en: "CMOS triple 2-channel analog multiplexer and demultiplexer (three independent SPDT switches) with one select input per switch, an inhibit input and a separate negative supply, drawn as the 16-pin PDIP from above.", de: "CMOS-Analogmultiplexer und -Demultiplexer mit dreimal 2 Kanälen (drei unabhängige Umschalter), je einem Auswahleingang pro Schalter, einem Sperreingang und einer eigenen negativen Versorgung, gezeichnet als 16-poliges PDIP von oben."}
+  notes: {en: "A, B and C each switch one change-over switch: low connects the X channel to the common pin, high connects the Y channel (A: pins 12 and 13 to common 14, B: pins 2 and 1 to common 15, C: pins 5 and 3 to common 4). With INH high all six channels are off. The control inputs switch between VSS (0) and VDD (1). The three selects are in reverse order of the switches: C is pin 9, B pin 10, A pin 11. The switches conduct both ways: as a demultiplexer the common pin is the input. TI gives 3 V to 20 V for a single supply and ±3 V to ±10 V for a dual supply, with 20 V as the absolute maximum. With a single supply connect VEE to VSS. The 74HC4053 is a different family and its pin assignment is not covered here.", de: "A, B und C schalten je einen Umschalter: low verbindet den X-Kanal mit dem gemeinsamen Pin, high den Y-Kanal (A: Pins 12 und 13 zum gemeinsamen Pin 14, B: Pins 2 und 1 zum gemeinsamen Pin 15, C: Pins 5 und 3 zum gemeinsamen Pin 4). Bei INH high sind alle sechs Kanäle aus. Die Steuereingänge schalten zwischen VSS (0) und VDD (1). Die drei Auswahleingänge liegen in umgekehrter Reihenfolge der Schalter: C ist Pin 9, B Pin 10, A Pin 11. Die Schalter leiten in beide Richtungen: Als Demultiplexer ist der gemeinsame Pin der Eingang. TI nennt 3 V bis 20 V bei einfacher und ±3 V bis ±10 V bei doppelter Versorgung, 20 V als absoluten Grenzwert. Bei einfacher Versorgung VEE mit VSS verbinden. Der 74HC4053 ist eine andere Familie, seine Belegung ist hier nicht abgedeckt."}
+  tags: ["cd4053", "cd4053b", "4053", "mc14053b", "hef4053", "triple 2-channel multiplexer", "spdt switch", "analog multiplexer", "analogmultiplexer", "analog switch", "analogschalter", "umschalter", "mux", "demux", "cmos", "4000", "dip16", "dip-16"]
+  source: "Texas Instruments CD4051B, CD4052B, CD4053B datasheet SCHS047O (May 2026), section 4, Figure 4-3 and Table 4-3, and section 7.4 Table 7-1 truth table"
+  shape:
+    type: dip
+    pins: 16
+  pins:
+    - {number: "1", name: "BY IN/OUT", function: {en: "Switch B, channel Y in/out", de: "Schalter B, Kanal Y, Ein-/Ausgang"}, type: io}
+    - {number: "2", name: "BX IN/OUT", function: {en: "Switch B, channel X in/out", de: "Schalter B, Kanal X, Ein-/Ausgang"}, type: io}
+    - {number: "3", name: "CY IN/OUT", function: {en: "Switch C, channel Y in/out", de: "Schalter C, Kanal Y, Ein-/Ausgang"}, type: io}
+    - {number: "4", name: "CX OR CY OUT/IN", function: {en: "Switch C common out/in: connected to CX or CY", de: "Schalter C gemeinsamer Aus-/Eingang: mit CX oder CY verbunden"}, type: io}
+    - {number: "5", name: "CX IN/OUT", function: {en: "Switch C, channel X in/out", de: "Schalter C, Kanal X, Ein-/Ausgang"}, type: io}
+    - {number: "6", name: "INH", function: {en: "Inhibit: high switches all channels off", de: "Sperre: high schaltet alle Kanäle ab"}, type: signal}
+    - {number: "7", name: "VEE", function: {en: "Negative supply of the analog signal path", de: "Negative Versorgung des analogen Signalwegs"}, type: power}
+    - {number: "8", name: "VSS", function: {en: "Ground, the low level of the control inputs", de: "Masse, der Low-Pegel der Steuereingänge"}, type: ground}
+    - {number: "9", name: "C", function: {en: "Select of switch C: low connects CX, high connects CY", de: "Auswahl von Schalter C: low verbindet CX, high verbindet CY"}, type: signal}
+    - {number: "10", name: "B", function: {en: "Select of switch B: low connects BX, high connects BY", de: "Auswahl von Schalter B: low verbindet BX, high verbindet BY"}, type: signal}
+    - {number: "11", name: "A", function: {en: "Select of switch A: low connects AX, high connects AY", de: "Auswahl von Schalter A: low verbindet AX, high verbindet AY"}, type: signal}
+    - {number: "12", name: "AX IN/OUT", function: {en: "Switch A, channel X in/out", de: "Schalter A, Kanal X, Ein-/Ausgang"}, type: io}
+    - {number: "13", name: "AY IN/OUT", function: {en: "Switch A, channel Y in/out", de: "Schalter A, Kanal Y, Ein-/Ausgang"}, type: io}
+    - {number: "14", name: "AX OR AY OUT/IN", function: {en: "Switch A common out/in: connected to AX or AY", de: "Schalter A gemeinsamer Aus-/Eingang: mit AX oder AY verbunden"}, type: io}
+    - {number: "15", name: "BX OR BY OUT/IN", function: {en: "Switch B common out/in: connected to BX or BY", de: "Schalter B gemeinsamer Aus-/Eingang: mit BX oder BY verbunden"}, type: io}
+    - {number: "16", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
+
+- id: cd4049
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4049UB / CD4050B (DIP-16)", da: "CD4049UB / CD4050B (DIP-16)", de: "CD4049UB / CD4050B (DIP-16)", el: "CD4049UB / CD4050B (DIP-16)", en: "CD4049UB / CD4050B (DIP-16)", es: "CD4049UB / CD4050B (DIP-16)", fr: "CD4049UB / CD4050B (DIP-16)", hi: "CD4049UB / CD4050B (DIP-16)", it: "CD4049UB / CD4050B (DIP-16)", ja: "CD4049UB / CD4050B (DIP-16)", nl: "CD4049UB / CD4050B (DIP-16)", "no": "CD4049UB / CD4050B (DIP-16)", pl: "CD4049UB / CD4050B (DIP-16)", pt: "CD4049UB / CD4050B (DIP-16)", sv: "CD4049UB / CD4050B (DIP-16)", zh: "CD4049UB / CD4050B (DIP-16)"}
+  doc: {en: "CMOS hex inverting buffer (CD4049UB) and hex non-inverting buffer (CD4050B) with logic-level conversion, drawn as the 16-pin PDIP from above. Both parts have the same pin assignment; only the output polarity differs.", de: "CMOS-Sechsfach-Inverterpuffer (CD4049UB) und Sechsfach-Nichtinvertierpuffer (CD4050B) mit Pegelanpassung, gezeichnet als 16-poliges PDIP von oben. Beide Bausteine haben dieselbe Pinbelegung, nur die Polarität der Ausgänge ist verschieden."}
+  notes: {en: "Supply 3 V to 18 V (TI: absolute maximum 20 V). The input high level may be higher than the supply, so the parts convert 5 V to 15 V logic down to the supply voltage (high-to-low level conversion), and they can sink the current of two TTL loads (about 3.3 mA at 0.4 V with a 5 V supply). Inputs and outputs are interleaved in a pattern that is easy to confuse: output G is pin 2 and its input A pin 3, H is 4 and B is 5, I is 6 and C is 7, but on the right side D is pin 9 with output J on 10, E is 11 with K on 12, F is 14 with L on 15. Pins 13 and 16 are not connected inside. The CD4049UB inverts (G = not A), the CD4050B repeats the input level (G = A); TI's pin table for the CD4050B still prints the word \"inverting\" in the output lines, its function table and the part name say non-inverting. Unused inputs must be tied to VSS or VDD (onsemi), unused outputs left open.", de: "Versorgung 3 V bis 18 V (TI: absoluter Grenzwert 20 V). Der High-Pegel am Eingang darf höher als die Versorgung sein, die Bausteine setzen also Logik mit 5 V bis 15 V auf die Versorgungsspannung herunter (High-nach-Low-Pegelwandlung) und können den Strom von zwei TTL-Lasten aufnehmen (etwa 3,3 mA bei 0,4 V und 5 V Versorgung). Eingänge und Ausgänge liegen in einem Muster, das leicht verwechselt wird: Ausgang G ist Pin 2 und sein Eingang A Pin 3, H ist 4 und B ist 5, I ist 6 und C ist 7, rechts aber ist D Pin 9 mit Ausgang J an 10, E ist 11 mit K an 12, F ist 14 mit L an 15. Die Pins 13 und 16 sind intern nicht angeschlossen. Der CD4049UB invertiert (G = nicht A), der CD4050B gibt den Eingangspegel weiter (G = A); TIs Pintabelle des CD4050B nennt in den Ausgangszeilen noch das Wort „Inverting“, seine Funktionstabelle und die Bezeichnung sagen nicht invertierend. Unbenutzte Eingänge an VSS oder VDD legen (onsemi), unbenutzte Ausgänge offen lassen."}
+  tags: ["cd4049", "cd4049ub", "4049", "cd4050", "cd4050b", "4050", "mc14049b", "mc14050b", "hef4049", "hef4050", "hex buffer", "hex inverter", "level converter", "pegelwandler", "inverterpuffer", "puffer", "cmos", "4000", "dip16", "dip-16"]
+  source: "Texas Instruments CD4049UB, CD4050B datasheet SCHS046L (February 2026), section 4, Figures 4-1 and 4-2 and Pin Functions tables, section 7.4 Tables 7-1 and 7-2; cross-checked against onsemi MC14049B, MC14050B datasheet, page 1, pin assignment"
+  shape:
+    type: dip
+    pins: 16
+  pins:
+    - {number: "1", name: "VCC", function: {en: "Positive supply, 3 V to 18 V (VDD in onsemi's naming)", de: "Positive Versorgung, 3 V bis 18 V (bei onsemi VDD)"}, type: power}
+    - {number: "2", name: "G", function: {en: "Inverter 1, output G: inverse of A (CD4050B: same level as A)", de: "Inverter 1, Ausgang G: A invertiert (CD4050B: gleicher Pegel wie A)"}, type: signal}
+    - {number: "3", name: "A", function: {en: "Inverter 1, input A", de: "Inverter 1, Eingang A"}, type: signal}
+    - {number: "4", name: "H", function: {en: "Inverter 2, output H: inverse of B (CD4050B: same level as B)", de: "Inverter 2, Ausgang H: B invertiert (CD4050B: gleicher Pegel wie B)"}, type: signal}
+    - {number: "5", name: "B", function: {en: "Inverter 2, input B", de: "Inverter 2, Eingang B"}, type: signal}
+    - {number: "6", name: "I", function: {en: "Inverter 3, output I: inverse of C (CD4050B: same level as C)", de: "Inverter 3, Ausgang I: C invertiert (CD4050B: gleicher Pegel wie C)"}, type: signal}
+    - {number: "7", name: "C", function: {en: "Inverter 3, input C", de: "Inverter 3, Eingang C"}, type: signal}
+    - {number: "8", name: "VSS", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "9", name: "D", function: {en: "Inverter 4, input D", de: "Inverter 4, Eingang D"}, type: signal}
+    - {number: "10", name: "J", function: {en: "Inverter 4, output J: inverse of D (CD4050B: same level as D)", de: "Inverter 4, Ausgang J: D invertiert (CD4050B: gleicher Pegel wie D)"}, type: signal}
+    - {number: "11", name: "E", function: {en: "Inverter 5, input E", de: "Inverter 5, Eingang E"}, type: signal}
+    - {number: "12", name: "K", function: {en: "Inverter 5, output K: inverse of E (CD4050B: same level as E)", de: "Inverter 5, Ausgang K: E invertiert (CD4050B: gleicher Pegel wie E)"}, type: signal}
+    - {number: "13", name: "NC", function: {en: "Not connected internally", de: "Intern nicht angeschlossen"}, type: nc}
+    - {number: "14", name: "F", function: {en: "Inverter 6, input F", de: "Inverter 6, Eingang F"}, type: signal}
+    - {number: "15", name: "L", function: {en: "Inverter 6, output L: inverse of F (CD4050B: same level as F)", de: "Inverter 6, Ausgang L: F invertiert (CD4050B: gleicher Pegel wie F)"}, type: signal}
+    - {number: "16", name: "NC", function: {en: "Not connected internally", de: "Intern nicht angeschlossen"}, type: nc}
+
+- id: sn74hc193
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC193 (DIP-16)", da: "SN74HC193 (DIP-16)", de: "SN74HC193 (DIP-16)", el: "SN74HC193 (DIP-16)", en: "SN74HC193 (DIP-16)", es: "SN74HC193 (DIP-16)", fr: "SN74HC193 (DIP-16)", hi: "SN74HC193 (DIP-16)", it: "SN74HC193 (DIP-16)", ja: "SN74HC193 (DIP-16)", nl: "SN74HC193 (DIP-16)", "no": "SN74HC193 (DIP-16)", pl: "SN74HC193 (DIP-16)", pt: "SN74HC193 (DIP-16)", sv: "SN74HC193 (DIP-16)", zh: "SN74HC193 (DIP-16)"}
+  doc: {en: "4-bit synchronous binary up/down counter with separate count-up and count-down clocks, asynchronous parallel load, an asynchronous clear and carry and borrow outputs for cascading, drawn as the 16-pin PDIP from above.", de: "Synchroner 4-Bit-Binär-Vorwärts-/Rückwärtszähler mit getrennten Takteingängen für auf- und abwärts, asynchronem parallelem Laden, asynchronem Löschen und Übertrags- und Borgeausgang zum Kaskadieren, gezeichnet als 16-poliges PDIP von oben."}
+  notes: {en: "Supply 2 V to 6 V. The outputs change on the rising edge of UP (count up) or DOWN (count down); the clock you do not use must be held high. LOAD is active low and asynchronous: a low loads A to D (A is the lowest bit) whatever the clocks do. CLR is active high, not low: a high sets all outputs low and overrides the clocks and LOAD, so tie it to GND when unused. CO and BO are active-low pulses (CO at the maximum count while UP is low, BO at zero while DOWN is low); to cascade, connect CO to UP and BO to DOWN of the next stage. The data pins are not in order around the package: B is pin 1, A pin 15, C pin 10, D pin 9, and the outputs QB, QA, QC, QD are pins 2, 3, 6, 7. Hold unused inputs at VCC or GND.", de: "Versorgung 2 V bis 6 V. Die Ausgänge ändern sich bei der steigenden Flanke von UP (aufwärts) oder DOWN (abwärts); der jeweils nicht benutzte Takt muss auf high liegen. LOAD ist aktiv low und asynchron: Ein low übernimmt A bis D (A ist das niedrigste Bit), egal was die Takte tun. CLR ist aktiv high, nicht low: Ein high setzt alle Ausgänge auf low und hat Vorrang vor Takten und LOAD; wenn ungenutzt, an GND legen. CO und BO sind Low-Impulse (CO beim Höchststand, solange UP low ist, BO bei null, solange DOWN low ist); zum Kaskadieren CO mit UP und BO mit DOWN der nächsten Stufe verbinden. Die Datenpins liegen nicht der Reihe nach am Gehäuse: B ist Pin 1, A Pin 15, C Pin 10, D Pin 9, die Ausgänge QB, QA, QC, QD sind die Pins 2, 3, 6, 7. Unbenutzte Eingänge an VCC oder GND legen."}
+  tags: ["sn74hc193", "74hc193", "hc193", "74193", "193", "cd74hc193", "74ls193", "counter", "zähler", "up/down counter", "vorwärts-rückwärts-zähler", "binary counter", "binärzähler", "4-bit counter", "presettable counter", "logic", "logik", "dip16", "dip-16"]
+  source: "Texas Instruments SN54HC193, SN74HC193 datasheet SCLS122D (October 2003), pin figure (page 1), description (page 2) and logic diagram (page 3); cross-checked against Texas Instruments CD54/74HC192, CD54/74HC193, CD54/74HCT193 datasheet SCHS163F (October 2003), Pinout and Functional Diagram"
+  shape:
+    type: dip
+    pins: 16
+  pins:
+    - {number: "1", name: "B", function: {en: "Parallel data input B", de: "Paralleler Dateneingang B"}, type: data}
+    - {number: "2", name: "QB", function: {en: "Output B", de: "Ausgang B"}, type: data}
+    - {number: "3", name: "QA", function: {en: "Output A, the lowest bit", de: "Ausgang A, niedrigstes Bit"}, type: data}
+    - {number: "4", name: "DOWN", function: {en: "Count-down clock: a rising edge counts down while UP is high", de: "Takt zum Abwärtszählen: eine steigende Flanke zählt abwärts, solange UP high ist"}, type: signal}
+    - {number: "5", name: "UP", function: {en: "Count-up clock: a rising edge counts up while DOWN is high", de: "Takt zum Aufwärtszählen: eine steigende Flanke zählt aufwärts, solange DOWN high ist"}, type: signal}
+    - {number: "6", name: "QC", function: {en: "Output C", de: "Ausgang C"}, type: data}
+    - {number: "7", name: "QD", function: {en: "Output D, the highest bit", de: "Ausgang D, höchstwertiges Bit"}, type: data}
+    - {number: "8", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "9", name: "D", function: {en: "Parallel data input D, the highest bit", de: "Paralleler Dateneingang D, höchstwertiges Bit"}, type: data}
+    - {number: "10", name: "C", function: {en: "Parallel data input C", de: "Paralleler Dateneingang C"}, type: data}
+    - {number: "11", name: "LOAD", function: {en: "Parallel load, active low: low loads A to D into the counter at once", de: "Paralleles Laden, aktiv low: low übernimmt A bis D sofort in den Zähler"}, type: signal}
+    - {number: "12", name: "CO", function: {en: "Carry output, active low: low pulse at the maximum count while UP is low", de: "Übertragsausgang, aktiv low: Low-Impuls beim Höchststand, solange UP low ist"}, type: signal}
+    - {number: "13", name: "BO", function: {en: "Borrow output, active low: low pulse at count zero while DOWN is low", de: "Borgeausgang, aktiv low: Low-Impuls bei Zählerstand null, solange DOWN low ist"}, type: signal}
+    - {number: "14", name: "CLR", function: {en: "Clear, active high: high sets all outputs low at once", de: "Löschen, aktiv high: high setzt alle Ausgänge sofort auf low"}, type: signal}
+    - {number: "15", name: "A", function: {en: "Parallel data input A, the lowest bit", de: "Paralleler Dateneingang A, niedrigstes Bit"}, type: data}
+    - {number: "16", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: sn74hc151
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC151 (DIP-16)", da: "SN74HC151 (DIP-16)", de: "SN74HC151 (DIP-16)", el: "SN74HC151 (DIP-16)", en: "SN74HC151 (DIP-16)", es: "SN74HC151 (DIP-16)", fr: "SN74HC151 (DIP-16)", hi: "SN74HC151 (DIP-16)", it: "SN74HC151 (DIP-16)", ja: "SN74HC151 (DIP-16)", nl: "SN74HC151 (DIP-16)", "no": "SN74HC151 (DIP-16)", pl: "SN74HC151 (DIP-16)", pt: "SN74HC151 (DIP-16)", sv: "SN74HC151 (DIP-16)", zh: "SN74HC151 (DIP-16)"}
+  doc: {en: "8-line to 1-line data selector/multiplexer with three select inputs, an active-low strobe and complementary outputs, drawn as the 16-pin PDIP from above.", de: "Datenselektor/Multiplexer 8 auf 1 mit drei Auswahleingängen, einem Strobe mit aktiv low und komplementären Ausgängen, gezeichnet als 16-poliges PDIP von oben."}
+  notes: {en: "Supply 2 V to 6 V. C, B and A select the data input as a binary number, A is the lowest bit (CBA = 000 selects D0, 111 selects D7). The strobe G must be low to enable the inputs; with G high Y is forced low and W high. Y follows the selected input, W is its inverse, and both can drive 10 LSTTL loads. The data inputs are not in order around the package: D3 to D0 run down pins 1 to 4, D4 to D7 run down pins 15 to 12, the selects C, B, A are pins 9, 10, 11. This is an ordinary logic multiplexer, not an analog switch: do not pass analog signals through it. The SN74HC251 has the same function with 3-state outputs and is not covered. Hold unused inputs at VCC or GND.", de: "Versorgung 2 V bis 6 V. C, B und A wählen den Dateneingang als Binärzahl, A ist das niedrigste Bit (CBA = 000 wählt D0, 111 wählt D7). Der Strobe G muss low sein, damit die Eingänge freigegeben sind; bei G high ist Y low und W high. Y folgt dem gewählten Eingang, W ist sein Gegenteil, beide können 10 LSTTL-Lasten treiben. Die Dateneingänge liegen nicht der Reihe nach am Gehäuse: D3 bis D0 laufen an den Pins 1 bis 4 abwärts, D4 bis D7 an den Pins 15 bis 12, die Auswahleingänge C, B, A sind die Pins 9, 10, 11. Das ist ein gewöhnlicher Logik-Multiplexer, kein Analogschalter: keine Analogsignale hindurchschicken. Der SN74HC251 hat die gleiche Funktion mit Tri-State-Ausgängen und ist nicht abgedeckt. Unbenutzte Eingänge an VCC oder GND legen."}
+  tags: ["sn74hc151", "74hc151", "hc151", "74151", "151", "mc74hc151a", "multiplexer", "8-to-1 multiplexer", "8 auf 1", "datenselektor", "data selector", "mux", "logic", "logik", "dip16", "dip-16"]
+  source: "Texas Instruments SN54HC151, SN74HC151 datasheet SCLS110F (February 2022), section 4 pin figure (no pin function table; the figure, the function table in section 7.3 and the logic diagram are the source); cross-checked against onsemi MC74HC151A/D Rev. 4 (February 2024), page 2, Figure 1 pin assignment and logic diagram"
+  shape:
+    type: dip
+    pins: 16
+  pins:
+    - {number: "1", name: "D3", function: {en: "Data input 3", de: "Dateneingang 3"}, type: data}
+    - {number: "2", name: "D2", function: {en: "Data input 2", de: "Dateneingang 2"}, type: data}
+    - {number: "3", name: "D1", function: {en: "Data input 1", de: "Dateneingang 1"}, type: data}
+    - {number: "4", name: "D0", function: {en: "Data input 0", de: "Dateneingang 0"}, type: data}
+    - {number: "5", name: "Y", function: {en: "Output: the level of the selected data input", de: "Ausgang: Pegel des gewählten Dateneingangs"}, type: data}
+    - {number: "6", name: "W", function: {en: "Inverted output: the inverse of Y", de: "Invertierter Ausgang: das Gegenteil von Y"}, type: data}
+    - {number: "7", name: "G", function: {en: "Strobe, active low: high forces Y low and W high", de: "Strobe, aktiv low: high zwingt Y auf low und W auf high"}, type: signal}
+    - {number: "8", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "9", name: "C", function: {en: "Select input C, most significant bit", de: "Auswahleingang C, höchstwertiges Bit"}, type: signal}
+    - {number: "10", name: "B", function: {en: "Select input B", de: "Auswahleingang B"}, type: signal}
+    - {number: "11", name: "A", function: {en: "Select input A, least significant bit", de: "Auswahleingang A, niederwertigstes Bit"}, type: signal}
+    - {number: "12", name: "D7", function: {en: "Data input 7", de: "Dateneingang 7"}, type: data}
+    - {number: "13", name: "D6", function: {en: "Data input 6", de: "Dateneingang 6"}, type: data}
+    - {number: "14", name: "D5", function: {en: "Data input 5", de: "Dateneingang 5"}, type: data}
+    - {number: "15", name: "D4", function: {en: "Data input 4", de: "Dateneingang 4"}, type: data}
+    - {number: "16", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: sn74hc153
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC153 (DIP-16)", da: "SN74HC153 (DIP-16)", de: "SN74HC153 (DIP-16)", el: "SN74HC153 (DIP-16)", en: "SN74HC153 (DIP-16)", es: "SN74HC153 (DIP-16)", fr: "SN74HC153 (DIP-16)", hi: "SN74HC153 (DIP-16)", it: "SN74HC153 (DIP-16)", ja: "SN74HC153 (DIP-16)", nl: "SN74HC153 (DIP-16)", "no": "SN74HC153 (DIP-16)", pl: "SN74HC153 (DIP-16)", pt: "SN74HC153 (DIP-16)", sv: "SN74HC153 (DIP-16)", zh: "SN74HC153 (DIP-16)"}
+  doc: {en: "Dual 4-line to 1-line data selector/multiplexer with two shared select inputs and a separate active-low strobe for each half, drawn as the 16-pin PDIP from above.", de: "Doppelter Datenselektor/Multiplexer 4 auf 1 mit zwei gemeinsamen Auswahleingängen und je einem Strobe mit aktiv low pro Hälfte, gezeichnet als 16-poliges PDIP von oben."}
+  notes: {en: "Supply 2 V to 6 V. B and A select the data input of both halves at once as a binary number, A is the lowest bit (BA = 00 selects C0, 11 selects C3). Each half has its own strobe: a low on 1G or 2G enables that half, a high forces its output low. The two halves are mirrored on the package: channel 1 is on the left (1G pin 1, 1C3 to 1C0 on pins 3 to 6, 1Y pin 7), channel 2 on the right (2Y pin 9, 2C0 to 2C3 on pins 10 to 13, 2G pin 15), and the selects B and A sit at pins 2 and 14. The outputs can drive up to 15 LSTTL loads. This is an ordinary logic multiplexer, not an analog switch. Hold unused inputs at VCC or GND.", de: "Versorgung 2 V bis 6 V. B und A wählen den Dateneingang beider Hälften gleichzeitig als Binärzahl, A ist das niedrigste Bit (BA = 00 wählt C0, 11 wählt C3). Jede Hälfte hat einen eigenen Strobe: low an 1G oder 2G gibt die Hälfte frei, high zwingt ihren Ausgang auf low. Die beiden Hälften sind am Gehäuse gespiegelt: Kanal 1 links (1G Pin 1, 1C3 bis 1C0 an den Pins 3 bis 6, 1Y Pin 7), Kanal 2 rechts (2Y Pin 9, 2C0 bis 2C3 an den Pins 10 bis 13, 2G Pin 15), die Auswahleingänge B und A liegen an den Pins 2 und 14. Die Ausgänge treiben bis zu 15 LSTTL-Lasten. Das ist ein gewöhnlicher Logik-Multiplexer, kein Analogschalter. Unbenutzte Eingänge an VCC oder GND legen."}
+  tags: ["sn74hc153", "74hc153", "hc153", "74153", "153", "cd74hc153", "dual multiplexer", "4-to-1 multiplexer", "4 auf 1", "multiplexer", "datenselektor", "data selector", "mux", "logic", "logik", "dip16", "dip-16"]
+  source: "Texas Instruments SN54HC153, SN74HC153 datasheet SCLS112E (February 2022), section 4 pin figure (no pin function table; the figure and the function table in section 7.3 are the source); cross-checked against Texas Instruments CD54/74HC153, CD54/74HCT153 datasheet SCHS151C (October 2003), Pinout"
+  shape:
+    type: dip
+    pins: 16
+  pins:
+    - {number: "1", name: "1G", function: {en: "Channel 1 strobe, active low: high forces 1Y low", de: "Strobe von Kanal 1, aktiv low: high zwingt 1Y auf low"}, type: signal}
+    - {number: "2", name: "B", function: {en: "Select input B, shared by both channels, most significant bit", de: "Auswahleingang B, für beide Kanäle gemeinsam, höchstwertiges Bit"}, type: signal}
+    - {number: "3", name: "1C3", function: {en: "Channel 1, data input 3", de: "Kanal 1, Dateneingang 3"}, type: data}
+    - {number: "4", name: "1C2", function: {en: "Channel 1, data input 2", de: "Kanal 1, Dateneingang 2"}, type: data}
+    - {number: "5", name: "1C1", function: {en: "Channel 1, data input 1", de: "Kanal 1, Dateneingang 1"}, type: data}
+    - {number: "6", name: "1C0", function: {en: "Channel 1, data input 0", de: "Kanal 1, Dateneingang 0"}, type: data}
+    - {number: "7", name: "1Y", function: {en: "Channel 1 output", de: "Ausgang von Kanal 1"}, type: data}
+    - {number: "8", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "9", name: "2Y", function: {en: "Channel 2 output", de: "Ausgang von Kanal 2"}, type: data}
+    - {number: "10", name: "2C0", function: {en: "Channel 2, data input 0", de: "Kanal 2, Dateneingang 0"}, type: data}
+    - {number: "11", name: "2C1", function: {en: "Channel 2, data input 1", de: "Kanal 2, Dateneingang 1"}, type: data}
+    - {number: "12", name: "2C2", function: {en: "Channel 2, data input 2", de: "Kanal 2, Dateneingang 2"}, type: data}
+    - {number: "13", name: "2C3", function: {en: "Channel 2, data input 3", de: "Kanal 2, Dateneingang 3"}, type: data}
+    - {number: "14", name: "A", function: {en: "Select input A, shared by both channels, least significant bit", de: "Auswahleingang A, für beide Kanäle gemeinsam, niederwertigstes Bit"}, type: signal}
+    - {number: "15", name: "2G", function: {en: "Channel 2 strobe, active low: high forces 2Y low", de: "Strobe von Kanal 2, aktiv low: high zwingt 2Y auf low"}, type: signal}
+    - {number: "16", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: sn74hc148
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC148 (DIP-16)", da: "SN74HC148 (DIP-16)", de: "SN74HC148 (DIP-16)", el: "SN74HC148 (DIP-16)", en: "SN74HC148 (DIP-16)", es: "SN74HC148 (DIP-16)", fr: "SN74HC148 (DIP-16)", hi: "SN74HC148 (DIP-16)", it: "SN74HC148 (DIP-16)", ja: "SN74HC148 (DIP-16)", nl: "SN74HC148 (DIP-16)", "no": "SN74HC148 (DIP-16)", pl: "SN74HC148 (DIP-16)", pt: "SN74HC148 (DIP-16)", sv: "SN74HC148 (DIP-16)", zh: "SN74HC148 (DIP-16)"}
+  doc: {en: "8-line to 3-line priority encoder with active-low inputs and outputs, an enable input and group-select and enable outputs for cascading, drawn as the 16-pin PDIP from above.", de: "Prioritäts-Encoder 8 auf 3 mit Ein- und Ausgängen mit aktiv low, einem Freigabeeingang sowie Gruppen- und Freigabeausgang zum Kaskadieren, gezeichnet als 16-poliges PDIP von oben."}
+  notes: {en: "Supply 2 V to 6 V. Everything is active low: a low on one of the inputs 0 to 7 requests that number, and the three outputs A2, A1, A0 give the number of the highest requesting input inverted (input 7 low gives A2 A1 A0 = 000, input 0 low gives 111; with no input low they are all high). EI must be low to enable the encoder. GS goes low when the encoder is enabled and at least one input is low; EO goes low when it is enabled and no input is low, so EO of a higher stage drives EI of the next lower stage when cascading. The inputs are numbered 4, 5, 6, 7 on pins 1 to 4 and 3, 2, 1, 0 on pins 13 to 10, and the address outputs are A2 pin 6, A1 pin 7, A0 pin 9. TI warns that wrong addresses can appear during input transients and that a high-to-low change at EI can cause a short low on GS when all inputs are high, so strobe the outputs with care. Hold unused inputs at VCC or GND.", de: "Versorgung 2 V bis 6 V. Alles ist aktiv low: Ein low an einem der Eingänge 0 bis 7 fordert diese Nummer an, und die drei Ausgänge A2, A1, A0 geben die Nummer des höchsten anfordernden Eingangs invertiert aus (Eingang 7 low ergibt A2 A1 A0 = 000, Eingang 0 low ergibt 111; ist kein Eingang low, sind alle high). EI muss low sein, damit der Encoder freigegeben ist. GS geht auf low, wenn er freigegeben ist und mindestens ein Eingang low ist; EO geht auf low, wenn er freigegeben ist und kein Eingang low ist, beim Kaskadieren treibt EO der höheren Stufe also EI der nächsten niedrigeren. Die Eingänge sind 4, 5, 6, 7 an den Pins 1 bis 4 und 3, 2, 1, 0 an den Pins 13 bis 10 nummeriert, die Adressausgänge sind A2 Pin 6, A1 Pin 7, A0 Pin 9. TI warnt, dass bei Eingangsübergängen kurz falsche Adressen auftreten können und dass ein Wechsel von high nach low an EI ein kurzes low an GS verursachen kann, wenn alle Eingänge high sind; die Ausgänge daher mit Vorsicht übernehmen. Unbenutzte Eingänge an VCC oder GND legen."}
+  tags: ["sn74hc148", "74hc148", "hc148", "74148", "148", "priority encoder", "prioritätsencoder", "encoder", "8-to-3", "8 auf 3", "logic", "logik", "dip16", "dip-16"]
+  source: "Texas Instruments SN54HC148, SN74HC148 datasheet SCLS109H (March 2022), section 5 pin figure (no pin function table; the figure and the function table in Table 8-1 are the source)"
+  shape:
+    type: dip
+    pins: 16
+  pins:
+    - {number: "1", name: "IN 4", function: {en: "Data input 4, active low (7 has the highest priority)", de: "Dateneingang 4, aktiv low (7 hat die höchste Priorität)"}, type: data}
+    - {number: "2", name: "IN 5", function: {en: "Data input 5, active low (7 has the highest priority)", de: "Dateneingang 5, aktiv low (7 hat die höchste Priorität)"}, type: data}
+    - {number: "3", name: "IN 6", function: {en: "Data input 6, active low (7 has the highest priority)", de: "Dateneingang 6, aktiv low (7 hat die höchste Priorität)"}, type: data}
+    - {number: "4", name: "IN 7", function: {en: "Data input 7, active low (7 has the highest priority)", de: "Dateneingang 7, aktiv low (7 hat die höchste Priorität)"}, type: data}
+    - {number: "5", name: "EI", function: {en: "Enable input, active low: high switches the encoder off", de: "Freigabeeingang, aktiv low: high schaltet den Encoder ab"}, type: signal}
+    - {number: "6", name: "A2", function: {en: "Address output 2, active low, most significant bit", de: "Adressausgang 2, aktiv low, höchstwertiges Bit"}, type: data}
+    - {number: "7", name: "A1", function: {en: "Address output 1, active low", de: "Adressausgang 1, aktiv low"}, type: data}
+    - {number: "8", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "9", name: "A0", function: {en: "Address output 0, active low, least significant bit", de: "Adressausgang 0, aktiv low, niederwertigstes Bit"}, type: data}
+    - {number: "10", name: "IN 0", function: {en: "Data input 0, active low (7 has the highest priority)", de: "Dateneingang 0, aktiv low (7 hat die höchste Priorität)"}, type: data}
+    - {number: "11", name: "IN 1", function: {en: "Data input 1, active low (7 has the highest priority)", de: "Dateneingang 1, aktiv low (7 hat die höchste Priorität)"}, type: data}
+    - {number: "12", name: "IN 2", function: {en: "Data input 2, active low (7 has the highest priority)", de: "Dateneingang 2, aktiv low (7 hat die höchste Priorität)"}, type: data}
+    - {number: "13", name: "IN 3", function: {en: "Data input 3, active low (7 has the highest priority)", de: "Dateneingang 3, aktiv low (7 hat die höchste Priorität)"}, type: data}
+    - {number: "14", name: "GS", function: {en: "Group select output, active low: low when the encoder is enabled and any input is low", de: "Gruppenausgang, aktiv low: low, wenn der Encoder freigegeben ist und ein Eingang low ist"}, type: signal}
+    - {number: "15", name: "EO", function: {en: "Enable output, active low: low when the encoder is enabled and no input is low", de: "Freigabeausgang, aktiv low: low, wenn der Encoder freigegeben ist und kein Eingang low ist"}, type: signal}
+    - {number: "16", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: sn74hc283
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "74HC283 (DIP-16)", da: "74HC283 (DIP-16)", de: "74HC283 (DIP-16)", el: "74HC283 (DIP-16)", en: "74HC283 (DIP-16)", es: "74HC283 (DIP-16)", fr: "74HC283 (DIP-16)", hi: "74HC283 (DIP-16)", it: "74HC283 (DIP-16)", ja: "74HC283 (DIP-16)", nl: "74HC283 (DIP-16)", "no": "74HC283 (DIP-16)", pl: "74HC283 (DIP-16)", pt: "74HC283 (DIP-16)", sv: "74HC283 (DIP-16)", zh: "74HC283 (DIP-16)"}
+  doc: {en: "4-bit binary full adder with fast carry, drawn as the 16-pin PDIP from above. The pin assignment was read from the CD74HC283 datasheet of Texas Instruments; the SN74HC283 datasheet itself could not be fetched.", de: "4-Bit-Binär-Volladdierer mit schnellem Übertrag, gezeichnet als 16-poliges PDIP von oben. Die Pinbelegung wurde aus dem Datenblatt des CD74HC283 von Texas Instruments gelesen; das Datenblatt des SN74HC283 selbst ließ sich nicht abrufen."}
+  notes: {en: "Supply 2 V to 6 V (the HCT version: 4.5 V to 5.5 V). The adder computes A3..A0 + B3..B0 + CIN and gives the 4-bit sum on S3..S0 and the carry on COUT. With positive logic tie CIN low when no carry comes in; the adder also works with all operands active low (negative logic). The bits are not in order around the package: the left side runs S1, B1, A1, S0, A0, B0, CIN and the right side from the bottom S3, B3, A3, S2, A2, B2, so S1 sits above S0 and S3 below S2. To make a wider adder connect COUT to the CIN of the next stage. Hold unused inputs at VCC or GND. Only the CD74HC283 and CD74HCT283 datasheet was read; other makers' 74HC283 parts are the same function but are not checked here.", de: "Versorgung 2 V bis 6 V (HCT-Version: 4,5 V bis 5,5 V). Der Addierer berechnet A3..A0 + B3..B0 + CIN und gibt die 4-Bit-Summe an S3..S0 und den Übertrag an COUT aus. Bei positiver Logik CIN an low legen, wenn kein Übertrag hereinkommt; der Addierer arbeitet auch mit lauter aktiv-low-Operanden (negative Logik). Die Bits liegen nicht der Reihe nach am Gehäuse: links folgen S1, B1, A1, S0, A0, B0, CIN, rechts von unten S3, B3, A3, S2, A2, B2, S1 liegt also über S0 und S3 unter S2. Für einen breiteren Addierer COUT mit CIN der nächsten Stufe verbinden. Unbenutzte Eingänge an VCC oder GND legen. Gelesen wurde nur das Datenblatt des CD74HC283 und CD74HCT283; 74HC283 anderer Hersteller haben dieselbe Funktion, sind hier aber nicht geprüft."}
+  tags: ["sn74hc283", "74hc283", "hc283", "74283", "283", "cd74hc283", "cd74hct283", "adder", "addierer", "full adder", "volladdierer", "4-bit adder", "binary adder", "logic", "logik", "dip16", "dip-16"]
+  source: "Texas Instruments CD54HC283, CD74HC283, CD54HCT283, CD74HCT283 datasheet SCHS176E (July 2022), section 4, pin figure (no pin function table; the figure is the source), section 7.1 overview"
+  shape:
+    type: dip
+    pins: 16
+  pins:
+    - {number: "1", name: "S1", function: {en: "Sum output, bit 1", de: "Summenausgang, Bit 1"}, type: data}
+    - {number: "2", name: "B1", function: {en: "Addend B bit 1", de: "Summand B, Bit 1"}, type: data}
+    - {number: "3", name: "A1", function: {en: "Addend A bit 1", de: "Summand A, Bit 1"}, type: data}
+    - {number: "4", name: "S0", function: {en: "Sum output, bit 0, the lowest bit", de: "Summenausgang, Bit 0, niedrigstes Bit"}, type: data}
+    - {number: "5", name: "A0", function: {en: "Addend A bit 0, the lowest bit", de: "Summand A, Bit 0, niedrigstes Bit"}, type: data}
+    - {number: "6", name: "B0", function: {en: "Addend B bit 0, the lowest bit", de: "Summand B, Bit 0, niedrigstes Bit"}, type: data}
+    - {number: "7", name: "CIN", function: {en: "Carry input from a lower stage; tie low when there is none", de: "Übertragseingang von einer niedrigeren Stufe; ohne Übertrag an low legen"}, type: signal}
+    - {number: "8", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "9", name: "COUT", function: {en: "Carry output to the next higher stage", de: "Übertragsausgang zur nächsthöheren Stufe"}, type: signal}
+    - {number: "10", name: "S3", function: {en: "Sum output, bit 3, the highest bit", de: "Summenausgang, Bit 3, höchstwertiges Bit"}, type: data}
+    - {number: "11", name: "B3", function: {en: "Addend B bit 3, the highest bit", de: "Summand B, Bit 3, höchstwertiges Bit"}, type: data}
+    - {number: "12", name: "A3", function: {en: "Addend A bit 3, the highest bit", de: "Summand A, Bit 3, höchstwertiges Bit"}, type: data}
+    - {number: "13", name: "S2", function: {en: "Sum output, bit 2", de: "Summenausgang, Bit 2"}, type: data}
+    - {number: "14", name: "A2", function: {en: "Addend A bit 2", de: "Summand A, Bit 2"}, type: data}
+    - {number: "15", name: "B2", function: {en: "Addend B bit 2", de: "Summand B, Bit 2"}, type: data}
+    - {number: "16", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: sn74hc175
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN74HC175 (DIP-16)", da: "SN74HC175 (DIP-16)", de: "SN74HC175 (DIP-16)", el: "SN74HC175 (DIP-16)", en: "SN74HC175 (DIP-16)", es: "SN74HC175 (DIP-16)", fr: "SN74HC175 (DIP-16)", hi: "SN74HC175 (DIP-16)", it: "SN74HC175 (DIP-16)", ja: "SN74HC175 (DIP-16)", nl: "SN74HC175 (DIP-16)", "no": "SN74HC175 (DIP-16)", pl: "SN74HC175 (DIP-16)", pt: "SN74HC175 (DIP-16)", sv: "SN74HC175 (DIP-16)", zh: "SN74HC175 (DIP-16)"}
+  doc: {en: "Quad positive-edge-triggered D-type flip-flop with a common clock, a common active-low clear and complementary outputs, drawn as the 16-pin PDIP from above.", de: "Vierfach-D-Flipflop mit positiver Flankensteuerung, gemeinsamem Takt, gemeinsamem Löscheingang mit aktiv low und komplementären Ausgängen, gezeichnet als 16-poliges PDIP von oben."}
+  notes: {en: "Supply 2 V to 6 V. On each rising edge of CLK (pin 9) every flip-flop takes the level of its D input; each has a Q and an inverted ~Q output. A low on CLR (pin 1) sets all four Q low and all four ~Q high at once, independent of the clock; keep CLR high in normal use. The two outputs of a flip-flop sit next to each other: 1Q pin 2, ~1Q pin 3 and 1D pin 4, but 2D pin 5 is followed by ~2Q pin 6 and 2Q pin 7, and on the right side 3Q is pin 10 and ~3Q pin 11, 4Q is pin 15 and ~4Q pin 14, so the order of Q and ~Q alternates between the pairs. Output drive 4 mA at 5 V. Hold unused inputs at VCC or GND.", de: "Versorgung 2 V bis 6 V. Mit jeder steigenden Flanke an CLK (Pin 9) übernimmt jedes Flipflop den Pegel seines D-Eingangs; jedes hat einen Q- und einen invertierten ~Q-Ausgang. Ein low an CLR (Pin 1) setzt alle vier Q auf low und alle vier ~Q auf high, unabhängig vom Takt; im Normalbetrieb CLR auf high halten. Die beiden Ausgänge eines Flipflops liegen nebeneinander: 1Q Pin 2, ~1Q Pin 3 und 1D Pin 4, aber auf 2D Pin 5 folgen ~2Q Pin 6 und 2Q Pin 7, rechts ist 3Q Pin 10 und ~3Q Pin 11, 4Q Pin 15 und ~4Q Pin 14; die Reihenfolge von Q und ~Q wechselt also von Paar zu Paar. Ausgangsstrom 4 mA bei 5 V. Unbenutzte Eingänge an VCC oder GND legen."}
+  tags: ["sn74hc175", "74hc175", "hc175", "74175", "175", "cd74hc175", "flip-flop", "flipflop", "quad d flip-flop", "vierfach d-flipflop", "register", "4-bit register", "logic", "logik", "dip16", "dip-16"]
+  source: "Texas Instruments SN54HC175, SN74HC175 datasheet SCLS299F (June 2022), section 5 pin figure (no pin function table; the figure and Table 8-1 function table are the source); cross-checked against Texas Instruments CD54/74HC175, CD54/74HCT175 datasheet SCHS160C (October 2003), Pinout"
+  shape:
+    type: dip
+    pins: 16
+  pins:
+    - {number: "1", name: "CLR", function: {en: "Clear, active low: low sets all four Q outputs low (complements high) at once", de: "Löschen, aktiv low: low setzt alle vier Q-Ausgänge sofort auf low (Komplemente auf high)"}, type: signal}
+    - {number: "2", name: "1Q", function: {en: "Flip-flop 1, output Q", de: "Flipflop 1, Ausgang Q"}, type: data}
+    - {number: "3", name: "~1Q", function: {en: "Flip-flop 1, complementary output (inverse of 1Q)", de: "Flipflop 1, komplementärer Ausgang (invers zu 1Q)"}, type: data}
+    - {number: "4", name: "1D", function: {en: "Flip-flop 1, data input", de: "Flipflop 1, Dateneingang"}, type: data}
+    - {number: "5", name: "2D", function: {en: "Flip-flop 2, data input", de: "Flipflop 2, Dateneingang"}, type: data}
+    - {number: "6", name: "~2Q", function: {en: "Flip-flop 2, complementary output (inverse of 2Q)", de: "Flipflop 2, komplementärer Ausgang (invers zu 2Q)"}, type: data}
+    - {number: "7", name: "2Q", function: {en: "Flip-flop 2, output Q", de: "Flipflop 2, Ausgang Q"}, type: data}
+    - {number: "8", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "9", name: "CLK", function: {en: "Clock, common to all four flip-flops: data is taken on the rising edge", de: "Takt, für alle vier Flipflops gemeinsam: die Daten werden bei der steigenden Flanke übernommen"}, type: data}
+    - {number: "10", name: "3Q", function: {en: "Flip-flop 3, output Q", de: "Flipflop 3, Ausgang Q"}, type: data}
+    - {number: "11", name: "~3Q", function: {en: "Flip-flop 3, complementary output (inverse of 3Q)", de: "Flipflop 3, komplementärer Ausgang (invers zu 3Q)"}, type: data}
+    - {number: "12", name: "3D", function: {en: "Flip-flop 3, data input", de: "Flipflop 3, Dateneingang"}, type: data}
+    - {number: "13", name: "4D", function: {en: "Flip-flop 4, data input", de: "Flipflop 4, Dateneingang"}, type: data}
+    - {number: "14", name: "~4Q", function: {en: "Flip-flop 4, complementary output (inverse of 4Q)", de: "Flipflop 4, komplementärer Ausgang (invers zu 4Q)"}, type: data}
+    - {number: "15", name: "4Q", function: {en: "Flip-flop 4, output Q", de: "Flipflop 4, Ausgang Q"}, type: data}
+    - {number: "16", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: sn74hc123
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "74HC123 (DIP-16)", da: "74HC123 (DIP-16)", de: "74HC123 (DIP-16)", el: "74HC123 (DIP-16)", en: "74HC123 (DIP-16)", es: "74HC123 (DIP-16)", fr: "74HC123 (DIP-16)", hi: "74HC123 (DIP-16)", it: "74HC123 (DIP-16)", ja: "74HC123 (DIP-16)", nl: "74HC123 (DIP-16)", "no": "74HC123 (DIP-16)", pl: "74HC123 (DIP-16)", pt: "74HC123 (DIP-16)", sv: "74HC123 (DIP-16)", zh: "74HC123 (DIP-16)"}
+  doc: {en: "Dual retriggerable monostable multivibrator with resets, drawn as the 16-pin PDIP from above. The pin assignment was read from the CD74HC123 datasheet of Texas Instruments; the SN74HC123 datasheet itself could not be fetched.", de: "Doppelter nachtriggerbarer monostabiler Multivibrator mit Reset, gezeichnet als 16-poliges PDIP von oben. Die Pinbelegung wurde aus dem Datenblatt des CD74HC123 von Texas Instruments gelesen; das Datenblatt des SN74HC123 selbst ließ sich nicht abrufen."}
+  notes: {en: "Supply 2 V to 6 V. Each of the two monostables has an external resistor RX (from its RXCX pin to VCC) and an external capacitor CX (between its CX pin and its RXCX pin); TI gives the pulse width as tW = 0.45 x RX x CX at 5 V, with RX typically at least 5 kΩ and CX from 0 pF. Triggering: a falling edge on A (active low) while B is high, or a rising edge on B while A is low, starts a pulse on Q (high) and ~Q (low); a new trigger during the pulse extends it. R is active low: a low ends the pulse and forces Q low; on the 123 a rising edge on R while A is low and B is high also triggers. Unused A, B and R inputs of an unused half must be tied high or low. The pins of the two halves are mirrored and the outputs swap places: mono 1 has ~1Q on pin 4 and 1Q on pin 13, mono 2 has 2Q on pin 5 and ~2Q on pin 12. The CD74HC423 on the same datasheet has the same pins but is not triggered by the reset edge; it is not covered. Pins CX and RXCX are not logic pins: connect only the timing parts.", de: "Versorgung 2 V bis 6 V. Jeder der beiden Monoflops hat einen externen Widerstand RX (vom RXCX-Pin nach VCC) und einen externen Kondensator CX (zwischen seinem CX-Pin und seinem RXCX-Pin); TI nennt die Impulsbreite tW = 0,45 x RX x CX bei 5 V, RX typisch mindestens 5 kΩ, CX ab 0 pF. Triggern: Eine fallende Flanke an A (aktiv low) bei B high oder eine steigende Flanke an B bei A low startet einen Impuls an Q (high) und ~Q (low); ein erneuter Trigger während des Impulses verlängert ihn. R ist aktiv low: low beendet den Impuls und setzt Q auf low; beim 123 löst auch eine steigende Flanke an R bei A low und B high aus. Unbenutzte A-, B- und R-Eingänge einer nicht benutzten Hälfte auf high oder low legen. Die Pins der beiden Hälften sind gespiegelt und die Ausgänge vertauscht: Mono 1 hat ~1Q an Pin 4 und 1Q an Pin 13, Mono 2 hat 2Q an Pin 5 und ~2Q an Pin 12. Der CD74HC423 im selben Datenblatt hat die gleichen Pins, wird aber nicht durch die Reset-Flanke getriggert; er ist nicht abgedeckt. CX und RXCX sind keine Logikpins: nur die Zeitglieder anschließen."}
+  tags: ["sn74hc123", "74hc123", "hc123", "74123", "123", "cd74hc123", "cd74hc423", "monostable", "monoflop", "monostabil", "one-shot", "retriggerable", "nachtriggerbar", "multivibrator", "pulse generator", "impulsgeber", "logic", "logik", "dip16", "dip-16"]
+  source: "Texas Instruments CD54/74HC123, CD54/74HCT123, CD74HC423, CD74HCT423 datasheet SCHS142F (October 2003), page 2, Pinout figure, Functional Diagram and Truth Table, and page 1 description"
+  shape:
+    type: dip
+    pins: 16
+  pins:
+    - {number: "1", name: "~1A", function: {en: "Mono 1 trigger input A, active low: a falling edge triggers (with B high, R high)", de: "Mono 1 Triggereingang A, aktiv low: eine fallende Flanke löst aus (bei B high, R high)"}, type: signal}
+    - {number: "2", name: "1B", function: {en: "Mono 1 trigger input B: a rising edge triggers (with A low, R high)", de: "Mono 1 Triggereingang B: eine steigende Flanke löst aus (bei A low, R high)"}, type: signal}
+    - {number: "3", name: "~1R", function: {en: "Mono 1 reset, active low: low ends the pulse and sets Q low", de: "Mono 1 Reset, aktiv low: low beendet den Impuls und setzt Q auf low"}, type: signal}
+    - {number: "4", name: "~1Q", function: {en: "Mono 1 complementary output: low pulse", de: "Mono 1 komplementärer Ausgang: Low-Impuls"}, type: data}
+    - {number: "5", name: "2Q", function: {en: "Mono 2 output Q: high pulse", de: "Mono 2 Ausgang Q: High-Impuls"}, type: data}
+    - {number: "6", name: "2CX", function: {en: "Mono 2 external timing capacitor, connected between this pin and RXCX", de: "Mono 2 externer Zeitkondensator, zwischen diesem Pin und RXCX angeschlossen"}, type: signal}
+    - {number: "7", name: "2RXCX", function: {en: "Mono 2 timing node: external resistor RX to VCC and the other side of the capacitor", de: "Mono 2 Zeitknoten: externer Widerstand RX nach VCC und die andere Seite des Kondensators"}, type: signal}
+    - {number: "8", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "9", name: "~2A", function: {en: "Mono 2 trigger input A, active low: a falling edge triggers (with B high, R high)", de: "Mono 2 Triggereingang A, aktiv low: eine fallende Flanke löst aus (bei B high, R high)"}, type: signal}
+    - {number: "10", name: "2B", function: {en: "Mono 2 trigger input B: a rising edge triggers (with A low, R high)", de: "Mono 2 Triggereingang B: eine steigende Flanke löst aus (bei A low, R high)"}, type: signal}
+    - {number: "11", name: "~2R", function: {en: "Mono 2 reset, active low: low ends the pulse and sets Q low", de: "Mono 2 Reset, aktiv low: low beendet den Impuls und setzt Q auf low"}, type: signal}
+    - {number: "12", name: "~2Q", function: {en: "Mono 2 complementary output: low pulse", de: "Mono 2 komplementärer Ausgang: Low-Impuls"}, type: data}
+    - {number: "13", name: "1Q", function: {en: "Mono 1 output Q: high pulse", de: "Mono 1 Ausgang Q: High-Impuls"}, type: data}
+    - {number: "14", name: "1CX", function: {en: "Mono 1 external timing capacitor, connected between this pin and RXCX", de: "Mono 1 externer Zeitkondensator, zwischen diesem Pin und RXCX angeschlossen"}, type: signal}
+    - {number: "15", name: "1RXCX", function: {en: "Mono 1 timing node: external resistor RX to VCC and the other side of the capacitor", de: "Mono 1 Zeitknoten: externer Widerstand RX nach VCC und die andere Seite des Kondensators"}, type: signal}
+    - {number: "16", name: "VCC", function: {en: "Supply, 2 V to 6 V", de: "Versorgung, 2 V bis 6 V"}, type: power}
+
+- id: cd4026
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4026B (DIP-16)", da: "CD4026B (DIP-16)", de: "CD4026B (DIP-16)", el: "CD4026B (DIP-16)", en: "CD4026B (DIP-16)", es: "CD4026B (DIP-16)", fr: "CD4026B (DIP-16)", hi: "CD4026B (DIP-16)", it: "CD4026B (DIP-16)", ja: "CD4026B (DIP-16)", nl: "CD4026B (DIP-16)", "no": "CD4026B (DIP-16)", pl: "CD4026B (DIP-16)", pt: "CD4026B (DIP-16)", sv: "CD4026B (DIP-16)", zh: "CD4026B (DIP-16)"}
+  doc: {en: "CMOS decade counter with a 7-segment decoder, display enable input and output and an ungated c segment output, drawn as the 16-pin PDIP from above.", de: "CMOS-Dezimalzähler mit 7-Segment-Dekoder, Display-Freigabeeingang und -ausgang und einem ungated c-Segmentausgang, gezeichnet als 16-poliges PDIP von oben."}
+  notes: {en: "The seven outputs a to g are meant for a 7-segment display; they go high to light a segment, and in the CD4026B only while DISPLAY ENABLE IN (pin 3) is high, so tie pin 3 to VDD unless you want blanking. A high on RESET (pin 15) clears the counter to 0; the counter advances on the rising edge of CLOCK (pin 1) while CLOCK INHIBIT (pin 2) is low, and with CLOCK held high a falling edge on CLOCK INHIBIT also counts. CARRY OUT (pin 5) completes one cycle every ten clock cycles and clocks the next decade. The segment pins are not in alphabetical order: a is pin 10, b pin 12, c pin 13, d pin 9, e pin 11, f pin 6, g pin 7. The CD4033B on the same datasheet has the same pins except 3 (ripple blanking in), 4 (ripple blanking out) and 14 (lamp test); it is not covered here. TI gives 20 V absolute maximum and parametric ratings at 5 V, 10 V and 15 V.", de: "Die sieben Ausgänge a bis g sind für eine 7-Segment-Anzeige gedacht; high lässt ein Segment leuchten, beim CD4026B nur solange DISPLAY ENABLE IN (Pin 3) high ist, Pin 3 also an VDD legen, wenn nicht ausgeblendet werden soll. Ein high an RESET (Pin 15) setzt den Zähler auf 0; der Zähler zählt bei der steigenden Flanke an CLOCK (Pin 1) weiter, solange CLOCK INHIBIT (Pin 2) low ist, und bei CLOCK auf high zählt auch eine fallende Flanke an CLOCK INHIBIT. CARRY OUT (Pin 5) macht einen Zyklus je zehn Takte und taktet die nächste Dekade. Die Segmentpins liegen nicht in alphabetischer Reihenfolge: a ist Pin 10, b Pin 12, c Pin 13, d Pin 9, e Pin 11, f Pin 6, g Pin 7. Der CD4033B im selben Datenblatt hat dieselben Pins bis auf 3 (Ripple Blanking In), 4 (Ripple Blanking Out) und 14 (Lamp Test); er ist hier nicht abgedeckt. TI nennt 20 V als absoluten Grenzwert und Kennwerte bei 5 V, 10 V und 15 V."}
+  tags: ["cd4026", "cd4026b", "4026", "mc14026b", "hef4026", "decade counter", "dekadenzähler", "7-segment", "7 segment", "siebensegment", "counter", "zähler", "display driver", "anzeigetreiber", "cd4033", "cmos", "4000", "dip16", "dip-16"]
+  source: "Texas Instruments CD4026B, CD4033B Types datasheet SCHS031B (July 2003, Harris scan), page 1, terminal diagrams (Top View) and CD4026B functional diagram, description"
+  shape:
+    type: dip
+    pins: 16
+  pins:
+    - {number: "1", name: "CLOCK", function: {en: "Clock input (Schmitt trigger): the count advances on the rising edge while clock inhibit is low", de: "Takteingang (Schmitt-Trigger): der Zähler zählt bei der steigenden Flanke weiter, solange Clock Inhibit low ist"}, type: signal}
+    - {number: "2", name: "CLOCK INHIBIT", function: {en: "Clock inhibit: high blocks counting", de: "Taktsperre: high sperrt das Zählen"}, type: signal}
+    - {number: "3", name: "DISPLAY ENABLE IN", function: {en: "Display enable input: the segment outputs are high only while this pin is high", de: "Display-Freigabe-Eingang: die Segmentausgänge sind nur high, solange dieser Pin high ist"}, type: signal}
+    - {number: "4", name: "DISPLAY ENABLE OUT", function: {en: "Display enable output: buffered copy of the DISPLAY ENABLE IN level (CD4026B logic diagram)", de: "Display-Freigabe-Ausgang: gepufferte Kopie des Pegels an DISPLAY ENABLE IN (Logikdiagramm des CD4026B)"}, type: signal}
+    - {number: "5", name: "CARRY OUT", function: {en: "Carry output: completes one cycle every ten clock cycles, clocks the next decade", de: "Übertragsausgang: macht einen Zyklus je zehn Takte, taktet die nächste Dekade"}, type: signal}
+    - {number: "6", name: "f", function: {en: "Decoded 7-segment output f: high lights the segment when display enable in is high", de: "Dekodierter 7-Segment-Ausgang f: high lässt das Segment leuchten, wenn Display Enable In high ist"}, type: data}
+    - {number: "7", name: "g", function: {en: "Decoded 7-segment output g: high lights the segment when display enable in is high", de: "Dekodierter 7-Segment-Ausgang g: high lässt das Segment leuchten, wenn Display Enable In high ist"}, type: data}
+    - {number: "8", name: "VSS", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "9", name: "d", function: {en: "Decoded 7-segment output d: high lights the segment when display enable in is high", de: "Dekodierter 7-Segment-Ausgang d: high lässt das Segment leuchten, wenn Display Enable In high ist"}, type: data}
+    - {number: "10", name: "a", function: {en: "Decoded 7-segment output a: high lights the segment when display enable in is high", de: "Dekodierter 7-Segment-Ausgang a: high lässt das Segment leuchten, wenn Display Enable In high ist"}, type: data}
+    - {number: "11", name: "e", function: {en: "Decoded 7-segment output e: high lights the segment when display enable in is high", de: "Dekodierter 7-Segment-Ausgang e: high lässt das Segment leuchten, wenn Display Enable In high ist"}, type: data}
+    - {number: "12", name: "b", function: {en: "Decoded 7-segment output b: high lights the segment when display enable in is high", de: "Dekodierter 7-Segment-Ausgang b: high lässt das Segment leuchten, wenn Display Enable In high ist"}, type: data}
+    - {number: "13", name: "c", function: {en: "Decoded 7-segment output c: high lights the segment when display enable in is high", de: "Dekodierter 7-Segment-Ausgang c: high lässt das Segment leuchten, wenn Display Enable In high ist"}, type: data}
+    - {number: "14", name: "UNGATED C SEGMENT OUT", function: {en: "Ungated c segment output (not controlled by display enable)", de: "Ungated-c-Segmentausgang (nicht von der Display-Freigabe beeinflusst)"}, type: signal}
+    - {number: "15", name: "RESET", function: {en: "Reset: high clears the counter to zero", de: "Reset: high setzt den Zähler auf null"}, type: signal}
+    - {number: "16", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
+
+- id: cd4046
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4046B (DIP-16)", da: "CD4046B (DIP-16)", de: "CD4046B (DIP-16)", el: "CD4046B (DIP-16)", en: "CD4046B (DIP-16)", es: "CD4046B (DIP-16)", fr: "CD4046B (DIP-16)", hi: "CD4046B (DIP-16)", it: "CD4046B (DIP-16)", ja: "CD4046B (DIP-16)", nl: "CD4046B (DIP-16)", "no": "CD4046B (DIP-16)", pl: "CD4046B (DIP-16)", pt: "CD4046B (DIP-16)", sv: "CD4046B (DIP-16)", zh: "CD4046B (DIP-16)"}
+  doc: {en: "CMOS micropower phase-locked loop with a voltage-controlled oscillator, two phase comparators, a source follower and a zener diode, drawn as the 16-pin PDIP from above.", de: "CMOS-Micropower-PLL mit spannungsgesteuertem Oszillator, zwei Phasenkomparatoren, Sourcefolger und Zenerdiode, gezeichnet als 16-poliges PDIP von oben."}
+  notes: {en: "Supply 5 V to 18 V for phase-locked-loop operation; 3 V is allowed only for the VCO as a fixed oscillator or for the phase comparators alone (TI, recommended operating conditions; TI: 20 V absolute maximum; the 5.2 V zener on pin 15 can help regulate it). The VCO frequency is set by one capacitor C1 between pins 6 and 7, a resistor R1 from pin 11 to VSS and optionally R2 from pin 12 to VSS (R2 gives a frequency offset); the control voltage goes to VCO IN (pin 9). The two phase comparators share the signal input (pin 14, directly coupled if its swing is within CMOS levels, otherwise through a series capacitor into the self-biasing amplifier) and the comparator input (pin 3, normally fed from VCO OUT, pin 4, possibly through a divider). Comparator I (exclusive-OR, pin 2) needs 50 % duty cycles; comparator II (edge-controlled, pin 13) has the lock-indicating PHASE PULSES output on pin 1. A low on INHIBIT (pin 5) enables the VCO and the source follower, a high turns both off for low standby power; tying pin 5 to VSS when the function is unused is advice, not datasheet text. The source follower output (pin 10, demodulated output) wants at least 10 kΩ to VSS and is left open when unused. The pins are not grouped by function: the inputs of the comparators are pins 3 and 14, their outputs pins 2 and 13 and 1. onsemi's MC14046B is stated to be a pin-for-pin replacement.", de: "Versorgung 5 V bis 18 V für den Betrieb als Phasenregelschleife; 3 V sind nur für den VCO als Festoszillator oder für die Phasenkomparatoren allein zulässig (TI, empfohlene Betriebsbedingungen; TI: 20 V absoluter Grenzwert; die 5,2-V-Zenerdiode an Pin 15 kann die Regelung unterstützen). Die VCO-Frequenz wird durch einen Kondensator C1 zwischen den Pins 6 und 7, einen Widerstand R1 von Pin 11 gegen VSS und wahlweise R2 von Pin 12 gegen VSS (R2 ergibt einen Frequenzversatz) festgelegt; die Steuerspannung kommt an VCO IN (Pin 9). Die beiden Phasenkomparatoren teilen sich den Signaleingang (Pin 14, direkt gekoppelt, wenn der Hub im CMOS-Pegelbereich liegt, sonst über einen Reihenkondensator in den selbstvorspannenden Verstärker) und den Komparatoreingang (Pin 3, normalerweise von VCO OUT, Pin 4, gespeist, eventuell über einen Teiler). Komparator I (Exklusiv-ODER, Pin 2) braucht 50 % Tastverhältnis; Komparator II (flankengesteuert, Pin 13) hat den Lock-Anzeigeausgang PHASE PULSES an Pin 1. Ein low an INHIBIT (Pin 5) gibt VCO und Sourcefolger frei, ein high schaltet beide für geringen Ruhestrom ab; Pin 5 bei Nichtgebrauch an VSS zu legen ist ein Hinweis, kein Datenblatttext. Der Sourcefolger-Ausgang (Pin 10, demodulierter Ausgang) verlangt mindestens 10 kΩ gegen VSS und bleibt offen, wenn er nicht gebraucht wird. Die Pins sind nicht nach Funktion gruppiert: die Eingänge der Komparatoren sind die Pins 3 und 14, ihre Ausgänge die Pins 2 und 13 und 1. Der MC14046B von onsemi wird als Pin-für-Pin-Ersatz bezeichnet."}
+  tags: ["cd4046", "cd4046b", "4046", "mc14046b", "hef4046", "74hc4046", "pll", "phase locked loop", "phasenregelschleife", "phase-locked loop", "vco", "voltage controlled oscillator", "frequency synthesizer", "fm demodulator", "cmos", "4000", "dip16", "dip-16"]
+  source: "Texas Instruments CD4046B Types datasheet SCHS043B (July 2003, Harris scan), page 1, TERMINAL ASSIGNMENT (Top View), block diagram Fig. 1 and text; cross-checked against onsemi MC14046B/D Rev. 15 (March 2022), page 1, pin assignment and block diagram"
+  shape:
+    type: dip
+    pins: 16
+  pins:
+    - {number: "1", name: "PHASE PULSES", function: {en: "Phase comparator II lock-detect output: phase pulses (LD at onsemi)", de: "Phasenkomparator II, Lock-Detect-Ausgang: Phasenimpulse (bei onsemi LD)"}, type: signal}
+    - {number: "2", name: "PHASE COMP I OUT", function: {en: "Phase comparator I output (exclusive-OR) to the low-pass filter", de: "Ausgang von Phasenkomparator I (Exklusiv-ODER) zum Tiefpassfilter"}, type: signal}
+    - {number: "3", name: "COMPARATOR IN", function: {en: "Comparator input: the VCO output, often through a divider", de: "Komparator-Eingang: der VCO-Ausgang, oft über einen Teiler"}, type: signal}
+    - {number: "4", name: "VCO OUT", function: {en: "VCO output, full CMOS swing", de: "VCO-Ausgang, voller CMOS-Hub"}, type: signal}
+    - {number: "5", name: "INHIBIT", function: {en: "Inhibit: low enables the VCO and the source follower, high switches them off", de: "Sperre: low gibt VCO und Sourcefolger frei, high schaltet sie ab"}, type: signal}
+    - {number: "6", name: "C1(1)", function: {en: "VCO timing capacitor C1, first terminal", de: "VCO-Zeitkondensator C1, erster Anschluss"}, type: signal}
+    - {number: "7", name: "C1(2)", function: {en: "VCO timing capacitor C1, second terminal", de: "VCO-Zeitkondensator C1, zweiter Anschluss"}, type: signal}
+    - {number: "8", name: "VSS", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "9", name: "VCO IN", function: {en: "VCO control input: the filtered phase-comparator voltage", de: "VCO-Steuereingang: die gefilterte Spannung des Phasenkomparators"}, type: signal}
+    - {number: "10", name: "DEMODULATOR OUT", function: {en: "Source-follower output of the VCO input (demodulated output); load with at least 10 kΩ to VSS, leave open if unused", de: "Sourcefolger-Ausgang des VCO-Eingangs (demodulierter Ausgang); mit mindestens 10 kΩ gegen VSS belasten, bei Nichtgebrauch offen lassen"}, type: signal}
+    - {number: "11", name: "R1 TO VSS", function: {en: "VCO resistor R1, to VSS: sets the frequency range together with C1", de: "VCO-Widerstand R1 gegen VSS: bestimmt zusammen mit C1 den Frequenzbereich"}, type: signal}
+    - {number: "12", name: "R2 TO VSS", function: {en: "VCO resistor R2, to VSS: sets the frequency offset (optional)", de: "VCO-Widerstand R2 gegen VSS: bestimmt den Frequenzversatz (optional)"}, type: signal}
+    - {number: "13", name: "PHASE COMP II OUT", function: {en: "Phase comparator II output (edge-controlled) to the low-pass filter", de: "Ausgang von Phasenkomparator II (flankengesteuert) zum Tiefpassfilter"}, type: signal}
+    - {number: "14", name: "SIGNAL IN", function: {en: "Signal input of both phase comparators (self-biasing amplifier)", de: "Signaleingang beider Phasenkomparatoren (selbstvorspannender Verstärker)"}, type: signal}
+    - {number: "15", name: "ZENER", function: {en: "5.2 V zener diode, to help regulate the supply", de: "5,2-V-Zenerdiode zur Unterstützung der Spannungsregelung"}, type: signal}
+    - {number: "16", name: "VDD", function: {en: "Positive supply, 5 V to 18 V for phase-locked-loop operation (3 V only for the VCO as a fixed oscillator or the comparators alone)", de: "Positive Versorgung, 5 V bis 18 V für den Betrieb als Phasenregelschleife (3 V nur für den VCO als Festoszillator oder die Komparatoren allein)"}, type: power}
+
+- id: cd4047
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4047B (DIP-14)", da: "CD4047B (DIP-14)", de: "CD4047B (DIP-14)", el: "CD4047B (DIP-14)", en: "CD4047B (DIP-14)", es: "CD4047B (DIP-14)", fr: "CD4047B (DIP-14)", hi: "CD4047B (DIP-14)", it: "CD4047B (DIP-14)", ja: "CD4047B (DIP-14)", nl: "CD4047B (DIP-14)", "no": "CD4047B (DIP-14)", pl: "CD4047B (DIP-14)", pt: "CD4047B (DIP-14)", sv: "CD4047B (DIP-14)", zh: "CD4047B (DIP-14)"}
+  doc: {en: "CMOS low-power monostable/astable multivibrator with trigger, retrigger and reset inputs, true and complementary outputs and an oscillator output, drawn as the 14-pin PDIP from above.", de: "CMOS-Multivibrator (monostabil/astabil) mit geringer Leistungsaufnahme, mit Trigger-, Retrigger- und Reset-Eingängen, normalem und komplementärem Ausgang und einem Oszillatorausgang, gezeichnet als 14-poliges PDIP von oben."}
+  notes: {en: "Supply 3 V to 18 V (TI: 20 V absolute maximum). In every mode an external capacitor goes between C (pin 1) and R-C COMMON (pin 3) and an external resistor between R (pin 2) and R-C COMMON. Astable (free-running) operation is enabled by a high level on ASTABLE (pin 5) or a low level on ~ASTABLE (pin 4), or both; the square wave appears on Q and ~Q, and OSC OUT (pin 13) has half the period of Q (a 50 % duty cycle is not guaranteed there). Monostable: a rising edge on +TRIGGER (pin 8) triggers while -TRIGGER (pin 6) is held low; a pulse on RETRIGGER (pin 12, positive-going) retriggers, and the part keeps retriggering as long as RETRIGGER is high. A high on EXT RESET (pin 9) prevents any output pulse during power-on or ends the pulse at any time; an internal power-on reset clocks Q low within one output period. Pins 4 and 5 sit next to each other and look alike: pin 4 is the inverted ASTABLE. This is a different pin order from the CD4046B and from 74HC parts; check pin 1 before inserting.", de: "Versorgung 3 V bis 18 V (TI: 20 V absoluter Grenzwert). In jeder Betriebsart liegt ein externer Kondensator zwischen C (Pin 1) und R-C COMMON (Pin 3) und ein externer Widerstand zwischen R (Pin 2) und R-C COMMON. Astabiler (freilaufender) Betrieb wird durch high an ASTABLE (Pin 5) oder low an ~ASTABLE (Pin 4) oder beides freigegeben; das Rechtecksignal liegt an Q und ~Q, und OSC OUT (Pin 13) hat die halbe Periode von Q (dort ist ein Tastverhältnis von 50 % nicht garantiert). Monostabil: Eine steigende Flanke an +TRIGGER (Pin 8) löst aus, solange -TRIGGER (Pin 6) low gehalten wird; ein Impuls an RETRIGGER (Pin 12, positive Flanke) triggert nach, und der Baustein triggert nach, solange RETRIGGER high ist. Ein high an EXT RESET (Pin 9) verhindert beim Einschalten jeden Ausgangsimpuls oder beendet den Impuls jederzeit; ein interner Power-on-Reset setzt Q innerhalb einer Ausgangsperiode auf low. Die Pins 4 und 5 liegen nebeneinander und sehen gleich aus: Pin 4 ist das invertierte ASTABLE. Die Pinreihenfolge ist anders als beim CD4046B und bei 74HC-Bausteinen; vor dem Einsetzen Pin 1 prüfen."}
+  tags: ["cd4047", "cd4047b", "4047", "mc14047b", "hef4047", "monostable", "astable", "monoflop", "multivibrator", "oscillator", "oszillator", "rechteckgenerator", "one-shot", "timer", "cmos", "4000", "dip14", "dip-14"]
+  source: "Texas Instruments CD4047B Types datasheet SCHS044C (September 2003, Harris scan), page 1, Terminal Diagram (Top View), description and recommended operating conditions"
+  shape:
+    type: dip
+    pins: 14
+  pins:
+    - {number: "1", name: "C", function: {en: "Timing capacitor terminal: the external capacitor goes between C and R-C COMMON", de: "Anschluss für den Zeitkondensator: der externe Kondensator liegt zwischen C und R-C COMMON"}, type: signal}
+    - {number: "2", name: "R", function: {en: "Timing resistor terminal: the external resistor goes between R and R-C COMMON", de: "Anschluss für den Zeitwiderstand: der externe Widerstand liegt zwischen R und R-C COMMON"}, type: signal}
+    - {number: "3", name: "R-C COMMON", function: {en: "Common point of the timing capacitor and resistor", de: "Gemeinsamer Punkt von Zeitkondensator und Zeitwiderstand"}, type: signal}
+    - {number: "4", name: "~ASTABLE", function: {en: "Astable input, active low: a low level enables astable operation", de: "Astabil-Eingang, aktiv low: ein low gibt den astabilen Betrieb frei"}, type: signal}
+    - {number: "5", name: "ASTABLE", function: {en: "Astable input: a high level enables astable operation", de: "Astabil-Eingang: ein high gibt den astabilen Betrieb frei"}, type: signal}
+    - {number: "6", name: "-TRIGGER", function: {en: "Negative trigger input (monostable)", de: "Negativer Triggereingang (monostabil)"}, type: signal}
+    - {number: "7", name: "VSS", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "8", name: "+TRIGGER", function: {en: "Positive trigger input: a rising edge triggers while -TRIGGER is low (monostable)", de: "Positiver Triggereingang: eine steigende Flanke löst aus, solange -TRIGGER low ist (monostabil)"}, type: signal}
+    - {number: "9", name: "EXT RESET", function: {en: "External reset: high prevents or ends the output pulse", de: "Externer Reset: high verhindert den Ausgangsimpuls oder beendet ihn"}, type: signal}
+    - {number: "10", name: "Q", function: {en: "True output", de: "Normaler Ausgang"}, type: signal}
+    - {number: "11", name: "~Q", function: {en: "Complementary output", de: "Komplementärer Ausgang"}, type: signal}
+    - {number: "12", name: "RETRIGGER", function: {en: "Retrigger input: a pulse here extends the pulse width (positive-going edge, monostable)", de: "Retrigger-Eingang: ein Impuls hier verlängert den Impuls (positive Flanke, monostabil)"}, type: signal}
+    - {number: "13", name: "OSC OUT", function: {en: "Oscillator output: in astable mode half the period of Q, 50 % duty cycle not guaranteed", de: "Oszillatorausgang: im astabilen Betrieb die halbe Periode von Q, 50 % Tastverhältnis nicht garantiert"}, type: signal}
+    - {number: "14", name: "VDD", function: {en: "Positive supply, 3 V to 18 V", de: "Positive Versorgung, 3 V bis 18 V"}, type: power}

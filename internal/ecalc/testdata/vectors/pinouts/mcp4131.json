@@ -1,0 +1,64 @@
+{
+  "pinout": "mcp4131",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 3,
+        "data": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CS",
+          "type": "data",
+          "ref": "Microchip DS22060B, Package Types (page 1, MCP41X1 single potentiometer, 8-pin PDIP/SOIC/MSOP) and Table 3-1 (page 31)"
+        },
+        {
+          "number": "2",
+          "name": "SCK",
+          "type": "data",
+          "ref": "Microchip DS22060B, Package Types (page 1, MCP41X1 single potentiometer, 8-pin PDIP/SOIC/MSOP) and Table 3-1 (page 31)"
+        },
+        {
+          "number": "3",
+          "name": "SDI/SDO",
+          "type": "data",
+          "ref": "Microchip DS22060B, Package Types (page 1, MCP41X1 single potentiometer, 8-pin PDIP/SOIC/MSOP) and Table 3-1 (page 31)"
+        },
+        {
+          "number": "4",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Microchip DS22060B, Package Types (page 1, MCP41X1 single potentiometer, 8-pin PDIP/SOIC/MSOP) and Table 3-1 (page 31)"
+        },
+        {
+          "number": "5",
+          "name": "P0A",
+          "type": "signal",
+          "ref": "Microchip DS22060B, Package Types (page 1, MCP41X1 single potentiometer, 8-pin PDIP/SOIC/MSOP) and Table 3-1 (page 31)"
+        },
+        {
+          "number": "6",
+          "name": "P0W",
+          "type": "signal",
+          "ref": "Microchip DS22060B, Package Types (page 1, MCP41X1 single potentiometer, 8-pin PDIP/SOIC/MSOP) and Table 3-1 (page 31)"
+        },
+        {
+          "number": "7",
+          "name": "P0B",
+          "type": "signal",
+          "ref": "Microchip DS22060B, Package Types (page 1, MCP41X1 single potentiometer, 8-pin PDIP/SOIC/MSOP) and Table 3-1 (page 31)"
+        },
+        {
+          "number": "8",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip DS22060B, Package Types (page 1, MCP41X1 single potentiometer, 8-pin PDIP/SOIC/MSOP) and Table 3-1 (page 31)"
+        }
+      ]
+    }
+  ]
+}

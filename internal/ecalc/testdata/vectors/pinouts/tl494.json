@@ -1,0 +1,75 @@
+{
+  "pinout": "tl494",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 14
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1IN+",
+          "type": "signal",
+          "ref": "TI SLVS074J, Figure 4-1 and Table 4-1 (1IN+ 1); onsemi TL494/D Rev. 8, page 1, Noninv Input 1"
+        },
+        {
+          "number": "3",
+          "name": "FEEDBACK",
+          "type": "signal",
+          "ref": "TI SLVS074J, Figure 4-1 and Table 4-1 (FEEDBACK 3); onsemi TL494/D, Compen/PWM Comp Input 3"
+        },
+        {
+          "number": "4",
+          "name": "DTC",
+          "type": "signal",
+          "ref": "TI SLVS074J, Figure 4-1 and Table 4-1 (DTC 4); onsemi TL494/D, Deadtime Control 4"
+        },
+        {
+          "number": "7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SLVS074J, Figure 4-1 and Table 4-1 (GND 7); onsemi TL494/D, Ground 7"
+        },
+        {
+          "number": "8",
+          "name": "C1",
+          "type": "signal",
+          "ref": "TI SLVS074J, Figure 4-1 and Table 4-1 (C1 8); onsemi TL494/D, C1 8"
+        },
+        {
+          "number": "10",
+          "name": "E2",
+          "type": "signal",
+          "ref": "TI SLVS074J, Figure 4-1 and Table 4-1 (E2 10); onsemi TL494/D, E2 10"
+        },
+        {
+          "number": "12",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SLVS074J, Figure 4-1 and Table 4-1 (VCC 12); onsemi TL494/D, VCC 12"
+        },
+        {
+          "number": "13",
+          "name": "OUTPUT CTRL",
+          "type": "signal",
+          "ref": "TI SLVS074J, Figure 4-1 and Table 4-1 (OUTPUT CTRL 13); onsemi TL494/D, Output Control 13"
+        },
+        {
+          "number": "14",
+          "name": "REF",
+          "type": "signal",
+          "ref": "TI SLVS074J, Figure 4-1 and Table 4-1 (REF 14); onsemi TL494/D, Vref 14"
+        },
+        {
+          "number": "16",
+          "name": "2IN+",
+          "type": "signal",
+          "ref": "TI SLVS074J, Figure 4-1 and Table 4-1 (2IN+ 16); onsemi TL494/D, Noninv Input 16"
+        }
+      ]
+    }
+  ]
+}

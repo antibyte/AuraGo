@@ -1,0 +1,65 @@
+{
+  "pinout": "pcf8574",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 4,
+        "data": 2,
+        "io": 8
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A0",
+          "type": "signal",
+          "ref": "NXP PCF8574; PCF8574A Rev. 5, Fig 3 and Table 3 (page 4); TI SCPS068K, Figure 4-4"
+        },
+        {
+          "number": "4",
+          "name": "P0",
+          "type": "io",
+          "ref": "NXP PCF8574; PCF8574A Rev. 5, Fig 3 and Table 3 (page 4); TI SCPS068K, Figure 4-4"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "NXP PCF8574; PCF8574A Rev. 5, Fig 3 and Table 3 (page 4)"
+        },
+        {
+          "number": "12",
+          "name": "P7",
+          "type": "io",
+          "ref": "NXP PCF8574; PCF8574A Rev. 5, Fig 3 and Table 3 (page 4); TI SCPS068K, Figure 4-4"
+        },
+        {
+          "number": "13",
+          "name": "INT",
+          "type": "signal",
+          "ref": "NXP PCF8574; PCF8574A Rev. 5, Fig 3 and Table 3 (page 4); TI SCPS068K, Figure 4-4"
+        },
+        {
+          "number": "14",
+          "name": "SCL",
+          "type": "data",
+          "ref": "NXP PCF8574; PCF8574A Rev. 5, Fig 3 and Table 3 (page 4); TI SCPS068K, Figure 4-4"
+        },
+        {
+          "number": "15",
+          "name": "SDA",
+          "type": "data",
+          "ref": "NXP PCF8574; PCF8574A Rev. 5, Fig 3 and Table 3 (page 4); TI SCPS068K, Figure 4-4"
+        },
+        {
+          "number": "16",
+          "name": "VDD",
+          "type": "power",
+          "ref": "NXP PCF8574; PCF8574A Rev. 5, Fig 3 and Table 3 (page 4)"
+        }
+      ]
+    }
+  ]
+}

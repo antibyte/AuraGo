@@ -1,0 +1,64 @@
+{
+  "pinout": "sn74hc157",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 2,
+        "data": 12
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A/B",
+          "type": "signal",
+          "ref": "TI SCLS113F, section 3, table Pin Functions and pin figure (page 3)"
+        },
+        {
+          "number": "2",
+          "name": "1A",
+          "type": "data",
+          "ref": "TI SCLS113F, section 3, table Pin Functions and pin figure (page 3)"
+        },
+        {
+          "number": "4",
+          "name": "1Y",
+          "type": "data",
+          "ref": "TI SCLS113F, section 3, table Pin Functions and pin figure (page 3); onsemi MC74HC157A/D Rev. 14, pin assignment: Y0"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SCLS113F, section 3, table Pin Functions and pin figure (page 3)"
+        },
+        {
+          "number": "9",
+          "name": "3Y",
+          "type": "data",
+          "ref": "TI SCLS113F, section 3, table Pin Functions and pin figure (page 3); onsemi MC74HC157A/D Rev. 14, pin assignment: Y2"
+        },
+        {
+          "number": "11",
+          "name": "3A",
+          "type": "data",
+          "ref": "TI SCLS113F, section 3, table Pin Functions and pin figure (page 3)"
+        },
+        {
+          "number": "15",
+          "name": "G",
+          "type": "signal",
+          "ref": "TI SCLS113F, section 3, table Pin Functions and pin figure (page 3); onsemi MC74HC157A/D Rev. 14, pin assignment: OUTPUT ENABLE"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SCLS113F, section 3, table Pin Functions and pin figure (page 3)"
+        }
+      ]
+    }
+  ]
+}

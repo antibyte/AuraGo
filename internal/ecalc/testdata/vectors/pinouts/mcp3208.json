@@ -1,0 +1,76 @@
+{
+  "pinout": "mcp3208",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 2,
+        "signal": 9,
+        "data": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CH0",
+          "type": "signal",
+          "ref": "Microchip DS21298E, Package Types (page 1, MCP3208 16-pin PDIP/SOIC) and Table 3-1 (page 15)"
+        },
+        {
+          "number": "8",
+          "name": "CH7",
+          "type": "signal",
+          "ref": "Microchip DS21298E, Package Types (page 1, MCP3208 16-pin PDIP/SOIC) and Table 3-1 (page 15)"
+        },
+        {
+          "number": "9",
+          "name": "DGND",
+          "type": "ground",
+          "ref": "Microchip DS21298E, Package Types (page 1, MCP3208 16-pin PDIP/SOIC) and Table 3-1 (page 15)"
+        },
+        {
+          "number": "10",
+          "name": "CS/SHDN",
+          "type": "data",
+          "ref": "Microchip DS21298E, Package Types (page 1, MCP3208 16-pin PDIP/SOIC) and Table 3-1 (page 15)"
+        },
+        {
+          "number": "11",
+          "name": "DIN",
+          "type": "data",
+          "ref": "Microchip DS21298E, Package Types (page 1, MCP3208 16-pin PDIP/SOIC) and Table 3-1 (page 15)"
+        },
+        {
+          "number": "12",
+          "name": "DOUT",
+          "type": "data",
+          "ref": "Microchip DS21298E, Package Types (page 1, MCP3208 16-pin PDIP/SOIC) and Table 3-1 (page 15)"
+        },
+        {
+          "number": "13",
+          "name": "CLK",
+          "type": "data",
+          "ref": "Microchip DS21298E, Package Types (page 1, MCP3208 16-pin PDIP/SOIC) and Table 3-1 (page 15)"
+        },
+        {
+          "number": "14",
+          "name": "AGND",
+          "type": "ground",
+          "ref": "Microchip DS21298E, Package Types (page 1, MCP3208 16-pin PDIP/SOIC) and Table 3-1 (page 15)"
+        },
+        {
+          "number": "15",
+          "name": "VREF",
+          "type": "signal",
+          "ref": "Microchip DS21298E, Package Types (page 1, MCP3208 16-pin PDIP/SOIC) and Table 3-1 (page 15)"
+        },
+        {
+          "number": "16",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip DS21298E, Package Types (page 1, MCP3208 16-pin PDIP/SOIC) and Table 3-1 (page 15)"
+        }
+      ]
+    }
+  ]
+}

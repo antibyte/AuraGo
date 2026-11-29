@@ -1,0 +1,82 @@
+{
+  "pinout": "sn74hc151",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 4,
+        "data": 10
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D3",
+          "type": "data",
+          "ref": "TI SCLS110F, section 4, pin figure (page 3) and Table 7-1 (page 9); onsemi MC74HC151A/D Rev. 4, Figure 1 pin assignment (page 2)"
+        },
+        {
+          "number": "4",
+          "name": "D0",
+          "type": "data",
+          "ref": "TI SCLS110F, section 4, pin figure (page 3) and Table 7-1 (page 9); onsemi MC74HC151A/D Rev. 4, Figure 1 pin assignment (page 2)"
+        },
+        {
+          "number": "5",
+          "name": "Y",
+          "type": "data",
+          "ref": "TI SCLS110F, section 4, pin figure (page 3) and Table 7-1 (page 9); onsemi MC74HC151A/D Rev. 4, Figure 1 pin assignment (page 2)"
+        },
+        {
+          "number": "6",
+          "name": "W",
+          "type": "data",
+          "ref": "TI SCLS110F, section 4, pin figure (page 3) and Table 7-1 (page 9); onsemi MC74HC151A/D Rev. 4, Figure 1 pin assignment (page 2)"
+        },
+        {
+          "number": "7",
+          "name": "G",
+          "type": "signal",
+          "ref": "TI SCLS110F, section 4, pin figure (page 3) and Table 7-1 (page 9); onsemi MC74HC151A/D Rev. 4, Figure 1 pin assignment (page 2)"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SCLS110F, section 4, pin figure (page 3) and Table 7-1 (page 9); onsemi MC74HC151A/D Rev. 4, Figure 1 pin assignment (page 2)"
+        },
+        {
+          "number": "9",
+          "name": "C",
+          "type": "signal",
+          "ref": "TI SCLS110F, section 4, pin figure (page 3) and Table 7-1 (page 9); onsemi MC74HC151A/D Rev. 4, Figure 1 pin assignment (page 2)"
+        },
+        {
+          "number": "11",
+          "name": "A",
+          "type": "signal",
+          "ref": "TI SCLS110F, section 4, pin figure (page 3) and Table 7-1 (page 9); onsemi MC74HC151A/D Rev. 4, Figure 1 pin assignment (page 2)"
+        },
+        {
+          "number": "12",
+          "name": "D7",
+          "type": "data",
+          "ref": "TI SCLS110F, section 4, pin figure (page 3) and Table 7-1 (page 9); onsemi MC74HC151A/D Rev. 4, Figure 1 pin assignment (page 2)"
+        },
+        {
+          "number": "15",
+          "name": "D4",
+          "type": "data",
+          "ref": "TI SCLS110F, section 4, pin figure (page 3) and Table 7-1 (page 9); onsemi MC74HC151A/D Rev. 4, Figure 1 pin assignment (page 2)"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SCLS110F, section 4, pin figure (page 3) and Table 7-1 (page 9); onsemi MC74HC151A/D Rev. 4, Figure 1 pin assignment (page 2)"
+        }
+      ]
+    }
+  ]
+}
