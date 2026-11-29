@@ -4499,6 +4499,22 @@
             return sfxPicks[j].impact;
         }
 
+        // keepCut(b, j, t0): a cut less than 0.5 s after the narration start or after another cut flickers, so the player drops it.
+        var cutStarts = [];
+        function keepCut(b, j, t0) {
+            var gap = t0 - plan.T, what = 'the narration start';
+            for (var i = 0; i < cutStarts.length; i++) {
+                var d = Math.abs(t0 - cutStarts[i]);
+                if (d < gap || gap < 0) { gap = d; what = 'the previous one'; }
+            }
+            if (gap >= SM.shots.MIN_SHOT - 1e-6) { cutStarts.push(t0); return true; }
+            issues.push(P.issue('warning', sid, beatPath(j), 'invalid_value',
+                'This cut comes ' + Math.max(0, gap).toFixed(1) + ' s after ' + what +
+                '; a shot shorter than ' + SM.shots.MIN_SHOT + ' s flickers, so the player drops it.',
+                { fix: 'Cue the cut on a later phrase with cue_phrase, or remove it.', at_seconds: t0 }));
+            return false;
+        }
+
         var kinds = {
             enter: {
                 dur: function () { return DEF.enter * f; },
@@ -4618,7 +4634,7 @@
             camera: {
                 dur: function (b) { return (b.op === 'shake' ? DEF.shake : DEF.camera) * f; },
                 run: function (b, j, t0, dur) {
-                    if (SM.shots.isCut(b)) { SM.shots.applyCut(cam, b, t0, shotCtx); return; }
+                    if (SM.shots.isCut(b)) { if (keepCut(b, j, t0)) SM.shots.applyCut(cam, b, t0, shotCtx); return; }
                     var ease = easeOf(b), z = cam.zoom.at(t0), f = b.target ? focusOf(b.target, t0) : null;
                     if (b.op === 'zoom') {
                         SM.camera.addZoom(cam, t0, t0 + dur, z * (b.amount > 0 ? b.amount : 1.25), ease);

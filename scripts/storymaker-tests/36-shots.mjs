@@ -61,3 +61,25 @@ check('a cut with a target frames it; wide ignores the target; the next beat sta
     const pose = sc.entities.find(e => e.id === 'anna').pose.steps.find(s => s.t > 0);
     near(pose.t, cueT(out, 1), 1e-9, 'the next beat starts at the cut (no duration, no lead)');
 });
+
+check('a cut closer than 0.5 s to the previous cut or the narration start is dropped with an invalid_value warning', () => {
+    const out = compile(film({}, { beats: [
+        { do: 'camera', op: 'medium', cue: 1 },
+        { do: 'camera', op: 'close', cue: 1, delay: 0.3 }
+    ] }));
+    const cam = sceneOf(out).camera;
+    assert.equal(cam.zoom.segs.length, 1, 'only the first cut stays');
+    near(SM.camera.at(cam, cueT(out, 1) + 1).zoom, 1.35, 1e-9);
+    const w = issuesOf(out, 'invalid_value');
+    assert.equal(w.length, 1);
+    assert.equal(w[0].severity, 'warning');
+    assert.equal(w[0].path, '/scenes/0/beats/1');
+    assert.equal(w[0].message, 'This cut comes 0.3 s after the previous one; a shot shorter than 0.5 s flickers, so the player drops it.');
+    assert.equal(w[0].fix, 'Cue the cut on a later phrase with cue_phrase, or remove it.');
+
+    const early = compile(film({}, { beats: [{ do: 'camera', op: 'close', delay: 0.2 }] }));
+    assert.equal(sceneOf(early).camera.zoom.segs.length, 0, 'a cut right at the narration start is dropped too');
+    assert.equal(issuesOf(early, 'invalid_value').length, 1);
+    const ok = compile(film({}, { beats: [{ do: 'camera', op: 'medium', cue: 1 }, { do: 'camera', op: 'close', cue: 1, delay: 0.5 }] }));
+    assert.equal(sceneOf(ok).camera.zoom.segs.length, 2, 'exactly 0.5 s apart stays');
+});
