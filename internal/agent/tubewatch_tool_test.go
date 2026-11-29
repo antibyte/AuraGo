@@ -121,7 +121,7 @@ func useFakeTubeWatch(t *testing.T) *fakeTubeWatch {
 
 func runTubeWatch(t *testing.T, params map[string]interface{}) map[string]interface{} {
 	t.Helper()
-	out := dispatchTubeWatch(context.Background(), ToolCall{Action: "tubewatch", Params: params}, &DispatchContext{Logger: testLogger})
+	out := dispatchTubeWatch(context.Background(), ToolCall{Action: "tubewatch", Params: params}, &DispatchContext{Cfg: tubeWatchOpenConfig(), Logger: testLogger})
 	var payload map[string]interface{}
 	decodeToolOutputJSON(t, out, &payload)
 	payload["_raw"] = out
@@ -295,6 +295,7 @@ func TestTubeWatchToolMapsRealServiceErrors(t *testing.T) {
 	if msg, _ := got["message"].(string); got["code"] != "rate_limited" || !strings.Contains(msg, "10 minutes") || strings.Contains(msg, "YouTube") {
 		t.Fatalf("summary cooldown = %s", got["_raw"])
 	}
+	fake.err = fmt.Errorf("%w: busy", tubewatch.ErrResolveBusy)
 	got = runTubeWatch(t, map[string]interface{}{"operation": "add_channel", "input": "@example"})
 	if msg, _ := got["message"].(string); got["code"] != "rate_limited" || !strings.Contains(msg, "resolving") {
 		t.Fatalf("resolve gate = %s", got["_raw"])

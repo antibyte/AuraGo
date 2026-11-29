@@ -60,7 +60,6 @@ func TestTubeWatchIntentIsAdditive(t *testing.T) {
 	for _, q := range []string{
 		"Welche neuen Videos gibt es auf meinen YouTube-Kan\u00e4len?", "folge dem YouTube Kanal @example",
 		"add this YouTube channel to TubeWatch", "fasse das neueste Video aus TubeWatch zusammen",
-		"show my youtube subscriptions", "Ich habe meine YouTube-Abos exportiert",
 	} {
 		if got := adaptiveAdditiveToolsForQuery(q); !containsString(got, "tubewatch") {
 			t.Errorf("%q: additive = %v", q, got)
@@ -68,7 +67,7 @@ func TestTubeWatchIntentIsAdditive(t *testing.T) {
 	}
 	for _, q := range []string{
 		"play this youtube video for me", "lade dieses YouTube Video herunter",
-		"Schick eine Nachricht in den Discord Kanal", "YouTube kann das Video nicht laden", "Wie wird das Wetter morgen?",
+		"show my youtube subscriptions", "Ich habe meine YouTube-Abos exportiert", "Schick eine Nachricht in den Discord Kanal", "YouTube kann das Video nicht laden", "Wie wird das Wetter morgen?",
 	} {
 		if got := adaptiveAdditiveToolsForQuery(q); containsString(got, "tubewatch") {
 			t.Errorf("%q: unexpected tubewatch", q)

@@ -14,6 +14,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"aurago/internal/config"
 	"aurago/internal/security"
 	"aurago/internal/tools"
 	"aurago/internal/tubewatch"
@@ -123,8 +124,16 @@ func dispatchTubeWatch(ctx context.Context, tc ToolCall, dc *DispatchContext) st
 	if dc != nil && dc.Logger != nil {
 		dc.Logger.Info("LLM requested TubeWatch", "operation", req.Operation)
 	}
-	if dc != nil && dc.Cfg != nil && !dc.Cfg.VirtualDesktop.Enabled {
+	// The schema gate needs all three switches; a call that slipped through a stale schema is refused here.
+	var cfg *config.Config
+	if dc != nil {
+		cfg = dc.Cfg
+	}
+	if cfg == nil || !cfg.VirtualDesktop.Enabled {
 		return "Tool Output: " + tubeWatchFailure("policy_denied", "disabled", "TubeWatch is off because the virtual desktop is disabled.")
+	}
+	if !cfg.VirtualDesktop.AllowAgentControl || !cfg.Tools.VirtualDesktop.Enabled {
+		return "Tool Output: " + tubeWatchFailure("policy_denied", "disabled", "The user has not allowed the agent to control the desktop, so TubeWatch is not available to the agent.")
 	}
 	svc := currentTubeWatchService()
 	if svc == nil {
@@ -273,8 +282,11 @@ func tubeWatchAddChannel(ctx context.Context, svc TubeWatchService, req tubeWatc
 	shorts := req.IncludeShorts != nil && *req.IncludeShorts
 	c, err := svc.AddChannel(ctx, tubewatch.AddChannelRequest{Input: req.Input, Mode: mode, IncludeShorts: shorts})
 	if err != nil {
-		if errors.Is(err, tubewatch.ErrRateLimited) {
+		if errors.Is(err, tubewatch.ErrResolveBusy) {
 			return tubeWatchFailure("error", "rate_limited", "TubeWatch is already resolving other channels (two at a time); try again in a minute.")
+		}
+		if errors.Is(err, tubewatch.ErrRateLimited) {
+			return tubeWatchFailure("error", "rate_limited", "YouTube is limiting requests right now, try again later.")
 		}
 		return tubeWatchErrorFor(err)
 	}
@@ -342,6 +354,9 @@ func tubeWatchSummarizeVideo(ctx context.Context, svc TubeWatchService, req tube
 	}
 	job, err := svc.RequestSummary(ctx, id)
 	if err != nil {
+		if errors.Is(err, tubewatch.ErrManualLimit) {
+			return tubeWatchFailure("error", "rate_limited", "The daily limit of 50 manual summaries reached, try again tomorrow.")
+		}
 		if errors.Is(err, tubewatch.ErrRateLimited) {
 			return tubeWatchFailure("error", "rate_limited", "A summary run for this video finished less than 10 minutes ago, so it cannot be requested again yet. Try again later.")
 		}

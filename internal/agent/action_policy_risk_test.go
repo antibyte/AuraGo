@@ -522,9 +522,6 @@ var externalReachOrdinary = []struct {
 	{"only shows the project in the desktop; the jobs that spend money are create, revise and render in unattendedReachOperations", map[string][]string{
 		"storymaker": {"open"},
 	}},
-	{"change only the owner's TubeWatch channel list; the summary that spends model tokens is summarize_video in unattendedReachOperations", map[string][]string{
-		"tubewatch": {"add_channel", "set_mode"},
-	}},
 }
 
 func TestExternalReachOperationsAreClassified(t *testing.T) {
@@ -597,6 +594,7 @@ func TestExternalReachDecisionsForRemoteMachinesAndMailboxes(t *testing.T) {
 		interactive     bool
 		unattended      bool
 	}{
+		{"tubewatch", "add_channel", false, true}, {"tubewatch", "remove_channel", true, true}, {"tubewatch", "set_mode", false, true}, {"tubewatch", "summarize_video", false, true}, {"tubewatch", "list_new", false, false},
 		{"s3_storage", "copy", true, true}, {"s3_storage", "move", true, true}, {"s3_storage", "list_objects", false, false},
 		{"homepage_deploy", "webserver_start", true, true}, {"homepage_project", "webserver_start", true, true},
 		{"homepage", "webserver_start", true, true}, {"homepage_deploy", "webserver_stop", false, false},

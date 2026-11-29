@@ -759,22 +759,31 @@ func isStorymakerIntent(normalizedQuery string) bool {
 	return false
 }
 
-// isTubeWatchIntent offers the tubewatch tool when the user talks about
-// followed YouTube channels or subscriptions. normalizeAdaptiveIntentText turns
-// an umlaut into a space, so "Kanäle" arrives as "kan le". A term matches only
-// at the start of a word; a bare "youtube" or "kanal" is not a term (videos,
-// downloads, Discord channels), and "youtube kann" does not match.
+// isTubeWatchIntent offers the tubewatch tool when the user names TubeWatch or
+// asks to follow, watch or summarize a YouTube channel. normalizeAdaptiveIntentText
+// turns an umlaut into a space, so "Kanäle" arrives as "kan le". A term matches
+// only at the start of a word. A bare "youtube channel", "youtube abo" or
+// "youtube kanal" is not enough (growing a channel, cancelling Premium, creating
+// a channel); it needs a follow or watch word next to a channel word and YouTube
+// or video, and "watch this youtube video" has no channel word.
 func isTubeWatchIntent(normalizedQuery string) bool {
 	padded := " " + normalizedQuery
-	for _, term := range []string{
-		"tubewatch", "tube watch", "youtube channel", "youtube subscription",
-		"youtube kanal", "youtube kan le", "youtube kanaele", "youtube abos", "youtube abonn",
-	} {
-		if strings.Contains(padded, " "+term) {
-			return true
+	hasTerm := func(terms ...string) bool {
+		for _, term := range terms {
+			if strings.Contains(padded, " "+term) {
+				return true
+			}
 		}
+		return false
 	}
-	return false
+	if hasTerm("tubewatch", "tube watch") {
+		return true
+	}
+	if !hasTerm("kanal", "kan le", "kanaele", "channel") || !hasTerm("youtube", "video") {
+		return false
+	}
+	return hasTerm("follow", "folge", "folgen", "abonnier", "beobacht", "berwach", "ueberwach", "watch", "monitor",
+		"neue video", "neuen video", "neueste", "new video", "latest video", "zusammenfass", "summar")
 }
 
 // isEncyclopediaIntent offers the offline Wikipedia tool when the user asks
