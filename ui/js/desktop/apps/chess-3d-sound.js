@@ -57,9 +57,14 @@
       return Promise.all(jobs).then(decode);
     }
 
+    /* Decoding runs on an offline context, so nothing starts the audible one
+       before the first sound is played; decoded buffers play in any context. */
     function decode() {
       if (disposed || decoded) return;
-      const out = output();
+      const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      let decoder = null;
+      try { decoder = Offline ? new Offline(1, 1, 48000) : null; } catch (e) { decoder = null; }
+      const out = decoder ? { ctx: decoder } : output();
       if (!out) return;
       decoded = true;
       const pending = raw;
@@ -76,9 +81,19 @@
       });
     }
 
+    /* True once footsteps can be heard: the wooden placement sounds then step aside. */
     function active() {
       if (disposed) return false;
-      return Object.keys(buffers).some((key) => buffers[key].length > 0);
+      return Object.keys(buffers).some((key) => key.indexOf('step-') === 0 && buffers[key].length > 0);
+    }
+
+    /* Stops every sound that is playing or scheduled (mute, view change). */
+    function silence() {
+      live.forEach((entry) => {
+        try { entry.src.onended = null; entry.src.stop(); } catch (e) {}
+        entry.nodes.forEach((node) => { try { node.disconnect(); } catch (e) {} });
+      });
+      live.clear();
     }
 
     /* One hit of `key`, `delay` seconds from now, panned by the figure's place on the board. */
@@ -152,16 +167,12 @@
     function dispose() {
       if (disposed) return;
       disposed = true;
-      live.forEach((entry) => {
-        try { entry.src.onended = null; entry.src.stop(); } catch (e) {}
-        entry.nodes.forEach((node) => { try { node.disconnect(); } catch (e) {} });
-      });
-      live.clear();
+      silence();
       Object.keys(buffers).forEach((key) => { delete buffers[key]; });
       raw = {};
     }
 
-    return { load: load, active: active, play: play, tickWalk: tickWalk, attack: attack, fall: fall, dispose: dispose };
+    return { load: load, active: active, play: play, tickWalk: tickWalk, attack: attack, fall: fall, silence: silence, dispose: dispose };
   }
 
   window.ChessFigureSound = { create: create };

@@ -121,12 +121,15 @@
     if (typeof state.refitBoard === 'function') state.refitBoard();
     if (mode === '3d') {
       if (!views.has(state)) {
-        const view = window.createChess3D ? window.createChess3D({
-          container: refs.board3d,
-          t: state.ctx ? state.ctx.t : null,
-          app: state,
-          api: state.view3dApi || {}
-        }) : null;
+        let view = null;
+        try {
+          view = window.createChess3D ? window.createChess3D({
+            container: refs.board3d,
+            t: state.ctx ? state.ctx.t : null,
+            app: state,
+            api: state.view3dApi || {}
+          }) : null;
+        } catch (e) { view = null; }
         if (view) {
           views.set(state, view);
           state.view3d = view;
@@ -178,6 +181,10 @@
     sync: function (state) {
       const view = views.get(state);
       if (view) view.sync();
+    },
+    silence: function (state) {
+      const view = views.get(state);
+      if (view && view.silence) view.silence();
     },
     dispose: function (state) {
       if (state.fullscreenCleanup) state.fullscreenCleanup();

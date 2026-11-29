@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -246,6 +246,45 @@ for (const side of sides) {
   }
 }
 
+// Sounds: footsteps, swings, hits and falls (Ogg Vorbis), and the per-figure timings that drive them.
+const soundKinds = ['step-armor', 'step-boots', 'step-soft', 'swing', 'hit-armor', 'hit-cloth', 'fall-armor', 'fall-cloth'];
+assert.deepEqual(Object.keys(manifest.sounds ?? {}).sort(), soundKinds.slice().sort(), 'manifest must list all 8 sound kinds');
+assert.deepEqual(Object.keys(manifest.sound_gain ?? {}).sort(), soundKinds.slice().sort(), 'sound_gain must cover all 8 sound kinds');
+const listedSounds = new Set();
+let soundBytes = 0;
+for (const kind of soundKinds) {
+  const files = manifest.sounds[kind];
+  assert.ok(Array.isArray(files) && files.length >= 2, `${kind}: at least 2 variants expected`);
+  const gain = manifest.sound_gain[kind];
+  assert.ok(gain > 0 && gain <= 1, `${kind}: sound_gain ${gain} must be in (0, 1]`);
+  for (const file of files) {
+    assert.ok(!listedSounds.has(file), `${file} is listed twice`);
+    listedSounds.add(file);
+    const bytes = await readFile(path.join(assetRoot, file));
+    assert.equal(bytes.toString('ascii', 0, 4), 'OggS', `${file}: not an Ogg file`);
+    soundBytes += bytes.length;
+  }
+}
+const onDisk = (await readdir(path.join(assetRoot, 'sounds'))).filter(name => name.endsWith('.ogg')).map(name => `sounds/${name}`);
+assert.deepEqual(onDisk.sort(), [...listedSounds].sort(), 'sounds/ must hold exactly the listed .ogg files');
+const traits = { pawn: ['boots', 'cloth'], rook: ['armor', 'armor'], knight: ['armor', 'armor'], bishop: ['soft', 'cloth'], queen: ['soft', 'cloth'], king: ['boots', 'cloth'] };
+for (const name of figureNames) {
+  const piece = name.split('-')[1];
+  const entry = manifest.figures[name];
+  assert.ok(['armor', 'boots', 'soft'].includes(entry.step), `${name}: step must be armor, boots or soft`);
+  assert.ok(['armor', 'cloth'].includes(entry.body), `${name}: body must be armor or cloth`);
+  assert.deepEqual([entry.step, entry.body], traits[piece], `${name}: unexpected step/body`);
+  const events = entry.events ?? {};
+  const steps = events.steps ?? [];
+  assert.ok(steps.length >= 4, `${name}: at least 4 footsteps expected`);
+  assert.deepEqual(steps, steps.slice().sort((a, b) => a - b), `${name}: footsteps must be sorted`);
+  assert.ok(steps.every(s => s >= 0 && s <= entry.clips.walk), `${name}: a footstep lies outside the walk clip`);
+  assert.equal(events.attack_hit !== undefined, entry.clips.attack !== undefined, `${name}: attack_hit must exist exactly when there is an attack clip`);
+  if (events.attack_hit !== undefined) assert.ok(events.attack_hit >= 0 && events.attack_hit <= entry.clips.attack, `${name}: attack_hit outside the attack clip`);
+  assert.ok(events.fall_impact >= 0 && events.fall_impact <= entry.clips.fall, `${name}: fall_impact outside the fall clip`);
+}
+total += soundBytes;
+
 assert.ok(total <= manifest.budget_bytes, `figure pack is ${total} bytes, over the ${manifest.budget_bytes} byte budget`);
 
-console.log(`chess figures ok: ${figureNames.length} figures, ${clipCount} clips, ${total} bytes, budget ${manifest.budget_bytes}`);
+console.log(`chess figures ok: ${figureNames.length} figures, ${clipCount} clips, ${total} bytes (${soundBytes} of sounds), budget ${manifest.budget_bytes}`);

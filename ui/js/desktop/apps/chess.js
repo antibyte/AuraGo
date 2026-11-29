@@ -262,6 +262,7 @@
     function toggleSound(state) {
         state.soundMuted = !state.soundMuted;
         state.audio?.setMuted?.(state.soundMuted);
+        if (state.soundMuted) window.ChessView3D?.silence?.(state);
         window.ChessChrome?.syncSoundUI?.(state);
         setWindowMenus(state);
         if (!state.soundMuted) state.audio?.select?.();

@@ -83,7 +83,7 @@
     createGrainTexture, createGrainVariants, createStudioEnvironment, createCoordTexture, createPoolTexture
   } = window.ChessStage3D || {};
 
-  function createChess3D(config) {
+  function buildChess3D(config, guard) {
     const options = config || {};
     const container = options.container;
     const app = options.app || {};
@@ -123,6 +123,7 @@
     } catch (error) {
       return null;
     }
+    guard.renderer = renderer;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap || THREE.PCFShadowMap;
@@ -715,6 +716,21 @@
         state.built = false;
         loadPieces();
       }
+      if (state.queue.length && state.loaded && (turned || current.review)) {
+        /* A flip or a review while moves wait draws the latest state at once. */
+        state.queue.length = 0;
+        state.queueWait = 0;
+        state.fen = current.fen;
+        state.selected = null;
+        state.targets = [];
+        const position = parsePosition(current.fen);
+        syncPieces(position, current.lastMove);
+        state.shown = { lastMove: current.lastMove, checkSquare: current.checkSquare };
+        state.tail = { position: position, fen: current.fen, review: current.review };
+        state.built = true;
+        renderMarkers(current);
+        return;
+      }
       if (current.fen === state.fen && state.built) {
         renderMarkers(current);
         return;
@@ -734,6 +750,7 @@
           state.queue.push({ position: position, lastMove: current.lastMove, checkSquare: current.checkSquare });
         } else {
           state.queue.length = 0;
+          state.queueWait = 0;
           syncPieces(position, changed ? current.lastMove : null);
           state.shown = { lastMove: current.lastMove, checkSquare: current.checkSquare };
           state.built = true;
@@ -776,10 +793,11 @@
       if (!current || current.review) return false;
       const canMove = typeof api.canMove === 'function' ? api.canMove() : false;
       if (!canMove) return false;
-      /* While queued moves play, the logical game is ahead of the pieces on screen. */
-      const code = state.queue.length && state.tail ? state.tail.position.get(name) : (state.pieces.get(name) || {}).code;
-      if (!code) return false;
-      const pieceSide = code === code.toUpperCase() ? 'w' : 'b';
+      /* The board is still catching up with the game: input waits for the reply to be drawn. */
+      if (state.queue.length) return false;
+      const piece = state.pieces.get(name);
+      if (!piece) return false;
+      const pieceSide = piece.code === piece.code.toUpperCase() ? 'w' : 'b';
       const allowedSide = current.mode === 'local' ? current.turn : current.playerColor;
       return pieceSide === allowedSide && current.turn === allowedSide;
     }
@@ -803,7 +821,7 @@
 
     function clickSquare(name) {
       const current = snapshot();
-      if (!current) return;
+      if (!current || state.queue.length) return;
       if (state.selected === name) {
         state.selected = null;
         state.targets = [];
@@ -1008,7 +1026,8 @@
     return {
       sync: sync,
       resetCamera: resetCamera,
-      figureSoundActive: function () { return !!(state.figures && state.figures.soundActive()); },
+      figureSoundActive: function () { return !!(state.figures && state.loaded && state.built && state.figures.soundActive()); },
+      silence: function () { if (state.figures) state.figures.silence(); },
       dispose: function () {
         if (state.disposed) return;
         state.disposed = true;
@@ -1049,6 +1068,21 @@
         if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
       }
     };
+  }
+
+  /* A failure while the view is built must not leave a renderer or canvas behind. */
+  function createChess3D(config) {
+    const guard = {};
+    try {
+      return buildChess3D(config, guard);
+    } catch (error) {
+      if (guard.renderer) {
+        try { guard.renderer.dispose(); } catch (e) {}
+        const canvas = guard.renderer.domElement;
+        if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas);
+      }
+      return null;
+    }
   }
 
   window.createChess3D = createChess3D;

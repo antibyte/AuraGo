@@ -207,7 +207,7 @@
     let warned = false;
     const sound = window.ChessFigureSound
       ? window.ChessFigureSound.create({ base: BASE, getAudio: ctx.getAudio, isMuted: ctx.isMuted, panOf: ctx.panOf })
-      : { load() {}, active: () => false, tickWalk() {}, attack() {}, fall() {}, dispose() {} };
+      : { load() {}, active: () => false, tickWalk() {}, attack() {}, fall() {}, silence() {}, dispose() {} };
 
     function warnOnce(error) {
       if (warned) return;
@@ -637,6 +637,7 @@
       finishAll: finishAll,
       busy: busy,
       soundActive: () => !ctx.reduced && sound.active(),
+      silence: () => sound.silence(),
       dispose: dispose
     };
   }
