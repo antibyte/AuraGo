@@ -199,12 +199,20 @@ Rules that the manifest and the code share:
   (`economy`: military, research, hightech, mining, refinery, agri); then a dock on an asteroid
   (`asteroid`, `station-dock`); else `default` (`station-ring`). The rule is applied by one helper,
   `ST.propArt.stationProp(body)`, for every view.
-- **Livery rule.** Each ship has two paint zones, found by the masks: the red channel of the mask
-  is zone A and the green channel is zone B; the blue channel marks the glow of lamps and engines.
-  `ST.shipArt.recolour(pixels, mask, paints, livery)` is the single implementation. It shifts hue,
-  saturation and value of the painted pixels inside each zone against the paint the model was made
-  with. A livery of `null` leaves the picture as it is, which is the default of every hull. The 2D
-  pictures and the 3D textures both use this function.
+- **Livery rule.** Each ship has two paint zones in its mask: the red channel is zone A and the green
+  channel is zone B; the blue channel marks the glow of lamps and engines. A zone may have further
+  reference colours (`paints[].alts`), and each pixel uses the reference nearest in hue.
+  `ST.shipArt.recolour(pixels, mask, paints, livery)` is the single implementation. It repaints each zone
+  pixel: the hue lands on the livery hue plus a quarter of the pixel's hue distance to the reference
+  (`HUE_KEEP` 0.25); the saturation is the livery's, scaled by the pixel's saturation relative to the
+  reference and capped at 1.25 (`SAT_MAX`); the value is scaled as before. A pixel of exactly the
+  reference colour lands on the livery colour. A livery of `null` leaves the picture as it is, which is
+  the default of every hull. The 2D ship pictures, the prop pictures and the 3D textures all use
+  `ST.shipArt.recolour`. `ship_pack.py` mirrors the rule (`livery_rule`), and a probe table in the
+  manifest (`liveryRule`) is recomputed by `ship_pack.py --check` and by the assets suite, so the two
+  copies cannot drift. The paint zones are classified once, in the model's texture; the masks of the top
+  and side pictures are that mask rendered through the picture camera, so the model and the pictures
+  paint the same surfaces. Windows, lamps, nozzles and engine pods are never part of a zone.
 - **Budgets** are listed in Budgets and limits below.
 
 The 2D ship pictures are in `ui/img/startrader/ships/` (`<id>-top.webp`, `<id>-side.webp` and
@@ -383,7 +391,10 @@ The steps, with the commands from the script headers. Run them from the reposito
 2. Carve a volume from the three silhouettes and write the registered pictures:
    `py -3.13 assets/startrader/ship_carve.py --views <work dir> [--only ids]`. This writes
    `<id>-field.npz`, `<id>-carve.json` and the registered pictures that `build_ships.py` reads. With
-   `--masks` it writes only the livery masks of the rendered pictures.
+   `py -3.13 assets/startrader/ship_carve.py --views <work dir> --masks --glb <glb dir> [--only ids] [--verbose]`
+   it runs after the GLBs of steps 3 and 4 exist. It classifies the paint zones in each model's texture,
+   writes the texture mask (`<id>-atlas-mask.png`), the hero mask and the paint colours; `--verbose` prints
+   the colour clusters.
 3. Build the ship models and their views, in Blender headless:
    `blender --background --factory-startup --python assets/startrader/build_ships.py -- --work <work dir> --out <glb dir> [--only ids] [--preview <png dir>] [--tris N] [--varco <dir with <id>.glb>] [--texture project|own]`.
    With `--varco`, the script imports the VARCO model of each ship (`varco_mesh`), tries the 24 axis
@@ -391,17 +402,23 @@ The steps, with the commands from the script headers. Run them from the reposito
    it uniformly to the hull length, and takes width and height from the model. The carved field is used only
    when no VARCO model exists for that ship. The finished model is then rendered orthographically from the top
    and the side (`render_sprites`, writing `<id>-top.render.png` and `<id>-side.render.png`), which become the
-   2D pictures, so 2D and 3D show the same ship.
+   2D pictures, so 2D and 3D show the same ship. With `--masks-only` the script builds nothing: it loads the
+   finished GLB of each ship, renders its texture mask through the picture cameras and writes
+   `<id>-top.render.mask.png` and `<id>-side.render.mask.png`.
 4. Build the stations, the derelict and the small props from VARCO models, in Blender headless:
    `blender --background --factory-startup --python assets/startrader/build_extras.py -- --work <dir> --out <glb dir> --preview <dir> --varco <dir with <id>.glb> [--only a,b]`.
    It poses each model, calls the same `render_sprites` (line 149 of the script) for the models it renders, and writes the small
    props as nodes of `props.glb`: `pod`, `rock_0` to `rock_2`, `mine`, `missile`, `buoy` and `escape_pod`.
+   With `--masks-only`, `blender --background --factory-startup --python assets/startrader/build_extras.py -- --work <dir> --out <glb dir> --masks-only`,
+   it writes only the picture masks of the stations and the derelict, by the same projection as step 3.
 5. Pack the models, masks, ship pictures and the manifest into the repository:
    `py -3.13 assets/startrader/ship_pack.py --work <work dir> --glb <glb dir> --art <art dir with raw/ and prompts/>`.
    It writes `ui/3d/startrader/v1/`, `ui/img/startrader/ships/` and `assets/startrader/ships/provenance.json`. For
    each picture it uses the render (`picture_of` prefers `<id>-<view>.render.png`) and falls back to the registered
    painting only when no render exists. `py -3.13 assets/startrader/ship_pack.py --check` verifies every packed
-   file against the manifest without the work folder.
+   file against the manifest without the work folder. It also holds the picture and the model of every masked
+   entry to the same livery share (the share of pixels a test livery changes in each, within 0.05) and to an
+   overlap of at least 0.98 of their silhouettes, and it recomputes the probe table of the livery rule (`liveryRule`).
 6. The generated images: `py -3.13 scripts/build_startrader_art.py --import <rawdir> <promptsdir> [ids...]`
    turns raw Codex CLI PNG sheets into `ui/img/startrader/*.webp` and writes
    `assets/startrader/art/catalog.json`. `py -3.13 scripts/build_startrader_art.py [--write]` measures the
