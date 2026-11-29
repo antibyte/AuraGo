@@ -60,6 +60,9 @@ type LayoutScene struct {
 	Missing int           `json:"missing"`
 	Static  bool          `json:"static"`
 	Code    bool          `json:"code"`
+	// Cut says the scene has camera cuts: its actor and prop boxes were measured under the wide window, not under the cut
+	// shot at the hold frame.
+	Cut bool `json:"cut,omitempty"`
 }
 
 // The thresholds of the layout findings, in fractions of the frame. They come from the geometry measured on 2026-11-09 and
@@ -190,7 +193,11 @@ func LayoutIssues(scenes []LayoutScene, opts LayoutOptions) []Issue {
 				add(CodeCaptionOverlap, fmt.Sprintf("The caption covers the block %s in scene %s.", b.ID, sc.ID), blockFix(blockAreas))
 			}
 			if outsideShare(b.Box) > layoutTextOutside {
-				add(CodeOffscreen, fmt.Sprintf("The block %s is partly outside the frame in scene %s.", b.ID, sc.ID), blockFix(blockAreas))
+				fix := blockFix(blockAreas)
+				if sc.Cut && !sc.Code {
+					fix += " Or cut to a wide shot while the block is shown."
+				}
+				add(CodeOffscreen, fmt.Sprintf("The block %s is partly outside the frame in scene %s.", b.ID, sc.ID), fix)
 			}
 			// A diagram or chart needs height to be read; a headline, list or icon is as short as its text, so only its label size counts.
 			tallKind := b.Kind == "diagram" || b.Kind == "chart"

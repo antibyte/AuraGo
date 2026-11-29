@@ -253,3 +253,19 @@ func TestLayoutIssuesForBlocks(t *testing.T) {
 		t.Fatalf("a block inside the safe area with label 0.03: %v", layoutCodes(got))
 	}
 }
+
+func TestLayoutOffscreenBlockFixInSceneWithCuts(t *testing.T) {
+	sc := layoutScene("s1", 0)
+	sc.Blocks = []LayoutBlock{{ID: "outside", Kind: "list", Label: 0.03, Box: LayoutBox{0.8, 0.1, 0.4, 0.3}}}
+	const clause = "Or cut to a wide shot while the block is shown."
+	for _, cut := range []bool{false, true} {
+		sc.Cut = cut
+		got := LayoutIssues([]LayoutScene{sc}, LayoutOptions{})
+		if len(got) != 1 || got[0].Code != CodeOffscreen {
+			t.Fatalf("cut=%v: %v", cut, layoutCodes(got))
+		}
+		if has := strings.Contains(got[0].Fix, clause); has != cut {
+			t.Errorf("cut=%v: fix %q", cut, got[0].Fix)
+		}
+	}
+}

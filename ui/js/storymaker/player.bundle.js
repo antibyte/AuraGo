@@ -5961,6 +5961,9 @@
         var t = holdSeconds(timeline, index), stage = SM.render.stageFor(sc, rc);
         var win = stage.cameraWindow(SM.camera.at(sc.camera, t)), base = stage.baseWindow();
         var code = sc.kind === 'code';
+        // A scene with cuts is measured under the wide window: a close shot that leaves an actor out is no offscreen finding
+        // and overlaps are judged on the stage. Texts, blocks and the caption keep their own measurement.
+        var cut = !code && !!(sc.cuts && sc.cuts.length);
         var block = { id: sc.id, index: sc.index, hold_s: round4(t), code: code, actors: [], props: [], texts: [], blocks: [], caption: null, missing: 0, static: false };
         for (var i = 0; i < sc.entities.length && !code; i++) {
             var e = sc.entities[i], st = SM.scene.evalEntity(e, t);
@@ -5968,7 +5971,7 @@
             if (e.type === 'actor' || e.type === 'prop') {
                 var box = SM.render.entityBox(st, rc, stage);
                 if (!box) { block.missing++; continue; }
-                var framed = frameBox(box, win, stage, W, H);
+                var framed = frameBox(box, cut ? base : win, stage, W, H);
                 if (e.type === 'actor') block.actors.push({ id: e.id, box: framed });
                 else block.props.push({ id: e.id, item: e.item, hero: !!e.hero, back: e.layer === 'back', scale: round4(e.baseScale || 1), box: framed });
             } else if (e.type === 'text' && st.text && ctx) {
@@ -5981,6 +5984,7 @@
             var cap = SM.captions.at(timeline.captions, sc.start_frame * 1000 / fps + t * 1000);
             if (cap) block.caption = pixelBox(SM.render.captionBox(ctx, cap, rc), W, H);
         }
+        if (cut) block.cut = true;
         if (!code) block.static = snapshot(sc, 0) === snapshot(sc, t);
         return block;
     }

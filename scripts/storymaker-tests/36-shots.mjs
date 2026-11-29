@@ -2,7 +2,7 @@
 // the automatic cut plan (v3) and the layout run in a scene with cuts.
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { loadPlayer } from '../storymaker-test-support.mjs';
+import { loadPlayer, renderAssets } from '../storymaker-test-support.mjs';
 import { t } from '../storymaker-test-context.mjs';
 
 const { check, near } = t;
@@ -150,4 +150,17 @@ check('a code scene camera tween with dur 0 is a cut: the code-scene info carrie
     const out = SM.compile(story, {}, t.catalog, { codeScenes: { c: { duration: info.duration, explicit: true, cuts: info.cuts } } });
     assert.equal(sceneOf(out).cuts.join(), '2,4');
     assert.equal(sceneOf(SM.compile(story, {}, t.catalog, { codeScenes: { c: { duration: 6 } } })).cuts.length, 0);
+});
+
+check('layout: in a scene with a cut the actor boxes are measured under the wide window; without a cut they follow the camera', () => {
+    const close = [{ do: 'camera', op: 'close', target: 'anna', cue: 1 }];
+    const plainMeasure = story => SM.layout.measure(SM.compile(story, {}, t.catalog).timeline, renderAssets())[0];
+    const cut = plainMeasure(film({}, { beats: close }));
+    assert.equal(cut.cut, true);
+    assert.equal(cut.actors.length, 2, 'the actor the close shot leaves out is still measured');
+    for (const a of cut.actors) assert.ok(a.box[0] >= 0 && a.box[0] + a.box[2] <= 1, a.id + ' lies on the stage: ' + a.box);
+    const zoom = plainMeasure(film({}, { beats: [{ do: 'camera', op: 'zoom', amount: 1.9, target: 'anna', duration: 0.5, cue: 1 }] }));
+    assert.equal(zoom.cut, undefined, 'a tween is no cut');
+    const bo = zoom.actors.find(a => a.id === 'bo');
+    assert.ok(bo.box[0] + bo.box[2] > 1, 'under the zoomed camera bo is outside the frame');
 });
