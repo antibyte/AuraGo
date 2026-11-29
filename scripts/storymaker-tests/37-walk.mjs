@@ -84,3 +84,25 @@ check('code-scene walkTo defaults to ramp in v3 only; an explicit ease wins; the
     assert.equal(SM.planTiming(story, {}, t.catalog).v3, true);
     assert.equal(SM.planTiming(film('v2', []), {}, t.catalog).v3, false);
 });
+
+check('v3 enter and exit last as long as their walk, clamped to 0.6..2 s; v2 keeps 0.6 s; an explicit duration and walk stay', () => {
+    const beats = [
+        { do: 'enter', who: 'anna', to: 'left' },
+        { do: 'exit', who: 'anna', to: 'far-left' },
+        { do: 'enter', who: 'anna', from: 'right', to: 'center' },
+        { do: 'exit', who: 'anna', duration: 0.9 },
+        { do: 'walk', who: 'bo', to: 'left' }
+    ];
+    const len = out => actor(out, 'anna').walks.list.map(w => w.t1 - w.t0);
+    const v2 = compile(film('v2', beats)), v3 = compile(film('v3', beats)), lens = len(v3);
+    len(v2).forEach((d, k) => { if (k !== 3) near(d, 0.6, 1e-9, 'v2 enter/exit ' + k); });
+    near(len(v2)[3], 0.9, 1e-9);
+    near(lens[3], 0.9, 1e-9, 'explicit duration');
+    lens.forEach((d, k) => assert.ok(d >= 0.6 - 1e-9 && d <= 2 + 1e-9, 'clamped ' + k + ': ' + d));
+    assert.ok(lens[0] > 0.6 && lens[2] > 0.6, 'a long way takes longer than 0.6 s: ' + lens.join());
+    // the length is the walk time of the distance: 220 px beyond the visible slice up to the spot, at 12 %/s of the width
+    const x = actor(v3, 'anna').x.segs[0];
+    near(x.t1 - x.t0, Math.min(2, Math.max(0.6, Math.abs(x.to - x.from) / (0.12 * 1920 * 0.97))), 0.06, 'enter length follows the distance');
+    const bo = actor(v3, 'bo').walks.list[0], boV2 = actor(v2, 'bo').walks.list[0];
+    near(bo.t1 - bo.t0, boV2.t1 - boV2.t0, 1e-9, 'walk keeps walkSeconds in v3');
+});

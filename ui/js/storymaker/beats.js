@@ -175,6 +175,22 @@
             return Math.max(0.3, dist / (speed / 100 * SM.stage.DESIGN_W * depth));
         }
 
+        // v3 length of an enter or an exit: the walk time of its distance, clamped to 0.6..2 s (v2 and older: 0.6 s). The
+        // geometry is the one of run() read without warnings: a position that does not resolve falls back as it does there.
+        function enterSeconds(b) {
+            var to = stage.resolve(b.to) || stage.resolve('center'), d = b.from === 'door' ? stage.spot('door') : null, from;
+            if (b.from === 'right' || (b.from === 'door' && !d)) from = { x: stage.offRight(), y: to.y };
+            else if (d) from = { x: d.x, y: d.y };
+            else from = { x: stage.offLeft(), y: to.y };
+            from.depth = to.depth;
+            return clamp(walkSeconds(from, to), 0.6, 2.0) * f;
+        }
+        function exitSeconds(b, t0, a) {
+            var from = a ? { x: a.x.at(t0), y: a.y.at(t0), depth: a.depth } : { x: stage.offLeft(), y: stage.resolve('center').y };
+            var to = (b.to ? stage.resolve(b.to) || stage.resolve('door') : null) || { x: stage.offRight(), y: from.y };
+            return clamp(walkSeconds(from, to), 0.6, 2.0) * f;
+        }
+
         function easeOf(b) { return SM.isEase(b.ease) ? b.ease : SM.motion.defaultEase(b, composeV3); }
 
         function moveTo(e, t0, t1, to, ease) {
@@ -270,7 +286,7 @@
 
         var kinds = {
             enter: {
-                dur: function () { return DEF.enter * f; },
+                dur: function (b) { return composeV3 ? enterSeconds(b) : DEF.enter * f; },
                 run: function (b, j, t0, dur) {
                     var a = actorOf(b.who, beatPath(j, 'who'));
                     if (!a) return;
@@ -289,7 +305,7 @@
                 }
             },
             exit: {
-                dur: function () { return DEF.exit * f; },
+                dur: function (b, floor, tgt) { return composeV3 ? exitSeconds(b, floor, tgt && tgt.type === 'actor' ? tgt : null) : DEF.exit * f; },
                 run: function (b, j, t0, dur) {
                     var a = actorOf(b.who, beatPath(j, 'who'));
                     if (!a) return;
