@@ -4121,6 +4121,7 @@
             'homepage-studio': 'HomepageStudioApp',
             'detective': 'DetectiveApp',
             'newspaper': 'NewspaperApp',
+            tubewatch: 'TubeWatchApp',
             'bookshelf': 'BookshelfApp',
             'local-wikipedia': 'LocalWikipediaApp',
             'retro-games': 'RetroGamesApp',
@@ -11060,6 +11061,7 @@
             bluetooth: { width: 720, height: 620 },
             openscad: { width: 1240, height: 760 },
             teevee: { width: 1500, height: 845 },
+            tubewatch: { width: 1080, height: 720 },
             gallery: { width: 1040, height: 700 },
             calendar: { width: 950, height: 650 },
             infra: { width: 1280, height: 820 },
@@ -25755,6 +25757,13 @@ if (appId === 'pixel') {
                 return;
             }
             return window.NewspaperApp.render(contentEl(id), id, Object.assign({}, context || {}, { esc, api, t, iconMarkup, readonly: desktopReadonly(), confirmDialog }));
+        }
+        if (appId === 'tubewatch') {
+            if (!window.TubeWatchApp) {
+                window.AuraDesktopModules.loadAppScript('tubewatch').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.TubeWatchApp.render(contentEl(id), id, Object.assign({}, context || {}, { esc, api, t, readonly: desktopReadonly(), confirmDialog, showContextMenu }));
         }
         if (appId === 'bookshelf') {
             if (!window.BookshelfApp) {

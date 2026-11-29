@@ -666,6 +666,7 @@
             'homepage-studio': 'HomepageStudioApp',
             'detective': 'DetectiveApp',
             'newspaper': 'NewspaperApp',
+            tubewatch: 'TubeWatchApp',
             'bookshelf': 'BookshelfApp',
             'local-wikipedia': 'LocalWikipediaApp',
             'retro-games': 'RetroGamesApp',

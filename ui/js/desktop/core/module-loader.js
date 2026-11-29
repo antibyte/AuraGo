@@ -727,6 +727,10 @@
             styles: appStyles('/css/desktop-app-newspaper.css'),
             scripts: ['/js/desktop/apps/newspaper.js']
         },
+        tubewatch: {
+            styles: appStyles('/css/desktop-app-tubewatch.css'),
+            scripts: ['/js/desktop/apps/tubewatch.js']
+        },
         'bookshelf': {
             styles: appStyles('/css/desktop-app-bookshelf.css'),
             scripts: ['/js/desktop/apps/bookshelf/reader.js', '/js/desktop/apps/bookshelf/api.js', '/js/desktop/apps/bookshelf/progress.js', '/js/desktop/apps/bookshelf.js']
@@ -895,6 +899,7 @@
         'sip-phone': ['sip_phone'],
         'mission-control': ['missions'],
         'newspaper': ['newspaper'],
+        tubewatch: ['tubewatch'],
         'bookshelf': ['bookshelf'],
         findit: ['findit'],
         'mailer': ['mailer', 'stickers'],

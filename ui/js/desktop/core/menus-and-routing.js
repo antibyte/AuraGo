@@ -2032,6 +2032,13 @@ if (appId === 'pixel') {
             }
             return window.NewspaperApp.render(contentEl(id), id, Object.assign({}, context || {}, { esc, api, t, iconMarkup, readonly: desktopReadonly(), confirmDialog }));
         }
+        if (appId === 'tubewatch') {
+            if (!window.TubeWatchApp) {
+                window.AuraDesktopModules.loadAppScript('tubewatch').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.TubeWatchApp.render(contentEl(id), id, Object.assign({}, context || {}, { esc, api, t, readonly: desktopReadonly(), confirmDialog, showContextMenu }));
+        }
         if (appId === 'bookshelf') {
             if (!window.BookshelfApp) {
                 window.AuraDesktopModules.loadAppScript('bookshelf').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));

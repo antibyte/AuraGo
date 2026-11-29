@@ -1341,6 +1341,7 @@
             bluetooth: { width: 720, height: 620 },
             openscad: { width: 1240, height: 760 },
             teevee: { width: 1500, height: 845 },
+            tubewatch: { width: 1080, height: 720 },
             gallery: { width: 1040, height: 700 },
             calendar: { width: 950, height: 650 },
             infra: { width: 1280, height: 820 },
