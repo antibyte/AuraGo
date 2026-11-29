@@ -1,0 +1,100 @@
+{
+ "pinout": "teensy_41",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 5,
+    "ground": 4,
+    "signal": 2,
+    "io": 42
+   },
+   "pins": [
+    {
+     "number": "G1",
+     "name": "GND",
+     "type": "ground",
+     "ref": "PJRC card11a rev4: bottom row of the photo (USB left), first pad from the USB end GND"
+    },
+    {
+     "number": "0",
+     "name": "0",
+     "type": "io",
+     "ref": "PJRC card11a rev4: pad 0, RX1, CS1, CRX2, PWM; core PIN_SERIAL_RX (0)"
+    },
+    {
+     "number": "12",
+     "name": "12",
+     "type": "io",
+     "ref": "PJRC card11a rev4: pad 12, MISO, MQSL, PWM; core PIN_SPI_MISO (12)"
+    },
+    {
+     "number": "3V2",
+     "name": "3.3V",
+     "type": "power",
+     "ref": "PJRC card11a rev4: pad between 12 and 24, 3.3V"
+    },
+    {
+     "number": "24",
+     "name": "A10",
+     "type": "io",
+     "ref": "PJRC card11a rev4: pad 24, A10, TX6, SCL2, PWM; core PIN_A10 (24)"
+    },
+    {
+     "number": "32",
+     "name": "32",
+     "type": "io",
+     "ref": "PJRC card11a rev4: last pad of the 0..32 row, OUT1B"
+    },
+    {
+     "number": "5V",
+     "name": "VIN",
+     "type": "power",
+     "ref": "PJRC card11a rev4: first pad of the 23..33 row at the USB end, \"Vin (3.6 to 5.5 volts)\", silk 5V"
+    },
+    {
+     "number": "13",
+     "name": "13",
+     "type": "io",
+     "ref": "PJRC card11a rev4: pad 13, (LED), SCK, PWM; core LED_BUILTIN (13)"
+    },
+    {
+     "number": "G3",
+     "name": "GND",
+     "type": "ground",
+     "ref": "PJRC card11a rev4: pad between 13 and 41, GND"
+    },
+    {
+     "number": "41",
+     "name": "A17",
+     "type": "io",
+     "ref": "PJRC card11a rev4: pad 41 next to GND, A17; core PIN_A17 (41)"
+    },
+    {
+     "number": "34",
+     "name": "34",
+     "type": "io",
+     "ref": "PJRC card11a rev4: pad 34, RX8; core HardwareSerial8.cpp RX pin 34"
+    },
+    {
+     "number": "33",
+     "name": "33",
+     "type": "io",
+     "ref": "PJRC card11a rev4: last pad of the 23..33 row, MCLK2, PWM"
+    },
+    {
+     "number": "E1",
+     "name": "VBAT",
+     "type": "power",
+     "ref": "PJRC card11b rev4: five pads beside the SD socket, from the 37..33 side On/Off, Program, GND, 3.3V, VBAT"
+    },
+    {
+     "number": "E5",
+     "name": "ON/OFF",
+     "type": "signal",
+     "ref": "PJRC card11b rev4: pad nearest the 37..33 row, On/Off; product page: pushbutton between On/Off and GND"
+    }
+   ]
+  }
+ ]
+}

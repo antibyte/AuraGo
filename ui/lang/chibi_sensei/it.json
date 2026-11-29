@@ -1041,5 +1041,8 @@
   "chibi_sensei.skip.storage_full": "spazio di archiviazione insufficiente",
   "chibi_sensei.skip.manifest_invalid": "elenco dei file non valido",
   "chibi_sensei.skip.gguf_invalid": "file GGUF non valido",
-  "chibi_sensei.skip.unknown": "motivo sconosciuto"
+  "chibi_sensei.skip.unknown": "motivo sconosciuto",
+  "chibi_sensei.warning.smoke_failed": "Il controllo rapido dopo l’addestramento non ha ricevuto risposta dal modello. Il file del modello viene mantenuto e l’esecuzione resta riuscita. Prova la chat nel passaggio Test; se fallisce anche lì, addestra di nuovo.",
+  "chibi_sensei.warning.notebook_still_running": "Il notebook Kaggle è ancora in esecuzione, quindi AuraGo lo ha mantenuto. Fermalo o eliminalo su Kaggle quando non ti serve più.",
+  "chibi_sensei.warning.submit_unknown_kept": "AuraGo ha trovato il notebook su Kaggle dopo un avvio incerto, quindi lo slot di calcolo Kaggle resta riservato finché un amministratore non lo rilascia nell’app Kaggle."
 }

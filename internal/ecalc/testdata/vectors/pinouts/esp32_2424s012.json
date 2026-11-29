@@ -1,0 +1,101 @@
+{
+ "pinout": "esp32_2424s012",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 1,
+    "ground": 1,
+    "signal": 7,
+    "data": 6,
+    "io": 2
+   },
+   "pins": [
+    {
+     "number": "P1.1",
+     "name": "GND",
+     "type": "ground",
+     "ref": "Jingcai schematic ESP32-2424S012 V1.0: P1 (SH-1.0-4PWB) pin 1 GND; maker's labelled figure (esp32-2424S012-back.png): labels GND, 3.3, TX, RX along the four pins, GND at the upper end"
+    },
+    {
+     "number": "P1.2",
+     "name": "3.3V",
+     "type": "power",
+     "ref": "Jingcai schematic ESP32-2424S012 V1.0: P1 pin 2 3.3V; maker's labelled figure (esp32-2424S012-back.png): second label 3.3"
+    },
+    {
+     "number": "P1.3",
+     "name": "GPIO21",
+     "type": "io",
+     "ref": "Jingcai schematic ESP32-2424S012 V1.0: P1 pin 3 TX = module pin TX; ESP32-C3 datasheet v2.5: U0TXD is GPIO21; maker's labelled figure (esp32-2424S012-back.png): third label TX"
+    },
+    {
+     "number": "P1.4",
+     "name": "GPIO20",
+     "type": "io",
+     "ref": "Jingcai schematic ESP32-2424S012 V1.0: P1 pin 4 RX = module pin RX; ESP32-C3 datasheet v2.5: U0RXD is GPIO20; maker's labelled figure (esp32-2424S012-back.png): fourth label RX"
+    },
+    {
+     "number": "LCD.SCK",
+     "name": "GPIO6",
+     "type": "data",
+     "ref": "Jingcai schematic ESP32-2424S012 V1.0: J3 SCL = SPICLK = IO6; rzeldent GC9A01_SPI_BUS_SCLK=6; openHASP TFT_SCLK=6"
+    },
+    {
+     "number": "LCD.MOSI",
+     "name": "GPIO7",
+     "type": "data",
+     "ref": "Jingcai schematic ESP32-2424S012 V1.0: J3 SDA = SPIMOSI = IO7; rzeldent GC9A01_SPI_BUS_MOSI=7; openHASP TFT_MOSI=7"
+    },
+    {
+     "number": "LCD.CS",
+     "name": "GPIO10",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-2424S012 V1.0: J3 CS = SPICS = IO10; rzeldent GC9A01_SPI_CONFIG_CS=10; openHASP TFT_CS=10; ESPHome cs_pin 10"
+    },
+    {
+     "number": "LCD.DC",
+     "name": "GPIO2",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-2424S012 V1.0: J3 D/C = net SPIMISO = IO2; rzeldent GC9A01_SPI_CONFIG_DC=2; openHASP TFT_DC=2; ESPHome dc_pin 2"
+    },
+    {
+     "number": "LCD.BL",
+     "name": "GPIO3",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-2424S012 V1.0: IO3 to the gate of Q2 (AO3402), R7 10 k to GND; rzeldent DISPLAY_BCKL=3; openHASP TFT_BCKL=3"
+    },
+    {
+     "number": "CTP.SDA",
+     "name": "GPIO4",
+     "type": "data",
+     "ref": "Jingcai schematic ESP32-2424S012 V1.0: TP_SDA = IO4 with R6 4.7 k; rzeldent CST816S_I2C_CONFIG_SDA=4; openHASP TOUCH_SDA=4"
+    },
+    {
+     "number": "CTP.INT",
+     "name": "GPIO0",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-2424S012 V1.0: TP_INT = IO0; rzeldent CST816S_TOUCH_CONFIG_INT=0; openHASP TOUCH_IRQ=0"
+    },
+    {
+     "number": "BOOT",
+     "name": "GPIO9",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-2424S012 V1.0: BOOT net = IO9, switch to GND, R2 10 k to 3.3V; ESP32-C3 datasheet v2.5 section 3: strapping pins GPIO2, GPIO8, GPIO9"
+    },
+    {
+     "number": "IO8",
+     "name": "GPIO8",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-2424S012 V1.0: IO8 through R3 0 ohm to pad S1, R14 10 k to 3.3V; silk IO8 beside the pad in the maker's figure"
+    },
+    {
+     "number": "USB.D-",
+     "name": "GPIO18",
+     "type": "data",
+     "ref": "Jingcai schematic ESP32-2424S012 V1.0: USB1 Type-C USB-DN = IO18, USB-DP = IO19; ESP32-C3 datasheet v2.5: GPIO18 and GPIO19 are the USB pins"
+    }
+   ]
+  }
+ ]
+}

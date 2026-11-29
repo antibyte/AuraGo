@@ -1549,7 +1549,7 @@ def build_pinned_env(ctx):
 def ensure_pinned_env(ctx):
     if ctx.pinned is not None:
         return ctx.pinned or None
-    if ctx.budget.remaining() < 600 or pinned_pip_timeout(ctx) < 120:
+    if (not ctx.trained and ctx.budget.remaining() < 600) or pinned_pip_timeout(ctx) < 120:
         # a skip for lack of time is not remembered: after training the fallback may try again
         ctx.warn("pinned_env_skipped", "too little session time to build the pinned converter environment")
         return None
@@ -2101,6 +2101,7 @@ def stage_train(ctx):
     ctx.loss = LossFn(ctx, model)
     if ctx.loss.path == "chunked_head":
         ctx.loss.path = path
+    model.train()
     pdb, ga = probe_batch(ctx, model, params, h["per_device_batch"], h["grad_accum"])
     opt = torch.optim.AdamW(params, lr=h["learning_rate"], weight_decay=float(h.get("weight_decay") or 0.0))
     examples = ctx.examples["train"]
@@ -2117,7 +2118,6 @@ def stage_train(ctx):
                  post_reserve_s=int(post), trainable_params=ctx.discovery["trainable_params"], loss_path=ctx.loss.path)
     if deadline - time.monotonic() < 60:
         raise StageError("time_budget", "only %d s are left for training" % int(deadline - time.monotonic()))
-    model.train()
     step, stop_reason, oom_skips, rates = 0, "done", 0, []
     win_loss, win_tok, win_t, last_loss, gn, lr_now = [], 0, time.monotonic(), None, None, 0.0
     t_train = time.monotonic()
@@ -2189,7 +2189,7 @@ def stage_train(ctx):
         if stop_reason == "time_budget":
             break
         if ctx.examples.get("val") and time.monotonic() < deadline:
-            vl = eval_loss(ctx, model, ctx.examples["val"], pdb)
+            vl = eval_loss(ctx, model, ctx.examples["val"], pdb, deadline=deadline)
             ctx.log.metric(kind="eval", step=step, max_steps=max_steps, epoch=epoch + 1, loss=rnd(vl), eval_loss=rnd(vl),
                            elapsed_s=int(time.monotonic() - t_train), vram_gb=vram_gb(torch))
             model.train()
@@ -2732,8 +2732,9 @@ def st_pinned_and_rescue():
     try:
         expect(ensure_pinned_env(ctx) is None and ctx.pinned is None and not built, "time skip before training")
         ctx.trained = True
+        now[0] = 7200 - SESSION_LEAD_S - 360
         got = ensure_pinned_env(ctx)
-        expect(got is not None and got["name"] == "pinned" and len(built) == 1, "built after training: %r" % got)
+        expect(got is not None and got["name"] == "pinned" and len(built) == 1, "built after training below 600s: %r" % got)
     finally:
         globals()["build_pinned_env"] = saved
     ctx.trained = False

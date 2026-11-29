@@ -1,0 +1,63 @@
+{
+ "pinout": "esp32_s3_zero",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 2,
+    "ground": 1,
+    "io": 15
+   },
+   "pins": [
+    {
+     "number": "P15.1",
+     "name": "GPIO43",
+     "type": "io",
+     "ref": "Waveshare schematic P15 pin 1 IO43 through R6 499R (chip pin 49 U0TXD); figure: TX, UART0 TX, top right; silk TX"
+    },
+    {
+     "number": "P15.2",
+     "name": "GPIO44",
+     "type": "io",
+     "ref": "Waveshare schematic P15 pin 2 IO44 (chip pin 50 U0RXD); figure: RX, UART0 RX, second on the right; silk RX"
+    },
+    {
+     "number": "P15.9",
+     "name": "GPIO7",
+     "type": "io",
+     "ref": "Waveshare schematic P15 pin 9 IO7; figure: GP7 at the bottom of the right edge; silk 7"
+    },
+    {
+     "number": "P15.10",
+     "name": "GPIO6",
+     "type": "io",
+     "ref": "Waveshare schematic P15 pin 10 IO6; figure: GP6 at the bottom of the left edge; silk 6"
+    },
+    {
+     "number": "P15.13",
+     "name": "GPIO3",
+     "type": "io",
+     "ref": "Waveshare schematic P15 pin 13 IO3; figure: GP3; datasheet section 3.4: GPIO3 selects the JTAG source"
+    },
+    {
+     "number": "P15.16",
+     "name": "3V3",
+     "type": "power",
+     "ref": "Waveshare schematic P15 pin 16 3V3 (U3 ME6217C33M5G VOUT); figure: 3V3(OUT), third on the left; silk 3V3"
+    },
+    {
+     "number": "P15.17",
+     "name": "GND",
+     "type": "ground",
+     "ref": "Waveshare schematic P15 pin 17 GND; figure: GND, second on the left"
+    },
+    {
+     "number": "P15.18",
+     "name": "5V",
+     "type": "power",
+     "ref": "Waveshare schematic P15 pin 18 VBUS (USB-C VBUS net, VIN of U3); figure: 5V top left; silk 5V"
+    }
+   ]
+  }
+ ]
+}

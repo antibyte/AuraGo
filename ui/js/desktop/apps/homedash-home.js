@@ -14,7 +14,7 @@
     }
     const NOTICE_TONES = { limit: 'warn', create_failed: 'warn', list_failed: 'warn', open_failed: 'warn', delete_failed: 'warn', delete_conflict: 'warn', template_empty: 'warn', source_unavailable: 'warn', readonly: 'info', dashboard_deleted: 'info', dashboard_missing: 'info' };
     function create(options) {
-        const o = options || {}, E = window.HomeDashEngine, F = E.format, el = E.el, svg = E.svg, setAttr = E.core.setAttr, t = o.t, lang = o.lang || 'en', life = E.core.bag();
+        const o = options || {}, E = window.HomeDashEngine, F = E.format, el = E.el, setAttr = E.core.setAttr, t = o.t, lang = o.lang || 'en', life = E.core.bag();
         let current = [], lastSig = '', pending = '';
         function noticeText(code, source) {
             switch (code) {
@@ -32,16 +32,9 @@
                 default: return '';
             }
         }
-        function art() {
-            const s = (tag, attrs) => svg(tag, attrs);
-            return svg('svg', { class: 'hdx-art', viewBox: '0 0 160 112', 'aria-hidden': 'true', focusable: 'false' }, [
-                s('rect', { class: 'hdx-art-card', x: 4, y: 4, width: 72, height: 60, rx: 10 }), s('rect', { class: 'hdx-art-card', x: 84, y: 4, width: 72, height: 28, rx: 10 }),
-                s('rect', { class: 'hdx-art-card', x: 84, y: 36, width: 72, height: 28, rx: 10 }), s('rect', { class: 'hdx-art-card', x: 4, y: 72, width: 152, height: 36, rx: 10 }),
-                s('path', { class: 'hdx-art-track', d: 'M22 50a18 18 0 1 1 36 0' }), s('path', { class: 'hdx-art-value', d: 'M22 50a18 18 0 0 1 30.7-12.7' }),
-                s('rect', { class: 'hdx-art-pill', x: 96, y: 12, width: 26, height: 12, rx: 6 }), s('circle', { class: 'hdx-art-knob', cx: 116, cy: 18, r: 4 }),
-                s('rect', { class: 'hdx-art-bar', x: 96, y: 46, width: 48, height: 6, rx: 3 }),
-                s('polyline', { class: 'hdx-art-line', points: '16,98 40,88 62,94 86,80 108,86 132,78 146,82' }), s('circle', { class: 'hdx-art-dot', cx: 146, cy: 82, r: 3.5 })]);
-        }
+        const logoPath = '/img/homedash-home.webp';
+        const logoSrc = window.AuraLazyAssets?.versionedURL(logoPath) || logoPath;
+        const logo = className => el('img', { class: className, src: logoSrc, alt: '', width: 768, height: 384, decoding: 'async', draggable: 'false' });
         const button = (action, icon, label, primary) => el('button', { type: 'button', class: 'hdx-btn' + (primary ? ' is-primary' : ''), 'data-action': action }, [E.icons.icon(icon), el('span', { text: label })]);
         const choice = (action, icon, label, hint, primary) => el('button', { type: 'button', class: 'hdx-choice' + (primary ? ' is-primary' : ''), 'data-action': action }, [
             el('span', { class: 'hdx-choice-icon', 'aria-hidden': 'true' }, E.icons.icon(icon)), el('span', { class: 'hdx-choice-text' }, [el('strong', { text: label }), el('small', { text: hint })])]);
@@ -52,13 +45,14 @@
         const roNote = el('p', { class: 'hdx-note hdx-readonly-note', 'data-tone': 'info', hidden: 'true' }, [E.icons.icon('lock'), el('span', { text: t('homedash.home.readonly_note') })]);
         const skeleton = el('div', { class: 'hdx-skeleton', 'aria-hidden': 'true' }, [el('div', { class: 'hdx-skel-card' }), el('div', { class: 'hdx-skel-card' }), el('div', { class: 'hdx-skel-card' })]);
         const list = el('ul', { class: 'hdx-list', 'aria-label': t('homedash.home.title'), hidden: 'true' });
-        const empty = el('div', { class: 'hdx-empty', hidden: 'true' }, [art(), el('h2', { class: 'hdx-empty-title', text: t('homedash.home.empty_title') }),
+        const empty = el('div', { class: 'hdx-empty', hidden: 'true' }, [logo('hdx-home-logo'), el('h2', { class: 'hdx-empty-title', text: t('homedash.home.empty_title') }),
             el('p', { class: 'hdx-empty-text', text: t('homedash.home.empty_text') }), el('div', { class: 'hdx-choices' }, [
                 choice('create-starter', 'gauge', t('homedash.home.create_starter'), t('homedash.home.create_starter_hint'), true),
                 choice('create-empty', 'dashboard', t('homedash.home.create_empty'), t('homedash.home.create_empty_hint'), false),
                 choice('create-ha', 'home', t('homedash.home.create_ha'), t('homedash.home.create_ha_hint'), false)]),
             el('div', { class: 'hdx-secondary' }, button('import', 'upload', t('homedash.menu.import'), false))]);
-        const root = el('section', { class: 'hdx-home', 'data-hdx-mode': 'loading', 'aria-label': t('homedash.home.title') }, el('div', { class: 'hdx-home-inner' }, [head, notice, roNote, skeleton, list, empty]));
+        const root = el('section', { class: 'hdx-home', 'data-hdx-mode': 'loading', 'aria-label': t('homedash.home.title') }, [
+            logo('hdx-home-logo hdx-home-logo-background'), el('div', { class: 'hdx-home-inner' }, [head, notice, roNote, skeleton, list, empty])]);
         const pinOf = id => (typeof o.pinState === 'function' ? String(o.pinState(id) || '') : '');
         function item(d, ro) {
             const name = typeof d.name === 'string' && d.name ? d.name : d.id, when = Date.parse(d.updated_at), ps = pinOf(d.id), on = ps.endsWith('on'), busy = ps.startsWith('busy');

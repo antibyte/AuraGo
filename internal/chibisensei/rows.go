@@ -97,6 +97,9 @@ func StructureProblems(kind string, msgs []Message, recipe string) []string {
 		}
 		return nil
 	}
+	if recipe == RecipeFree {
+		return []string{"chat_in_free"}
+	}
 	var out []string
 	start := 0
 	if len(msgs) > 0 && msgs[0].Role == "system" {

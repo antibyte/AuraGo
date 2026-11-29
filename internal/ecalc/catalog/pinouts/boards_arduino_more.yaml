@@ -1,0 +1,373 @@
+# More boards of the Arduino family (Pro Micro, Nano Every, Nano 33, Nano ESP32, UNO R4, Due, MKR, Zero) and the Digispark.
+# The sources behind every item are in documentation/ecalc-sources/pinouts/boards/; a changed pin updates that record,
+# this file and the item's vector together.
+
+- id: pro_micro
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "SparkFun Pro Micro", da: "SparkFun Pro Micro", de: "SparkFun Pro Micro", el: "SparkFun Pro Micro", en: "SparkFun Pro Micro", es: "SparkFun Pro Micro", fr: "SparkFun Pro Micro", hi: "SparkFun Pro Micro", it: "SparkFun Pro Micro", ja: "SparkFun Pro Micro", nl: "SparkFun Pro Micro", "no": "SparkFun Pro Micro", pl: "SparkFun Pro Micro", pt: "SparkFun Pro Micro", sv: "SparkFun Pro Micro", zh: "SparkFun Pro Micro"}
+  doc: {en: "SparkFun Pro Micro (ATmega32U4) from above with the Micro-USB socket at the top and 12 pins down each long edge. The board prints labels (TXO, RXI, 2 to 10, 14 to 16, A0 to A3) but no pin numbers, so each pin is named after its header in the SparkFun schematic (JP7 left, JP6 right) plus its position there: JP7.1 is the bottom left pin (9), JP6.1 the top right pin (RAW).", de: "SparkFun Pro Micro (ATmega32U4) von oben, die Micro-USB-Buchse oben, 12 Pins an jeder Längskante. Die Platine trägt Beschriftungen (TXO, RXI, 2 bis 10, 14 bis 16, A0 bis A3), aber keine Pinnummern, daher heißt jeder Pin nach seiner Stiftleiste im SparkFun-Schaltplan (JP7 links, JP6 rechts) plus Position: JP7.1 ist der Pin unten links (9), JP6.1 der Pin oben rechts (RAW)."}
+  notes: {en: "One layout, two models: 5 V / 16 MHz (DEV-12640) and 3.3 V / 8 MHz (DEV-12587). The logic level of every I/O pin is the VCC of the model, so do not drive the pins of the 3.3 V model with 5 V. RAW feeds the on-board regulator (MIC5219, 500 mA): SparkFun's graphical datasheet of the 5 V board gives 6–16 V and the schematic 16 V as the maximum; the clone vendor AZ-Delivery states 6–12 V, so stay within 12 V and feed unregulated power to RAW, never to VCC. Current per I/O pin: 40 mA at most, 20 mA recommended. The solder jumper J1 beside the USB socket (SJ1 in the schematic) joins the USB supply to VCC and bypasses the regulator; it must be open on a 3.3 V board. The USB serial port is native (Serial); TXO and RXI are the separate hardware UART Serial1. I2C is on 2 (SDA) and 3 (SCL), SPI on 14, 15 and 16, PWM on 3, 5, 6, 9 and 10. D11, D12 and D13 are not brought out, and there is no ICSP header. The RX LED hangs on D17 (PB0, the SPI SS line) and the TX LED on PD5; neither is on the headers. Clone boards, also those with USB-C, copy this order of the labels (checked on SparkFun's own Qwiic Pro Micro USB-C and on AZ-Delivery's USB-C board), but they differ in regulator, fuse and RAW limit (SparkFun's USB-C version takes 6 V at most): the silk screen of your board decides.", de: "Ein Layout, zwei Modelle: 5 V / 16 MHz (DEV-12640) und 3,3 V / 8 MHz (DEV-12587). Der Logikpegel jedes I/O-Pins ist die VCC des Modells, die Pins des 3,3-V-Modells daher nicht mit 5 V treiben. RAW speist den Regler auf der Platine (MIC5219, 500 mA): SparkFuns grafisches Datenblatt des 5-V-Modells nennt 6–16 V, der Schaltplan 16 V als Maximum; der Klon-Anbieter AZ-Delivery nennt 6–12 V, bleiben Sie daher bei höchstens 12 V und speisen Sie ungeregelte Spannung an RAW, nie an VCC. Strom je I/O-Pin: höchstens 40 mA, empfohlen 20 mA. Die Lötbrücke J1 neben der USB-Buchse (SJ1 im Schaltplan) verbindet die USB-Versorgung mit VCC und umgeht den Regler; auf einem 3,3-V-Modell muss sie offen sein. Die serielle USB-Schnittstelle ist nativ (Serial); TXO und RXI sind der eigene Hardware-UART Serial1. I2C liegt an 2 (SDA) und 3 (SCL), SPI an 14, 15 und 16, PWM an 3, 5, 6, 9 und 10. D11, D12 und D13 sind nicht herausgeführt, eine ICSP-Leiste gibt es nicht. Die RX-LED hängt an D17 (PB0, die SPI-SS-Leitung), die TX-LED an PD5; beide liegen nicht an den Leisten. Klone, auch solche mit USB-C, übernehmen diese Reihenfolge der Beschriftung (geprüft an SparkFuns eigenem Qwiic Pro Micro USB-C und am USB-C-Board von AZ-Delivery), unterscheiden sich aber in Regler, Sicherung und RAW-Grenze (SparkFuns USB-C-Version verträgt höchstens 6 V): der Aufdruck Ihrer Platine entscheidet."}
+  tags: ["sparkfun", "pro micro", "promicro", "arduino", "atmega32u4", "32u4", "dev-12640", "dev-12587", "leonardo", "hid", "keyboard", "tastatur", "clone", "klon", "usb-c", "header", "stiftleiste", "belegung", "pinout", "spi", "i2c", "uart", "serial1", "pwm", "raw", "vcc", "rst", "txo", "rxi", "sda", "scl", "mosi", "miso", "sck", "gpio", "3.3v", "5v", "breadboard", "steckbrett"]
+  source: "SparkFun graphical datasheet Pro Micro DEV-12640 (16 MHz / 5 V) and its pin table ProMicro.csv; SparkFun schematic Pro_Micro REV v13 (7/7/15); SparkFun Eagle files SparkFun_Pro_Micro.sch and .brd, v13 and v20 (Pro_Micro repository); SparkFun Arduino_Boards variants/promicro/pins_arduino.h; AZ-Delivery Pro Micro datasheet (USB Type-C board), pinout"
+  shape:
+    type: board
+    connector: top
+    left: ["JP7.12", "JP7.11", "JP7.10", "JP7.9", "JP7.8", "JP7.7", "JP7.6", "JP7.5", "JP7.4", "JP7.3", "JP7.2", "JP7.1"]
+    right: ["JP6.1", "JP6.2", "JP6.3", "JP6.4", "JP6.5", "JP6.6", "JP6.7", "JP6.8", "JP6.9", "JP6.10", "JP6.11", "JP6.12"]
+  pins:
+    - {number: "JP7.12", name: "D1", function: {en: "UART TX of Serial1; interrupt INT3 (PD3); silk TXO", de: "UART TX von Serial1; Interrupt INT3 (PD3); Aufdruck TXO"}, type: io}
+    - {number: "JP7.11", name: "D0", function: {en: "UART RX of Serial1; interrupt INT2 (PD2); silk RXI", de: "UART RX von Serial1; Interrupt INT2 (PD2); Aufdruck RXI"}, type: io}
+    - {number: "JP7.10", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "JP7.9", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "JP7.8", name: "D2", function: {en: "I2C SDA; interrupt INT1 (PD1)", de: "I2C SDA; Interrupt INT1 (PD1)"}, type: io}
+    - {number: "JP7.7", name: "D3", function: {en: "PWM (OC0B); I2C SCL; interrupt INT0 (PD0)", de: "PWM (OC0B); I2C SCL; Interrupt INT0 (PD0)"}, type: io}
+    - {number: "JP7.6", name: "D4", function: {en: "Digital pin; analog input A6 (ADC8) (PD4)", de: "Digitaler Pin; Analogeingang A6 (ADC8) (PD4)"}, type: io}
+    - {number: "JP7.5", name: "D5", function: {en: "PWM (OC3A) (PC6)", de: "PWM (OC3A) (PC6)"}, type: io}
+    - {number: "JP7.4", name: "D6", function: {en: "PWM (OC4D); analog input A7 (ADC10) (PD7)", de: "PWM (OC4D); Analogeingang A7 (ADC10) (PD7)"}, type: io}
+    - {number: "JP7.3", name: "D7", function: {en: "Digital pin; interrupt INT6 (PE6)", de: "Digitaler Pin; Interrupt INT6 (PE6)"}, type: io}
+    - {number: "JP7.2", name: "D8", function: {en: "Digital pin; analog input A8 (ADC11) (PB4)", de: "Digitaler Pin; Analogeingang A8 (ADC11) (PB4)"}, type: io}
+    - {number: "JP7.1", name: "D9", function: {en: "PWM (OC1A); analog input A9 (ADC12) (PB5)", de: "PWM (OC1A); Analogeingang A9 (ADC12) (PB5)"}, type: io}
+    - {number: "JP6.1", name: "RAW", function: {en: "Unregulated supply input to the regulator (see notes)", de: "Ungeregelter Versorgungseingang zum Regler (siehe Hinweise)"}, type: power}
+    - {number: "JP6.2", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "JP6.3", name: "RST", function: {en: "Reset; pull low to restart the ATmega32U4", de: "Reset; low startet den ATmega32U4 neu"}, type: signal}
+    - {number: "JP6.4", name: "VCC", function: {en: "Regulated 5 V or 3.3 V by model; output, or input for a regulated supply", de: "Geregelte 5 V oder 3,3 V je nach Modell; Ausgang oder Eingang für geregelte Versorgung"}, type: power}
+    - {number: "JP6.5", name: "A3", function: {en: "Analog input ADC4; digital D21; JTAG TCK (PF4)", de: "Analogeingang ADC4; digital D21; JTAG TCK (PF4)"}, type: io}
+    - {number: "JP6.6", name: "A2", function: {en: "Analog input ADC5; digital D20; JTAG TMS (PF5)", de: "Analogeingang ADC5; digital D20; JTAG TMS (PF5)"}, type: io}
+    - {number: "JP6.7", name: "A1", function: {en: "Analog input ADC6; digital D19; JTAG TDO (PF6)", de: "Analogeingang ADC6; digital D19; JTAG TDO (PF6)"}, type: io}
+    - {number: "JP6.8", name: "A0", function: {en: "Analog input ADC7; digital D18; JTAG TDI (PF7)", de: "Analogeingang ADC7; digital D18; JTAG TDI (PF7)"}, type: io}
+    - {number: "JP6.9", name: "D15", function: {en: "SPI SCK (PB1); silk 15", de: "SPI SCK (PB1); Aufdruck 15"}, type: io}
+    - {number: "JP6.10", name: "D14", function: {en: "SPI CIPO, formerly MISO (PB3); silk 14", de: "SPI CIPO, früher MISO (PB3); Aufdruck 14"}, type: io}
+    - {number: "JP6.11", name: "D16", function: {en: "SPI COPI, formerly MOSI (PB2); silk 16", de: "SPI COPI, früher MOSI (PB2); Aufdruck 16"}, type: io}
+    - {number: "JP6.12", name: "D10", function: {en: "PWM (OC1B); analog input A10 (ADC13) (PB6)", de: "PWM (OC1B); Analogeingang A10 (ADC13) (PB6)"}, type: io}
+
+- id: arduino_nano_every
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Arduino Nano Every", da: "Arduino Nano Every", de: "Arduino Nano Every", el: "Arduino Nano Every", en: "Arduino Nano Every", es: "Arduino Nano Every", fr: "Arduino Nano Every", hi: "Arduino Nano Every", it: "Arduino Nano Every", ja: "Arduino Nano Every", nl: "Arduino Nano Every", "no": "Arduino Nano Every", pl: "Arduino Nano Every", pt: "Arduino Nano Every", sv: "Arduino Nano Every", zh: "Arduino Nano Every"}
+  doc: {en: "Arduino Nano Every (ATmega4809, Micro-USB) from above with USB at the top. The numbers follow the scheme of the classic Arduino Nano item, so that the boards compare pin for pin: J1 is the right column, J2 the left one, and pin 1 of each is the end away from USB. Arduino's datasheet counts differently: 1 to 15 down the left column from D13 to VIN, then 16 to 30 up the right column from TX to D12.", de: "Arduino Nano Every (ATmega4809, Micro-USB) von oben, USB oben. Die Nummern folgen dem Schema des klassischen Arduino Nano, damit sich die Platinen Pin für Pin vergleichen lassen: J1 ist die rechte Reihe, J2 die linke, Pin 1 liegt jeweils am von USB abgewandten Ende. Arduinos Datenblatt zählt anders: 1 bis 15 die linke Reihe hinunter von D13 bis VIN, dann 16 bis 30 die rechte Reihe hinauf von TX bis D12."}
+  notes: {en: "Logic level 5 V; each I/O pin carries 40 mA at most, 20 mA recommended, the whole chip 200 mA. VIN 7–21 V. The 3V3 pin comes from its own regulator; the datasheet recommends 200 mA at most. The pins sit where they sit on the classic Nano, but the chip differs: PWM is on D3, D5, D6, D9 and D10 only, not on D11. A4 and A5 are each wired to two pins of the ATmega4809 (PA2 with PF2, PA3 with PF3), so I2C and the analog input share the pin. A6 and A7 also work as digital pins D20 and D21. Every I/O pin can raise an external interrupt. D0 and D1 are the hardware UART Serial1; the USB serial port (Serial) runs over a separate SAMD11 bridge chip. There is no ICSP header: SPI is on D11, D12 and D13 only. The six test pads on the underside (3V3, SWDIO, SWCLK, UPDI, GND, RESET) belong to the bridge chip and the UPDI programming line, are 3.3 V only and are not listed.", de: "Logikpegel 5 V; jeder I/O-Pin trägt höchstens 40 mA, empfohlen 20 mA, der ganze Chip 200 mA. VIN 7–21 V. Der 3V3-Pin kommt aus einem eigenen Regler; das Datenblatt empfiehlt höchstens 200 mA. Die Pins liegen wie beim klassischen Nano, der Chip ist aber ein anderer: PWM gibt es nur an D3, D5, D6, D9 und D10, nicht an D11. A4 und A5 sind je mit zwei Pins des ATmega4809 verbunden (PA2 mit PF2, PA3 mit PF3), I2C und Analogeingang teilen sich also den Pin. A6 und A7 arbeiten auch als digitale Pins D20 und D21. Jeder I/O-Pin kann einen externen Interrupt auslösen. D0 und D1 sind der Hardware-UART Serial1; die serielle USB-Schnittstelle (Serial) läuft über einen eigenen SAMD11-Brückenchip. Eine ICSP-Leiste gibt es nicht: SPI liegt nur an D11, D12 und D13. Die sechs Testpads auf der Unterseite (3V3, SWDIO, SWCLK, UPDI, GND, RESET) gehören zum Brückenchip und zur UPDI-Programmierleitung, vertragen nur 3,3 V und sind nicht aufgeführt."}
+  tags: ["arduino", "nano", "nano every", "every", "atmega4809", "4809", "samd11", "abx00028", "header", "stiftleiste", "belegung", "pinout", "breadboard", "steckbrett", "spi", "i2c", "uart", "serial1", "pwm", "sda", "scl", "mosi", "miso", "cipo", "copi", "sck", "aref", "vin", "d13", "a7", "updi", "gpio", "5v"]
+  source: "Arduino Nano Every full pinout, SKU ABX00028 (last update 15/12/2021); Arduino Nano Every datasheet, SKU ABX00028 (modified 19/11/2026), section 6.2; ArduinoCore-megaavr variants/nona4809/pins_arduino.h"
+  shape:
+    type: board
+    connector: top
+    left: ["J2.15", "J2.14", "J2.13", "J2.12", "J2.11", "J2.10", "J2.9", "J2.8", "J2.7", "J2.6", "J2.5", "J2.4", "J2.3", "J2.2", "J2.1"]
+    right: ["J1.15", "J1.14", "J1.13", "J1.12", "J1.11", "J1.10", "J1.9", "J1.8", "J1.7", "J1.6", "J1.5", "J1.4", "J1.3", "J1.2", "J1.1"]
+  pins:
+    - {number: "J1.1", name: "D1", function: {en: "UART TX of Serial1 (PC4)", de: "UART TX von Serial1 (PC4)"}, type: io}
+    - {number: "J1.2", name: "D0", function: {en: "UART RX of Serial1 (PC5)", de: "UART RX von Serial1 (PC5)"}, type: io}
+    - {number: "J1.3", name: "RESET", function: {en: "Reset; pull low to restart the ATmega4809", de: "Reset; low startet den ATmega4809 neu"}, type: signal}
+    - {number: "J1.4", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "J1.5", name: "D2", function: {en: "Digital pin (PA0)", de: "Digitaler Pin (PA0)"}, type: io}
+    - {number: "J1.6", name: "D3", function: {en: "PWM (PF5)", de: "PWM (PF5)"}, type: io}
+    - {number: "J1.7", name: "D4", function: {en: "Digital pin (PC6)", de: "Digitaler Pin (PC6)"}, type: io}
+    - {number: "J1.8", name: "D5", function: {en: "PWM (PB2)", de: "PWM (PB2)"}, type: io}
+    - {number: "J1.9", name: "D6", function: {en: "PWM (PF4)", de: "PWM (PF4)"}, type: io}
+    - {number: "J1.10", name: "D7", function: {en: "Digital pin (PA1)", de: "Digitaler Pin (PA1)"}, type: io}
+    - {number: "J1.11", name: "D8", function: {en: "Digital pin; SPI SS (PE3)", de: "Digitaler Pin; SPI SS (PE3)"}, type: io}
+    - {number: "J1.12", name: "D9", function: {en: "PWM (PB0)", de: "PWM (PB0)"}, type: io}
+    - {number: "J1.13", name: "D10", function: {en: "PWM (PB1)", de: "PWM (PB1)"}, type: io}
+    - {number: "J1.14", name: "D11", function: {en: "SPI COPI, formerly MOSI (PE0); no PWM", de: "SPI COPI, früher MOSI (PE0); kein PWM"}, type: io}
+    - {number: "J1.15", name: "D12", function: {en: "SPI CIPO, formerly MISO (PE1)", de: "SPI CIPO, früher MISO (PE1)"}, type: io}
+    - {number: "J2.1", name: "VIN", function: {en: "Supply input, 7–21 V, feeds the 5 V regulator", de: "Versorgungseingang, 7–21 V, speist den 5-V-Regler"}, type: power}
+    - {number: "J2.2", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "J2.3", name: "RESET", function: {en: "Reset; same line as J1.3", de: "Reset; dieselbe Leitung wie J1.3"}, type: signal}
+    - {number: "J2.4", name: "5V", function: {en: "5 V rail, output", de: "5-V-Schiene, Ausgang"}, type: power}
+    - {number: "J2.5", name: "A7", function: {en: "Analog input AIN5; digital D21 (PD5)", de: "Analogeingang AIN5; digital D21 (PD5)"}, type: io}
+    - {number: "J2.6", name: "A6", function: {en: "Analog input AIN4; digital D20 (PD4)", de: "Analogeingang AIN4; digital D20 (PD4)"}, type: io}
+    - {number: "J2.7", name: "A5", function: {en: "Analog input AIN13 (PF3); digital D19; I2C SCL (PA3)", de: "Analogeingang AIN13 (PF3); digital D19; I2C SCL (PA3)"}, type: io}
+    - {number: "J2.8", name: "A4", function: {en: "Analog input AIN12 (PF2); digital D18; I2C SDA (PA2)", de: "Analogeingang AIN12 (PF2); digital D18; I2C SDA (PA2)"}, type: io}
+    - {number: "J2.9", name: "A3", function: {en: "Analog input AIN0; digital D17 (PD0)", de: "Analogeingang AIN0; digital D17 (PD0)"}, type: io}
+    - {number: "J2.10", name: "A2", function: {en: "Analog input AIN1; digital D16 (PD1)", de: "Analogeingang AIN1; digital D16 (PD1)"}, type: io}
+    - {number: "J2.11", name: "A1", function: {en: "Analog input AIN2; digital D15 (PD2)", de: "Analogeingang AIN2; digital D15 (PD2)"}, type: io}
+    - {number: "J2.12", name: "A0", function: {en: "Analog input AIN3; digital D14 (PD3)", de: "Analogeingang AIN3; digital D14 (PD3)"}, type: io}
+    - {number: "J2.13", name: "AREF", function: {en: "Reference voltage of the ADC (PD7)", de: "Referenzspannung des ADC (PD7)"}, type: signal}
+    - {number: "J2.14", name: "3V3", function: {en: "3.3 V output of the on-board regulator", de: "3,3-V-Ausgang des Reglers auf der Platine"}, type: power}
+    - {number: "J2.15", name: "D13", function: {en: "SPI SCK; on-board LED (PE2)", de: "SPI SCK; LED auf der Platine (PE2)"}, type: io}
+
+- id: arduino_nano_33_iot
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Arduino Nano 33 IoT", da: "Arduino Nano 33 IoT", de: "Arduino Nano 33 IoT", el: "Arduino Nano 33 IoT", en: "Arduino Nano 33 IoT", es: "Arduino Nano 33 IoT", fr: "Arduino Nano 33 IoT", hi: "Arduino Nano 33 IoT", it: "Arduino Nano 33 IoT", ja: "Arduino Nano 33 IoT", nl: "Arduino Nano 33 IoT", "no": "Arduino Nano 33 IoT", pl: "Arduino Nano 33 IoT", pt: "Arduino Nano 33 IoT", sv: "Arduino Nano 33 IoT", zh: "Arduino Nano 33 IoT"}
+  doc: {en: "Arduino Nano 33 IoT (SAMD21G18A with NINA-W102 radio module, Micro-USB) from above with USB at the top. The numbers follow the scheme of the classic Arduino Nano item, so that the boards compare pin for pin: J1 is the right column, J2 the left one, and pin 1 of each is the end away from USB. Arduino's datasheet counts differently: 1 to 15 down the left column from D13 to VIN, then 16 to 30 up the right column from TX to D12.", de: "Arduino Nano 33 IoT (SAMD21G18A mit Funkmodul NINA-W102, Micro-USB) von oben, USB oben. Die Nummern folgen dem Schema des klassischen Arduino Nano, damit sich die Platinen Pin für Pin vergleichen lassen: J1 ist die rechte Reihe, J2 die linke, Pin 1 liegt jeweils am von USB abgewandten Ende. Arduinos Datenblatt zählt anders: 1 bis 15 die linke Reihe hinunter von D13 bis VIN, dann 16 bis 30 die rechte Reihe hinauf von TX bis D12."}
+  notes: {en: "Logic level 3.3 V, NOT 5 V tolerant: a 5 V signal on any pin damages the board (Arduino's datasheet). Each I/O pin carries 7 mA at most. VIN 5–21 V. The pin in the place of the Nano's 5V pin gives no voltage by default: it is joined to the USB supply only when the VUSB solder jumper on the underside is closed, and it never carries a regulated 5 V. PWM is on D2, D3, D5, D6, D9, D10, D11, D12, A2, A3 and A5; interrupts on D2, D3, D9, D10, D11, D13, A1, A5 and A7; A0 is also the DAC output. A4 (SDA) and A5 (SCL) also serve the on-board IMU and crypto chip, so their addresses are taken on that bus. D0 and D1 are the hardware UART Serial1; the USB serial port is native. There is no ICSP header; the SWD test pads on the underside are not listed.", de: "Logikpegel 3,3 V, NICHT 5-V-tolerant: ein 5-V-Signal an irgendeinem Pin beschädigt die Platine (Arduinos Datenblatt). Jeder I/O-Pin trägt höchstens 7 mA. VIN 5–21 V. Der Pin an der Stelle des 5V-Pins des Nano liefert ab Werk keine Spannung: er ist erst mit der USB-Versorgung verbunden, wenn die Lötbrücke VUSB auf der Unterseite geschlossen ist, und führt nie geregelte 5 V. PWM gibt es an D2, D3, D5, D6, D9, D10, D11, D12, A2, A3 und A5; Interrupts an D2, D3, D9, D10, D11, D13, A1, A5 und A7; A0 ist auch der DAC-Ausgang. A4 (SDA) und A5 (SCL) bedienen auch IMU und Krypto-Chip auf der Platine, deren Adressen sind auf diesem Bus belegt. D0 und D1 sind der Hardware-UART Serial1; die serielle USB-Schnittstelle ist nativ. Eine ICSP-Leiste gibt es nicht; die SWD-Testpads auf der Unterseite sind nicht aufgeführt."}
+  tags: ["arduino", "nano", "nano 33", "nano 33 iot", "samd21", "samd21g18a", "nina-w102", "wifi", "wlan", "bluetooth", "abx00027", "header", "stiftleiste", "belegung", "pinout", "breadboard", "steckbrett", "spi", "i2c", "uart", "serial1", "pwm", "dac", "sda", "scl", "mosi", "miso", "cipo", "copi", "sck", "aref", "vin", "vusb", "d13", "a7", "gpio", "3.3v", "3v3"]
+  source: "Arduino Nano 33 IoT full pinout, SKU ABX00027 (last update 31/08/2020); Arduino Nano 33 IoT datasheet, SKU ABX00027 (modified 19/11/2026), sections 1 and 5.2; ArduinoCore-samd variants/nano_33_iot/variant.cpp and variant.h; Arduino analogWrite() and attachInterrupt() references"
+  shape:
+    type: board
+    connector: top
+    left: ["J2.15", "J2.14", "J2.13", "J2.12", "J2.11", "J2.10", "J2.9", "J2.8", "J2.7", "J2.6", "J2.5", "J2.4", "J2.3", "J2.2", "J2.1"]
+    right: ["J1.15", "J1.14", "J1.13", "J1.12", "J1.11", "J1.10", "J1.9", "J1.8", "J1.7", "J1.6", "J1.5", "J1.4", "J1.3", "J1.2", "J1.1"]
+  pins:
+    - {number: "J1.1", name: "D1", function: {en: "UART TX of Serial1 (PB22)", de: "UART TX von Serial1 (PB22)"}, type: io}
+    - {number: "J1.2", name: "D0", function: {en: "UART RX of Serial1 (PB23)", de: "UART RX von Serial1 (PB23)"}, type: io}
+    - {number: "J1.3", name: "RESET", function: {en: "Reset; pull low to restart the SAMD21", de: "Reset; low startet den SAMD21 neu"}, type: signal}
+    - {number: "J1.4", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "J1.5", name: "D2", function: {en: "PWM; interrupt (PB10)", de: "PWM; Interrupt (PB10)"}, type: io}
+    - {number: "J1.6", name: "D3", function: {en: "PWM; interrupt (PB11)", de: "PWM; Interrupt (PB11)"}, type: io}
+    - {number: "J1.7", name: "D4", function: {en: "Digital pin (PA07)", de: "Digitaler Pin (PA07)"}, type: io}
+    - {number: "J1.8", name: "D5", function: {en: "PWM (PA05)", de: "PWM (PA05)"}, type: io}
+    - {number: "J1.9", name: "D6", function: {en: "PWM (PA04)", de: "PWM (PA04)"}, type: io}
+    - {number: "J1.10", name: "D7", function: {en: "Digital pin (PA06)", de: "Digitaler Pin (PA06)"}, type: io}
+    - {number: "J1.11", name: "D8", function: {en: "Digital pin (PA18)", de: "Digitaler Pin (PA18)"}, type: io}
+    - {number: "J1.12", name: "D9", function: {en: "PWM; interrupt (PA20)", de: "PWM; Interrupt (PA20)"}, type: io}
+    - {number: "J1.13", name: "D10", function: {en: "PWM; interrupt (PA21)", de: "PWM; Interrupt (PA21)"}, type: io}
+    - {number: "J1.14", name: "D11", function: {en: "PWM; SPI COPI, formerly MOSI; interrupt (PA16)", de: "PWM; SPI COPI, früher MOSI; Interrupt (PA16)"}, type: io}
+    - {number: "J1.15", name: "D12", function: {en: "PWM; SPI CIPO, formerly MISO (PA19)", de: "PWM; SPI CIPO, früher MISO (PA19)"}, type: io}
+    - {number: "J2.1", name: "VIN", function: {en: "Supply input, 5–21 V, feeds the 3.3 V converter", de: "Versorgungseingang, 5–21 V, speist den 3,3-V-Wandler"}, type: power}
+    - {number: "J2.2", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "J2.3", name: "RESET", function: {en: "Reset; same line as J1.3", de: "Reset; dieselbe Leitung wie J1.3"}, type: signal}
+    - {number: "J2.4", name: "5V", function: {en: "USB supply (VUSB), only with the solder jumper closed; open by default", de: "USB-Versorgung (VUSB), nur bei geschlossener Lötbrücke; ab Werk offen"}, type: power}
+    - {number: "J2.5", name: "A7", function: {en: "Analog input AIN11; digital D21; interrupt (PB03)", de: "Analogeingang AIN11; digital D21; Interrupt (PB03)"}, type: io}
+    - {number: "J2.6", name: "A6", function: {en: "Analog input AIN17; digital D20 (PA09)", de: "Analogeingang AIN17; digital D20 (PA09)"}, type: io}
+    - {number: "J2.7", name: "A5", function: {en: "I2C SCL; analog input AIN3; digital D19; PWM; interrupt (PB09)", de: "I2C SCL; Analogeingang AIN3; digital D19; PWM; Interrupt (PB09)"}, type: io}
+    - {number: "J2.8", name: "A4", function: {en: "I2C SDA; analog input AIN2; digital D18 (PB08)", de: "I2C SDA; Analogeingang AIN2; digital D18 (PB08)"}, type: io}
+    - {number: "J2.9", name: "A3", function: {en: "Analog input AIN18; digital D17; PWM (PA10)", de: "Analogeingang AIN18; digital D17; PWM (PA10)"}, type: io}
+    - {number: "J2.10", name: "A2", function: {en: "Analog input AIN19; digital D16; PWM (PA11)", de: "Analogeingang AIN19; digital D16; PWM (PA11)"}, type: io}
+    - {number: "J2.11", name: "A1", function: {en: "Analog input AIN10; digital D15; interrupt (PB02)", de: "Analogeingang AIN10; digital D15; Interrupt (PB02)"}, type: io}
+    - {number: "J2.12", name: "A0", function: {en: "Analog input AIN0; DAC output; digital D14 (PA02)", de: "Analogeingang AIN0; DAC-Ausgang; digital D14 (PA02)"}, type: io}
+    - {number: "J2.13", name: "AREF", function: {en: "Reference voltage of the ADC (PA03)", de: "Referenzspannung des ADC (PA03)"}, type: signal}
+    - {number: "J2.14", name: "3V3", function: {en: "3.3 V output of the on-board converter", de: "3,3-V-Ausgang des Wandlers auf der Platine"}, type: power}
+    - {number: "J2.15", name: "D13", function: {en: "SPI SCK; on-board LED; interrupt (PA17)", de: "SPI SCK; LED auf der Platine; Interrupt (PA17)"}, type: io}
+
+- id: arduino_nano_esp32
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Arduino Nano ESP32", da: "Arduino Nano ESP32", de: "Arduino Nano ESP32", el: "Arduino Nano ESP32", en: "Arduino Nano ESP32", es: "Arduino Nano ESP32", fr: "Arduino Nano ESP32", hi: "Arduino Nano ESP32", it: "Arduino Nano ESP32", ja: "Arduino Nano ESP32", nl: "Arduino Nano ESP32", "no": "Arduino Nano ESP32", pl: "Arduino Nano ESP32", pt: "Arduino Nano ESP32", sv: "Arduino Nano ESP32", zh: "Arduino Nano ESP32"}
+  doc: {en: "Arduino Nano ESP32 (u-blox NORA-W106 module with an ESP32-S3, USB-C) from above with USB at the top. The numbers follow the scheme of the classic Arduino Nano item, so that the boards compare pin for pin: J1 is the right column, J2 the left one, and pin 1 of each is the end away from USB. Arduino's datasheet names the columns JP1 (left) and JP2 (right) and counts both from the USB end: JP1 pin n is J2.(16 − n), JP2 pin n is J1.(16 − n).", de: "Arduino Nano ESP32 (u-blox-Modul NORA-W106 mit ESP32-S3, USB-C) von oben, USB oben. Die Nummern folgen dem Schema des klassischen Arduino Nano, damit sich die Platinen Pin für Pin vergleichen lassen: J1 ist die rechte Reihe, J2 die linke, Pin 1 liegt jeweils am von USB abgewandten Ende. Arduinos Datenblatt nennt die Reihen JP1 (links) und JP2 (rechts) und zählt beide vom USB-Ende: JP1 Pin n ist J2.(16 − n), JP2 Pin n ist J1.(16 − n)."}
+  notes: {en: "Logic level 3.3 V, NOT 5 V tolerant: Arduino's datasheet warns that any higher voltage on a pin risks damaging the board. A GPIO sources 40 mA and sinks 28 mA at most. VIN 6–21 V. There is no 5 V pin: VBUS (printed VUSB or VBUS) carries the USB voltage only while the board is powered over USB and is dead when it is fed through VIN. Arduino names and GPIO numbers differ (D2 is GPIO5, D13 is GPIO48, A0 is GPIO1): sketches use the Arduino names by default, while ESP-IDF, MicroPython and the core's GPIO-numbering option use the GPIO numbers given with each pin. Strapping pins of the ESP32-S3, read at reset: B1 (GPIO0) and B0 (GPIO46) select the boot mode, low on both starts the ROM download mode; A2 (GPIO3) selects the JTAG source. Keep B0 and B1 free and do not hold A2 at a fixed level during reset. B0 and B1 also drive the red and green part of the RGB LED; the blue part is on GPIO45, the fourth strapping pin, which is not on the headers. D1/TX0 has 499 Ω in series, which limits its current. Every digital and analog pin can do PWM and interrupts. The pads on the underside (JTAG, 3V3 jumper SJ1) are not listed.", de: "Logikpegel 3,3 V, NICHT 5-V-tolerant: Arduinos Datenblatt warnt, dass jede höhere Spannung an einem Pin die Platine beschädigen kann. Ein GPIO liefert höchstens 40 mA und nimmt höchstens 28 mA auf. VIN 6–21 V. Einen 5-V-Pin gibt es nicht: VBUS (Aufdruck VUSB oder VBUS) führt die USB-Spannung nur, solange die Platine über USB versorgt wird, und ist bei Speisung über VIN tot. Arduino-Namen und GPIO-Nummern unterscheiden sich (D2 ist GPIO5, D13 ist GPIO48, A0 ist GPIO1): Sketche nutzen standardmäßig die Arduino-Namen, ESP-IDF, MicroPython und die GPIO-Nummerierung des Cores die bei jedem Pin genannten GPIO-Nummern. Strapping-Pins des ESP32-S3, beim Reset gelesen: B1 (GPIO0) und B0 (GPIO46) wählen den Boot-Modus, beide low startet den ROM-Download-Modus; A2 (GPIO3) wählt die JTAG-Quelle. B0 und B1 frei lassen und A2 beim Reset nicht auf festem Pegel halten. B0 und B1 treiben auch den roten und grünen Teil der RGB-LED; der blaue Teil hängt an GPIO45, dem vierten Strapping-Pin, der nicht an den Leisten liegt. D1/TX0 hat 499 Ω in Reihe, was seinen Strom begrenzt. Jeder digitale und analoge Pin kann PWM und Interrupts. Die Pads auf der Unterseite (JTAG, 3V3-Lötbrücke SJ1) sind nicht aufgeführt."}
+  tags: ["arduino", "nano", "nano esp32", "esp32", "esp32-s3", "esp32s3", "nora-w106", "u-blox", "wifi", "wlan", "bluetooth", "abx00083", "usb-c", "header", "stiftleiste", "belegung", "pinout", "breadboard", "steckbrett", "spi", "i2c", "uart", "pwm", "sda", "scl", "mosi", "miso", "cipo", "copi", "sck", "vin", "vbus", "vusb", "b0", "b1", "boot", "strapping", "gpio", "gpio0", "gpio46", "d13", "a7", "3.3v", "3v3"]
+  source: "Arduino Nano ESP32 full pinout, SKU ABX00083 (last update 5 Dec 2023); Arduino Nano ESP32 datasheet, SKU ABX00083 (modified 19/11/2026), sections 11 and 12; arduino-esp32 variants/arduino_nano_nora/pins_arduino.h; Espressif ESP32-S3 Series Datasheet v2.2, section 3; Arduino attachInterrupt() reference"
+  shape:
+    type: board
+    connector: top
+    left: ["J2.15", "J2.14", "J2.13", "J2.12", "J2.11", "J2.10", "J2.9", "J2.8", "J2.7", "J2.6", "J2.5", "J2.4", "J2.3", "J2.2", "J2.1"]
+    right: ["J1.15", "J1.14", "J1.13", "J1.12", "J1.11", "J1.10", "J1.9", "J1.8", "J1.7", "J1.6", "J1.5", "J1.4", "J1.3", "J1.2", "J1.1"]
+  pins:
+    - {number: "J1.1", name: "D1", function: {en: "GPIO43; UART TX0; 499 Ω in series", de: "GPIO43; UART TX0; 499 Ω in Reihe"}, type: io}
+    - {number: "J1.2", name: "D0", function: {en: "GPIO44; UART RX0", de: "GPIO44; UART RX0"}, type: io}
+    - {number: "J1.3", name: "RESET", function: {en: "Reset of the module", de: "Reset des Moduls"}, type: signal}
+    - {number: "J1.4", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "J1.5", name: "D2", function: {en: "GPIO5; ADC1_CH4", de: "GPIO5; ADC1_CH4"}, type: io}
+    - {number: "J1.6", name: "D3", function: {en: "GPIO6; ADC1_CH5", de: "GPIO6; ADC1_CH5"}, type: io}
+    - {number: "J1.7", name: "D4", function: {en: "GPIO7; ADC1_CH6", de: "GPIO7; ADC1_CH6"}, type: io}
+    - {number: "J1.8", name: "D5", function: {en: "GPIO8; ADC1_CH7", de: "GPIO8; ADC1_CH7"}, type: io}
+    - {number: "J1.9", name: "D6", function: {en: "GPIO9; ADC1_CH8", de: "GPIO9; ADC1_CH8"}, type: io}
+    - {number: "J1.10", name: "D7", function: {en: "GPIO10; ADC1_CH9", de: "GPIO10; ADC1_CH9"}, type: io}
+    - {number: "J1.11", name: "D8", function: {en: "GPIO17; UART TX1; ADC2_CH6", de: "GPIO17; UART TX1; ADC2_CH6"}, type: io}
+    - {number: "J1.12", name: "D9", function: {en: "GPIO18; UART RX1; ADC2_CH7", de: "GPIO18; UART RX1; ADC2_CH7"}, type: io}
+    - {number: "J1.13", name: "D10", function: {en: "GPIO21; SPI CS, formerly SS", de: "GPIO21; SPI CS, früher SS"}, type: io}
+    - {number: "J1.14", name: "D11", function: {en: "GPIO38; SPI COPI, formerly MOSI", de: "GPIO38; SPI COPI, früher MOSI"}, type: io}
+    - {number: "J1.15", name: "D12", function: {en: "GPIO47; SPI CIPO, formerly MISO", de: "GPIO47; SPI CIPO, früher MISO"}, type: io}
+    - {number: "J2.1", name: "VIN", function: {en: "Supply input, 6–21 V, feeds the 3.3 V converter", de: "Versorgungseingang, 6–21 V, speist den 3,3-V-Wandler"}, type: power}
+    - {number: "J2.2", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "J2.3", name: "B1", function: {en: "GPIO0; boot strapping pin (BOOT1); green LED; keep free", de: "GPIO0; Boot-Strapping-Pin (BOOT1); grüne LED; frei lassen"}, type: signal}
+    - {number: "J2.4", name: "VBUS", function: {en: "USB voltage, output, only when powered over USB; silk VUSB", de: "USB-Spannung, Ausgang, nur bei Versorgung über USB; Aufdruck VUSB"}, type: power}
+    - {number: "J2.5", name: "A7", function: {en: "GPIO14; ADC2_CH3; digital D24", de: "GPIO14; ADC2_CH3; digital D24"}, type: io}
+    - {number: "J2.6", name: "A6", function: {en: "GPIO13; ADC2_CH2; digital D23", de: "GPIO13; ADC2_CH2; digital D23"}, type: io}
+    - {number: "J2.7", name: "A5", function: {en: "GPIO12; I2C SCL; ADC2_CH1; digital D22", de: "GPIO12; I2C SCL; ADC2_CH1; digital D22"}, type: io}
+    - {number: "J2.8", name: "A4", function: {en: "GPIO11; I2C SDA; ADC2_CH0; digital D21", de: "GPIO11; I2C SDA; ADC2_CH0; digital D21"}, type: io}
+    - {number: "J2.9", name: "A3", function: {en: "GPIO4; ADC1_CH3; digital D20", de: "GPIO4; ADC1_CH3; digital D20"}, type: io}
+    - {number: "J2.10", name: "A2", function: {en: "GPIO3; ADC1_CH2; digital D19; strapping pin (JTAG source)", de: "GPIO3; ADC1_CH2; digital D19; Strapping-Pin (JTAG-Quelle)"}, type: io}
+    - {number: "J2.11", name: "A1", function: {en: "GPIO2; ADC1_CH1; digital D18", de: "GPIO2; ADC1_CH1; digital D18"}, type: io}
+    - {number: "J2.12", name: "A0", function: {en: "GPIO1; ADC1_CH0; digital D17", de: "GPIO1; ADC1_CH0; digital D17"}, type: io}
+    - {number: "J2.13", name: "B0", function: {en: "GPIO46; boot strapping pin (BOOT0); red LED; keep free", de: "GPIO46; Boot-Strapping-Pin (BOOT0); rote LED; frei lassen"}, type: signal}
+    - {number: "J2.14", name: "3V3", function: {en: "3.3 V output of the on-board converter", de: "3,3-V-Ausgang des Wandlers auf der Platine"}, type: power}
+    - {number: "J2.15", name: "D13", function: {en: "GPIO48; SPI SCK; on-board LED", de: "GPIO48; SPI SCK; LED auf der Platine"}, type: io}
+
+- id: arduino_uno_r4_minima
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Arduino UNO R4 Minima / WiFi", da: "Arduino UNO R4 Minima / WiFi", de: "Arduino UNO R4 Minima / WiFi", el: "Arduino UNO R4 Minima / WiFi", en: "Arduino UNO R4 Minima / WiFi", es: "Arduino UNO R4 Minima / WiFi", fr: "Arduino UNO R4 Minima / WiFi", hi: "Arduino UNO R4 Minima / WiFi", it: "Arduino UNO R4 Minima / WiFi", ja: "Arduino UNO R4 Minima / WiFi", nl: "Arduino UNO R4 Minima / WiFi", "no": "Arduino UNO R4 Minima / WiFi", pl: "Arduino UNO R4 Minima / WiFi", pt: "Arduino UNO R4 Minima / WiFi", sv: "Arduino UNO R4 Minima / WiFi", zh: "Arduino UNO R4 Minima / WiFi"}
+  doc: {en: "Arduino UNO R4 Minima and UNO R4 WiFi (Renesas RA4M1) from above with the USB-C socket at the top and the DC jack beside it. The shield headers and the ICSP block carry the same signals on both boards. The pin numbers reuse the header names of the Arduino Uno R3 item (POWER, AD, IOH, IOL, ICSP) so that the boards compare pin for pin. Arduino's R4 datasheets count differently: JANALOG pins 1 to 14 are POWER.1 to POWER.8 followed by AD.1 to AD.6, and JDIGITAL pins 1 to 18 run from SCL (IOH.10) down to D0 (IOL.1).", de: "Arduino UNO R4 Minima und UNO R4 WiFi (Renesas RA4M1) von oben, die USB-C-Buchse oben, daneben die Hohlbuchse. Die Shield-Leisten und der ICSP-Block führen auf beiden Platinen dieselben Signale. Die Pinnummern übernehmen die Leistennamen des Arduino Uno R3 (POWER, AD, IOH, IOL, ICSP), damit sich die Platinen Pin für Pin vergleichen lassen. Arduinos R4-Datenblätter zählen anders: JANALOG Pin 1 bis 14 sind POWER.1 bis POWER.8, dann AD.1 bis AD.6, und JDIGITAL Pin 1 bis 18 laufen von SCL (IOH.10) hinunter bis D0 (IOL.1)."}
+  notes: {en: "Logic level 5 V on both boards, as on the Uno R3, but each I/O pin carries only 8 mA and all pins together 60 mA. VIN 6–24 V. The first pin of the power header is BOOT (mode selection of the microcontroller), not the unconnected pin of the Uno R3: leave it open. PWM is on D3, D5, D6, D9, D10 and D11, interrupts on D2 and D3. A0 is the DAC output; A1, A2 and A3 are the + input, − input and output of the built-in op-amp. A4 and A5 are the same pins as SDA and SCL, so only one of the two uses works at a time. What differs: CAN (an external transceiver is needed) is on D4 (TX) and D5 (RX) on the Minima, but on D10 (TX) and D13 (RX) on the WiFi; the port pins of the RA4M1 behind D2 to D7 and D10 to D13 differ too. The Minima has a 2×5 SWD header. The WiFi has instead a Qwiic socket on a second I2C bus (Wire1, 3.3 V only), a 3-pin header OFF, GND, VRTC and a 6-pin header of the ESP32-S3 module, whose signals are 3.3 V and not 5 V tolerant, plus the LED matrix. These extra connectors are not listed.", de: "Logikpegel 5 V auf beiden Platinen wie beim Uno R3, aber jeder I/O-Pin trägt nur 8 mA und alle Pins zusammen 60 mA. VIN 6–24 V. Der erste Pin der Power-Leiste ist BOOT (Moduswahl des Mikrocontrollers), nicht der unbelegte Pin des Uno R3: offen lassen. PWM gibt es an D3, D5, D6, D9, D10 und D11, Interrupts an D2 und D3. A0 ist der DAC-Ausgang; A1, A2 und A3 sind Eingang +, Eingang − und Ausgang des eingebauten Operationsverstärkers. A4 und A5 sind dieselben Pins wie SDA und SCL, es funktioniert also nur eine der beiden Nutzungen zugleich. Unterschiede: CAN (ein externer Transceiver ist nötig) liegt beim Minima an D4 (TX) und D5 (RX), beim WiFi an D10 (TX) und D13 (RX); auch die Portpins des RA4M1 hinter D2 bis D7 und D10 bis D13 unterscheiden sich. Der Minima hat eine SWD-Leiste 2×5. Der WiFi hat stattdessen eine Qwiic-Buchse an einem zweiten I2C-Bus (Wire1, nur 3,3 V), eine 3-polige Leiste OFF, GND, VRTC und eine 6-polige Leiste des ESP32-S3-Moduls, deren Signale 3,3 V führen und nicht 5-V-tolerant sind, dazu die LED-Matrix. Diese zusätzlichen Anschlüsse sind nicht aufgeführt."}
+  tags: ["arduino", "uno", "uno r4", "r4", "uno r4 minima", "uno r4 wifi", "minima", "ra4m1", "renesas", "r7fa4m1", "esp32-s3", "abx00080", "abx00087", "shield", "header", "stiftleiste", "belegung", "pinout", "icsp", "spi", "i2c", "uart", "can", "dac", "opamp", "pwm", "sda", "scl", "mosi", "miso", "cipo", "copi", "sck", "ioref", "aref", "vin", "boot", "d13", "a0", "gpio", "5v", "usb-c", "qwiic"]
+  source: "Arduino UNO R4 Minima full pinout, SKU ABX00080 (last update 14 Apr 2023); Arduino UNO R4 Minima datasheet, SKU ABX00080 (modified 19/11/2026), sections 9 and 10; Arduino UNO R4 WiFi full pinout, SKU ABX00087 (last update 23 Apr 2025); Arduino UNO R4 WiFi datasheet, SKU ABX00087 (modified 19/11/2026), sections 6, 10, 11 and 12; ArduinoCore-renesas variants/MINIMA and variants/UNOWIFIR4 pins_arduino.h; Arduino analogWrite() and attachInterrupt() references"
+  shape:
+    type: board
+    connector: top
+    left: [null, null, null, null, "POWER.1", "POWER.2", "POWER.3", "POWER.4", "POWER.5", "POWER.6", "POWER.7", "POWER.8", null, "AD.1", "AD.2", "AD.3", "AD.4", "AD.5", "AD.6"]
+    right: ["IOH.10", "IOH.9", "IOH.8", "IOH.7", "IOH.6", "IOH.5", "IOH.4", "IOH.3", "IOH.2", "IOH.1", null, "IOL.8", "IOL.7", "IOL.6", "IOL.5", "IOL.4", "IOL.3", "IOL.2", "IOL.1"]
+    inner:
+      - {label: "ICSP", rows: [{pins: ["ICSP.5", "ICSP.3", "ICSP.1"]}, {pins: ["ICSP.6", "ICSP.4", "ICSP.2"]}]}
+  pins:
+    - {number: "POWER.1", name: "BOOT", function: {en: "Mode selection of the RA4M1; leave open", de: "Moduswahl des RA4M1; offen lassen"}, type: signal}
+    - {number: "POWER.2", name: "IOREF", function: {en: "Tells shields the logic voltage; tied to 5 V", de: "Zeigt Shields die Logikspannung; liegt an 5 V"}, type: power}
+    - {number: "POWER.3", name: "RESET", function: {en: "Reset; pull low to restart the RA4M1", de: "Reset; low startet den RA4M1 neu"}, type: signal}
+    - {number: "POWER.4", name: "3V3", function: {en: "3.3 V output", de: "3,3-V-Ausgang"}, type: power}
+    - {number: "POWER.5", name: "5V", function: {en: "5 V rail, output", de: "5-V-Schiene, Ausgang"}, type: power}
+    - {number: "POWER.6", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "POWER.7", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "POWER.8", name: "VIN", function: {en: "Supply input, 6–24 V, feeds the 5 V converter", de: "Versorgungseingang, 6–24 V, speist den 5-V-Wandler"}, type: power}
+    - {number: "AD.1", name: "A0", function: {en: "Analog input; DAC output; digital D14", de: "Analogeingang; DAC-Ausgang; digital D14"}, type: io}
+    - {number: "AD.2", name: "A1", function: {en: "Analog input; op-amp input +; digital D15", de: "Analogeingang; OPV-Eingang +; digital D15"}, type: io}
+    - {number: "AD.3", name: "A2", function: {en: "Analog input; op-amp input −; digital D16", de: "Analogeingang; OPV-Eingang −; digital D16"}, type: io}
+    - {number: "AD.4", name: "A3", function: {en: "Analog input; op-amp output; digital D17", de: "Analogeingang; OPV-Ausgang; digital D17"}, type: io}
+    - {number: "AD.5", name: "A4", function: {en: "Analog input; digital D18; I2C SDA; same pin as IOH.9", de: "Analogeingang; digital D18; I2C SDA; derselbe Pin wie IOH.9"}, type: io}
+    - {number: "AD.6", name: "A5", function: {en: "Analog input; digital D19; I2C SCL; same pin as IOH.10", de: "Analogeingang; digital D19; I2C SCL; derselbe Pin wie IOH.10"}, type: io}
+    - {number: "IOL.1", name: "D0", function: {en: "UART RX", de: "UART RX"}, type: io}
+    - {number: "IOL.2", name: "D1", function: {en: "UART TX", de: "UART TX"}, type: io}
+    - {number: "IOL.3", name: "D2", function: {en: "Digital pin; interrupt", de: "Digitaler Pin; Interrupt"}, type: io}
+    - {number: "IOL.4", name: "D3", function: {en: "PWM; interrupt", de: "PWM; Interrupt"}, type: io}
+    - {number: "IOL.5", name: "D4", function: {en: "Digital pin; CAN TX on the Minima only", de: "Digitaler Pin; CAN TX nur beim Minima"}, type: io}
+    - {number: "IOL.6", name: "D5", function: {en: "PWM; CAN RX on the Minima only", de: "PWM; CAN RX nur beim Minima"}, type: io}
+    - {number: "IOL.7", name: "D6", function: {en: "PWM", de: "PWM"}, type: io}
+    - {number: "IOL.8", name: "D7", function: {en: "Digital pin", de: "Digitaler Pin"}, type: io}
+    - {number: "IOH.1", name: "D8", function: {en: "Digital pin", de: "Digitaler Pin"}, type: io}
+    - {number: "IOH.2", name: "D9", function: {en: "PWM", de: "PWM"}, type: io}
+    - {number: "IOH.3", name: "D10", function: {en: "PWM; SPI CS, formerly SS; CAN TX on the WiFi only", de: "PWM; SPI CS, früher SS; CAN TX nur beim WiFi"}, type: io}
+    - {number: "IOH.4", name: "D11", function: {en: "PWM; SPI COPI, formerly MOSI", de: "PWM; SPI COPI, früher MOSI"}, type: io}
+    - {number: "IOH.5", name: "D12", function: {en: "SPI CIPO, formerly MISO", de: "SPI CIPO, früher MISO"}, type: io}
+    - {number: "IOH.6", name: "D13", function: {en: "SPI SCK; on-board LED; CAN RX on the WiFi only", de: "SPI SCK; LED auf der Platine; CAN RX nur beim WiFi"}, type: io}
+    - {number: "IOH.7", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "IOH.8", name: "AREF", function: {en: "Reference voltage of the ADC", de: "Referenzspannung des ADC"}, type: signal}
+    - {number: "IOH.9", name: "SDA", function: {en: "I2C SDA; same pin as A4", de: "I2C SDA; derselbe Pin wie A4"}, type: io}
+    - {number: "IOH.10", name: "SCL", function: {en: "I2C SCL; same pin as A5", de: "I2C SCL; derselbe Pin wie A5"}, type: io}
+    - {number: "ICSP.1", name: "CIPO", function: {en: "SPI CIPO, formerly MISO; same line as D12", de: "SPI CIPO, früher MISO; dieselbe Leitung wie D12"}, type: data}
+    - {number: "ICSP.2", name: "5V", function: {en: "5 V rail", de: "5-V-Schiene"}, type: power}
+    - {number: "ICSP.3", name: "SCK", function: {en: "SPI clock; same line as D13", de: "SPI-Takt; dieselbe Leitung wie D13"}, type: data}
+    - {number: "ICSP.4", name: "COPI", function: {en: "SPI COPI, formerly MOSI; same line as D11", de: "SPI COPI, früher MOSI; dieselbe Leitung wie D11"}, type: data}
+    - {number: "ICSP.5", name: "RESET", function: {en: "Reset of the RA4M1", de: "Reset des RA4M1"}, type: signal}
+    - {number: "ICSP.6", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+
+- id: arduino_nano_33_ble
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Arduino Nano 33 BLE / BLE Sense", da: "Arduino Nano 33 BLE / BLE Sense", de: "Arduino Nano 33 BLE / BLE Sense", el: "Arduino Nano 33 BLE / BLE Sense", en: "Arduino Nano 33 BLE / BLE Sense", es: "Arduino Nano 33 BLE / BLE Sense", fr: "Arduino Nano 33 BLE / BLE Sense", hi: "Arduino Nano 33 BLE / BLE Sense", it: "Arduino Nano 33 BLE / BLE Sense", ja: "Arduino Nano 33 BLE / BLE Sense", nl: "Arduino Nano 33 BLE / BLE Sense", "no": "Arduino Nano 33 BLE / BLE Sense", pl: "Arduino Nano 33 BLE / BLE Sense", pt: "Arduino Nano 33 BLE / BLE Sense", sv: "Arduino Nano 33 BLE / BLE Sense", zh: "Arduino Nano 33 BLE / BLE Sense"}
+  doc: {en: "Arduino Nano 33 BLE and Nano 33 BLE Sense (u-blox NINA-B3 module with an nRF52840, Micro-USB) from above with USB at the top; both boards carry the same signals on the headers. The numbers follow the scheme of the classic Arduino Nano item, so that the boards compare pin for pin: J1 is the right column, J2 the left one, and pin 1 of each is the end away from USB. Arduino's datasheet counts differently: 1 to 15 down the left column from D13 to VIN, then 16 to 30 up the right column from TX to D12.", de: "Arduino Nano 33 BLE und Nano 33 BLE Sense (u-blox-Modul NINA-B3 mit nRF52840, Micro-USB) von oben, USB oben; beide Platinen führen an den Leisten dieselben Signale. Die Nummern folgen dem Schema des klassischen Arduino Nano, damit sich die Platinen Pin für Pin vergleichen lassen: J1 ist die rechte Reihe, J2 die linke, Pin 1 liegt jeweils am von USB abgewandten Ende. Arduinos Datenblatt zählt anders: 1 bis 15 die linke Reihe hinunter von D13 bis VIN, dann 16 bis 30 die rechte Reihe hinauf von TX bis D12."}
+  notes: {en: "Logic level 3.3 V, NOT 5 V tolerant: a 5 V signal on any pin damages the board (Arduino's datasheet). A pin sources 15 mA at most and takes 5 mA at most; all pins together 25 mA. VIN 5–21 V. The pin in the place of the Nano's 5V pin gives no voltage by default: it is joined to the USB supply only when the VUSB solder jumper on the underside is closed. The pad marked TX is digital pin 0 and the pad marked RX digital pin 1 in the Arduino core, the reverse of the classic Nano (D0 = RX, D1 = TX); both are Serial1, the USB serial port is native. PWM: the pinout marks D2 to D13, Arduino's reference lists the digital pins 1 to 13 and A0 to A7; interrupts work on all pins. The pinout shows no pin of the nRF52840 behind AREF. Solder jumpers on the underside can move D7 and D8 to the NFC pins of the module. I2C is on A4 (SDA) and A5 (SCL), SPI on D11, D12 and D13. There is no ICSP header; the SWD test pads on the underside are not listed. Checked for the Nano 33 BLE and the first Nano 33 BLE Sense; the Sense Rev2 was not checked.", de: "Logikpegel 3,3 V, NICHT 5-V-tolerant: ein 5-V-Signal an irgendeinem Pin beschädigt die Platine (Arduinos Datenblatt). Ein Pin liefert höchstens 15 mA und nimmt höchstens 5 mA auf; alle Pins zusammen 25 mA. VIN 5–21 V. Der Pin an der Stelle des 5V-Pins des Nano liefert ab Werk keine Spannung: er ist erst mit der USB-Versorgung verbunden, wenn die Lötbrücke VUSB auf der Unterseite geschlossen ist. Das Pad TX ist im Arduino-Core der digitale Pin 0 und das Pad RX der digitale Pin 1, umgekehrt zum klassischen Nano (D0 = RX, D1 = TX); beide sind Serial1, die serielle USB-Schnittstelle ist nativ. PWM: das Pinout markiert D2 bis D13, Arduinos Referenz nennt die digitalen Pins 1 bis 13 und A0 bis A7; Interrupts funktionieren an allen Pins. Das Pinout zeigt hinter AREF keinen Pin des nRF52840. Lötbrücken auf der Unterseite können D7 und D8 auf die NFC-Pins des Moduls umlegen. I2C liegt an A4 (SDA) und A5 (SCL), SPI an D11, D12 und D13. Eine ICSP-Leiste gibt es nicht; die SWD-Testpads auf der Unterseite sind nicht aufgeführt. Geprüft für den Nano 33 BLE und den ersten Nano 33 BLE Sense; der Sense Rev2 wurde nicht geprüft."}
+  tags: ["arduino", "nano", "nano 33", "nano 33 ble", "nano 33 ble sense", "ble sense", "nrf52840", "nina-b3", "bluetooth", "ble", "abx00030", "abx00031", "header", "stiftleiste", "belegung", "pinout", "breadboard", "steckbrett", "spi", "i2c", "uart", "serial1", "pwm", "sda", "scl", "mosi", "miso", "cipo", "copi", "sck", "aref", "vin", "vusb", "d13", "a7", "gpio", "3.3v", "3v3", "nfc"]
+  source: "Arduino Nano 33 BLE full pinout, SKU ABX00030 (last update 16/09/2020); Arduino Nano 33 BLE Sense full pinout, SKU ABX00031 (last update 16/09/2020), page 1; Arduino Nano 33 BLE datasheet, SKU ABX00030 (modified 19/11/2026); ArduinoCore-mbed variants/ARDUINO_NANO33BLE variant.cpp and pins_arduino.h; Arduino analogWrite() and attachInterrupt() references"
+  shape:
+    type: board
+    connector: top
+    left: ["J2.15", "J2.14", "J2.13", "J2.12", "J2.11", "J2.10", "J2.9", "J2.8", "J2.7", "J2.6", "J2.5", "J2.4", "J2.3", "J2.2", "J2.1"]
+    right: ["J1.15", "J1.14", "J1.13", "J1.12", "J1.11", "J1.10", "J1.9", "J1.8", "J1.7", "J1.6", "J1.5", "J1.4", "J1.3", "J1.2", "J1.1"]
+  pins:
+    - {number: "J1.1", name: "TX", function: {en: "UART TX of Serial1 (P1.03); digital pin 0 in the Arduino core", de: "UART TX von Serial1 (P1.03); im Arduino-Core der digitale Pin 0"}, type: io}
+    - {number: "J1.2", name: "RX", function: {en: "UART RX of Serial1 (P1.10); digital pin 1 in the Arduino core", de: "UART RX von Serial1 (P1.10); im Arduino-Core der digitale Pin 1"}, type: io}
+    - {number: "J1.3", name: "RESET", function: {en: "Reset of the module", de: "Reset des Moduls"}, type: signal}
+    - {number: "J1.4", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "J1.5", name: "D2", function: {en: "Digital pin; PWM (P1.11)", de: "Digitaler Pin; PWM (P1.11)"}, type: io}
+    - {number: "J1.6", name: "D3", function: {en: "Digital pin; PWM (P1.12)", de: "Digitaler Pin; PWM (P1.12)"}, type: io}
+    - {number: "J1.7", name: "D4", function: {en: "Digital pin; PWM (P1.15)", de: "Digitaler Pin; PWM (P1.15)"}, type: io}
+    - {number: "J1.8", name: "D5", function: {en: "Digital pin; PWM (P1.13)", de: "Digitaler Pin; PWM (P1.13)"}, type: io}
+    - {number: "J1.9", name: "D6", function: {en: "Digital pin; PWM (P1.14)", de: "Digitaler Pin; PWM (P1.14)"}, type: io}
+    - {number: "J1.10", name: "D7", function: {en: "Digital pin; PWM (P0.23)", de: "Digitaler Pin; PWM (P0.23)"}, type: io}
+    - {number: "J1.11", name: "D8", function: {en: "Digital pin; PWM (P0.21)", de: "Digitaler Pin; PWM (P0.21)"}, type: io}
+    - {number: "J1.12", name: "D9", function: {en: "Digital pin; PWM (P0.27)", de: "Digitaler Pin; PWM (P0.27)"}, type: io}
+    - {number: "J1.13", name: "D10", function: {en: "Digital pin; PWM (P1.02)", de: "Digitaler Pin; PWM (P1.02)"}, type: io}
+    - {number: "J1.14", name: "D11", function: {en: "SPI COPI, formerly MOSI; PWM (P1.01)", de: "SPI COPI, früher MOSI; PWM (P1.01)"}, type: io}
+    - {number: "J1.15", name: "D12", function: {en: "SPI CIPO, formerly MISO; PWM (P1.08)", de: "SPI CIPO, früher MISO; PWM (P1.08)"}, type: io}
+    - {number: "J2.1", name: "VIN", function: {en: "Supply input, 5–21 V, feeds the 3.3 V converter", de: "Versorgungseingang, 5–21 V, speist den 3,3-V-Wandler"}, type: power}
+    - {number: "J2.2", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "J2.3", name: "RESET", function: {en: "Reset; same line as J1.3", de: "Reset; dieselbe Leitung wie J1.3"}, type: signal}
+    - {number: "J2.4", name: "5V", function: {en: "USB supply (VUSB), only with the solder jumper closed; open by default", de: "USB-Versorgung (VUSB), nur bei geschlossener Lötbrücke; ab Werk offen"}, type: power}
+    - {number: "J2.5", name: "A7", function: {en: "Analog input; digital D21 (P0.03)", de: "Analogeingang; digital D21 (P0.03)"}, type: io}
+    - {number: "J2.6", name: "A6", function: {en: "Analog input; digital D20 (P0.28)", de: "Analogeingang; digital D20 (P0.28)"}, type: io}
+    - {number: "J2.7", name: "A5", function: {en: "I2C SCL; analog input; digital D19 (P0.02)", de: "I2C SCL; Analogeingang; digital D19 (P0.02)"}, type: io}
+    - {number: "J2.8", name: "A4", function: {en: "I2C SDA; analog input; digital D18 (P0.31)", de: "I2C SDA; Analogeingang; digital D18 (P0.31)"}, type: io}
+    - {number: "J2.9", name: "A3", function: {en: "Analog input; digital D17 (P0.29)", de: "Analogeingang; digital D17 (P0.29)"}, type: io}
+    - {number: "J2.10", name: "A2", function: {en: "Analog input; digital D16 (P0.30)", de: "Analogeingang; digital D16 (P0.30)"}, type: io}
+    - {number: "J2.11", name: "A1", function: {en: "Analog input; digital D15 (P0.05)", de: "Analogeingang; digital D15 (P0.05)"}, type: io}
+    - {number: "J2.12", name: "A0", function: {en: "Analog input; digital D14 (P0.04)", de: "Analogeingang; digital D14 (P0.04)"}, type: io}
+    - {number: "J2.13", name: "AREF", function: {en: "Analog reference pad; no nRF52840 pin shown behind it", de: "Pad der Analogreferenz; dahinter kein Pin des nRF52840 gezeigt"}, type: signal}
+    - {number: "J2.14", name: "3V3", function: {en: "3.3 V output of the on-board converter", de: "3,3-V-Ausgang des Wandlers auf der Platine"}, type: power}
+    - {number: "J2.15", name: "D13", function: {en: "SPI SCK; on-board LED; PWM (P0.13)", de: "SPI SCK; LED auf der Platine; PWM (P0.13)"}, type: io}
+
+- id: arduino_nano_rp2040
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Arduino Nano RP2040 Connect", da: "Arduino Nano RP2040 Connect", de: "Arduino Nano RP2040 Connect", el: "Arduino Nano RP2040 Connect", en: "Arduino Nano RP2040 Connect", es: "Arduino Nano RP2040 Connect", fr: "Arduino Nano RP2040 Connect", hi: "Arduino Nano RP2040 Connect", it: "Arduino Nano RP2040 Connect", ja: "Arduino Nano RP2040 Connect", nl: "Arduino Nano RP2040 Connect", "no": "Arduino Nano RP2040 Connect", pl: "Arduino Nano RP2040 Connect", pt: "Arduino Nano RP2040 Connect", sv: "Arduino Nano RP2040 Connect", zh: "Arduino Nano RP2040 Connect"}
+  doc: {en: "Arduino Nano RP2040 Connect (RP2040 with NINA-W102 radio module, Micro-USB) from above with USB at the top. The numbers follow the scheme of the classic Arduino Nano item, so that the boards compare pin for pin: J1 is the right column, J2 the left one, and pin 1 of each is the end away from USB. Arduino's datasheet counts the left column 1 to 15 from D13 down to VIN.", de: "Arduino Nano RP2040 Connect (RP2040 mit Funkmodul NINA-W102, Micro-USB) von oben, USB oben. Die Nummern folgen dem Schema des klassischen Arduino Nano, damit sich die Platinen Pin für Pin vergleichen lassen: J1 ist die rechte Reihe, J2 die linke, Pin 1 liegt jeweils am von USB abgewandten Ende. Arduinos Datenblatt zählt die linke Reihe 1 bis 15 von D13 hinunter bis VIN."}
+  notes: {en: "Logic level 3.3 V, NOT 5 V tolerant: Arduino's pinout gives 3.3 V as the maximum input voltage of a GPIO. All GPIOs together may sink 50 mA. VIN 4–20 V (datasheet). The pin in the place of the Nano's 5V pin carries the USB voltage only after the solder jumper SJ1 on the underside is closed. Three pins differ from the classic Nano: AREF is not connected (the analog reference is fixed at 3.3 V); the pin in the place of the left RESET is REC, the BOOTSEL line of the RP2040 used for bootloader recovery, so keep it free; A6 and A7 are not RP2040 pins but analog inputs of the NINA-W102 module. A4 (SDA) and A5 (SCL) carry the I2C bus of the on-board IMU and crypto chip with 4.7 kΩ pull-ups and are also wired to the NINA module, so they are poor general-purpose pins. Each pin is given with its RP2040 GPIO number, which MicroPython and the Pico SDK use. PWM works on D0 to D13 and A0 to A5, interrupts on D0 to D13 and A0 to A5. D0 and D1 are a hardware UART; the USB serial port is native. There is no ICSP header; the SWD pads on the underside are not listed.", de: "Logikpegel 3,3 V, NICHT 5-V-tolerant: Arduinos Pinout nennt 3,3 V als höchste Eingangsspannung eines GPIO. Alle GPIOs zusammen dürfen 50 mA aufnehmen. VIN 4–20 V (Datenblatt). Der Pin an der Stelle des 5V-Pins des Nano führt die USB-Spannung erst, wenn die Lötbrücke SJ1 auf der Unterseite geschlossen ist. Drei Pins weichen vom klassischen Nano ab: AREF ist nicht belegt (die Analogreferenz liegt fest auf 3,3 V); der Pin an der Stelle des linken RESET ist REC, die BOOTSEL-Leitung des RP2040 für die Bootloader-Wiederherstellung, also frei lassen; A6 und A7 sind keine RP2040-Pins, sondern Analogeingänge des NINA-W102-Moduls. A4 (SDA) und A5 (SCL) führen den I2C-Bus von IMU und Krypto-Chip auf der Platine mit 4,7-kΩ-Pull-ups und sind auch mit dem NINA-Modul verbunden, taugen also schlecht als allgemeine I/O-Pins. Jeder Pin ist mit seiner RP2040-GPIO-Nummer angegeben, die MicroPython und das Pico SDK verwenden. PWM funktioniert an D0 bis D13 und A0 bis A5, Interrupts an D0 bis D13 und A0 bis A5. D0 und D1 sind ein Hardware-UART; die serielle USB-Schnittstelle ist nativ. Eine ICSP-Leiste gibt es nicht; die SWD-Pads auf der Unterseite sind nicht aufgeführt."}
+  tags: ["arduino", "nano", "nano rp2040", "nano rp2040 connect", "rp2040", "nina-w102", "wifi", "wlan", "bluetooth", "abx00052", "abx00053", "micropython", "header", "stiftleiste", "belegung", "pinout", "breadboard", "steckbrett", "spi", "i2c", "uart", "pwm", "sda", "scl", "mosi", "miso", "cipo", "copi", "sck", "aref", "vin", "vusb", "rec", "bootsel", "d13", "a7", "gpio", "3.3v", "3v3"]
+  source: "Arduino Nano RP2040 Connect full pinout, SKU ABX00052/ABX00053 (last update 17 Jun 2024); Arduino Nano RP2040 Connect datasheet, SKU ABX00053 (modified 19/11/2026), ratings and section 5; ArduinoCore-mbed variants/NANO_RP2040_CONNECT variant.cpp and pins_arduino.h; Arduino attachInterrupt() reference"
+  shape:
+    type: board
+    connector: top
+    left: ["J2.15", "J2.14", "J2.13", "J2.12", "J2.11", "J2.10", "J2.9", "J2.8", "J2.7", "J2.6", "J2.5", "J2.4", "J2.3", "J2.2", "J2.1"]
+    right: ["J1.15", "J1.14", "J1.13", "J1.12", "J1.11", "J1.10", "J1.9", "J1.8", "J1.7", "J1.6", "J1.5", "J1.4", "J1.3", "J1.2", "J1.1"]
+  pins:
+    - {number: "J1.1", name: "D1", function: {en: "GPIO0; UART TX", de: "GPIO0; UART TX"}, type: io}
+    - {number: "J1.2", name: "D0", function: {en: "GPIO1; UART RX", de: "GPIO1; UART RX"}, type: io}
+    - {number: "J1.3", name: "RESET", function: {en: "Reset of the RP2040", de: "Reset des RP2040"}, type: signal}
+    - {number: "J1.4", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "J1.5", name: "D2", function: {en: "GPIO25", de: "GPIO25"}, type: io}
+    - {number: "J1.6", name: "D3", function: {en: "GPIO15", de: "GPIO15"}, type: io}
+    - {number: "J1.7", name: "D4", function: {en: "GPIO16", de: "GPIO16"}, type: io}
+    - {number: "J1.8", name: "D5", function: {en: "GPIO17", de: "GPIO17"}, type: io}
+    - {number: "J1.9", name: "D6", function: {en: "GPIO18", de: "GPIO18"}, type: io}
+    - {number: "J1.10", name: "D7", function: {en: "GPIO19", de: "GPIO19"}, type: io}
+    - {number: "J1.11", name: "D8", function: {en: "GPIO20", de: "GPIO20"}, type: io}
+    - {number: "J1.12", name: "D9", function: {en: "GPIO21", de: "GPIO21"}, type: io}
+    - {number: "J1.13", name: "D10", function: {en: "GPIO5; SPI SS", de: "GPIO5; SPI SS"}, type: io}
+    - {number: "J1.14", name: "D11", function: {en: "GPIO7; SPI COPI, formerly MOSI", de: "GPIO7; SPI COPI, früher MOSI"}, type: io}
+    - {number: "J1.15", name: "D12", function: {en: "GPIO4; SPI CIPO, formerly MISO", de: "GPIO4; SPI CIPO, früher MISO"}, type: io}
+    - {number: "J2.1", name: "VIN", function: {en: "Supply input, 4–20 V, feeds the 3.3 V converter", de: "Versorgungseingang, 4–20 V, speist den 3,3-V-Wandler"}, type: power}
+    - {number: "J2.2", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "J2.3", name: "REC", function: {en: "BOOTSEL of the RP2040 (QSPI_CSn), bootloader recovery; keep free", de: "BOOTSEL des RP2040 (QSPI_CSn), Bootloader-Wiederherstellung; frei lassen"}, type: signal}
+    - {number: "J2.4", name: "5V", function: {en: "USB supply (VUSB), only with solder jumper SJ1 closed", de: "USB-Versorgung (VUSB), nur bei geschlossener Lötbrücke SJ1"}, type: power}
+    - {number: "J2.5", name: "A7", function: {en: "Analog input of the NINA-W102 module (its GPIO35), not an RP2040 pin", de: "Analogeingang des NINA-W102-Moduls (dessen GPIO35), kein RP2040-Pin"}, type: signal}
+    - {number: "J2.6", name: "A6", function: {en: "Analog input of the NINA-W102 module (its GPIO36), not an RP2040 pin", de: "Analogeingang des NINA-W102-Moduls (dessen GPIO36), kein RP2040-Pin"}, type: signal}
+    - {number: "J2.7", name: "A5", function: {en: "GPIO13; I2C SCL, shared with on-board chips; digital D19", de: "GPIO13; I2C SCL, geteilt mit Chips auf der Platine; digital D19"}, type: io}
+    - {number: "J2.8", name: "A4", function: {en: "GPIO12; I2C SDA, shared with on-board chips; digital D18", de: "GPIO12; I2C SDA, geteilt mit Chips auf der Platine; digital D18"}, type: io}
+    - {number: "J2.9", name: "A3", function: {en: "GPIO29; analog input; digital D17", de: "GPIO29; Analogeingang; digital D17"}, type: io}
+    - {number: "J2.10", name: "A2", function: {en: "GPIO28; analog input; digital D16", de: "GPIO28; Analogeingang; digital D16"}, type: io}
+    - {number: "J2.11", name: "A1", function: {en: "GPIO27; analog input; digital D15", de: "GPIO27; Analogeingang; digital D15"}, type: io}
+    - {number: "J2.12", name: "A0", function: {en: "GPIO26; analog input; digital D14", de: "GPIO26; Analogeingang; digital D14"}, type: io}
+    - {number: "J2.13", name: "AREF", function: {en: "Not connected; the analog reference is fixed at 3.3 V", de: "Nicht belegt; die Analogreferenz liegt fest auf 3,3 V"}, type: nc}
+    - {number: "J2.14", name: "3V3", function: {en: "3.3 V output of the on-board converter", de: "3,3-V-Ausgang des Wandlers auf der Platine"}, type: power}
+    - {number: "J2.15", name: "D13", function: {en: "GPIO6; SPI SCK; on-board LED", de: "GPIO6; SPI SCK; LED auf der Platine"}, type: io}
+
+- id: arduino_mkr_wifi_1010
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Arduino MKR WiFi 1010", da: "Arduino MKR WiFi 1010", de: "Arduino MKR WiFi 1010", el: "Arduino MKR WiFi 1010", en: "Arduino MKR WiFi 1010", es: "Arduino MKR WiFi 1010", fr: "Arduino MKR WiFi 1010", hi: "Arduino MKR WiFi 1010", it: "Arduino MKR WiFi 1010", ja: "Arduino MKR WiFi 1010", nl: "Arduino MKR WiFi 1010", "no": "Arduino MKR WiFi 1010", pl: "Arduino MKR WiFi 1010", pt: "Arduino MKR WiFi 1010", sv: "Arduino MKR WiFi 1010", zh: "Arduino MKR WiFi 1010"}
+  doc: {en: "Arduino MKR WiFi 1010 (SAMD21 with NINA-W102 radio module; the MKR footprint with 14 pins on each long edge) from above with the Micro-USB socket at the top. The numbers 1 to 28 are those of Arduino's datasheet: 1 to 14 down the left edge from AREF to D5, then 15 to 28 up the right edge from D6 to 5V.", de: "Arduino MKR WiFi 1010 (SAMD21 mit Funkmodul NINA-W102; das MKR-Format mit 14 Pins an jeder Längskante) von oben, die Micro-USB-Buchse oben. Die Nummern 1 bis 28 stammen aus Arduinos Datenblatt: 1 bis 14 die linke Kante hinunter von AREF bis D5, dann 15 bis 28 die rechte Kante hinauf von D6 bis 5V."}
+  notes: {en: "Logic level 3.3 V, NOT 5 V tolerant: a 5 V signal on any pin damages the board (Arduino's datasheet). Each I/O pin carries 7 mA at most. VIN is not the wide-range input of an Uno or Nano: the datasheet gives 5.5 V as its maximum, so feed it with a regulated 5 V only. The 5V pin is not a regulated output: the datasheet says it is connected through a jumper to the USB power input. A single-cell Li-Po (3.7 V) plugs into the battery socket, which is not listed. The pin order differs from the Uno and Nano families: I2C is on D11 (SDA) and D12 (SCL), SPI on D8 (COPI), D9 (SCK) and D10 (CIPO), Serial1 on D13 (RX) and D14 (TX), and the on-board LED on D6. D11 and D12 also serve the on-board crypto chip and battery charger and the 5-pin I2C socket (GND, SDA, SCL, WK, 5V), which is not listed. PWM: Arduino's reference lists D0 to D8, D10, A3 and A4; the pinout also marks D12. Interrupts: D0, D1, D4 to D9, A1 and A2. A0 is also the DAC output. The SWD pads on the underside are not listed. Other MKR boards share the footprint, but only this one was checked.", de: "Logikpegel 3,3 V, NICHT 5-V-tolerant: ein 5-V-Signal an irgendeinem Pin beschädigt die Platine (Arduinos Datenblatt). Jeder I/O-Pin trägt höchstens 7 mA. VIN ist nicht der Weitbereichseingang eines Uno oder Nano: das Datenblatt nennt 5,5 V als Maximum, also nur mit geregelten 5 V speisen. Der 5V-Pin ist kein geregelter Ausgang: laut Datenblatt ist er über eine Brücke mit dem USB-Versorgungseingang verbunden. Ein einzelliger Li-Po-Akku (3,7 V) passt in die Akkubuchse, die nicht aufgeführt ist. Die Pinfolge weicht von Uno und Nano ab: I2C liegt an D11 (SDA) und D12 (SCL), SPI an D8 (COPI), D9 (SCK) und D10 (CIPO), Serial1 an D13 (RX) und D14 (TX), die LED auf der Platine an D6. D11 und D12 bedienen auch Krypto-Chip und Laderegler auf der Platine sowie die 5-polige I2C-Buchse (GND, SDA, SCL, WK, 5V), die nicht aufgeführt ist. PWM: Arduinos Referenz nennt D0 bis D8, D10, A3 und A4; das Pinout markiert zusätzlich D12. Interrupts: D0, D1, D4 bis D9, A1 und A2. A0 ist auch der DAC-Ausgang. Die SWD-Pads auf der Unterseite sind nicht aufgeführt. Andere MKR-Platinen haben dasselbe Format, geprüft wurde nur diese."}
+  tags: ["arduino", "mkr", "mkr wifi 1010", "mkr1010", "mkr 1010", "samd21", "nina-w102", "wifi", "wlan", "bluetooth", "abx00023", "lipo", "akku", "battery", "header", "stiftleiste", "belegung", "pinout", "breadboard", "steckbrett", "spi", "i2c", "uart", "serial1", "pwm", "dac", "sda", "scl", "mosi", "miso", "cipo", "copi", "sck", "aref", "vin", "d14", "a6", "gpio", "3.3v", "3v3"]
+  source: "Arduino MKR WiFi 1010 full pinout, SKU ABX00023 (last update 7/08/2020); Arduino MKR WiFi 1010 datasheet, SKU ABX00023 (modified 19/11/2026), sections 1, 2.2 and 5.2; ArduinoCore-samd variants/mkrwifi1010/variant.h; Arduino analogWrite() and attachInterrupt() references"
+  shape:
+    type: board
+    connector: top
+    left: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"]
+    right: ["28", "27", "26", "25", "24", "23", "22", "21", "20", "19", "18", "17", "16", "15"]
+  pins:
+    - {number: "1", name: "AREF", function: {en: "Reference voltage of the ADC (PA03)", de: "Referenzspannung des ADC (PA03)"}, type: signal}
+    - {number: "2", name: "A0", function: {en: "Analog input AIN0; DAC output; digital D15 (PA02)", de: "Analogeingang AIN0; DAC-Ausgang; digital D15 (PA02)"}, type: io}
+    - {number: "3", name: "A1", function: {en: "Analog input AIN10; digital D16; interrupt (PB02)", de: "Analogeingang AIN10; digital D16; Interrupt (PB02)"}, type: io}
+    - {number: "4", name: "A2", function: {en: "Analog input AIN11; digital D17; interrupt (PB03)", de: "Analogeingang AIN11; digital D17; Interrupt (PB03)"}, type: io}
+    - {number: "5", name: "A3", function: {en: "Analog input AIN4; digital D18; PWM (PA04)", de: "Analogeingang AIN4; digital D18; PWM (PA04)"}, type: io}
+    - {number: "6", name: "A4", function: {en: "Analog input AIN5; digital D19; PWM (PA05)", de: "Analogeingang AIN5; digital D19; PWM (PA05)"}, type: io}
+    - {number: "7", name: "A5", function: {en: "Analog input AIN6; digital D20 (PA06)", de: "Analogeingang AIN6; digital D20 (PA06)"}, type: io}
+    - {number: "8", name: "A6", function: {en: "Analog input AIN7; digital D21 (PA07)", de: "Analogeingang AIN7; digital D21 (PA07)"}, type: io}
+    - {number: "9", name: "D0", function: {en: "PWM; interrupt (PA22)", de: "PWM; Interrupt (PA22)"}, type: io}
+    - {number: "10", name: "D1", function: {en: "PWM; interrupt (PA23)", de: "PWM; Interrupt (PA23)"}, type: io}
+    - {number: "11", name: "D2", function: {en: "PWM (PA10)", de: "PWM (PA10)"}, type: io}
+    - {number: "12", name: "D3", function: {en: "PWM (PA11)", de: "PWM (PA11)"}, type: io}
+    - {number: "13", name: "D4", function: {en: "PWM; interrupt (PB10)", de: "PWM; Interrupt (PB10)"}, type: io}
+    - {number: "14", name: "D5", function: {en: "PWM; interrupt (PB11)", de: "PWM; Interrupt (PB11)"}, type: io}
+    - {number: "15", name: "D6", function: {en: "PWM; interrupt; on-board LED (PA20)", de: "PWM; Interrupt; LED auf der Platine (PA20)"}, type: io}
+    - {number: "16", name: "D7", function: {en: "PWM; interrupt (PA21)", de: "PWM; Interrupt (PA21)"}, type: io}
+    - {number: "17", name: "D8", function: {en: "SPI COPI, formerly MOSI; PWM; interrupt (PA16)", de: "SPI COPI, früher MOSI; PWM; Interrupt (PA16)"}, type: io}
+    - {number: "18", name: "D9", function: {en: "SPI SCK; interrupt (PA17)", de: "SPI SCK; Interrupt (PA17)"}, type: io}
+    - {number: "19", name: "D10", function: {en: "SPI CIPO, formerly MISO; PWM (PA19)", de: "SPI CIPO, früher MISO; PWM (PA19)"}, type: io}
+    - {number: "20", name: "D11", function: {en: "I2C SDA, shared with on-board chips (PA08)", de: "I2C SDA, geteilt mit Chips auf der Platine (PA08)"}, type: io}
+    - {number: "21", name: "D12", function: {en: "I2C SCL, shared with on-board chips (PA09)", de: "I2C SCL, geteilt mit Chips auf der Platine (PA09)"}, type: io}
+    - {number: "22", name: "D13", function: {en: "UART RX of Serial1 (PB23)", de: "UART RX von Serial1 (PB23)"}, type: io}
+    - {number: "23", name: "D14", function: {en: "UART TX of Serial1 (PB22)", de: "UART TX von Serial1 (PB22)"}, type: io}
+    - {number: "24", name: "RESET", function: {en: "Reset; pull low to restart the SAMD21", de: "Reset; low startet den SAMD21 neu"}, type: signal}
+    - {number: "25", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "26", name: "3V3", function: {en: "3.3 V output of the on-board regulator", de: "3,3-V-Ausgang des Reglers auf der Platine"}, type: power}
+    - {number: "27", name: "VIN", function: {en: "Supply input, regulated 5 V, 5.5 V at most", de: "Versorgungseingang, geregelte 5 V, höchstens 5,5 V"}, type: power}
+    - {number: "28", name: "5V", function: {en: "5 V pin, linked to the USB power input; not a regulated output", de: "5-V-Pin, mit dem USB-Versorgungseingang verbunden; kein geregelter Ausgang"}, type: power}

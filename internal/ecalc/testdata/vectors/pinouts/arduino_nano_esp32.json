@@ -1,0 +1,11 @@
+{"pinout": "arduino_nano_esp32", "variants": [{"variant": "", "counts": {"power": 3, "ground": 2, "signal": 3, "io": 22}, "pins": [
+  {"number": "J2.15", "name": "D13", "type": "io", "ref": "Nano ESP32 full pinout (5 Dec 2023) p.1 top left: SCK GPIO48 ~D13; datasheet ABX00083 section 12.1 JP1 pin 1; pins_arduino.h D13 = 48"},
+  {"number": "J2.13", "name": "B0", "type": "signal", "ref": "Nano ESP32 full pinout p.1 third on the left: GPIO46 B0; datasheet section 12.1 JP1 pin 3 = BOOT0; ESP32-S3 datasheet v2.2 table 3-3"},
+  {"number": "J2.8", "name": "A4", "type": "io", "ref": "Nano ESP32 full pinout p.1: SDA ADC2_CH0 GPIO11 A4; pins_arduino.h A4 = 11, SDA = A4"},
+  {"number": "J2.4", "name": "VBUS", "type": "power", "ref": "Nano ESP32 full pinout p.1: VUSB OUT; datasheet section 12.1 JP1 pin 12 = VBUS"},
+  {"number": "J2.3", "name": "B1", "type": "signal", "ref": "Nano ESP32 full pinout p.1: GPIO0 B1; datasheet section 12.1 JP1 pin 13 = BOOT1; ESP32-S3 datasheet v2.2 table 3-3"},
+  {"number": "J2.1", "name": "VIN", "type": "power", "ref": "Nano ESP32 full pinout p.1 bottom left: VIN IN; datasheet section 12.1 JP1 pin 15 = VIN"},
+  {"number": "J2.2", "name": "GND", "type": "ground", "ref": "Nano ESP32 full pinout p.1 second from the bottom on the left: GND; datasheet JP1 pin 14 = GND"},
+  {"number": "J1.5", "name": "D2", "type": "io", "ref": "Nano ESP32 full pinout p.1: ~D2 GPIO5; pins_arduino.h D2 = 5"},
+  {"number": "J1.1", "name": "D1", "type": "io", "ref": "Nano ESP32 full pinout p.1 bottom right: ~D1/TX0 GPIO43; datasheet section 12.2 JP2 pin 15 = D1/TX; pins_arduino.h D1 = 43"},
+  {"number": "J1.15", "name": "D12", "type": "io", "ref": "Nano ESP32 full pinout p.1 top right: ~D12 GPIO47 CIPO; datasheet section 12.2 JP2 pin 1 = D12/CIPO; pins_arduino.h D12 = 47"}]}]}

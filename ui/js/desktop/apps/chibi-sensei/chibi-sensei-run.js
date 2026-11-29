@@ -93,7 +93,8 @@
         oom_step_skipped: 'chibi_sensei.warning.oom_step_skipped', rows_truncated: 'chibi_sensei.warning.rows_truncated',
         base_eval_skipped: 'chibi_sensei.warning.base_eval_skipped', tuned_eval_failed: 'chibi_sensei.warning.tuned_eval_failed',
         eval_loss_partial: 'chibi_sensei.warning.eval_loss_partial', adapter_rescue_failed: 'chibi_sensei.warning.adapter_rescue_failed',
-        output_skipped: 'chibi_sensei.warning.output_skipped',
+        output_skipped: 'chibi_sensei.warning.output_skipped', smoke_failed: 'chibi_sensei.warning.smoke_failed',
+        notebook_still_running: 'chibi_sensei.warning.notebook_still_running', submit_unknown_kept: 'chibi_sensei.warning.submit_unknown_kept',
         unknown: 'chibi_sensei.warning.unknown'
     };
     const SKIP_REASON_KEYS = {

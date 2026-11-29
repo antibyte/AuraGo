@@ -1,0 +1,89 @@
+{
+ "pinout": "black_pill",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 6,
+    "ground": 3,
+    "signal": 1,
+    "data": 2,
+    "io": 32
+   },
+   "pins": [
+    {
+     "number": "P2.1",
+     "name": "PB12",
+     "type": "io",
+     "ref": "WeAct schematic MiniF4x1Cx V3.1, P2 pin 1 PB12; pinout diagram v2.0+ board pin 1 PB12 (CPU pin 25), top left, silk B12; ST F411 table 8: UFQFPN48 pin 25 PB12, FT"
+    },
+    {
+     "number": "P2.13",
+     "name": "PB5",
+     "type": "io",
+     "ref": "WeAct schematic P2 pin 13 PB5; pinout diagram board pin 13 PB5 (CPU pin 41), note \"Pins 10 and 41 on F411 are 3.3V only\"; ST F411 table 8: pin 41 PB5 I/O TC; ST F401 table 8: pin 41 PB5 I/O FT"
+    },
+    {
+     "number": "P2.18",
+     "name": "5V",
+     "type": "power",
+     "ref": "WeAct schematic P2 pin 18 5V; pinout diagram board pin 18 5V; top render silk 5V"
+    },
+    {
+     "number": "P2.20",
+     "name": "3V3",
+     "type": "power",
+     "ref": "WeAct schematic P2 pin 20 3.3V; pinout diagram board pin 20 3V3; top render silk 3V3 bottom left"
+    },
+    {
+     "number": "P1.1",
+     "name": "5V",
+     "type": "power",
+     "ref": "WeAct schematic P1 pin 1 5V; pinout diagram board pin 40 5V, top right; top render silk 5V with square pad"
+    },
+    {
+     "number": "P1.4",
+     "name": "PB10",
+     "type": "io",
+     "ref": "WeAct schematic P1 pin 4 PB10; pinout diagram board pin 37 PB10 (CPU pin 21); ST F411 table 8: pin 21 PB10, FT, I2C2_SCL"
+    },
+    {
+     "number": "P1.15",
+     "name": "PA0",
+     "type": "io",
+     "ref": "WeAct schematic P1 pin 15 PA0 and KEY through R1 330R; pinout diagram board pin 26 PA0 (CPU pin 10); ST F411 table 8: pin 10 PA0-WKUP I/O TC; ST F401 table 8: pin 10 PA0 I/O FT"
+    },
+    {
+     "number": "P1.16",
+     "name": "NRST",
+     "type": "signal",
+     "ref": "WeAct schematic P1 pin 16 NRST; pinout diagram board pin 25 NRST (CPU pin 7); top render silk R"
+    },
+    {
+     "number": "P1.19",
+     "name": "PC13",
+     "type": "io",
+     "ref": "WeAct schematic P1 pin 19 PC13, blue LED D2 on PC13; pinout diagram board pin 22 PC13 LED BLUE; ST table 8 note 2 (3 mA, 2 MHz, no current source)"
+    },
+    {
+     "number": "P1.20",
+     "name": "VBAT",
+     "type": "power",
+     "ref": "WeAct schematic P1 pin 20 VB; pinout diagram board pin 21 VBAT; top render silk VB bottom right"
+    },
+    {
+     "number": "SWD.2",
+     "name": "SWDIO",
+     "type": "data",
+     "ref": "WeAct pinout diagram: SWD header second from the left DIO = PA13 JTMS/SWDIO (CPU pin 34); top render silk 3V3 DIO SCK GND; schematic SWDIO = PA13"
+    },
+    {
+     "number": "SWD.4",
+     "name": "GND",
+     "type": "ground",
+     "ref": "WeAct pinout diagram: SWD header right pad GND; top render silk GND"
+    }
+   ]
+  }
+ ]
+}

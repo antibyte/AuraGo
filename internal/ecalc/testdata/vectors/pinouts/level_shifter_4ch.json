@@ -1,0 +1,7 @@
+{"pinout": "level_shifter_4ch", "variants": [{"variant": "", "counts": {"power": 2, "ground": 2, "signal": 8}, "pins": [
+  {"number": "JP2.1", "name": "HV1", "type": "signal", "ref": "SparkFun schematic Logic_Level_Bidirectional V01: JP2 pin 1 = HV1; board file: signal HV1 on JP2 pad 1, top silk HV1 at x = 0.30 mm of the upper row"},
+  {"number": "JP2.3", "name": "HV", "type": "power", "ref": "SparkFun schematic: JP2 pin 3 = HV, pull-ups R4, R10, R5, R7 to HV; board file: signal HV on JP2 pad 3"},
+  {"number": "JP2.4", "name": "GND", "type": "ground", "ref": "SparkFun schematic: JP2 pin 4 = GND; board file: signal GND on JP2 pad 4 and JP1 pad 3"},
+  {"number": "JP1.4", "name": "LV", "type": "power", "ref": "SparkFun schematic: JP1 pin 4 = LV, gates and pull-ups R3, R2, R1, R6 to LV; board file: signal LV on JP1 pad 4"},
+  {"number": "JP1.6", "name": "LV1", "type": "signal", "ref": "SparkFun schematic: JP1 pin 6 = LV1; board file: signal LV1 on JP1 pad 6, top silk LV1 at x = 0.36 mm of the lower row"},
+  {"number": "JP1.1", "name": "LV4", "type": "signal", "ref": "SparkFun schematic: JP1 pin 1 = LV4; board file: signal LV4 on JP1 pad 1, top silk LV4 at x = 13.03 mm of the lower row"}]}]}

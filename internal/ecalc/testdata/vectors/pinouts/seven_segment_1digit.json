@@ -1,0 +1,14 @@
+{"pinout": "seven_segment_1digit", "variants": [{"variant": "cc_5161as", "counts": {"ground": 2, "signal": 8}, "pins": [
+  {"number": "1", "name": "E", "type": "signal", "ref": "XLITX 5161AS datasheet page 2, internal diagram E = 1 and PIN1 at the lower left of the front view; Kingbright SC56-11EWA package drawing, pin 1 lower left, e = 1"},
+  {"number": "3", "name": "COM", "type": "ground", "ref": "XLITX 5161AS page 2, common pins 3, 8 (common cathode); Kingbright SC56-11EWA internal circuit, common 3, 8"},
+  {"number": "5", "name": "DP", "type": "signal", "ref": "XLITX 5161AS page 2, DP = 5; Kingbright SC56-11EWA, DP = 5, pin 5 lower right"},
+  {"number": "7", "name": "A", "type": "signal", "ref": "XLITX 5161AS page 2, A = 7; Kingbright SC56-11EWA, a = 7"},
+  {"number": "8", "name": "COM", "type": "ground", "ref": "XLITX 5161AS page 2, common pins 3, 8 (common cathode); Kingbright SC56-11EWA, common 3, 8"},
+  {"number": "10", "name": "G", "type": "signal", "ref": "XLITX 5161AS page 2, G = 10; Kingbright SC56-11EWA, g = 10, pin 10 upper left"}]},
+ {"variant": "ca_5161bs", "counts": {"power": 2, "signal": 8}, "pins": [
+  {"number": "1", "name": "E", "type": "signal", "ref": "XLITX 5161BS datasheet page 2, internal diagram E = 1 and PIN1 at the lower left of the front view; Kingbright SC56-11EWA package drawing, pin 1 lower left, e = 1"},
+  {"number": "3", "name": "COM", "type": "power", "ref": "XLITX 5161BS page 2, common pins 3, 8 (common anode); Kingbright SC56-11EWA internal circuit, common 3, 8"},
+  {"number": "5", "name": "DP", "type": "signal", "ref": "XLITX 5161BS page 2, DP = 5; Kingbright SC56-11EWA, DP = 5, pin 5 lower right"},
+  {"number": "7", "name": "A", "type": "signal", "ref": "XLITX 5161BS page 2, A = 7; Kingbright SC56-11EWA, a = 7"},
+  {"number": "8", "name": "COM", "type": "power", "ref": "XLITX 5161BS page 2, common pins 3, 8 (common anode); Kingbright SC56-11EWA, common 3, 8"},
+  {"number": "10", "name": "G", "type": "signal", "ref": "XLITX 5161BS page 2, G = 10; Kingbright SC56-11EWA, g = 10, pin 10 upper left"}]}]}

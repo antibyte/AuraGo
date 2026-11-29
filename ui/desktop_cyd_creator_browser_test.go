@@ -34,8 +34,25 @@ func TestDesktopCYDCreatorShellBrowser(t *testing.T) {
 	// Start screen: describe / designer entry points, Import (plan 5's transfer module), the seeded project.
 	s.wait(`()=>!!document.querySelector('.cydc-home') && document.querySelectorAll('.cydc-project-row').length===1`)
 	s.wait(`()=>!!document.querySelector('[data-cc-action="new-agent"]') && !!document.querySelector('[data-cc-action="new-designer"]') && !document.querySelector('[data-cc-action="import"]').hidden`)
+	const homeLogoFits = `()=>{
+		const image=document.querySelector('.cydc-home-logo');
+		if (!image?.naturalWidth || new URL(image.currentSrc).searchParams.get('v')!==window.BUILD_VERSION) return false;
+		const logo=image.getBoundingClientRect();
+		const recent=document.querySelector('.cydc-home-recent').getBoundingClientRect();
+		const scroller=image.closest('.cydc-home-scroll').getBoundingClientRect();
+		return logo.top>=recent.bottom && logo.bottom<=scroller.bottom && logo.width>0 && logo.width<=recent.width &&
+			Math.abs(logo.left+logo.right-recent.left-recent.right)<=2;
+	}`
+	s.wait(homeLogoFits)
 	s.noRawKeys("home")
 	s.shot("home")
+	page.MustSetViewport(620, 900, 1, false)
+	page.MustEval(`()=>fixtureTheme('fruity-light')`)
+	s.wait(`()=>document.body.dataset.scheme==='light' && document.querySelector('.cydc-app').clientWidth<=620`)
+	s.wait(homeLogoFits)
+	s.shot("home-light-narrow")
+	page.MustSetViewport(1440, 900, 1, false)
+	page.MustEval(`()=>fixtureTheme('standard')`)
 
 	// New project in the designer: two boards with their badge, seven theme swatches, portrait.
 	page.MustElement(`[data-cc-action="new-designer"]`).MustClick()

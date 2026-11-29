@@ -1,0 +1,69 @@
+{
+ "pinout": "xiao_rp2040",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 2,
+    "ground": 1,
+    "io": 11
+   },
+   "pins": [
+    {
+     "number": "1",
+     "name": "D0",
+     "type": "io",
+     "ref": "Seeed front pinout figure: top left D0, A0, GPIO26; pinout sheet row 26: A0, D0; schematic v1.3 J2 pin 1 A0; KiCad symbol XIAO-RP2040-SMD pin 1 D0"
+    },
+    {
+     "number": "5",
+     "name": "D4",
+     "type": "io",
+     "ref": "Seeed front pinout figure: D4, GPIO6, I2C0_SDA; pinout sheet row 6: I2C1 SDA, D4, SDA; schematic v1.3 J2 pin 5 SDA"
+    },
+    {
+     "number": "7",
+     "name": "D6",
+     "type": "io",
+     "ref": "Seeed front pinout figure: bottom left D6, GPIO0, UART0_TX; pinout sheet row 0: UART0 TX, D6; schematic v1.3 J2 pin 7 TX"
+    },
+    {
+     "number": "8",
+     "name": "D7",
+     "type": "io",
+     "ref": "Seeed front pinout figure: bottom right D7, GPIO1, UART0_RX; pinout sheet row 1: UART0 RX, D7, CSn; schematic v1.3 J4 pin 1 RX"
+    },
+    {
+     "number": "10",
+     "name": "D9",
+     "type": "io",
+     "ref": "Seeed front pinout figure: D9, GPIO4, SPI0_MISO; pinout sheet row 4: SPI0 RX, D9, MISO; schematic v1.3 J4 pin 3 MISO"
+    },
+    {
+     "number": "11",
+     "name": "D10",
+     "type": "io",
+     "ref": "Seeed front pinout figure: D10, GPIO3, SPI0_MOSI; pinout sheet row 3: SPI0 TX, D10, MOSI; schematic v1.3 J4 pin 4 MOSI"
+    },
+    {
+     "number": "12",
+     "name": "3V3",
+     "type": "power",
+     "ref": "Seeed front pinout figure: third right 3.3V-OUT; schematic v1.3 J4 pin 5 3V3 (U4 RS3236-3.3); KiCad symbol pin 12 3V3_OUT"
+    },
+    {
+     "number": "13",
+     "name": "GND",
+     "type": "ground",
+     "ref": "Seeed front pinout figure: second right GND; KiCad symbol pin 13 GND"
+    },
+    {
+     "number": "14",
+     "name": "5V",
+     "type": "power",
+     "ref": "Seeed front pinout figure: top right VBUS; schematic v1.3 J4 pin 7 VBUS; KiCad symbol pin 14 VBUS"
+    }
+   ]
+  }
+ ]
+}

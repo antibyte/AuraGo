@@ -1,0 +1,7 @@
+{"pinout": "oled_ssd1306_spi", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 3, "data": 2}, "pins": [
+  {"number": "1", "name": "GND", "type": "ground", "ref": "LCDWiki 0.96inch SPI OLED Module interface definition 1 = GND, schematic Header 7 pin 1 = GND; Last Minute Engineers SPI pinout figure, pin 1 GND"},
+  {"number": "3", "name": "D0", "type": "data", "ref": "LCDWiki interface definition 3 = D0 (clock), schematic pin 3 = D0; Last Minute Engineers figure, pin 3 D0 / CLK; Solomon SSD1306 Rev 1.1 section 8.1.3, D0 acts as SCLK"},
+  {"number": "4", "name": "D1", "type": "data", "ref": "LCDWiki interface definition 4 = D1 (data), schematic pin 4 = D1; Last Minute Engineers figure, pin 4 D1 / MOSI; Solomon: D1 acts as SDIN"},
+  {"number": "5", "name": "RES", "type": "signal", "ref": "LCDWiki interface definition 5 = RES, schematic pin 5 = RESET; Last Minute Engineers figure, pin 5 RES"},
+  {"number": "6", "name": "DC", "type": "signal", "ref": "LCDWiki interface definition 6 = DC (high data, low command), schematic pin 6 = DC; Last Minute Engineers figure, pin 6 DC"},
+  {"number": "7", "name": "CS", "type": "signal", "ref": "LCDWiki interface definition 7 = CS, schematic pin 7 = CS; Last Minute Engineers figure, pin 7 CS; components101 pin 7 Chip Select"}]}]}

@@ -1,0 +1,5 @@
+{"pinout": "lcd_i2c_backpack", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "data": 2}, "pins": [
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Handson Technology user guide page 3, photo: top pin of the 4-pin header, silkscreen GND, wire GND; ProtoSupplies 1x4 header GND; Last Minute Engineers pinout"},
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Handson page 3, photo: second pin VCC, wire 5V; page 1 supply voltage 5V; ProtoSupplies VCC"},
+  {"number": "SDA", "name": "SDA", "type": "data", "ref": "Handson page 3, photo: third pin SDA, wire ADC4, and schematic PCF8574 pin 15 SDA; ProtoSupplies SDA; NXP PCF8574 Rev. 5 pinning"},
+  {"number": "SCL", "name": "SCL", "type": "data", "ref": "Handson page 3, photo: fourth pin SCL, wire ADC5, and schematic PCF8574 pin 14 SCL; ProtoSupplies SCL"}]}]}

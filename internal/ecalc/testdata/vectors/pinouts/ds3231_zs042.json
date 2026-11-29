@@ -1,0 +1,8 @@
+{"pinout": "ds3231_zs042", "variants": [{"variant": "", "counts": {"power": 2, "ground": 2, "signal": 2, "data": 4}, "pins": [
+  {"number": "32K", "name": "32K", "type": "signal", "ref": "Last Minute Engineers DS3231 module pinout figure: 6-pin header, first pin 32K; AZ-Delivery DS3231 manual pinout figure: 32kHz Output - 32K, first pin; Maxim DS3231 19-5170 Rev 10 pin description: 32kHz output, open drain"},
+  {"number": "SQW", "name": "SQW", "type": "signal", "ref": "Last Minute Engineers figure: second pin INT/SQW; AZ-Delivery figure: Square Wave Output - SQW; Maxim pin description: active-low interrupt or square-wave output, open drain"},
+  {"number": "SCL", "name": "SCL", "type": "data", "ref": "Last Minute Engineers figure: third pin SCL; AZ-Delivery figure: I2C Serial Clock Link - SCL"},
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Last Minute Engineers figure: fifth pin VCC; AZ-Delivery figure: Power Supply - VCC; AZ-Delivery text: VCC can only be connected to 5V if the RTC is operated with a LIR2032"},
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Last Minute Engineers figure: sixth pin GND; AZ-Delivery figure: Ground - GND"},
+  {"number": "SCL.2", "name": "SCL", "type": "data", "ref": "Last Minute Engineers figure: 4 pads at the opposite edge, SCL next to the 32K end (callout 10); AZ-Delivery figure: SCL, SDA, VCC, GND at the opposite edge"},
+  {"number": "GND.2", "name": "GND", "type": "ground", "ref": "Last Minute Engineers figure: opposite edge, GND at the GND end (callout 7); AZ-Delivery figure: GND last of the four pads"}]}]}

@@ -120,6 +120,10 @@
                 fns.push(fn);
                 return fn;
             },
+            remove(fn) {
+                const i = fns.indexOf(fn);
+                if (i >= 0) fns.splice(i, 1);
+            },
             on(target, type, fn, opts) {
                 if (!target || typeof target.addEventListener !== 'function') return () => {};
                 target.addEventListener(type, fn, opts);

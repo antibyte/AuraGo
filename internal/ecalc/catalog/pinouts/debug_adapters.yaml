@@ -1,0 +1,111 @@
+# USB programmers and USB serial adapters of the debug group. The sources behind every item are in
+# documentation/ecalc-sources/pinouts/debug/; a changed pin updates that record, this file and the item's vector together.
+
+- id: stlink_v2_clone
+  kind: pinout
+  category: pinouts
+  group: debug
+  name: {cs: "Klon ST-Link V2 (10 pinů)", da: "ST-Link V2-klon (10 ben)", de: "ST-Link-V2-Nachbau (10-polig)", el: "Κλώνος ST-Link V2 (10 ακίδες)", en: "ST-Link V2 clone dongle (10-pin)", es: "Clon de ST-Link V2 (10 pines)", fr: "Clone ST-Link V2 (10 broches)", hi: "ST-Link V2 क्लोन (10-पिन)", it: "Clone ST-Link V2 (10 pin)", ja: "ST-Link V2互換ドングル(10ピン)", nl: "ST-Link V2-kloon (10-pins)", "no": "ST-Link V2-klone (10 pinner)", pl: "Klon ST-Link V2 (10 pinów)", pt: "Clone ST-Link V2 (10 pinos)", sv: "ST-Link V2-klon (10 stift)", zh: "ST-Link V2 兼容下载器(10 针)"}
+  doc: {en: "The small USB stick sold as ST-Link V2 for STM8 and STM32, with a 2 × 5 box header (0.1 inch). The numbers are those of the table printed on the housing. Two different assignments are on sale; they are shown here as variants.", de: "Der kleine USB-Stick, der als ST-Link V2 für STM8 und STM32 verkauft wird, mit einem Wannenstecker 2 × 5 (2,54 mm). Die Nummern sind die der Tabelle auf dem Gehäuse. Zwei verschiedene Belegungen sind im Handel; sie sind hier als Varianten gezeigt."}
+  notes: {en: "Compare the table printed on your own dongle with the variant before wiring: the two layouts differ on pins 2 to 6, so a cable made for one puts SWCLK, SWIM and SWDIO on the wrong pins of the other and connects a signal to ground. Both keep RST on pin 1, 3.3 V on pins 7 and 8 and 5 V on pins 9 and 10. The print is all there is: no maker document exists, so if in doubt check with a meter which pins connect to the USB shell (GND) before trusting it. The 3.3 V and 5 V pins are supply outputs of the dongle; never join them, and do not use them on a target that has its own supply switched on. SWD needs SWDIO, SWCLK and GND (RST is optional); an STM8 needs SWIM, RST and GND. The dongle's own controller runs from its 3.3 V regulator. On the box header the notch lies on the side of the odd pins and a triangle marks pin 1. Only the clone stick is covered, not STMicroelectronics' own ST-LINK/V2.", de: "Vor dem Verdrahten die Tabelle auf dem eigenen Dongle mit der Variante vergleichen: Die beiden Belegungen unterscheiden sich an den Pins 2 bis 6, ein Kabel für die eine legt SWCLK, SWIM und SWDIO bei der anderen auf falsche Pins und verbindet ein Signal mit Masse. Bei beiden liegt RST an Pin 1, 3,3 V an den Pins 7 und 8 und 5 V an den Pins 9 und 10. Mehr als den Aufdruck gibt es nicht: Ein Herstellerdokument existiert nicht, im Zweifel also mit dem Messgerät prüfen, welche Pins mit dem USB-Gehäuse (GND) verbunden sind. Die Pins 3,3 V und 5 V sind Versorgungsausgänge des Dongles; nie miteinander verbinden und nicht an einem Ziel benutzen, dessen eigene Versorgung eingeschaltet ist. SWD braucht SWDIO, SWCLK und GND (RST ist optional); ein STM8 braucht SWIM, RST und GND. Der Controller des Dongles läuft an dessen 3,3-V-Regler. Am Wannenstecker liegt die Aussparung auf der Seite der ungeraden Pins, und ein Dreieck markiert Pin 1. Erfasst ist nur der Nachbau-Stick, nicht der ST-LINK/V2 von STMicroelectronics."}
+  tags: ["st-link", "stlink", "st-link v2", "stlink v2", "st link", "clone", "nachbau", "klon", "dongle", "stm32", "stm8", "swd", "swim", "swdio", "swclk", "rst", "nrst", "debugger", "programmer", "programmiergerät", "blue pill", "10-pin", "10-polig", "wannenstecker", "belegung", "pinout"]
+  source: "stm32-base.org, ST-LINK V2 Debugger (STM32F101C8T6 clone): header table and photos of the printed housings and the board; ShillehTek, ST-Link V2 STM8/STM32 programmer manual: pin table and photo of the printed housing; ubld.it, SWD Adapter for ST-Link v2 Clone: photo of the two adapter boards, one per pinout"
+  views:
+    plug: {en: "Box header of the dongle, seen from the front (pins), notch at the left", de: "Wannenstecker des Dongles, von vorn gesehen (Stifte), Aussparung links"}
+    socket: {en: "Socket of the ribbon cable, seen from its mating side", de: "Buchse des Flachbandkabels, von der Steckseite gesehen"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    key: left
+    rows:
+      - {pins: ["1", "2"]}
+      - {pins: ["3", "4"]}
+      - {pins: ["5", "6"]}
+      - {pins: ["7", "8"]}
+      - {pins: ["9", "10"]}
+  variants:
+    - id: swdio_pin2
+      name: {en: "Print RST / SWDIO in the first row (GND on 3 and 4)", de: "Aufdruck RST / SWDIO in der ersten Reihe (GND an 3 und 4)"}
+      pins:
+        - {number: "1", name: "RST", function: {en: "Reset of the target (NRST)", de: "Reset des Ziels (NRST)"}, type: signal}
+        - {number: "2", name: "SWDIO", function: {en: "Serial wire data (STM32)", de: "Serial-Wire-Daten (STM32)"}, type: data}
+        - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+        - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+        - {number: "5", name: "SWIM", function: {en: "Single-wire programming line (STM8)", de: "Eindraht-Programmierleitung (STM8)"}, type: data}
+        - {number: "6", name: "SWCLK", function: {en: "Serial wire clock (STM32)", de: "Serial-Wire-Takt (STM32)"}, type: data}
+        - {number: "7", name: "3.3V", function: {en: "3.3 V output of the dongle's regulator", de: "3,3-V-Ausgang des Reglers im Dongle"}, type: power}
+        - {number: "8", name: "3.3V", function: {en: "3.3 V output of the dongle's regulator", de: "3,3-V-Ausgang des Reglers im Dongle"}, type: power}
+        - {number: "9", name: "5.0V", function: {en: "5 V output (USB supply rail of the dongle)", de: "5-V-Ausgang (USB-Versorgungsschiene des Dongles)"}, type: power}
+        - {number: "10", name: "5.0V", function: {en: "5 V output (USB supply rail of the dongle)", de: "5-V-Ausgang (USB-Versorgungsschiene des Dongles)"}, type: power}
+    - id: swclk_pin2
+      name: {en: "Print RST / SWCLK in the first row (GND on 5 and 6)", de: "Aufdruck RST / SWCLK in der ersten Reihe (GND an 5 und 6)"}
+      pins:
+        - {number: "1", name: "RST", function: {en: "Reset of the target (NRST)", de: "Reset des Ziels (NRST)"}, type: signal}
+        - {number: "2", name: "SWCLK", function: {en: "Serial wire clock (STM32)", de: "Serial-Wire-Takt (STM32)"}, type: data}
+        - {number: "3", name: "SWIM", function: {en: "Single-wire programming line (STM8)", de: "Eindraht-Programmierleitung (STM8)"}, type: data}
+        - {number: "4", name: "SWDIO", function: {en: "Serial wire data (STM32)", de: "Serial-Wire-Daten (STM32)"}, type: data}
+        - {number: "5", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+        - {number: "6", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+        - {number: "7", name: "3.3V", function: {en: "3.3 V output of the dongle's regulator", de: "3,3-V-Ausgang des Reglers im Dongle"}, type: power}
+        - {number: "8", name: "3.3V", function: {en: "3.3 V output of the dongle's regulator", de: "3,3-V-Ausgang des Reglers im Dongle"}, type: power}
+        - {number: "9", name: "5.0V", function: {en: "5 V output (USB supply rail of the dongle)", de: "5-V-Ausgang (USB-Versorgungsschiene des Dongles)"}, type: power}
+        - {number: "10", name: "5.0V", function: {en: "5 V output (USB supply rail of the dongle)", de: "5-V-Ausgang (USB-Versorgungsschiene des Dongles)"}, type: power}
+
+- id: usbasp_10
+  kind: pinout
+  category: pinouts
+  group: debug
+  name: {cs: "USBasp (10 pinů, ISP)", da: "USBasp (10 ben, ISP)", de: "USBasp (10-polig, ISP)", el: "USBasp (10 ακίδες, ISP)", en: "USBasp (10-pin ISP)", es: "USBasp (10 pines, ISP)", fr: "USBasp (10 broches, ISP)", hi: "USBasp (10-पिन, ISP)", it: "USBasp (10 pin, ISP)", ja: "USBasp(10ピン、ISP)", nl: "USBasp (10-pins, ISP)", "no": "USBasp (10 pinner, ISP)", pl: "USBasp (10 pinów, ISP)", pt: "USBasp (10 pinos, ISP)", sv: "USBasp (10 stift, ISP)", zh: "USBasp(10 针,ISP)"}
+  doc: {en: "The 2 × 5 pin, 0.1 inch ISP header of Thomas Fischl's USBasp programmer for AVR microcontrollers. It follows Atmel's 10-pin ISP header except for pins 4 and 6. Drawn like Atmel's figure, with pins 1 and 2 at the top.", de: "Der ISP-Anschluss mit 2 × 5 Stiften im 2,54-mm-Raster von Thomas Fischls USBasp-Programmiergerät für AVR-Mikrocontroller. Er folgt Atmels 10-poligem ISP-Anschluss bis auf die Pins 4 und 6. Gezeichnet wie Atmels Abbildung, die Pins 1 und 2 oben."}
+  notes: {en: "Fischl's circuit is for 5 V targets only; his Readme asks for a level converter for anything else. Pin 2 carries the USB 5 V when the power-target jumper is set. The circuit is not protected against a short circuit, so remove the jumper when the target has its own supply. MOSI, RESET and SCK pass through 270 Ω resistors. Pins 4 and 6 are the trap: Atmel's 10-pin header has ground there, while Fischl's USBasp connects them to TXD and RXD of its own ATmega. Take ground from pins 8 and 10 only. MOSI is driven by the programmer and MISO by the target: connect like to like. The box header has its notch on the side of the odd pins. The many clone boards are not documented by their makers and were not read; boards with a 3.3 V jumper exist. Check pins 4 and 6 and the supply jumper of yours.", de: "Fischls Schaltung ist nur für 5-V-Ziele; sein Readme verlangt für alles andere einen Pegelwandler. Pin 2 führt die 5 V vom USB, wenn der Jumper zur Zielversorgung gesteckt ist. Die Schaltung ist nicht kurzschlussfest, den Jumper also ziehen, wenn das Ziel eine eigene Versorgung hat. MOSI, RESET und SCK laufen über 270-Ω-Widerstände. Die Pins 4 und 6 sind die Falle: Atmels 10-poliger Anschluss hat dort Masse, Fischls USBasp verbindet sie mit TXD und RXD seines eigenen ATmega. Masse nur an den Pins 8 und 10 abnehmen. MOSI treibt das Programmiergerät und MISO das Ziel: Gleiches mit Gleichem verbinden. Der Wannenstecker hat die Aussparung auf der Seite der ungeraden Pins. Die vielen Nachbauten sind von ihren Herstellern nicht dokumentiert und wurden nicht gelesen; es gibt Platinen mit 3,3-V-Jumper. Die Pins 4 und 6 und den Versorgungsjumper der eigenen Platine prüfen."}
+  tags: ["usbasp", "usb asp", "avr", "isp", "icsp", "atmel", "microchip", "atmega", "attiny", "fischl", "programmer", "programmiergerät", "avrdude", "mosi", "miso", "sck", "reset", "vtg", "spi", "10-pin", "10-polig", "wannenstecker", "box header", "belegung", "pinout"]
+  source: "Thomas Fischl, USBasp - USB programmer for Atmel AVR controllers (fischl.de/usbasp): circuit diagram usbasp_circuit.png and Readme.txt of 2011-05-28; Microchip, AN2519 AVR Microcontroller Hardware Design Considerations (DS00002519), figure 4-1, read in the online edition"
+  views:
+    plug: {en: "Box header on the programmer or target board (pins)", de: "Wannenstecker auf Programmiergerät oder Zielplatine (Stifte)"}
+    socket: {en: "Socket of the ribbon cable", de: "Buchse am Flachbandkabel"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    key: left
+    rows:
+      - {pins: ["1", "2"]}
+      - {pins: ["3", "4"]}
+      - {pins: ["5", "6"]}
+      - {pins: ["7", "8"]}
+      - {pins: ["9", "10"]}
+  pins:
+    - {number: "1", name: "MOSI", function: {en: "Data from the programmer to the target AVR (through 270 Ω)", de: "Daten vom Programmiergerät zum Ziel-AVR (über 270 Ω)"}, type: data}
+    - {number: "2", name: "VCC", function: {en: "Target supply (VTG); USB 5 V from the programmer when its jumper is set", de: "Versorgung des Ziels (VTG); 5 V vom USB, wenn der Jumper am Programmiergerät steckt"}, type: power}
+    - {number: "3", name: "NC", function: {en: "Not connected", de: "Nicht belegt"}, type: nc}
+    - {number: "4", name: "TXD", function: {en: "UART TXD of the programmer's ATmega (through 270 Ω)", de: "UART-TXD des ATmega im Programmiergerät (über 270 Ω)"}, type: data, notes: {en: "Ground on Atmel's 10-pin ISP header. Do not use this pin as ground.", de: "Bei Atmels 10-poligem ISP-Anschluss Masse. Diesen Pin nicht als Masse benutzen."}}
+    - {number: "5", name: "RESET", function: {en: "Reset of the target AVR, driven by the programmer (through 270 Ω)", de: "Reset des Ziel-AVR, vom Programmiergerät getrieben (über 270 Ω)"}, type: signal}
+    - {number: "6", name: "RXD", function: {en: "UART RXD of the programmer's ATmega", de: "UART-RXD des ATmega im Programmiergerät"}, type: data, notes: {en: "Ground on Atmel's 10-pin ISP header. Do not use this pin as ground.", de: "Bei Atmels 10-poligem ISP-Anschluss Masse. Diesen Pin nicht als Masse benutzen."}}
+    - {number: "7", name: "SCK", function: {en: "Programming clock from the programmer (through 270 Ω)", de: "Programmiertakt vom Programmiergerät (über 270 Ω)"}, type: data}
+    - {number: "8", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "9", name: "MISO", function: {en: "Data from the target AVR to the programmer", de: "Daten vom Ziel-AVR zum Programmiergerät"}, type: data}
+    - {number: "10", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+
+- id: ftdi_basic
+  kind: pinout
+  category: pinouts
+  group: debug
+  name: {cs: "SparkFun FTDI Basic (6 pinů)", da: "SparkFun FTDI Basic (6 ben)", de: "SparkFun FTDI Basic (6-polig)", el: "SparkFun FTDI Basic (6 ακίδες)", en: "SparkFun FTDI Basic (6-pin)", es: "SparkFun FTDI Basic (6 pines)", fr: "SparkFun FTDI Basic (6 broches)", hi: "SparkFun FTDI Basic (6-पिन)", it: "SparkFun FTDI Basic (6 pin)", ja: "SparkFun FTDI Basic(6ピン)", nl: "SparkFun FTDI Basic (6-pins)", "no": "SparkFun FTDI Basic (6 pinner)", pl: "SparkFun FTDI Basic (6 pinów)", pt: "SparkFun FTDI Basic (6 pinos)", sv: "SparkFun FTDI Basic (6 stift)", zh: "SparkFun FTDI Basic(6 针)"}
+  doc: {en: "SparkFun's FT232RL breakout FTDI Basic (DEV-09716, the 5 V board), seen from the top side with the Mini-B USB socket at the right and the 6-way header at the left edge. Numbers are the pads of header JP1 in SparkFun's board file; the silk screen prints the names.", de: "SparkFuns FT232RL-Breakout FTDI Basic (DEV-09716, die 5-V-Platine), von der Oberseite gesehen, die Mini-B-USB-Buchse rechts und die 6-polige Buchsenleiste am linken Rand. Die Nummern sind die Pads der Leiste JP1 in SparkFuns Platinendatei; der Aufdruck nennt die Namen."}
+  notes: {en: "The pin order is that of the FTDI cable with one difference: pin 6 carries DTR, not RTS, which is the line that resets an Arduino for an upload. The silk screen marks the GND end BLK and the DTR end GRN, the wire colours at the two ends of the FTDI cable. This board ships for 5 V, power and logic; a jumper on the back, marked 5V and 3.3V, switches it to 3.3 V after cutting a trace. SparkFun sells a 3.3 V board as well, which was not read. TXO is an output and RXI an input of the board: TXO goes to the target's RX and RXI to its TX. FT232RL adapters of other makers have other pin orders and jumpers: the silk screen decides.", de: "Die Pinfolge ist die des FTDI-Kabels mit einem Unterschied: Pin 6 führt DTR, nicht RTS, also die Leitung, die einen Arduino zum Hochladen zurücksetzt. Der Aufdruck markiert das GND-Ende mit BLK und das DTR-Ende mit GRN, die Aderfarben an den beiden Enden des FTDI-Kabels. Diese Platine wird für 5 V geliefert, Versorgung und Logik; ein Jumper auf der Rückseite, beschriftet 5V und 3.3V, stellt sie nach dem Auftrennen einer Leiterbahn auf 3,3 V um. SparkFun verkauft auch eine 3,3-V-Platine, die nicht gelesen wurde. TXO ist ein Ausgang und RXI ein Eingang der Platine: TXO an RX des Ziels und RXI an dessen TX. FT232RL-Adapter anderer Hersteller haben andere Pinfolgen und Jumper: Der Aufdruck entscheidet."}
+  tags: ["ftdi", "ftdi basic", "ft232", "ft232rl", "sparkfun", "dev-09716", "usb", "uart", "serial", "seriell", "adapter", "usb-seriell", "dtr", "rxi", "txo", "cts", "arduino pro mini", "auto reset", "6-pin", "6-polig", "buchsenleiste", "belegung", "pinout"]
+  source: "SparkFun Electronics, FTDI Basic Breakout - 5V (DEV-09716): Eagle board file FTDI Basic-5V.brd and README (repository sparkfun/FTDI_Basic_Breakout-5V), product page"
+  shape:
+    type: board
+    connector: right
+    left: ["1", "2", "3", "4", "5", "6"]
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground (silk BLK)", de: "Masse (Aufdruck BLK)"}, type: ground}
+    - {number: "2", name: "CTS", function: {en: "Clear to send, handshake line of the FT232RL", de: "Sendefreigabe, Handshake-Leitung des FT232RL"}, type: signal}
+    - {number: "3", name: "5V", function: {en: "Supply output: 5 V on this board, 3.3 V after changing the jumper", de: "Versorgungsausgang: 5 V bei dieser Platine, 3,3 V nach Umstellen des Jumpers"}, type: power}
+    - {number: "4", name: "TXO", function: {en: "Transmit data, output of the board", de: "Sendedaten, Ausgang der Platine"}, type: data}
+    - {number: "5", name: "RXI", function: {en: "Receive data, input of the board", de: "Empfangsdaten, Eingang der Platine"}, type: data}
+    - {number: "6", name: "DTR", function: {en: "Data terminal ready, output; used for the auto-reset (silk GRN)", de: "Data Terminal Ready, Ausgang; dient dem Auto-Reset (Aufdruck GRN)"}, type: signal}

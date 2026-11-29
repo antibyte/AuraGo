@@ -437,6 +437,9 @@
         inst.events = inst.api.events(inst.project.id, {
             onJob: live(job => applyJob(inst, job)),
             onRows: live(body => {
+                if (body && body.data_rev !== undefined && body.data_rev !== null && inst.project && Number(body.data_rev) === Number(inst.project.data_rev)) {
+                    return;
+                }
                 inst.checksStale = true;
                 inst.bus.emit('rows', body);
                 if (inst.refresh) inst.refresh();
@@ -650,6 +653,7 @@
         if (!inst) return;
         instances.delete(windowId);
         inst.disposed = true;
+        if (inst.ctx && typeof inst.ctx.setWindowBeforeClose === 'function') inst.ctx.setWindowBeforeClose(windowId, null);
         clearTimeout(inst.liveTimer);
         inst.api.abort();
         closeProject(inst);

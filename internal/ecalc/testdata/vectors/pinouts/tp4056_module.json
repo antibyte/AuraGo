@@ -1,0 +1,7 @@
+{"pinout": "tp4056_module", "variants": [{"variant": "", "counts": {"power": 4, "ground": 2}, "pins": [
+  {"number": "IN+", "name": "IN+", "type": "power", "ref": "components101 pinout figure, pad IN+ upper left next to the USB socket; best-microcontroller-projects photo of the 03962A board, + upper left; TP4056 datasheet, VCC 4.0 to 8.0 V"},
+  {"number": "IN-", "name": "IN-", "type": "ground", "ref": "components101 pinout figure, pad IN- lower left; best-microcontroller-projects photo, - lower left, and schematic: IN - on the ground rail that runs to OUT-"},
+  {"number": "OUT+", "name": "OUT+", "type": "power", "ref": "components101 figure, OUT+ top of the right edge; best-microcontroller-projects photo, OUT+ upper right, schematic: OUT+ on the B+ node"},
+  {"number": "B+", "name": "B+", "type": "power", "ref": "components101 figure, B+ second pad of the right edge (To Battery Positive); best-microcontroller-projects photo; TP4056 datasheet, BAT pin 5, 4.2 V"},
+  {"number": "B-", "name": "B-", "type": "power", "ref": "components101 figure, B- third pad of the right edge (To Battery Negative); best-microcontroller-projects schematic: B- behind the FS8205A, DW01A ground"},
+  {"number": "OUT-", "name": "OUT-", "type": "ground", "ref": "components101 figure, OUT- bottom of the right edge; best-microcontroller-projects photo, OUT- lower right, schematic: OUT- on the ground rail"}]}]}

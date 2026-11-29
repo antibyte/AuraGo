@@ -1,0 +1,4 @@
+{"pinout": "soil_moisture_cap", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 1}, "pins": [
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Last Minute Engineers capacitive soil moisture sensor pinout figure: connector contact 1 GND, black wire; AZ-Delivery Hygrometer Modul V1.2 Datenblatt, 2. Pinout drawing: Ground - GND at the opposite end from AOUT, 3. Connection Diagram: black wire"},
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Last Minute Engineers figure: contact 2 VCC in the middle, red wire, 3.3 to 5.5 V; AZ-Delivery drawing: Power Supply - VCC in the middle, red wire, 5V"},
+  {"number": "AOUT", "name": "AOUT", "type": "signal", "ref": "Last Minute Engineers figure: contact 3 AOUT (silk AUOT); AZ-Delivery drawing: Analog Output - AOUT"}]}]}

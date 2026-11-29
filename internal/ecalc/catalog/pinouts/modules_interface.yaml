@@ -1,0 +1,171 @@
+# Wired interface modules of the modules group: RS-485, CAN, microSD, logic level converter and Ethernet boards. Most are unbranded
+# boards without a maker document: the header order rests on vendor documents, the signals on the chip maker's datasheet. The sources
+# behind every item are in documentation/ecalc-sources/pinouts/modules/; a changed pin updates that record, this file and the item's
+# vector together.
+
+- id: max485_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Modul MAX485 (RS-485)", da: "MAX485-modul (RS-485)", de: "MAX485-Modul (RS-485)", el: "Μονάδα MAX485 (RS-485)", en: "MAX485 module (RS-485)", es: "Módulo MAX485 (RS-485)", fr: "Module MAX485 (RS-485)", hi: "MAX485 मॉड्यूल (RS-485)", it: "Modulo MAX485 (RS-485)", ja: "MAX485モジュール(RS-485)", nl: "MAX485-module (RS-485)", "no": "MAX485-modul (RS-485)", pl: "Moduł MAX485 (RS-485)", pt: "Módulo MAX485 (RS-485)", sv: "MAX485-modul (RS-485)", zh: "MAX485 模块(RS-485)"}
+  doc: {en: "The common blue TTL to RS-485 board with a MAX485, seen from the component side with the logic header at the left and the screw terminal at the right. The board prints names and no numbers, so the pins are named by their silk screen.", de: "Die verbreitete blaue TTL-RS-485-Platine mit einem MAX485, von der Bauteilseite gesehen, die Logik-Stiftleiste links und die Schraubklemme rechts. Die Platine trägt Namen und keine Nummern, deshalb heißen die Pins nach ihrem Aufdruck."}
+  notes: {en: "Supply 5 V only: Maxim gives 4.75 to 5.25 V for the MAX485. DI, DE and RE read a high from 2.0 V, so 3.3 V outputs can drive them. RO swings towards the 5 V supply (at least 3.5 V), so a 3.3 V input that is not 5 V tolerant needs a divider or level shifter; that advice follows from the datasheet values. No logic pin may see more than VCC + 0.5 V. Half duplex: DE high drives the bus, RE low enables the receiver; the two are usually joined and switched by one output. The 2-way screw terminal carries the same B and A as the header pins next to it, B on the VCC side and A on the GND side. One vendor's schematic shows 10 kΩ pull-ups on the four logic lines, 20 kΩ bias resistors on A and B and a 120 Ω resistor (R7) across A and B; that termination belongs only on the two ends of a bus. No maker document exists for this board and clones differ (boards for 3.3 V, boards with automatic direction control, other headers): the silk screen decides.", de: "Nur 5 V Versorgung: Maxim nennt für den MAX485 4,75 bis 5,25 V. DI, DE und RE erkennen High ab 2,0 V, 3,3-V-Ausgänge können sie also treiben. RO schwingt in Richtung der 5-V-Versorgung (mindestens 3,5 V), ein 3,3-V-Eingang ohne 5-V-Toleranz braucht deshalb einen Spannungsteiler oder Pegelwandler; dieser Rat folgt aus den Datenblattwerten. Kein Logikpin darf mehr als VCC + 0,5 V sehen. Halbduplex: DE high treibt den Bus, RE low gibt den Empfänger frei; meist werden beide verbunden und von einem Ausgang geschaltet. Die 2-polige Schraubklemme führt dieselben Signale B und A wie die Stifte daneben, B auf der VCC-Seite und A auf der GND-Seite. Der Schaltplan eines Anbieters zeigt 10-kΩ-Pull-ups an den vier Logikleitungen, 20-kΩ-Widerstände zur Vorspannung an A und B und 120 Ω (R7) zwischen A und B; dieser Abschluss gehört nur an die beiden Enden eines Busses. Für diese Platine gibt es kein Herstellerdokument, und Nachbauten weichen ab (Platinen für 3,3 V, mit automatischer Richtungsumschaltung, mit anderen Stiftleisten): Der Aufdruck entscheidet."}
+  tags: ["max485", "max485 module", "rs485", "rs-485", "rs422", "ttl", "uart", "modbus", "transceiver", "half duplex", "halbduplex", "ro", "re", "de", "di", "bus", "schraubklemme", "screw terminal", "modul", "module", "stiftleiste", "belegung", "pinout"]
+  source: "Maxim Integrated, MAX481/MAX483/MAX485/MAX487-MAX491/MAX1487 datasheet, 19-0122 rev. 9 (pin description, absolute maximum ratings, DC electrical characteristics); ProtoSupplies, MAX485 TTL to RS-485 Interface Module (annotated photo, schematic, module connections); EstarDyn product sheet for the same board (photo with silk screen, copy hosted by EPFL)"
+  shape:
+    type: board
+    connector: none
+    left: ["RO", "RE", "DE", "DI"]
+    right: ["VCC", "B", "A", "GND"]
+  pins:
+    - {number: "RO", name: "RO", function: {en: "Receiver output, to the controller's RX; 5 V level", de: "Empfängerausgang, an RX des Controllers; 5-V-Pegel"}, type: data}
+    - {number: "RE", name: "RE", function: {en: "Receiver enable, active low: low = RO active, high = RO high impedance", de: "Empfängerfreigabe, aktiv low: low = RO aktiv, high = RO hochohmig"}, type: signal}
+    - {number: "DE", name: "DE", function: {en: "Driver enable, active high: high = the module drives the bus", de: "Treiberfreigabe, aktiv high: high = das Modul treibt den Bus"}, type: signal}
+    - {number: "DI", name: "DI", function: {en: "Driver input, from the controller's TX", de: "Treibereingang, von TX des Controllers"}, type: data}
+    - {number: "VCC", name: "VCC", function: {en: "5 V supply (4.75 to 5.25 V)", de: "5-V-Versorgung (4,75 bis 5,25 V)"}, type: power}
+    - {number: "B", name: "B", function: {en: "RS-485 line B, inverting; also on the screw terminal", de: "RS-485-Leitung B, invertierend; auch an der Schraubklemme"}, type: data}
+    - {number: "A", name: "A", function: {en: "RS-485 line A, non-inverting; also on the screw terminal", de: "RS-485-Leitung A, nicht invertierend; auch an der Schraubklemme"}, type: data}
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+
+- id: mcp2515_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "CAN modul MCP2515 (TJA1050)", da: "MCP2515-CAN-modul (TJA1050)", de: "MCP2515-CAN-Modul (TJA1050)", el: "Μονάδα CAN MCP2515 (TJA1050)", en: "MCP2515 CAN module (TJA1050)", es: "Módulo CAN MCP2515 (TJA1050)", fr: "Module CAN MCP2515 (TJA1050)", hi: "MCP2515 CAN मॉड्यूल (TJA1050)", it: "Modulo CAN MCP2515 (TJA1050)", ja: "MCP2515 CANモジュール(TJA1050)", nl: "MCP2515-CAN-module (TJA1050)", "no": "MCP2515-CAN-modul (TJA1050)", pl: "Moduł CAN MCP2515 (TJA1050)", pt: "Módulo CAN MCP2515 (TJA1050)", sv: "MCP2515-CAN-modul (TJA1050)", zh: "MCP2515 CAN 模块(TJA1050)"}
+  doc: {en: "The common blue CAN board with an MCP2515 controller and a TJA1050 transceiver, seen from the component side with the 7-pin SPI header at the left and the CAN screw terminal at the right. The board prints names and no numbers, so the pins are named by their silk screen.", de: "Die verbreitete blaue CAN-Platine mit dem Controller MCP2515 und dem Transceiver TJA1050, von der Bauteilseite gesehen, die 7-polige SPI-Stiftleiste links und die CAN-Schraubklemme rechts. Die Platine trägt Namen und keine Nummern, deshalb heißen die Pins nach ihrem Aufdruck."}
+  notes: {en: "VCC is 5 V only: the TJA1050 needs 4.75 to 5.25 V, and the same rail feeds the MCP2515, so all logic pins work at 5 V. For a 3.3 V controller that is a trap in both directions: SO and INT swing to 5 V, and at 5 V the MCP2515 accepts a high on SCK, SI and CS only from 0.7 × VDD = 3.5 V, which a 3.3 V output does not guarantee. Use a level shifter or a CAN board made for 3.3 V. H and L are on the screw terminal and again on the 2-pin header next to it. The jumper J1 puts a 120 Ω resistor across H and L: fit it only on the two nodes at the ends of the bus. The crystal is 8 MHz on most boards and 16 MHz on some; the software must be set to the value on the crystal. No maker document exists for this board and clones differ: the silk screen decides.", de: "VCC ist nur 5 V: Der TJA1050 braucht 4,75 bis 5,25 V, und dieselbe Schiene versorgt den MCP2515, alle Logikpins arbeiten also mit 5 V. Für einen 3,3-V-Controller ist das eine Falle in beide Richtungen: SO und INT schwingen bis 5 V, und bei 5 V erkennt der MCP2515 High an SCK, SI und CS erst ab 0,7 × VDD = 3,5 V, was ein 3,3-V-Ausgang nicht garantiert. Einen Pegelwandler nehmen oder eine CAN-Platine für 3,3 V. H und L liegen an der Schraubklemme und noch einmal an der 2-poligen Stiftleiste daneben. Der Jumper J1 legt 120 Ω zwischen H und L: nur an den beiden Knoten an den Busenden stecken. Der Quarz hat meist 8 MHz, bei manchen Platinen 16 MHz; die Software muss auf den Wert auf dem Quarz eingestellt sein. Für diese Platine gibt es kein Herstellerdokument, und Nachbauten weichen ab: Der Aufdruck entscheidet."}
+  tags: ["mcp2515", "mcp2515 module", "tja1050", "can", "can bus", "can-bus", "canbus", "spi", "int", "sck", "si", "so", "cs", "canh", "canl", "termination", "abschluss", "120 ohm", "8 mhz", "modul", "module", "stiftleiste", "belegung", "pinout"]
+  source: "Microchip, MCP2515 Stand-Alone CAN Controller with SPI Interface, DS20001801J (package drawing, table 1-1, section 13.1, table 13-1); Philips Semiconductors (now NXP), TJA1050 High speed CAN transceiver, product specification of 2003 Oct 22; Last Minute Engineers, MCP2515 CAN module tutorial (pinout figure, specifications); components101, MCP2515 CAN Controller Module (annotated photo, schematic)"
+  shape:
+    type: board
+    connector: none
+    left: ["INT", "SCK", "SI", "SO", "CS", "GND", "VCC"]
+    right: [null, null, "H", "L", null, null, null]
+  pins:
+    - {number: "INT", name: "INT", function: {en: "Interrupt output of the MCP2515, active low; 5 V level", de: "Interrupt-Ausgang des MCP2515, aktiv low; 5-V-Pegel"}, type: signal}
+    - {number: "SCK", name: "SCK", function: {en: "SPI clock, input", de: "SPI-Takt, Eingang"}, type: data}
+    - {number: "SI", name: "SI", function: {en: "SPI data into the module (MOSI)", de: "SPI-Daten in das Modul (MOSI)"}, type: data}
+    - {number: "SO", name: "SO", function: {en: "SPI data out of the module (MISO); 5 V level", de: "SPI-Daten aus dem Modul (MISO); 5-V-Pegel"}, type: data}
+    - {number: "CS", name: "CS", function: {en: "SPI chip select, input, active low", de: "SPI-Chipauswahl, Eingang, aktiv low"}, type: signal}
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "VCC", name: "VCC", function: {en: "5 V supply (4.75 to 5.25 V) for TJA1050 and MCP2515", de: "5-V-Versorgung (4,75 bis 5,25 V) für TJA1050 und MCP2515"}, type: power}
+    - {number: "H", name: "H", function: {en: "CAN high (CANH); screw terminal and 2-pin header", de: "CAN High (CANH); Schraubklemme und 2-polige Stiftleiste"}, type: data}
+    - {number: "L", name: "L", function: {en: "CAN low (CANL); screw terminal and 2-pin header", de: "CAN Low (CANL); Schraubklemme und 2-polige Stiftleiste"}, type: data}
+
+- id: microsd_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Modul karty microSD (SPI, 6 pinů)", da: "microSD-kortmodul (SPI, 6 ben)", de: "microSD-Kartenmodul (SPI, 6-polig)", el: "Μονάδα κάρτας microSD (SPI, 6 ακίδες)", en: "microSD card module (SPI, 6-pin)", es: "Módulo de tarjeta microSD (SPI, 6 pines)", fr: "Module carte microSD (SPI, 6 broches)", hi: "microSD कार्ड मॉड्यूल (SPI, 6-पिन)", it: "Modulo scheda microSD (SPI, 6 pin)", ja: "microSDカードモジュール(SPI、6ピン)", nl: "microSD-kaartmodule (SPI, 6-pins)", "no": "microSD-kortmodul (SPI, 6 pinner)", pl: "Moduł karty microSD (SPI, 6 pinów)", pt: "Módulo de cartão microSD (SPI, 6 pinos)", sv: "microSD-kortmodul (SPI, 6 stift)", zh: "microSD 卡模块(SPI,6 针)"}
+  doc: {en: "The common blue microSD adapter board with a 3.3 V regulator and a 74LVC125A level shifter, made for 5 V controllers. Drawn from the component side with the card slot at the top and the 6-pin header at the bottom; the board prints names and no numbers, so the pins are named by their silk screen.", de: "Die verbreitete blaue microSD-Adapterplatine mit 3,3-V-Regler und Pegelwandler 74LVC125A, gedacht für 5-V-Controller. Gezeichnet von der Bauteilseite, der Kartenschacht oben und die 6-polige Stiftleiste unten; die Platine trägt Namen und keine Nummern, deshalb heißen die Pins nach ihrem Aufdruck."}
+  notes: {en: "VCC takes 5 V (one vendor gives 4.5 to 5.5 V) and feeds the 3.3 V regulator of the card; the 74LVC125A sits between the 5 V signals of the controller and the card. A microSD card itself runs on 3.3 V, and more than 3.6 V can damage it, as one of the vendors writes: never connect a card directly to 5 V signals. Both sources describe the module on 5 V only; whether it also runs from a 3.3 V supply is not stated. Adapter boards without regulator and level shifter have other headers and are not covered. No maker document exists for this board and clones differ: the silk screen decides.", de: "VCC bekommt 5 V (ein Anbieter nennt 4,5 bis 5,5 V) und speist den 3,3-V-Regler der Karte; der 74LVC125A sitzt zwischen den 5-V-Signalen des Controllers und der Karte. Eine microSD-Karte selbst läuft mit 3,3 V, und mehr als 3,6 V können sie beschädigen, wie einer der Anbieter schreibt: eine Karte nie direkt an 5-V-Signale anschließen. Beide Quellen beschreiben das Modul nur an 5 V; ob es auch mit 3,3 V Versorgung läuft, steht dort nicht. Adapterplatinen ohne Regler und Pegelwandler haben andere Stiftleisten und sind nicht erfasst. Für diese Platine gibt es kein Herstellerdokument, und Nachbauten weichen ab: Der Aufdruck entscheidet."}
+  tags: ["microsd", "micro sd", "micro-sd", "sd card", "sd-karte", "tf card", "tf-karte", "card reader", "kartenleser", "spi", "cs", "sck", "mosi", "miso", "74lvc125a", "level shifter", "pegelwandler", "catalex", "modul", "module", "6-pin", "6-polig", "stiftleiste", "belegung", "pinout"]
+  source: "Last Minute Engineers, micro SD card module tutorial (pinout figure, hardware overview); components101, Micro SD Card Module (annotated photo with silk screen, pin table, specifications)"
+  views:
+    plug: {en: "Module seen from above (component side, card slot at the top, pins at the bottom)", de: "Modul von oben gesehen (Bauteilseite, Kartenschacht oben, Pins unten)"}
+    socket: {en: "Module seen from below (solder side, pins at the bottom)", de: "Modul von unten gesehen (Lötseite, Pins unten)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["GND", "VCC", "MISO", "MOSI", "SCK", "CS"]}
+  pins:
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "VCC", name: "VCC", function: {en: "5 V supply; feeds the 3.3 V regulator of the card", de: "5-V-Versorgung; speist den 3,3-V-Regler der Karte"}, type: power}
+    - {number: "MISO", name: "MISO", function: {en: "SPI data out of the card, to the controller", de: "SPI-Daten aus der Karte, zum Controller"}, type: data}
+    - {number: "MOSI", name: "MOSI", function: {en: "SPI data into the card, from the controller", de: "SPI-Daten in die Karte, vom Controller"}, type: data}
+    - {number: "SCK", name: "SCK", function: {en: "SPI clock from the controller", de: "SPI-Takt vom Controller"}, type: data}
+    - {number: "CS", name: "CS", function: {en: "SPI chip select of the card", de: "SPI-Chipauswahl der Karte"}, type: signal}
+
+- id: level_shifter_4ch
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Převodník logických úrovní, 4 kanály (BSS138)", da: "Logikniveauomsætter, 4 kanaler (BSS138)", de: "Pegelwandler, 4 Kanäle (BSS138)", el: "Μετατροπέας λογικών επιπέδων, 4 κανάλια (BSS138)", en: "Logic level converter, 4-channel (BSS138)", es: "Conversor de niveles lógicos, 4 canales (BSS138)", fr: "Convertisseur de niveaux logiques, 4 canaux (BSS138)", hi: "लॉजिक लेवल कन्वर्टर, 4 चैनल (BSS138)", it: "Convertitore di livelli logici, 4 canali (BSS138)", ja: "ロジックレベル変換モジュール、4チャンネル(BSS138)", nl: "Logic-levelconverter, 4 kanalen (BSS138)", "no": "Logikknivåomformer, 4 kanaler (BSS138)", pl: "Konwerter poziomów logicznych, 4 kanały (BSS138)", pt: "Conversor de níveis lógicos, 4 canais (BSS138)", sv: "Logiknivåomvandlare, 4 kanaler (BSS138)", zh: "逻辑电平转换模块,4 通道(BSS138)"}
+  doc: {en: "SparkFun's bi-directional logic level converter BOB-12009 with four BSS138 channels, seen from the top side: the high-voltage row at the top edge, the low-voltage row at the bottom edge. Numbers are the headers JP2 (high side) and JP1 (low side) of SparkFun's schematic; the silk screen prints the names.", de: "SparkFuns bidirektionaler Pegelwandler BOB-12009 mit vier BSS138-Kanälen, von der Oberseite gesehen: die Reihe der hohen Spannung am oberen Rand, die der niedrigen am unteren Rand. Die Nummern sind die Stiftleisten JP2 (hohe Seite) und JP1 (niedrige Seite) aus SparkFuns Schaltplan; der Aufdruck nennt die Namen."}
+  notes: {en: "Each channel is one BSS138 MOSFET with a 10 kΩ pull-up to LV on its low side and a 10 kΩ pull-up to HV on its high side, so an idle line is high on both sides. HVn and LVn with the same number belong together and face each other across the board. Connect the higher supply to HV and the lower one to LV, for example 5 V and 3.3 V; SparkFun also names 2.8 V and 1.8 V devices. The board has no regulator: HV and LV must each be fed from their own side, and GND joins both systems. Only SparkFun's board was read. Many copies of it are sold, and whether they keep this layout was not checked: the silk screen decides. Boards with a translator IC and an OE pin are another design.", de: "Jeder Kanal ist ein BSS138-MOSFET mit einem 10-kΩ-Pull-up nach LV auf der niedrigen und einem 10-kΩ-Pull-up nach HV auf der hohen Seite, eine ruhende Leitung liegt also auf beiden Seiten auf High. HVn und LVn mit gleicher Nummer gehören zusammen und liegen sich auf der Platine gegenüber. Die höhere Versorgung an HV und die niedrigere an LV legen, zum Beispiel 5 V und 3,3 V; SparkFun nennt auch Geräte mit 2,8 V und 1,8 V. Die Platine hat keinen Regler: HV und LV müssen jeweils von ihrer Seite gespeist werden, und GND verbindet beide Systeme. Gelesen wurde nur SparkFuns Platine. Es werden viele Kopien verkauft; ob sie diese Anordnung beibehalten, wurde nicht geprüft: Der Aufdruck entscheidet. Platinen mit Wandler-IC und OE-Pin sind eine andere Bauart."}
+  tags: ["level shifter", "level converter", "logic level converter", "pegelwandler", "pegelumsetzer", "bss138", "bidirectional", "bidirektional", "sparkfun", "bob-12009", "hv", "lv", "3.3v", "5v", "i2c", "4-channel", "4 kanal", "modul", "module", "stiftleiste", "belegung", "pinout"]
+  source: "SparkFun Electronics, Logic Level Converter - Bi-Directional (BOB-12009): schematic Logic_Level_Bidirectional rev. V01 (2013-09-26), Eagle board file Logic_Level_Bidirectional.brd (repository sparkfun/Logic_Level_Bidirectional), product page"
+  shape:
+    type: board
+    connector: none
+    top: ["JP2.1", "JP2.2", "JP2.3", "JP2.4", "JP2.5", "JP2.6"]
+    bottom: ["JP1.6", "JP1.5", "JP1.4", "JP1.3", "JP1.2", "JP1.1"]
+  pins:
+    - {number: "JP2.1", name: "HV1", function: {en: "Channel 1, high-voltage side (pairs with LV1)", de: "Kanal 1, Seite der hohen Spannung (gehört zu LV1)"}, type: signal}
+    - {number: "JP2.2", name: "HV2", function: {en: "Channel 2, high-voltage side (pairs with LV2)", de: "Kanal 2, Seite der hohen Spannung (gehört zu LV2)"}, type: signal}
+    - {number: "JP2.3", name: "HV", function: {en: "High-side supply, for example 5 V; reference of the HV pull-ups", de: "Versorgung der hohen Seite, zum Beispiel 5 V; Bezug der HV-Pull-ups"}, type: power}
+    - {number: "JP2.4", name: "GND", function: {en: "Ground, common to both sides", de: "Masse, gemeinsam für beide Seiten"}, type: ground}
+    - {number: "JP2.5", name: "HV3", function: {en: "Channel 3, high-voltage side (pairs with LV3)", de: "Kanal 3, Seite der hohen Spannung (gehört zu LV3)"}, type: signal}
+    - {number: "JP2.6", name: "HV4", function: {en: "Channel 4, high-voltage side (pairs with LV4)", de: "Kanal 4, Seite der hohen Spannung (gehört zu LV4)"}, type: signal}
+    - {number: "JP1.6", name: "LV1", function: {en: "Channel 1, low-voltage side (pairs with HV1)", de: "Kanal 1, Seite der niedrigen Spannung (gehört zu HV1)"}, type: signal}
+    - {number: "JP1.5", name: "LV2", function: {en: "Channel 2, low-voltage side (pairs with HV2)", de: "Kanal 2, Seite der niedrigen Spannung (gehört zu HV2)"}, type: signal}
+    - {number: "JP1.4", name: "LV", function: {en: "Low-side supply, for example 3.3 V; drives the gates and the LV pull-ups", de: "Versorgung der niedrigen Seite, zum Beispiel 3,3 V; speist die Gates und die LV-Pull-ups"}, type: power}
+    - {number: "JP1.3", name: "GND", function: {en: "Ground, common to both sides", de: "Masse, gemeinsam für beide Seiten"}, type: ground}
+    - {number: "JP1.2", name: "LV3", function: {en: "Channel 3, low-voltage side (pairs with HV3)", de: "Kanal 3, Seite der niedrigen Spannung (gehört zu HV3)"}, type: signal}
+    - {number: "JP1.1", name: "LV4", function: {en: "Channel 4, low-voltage side (pairs with HV4)", de: "Kanal 4, Seite der niedrigen Spannung (gehört zu HV4)"}, type: signal}
+
+- id: w5500_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "WIZ850io (W5500)", da: "WIZ850io (W5500)", de: "WIZ850io (W5500)", el: "WIZ850io (W5500)", en: "WIZ850io (W5500)", es: "WIZ850io (W5500)", fr: "WIZ850io (W5500)", hi: "WIZ850io (W5500)", it: "WIZ850io (W5500)", ja: "WIZ850io (W5500)", nl: "WIZ850io (W5500)", "no": "WIZ850io (W5500)", pl: "WIZ850io (W5500)", pt: "WIZ850io (W5500)", sv: "WIZ850io (W5500)", zh: "WIZ850io (W5500)"}
+  doc: {en: "WIZnet's WIZ850io Ethernet module with the W5500, seen from the component side with the RJ45 jack at the top, as in WIZnet's pin map. Numbers are the two 1 × 6 headers J1 (left) and J2 (right) of WIZnet's schematic; pin 1 of both is the square pad at the top.", de: "WIZnets Ethernet-Modul WIZ850io mit dem W5500, von der Bauteilseite gesehen, die RJ45-Buchse oben, wie in WIZnets Pinbild. Die Nummern sind die beiden Stiftleisten 1 × 6 J1 (links) und J2 (rechts) aus WIZnets Schaltplan; Pin 1 ist bei beiden das quadratische Pad oben."}
+  notes: {en: "Supply 3.3 V only: WIZnet gives 2.97 to 3.63 V and a typical current of up to about 140 mA; the module has no regulator. WIZnet's table gives 5.5 V as the highest input high level for all pins, so 5 V signals are accepted, while the outputs swing to 3.3 V. SPI modes 0 and 3. Hold RSTn low for at least 500 µs and wait 50 ms after it goes high before the first SPI access. The pin map prints SCNn where the schematic and the chip say SCSn. WIZnet states that the module is hardware compatible with the WIZ820io. The blue W5500 boards of other makers have other headers and are not covered.", de: "Nur 3,3 V Versorgung: WIZnet nennt 2,97 bis 3,63 V und einen typischen Strom bis etwa 140 mA; das Modul hat keinen Regler. WIZnets Tabelle nennt 5,5 V als höchsten High-Eingangspegel für alle Pins, 5-V-Signale werden also vertragen, die Ausgänge schwingen bis 3,3 V. SPI-Modi 0 und 3. RSTn mindestens 500 µs auf low halten und nach dem Loslassen 50 ms bis zum ersten SPI-Zugriff warten. Das Pinbild schreibt SCNn, wo Schaltplan und Chip SCSn sagen. WIZnet nennt das Modul hardwarekompatibel zum WIZ820io. Die blauen W5500-Platinen anderer Hersteller haben andere Stiftleisten und sind nicht erfasst."}
+  tags: ["wiz850io", "w5500", "wiznet", "wiz820io", "ethernet", "lan", "netzwerk", "network", "rj45", "spi", "mosi", "miso", "sclk", "scsn", "intn", "rstn", "tcp/ip", "modul", "module", "stiftleiste", "belegung", "pinout"]
+  source: "WIZnet, WIZ850io documentation page (pin map figure, pin tables J1 and J2, DC characteristics, features, dimension drawing); WIZnet, schematic WIZ850io V1.1 (2024-02-26)"
+  shape:
+    type: board
+    connector: top
+    left: ["J1.1", "J1.2", "J1.3", "J1.4", "J1.5", "J1.6"]
+    right: ["J2.1", "J2.2", "J2.3", "J2.4", "J2.5", "J2.6"]
+  pins:
+    - {number: "J1.1", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "J1.2", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "J1.3", name: "MOSI", function: {en: "SPI data into the module", de: "SPI-Daten in das Modul"}, type: data}
+    - {number: "J1.4", name: "SCLK", function: {en: "SPI clock, input", de: "SPI-Takt, Eingang"}, type: data}
+    - {number: "J1.5", name: "SCSn", function: {en: "SPI chip select, input, active low (pin map: SCNn)", de: "SPI-Chipauswahl, Eingang, aktiv low (Pinbild: SCNn)"}, type: signal}
+    - {number: "J1.6", name: "INTn", function: {en: "Interrupt output, active low", de: "Interrupt-Ausgang, aktiv low"}, type: signal}
+    - {number: "J2.1", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "J2.2", name: "3.3V", function: {en: "3.3 V supply (2.97 to 3.63 V)", de: "3,3-V-Versorgung (2,97 bis 3,63 V)"}, type: power}
+    - {number: "J2.3", name: "3.3V", function: {en: "3.3 V supply (2.97 to 3.63 V)", de: "3,3-V-Versorgung (2,97 bis 3,63 V)"}, type: power}
+    - {number: "J2.4", name: "NC", function: {en: "Not connected", de: "Nicht belegt"}, type: nc}
+    - {number: "J2.5", name: "RSTn", function: {en: "Reset input, active low, at least 500 µs", de: "Reset-Eingang, aktiv low, mindestens 500 µs"}, type: signal}
+    - {number: "J2.6", name: "MISO", function: {en: "SPI data out of the module", de: "SPI-Daten aus dem Modul"}, type: data}
+
+- id: enc28j60_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Ethernetový modul ENC28J60 (2×5)", da: "ENC28J60-Ethernet-modul (2×5)", de: "ENC28J60-Ethernet-Modul (2×5)", el: "Μονάδα Ethernet ENC28J60 (2×5)", en: "ENC28J60 Ethernet module (2×5)", es: "Módulo Ethernet ENC28J60 (2×5)", fr: "Module Ethernet ENC28J60 (2×5)", hi: "ENC28J60 ईथरनेट मॉड्यूल (2×5)", it: "Modulo Ethernet ENC28J60 (2×5)", ja: "ENC28J60イーサネットモジュール(2×5)", nl: "ENC28J60-ethernetmodule (2×5)", "no": "ENC28J60-Ethernet-modul (2×5)", pl: "Moduł Ethernet ENC28J60 (2×5)", pt: "Módulo Ethernet ENC28J60 (2×5)", sv: "ENC28J60-Ethernet-modul (2×5)", zh: "ENC28J60 以太网模块(2×5)"}
+  doc: {en: "The common blue ENC28J60 Ethernet board (about 55 × 36 mm, HR911105A jack) with a 2 × 5 pin header. Drawn from the component side with the header at the left board edge and the RJ45 jack at the right; the board prints names and no numbers, so the pins are named by their silk screen.", de: "Die verbreitete blaue ENC28J60-Ethernet-Platine (etwa 55 × 36 mm, Buchse HR911105A) mit einer Stiftleiste 2 × 5. Gezeichnet von der Bauteilseite, die Stiftleiste am linken Platinenrand und die RJ45-Buchse rechts; die Platine trägt Namen und keine Nummern, deshalb heißen die Pins nach ihrem Aufdruck."}
+  notes: {en: "Supply 3.3 V: Microchip gives 3.1 to 3.6 V for the ENC28J60, and Keyestudio gives the same range for this board and wires VCC to 3.3 V. Do not feed 5 V. The inputs SI, SCK, CS and RESET are 5 V tolerant according to the datasheet; the outputs SO, INT and CLKOUT are 3.3 V signals. The silk screen prints two names per row next to the header: the left name belongs to the outer pin at the board edge, the right name to the inner pin. WOL is a leftover: the current datasheet has no wake-on-LAN pin and lists a reserved pin that must stay unconnected. Other ENC28J60 boards with other headers and supply voltages are on sale, and one vendor manual wires such a board to 5 V: the silk screen and the vendor's data decide. No document of the original maker was found.", de: "Versorgung 3,3 V: Microchip nennt für den ENC28J60 3,1 bis 3,6 V, und Keyestudio nennt für diese Platine denselben Bereich und legt VCC an 3,3 V. Keine 5 V anlegen. Die Eingänge SI, SCK, CS und RESET sind laut Datenblatt 5-V-tolerant; die Ausgänge SO, INT und CLKOUT sind 3,3-V-Signale. Der Aufdruck nennt neben der Stiftleiste zwei Namen pro Reihe: Der linke gehört zum äußeren Pin am Platinenrand, der rechte zum inneren. WOL ist ein Überbleibsel: Das aktuelle Datenblatt kennt keinen Wake-on-LAN-Pin und führt einen reservierten Pin, der frei bleiben muss. Es gibt andere ENC28J60-Platinen mit anderen Stiftleisten und Versorgungsspannungen, und ein Anbieterhandbuch schließt eine solche Platine an 5 V an: Aufdruck und Angaben des Anbieters entscheiden. Ein Dokument des ursprünglichen Herstellers wurde nicht gefunden."}
+  tags: ["enc28j60", "enc28j60 module", "ethernet", "lan", "netzwerk", "network", "rj45", "hr911105a", "spi", "so", "si", "sck", "cs", "int", "wol", "clkout", "reset", "keyestudio", "10base-t", "2x5", "10-pin", "10-polig", "modul", "module", "stiftleiste", "belegung", "pinout"]
+  source: "Microchip, ENC28J60 Stand-Alone Ethernet Controller with SPI Interface, DS39662E (features, table 1-1); Keyestudio, ENC28J60 SPI Ethernet Controller, module MD0099 / 181476 (board photo with silk screen, connection table, specifications); components101, ENC28J60 Ethernet Module (pinout figure)"
+  views:
+    plug: {en: "Pin header of the module, seen from above (component side, header at the left board edge, RJ45 jack at the right)", de: "Stiftleiste des Moduls, von oben gesehen (Bauteilseite, Stiftleiste am linken Platinenrand, RJ45-Buchse rechts)"}
+    socket: {en: "Socket that plugs onto the header, seen from its mating side", de: "Aufgesteckte Buchse, von ihrer Steckseite gesehen"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["CLKOUT", "INT"]}
+      - {pins: ["WOL", "SO"]}
+      - {pins: ["SI", "SCK"]}
+      - {pins: ["CS", "RESET"]}
+      - {pins: ["VCC", "GND"]}
+  pins:
+    - {number: "CLKOUT", name: "CLKOUT", function: {en: "Programmable clock output of the ENC28J60", de: "Programmierbarer Taktausgang des ENC28J60"}, type: signal}
+    - {number: "INT", name: "INT", function: {en: "Interrupt output, active low", de: "Interrupt-Ausgang, aktiv low"}, type: signal}
+    - {number: "WOL", name: "WOL", function: {en: "Printed WOL (wake on LAN); reserved in the current datasheet: leave free", de: "Aufdruck WOL (Wake on LAN); im aktuellen Datenblatt reserviert: frei lassen"}, type: nc}
+    - {number: "SO", name: "SO", function: {en: "SPI data out of the module (MISO); 3.3 V level", de: "SPI-Daten aus dem Modul (MISO); 3,3-V-Pegel"}, type: data}
+    - {number: "SI", name: "SI", function: {en: "SPI data into the module (MOSI); 5 V tolerant", de: "SPI-Daten in das Modul (MOSI); 5-V-tolerant"}, type: data}
+    - {number: "SCK", name: "SCK", function: {en: "SPI clock, input; 5 V tolerant", de: "SPI-Takt, Eingang; 5-V-tolerant"}, type: data}
+    - {number: "CS", name: "CS", function: {en: "SPI chip select, input; 5 V tolerant", de: "SPI-Chipauswahl, Eingang; 5-V-tolerant"}, type: signal}
+    - {number: "RESET", name: "RESET", function: {en: "Reset input, active low; 5 V tolerant", de: "Reset-Eingang, aktiv low; 5-V-tolerant"}, type: signal}
+    - {number: "VCC", name: "VCC", function: {en: "3.3 V supply (3.1 to 3.6 V); not 5 V", de: "3,3-V-Versorgung (3,1 bis 3,6 V); nicht 5 V"}, type: power}
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}

@@ -1041,5 +1041,8 @@
   "chibi_sensei.skip.storage_full": "onvoldoende opslagruimte",
   "chibi_sensei.skip.manifest_invalid": "ongeldige bestandslijst",
   "chibi_sensei.skip.gguf_invalid": "ongeldig GGUF-bestand",
-  "chibi_sensei.skip.unknown": "onbekende reden"
+  "chibi_sensei.skip.unknown": "onbekende reden",
+  "chibi_sensei.warning.smoke_failed": "De snelle controle na de training kreeg geen antwoord van het model. Het modelbestand blijft bewaard en de run geldt nog steeds als geslaagd. Probeer de chat in de stap Test; als het daar ook mislukt, train dan opnieuw.",
+  "chibi_sensei.warning.notebook_still_running": "Het Kaggle-notebook draait nog, dus AuraGo heeft het bewaard. Stop of verwijder het op Kaggle wanneer je het niet meer nodig hebt.",
+  "chibi_sensei.warning.submit_unknown_kept": "AuraGo heeft het notebook op Kaggle gevonden na een onzekere start, dus het Kaggle-rekenslot blijft gereserveerd totdat een beheerder het vrijgeeft in de Kaggle-app."
 }

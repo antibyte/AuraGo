@@ -691,7 +691,8 @@
                 if (disposed) return false;
                 const p = prompt || {};
                 const system = String(p.system || '');
-                if (system) { systemInput.value = system; dispatch({ type: 'system', text: system }); }
+                systemInput.value = system;
+                dispatch({ type: 'system', text: system });
                 input.value = String(p.user || '');
                 dispatch({ type: 'draft', text: input.value });
                 paintComposer();

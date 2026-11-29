@@ -344,15 +344,19 @@
     // ---- dialogs: documents and export -----------------------------------------------------------------------------------------
 
     async function openDocuments(inst) {
+        if (inst.disposed || !inst.project) return;
+        if (inst.root && inst.root.querySelector('[data-csn="documents-dialog"]')) return;
         const { el } = P;
         const t = inst.t;
+        const seq = inst.projectSeq;
         const pid = inst.project.id;
+        const stale = () => inst.disposed || seq !== inst.projectSeq || !inst.project || inst.project.id !== pid;
         const dlg = P.table.makeDialog(inst, t('chibi_sensei.documents.title'), 'documents-dialog');
         const error = el('p', { class: 'csn-error', role: 'alert', dataset: { csn: 'documents-error' } });
         error.hidden = true;
         const list = el('ul', { class: 'csn-history', dataset: { csn: 'documents-list' } });
         const showError = text => { error.textContent = text || ''; error.hidden = !text; };
-        const fail = err => { if (!inst.disposed && !(err && err.aborted)) showError(inst.handleError(err)); };
+        const fail = err => { if (!stale() && !(err && err.aborted)) showError(inst.handleError(err)); };
 
         // The desktop's confirm dialog, mounted inside this modal dialog: a body-level overlay would be inert behind it.
         async function confirmRemove(doc) {
@@ -365,10 +369,10 @@
             P.clear(list);
             inst.documents.forEach(doc => {
                 const remove = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'document-remove', id: doc.id }, ariaLabel: t('chibi_sensei.documents.remove', { name: doc.name }), text: t('chibi_sensei.review.action_drop'), onClick: async () => {
-                    if (!(await confirmRemove(doc)) || inst.disposed) return;
+                    if (!(await confirmRemove(doc)) || stale()) return;
                     try {
                         await inst.api.removeDocument(pid, doc.id);
-                        if (inst.disposed) return;
+                        if (stale()) return;
                         inst.documents = inst.documents.filter(d => d.id !== doc.id);
                         inst.bus.emit('documents', inst.documents);
                         inst.notify(t('chibi_sensei.documents.removed', { name: doc.name }), 'info');
@@ -389,11 +393,11 @@
             if (inst.readonly || typeof inst.ctx.openFileDialog !== 'function') return;
             showError('');
             let path = '';
-            try { path = pickedPath(await inst.ctx.openFileDialog({ title: t('chibi_sensei.documents.pick_title'), filters: [{ label: t('chibi_sensei.documents.filter'), extensions: ['txt', 'md', 'markdown'] }], initialPath: 'Documents' })); } catch (_) { path = ''; }
-            if (!path || inst.disposed) return;
+            try { path = pickedPath(await dlg.outside(() => inst.ctx.openFileDialog({ title: t('chibi_sensei.documents.pick_title'), filters: [{ label: t('chibi_sensei.documents.filter'), extensions: ['txt', 'md', 'markdown'] }], initialPath: 'Documents' }))); } catch (_) { path = ''; }
+            if (!path || stale()) return;
             try {
                 const doc = await inst.api.addDocument(pid, path);
-                if (inst.disposed) return;
+                if (stale()) return;
                 inst.documents = inst.documents.concat([doc]);
                 inst.bus.emit('documents', inst.documents);
                 inst.notify(t('chibi_sensei.documents.added', { name: doc.name }), 'info');
@@ -410,15 +414,23 @@
         dlg.content.appendChild(empty);
         dlg.content.appendChild(error);
         dlg.content.appendChild(el('div', { class: 'csn-actions' }, addBtn, el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'documents-close' }, text: t('chibi_sensei.editor.close'), onClick: dlg.close })));
-        try { inst.documents = await inst.api.listDocuments(pid); } catch (err) { fail(err); }
-        if (inst.disposed) return;
-        paint();
         dlg.open();
+        try {
+            const docs = await inst.api.listDocuments(pid);
+            if (stale()) { dlg.close(); return; }
+            inst.documents = docs;
+        } catch (err) { fail(err); }
+        if (stale()) { dlg.close(); return; }
+        paint();
     }
 
     function openExport(inst, ui) {
+        if (inst.disposed || !inst.project) return;
         const { el } = P;
         const t = inst.t;
+        const seq = inst.projectSeq;
+        const pid = inst.project.id;
+        const stale = () => inst.disposed || seq !== inst.projectSeq || !inst.project || inst.project.id !== pid;
         const dlg = P.table.makeDialog(inst, t('chibi_sensei.export.title'), 'export-dialog');
         const error = el('p', { class: 'csn-error', role: 'alert', dataset: { csn: 'export-error' } });
         error.hidden = true;
@@ -430,19 +442,19 @@
             error.hidden = true;
             let path = '';
             try {
-                path = pickedPath(await inst.ctx.saveFileDialog({ title: t('chibi_sensei.export.save_title'), defaultName: safeName(inst.project.name) + '-' + which.value + '.jsonl', initialPath: 'Documents', filters: [{ label: t('chibi_sensei.export.filter'), extensions: ['jsonl'] }] }));
+                path = pickedPath(await dlg.outside(() => inst.ctx.saveFileDialog({ title: t('chibi_sensei.export.save_title'), defaultName: safeName(inst.project.name) + '-' + which.value + '.jsonl', initialPath: 'Documents', filters: [{ label: t('chibi_sensei.export.filter'), extensions: ['jsonl'] }] })));
             } catch (_) { path = ''; }
-            if (!path || inst.disposed) return;
+            if (!path || stale()) return;
             next.disabled = true;
             try {
-                const job = await inst.api.startExport(inst.project.id, { workspace_path: path, which: which.value, overwrite: true });
-                if (inst.disposed) return;
+                const job = await inst.api.startExport(pid, { workspace_path: path, which: which.value, overwrite: true });
+                if (stale()) return;
                 ui.expect(job.id);
                 inst.applyJob(job);
                 inst.notify(t('chibi_sensei.export.started'), 'info');
                 dlg.close();
             } catch (err) {
-                if (inst.disposed || (err && err.aborted)) return;
+                if (stale() || (err && err.aborted)) return;
                 error.textContent = inst.handleError(err);
                 error.hidden = false;
                 next.disabled = false;

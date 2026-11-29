@@ -1041,5 +1041,8 @@
   "chibi_sensei.skip.storage_full": "存储空间不足",
   "chibi_sensei.skip.manifest_invalid": "文件列表无效",
   "chibi_sensei.skip.gguf_invalid": "GGUF 文件无效",
-  "chibi_sensei.skip.unknown": "原因不明"
+  "chibi_sensei.skip.unknown": "原因不明",
+  "chibi_sensei.warning.smoke_failed": "训练后的快速检查未收到模型响应。模型文件已保留，本次运行仍视为成功。请在“测试”步骤中尝试聊天；如果那里也失败，请重新训练。",
+  "chibi_sensei.warning.notebook_still_running": "Kaggle 笔记本仍在运行，因此 AuraGo 保留了它。不再需要时请在 Kaggle 上停止或删除它。",
+  "chibi_sensei.warning.submit_unknown_kept": "在启动状态不明确后，AuraGo 在 Kaggle 上找到了该笔记本，因此该 Kaggle 计算槽位将保持占用，直到管理员在 Kaggle 应用中释放它。"
 }

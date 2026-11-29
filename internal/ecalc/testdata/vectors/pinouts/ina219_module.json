@@ -1,0 +1,8 @@
+{"pinout": "ina219_module", "variants": [{"variant": "", "counts": {"power": 5, "ground": 1, "data": 2}, "pins": [
+  {"number": "VCC", "name": "Vcc", "type": "power", "ref": "Wolles Elektronikkiste INA219 module photo: header at the bottom, Vcc at the left (blue board), VCC (purple GY-219); Electropeak INA219 pinout figure: VCC at the end of the header; TI SBOS448G: 3 to 5.5 V supply"},
+  {"number": "SCL", "name": "Scl", "type": "data", "ref": "Wolles Elektronikkiste photo: third pin Scl / SCL; Electropeak figure: SCL third from the VCC end"},
+  {"number": "SDA", "name": "Sda", "type": "data", "ref": "Wolles Elektronikkiste photo: fourth pin Sda / SDA; Electropeak figure: SDA"},
+  {"number": "VIN-", "name": "Vin-", "type": "power", "ref": "Wolles Elektronikkiste photo: fifth pin Vin- / VIN-; Electropeak figure: Vin- (load terminal pin); TI pin functions: IN- negative side of the shunt, bus voltage measured from this pin to ground"},
+  {"number": "VIN+", "name": "Vin+", "type": "power", "ref": "Wolles Elektronikkiste photo: sixth pin Vin+ / VIN+; Electropeak figure: Vin+ (source terminal pin); TI pin functions: IN+ positive side of the shunt"},
+  {"number": "T.VIN-", "name": "Vin-", "type": "power", "ref": "Wolles Elektronikkiste photo: screw terminal at the top, Vin- at the left on both boards; Electropeak figure: terminal contact Vin-"},
+  {"number": "T.VIN+", "name": "Vin+", "type": "power", "ref": "Wolles Elektronikkiste photo: screw terminal, Vin+ at the right on both boards; Electropeak figure: terminal contact Vin+"}]}]}

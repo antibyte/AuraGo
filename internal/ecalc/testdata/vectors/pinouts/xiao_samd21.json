@@ -1,0 +1,63 @@
+{
+ "pinout": "xiao_samd21",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 2,
+    "ground": 1,
+    "io": 11
+   },
+   "pins": [
+    {
+     "number": "1",
+     "name": "D0",
+     "type": "io",
+     "ref": "Seeed front pinout figure: top left D0, A0, PA02, DAC; pinout sheet row PA02: VOUT, A0, D0; schematic v1.0 net PA02_A0_D0 at J2 pin 1"
+    },
+    {
+     "number": "5",
+     "name": "D4",
+     "type": "io",
+     "ref": "Seeed front pinout figure: D4, A4, PA08, I2C_SDA; pinout sheet row PA08: A4, D4, SDA; schematic v1.0 net PA8_A4_D4_SDA"
+    },
+    {
+     "number": "7",
+     "name": "D6",
+     "type": "io",
+     "ref": "Seeed front pinout figure: bottom left D6, A6, PB08, UART_TX; pinout sheet row PB08: A6, D6, TX; schematic v1.0 net PB08_A6_D6_TX"
+    },
+    {
+     "number": "8",
+     "name": "D7",
+     "type": "io",
+     "ref": "Seeed front pinout figure: bottom right D7, A7, PB09, UART_RX; pinout sheet row PB09: A7, D7, RX; schematic v1.0 net PB09_A7_D7_RX at J4 pin 1"
+    },
+    {
+     "number": "11",
+     "name": "D10",
+     "type": "io",
+     "ref": "Seeed front pinout figure: D10, A10, PA06, SPI_MOSI; pinout sheet row PA06: A10, D10; schematic v1.0 net PA6_A10_D10_MOSI at J4 pin 4"
+    },
+    {
+     "number": "12",
+     "name": "3V3",
+     "type": "power",
+     "ref": "Seeed front pinout figure: third right 3.3V-OUT; schematic v1.0 J4 pin 5 3V3 (U1 XC6206P332MR); KiCad symbol XIAO-SAMD21-SMD pin 12 3V3_OUT"
+    },
+    {
+     "number": "13",
+     "name": "GND",
+     "type": "ground",
+     "ref": "Seeed front pinout figure: second right GND; KiCad symbol pin 13 GND"
+    },
+    {
+     "number": "14",
+     "name": "5V",
+     "type": "power",
+     "ref": "Seeed front pinout figure: top right VBUS; schematic v1.0 J4 pin 7 net 5V, behind D4 B0540WS-7 from VBUS; KiCad symbol pin 14 VBUS"
+    }
+   ]
+  }
+ ]
+}

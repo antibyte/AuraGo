@@ -1,0 +1,5 @@
+{"pinout": "tm1637_display", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "data": 2}, "pins": [
+  {"number": "CLK", "name": "CLK", "type": "data", "ref": "Last Minute Engineers pinout figure, top pin CLK; Random Nerd Tutorials photo of the back, top pin CLK; Titan Micro TM1637 V2.4, CLK clock input"},
+  {"number": "DIO", "name": "DIO", "type": "data", "ref": "Last Minute Engineers figure, second pin DIO; Random Nerd Tutorials photo, second pin DIO; Titan Micro, DIO data input/output"},
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Last Minute Engineers figure, third pin VCC (3.3V to 5V); Random Nerd Tutorials photo, third pin VCC; Titan Micro, VDD 5 V"},
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Last Minute Engineers figure, bottom pin GND; Random Nerd Tutorials photo, bottom pin GND with the square pad"}]}]}

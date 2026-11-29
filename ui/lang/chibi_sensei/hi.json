@@ -1041,5 +1041,8 @@
   "chibi_sensei.skip.storage_full": "स्टोरेज में जगह कम है",
   "chibi_sensei.skip.manifest_invalid": "फ़ाइल सूची अमान्य",
   "chibi_sensei.skip.gguf_invalid": "GGUF फ़ाइल अमान्य",
-  "chibi_sensei.skip.unknown": "कारण अज्ञात"
+  "chibi_sensei.skip.unknown": "कारण अज्ञात",
+  "chibi_sensei.warning.smoke_failed": "प्रशिक्षण के बाद त्वरित जांच को मॉडल से कोई उत्तर नहीं मिला। मॉडल फ़ाइल सुरक्षित है और रन अभी भी सफल माना गया है। परीक्षण चरण में चैट आज़माएँ; यदि वहाँ भी विफल रहे, तो फिर से प्रशिक्षित करें।",
+  "chibi_sensei.warning.notebook_still_running": "Kaggle नोटबुक अभी भी चल रही है, इसलिए AuraGo ने इसे रखा है। जब इसकी आवश्यकता न हो तो इसे Kaggle पर रोकें या हटाएँ।",
+  "chibi_sensei.warning.submit_unknown_kept": "अनिश्चित शुरुआत के बाद AuraGo को Kaggle पर नोटबुक मिल गई, इसलिए Kaggle कंप्यूट स्लॉट तब तक आरक्षित रहेगा जब तक कोई व्यवस्थापक इसे Kaggle ऐप में मुक्त न कर दे।"
 }

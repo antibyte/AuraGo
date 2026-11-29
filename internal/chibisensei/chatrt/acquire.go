@@ -165,7 +165,7 @@ func (m *Manager) attach(ref ModelRef) (*instance, error) {
 	startCtx, cancel := context.WithTimeout(m.life, startTimeout)
 	now := m.now()
 	in := &instance{
-		key: ref.Key, started: now, lastUsed: now, ready: make(chan struct{}), slot: make(chan struct{}, 1),
+		key: ref.Key, started: now, lastUsed: now, ready: make(chan struct{}), startDone: make(chan struct{}), slot: make(chan struct{}, 1),
 		waiters: 1, cancelStart: cancel, selected: res.selected, ctxSize: cfg.ContextSize,
 		gone: make(chan struct{}), kill: make(chan struct{}), retired: make(chan struct{}), predecessor: after,
 	}
@@ -179,6 +179,7 @@ func (m *Manager) attach(ref ModelRef) (*instance, error) {
 // startInstance runs in its own goroutine, bounded by startCtx (6 minutes, Close and StopAll cancel it).
 func (m *Manager) startInstance(ctx context.Context, in *instance, ref ModelRef, cfg Config, res resolution) {
 	defer m.wg.Done()
+	defer close(in.startDone)
 	defer in.cancelStart()
 	if in.predecessor != nil {
 		select {
@@ -339,14 +340,14 @@ func (i *Instance) Chat(ctx context.Context, req ChatRequest, onDelta func(text 
 	if ctx.Err() != nil {
 		return ChatStats{}, ctx.Err()
 	}
-	i.m.mu.Lock()
-	stopping := i.in.stopping
-	i.m.mu.Unlock()
-	if stopping {
-		return ChatStats{}, ErrStopped
-	}
 	if errors.Is(err, ErrContext) {
 		return ChatStats{}, err
+	}
+	i.m.mu.Lock()
+	stopped := i.in.forceStopped
+	i.m.mu.Unlock()
+	if stopped {
+		return ChatStats{}, ErrStopped
 	}
 	if procDead(i.in) {
 		i.m.mu.Lock()

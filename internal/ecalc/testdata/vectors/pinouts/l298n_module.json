@@ -1,0 +1,7 @@
+{"pinout": "l298n_module", "variants": [{"variant": "", "counts": {"power": 2, "ground": 1, "signal": 10}, "pins": [
+  {"number": "12V", "name": "+12V", "type": "power", "ref": "Joy-IT MotoDriver2 manual 19.05.2017, section 2: pin 4 Stromversorgung +, leftmost of the 3-way terminal; Last Minute Engineers pinout figure: silk +12V, VS; components101 pinout figure: 12V at the outer end"},
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Joy-IT section 2: pin 5 Stromversorgung GND (middle); Last Minute Engineers figure: GND; components101 figure: GND (middle)"},
+  {"number": "5V", "name": "+5V", "type": "power", "ref": "Joy-IT section 2: pin 6, 5V Ausgang (wenn Jumper 3 gesetzt), next to the control header; Last Minute Engineers figure: silk +5V, VSS; ST L298 datasheet, pin functions: VSS = supply voltage for the logic blocks, 4.5 to 7 V"},
+  {"number": "ENA", "name": "ENA", "type": "signal", "ref": "Last Minute Engineers figure: ENA first pin of the header beside +5V; Joy-IT pin 7, DC Motor 1 Jumper; ST L298 pin functions: Enable A, TTL compatible, L state disables bridge A"},
+  {"number": "IN3", "name": "IN3", "type": "signal", "ref": "Last Minute Engineers figure: header ENA IN1 IN2 IN3 IN4 ENB; Joy-IT pin 10 Input 3; ST L298 pin functions: Input 3, input of bridge B"},
+  {"number": "OUT3", "name": "OUT3", "type": "signal", "ref": "Joy-IT photo: silk OUT3 at the lower screw of the right terminal (pin 13); Last Minute Engineers figure: OUT3 below OUT4; ST L298 pin functions: Out 3, output of bridge B"}]}]}

@@ -1548,6 +1548,7 @@
   "desktop.ecalc_group_general": "一般",
   "desktop.ecalc_group_ics": "IC",
   "desktop.ecalc_group_materials": "材料",
+  "desktop.ecalc_group_modules": "モジュールとセンサー",
   "desktop.ecalc_group_pc_power": "PC電源とファン",
   "desktop.ecalc_group_vehicle_mains": "車両と商用電源",
   "desktop.ecalc_guide_values": "目安の値です。適用される規格が優先されます。",

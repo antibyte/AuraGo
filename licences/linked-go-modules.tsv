@@ -66,7 +66,6 @@ github.com/go-webauthn/webauthn	BSD-3-Clause	LICENSE
 github.com/go-webauthn/x	BSD-3-Clause	LICENSE
 github.com/gobwas/glob	MIT	LICENSE
 github.com/gobwas/httphead	MIT	LICENSE
-github.com/gobwas/pool	MIT	LICENSE
 github.com/gobwas/ws	MIT	LICENSE
 github.com/gocolly/colly/v2	Apache-2.0	LICENSE.txt
 github.com/godbus/dbus/v5	BSD-2-Clause	LICENSE

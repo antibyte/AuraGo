@@ -1,0 +1,550 @@
+# Sensor and clock breakout modules of the modules group (motion, climate, light, distance, current, ADC, real-time
+# clock, encoder, joystick). Most are unbranded boards without a maker document: the header order rests on vendor
+# documents, the signals on the chip maker's datasheet. The sources behind every item are in
+# documentation/ecalc-sources/pinouts/modules/; a changed pin updates that record, this file and the item's vector together.
+
+- id: gy_521
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "GY-521 (MPU-6050)", da: "GY-521 (MPU-6050)", de: "GY-521 (MPU-6050)", el: "GY-521 (MPU-6050)", en: "GY-521 (MPU-6050)", es: "GY-521 (MPU-6050)", fr: "GY-521 (MPU-6050)", hi: "GY-521 (MPU-6050)", it: "GY-521 (MPU-6050)", ja: "GY-521 (MPU-6050)", nl: "GY-521 (MPU-6050)", "no": "GY-521 (MPU-6050)", pl: "GY-521 (MPU-6050)", pt: "GY-521 (MPU-6050)", sv: "GY-521 (MPU-6050)", zh: "GY-521 (MPU-6050)"}
+  doc: {en: "The 8-pin header of the GY-521 breakout board with the InvenSense MPU-6050 accelerometer and gyroscope (I2C). The board prints names and no numbers, so the pins are named by the silk screen; drawn from the component side with the header at the bottom.", de: "Die 8-polige Stiftleiste der Breakout-Platine GY-521 mit dem Beschleunigungs- und Drehratensensor MPU-6050 von InvenSense (I2C). Die Platine druckt Namen und keine Nummern, deshalb heißen die Pins wie der Aufdruck; gezeichnet von der Bauteilseite, Stiftleiste unten."}
+  notes: {en: "Supply 3.3 to 5 V at VCC (Joy-IT): an on-board low-dropout regulator feeds the chip, which itself runs on 2.375 to 3.46 V. The logic level is 3.3 V (Joy-IT), and InvenSense allows at most VDD + 0.5 V on SCL, SDA, AD0 and INT, so 5 V signals or pull-ups to 5 V do not belong on these pins (that follows from the chip's limits, it is not a vendor statement). I2C address 0x68 with AD0 low and 0x69 with AD0 high; Last Minute Engineers states a 4.7 kΩ pull-down on the board, so an open AD0 gives 0x68. XDA and XCL are the chip's auxiliary I2C bus, on which the MPU-6050 is the master of a further sensor; leave them free otherwise. The board has no maker document: the order rests on vendor documents. Clones differ, so the silk screen decides.", de: "Versorgung 3,3 bis 5 V an VCC (Joy-IT): Ein Low-Drop-Regler auf der Platine speist den Chip, der selbst mit 2,375 bis 3,46 V läuft. Der Logikpegel ist 3,3 V (Joy-IT), und InvenSense erlaubt an SCL, SDA, AD0 und INT höchstens VDD + 0,5 V; 5-V-Signale oder Pull-ups nach 5 V gehören deshalb nicht an diese Pins (das folgt aus den Grenzwerten des Chips, es ist keine Aussage eines Anbieters). I2C-Adresse 0x68 mit AD0 auf Low und 0x69 mit AD0 auf High; Last Minute Engineers nennt einen Pull-down von 4,7 kΩ auf der Platine, ein offener AD0 ergibt also 0x68. XDA und XCL sind der Hilfs-I2C-Bus des Chips, an dem der MPU-6050 Master eines weiteren Sensors ist; sonst frei lassen. Für die Platine gibt es kein Herstellerdokument: Die Reihenfolge stützt sich auf Anbieterdokumente. Nachbauten weichen ab, deshalb entscheidet der Aufdruck."}
+  tags: ["gy-521", gy521, "mpu-6050", mpu6050, "mpu 6050", invensense, tdk, imu, accelerometer, beschleunigungssensor, gyroscope, gyroskop, gyro, "6-axis", "6 dof", i2c, "0x68", "0x69", ad0, xda, xcl, int, "8-pin", "8-polig", sensor, modul, module, breakout, pinout, belegung, stiftleiste]
+  source: "Joy-IT, SEN-MPU6050 datasheet of 2021-11-04 (photo, key features); AZ-Delivery, GY-521 Datenblatt (5. Pin Assignment, 6. Connection Diagram); Last Minute Engineers, MPU6050 module tutorial (hardware overview, pinout); InvenSense, MPU-6000 and MPU-6050 Product Specification PS-MPU-6000A-00 revision 3.4 (sections 6.9, 7.1, 9.2)"
+  views:
+    plug: {en: "Module seen from the component side (chip facing you, header at the bottom)", de: "Modul von der Bauteilseite gesehen (Chip zum Betrachter, Stiftleiste unten)"}
+    socket: {en: "Module seen from the solder side (header at the bottom)", de: "Modul von der Lötseite gesehen (Stiftleiste unten)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["VCC", "GND", "SCL", "SDA", "XDA", "XCL", "AD0", "INT"]}
+  pins:
+    - {number: "VCC", name: "VCC", function: {en: "Supply 3.3 to 5 V (Joy-IT), input of the on-board regulator", de: "Versorgung 3,3 bis 5 V (Joy-IT), Eingang des Reglers auf der Platine"}, type: power}
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "SCL", name: "SCL", function: {en: "I2C clock, 3.3 V level", de: "I2C-Takt, 3,3-V-Pegel"}, type: data}
+    - {number: "SDA", name: "SDA", function: {en: "I2C data, 3.3 V level", de: "I2C-Daten, 3,3-V-Pegel"}, type: data}
+    - {number: "XDA", name: "XDA", function: {en: "Auxiliary I2C data (AUX_DA): the chip is master here for an external sensor", de: "Hilfs-I2C-Daten (AUX_DA): der Chip ist hier Master für einen externen Sensor"}, type: data}
+    - {number: "XCL", name: "XCL", function: {en: "Auxiliary I2C clock (AUX_CL) for an external sensor", de: "Hilfs-I2C-Takt (AUX_CL) für einen externen Sensor"}, type: data}
+    - {number: "AD0", name: "AD0", function: {en: "I2C address select: low = 0x68, high = 0x69", de: "I2C-Adresswahl: low = 0x68, high = 0x69"}, type: signal}
+    - {number: "INT", name: "INT", function: {en: "Interrupt output", de: "Interrupt-Ausgang"}, type: signal}
+
+- id: bme280_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "GY-BME280 (4 piny, I2C)", da: "GY-BME280 (4-polet, I2C)", de: "GY-BME280 (4-polig, I2C)", el: "GY-BME280 (4 ακίδων, I2C)", en: "GY-BME280 (4-pin, I2C)", es: "GY-BME280 (4 pines, I2C)", fr: "GY-BME280 (4 broches, I2C)", hi: "GY-BME280 (4-पिन, I2C)", it: "GY-BME280 (4 pin, I2C)", ja: "GY-BME280(4ピン、I2C)", nl: "GY-BME280 (4-polig, I2C)", "no": "GY-BME280 (4-pinners, I2C)", pl: "GY-BME280 (4 piny, I2C)", pt: "GY-BME280 (4 pinos, I2C)", sv: "GY-BME280 (4-polig, I2C)", zh: "GY-BME280(4 针,I2C)"}
+  doc: {en: "The 4-pin I2C version of the GY-BME280 breakout board with the Bosch BME280 pressure, humidity and temperature sensor, the version with a 3.3 V regulator and a level translator. The board prints names and no numbers; drawn from the component side with the header at the bottom.", de: "Die 4-polige I2C-Ausführung der Breakout-Platine GY-BME280 mit dem Druck-, Feuchte- und Temperatursensor BME280 von Bosch, die Ausführung mit 3,3-V-Regler und Pegelwandler. Die Platine druckt Namen und keine Nummern; gezeichnet von der Bauteilseite, Stiftleiste unten."}
+  notes: {en: "Supply 3.3 to 5 V at VIN: AZ-Delivery and Last Minute Engineers both state an on-board 3.3 V regulator (LM6206) and a level translator for SCL and SDA, so the board can be used with 3.3 V and 5 V controllers. The chip itself runs on 1.71 to 3.6 V. I2C address 0x76 by default; Last Minute Engineers describes a solder jumper on the board that changes it to 0x77 (Bosch: SDO low = 0x76, high = 0x77). The silk screen of this board reads BME/BMP280: it is sold with either chip, and the BMP280 has no humidity sensor, so check the chip. The 6-pin version (GY-BME280-3.3, silk VCC GND SCL SDA CSB SDO, the board of the item bmp280_module) adds CSB and SDO for SPI and for the address, but has neither regulator nor level translator: 3.3 V only. The boards of Adafruit and SparkFun are other boards and are not covered. No maker document exists; clones differ, so the silk screen decides.", de: "Versorgung 3,3 bis 5 V an VIN: AZ-Delivery und Last Minute Engineers nennen beide einen 3,3-V-Regler (LM6206) und einen Pegelwandler für SCL und SDA auf der Platine, sie passt also an Controller mit 3,3 V und mit 5 V. Der Chip selbst läuft mit 1,71 bis 3,6 V. I2C-Adresse ab Werk 0x76; Last Minute Engineers beschreibt eine Lötbrücke auf der Platine, die auf 0x77 umstellt (Bosch: SDO low = 0x76, high = 0x77). Der Aufdruck dieser Platine lautet BME/BMP280: Sie wird mit beiden Chips verkauft, und der BMP280 hat keinen Feuchtesensor, deshalb den Chip prüfen. Die 6-polige Ausführung (GY-BME280-3.3, Aufdruck VCC GND SCL SDA CSB SDO, die Platine des Eintrags bmp280_module) bringt zusätzlich CSB und SDO für SPI und für die Adresse, hat aber weder Regler noch Pegelwandler: nur 3,3 V. Die Platinen von Adafruit und SparkFun sind andere Platinen und nicht erfasst. Ein Herstellerdokument gibt es nicht; Nachbauten weichen ab, deshalb entscheidet der Aufdruck."}
+  tags: [bme280, "gy-bme280", gybme280, "bme/bmp280", bosch, pressure, luftdruck, barometer, humidity, luftfeuchtigkeit, feuchte, temperature, temperatur, i2c, "0x76", "0x77", vin, scl, sda, "4-pin", "4-polig", sensor, modul, module, breakout, pinout, belegung, stiftleiste]
+  source: "AZ-Delivery, GY-BME280 Barometrischer Sensor Modul Datenblatt (1. Specifications, 2. Pinout with photo, 3. Connection Diagram); Last Minute Engineers, BME280 module tutorial (hardware overview, pinout); Bosch Sensortec, BME280 data sheet BST-BME280-DS002 revision 1.24 (sections 1.1, 2, 6.2); ProtoSupplies, GY-BME280 module page, and Handson Technology, BMP280 user guide, for the 6-pin version"
+  views:
+    plug: {en: "Module seen from the component side (sensor facing you, header at the bottom)", de: "Modul von der Bauteilseite gesehen (Sensor zum Betrachter, Stiftleiste unten)"}
+    socket: {en: "Module seen from the solder side (header at the bottom)", de: "Modul von der Lötseite gesehen (Stiftleiste unten)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["VIN", "GND", "SCL", "SDA"]}
+  pins:
+    - {number: "VIN", name: "VIN", function: {en: "Supply 3.3 to 5 V, input of the on-board 3.3 V regulator", de: "Versorgung 3,3 bis 5 V, Eingang des 3,3-V-Reglers auf der Platine"}, type: power}
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "SCL", name: "SCL", function: {en: "I2C clock, through the level translator", de: "I2C-Takt, über den Pegelwandler"}, type: data}
+    - {number: "SDA", name: "SDA", function: {en: "I2C data, through the level translator", de: "I2C-Daten, über den Pegelwandler"}, type: data}
+
+- id: bmp280_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "GY-BMP280 (6 pinů)", da: "GY-BMP280 (6-polet)", de: "GY-BMP280 (6-polig)", el: "GY-BMP280 (6 ακίδων)", en: "GY-BMP280 (6-pin)", es: "GY-BMP280 (6 pines)", fr: "GY-BMP280 (6 broches)", hi: "GY-BMP280 (6-पिन)", it: "GY-BMP280 (6 pin)", ja: "GY-BMP280(6ピン)", nl: "GY-BMP280 (6-polig)", "no": "GY-BMP280 (6-pinners)", pl: "GY-BMP280 (6 pinów)", pt: "GY-BMP280 (6 pinos)", sv: "GY-BMP280 (6-polig)", zh: "GY-BMP280(6 针)"}
+  doc: {en: "The 6-pin header of the GY-BMP280 breakout board (also GY-BMP280-3.3, silk screen GY-BME/P280) with the Bosch BMP280 pressure and temperature sensor, for I2C or SPI. The board prints names and no numbers; drawn from the component side with the header at the bottom.", de: "Die 6-polige Stiftleiste der Breakout-Platine GY-BMP280 (auch GY-BMP280-3.3, Aufdruck GY-BME/P280) mit dem Druck- und Temperatursensor BMP280 von Bosch, für I2C oder SPI. Die Platine druckt Namen und keine Nummern; gezeichnet von der Bauteilseite, Stiftleiste unten."}
+  notes: {en: "3.3 V only: the board has neither a regulator nor a level shifter (Handson Technology, components101), and the chip runs on 1.71 to 3.6 V with an absolute maximum of 4.25 V at the supply pins and VDDIO + 0.3 V at the interface pins. A 5 V controller needs a 3.3 V supply and a level shifter. Handson's pinout picture prints \"+3.3V/5V\" at VCC, against its own text and schematic: do not feed 5 V. I2C is selected while CSB is high, which a pull-up on the board does; pulling CSB low selects SPI (SCL = SCK, SDA = SDI/MOSI, SDO = MISO). I2C address 0x76 with SDO low or open (pull-down on the board), 0x77 with SDO at VCC. Handson's schematic shows 10 kΩ pull-ups on SCL, SDA and CSB and 10 kΩ from SDO to ground. The same board is sold with a BME280 (GY-BME280-3.3). No maker document exists; clones differ, so the silk screen decides.", de: "Nur 3,3 V: Die Platine hat weder Regler noch Pegelwandler (Handson Technology, components101), und der Chip läuft mit 1,71 bis 3,6 V bei einem absoluten Grenzwert von 4,25 V an den Versorgungspins und VDDIO + 0,3 V an den Schnittstellenpins. Ein 5-V-Controller braucht eine 3,3-V-Versorgung und einen Pegelwandler. Handsons Belegungsbild druckt an VCC \"+3.3V/5V\", gegen den eigenen Text und Schaltplan: keine 5 V anlegen. I2C ist gewählt, solange CSB high ist, wofür ein Pull-up auf der Platine sorgt; CSB auf Low wählt SPI (SCL = SCK, SDA = SDI/MOSI, SDO = MISO). I2C-Adresse 0x76 mit SDO auf Low oder offen (Pull-down auf der Platine), 0x77 mit SDO an VCC. Handsons Schaltplan zeigt 10 kΩ Pull-ups an SCL, SDA und CSB und 10 kΩ von SDO nach Masse. Dieselbe Platine wird mit einem BME280 verkauft (GY-BME280-3.3). Ein Herstellerdokument gibt es nicht; Nachbauten weichen ab, deshalb entscheidet der Aufdruck."}
+  tags: [bmp280, "gy-bmp280", gybmp280, "gy-bmp280-3.3", "gy-bme/p280", bosch, pressure, luftdruck, barometer, altimeter, temperature, temperatur, i2c, spi, "0x76", "0x77", csb, sdo, scl, sda, "6-pin", "6-polig", sensor, modul, module, breakout, pinout, belegung, stiftleiste]
+  source: "Handson Technology, BMP280 Barometric Pressure & Temperature Module user guide SSR1043 (pinout picture, schematic, pin connection); components101, GY-BMP280 module (pin configuration); startingelectronics.org, GY-BMP280-3.3 pressure sensor module pinout; Bosch Sensortec, BMP280 data sheet BST-BMP280-DS001 revision 1.26 (sections 1, 2, 5.1, 5.2)"
+  views:
+    plug: {en: "Module seen from the component side (sensor facing you, header at the bottom)", de: "Modul von der Bauteilseite gesehen (Sensor zum Betrachter, Stiftleiste unten)"}
+    socket: {en: "Module seen from the solder side (header at the bottom)", de: "Modul von der Lötseite gesehen (Stiftleiste unten)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["VCC", "GND", "SCL", "SDA", "CSB", "SDO"]}
+  pins:
+    - {number: "VCC", name: "VCC", function: {en: "Supply 3.3 V (chip: 1.71 to 3.6 V); not 5 V", de: "Versorgung 3,3 V (Chip: 1,71 bis 3,6 V); nicht 5 V"}, type: power}
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "SCL", name: "SCL", function: {en: "I2C clock; in SPI mode the clock SCK", de: "I2C-Takt; im SPI-Betrieb der Takt SCK"}, type: data}
+    - {number: "SDA", name: "SDA", function: {en: "I2C data; in SPI mode data into the chip (SDI, MOSI)", de: "I2C-Daten; im SPI-Betrieb Daten in den Chip (SDI, MOSI)"}, type: data}
+    - {number: "CSB", name: "CSB", function: {en: "Interface select and SPI chip select: high or open = I2C, low = SPI", de: "Schnittstellenwahl und SPI-Chipauswahl: high oder offen = I2C, low = SPI"}, type: signal}
+    - {number: "SDO", name: "SDO", function: {en: "I2C address select: low or open = 0x76, high = 0x77; in SPI mode data out (MISO)", de: "I2C-Adresswahl: low oder offen = 0x76, high = 0x77; im SPI-Betrieb Datenausgang (MISO)"}, type: data}
+
+- id: dht11_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Modul DHT11 (3 piny)", da: "DHT11-modul (3-polet)", de: "DHT11-Modul (3-polig)", el: "Μονάδα DHT11 (3 ακίδων)", en: "DHT11 module (3-pin)", es: "Módulo DHT11 (3 pines)", fr: "Module DHT11 (3 broches)", hi: "DHT11 मॉड्यूल (3-पिन)", it: "Modulo DHT11 (3 pin)", ja: "DHT11モジュール(3ピン)", nl: "DHT11-module (3-polig)", "no": "DHT11-modul (3-pinners)", pl: "Moduł DHT11 (3 piny)", pt: "Módulo DHT11 (3 pinos)", sv: "DHT11-modul (3-polig)", zh: "DHT11 模块(3 针)"}
+  doc: {en: "The Aosong DHT11 humidity and temperature sensor on a 3-pin carrier board. Two carriers with different pin orders are shown as variants. The boards print names and no numbers: positions 1 to 3 count from the left, seen from the front (grille facing you, pins down).", de: "Der Feuchte- und Temperatursensor DHT11 von Aosong auf einer 3-poligen Trägerplatine. Zwei Träger mit verschiedener Pinfolge sind als Varianten gezeigt. Die Platinen drucken Namen und keine Nummern: Die Positionen 1 bis 3 zählen von links, von vorn gesehen (Gitter zum Betrachter, Pins unten)."}
+  notes: {en: "The pin order of DHT11 carriers is not standardised: on the two boards shown here, supply and data change places, and further layouts are on sale that were not verified. Wire by the silk screen (+ or VCC, - or GND, S, OUT or DATA), never by position. Supply 3.3 to 5.5 V (Aosong). The data line is a single-bus line like that of the DHT22, whose level follows the supply; both carriers already carry the pull-up resistor, so none is needed outside. Read the sensor at most every 2 s (Aosong). The bare 4-pin DHT11 has the pin order of the item dht22: 1 VDD, 2 DATA, 3 NC, 4 GND, seen from the front with pins down, and needs an external pull-up (Aosong: about 4.7 kΩ).", de: "Die Pinfolge von DHT11-Trägern ist nicht genormt: Auf den zwei hier gezeigten Platinen tauschen Versorgung und Daten den Platz, und es sind weitere Belegungen im Handel, die nicht geprüft wurden. Nach dem Aufdruck verdrahten (+ oder VCC, - oder GND, S, OUT oder DATA), nie nach der Position. Versorgung 3,3 bis 5,5 V (Aosong). Die Datenleitung ist eine Eindrahtleitung wie beim DHT22, deren Pegel der Versorgung folgt; beide Träger haben den Pull-up-Widerstand schon an Bord, außen ist keiner nötig. Den Sensor höchstens alle 2 s auslesen (Aosong). Der bloße 4-polige DHT11 hat die Pinfolge des Eintrags dht22: 1 VDD, 2 DATA, 3 NC, 4 GND, von vorn gesehen mit den Pins nach unten, und braucht einen externen Pull-up (Aosong: etwa 4,7 kΩ)."}
+  tags: [dht11, "dht 11", "ky-015", ky015, aosong, humidity, feuchte, luftfeuchtigkeit, temperature, temperatur, hygrometer, "single bus", data, out, "3-pin", "3-polig", sensor, modul, module, breakout, dht, pinout, belegung, stiftleiste]
+  source: "Last Minute Engineers, DHT11 module tutorial (pinout figure); components101, DHT11 temperature and humidity sensor (pin tables and figure); Joy-IT, SensorKit KY-015 (photo, pin assignment tables); arduinomodules.info, KY-015 temperature and humidity sensor module (pinout table); Aosong, DHT11 product manual V1.3 of 2017-03-31 (pin list, electrical characteristics); AZ-Delivery, DHT11 Temperatursensor Datenblatt (bare sensor)"
+  views:
+    plug: {en: "Module seen from the front (sensor grille facing you, pins down)", de: "Modul von vorn gesehen (Sensorgitter zum Betrachter, Pins unten)"}
+    socket: {en: "Module seen from the back (solder side, pins down)", de: "Modul von hinten gesehen (Lötseite, Pins unten)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["1", "2", "3"]}
+  variants:
+    - id: plus_out_minus
+      name: {en: "Carrier marked + OUT -", de: "Träger mit Aufdruck + OUT -"}
+      pins:
+        - {number: "1", name: "+", function: {en: "Supply VCC, 3.3 to 5.5 V", de: "Versorgung VCC, 3,3 bis 5,5 V"}, type: power}
+        - {number: "2", name: "OUT", function: {en: "Single-bus data line, pull-up on the board", de: "Eindraht-Datenleitung, Pull-up auf der Platine"}, type: data}
+        - {number: "3", name: "-", function: {en: "Ground", de: "Masse"}, type: ground}
+    - id: ky015
+      name: {en: "KY-015 (marked S and -)", de: "KY-015 (Aufdruck S und -)"}
+      pins:
+        - {number: "1", name: "S", function: {en: "Single-bus data line (signal), pull-up on the board", de: "Eindraht-Datenleitung (Signal), Pull-up auf der Platine"}, type: data}
+        - {number: "2", name: "+V", function: {en: "Supply, 3.3 to 5.5 V (middle pin, not marked)", de: "Versorgung, 3,3 bis 5,5 V (mittlerer Pin, ohne Aufdruck)"}, type: power}
+        - {number: "3", name: "-", function: {en: "Ground", de: "Masse"}, type: ground}
+
+- id: hc_sr501
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "HC-SR501 (PIR)", da: "HC-SR501 (PIR)", de: "HC-SR501 (PIR)", el: "HC-SR501 (PIR)", en: "HC-SR501 (PIR)", es: "HC-SR501 (PIR)", fr: "HC-SR501 (PIR)", hi: "HC-SR501 (PIR)", it: "HC-SR501 (PIR)", ja: "HC-SR501 (PIR)", nl: "HC-SR501 (PIR)", "no": "HC-SR501 (PIR)", pl: "HC-SR501 (PIR)", pt: "HC-SR501 (PIR)", sv: "HC-SR501 (PIR)", zh: "HC-SR501 (PIR)"}
+  doc: {en: "The 3-pin header of the HC-SR501 passive infrared motion sensor: supply, output, ground. The pins are named by their signals; drawn from the component side (trimmers and jumper facing you) with the header at the bottom edge. Seen from the lens side the order is mirrored.", de: "Die 3-polige Stiftleiste des Passiv-Infrarot-Bewegungsmelders HC-SR501: Versorgung, Ausgang, Masse. Die Pins heißen wie ihre Signale; gezeichnet von der Bauteilseite (Trimmer und Jumper zum Betrachter), Stiftleiste an der unteren Kante. Von der Linsenseite gesehen ist die Reihenfolge gespiegelt."}
+  notes: {en: "Supply 5 to 20 V DC (Handson Technology; Last Minute Engineers gives 4.5 to 20 V, Joy-IT 5 V); a 3.3 V regulator on the board feeds the circuit. OUT is a 3.3 V logic signal, high while motion is detected, and can be read directly by 3.3 V and 5 V controllers. Jumper: L = single trigger (the output time is not extended), H = repeat trigger (every new motion restarts the time); Joy-IT ships with repeat trigger. Two trimmers: time delay (how long OUT stays high; Handson about 3 or 5 s to 5 min, Last Minute Engineers 1 s to 3 min) and sensitivity (range about 3 to 7 m). In the drawn view Handson's figure shows the time trimmer at the top left, the sensitivity trimmer at the top right and the jumper at the right edge. Which way the sensitivity trimmer turns is given differently by Joy-IT and Last Minute Engineers, so try it. After power-up the sensor needs up to a minute before the output is valid. No maker document exists; clones differ, so check the silk screen of the board.", de: "Versorgung 5 bis 20 V DC (Handson Technology; Last Minute Engineers nennt 4,5 bis 20 V, Joy-IT 5 V); ein 3,3-V-Regler auf der Platine speist die Schaltung. OUT ist ein 3,3-V-Logiksignal, high solange Bewegung erkannt wird, und lässt sich von Controllern mit 3,3 V und mit 5 V direkt lesen. Jumper: L = Einzelauslösung (die Ausgabezeit wird nicht verlängert), H = Mehrfachauslösung (jede neue Bewegung startet die Zeit neu); Joy-IT liefert mit Mehrfachauslösung. Zwei Trimmer: Haltezeit (wie lange OUT high bleibt; Handson etwa 3 oder 5 s bis 5 min, Last Minute Engineers 1 s bis 3 min) und Empfindlichkeit (Reichweite etwa 3 bis 7 m). In der gezeichneten Ansicht zeigt Handsons Bild den Zeit-Trimmer oben links, den Empfindlichkeits-Trimmer oben rechts und den Jumper am rechten Rand. Die Drehrichtung des Empfindlichkeits-Trimmers geben Joy-IT und Last Minute Engineers verschieden an, also ausprobieren. Nach dem Einschalten braucht der Sensor bis zu einer Minute, bevor der Ausgang gültig ist. Ein Herstellerdokument gibt es nicht; Nachbauten weichen ab, deshalb den Aufdruck der Platine prüfen."}
+  tags: ["hc-sr501", hcsr501, sr501, pir, "motion sensor", bewegungsmelder, bewegungssensor, "passive infrared", infrarot, biss0001, out, jumper, trigger, trimmer, "3-pin", "3-polig", sensor, modul, module, pinout, belegung, stiftleiste]
+  source: "Handson Technology, HC-SR501 Passive Infrared (PIR) Motion Sensor user guide SSR1005 (brief data, pin outs and controls with figure); Joy-IT, SEN-HC-SR501 manual of 2024-04-16 (adjusting the sensor, connection figure) and datasheet of 2020-09-23; Last Minute Engineers, HC-SR501 PIR sensor tutorial (pinout figure, hardware overview)"
+  views:
+    plug: {en: "Module seen from the component side (trimmers and jumper facing you, header at the bottom)", de: "Modul von der Bauteilseite gesehen (Trimmer und Jumper zum Betrachter, Stiftleiste unten)"}
+    socket: {en: "Module seen from the lens side (dome facing you, header edge at the bottom)", de: "Modul von der Linsenseite gesehen (Kuppel zum Betrachter, Kante mit der Stiftleiste unten)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["VCC", "OUT", "GND"]}
+  pins:
+    - {number: "VCC", name: "VCC", function: {en: "Supply 5 to 20 V DC", de: "Versorgung 5 bis 20 V DC"}, type: power}
+    - {number: "OUT", name: "OUT", function: {en: "Output: high (3.3 V) while motion is detected, low otherwise", de: "Ausgang: high (3,3 V) solange Bewegung erkannt wird, sonst low"}, type: signal}
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+
+- id: ky_040
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "KY-040 (rotační enkodér)", da: "KY-040 (drejeencoder)", de: "KY-040 (Drehgeber)", el: "KY-040 (περιστροφικός κωδικοποιητής)", en: "KY-040 (rotary encoder)", es: "KY-040 (codificador rotatorio)", fr: "KY-040 (encodeur rotatif)", hi: "KY-040 (रोटरी एनकोडर)", it: "KY-040 (encoder rotativo)", ja: "KY-040(ロータリーエンコーダ)", nl: "KY-040 (draai-encoder)", "no": "KY-040 (roterende enkoder)", pl: "KY-040 (enkoder obrotowy)", pt: "KY-040 (codificador rotativo)", sv: "KY-040 (vridgivare)", zh: "KY-040(旋转编码器)"}
+  doc: {en: "The 5-pin header of the KY-040 rotary encoder module with push button: GND, +, SW, DT, CLK. The pins are named by the silk screen; drawn from the component side (shaft facing you) with the header at the bottom.", de: "Die 5-polige Stiftleiste des Drehgeber-Moduls KY-040 mit Taster: GND, +, SW, DT, CLK. Die Pins heißen wie der Aufdruck; gezeichnet von der Bauteilseite (Achse zum Betrachter), Stiftleiste unten."}
+  notes: {en: "A passive module: a mechanical encoder whose contacts close to ground. CLK and DT have pull-up resistors to + on the board and go low when their contact closes, so their high level is the voltage at +: feed + with the I/O voltage of the controller (Joy-IT wires 3.3 V on a Raspberry Pi, 5 V on an Arduino). SW closes to ground when the shaft is pressed; switch on the controller's pull-up for it, as the examples of Joy-IT and Last Minute Engineers do. The direction follows from which of CLK and DT changes first. The tutorial sample has 30 detents per turn. No maker document exists; clones differ, so check the silk screen of the board.", de: "Ein passives Modul: ein mechanischer Drehgeber, dessen Kontakte nach Masse schließen. CLK und DT haben auf der Platine Pull-up-Widerstände nach + und gehen auf Low, wenn ihr Kontakt schließt; ihr High-Pegel ist also die Spannung an +: + mit der I/O-Spannung des Controllers speisen (Joy-IT verdrahtet 3,3 V am Raspberry Pi, 5 V am Arduino). SW schließt nach Masse, wenn die Achse gedrückt wird; dafür den Pull-up des Controllers einschalten, wie es die Beispiele von Joy-IT und Last Minute Engineers tun. Die Drehrichtung ergibt sich daraus, ob CLK oder DT zuerst wechselt. Das Exemplar der Anleitung hat 30 Rastungen pro Umdrehung. Ein Herstellerdokument gibt es nicht; Nachbauten weichen ab, deshalb den Aufdruck der Platine prüfen."}
+  tags: ["ky-040", ky040, "rotary encoder", drehgeber, encoder, drehencoder, inkrementalgeber, keyes, clk, dt, sw, quadrature, quadratur, knob, drehknopf, taster, "push button", "5-pin", "5-polig", modul, module, pinout, belegung, stiftleiste]
+  source: "Last Minute Engineers, rotary encoder module tutorial (pinout figure); Joy-IT, SensorKit KY-040 (photo, pin assignment tables, code examples); KY-040 Arduino Rotary Encoder User Manual, a tutorial PDF without a named author (pin outs figure, schematic text)"
+  views:
+    plug: {en: "Module seen from the component side (shaft facing you, header at the bottom)", de: "Modul von der Bauteilseite gesehen (Achse zum Betrachter, Stiftleiste unten)"}
+    socket: {en: "Module seen from the solder side (header at the bottom)", de: "Modul von der Lötseite gesehen (Stiftleiste unten)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["GND", "+", "SW", "DT", "CLK"]}
+  pins:
+    - {number: "GND", name: "GND", function: {en: "Ground, common of the encoder contacts and the button", de: "Masse, gemeinsamer Anschluss der Geberkontakte und des Tasters"}, type: ground}
+    - {number: "+", name: "+", function: {en: "Supply of the pull-up resistors, 3.3 or 5 V", de: "Versorgung der Pull-up-Widerstände, 3,3 oder 5 V"}, type: power}
+    - {number: "SW", name: "SW", function: {en: "Push button: closes to ground when the shaft is pressed (active low)", de: "Taster: schließt nach Masse, wenn die Achse gedrückt wird (aktiv low)"}, type: signal}
+    - {number: "DT", name: "DT", function: {en: "Encoder output B", de: "Geberausgang B"}, type: signal}
+    - {number: "CLK", name: "CLK", function: {en: "Encoder output A", de: "Geberausgang A"}, type: signal}
+
+- id: ds3231_zs042
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "ZS-042 (DS3231, RTC)", da: "ZS-042 (DS3231, RTC)", de: "ZS-042 (DS3231, RTC)", el: "ZS-042 (DS3231, RTC)", en: "ZS-042 (DS3231, RTC)", es: "ZS-042 (DS3231, RTC)", fr: "ZS-042 (DS3231, RTC)", hi: "ZS-042 (DS3231, RTC)", it: "ZS-042 (DS3231, RTC)", ja: "ZS-042 (DS3231, RTC)", nl: "ZS-042 (DS3231, RTC)", "no": "ZS-042 (DS3231, RTC)", pl: "ZS-042 (DS3231, RTC)", pt: "ZS-042 (DS3231, RTC)", sv: "ZS-042 (DS3231, RTC)", zh: "ZS-042 (DS3231, RTC)"}
+  doc: {en: "The ZS-042 real-time clock module with the DS3231 and an AT24C32 EEPROM: the 6-pin header (bottom row) and the 4 pass-through pads on the opposite board edge (top row, marked .2 here). The board prints names and no numbers; drawn from the component side with the 6-pin header at the bottom.", de: "Das Echtzeituhr-Modul ZS-042 mit dem DS3231 und einem EEPROM AT24C32: die 6-polige Stiftleiste (untere Reihe) und die 4 Durchschleif-Pads an der gegenüberliegenden Platinenkante (obere Reihe, hier mit .2 gekennzeichnet). Die Platine druckt Namen und keine Nummern; gezeichnet von der Bauteilseite, 6-polige Stiftleiste unten."}
+  notes: {en: "The two rows are not one connector: the four pads of the top row sit at the other edge of the board and carry the same SCL, SDA, VCC and GND for chaining a further I2C device. Battery trap: Last Minute Engineers describes a 200 Ω resistor and a 1N4148 diode that charge the coin cell from VCC, meant for a rechargeable LIR2032, and says the resistor must be removed when a non-rechargeable CR2032 is fitted; AZ-Delivery says VCC may be connected to 5 V only with a LIR2032 and that 3.3 V is safe. The DS3231 itself runs on 2.3 to 5.5 V. I2C address 0x68 (DS3231, fixed) and 0x57 (EEPROM); the solder pads A0, A1 and A2 change the EEPROM address down to 0x50 when all three are closed. 32K and SQW are open-drain outputs of the chip that need a pull-up (Analog Devices); whether the board fits one was not verified. No maker document exists; clones differ, so the silk screen decides.", de: "Die zwei Reihen sind nicht ein Steckverbinder: Die vier Pads der oberen Reihe sitzen an der anderen Platinenkante und führen dieselben Leitungen SCL, SDA, VCC und GND, um ein weiteres I2C-Gerät anzuhängen. Batteriefalle: Last Minute Engineers beschreibt einen 200-Ω-Widerstand und eine Diode 1N4148, die die Knopfzelle aus VCC laden, gedacht für eine wiederaufladbare LIR2032, und sagt, dass der Widerstand entfernt werden muss, wenn eine nicht aufladbare CR2032 eingesetzt ist; AZ-Delivery sagt, VCC dürfe nur mit einer LIR2032 an 5 V und 3,3 V sei sicher. Der DS3231 selbst läuft mit 2,3 bis 5,5 V. I2C-Adresse 0x68 (DS3231, fest) und 0x57 (EEPROM); die Lötpads A0, A1 und A2 ändern die EEPROM-Adresse bis hinunter zu 0x50, wenn alle drei geschlossen sind. 32K und SQW sind Open-Drain-Ausgänge des Chips, die einen Pull-up brauchen (Analog Devices); ob die Platine einen hat, wurde nicht geprüft. Ein Herstellerdokument gibt es nicht; Nachbauten weichen ab, deshalb entscheidet der Aufdruck."}
+  tags: [ds3231, "zs-042", zs042, rtc, "real-time clock", "real time clock", echtzeituhr, uhr, clock, at24c32, eeprom, i2c, "0x68", "0x57", sqw, "32k", cr2032, lir2032, battery, batterie, knopfzelle, "6-pin", "6-polig", modul, module, maxim, "analog devices", pinout, belegung, stiftleiste]
+  source: "Last Minute Engineers, DS3231 RTC module tutorial (pinout figure, hardware overview, battery warning); AZ-Delivery, DS3231 Real Time Clock Module manual (pinout figure, specifications), read at manuals.plus; Maxim Integrated (Analog Devices), DS3231 datasheet 19-5170 Rev 10 (pin description, recommended operating conditions)"
+  views:
+    plug: {en: "Module seen from the component side (6-pin header at the bottom, pass-through pads at the top)", de: "Modul von der Bauteilseite gesehen (6-polige Stiftleiste unten, Durchschleif-Pads oben)"}
+    socket: {en: "Module seen from the back (6-pin header at the bottom, pass-through pads at the top)", de: "Modul von der Rückseite gesehen (6-polige Stiftleiste unten, Durchschleif-Pads oben)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: [null, "SCL.2", "SDA.2", "VCC.2", "GND.2", null]}
+      - {pins: ["32K", "SQW", "SCL", "SDA", "VCC", "GND"]}
+  pins:
+    - {number: "32K", name: "32K", function: {en: "32.768 kHz square-wave output of the DS3231 (open drain)", de: "32,768-kHz-Rechteckausgang des DS3231 (Open Drain)"}, type: signal}
+    - {number: "SQW", name: "SQW", function: {en: "Interrupt (alarm) or square-wave output INT/SQW, active low (open drain)", de: "Interrupt- (Alarm-) oder Rechteckausgang INT/SQW, aktiv low (Open Drain)"}, type: signal}
+    - {number: "SCL", name: "SCL", function: {en: "I2C clock", de: "I2C-Takt"}, type: data}
+    - {number: "SDA", name: "SDA", function: {en: "I2C data", de: "I2C-Daten"}, type: data}
+    - {number: "VCC", name: "VCC", function: {en: "Supply 3.3 V; 5 V only with a rechargeable LIR2032 or with the charging resistor removed", de: "Versorgung 3,3 V; 5 V nur mit wiederaufladbarer LIR2032 oder mit entferntem Ladewiderstand"}, type: power}
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "SCL.2", name: "SCL", function: {en: "I2C clock, pass-through pad (same line as SCL)", de: "I2C-Takt, Durchschleif-Pad (dieselbe Leitung wie SCL)"}, type: data}
+    - {number: "SDA.2", name: "SDA", function: {en: "I2C data, pass-through pad (same line as SDA)", de: "I2C-Daten, Durchschleif-Pad (dieselbe Leitung wie SDA)"}, type: data}
+    - {number: "VCC.2", name: "VCC", function: {en: "Supply, pass-through pad (same line as VCC)", de: "Versorgung, Durchschleif-Pad (dieselbe Leitung wie VCC)"}, type: power}
+    - {number: "GND.2", name: "GND", function: {en: "Ground, pass-through pad", de: "Masse, Durchschleif-Pad"}, type: ground}
+
+- id: ads1115_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Modul ADS1115 (10 pinů)", da: "ADS1115-modul (10-polet)", de: "ADS1115-Modul (10-polig)", el: "Μονάδα ADS1115 (10 ακίδων)", en: "ADS1115 module (10-pin)", es: "Módulo ADS1115 (10 pines)", fr: "Module ADS1115 (10 broches)", hi: "ADS1115 मॉड्यूल (10-पिन)", it: "Modulo ADS1115 (10 pin)", ja: "ADS1115モジュール(10ピン)", nl: "ADS1115-module (10-polig)", "no": "ADS1115-modul (10-pinners)", pl: "Moduł ADS1115 (10 pinów)", pt: "Módulo ADS1115 (10 pinos)", sv: "ADS1115-modul (10-polig)", zh: "ADS1115 模块(10 针)"}
+  doc: {en: "The 10-pin header of the common ADS1115 breakout board (also sold as KY-053): a 16-bit, 4-channel analog-to-digital converter of Texas Instruments with I2C. The board prints names and no numbers; drawn from the component side with the header at the bottom.", de: "Die 10-polige Stiftleiste der verbreiteten ADS1115-Breakout-Platine (auch als KY-053 verkauft): ein 16-Bit-Analog-Digital-Wandler mit 4 Kanälen von Texas Instruments mit I2C. Die Platine druckt Namen und keine Nummern; gezeichnet von der Bauteilseite, Stiftleiste unten."}
+  notes: {en: "Supply 2.0 to 5.5 V (TI). The pull-ups of SCL, SDA and ALRT on the board go to VDD, so the logic level is the supply voltage: feed VDD with the I/O voltage of the controller. TI's absolute maximum on SCL, SDA, ADDR and ALERT/RDY is 5.5 V, whatever VDD is. The analog inputs must stay between GND - 0.3 V and VDD + 0.3 V, also in the wide gain ranges: a higher voltage needs a divider. I2C address by ADDR: GND = 0x48, VDD = 0x49, SDA = 0x4A, SCL = 0x4B; a 10 kΩ resistor on the board pulls ADDR to ground, so an open ADDR gives 0x48. A0 to A3 are four single-ended inputs or differential pairs (for example A0 with A1 and A2 with A3). No maker document exists; clones differ, so the silk screen decides.", de: "Versorgung 2,0 bis 5,5 V (TI). Die Pull-ups von SCL, SDA und ALRT auf der Platine gehen nach VDD, der Logikpegel ist also die Versorgungsspannung: VDD mit der I/O-Spannung des Controllers speisen. TIs absoluter Grenzwert an SCL, SDA, ADDR und ALERT/RDY ist 5,5 V, gleich wie hoch VDD ist. Die Analogeingänge müssen zwischen GND - 0,3 V und VDD + 0,3 V bleiben, auch in den weiten Verstärkungsbereichen: Eine höhere Spannung braucht einen Teiler. I2C-Adresse über ADDR: GND = 0x48, VDD = 0x49, SDA = 0x4A, SCL = 0x4B; ein 10-kΩ-Widerstand auf der Platine zieht ADDR nach Masse, ein offener ADDR ergibt also 0x48. A0 bis A3 sind vier massebezogene Eingänge oder Differenzpaare (zum Beispiel A0 mit A1 und A2 mit A3). Ein Herstellerdokument gibt es nicht; Nachbauten weichen ab, deshalb entscheidet der Aufdruck."}
+  tags: [ads1115, "ads 1115", "ky-053", ky053, adc, "analog digital converter", "analog-digital-wandler", "ad-wandler", "16 bit", "16-bit", "texas instruments", ti, i2c, "0x48", "0x49", "0x4a", "0x4b", addr, alrt, alert, a0, a1, a2, a3, pga, "10-pin", "10-polig", modul, module, breakout, pinout, belegung, stiftleiste]
+  source: "Joy-IT, SensorKit KY-053 (photo, pin assignment tables, address table); how2electronics, How to use ADS1115 16-Bit ADC Module with ESP32 (module pinout table); Silicon Chip / Practical Electronics, Electronic Modules: 16-bit precision 4-input ADC, October 2024 (circuit description); Texas Instruments, ADS1113, ADS1114, ADS1115 datasheet SBAS444E (pin functions, absolute maximum ratings, table 7-2)"
+  views:
+    plug: {en: "Module seen from the component side (chip facing you, header at the bottom)", de: "Modul von der Bauteilseite gesehen (Chip zum Betrachter, Stiftleiste unten)"}
+    socket: {en: "Module seen from the solder side (header at the bottom)", de: "Modul von der Lötseite gesehen (Stiftleiste unten)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["VDD", "GND", "SCL", "SDA", "ADDR", "ALRT", "A0", "A1", "A2", "A3"]}
+  pins:
+    - {number: "VDD", name: "VDD", function: {en: "Supply 2.0 to 5.5 V; also the level of the I2C pull-ups", de: "Versorgung 2,0 bis 5,5 V; zugleich der Pegel der I2C-Pull-ups"}, type: power}
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "SCL", name: "SCL", function: {en: "I2C clock", de: "I2C-Takt"}, type: data}
+    - {number: "SDA", name: "SDA", function: {en: "I2C data", de: "I2C-Daten"}, type: data}
+    - {number: "ADDR", name: "ADDR", function: {en: "I2C address select: GND or open = 0x48, VDD = 0x49, SDA = 0x4A, SCL = 0x4B", de: "I2C-Adresswahl: GND oder offen = 0x48, VDD = 0x49, SDA = 0x4A, SCL = 0x4B"}, type: signal}
+    - {number: "ALRT", name: "ALRT", function: {en: "ALERT/RDY: comparator output or conversion ready, open drain", de: "ALERT/RDY: Komparatorausgang oder Wandlung fertig, Open Drain"}, type: signal}
+    - {number: "A0", name: "A0", function: {en: "Analog input AIN0, at most VDD + 0.3 V", de: "Analogeingang AIN0, höchstens VDD + 0,3 V"}, type: signal}
+    - {number: "A1", name: "A1", function: {en: "Analog input AIN1, at most VDD + 0.3 V", de: "Analogeingang AIN1, höchstens VDD + 0,3 V"}, type: signal}
+    - {number: "A2", name: "A2", function: {en: "Analog input AIN2, at most VDD + 0.3 V", de: "Analogeingang AIN2, höchstens VDD + 0,3 V"}, type: signal}
+    - {number: "A3", name: "A3", function: {en: "Analog input AIN3, at most VDD + 0.3 V", de: "Analogeingang AIN3, höchstens VDD + 0,3 V"}, type: signal}
+
+- id: ina219_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Modul INA219 (6 pinů + svorka)", da: "INA219-modul (6-polet + klemme)", de: "INA219-Modul (6-polig + Klemme)", el: "Μονάδα INA219 (6 ακίδων + κλέμα)", en: "INA219 module (6-pin + terminal)", es: "Módulo INA219 (6 pines + borne)", fr: "Module INA219 (6 broches + bornier)", hi: "INA219 मॉड्यूल (6-पिन + टर्मिनल)", it: "Modulo INA219 (6 pin + morsetto)", ja: "INA219モジュール(6ピン+端子台)", nl: "INA219-module (6-polig + klem)", "no": "INA219-modul (6-pinners + klemme)", pl: "Moduł INA219 (6 pinów + zacisk)", pt: "Módulo INA219 (6 pinos + borne)", sv: "INA219-modul (6-polig + plint)", zh: "INA219 模块(6 针 + 端子)"}
+  doc: {en: "The INA219 current and voltage sensor board with I2C (the blue board marked \"INA219 DC Current Sensor\" and the purple GY-219): the 6-pin header (bottom row) and the 2-pole screw terminal at the opposite board edge (top row, marked T. here). The board prints names and no numbers; drawn from the component side with the header at the bottom.", de: "Die Strom- und Spannungssensor-Platine INA219 mit I2C (die blaue Platine mit dem Aufdruck \"INA219 DC Current Sensor\" und die violette GY-219): die 6-polige Stiftleiste (untere Reihe) und die 2-polige Schraubklemme an der gegenüberliegenden Platinenkante (obere Reihe, hier mit T. gekennzeichnet). Die Platine druckt Namen und keine Nummern; gezeichnet von der Bauteilseite, Stiftleiste unten."}
+  notes: {en: "The two rows are separate connectors at opposite board edges; the terminal contacts are the same lines as the header pins Vin- and Vin+. The shunt (0.1 Ω, marked R100) lies between Vin+ and Vin-, and the whole load current flows through it: put the board into the positive line, Vin+ to the source and Vin- to the load (high side), and join the ground of the measured circuit with GND. Limits: bus voltage 0 to 26 V and never more (TI), 3.2 A with the 0.1 Ω shunt. Supply 3 to 5.5 V at VCC (TI). I2C address 0x40 with the solder bridges A0 and A1 open; closing A0 gives 0x41, and 0x44 and 0x45 are the other two combinations. Vin+ and Vin- are not supply outputs: they carry the voltage of the measured circuit. No maker document exists for the clones; Adafruit's original board is not covered here, and clones differ, so the silk screen decides.", de: "Die zwei Reihen sind getrennte Anschlüsse an gegenüberliegenden Platinenkanten; die Klemmenkontakte sind dieselben Leitungen wie die Stifte Vin- und Vin+. Der Shunt (0,1 Ω, Aufdruck R100) liegt zwischen Vin+ und Vin-, und der ganze Laststrom fließt durch ihn: die Platine in die Plusleitung legen, Vin+ zur Quelle und Vin- zur Last (High-Side), und die Masse des gemessenen Kreises mit GND verbinden. Grenzen: Busspannung 0 bis 26 V und nie mehr (TI), 3,2 A mit dem 0,1-Ω-Shunt. Versorgung 3 bis 5,5 V an VCC (TI). I2C-Adresse 0x40 mit offenen Lötbrücken A0 und A1; A0 geschlossen ergibt 0x41, und 0x44 und 0x45 sind die beiden anderen Kombinationen. Vin+ und Vin- sind keine Versorgungsausgänge: Sie führen die Spannung des gemessenen Kreises. Für die Nachbauten gibt es kein Herstellerdokument; Adafruits Originalplatine ist hier nicht erfasst, und Nachbauten weichen ab, deshalb entscheidet der Aufdruck."}
+  tags: [ina219, "ina 219", "gy-219", gy219, "gy-ina219", "current sensor", stromsensor, strommessung, "power monitor", leistungsmessung, shunt, r100, "high side", "texas instruments", ti, i2c, "0x40", "0x41", "0x44", "0x45", "vin+", "vin-", "6-pin", "6-polig", schraubklemme, "screw terminal", modul, module, breakout, pinout, belegung, stiftleiste]
+  source: "Wolles Elektronikkiste, INA219 Current and Power Sensor (photo of the blue and the purple module, technical data, addresses, circuit); Electropeak, Interfacing INA219 Current Sensor Module with Arduino (pinout figure and list); Texas Instruments, INA219 datasheet SBOS448G (features, pin functions, table 1)"
+  views:
+    plug: {en: "Module seen from the component side (header at the bottom, screw terminal at the top)", de: "Modul von der Bauteilseite gesehen (Stiftleiste unten, Schraubklemme oben)"}
+    socket: {en: "Module seen from the solder side (header at the bottom, screw terminal at the top)", de: "Modul von der Lötseite gesehen (Stiftleiste unten, Schraubklemme oben)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["T.VIN-", "T.VIN+"], offset: 2}
+      - {pins: ["VCC", "GND", "SCL", "SDA", "VIN-", "VIN+"]}
+  pins:
+    - {number: "VCC", name: "Vcc", function: {en: "Supply 3 to 5.5 V", de: "Versorgung 3 bis 5,5 V"}, type: power}
+    - {number: "GND", name: "Gnd", function: {en: "Ground; also the reference of the bus voltage measurement", de: "Masse; zugleich Bezug der Busspannungsmessung"}, type: ground}
+    - {number: "SCL", name: "Scl", function: {en: "I2C clock", de: "I2C-Takt"}, type: data}
+    - {number: "SDA", name: "Sda", function: {en: "I2C data", de: "I2C-Daten"}, type: data}
+    - {number: "VIN-", name: "Vin-", function: {en: "Load side of the shunt (IN-), 0 to 26 V; the bus voltage is measured here", de: "Lastseite des Shunts (IN-), 0 bis 26 V; hier wird die Busspannung gemessen"}, type: power}
+    - {number: "VIN+", name: "Vin+", function: {en: "Source side of the shunt (IN+), 0 to 26 V", de: "Quellenseite des Shunts (IN+), 0 bis 26 V"}, type: power}
+    - {number: "T.VIN-", name: "Vin-", function: {en: "Screw terminal: load side of the shunt, same line as the pin Vin-", de: "Schraubklemme: Lastseite des Shunts, dieselbe Leitung wie der Stift Vin-"}, type: power}
+    - {number: "T.VIN+", name: "Vin+", function: {en: "Screw terminal: source side of the shunt, same line as the pin Vin+", de: "Schraubklemme: Quellenseite des Shunts, dieselbe Leitung wie der Stift Vin+"}, type: power}
+
+- id: hx711_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Modul HX711 (tenzometrický zesilovač)", da: "HX711-modul (vejecelleforstærker)", de: "HX711-Modul (Wägezellenverstärker)", el: "Μονάδα HX711 (ενισχυτής κυψέλης φορτίου)", en: "HX711 module (load cell amplifier)", es: "Módulo HX711 (amplificador de célula de carga)", fr: "Module HX711 (amplificateur de cellule de charge)", hi: "HX711 मॉड्यूल (लोड सेल एम्पलीफायर)", it: "Modulo HX711 (amplificatore per cella di carico)", ja: "HX711モジュール(ロードセルアンプ)", nl: "HX711-module (loadcelversterker)", "no": "HX711-modul (veiecelleforsterker)", pl: "Moduł HX711 (wzmacniacz tensometryczny)", pt: "Módulo HX711 (amplificador de célula de carga)", sv: "HX711-modul (lastcellsförstärkare)", zh: "HX711 模块(称重传感器放大器)"}
+  doc: {en: "The common HX711 board, a 24-bit converter for load cells: the 4-pin header to the controller (bottom row: VCC, SCK, DT, GND) and the 6 pads for the load cell at the opposite board edge (top row). The board prints names and no numbers; drawn from the component side with the controller header at the bottom.", de: "Die verbreitete HX711-Platine, ein 24-Bit-Wandler für Wägezellen: die 4-polige Stiftleiste zum Controller (untere Reihe: VCC, SCK, DT, GND) und die 6 Pads für die Wägezelle an der gegenüberliegenden Platinenkante (obere Reihe). Die Platine druckt Namen und keine Nummern; gezeichnet von der Bauteilseite, Controller-Stiftleiste unten."}
+  notes: {en: "The two rows are separate connectors at opposite board edges. Supply 2.6 to 5.5 V (Avia; Joy-IT gives 2.6 to 5.25 V for its board). DT and SCK are a two-wire serial interface of its own, not I2C: SCK is the clock input (PD_SCK; held high it powers the chip down), DT the data output. Their level follows the chip's digital supply; no schematic of the board was read, so measure DT before a 3.3 V controller is connected to a board fed with 5 V. Load cell: E+ and E- are the excitation (the chip's regulated analog supply and its ground), A+ and A- the input of channel A (gain 128 or 64), B+ and B- that of channel B (gain 32). A four-wire load cell uses E+, E-, A+ and A-; red goes to E+ and black to E- in both vendor documents, but which of green and white is A+ differs between them, so follow the sheet of the load cell. 10 or 80 samples per second are set by the chip's RATE pin, which the connectors do not bring out. No maker document exists; SparkFun's and Adafruit's HX711 boards are other boards, and clones differ, so the silk screen decides.", de: "Die zwei Reihen sind getrennte Anschlüsse an gegenüberliegenden Platinenkanten. Versorgung 2,6 bis 5,5 V (Avia; Joy-IT nennt für seine Platine 2,6 bis 5,25 V). DT und SCK sind eine eigene Zweidraht-Schnittstelle, kein I2C: SCK ist der Takteingang (PD_SCK; dauerhaft high schaltet den Chip ab), DT der Datenausgang. Ihr Pegel folgt der Digitalversorgung des Chips; ein Schaltplan der Platine wurde nicht gelesen, deshalb DT messen, bevor ein 3,3-V-Controller an eine mit 5 V gespeiste Platine kommt. Wägezelle: E+ und E- sind die Speisung (die geregelte Analogversorgung des Chips und ihre Masse), A+ und A- der Eingang von Kanal A (Verstärkung 128 oder 64), B+ und B- der von Kanal B (Verstärkung 32). Eine Vierdraht-Wägezelle nutzt E+, E-, A+ und A-; Rot geht in beiden Anbieterdokumenten an E+ und Schwarz an E-, aber welche von Grün und Weiß A+ ist, unterscheidet sich zwischen ihnen, deshalb dem Datenblatt der Wägezelle folgen. 10 oder 80 Messungen pro Sekunde stellt der RATE-Pin des Chips ein, der nicht herausgeführt ist. Ein Herstellerdokument gibt es nicht; die HX711-Platinen von SparkFun und Adafruit sind andere Platinen, und Nachbauten weichen ab, deshalb entscheidet der Aufdruck."}
+  tags: [hx711, "hx 711", avia, "load cell", wägezelle, waegezelle, waage, scale, "weighing sensor", wägesensor, dehnungsmessstreifen, "strain gauge", amplifier, verstärker, "24 bit", adc, dt, sck, dout, pd_sck, "e+", "e-", "a+", "a-", "b+", "b-", "4-pin", "4-polig", modul, module, breakout, pinout, belegung, stiftleiste]
+  source: "Handson Technology, HX711 Weighing Sensors ADC Module user guide SSR-1002 (figure 1, connection tables); Joy-IT, SEN-HX711 manual of 2025-02-05 (product photo, wiring table) and product page SEN-HX711-01; Avia Semiconductor, HX711 datasheet (features, pin description)"
+  views:
+    plug: {en: "Module seen from the component side (controller header at the bottom, load cell pads at the top)", de: "Modul von der Bauteilseite gesehen (Controller-Stiftleiste unten, Wägezellen-Pads oben)"}
+    socket: {en: "Module seen from the solder side (controller header at the bottom, load cell pads at the top)", de: "Modul von der Lötseite gesehen (Controller-Stiftleiste unten, Wägezellen-Pads oben)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["B+", "B-", "A+", "A-", "E-", "E+"]}
+      - {pins: [null, "VCC", "SCK", "DT", "GND", null]}
+  pins:
+    - {number: "VCC", name: "VCC", function: {en: "Supply 2.6 to 5.5 V", de: "Versorgung 2,6 bis 5,5 V"}, type: power}
+    - {number: "SCK", name: "SCK", function: {en: "Serial clock input (PD_SCK); held high = power down", de: "Serieller Takteingang (PD_SCK); dauerhaft high = Abschaltung"}, type: data}
+    - {number: "DT", name: "DT", function: {en: "Serial data output (DOUT); low when a value is ready", de: "Serieller Datenausgang (DOUT); low, wenn ein Wert bereitsteht"}, type: data}
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "E+", name: "E+", function: {en: "Excitation +: supply of the load cell from the chip's analog regulator", de: "Speisung +: Versorgung der Wägezelle aus dem Analogregler des Chips"}, type: power}
+    - {number: "E-", name: "E-", function: {en: "Excitation -: ground side of the load cell supply", de: "Speisung -: Masseseite der Wägezellenversorgung"}, type: ground}
+    - {number: "A-", name: "A-", function: {en: "Channel A negative input (gain 128 or 64)", de: "Kanal A, negativer Eingang (Verstärkung 128 oder 64)"}, type: signal}
+    - {number: "A+", name: "A+", function: {en: "Channel A positive input (gain 128 or 64)", de: "Kanal A, positiver Eingang (Verstärkung 128 oder 64)"}, type: signal}
+    - {number: "B-", name: "B-", function: {en: "Channel B negative input (gain 32)", de: "Kanal B, negativer Eingang (Verstärkung 32)"}, type: signal}
+    - {number: "B+", name: "B+", function: {en: "Channel B positive input (gain 32)", de: "Kanal B, positiver Eingang (Verstärkung 32)"}, type: signal}
+
+- id: vl53l0x_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Modul VL53L0X (6 pinů)", da: "VL53L0X-modul (6-polet)", de: "VL53L0X-Modul (6-polig)", el: "Μονάδα VL53L0X (6 ακίδων)", en: "VL53L0X module (6-pin)", es: "Módulo VL53L0X (6 pines)", fr: "Module VL53L0X (6 broches)", hi: "VL53L0X मॉड्यूल (6-पिन)", it: "Modulo VL53L0X (6 pin)", ja: "VL53L0Xモジュール(6ピン)", nl: "VL53L0X-module (6-polig)", "no": "VL53L0X-modul (6-pinners)", pl: "Moduł VL53L0X (6 pinów)", pt: "Módulo VL53L0X (6 pinos)", sv: "VL53L0X-modul (6-polig)", zh: "VL53L0X 模块(6 针)"}
+  doc: {en: "The common 6-pin breakout board (GY-530 type, also marked VL53L0X-V2) of the ST VL53L0X time-of-flight distance sensor with I2C: VIN, GND, SCL, SDA, GPIO1, XSHUT in one row. The board prints names and no numbers; drawn from the sensor side with the header at the bottom.", de: "Die verbreitete 6-polige Breakout-Platine (Typ GY-530, auch mit VL53L0X-V2 beschriftet) des Laufzeit-Abstandssensors VL53L0X von ST mit I2C: VIN, GND, SCL, SDA, GPIO1, XSHUT in einer Reihe. Die Platine druckt Namen und keine Nummern; gezeichnet von der Sensorseite, Stiftleiste unten."}
+  notes: {en: "Supply 2.6 to 5.5 V at VIN (AZ-Delivery; SunFounder: 3.3 V or 5 V): a regulator on the board feeds the sensor, which itself runs on 2.6 to 3.5 V. SCL and SDA are level-shifted and pulled up to VIN, so they fit 3.3 V and 5 V controllers. XSHUT and GPIO1 are not level-shifted (AZ-Delivery and SunFounder both say so): they work at the sensor's own level of about 2.8 V. XSHUT is pulled up on the board, low puts the sensor into standby; do not drive it high from a 5 V output, pull it low or release it (this advice follows from the levels, it is not a vendor statement). I2C address 0x29 by default; it can be changed by software only (AZ-Delivery). The view rests on SunFounder's photo; AZ-Delivery's drawing shows the same sequence from the other side of its board, and boards with the pins on two edges exist (one is pictured at espboards.dev), so the silk screen decides. No maker document exists; the boards of Adafruit and Pololu are other boards.", de: "Versorgung 2,6 bis 5,5 V an VIN (AZ-Delivery; SunFounder: 3,3 V oder 5 V): Ein Regler auf der Platine speist den Sensor, der selbst mit 2,6 bis 3,5 V läuft. SCL und SDA sind pegelgewandelt und nach VIN hochgezogen, sie passen also an Controller mit 3,3 V und mit 5 V. XSHUT und GPIO1 sind nicht pegelgewandelt (das sagen AZ-Delivery und SunFounder beide): Sie arbeiten mit dem eigenen Pegel des Sensors von etwa 2,8 V. XSHUT ist auf der Platine hochgezogen, Low versetzt den Sensor in Standby; nicht aus einem 5-V-Ausgang auf High treiben, sondern auf Low ziehen oder freigeben (dieser Rat folgt aus den Pegeln, er ist keine Aussage eines Anbieters). I2C-Adresse ab Werk 0x29; sie lässt sich nur per Software ändern (AZ-Delivery). Die Ansicht stützt sich auf SunFounders Foto; AZ-Deliverys Zeichnung zeigt dieselbe Folge von der anderen Seite seiner Platine, und es gibt Platinen mit den Pins an zwei Kanten (eine ist bei espboards.dev abgebildet), deshalb entscheidet der Aufdruck. Ein Herstellerdokument gibt es nicht; die Platinen von Adafruit und Pololu sind andere Platinen."}
+  tags: [vl53l0x, "vl53l0x-v2", "gy-530", gy530, "gy-vl53l0xv2", tof, "time of flight", laufzeit, lidar, laser, distance, entfernung, abstand, abstandssensor, ranging, st, stmicroelectronics, i2c, "0x29", xshut, gpio1, "6-pin", "6-polig", sensor, modul, module, breakout, pinout, belegung, stiftleiste]
+  source: "SunFounder, Universal Maker Sensor Kit documentation, VL53L0X module page (module photo, pin list); AZ-Delivery, VL53L0X Time of Flight Sensor Datenblatt (1. Specifications, 2. Pinout with drawing and table); STMicroelectronics, VL53L0X datasheet DocID029104 Rev 2 (technical specification, device pinout, figure 14)"
+  views:
+    plug: {en: "Module seen from the sensor side (sensor facing you, header at the bottom)", de: "Modul von der Sensorseite gesehen (Sensor zum Betrachter, Stiftleiste unten)"}
+    socket: {en: "Module seen from the back (header at the bottom)", de: "Modul von der Rückseite gesehen (Stiftleiste unten)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["VIN", "GND", "SCL", "SDA", "GPIO1", "XSHUT"]}
+  pins:
+    - {number: "VIN", name: "VIN", function: {en: "Supply 2.6 to 5.5 V, input of the on-board regulator (printed VCC on some boards)", de: "Versorgung 2,6 bis 5,5 V, Eingang des Reglers auf der Platine (auf manchen Platinen VCC)"}, type: power}
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "SCL", name: "SCL", function: {en: "I2C clock, level-shifted to VIN", de: "I2C-Takt, auf VIN pegelgewandelt"}, type: data}
+    - {number: "SDA", name: "SDA", function: {en: "I2C data, level-shifted to VIN", de: "I2C-Daten, auf VIN pegelgewandelt"}, type: data}
+    - {number: "GPIO1", name: "GPIO1", function: {en: "Interrupt output of the sensor (open drain), not level-shifted", de: "Interrupt-Ausgang des Sensors (Open Drain), nicht pegelgewandelt"}, type: signal}
+    - {number: "XSHUT", name: "XSHUT", function: {en: "Shutdown input, active low; pulled up on the board, not level-shifted", de: "Abschalteingang, aktiv low; auf der Platine hochgezogen, nicht pegelgewandelt"}, type: signal}
+
+- id: max6675_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Modul MAX6675 (termočlánek K)", da: "MAX6675-modul (termoelement K)", de: "MAX6675-Modul (Thermoelement K)", el: "Μονάδα MAX6675 (θερμοζεύγος K)", en: "MAX6675 module (K thermocouple)", es: "Módulo MAX6675 (termopar K)", fr: "Module MAX6675 (thermocouple K)", hi: "MAX6675 मॉड्यूल (K थर्मोकपल)", it: "Modulo MAX6675 (termocoppia K)", ja: "MAX6675モジュール(K熱電対)", nl: "MAX6675-module (thermokoppel K)", "no": "MAX6675-modul (termoelement K)", pl: "Moduł MAX6675 (termopara K)", pt: "Módulo MAX6675 (termopar K)", sv: "MAX6675-modul (termoelement K)", zh: "MAX6675 模块(K 型热电偶)"}
+  doc: {en: "The MAX6675 breakout board for a type K thermocouple: the 5-pin header (bottom row: GND, VCC, SCK, CS, SO) and the 2-pole screw terminal for the thermocouple at the opposite board edge (top row). The board prints names and no numbers; drawn from the component side with the header at the bottom.", de: "Die MAX6675-Breakout-Platine für ein Thermoelement Typ K: die 5-polige Stiftleiste (untere Reihe: GND, VCC, SCK, CS, SO) und die 2-polige Schraubklemme für das Thermoelement an der gegenüberliegenden Platinenkante (obere Reihe). Die Platine druckt Namen und keine Nummern; gezeichnet von der Bauteilseite, Stiftleiste unten."}
+  notes: {en: "The two rows are separate connectors at opposite board edges. Supply 3.0 to 5.5 V (Maxim); the high level of SO is the supply voltage (Maxim: VCC - 0.4 V), so feed VCC with the I/O voltage of the controller. The interface is read-only SPI without a data input: CS low reads out, and a complete read takes 16 clock cycles on SCK. The chip measures 0 to 1024 °C with a type K thermocouple only; the + terminal takes the chromel lead and the - terminal the alumel lead (Maxim: T+ chromel, T- alumel). The probe supplied with the board may be rated far lower than the chip's range (Last Minute Engineers). No maker document exists; clones differ, so the silk screen decides.", de: "Die zwei Reihen sind getrennte Anschlüsse an gegenüberliegenden Platinenkanten. Versorgung 3,0 bis 5,5 V (Maxim); der High-Pegel von SO ist die Versorgungsspannung (Maxim: VCC - 0,4 V), deshalb VCC mit der I/O-Spannung des Controllers speisen. Die Schnittstelle ist ein nur lesbares SPI ohne Dateneingang: CS auf Low liest aus, und ein vollständiges Auslesen braucht 16 Takte an SCK. Der Chip misst 0 bis 1024 °C nur mit einem Thermoelement Typ K; an die Klemme + gehört der Chromel-Leiter und an die Klemme - der Alumel-Leiter (Maxim: T+ Chromel, T- Alumel). Der mitgelieferte Fühler kann für viel weniger ausgelegt sein als der Messbereich des Chips (Last Minute Engineers). Ein Herstellerdokument gibt es nicht; Nachbauten weichen ab, deshalb entscheidet der Aufdruck."}
+  tags: [max6675, "max 6675", thermocouple, thermoelement, "type k", "typ k", "k-type", temperature, temperatur, maxim, "analog devices", spi, so, cs, sck, miso, chromel, alumel, "5-pin", "5-polig", schraubklemme, "screw terminal", sensor, modul, module, breakout, pinout, belegung, stiftleiste]
+  source: "Last Minute Engineers, MAX6675 thermocouple module tutorial (pinout figure and list); Electropeak, Interfacing MAX6675 K-Type Thermocouple Module with Arduino (pinout figure and list); Maxim Integrated, MAX6675 datasheet 19-2235 Rev 1 (pin description, electrical characteristics)"
+  views:
+    plug: {en: "Module seen from the component side (header at the bottom, screw terminal at the top)", de: "Modul von der Bauteilseite gesehen (Stiftleiste unten, Schraubklemme oben)"}
+    socket: {en: "Module seen from the solder side (header at the bottom, screw terminal at the top)", de: "Modul von der Lötseite gesehen (Stiftleiste unten, Schraubklemme oben)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["T+", "T-"], offset: 1.5}
+      - {pins: ["GND", "VCC", "SCK", "CS", "SO"]}
+  pins:
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "VCC", name: "VCC", function: {en: "Supply 3.0 to 5.5 V", de: "Versorgung 3,0 bis 5,5 V"}, type: power}
+    - {number: "SCK", name: "SCK", function: {en: "SPI clock input", de: "SPI-Takteingang"}, type: data}
+    - {number: "CS", name: "CS", function: {en: "Chip select, active low; low reads out, high starts a new conversion", de: "Chipauswahl, aktiv low; low liest aus, high startet eine neue Wandlung"}, type: signal}
+    - {number: "SO", name: "SO", function: {en: "Serial data output (MISO)", de: "Serieller Datenausgang (MISO)"}, type: data}
+    - {number: "T+", name: "+", function: {en: "Thermocouple +, chromel lead of the type K thermocouple", de: "Thermoelement +, Chromel-Leiter des Thermoelements Typ K"}, type: signal}
+    - {number: "T-", name: "-", function: {en: "Thermocouple -, alumel lead of the type K thermocouple", de: "Thermoelement -, Alumel-Leiter des Thermoelements Typ K"}, type: signal}
+
+- id: ky_023
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "KY-023 (joystick)", da: "KY-023 (joystick)", de: "KY-023 (Joystick)", el: "KY-023 (joystick)", en: "KY-023 (joystick)", es: "KY-023 (joystick)", fr: "KY-023 (joystick)", hi: "KY-023 (जॉयस्टिक)", it: "KY-023 (joystick)", ja: "KY-023(ジョイスティック)", nl: "KY-023 (joystick)", "no": "KY-023 (joystick)", pl: "KY-023 (joystick)", pt: "KY-023 (joystick)", sv: "KY-023 (joystick)", zh: "KY-023(摇杆)"}
+  doc: {en: "The 5-pin header of the KY-023 two-axis analog joystick module with push button: GND, +5V, VRx, VRy, SW. The pins are named by the silk screen; drawn from the component side (stick facing you) with the header at the bottom.", de: "Die 5-polige Stiftleiste des zweiachsigen analogen Joystick-Moduls KY-023 mit Taster: GND, +5V, VRx, VRy, SW. Die Pins heißen wie der Aufdruck; gezeichnet von der Bauteilseite (Knüppel zum Betrachter), Stiftleiste unten."}
+  notes: {en: "A passive module: two potentiometers between +5V and GND and a push button to GND. VRx and VRy are the wipers and deliver a voltage between 0 V and the supply. The pin is printed +5V, but the outputs follow whatever supply is connected: on a 3.3 V controller feed it with 3.3 V so that the outputs stay inside the ADC range (Joy-IT wires 3.3 V on the Raspberry Pi and the micro:bit, 5 V on the Arduino). SW closes to ground when the stick is pressed and floats otherwise; switch on the controller's pull-up, as Joy-IT and Last Minute Engineers do. The value of the potentiometers differs between boards (Last Minute Engineers: 5 kΩ; the part on Joy-IT's photo is marked B10K). No maker document exists; clones differ, so the silk screen decides.", de: "Ein passives Modul: zwei Potentiometer zwischen +5V und GND und ein Taster nach GND. VRx und VRy sind die Schleifer und liefern eine Spannung zwischen 0 V und der Versorgung. Der Pin ist mit +5V bedruckt, die Ausgänge folgen aber der angeschlossenen Versorgung: An einem 3,3-V-Controller mit 3,3 V speisen, damit die Ausgänge im Bereich des AD-Wandlers bleiben (Joy-IT verdrahtet 3,3 V am Raspberry Pi und am micro:bit, 5 V am Arduino). SW schließt nach Masse, wenn der Knüppel gedrückt wird, und ist sonst offen; den Pull-up des Controllers einschalten, wie es Joy-IT und Last Minute Engineers tun. Der Wert der Potentiometer unterscheidet sich zwischen den Platinen (Last Minute Engineers: 5 kΩ; das Bauteil auf Joy-ITs Foto trägt B10K). Ein Herstellerdokument gibt es nicht; Nachbauten weichen ab, deshalb entscheidet der Aufdruck."}
+  tags: ["ky-023", ky023, joystick, "analog joystick", "ps2 joystick", "thumb joystick", daumenjoystick, steuerknüppel, keyes, vrx, vry, sw, potentiometer, taster, "push button", "5-pin", "5-polig", modul, module, pinout, belegung, stiftleiste]
+  source: "Last Minute Engineers, joystick module tutorial (pinout figure and list); Joy-IT, SensorKit KY-023 (photo, pin assignment tables, code examples); arduinomodules.info, KY-023 Dual Axis Joystick Module (pin table)"
+  views:
+    plug: {en: "Module seen from the component side (stick facing you, header at the bottom)", de: "Modul von der Bauteilseite gesehen (Knüppel zum Betrachter, Stiftleiste unten)"}
+    socket: {en: "Module seen from the solder side (header at the bottom)", de: "Modul von der Lötseite gesehen (Stiftleiste unten)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["GND", "+5V", "VRx", "VRy", "SW"]}
+  pins:
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "+5V", name: "+5V", function: {en: "Supply of the potentiometers, 3.3 or 5 V", de: "Versorgung der Potentiometer, 3,3 oder 5 V"}, type: power}
+    - {number: "VRx", name: "VRx", function: {en: "Analog output of the X axis, 0 V to supply", de: "Analogausgang der X-Achse, 0 V bis Versorgung"}, type: signal}
+    - {number: "VRy", name: "VRy", function: {en: "Analog output of the Y axis, 0 V to supply", de: "Analogausgang der Y-Achse, 0 V bis Versorgung"}, type: signal}
+    - {number: "SW", name: "SW", function: {en: "Push button: closes to ground when the stick is pressed (active low), needs a pull-up", de: "Taster: schließt nach Masse, wenn der Knüppel gedrückt wird (aktiv low), braucht einen Pull-up"}, type: signal}
+
+- id: mq_gas_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Modul plynového senzoru MQ-2 (4 piny)", da: "MQ-2-gassensormodul (4-polet)", de: "MQ-2-Gassensor-Modul (4-polig)", el: "Μονάδα αισθητήρα αερίου MQ-2 (4 ακίδων)", en: "MQ-2 gas sensor module (4-pin)", es: "Módulo sensor de gas MQ-2 (4 pines)", fr: "Module capteur de gaz MQ-2 (4 broches)", hi: "MQ-2 गैस सेंसर मॉड्यूल (4-पिन)", it: "Modulo sensore di gas MQ-2 (4 pin)", ja: "MQ-2ガスセンサーモジュール(4ピン)", nl: "MQ-2-gassensormodule (4-polig)", "no": "MQ-2-gassensormodul (4-pinners)", pl: "Moduł czujnika gazu MQ-2 (4 piny)", pt: "Módulo sensor de gás MQ-2 (4 pinos)", sv: "MQ-2-gassensormodul (4-polig)", zh: "MQ-2 气体传感器模块(4 针)"}
+  doc: {en: "The 4-pin header of MQ-2 gas sensor boards with comparator: supply, ground, a digital and an analog output. Two boards with different pin orders are shown as variants. Positions 1 to 4 count from the left, seen from the sensor side (sensor facing you) with the header at the bottom.", de: "Die 4-polige Stiftleiste von MQ-2-Gassensor-Platinen mit Komparator: Versorgung, Masse, ein digitaler und ein analoger Ausgang. Zwei Platinen mit verschiedener Pinfolge sind als Varianten gezeigt. Die Positionen 1 bis 4 zählen von links, von der Sensorseite gesehen (Sensor zum Betrachter), Stiftleiste unten."}
+  notes: {en: "Supply and ground change places between the two boards shown: wire by the silk screen, never by position (Joy-IT prints the same warning). Supply 5 V; the heater of the sensor needs about 800 mW (Last Minute Engineers). AO is an analog voltage that rises with the gas concentration and can reach the supply voltage; DO is the output of the comparator, low when the concentration is above the threshold set with the trimmer, and switches between 0 V and 5 V. A 3.3 V controller therefore needs a divider or a level shifter on both outputs (Joy-IT uses a level converter). The sensor needs a warm-up before the readings are valid. The board is no substitute for a certified gas alarm. Other MQ types: the blue board is printed \"MQ Sensor\" without a type, and Joy-IT says the connection is the same for its SEN-MQ series (MQ-2 to MQ-8, MQ-135), but the pin order was verified for the MQ-2 boards only. No maker document exists for the blue board; clones differ.", de: "Versorgung und Masse tauschen zwischen den zwei gezeigten Platinen den Platz: nach dem Aufdruck verdrahten, nie nach der Position (Joy-IT druckt dieselbe Warnung). Versorgung 5 V; die Heizung des Sensors braucht etwa 800 mW (Last Minute Engineers). AO ist eine Analogspannung, die mit der Gaskonzentration steigt und die Versorgungsspannung erreichen kann; DO ist der Ausgang des Komparators, low wenn die Konzentration über der mit dem Trimmer eingestellten Schwelle liegt, und schaltet zwischen 0 V und 5 V. Ein 3,3-V-Controller braucht deshalb an beiden Ausgängen einen Teiler oder Pegelwandler (Joy-IT nimmt einen Pegelwandler). Der Sensor braucht eine Aufwärmzeit, bevor die Werte gültig sind. Die Platine ist kein Ersatz für einen zugelassenen Gasmelder. Andere MQ-Typen: Die blaue Platine trägt den Aufdruck \"MQ Sensor\" ohne Typ, und Joy-IT nennt den Anschluss für seine Reihe SEN-MQ (MQ-2 bis MQ-8, MQ-135) gleich, geprüft wurde die Pinfolge aber nur für die MQ-2-Platinen. Für die blaue Platine gibt es kein Herstellerdokument; Nachbauten weichen ab."}
+  tags: ["mq-2", mq2, "mq-135", mq135, "mq-3", "mq-4", "mq-5", "mq-6", "mq-7", "mq-8", mq, "gas sensor", gassensor, smoke, rauch, lpg, methan, propane, "flying fish", lm393, ao, do, aout, dout, "4-pin", "4-polig", sensor, modul, module, pinout, belegung, stiftleiste]
+  source: "Last Minute Engineers, MQ2 gas sensor module tutorial (pinout figure, hardware overview); components101, MQ-2 gas sensor (pinout figure of the module, pin table); Joy-IT, SEN-MQ2 product photo and data, and Combination manual for gas sensors SEN-MQ of 2024-12-20 (device overview, wiring table)"
+  views:
+    plug: {en: "Module seen from the sensor side (sensor facing you, header at the bottom)", de: "Modul von der Sensorseite gesehen (Sensor zum Betrachter, Stiftleiste unten)"}
+    socket: {en: "Module seen from the back (trimmer and comparator facing you, header at the bottom)", de: "Modul von der Rückseite gesehen (Trimmer und Komparator zum Betrachter, Stiftleiste unten)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["1", "2", "3", "4"]}
+  variants:
+    - id: mq_blue
+      name: {en: "Blue board marked MQ Sensor (VCC GND DO AO)", de: "Blaue Platine mit Aufdruck MQ Sensor (VCC GND DO AO)"}
+      pins:
+        - {number: "1", name: "VCC", function: {en: "Supply 5 V", de: "Versorgung 5 V"}, type: power}
+        - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+        - {number: "3", name: "DO", function: {en: "Digital output of the comparator: low when the gas is above the threshold, 5 V level", de: "Digitalausgang des Komparators: low wenn das Gas über der Schwelle liegt, 5-V-Pegel"}, type: signal}
+        - {number: "4", name: "AO", function: {en: "Analog output: voltage rises with the gas concentration, 0 to 5 V", de: "Analogausgang: Spannung steigt mit der Gaskonzentration, 0 bis 5 V"}, type: signal}
+    - id: joyit_sen_mq2
+      name: {en: "Joy-IT SEN-MQ2 (GND VCC D0 A0)", de: "Joy-IT SEN-MQ2 (GND VCC D0 A0)"}
+      pins:
+        - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+        - {number: "2", name: "VCC", function: {en: "Supply 5 V", de: "Versorgung 5 V"}, type: power}
+        - {number: "3", name: "D0", function: {en: "Digital output: threshold set with the trimmer, 5 V level", de: "Digitalausgang: Schwelle mit dem Trimmer einstellbar, 5-V-Pegel"}, type: signal}
+        - {number: "4", name: "A0", function: {en: "Analog output, up to the supply voltage", de: "Analogausgang, bis zur Versorgungsspannung"}, type: signal}
+
+- id: soil_moisture_cap
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Kapacitní snímač vlhkosti půdy v1.2", da: "Kapacitiv jordfugtighedssensor v1.2", de: "Kapazitiver Bodenfeuchtesensor v1.2", el: "Χωρητικός αισθητήρας υγρασίας εδάφους v1.2", en: "Capacitive soil moisture sensor v1.2", es: "Sensor capacitivo de humedad del suelo v1.2", fr: "Capteur capacitif d'humidité du sol v1.2", hi: "कैपेसिटिव मृदा नमी सेंसर v1.2", it: "Sensore capacitivo di umidità del suolo v1.2", ja: "静電容量式土壌水分センサー v1.2", nl: "Capacitieve bodemvochtsensor v1.2", "no": "Kapasitiv jordfuktighetssensor v1.2", pl: "Pojemnościowy czujnik wilgotności gleby v1.2", pt: "Sensor capacitivo de humidade do solo v1.2", sv: "Kapacitiv jordfuktighetssensor v1.2", zh: "电容式土壤湿度传感器 v1.2"}
+  doc: {en: "The 3-pin connector of the board printed \"Capacitive Soil Moisture Sensor v1.2\" (also v2.0): GND, VCC and the analog output AOUT. The pins are named by the silk screen; drawn from the printed side with the probe pointing down and the connector at the top.", de: "Der 3-polige Anschluss der Platine mit dem Aufdruck \"Capacitive Soil Moisture Sensor v1.2\" (auch v2.0): GND, VCC und der Analogausgang AOUT. Die Pins heißen wie der Aufdruck; gezeichnet von der bedruckten Seite, Fühler nach unten, Anschluss oben."}
+  notes: {en: "Supply 3.3 to 5.5 V according to Last Minute Engineers, who state a 3.3 V regulator on the board; AZ-Delivery gives 5 V. AOUT is an analog voltage that falls as the soil gets wetter: Last Minute Engineers measures about 3 V in dry and about 1.5 V in wet soil at a 5 V supply, so measure the output of your board before it goes to a 3.3 V ADC input. Do not push the probe into the soil deeper than the line printed on the board (Last Minute Engineers). Some boards print AUOT instead of AOUT, as in the figure of Last Minute Engineers. The supplied cable is black for GND and red for VCC in both vendor documents; the signal wire is yellow in one and blue in the other. No maker document exists for the board; clones differ, so the silk screen decides.", de: "Versorgung 3,3 bis 5,5 V laut Last Minute Engineers, die einen 3,3-V-Regler auf der Platine nennen; AZ-Delivery nennt 5 V. AOUT ist eine Analogspannung, die sinkt, wenn die Erde feuchter wird: Last Minute Engineers misst bei 5 V Versorgung etwa 3 V in trockener und etwa 1,5 V in nasser Erde, deshalb den Ausgang der eigenen Platine messen, bevor er an einen 3,3-V-AD-Wandler-Eingang kommt. Den Fühler nicht tiefer als bis zur aufgedruckten Linie in die Erde stecken (Last Minute Engineers). Manche Platinen drucken AUOT statt AOUT, wie im Bild von Last Minute Engineers. Das mitgelieferte Kabel ist in beiden Anbieterdokumenten schwarz für GND und rot für VCC; die Signalader ist in einem gelb, im anderen blau. Für die Platine gibt es kein Herstellerdokument; Nachbauten weichen ab, deshalb entscheidet der Aufdruck."}
+  tags: ["soil moisture", bodenfeuchte, bodenfeuchtesensor, feuchtesensor, "capacitive soil moisture sensor", kapazitiv, "v1.2", "v2.0", hygrometer, pflanze, plant, giessen, watering, aout, auot, analog, "3-pin", "3-polig", "jst ph", sensor, modul, module, pinout, belegung]
+  source: "Last Minute Engineers, capacitive soil moisture sensor tutorial (pinout figure, hardware overview); AZ-Delivery, Bodenfeuchtesensor Hygrometer Modul V1.2 Datenblatt (2. Pinout with drawing, 3. Connection Diagram)"
+  views:
+    plug: {en: "Sensor seen from the printed side (probe pointing down, connector at the top)", de: "Sensor von der bedruckten Seite gesehen (Fühler nach unten, Anschluss oben)"}
+    socket: {en: "Sensor seen from the back (probe pointing down, connector at the top)", de: "Sensor von der Rückseite gesehen (Fühler nach unten, Anschluss oben)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["GND", "VCC", "AOUT"]}
+  pins:
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground, wire: black}
+    - {number: "VCC", name: "VCC", function: {en: "Supply 3.3 to 5.5 V", de: "Versorgung 3,3 bis 5,5 V"}, type: power, wire: red}
+    - {number: "AOUT", name: "AOUT", function: {en: "Analog output: voltage falls as the soil gets wetter", de: "Analogausgang: Spannung sinkt, wenn die Erde feuchter wird"}, type: signal}
+
+- id: gy_302
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "GY-302 (BH1750)", da: "GY-302 (BH1750)", de: "GY-302 (BH1750)", el: "GY-302 (BH1750)", en: "GY-302 (BH1750)", es: "GY-302 (BH1750)", fr: "GY-302 (BH1750)", hi: "GY-302 (BH1750)", it: "GY-302 (BH1750)", ja: "GY-302 (BH1750)", nl: "GY-302 (BH1750)", "no": "GY-302 (BH1750)", pl: "GY-302 (BH1750)", pt: "GY-302 (BH1750)", sv: "GY-302 (BH1750)", zh: "GY-302 (BH1750)"}
+  doc: {en: "The 5-pin header of the GY-302 breakout board with the ROHM BH1750 ambient light sensor (I2C): VCC, GND, SCL, SDA, ADDR. The board prints names and no numbers; drawn from the component side with the header at the bottom, where ADDR is at the left and VCC at the right.", de: "Die 5-polige Stiftleiste der Breakout-Platine GY-302 mit dem Umgebungslichtsensor BH1750 von ROHM (I2C): VCC, GND, SCL, SDA, ADDR. Die Platine druckt Namen und keine Nummern; gezeichnet von der Bauteilseite, Stiftleiste unten, dabei liegt ADDR links und VCC rechts."}
+  notes: {en: "Supply: AZ-Delivery gives 3.3 to 5 V for the board, and its drawing shows a regulator. ROHM rates the chip itself at 2.4 to 3.6 V with an absolute maximum of 4.5 V, and components101 quotes 2.4 to 3.6 V for the module, so 5 V is safe only on a board that really carries the regulator: look for it, or use 3.3 V. The level of SCL and SDA was not verified; treat them as 3.3 V signals. I2C address 0x23 by default and with ADDR low, 0x5C with ADDR at VCC (AZ-Delivery: high means at least 0.7 x VCC). No maker document exists; clones differ, so the silk screen decides.", de: "Versorgung: AZ-Delivery nennt 3,3 bis 5 V für die Platine, und seine Zeichnung zeigt einen Regler. ROHM gibt den Chip selbst mit 2,4 bis 3,6 V und einem absoluten Grenzwert von 4,5 V an, und components101 nennt 2,4 bis 3,6 V für das Modul; 5 V sind also nur auf einer Platine sicher, die den Regler wirklich trägt: nachsehen oder 3,3 V nehmen. Der Pegel von SCL und SDA wurde nicht geprüft; als 3,3-V-Signale behandeln. I2C-Adresse 0x23 ab Werk und mit ADDR auf Low, 0x5C mit ADDR an VCC (AZ-Delivery: High heißt mindestens 0,7 x VCC). Ein Herstellerdokument gibt es nicht; Nachbauten weichen ab, deshalb entscheidet der Aufdruck."}
+  tags: ["gy-302", gy302, bh1750, bh1750fvi, rohm, "light sensor", lichtsensor, helligkeit, helligkeitssensor, lux, luxmeter, "ambient light", umgebungslicht, i2c, "0x23", "0x5c", addr, "5-pin", "5-polig", sensor, modul, module, breakout, pinout, belegung, stiftleiste]
+  source: "AZ-Delivery, GY-302 BH1750 Licht Sensor Datenblatt (1. Specifications, 3. Pinout with drawing); components101, BH1750 ambient light sensor (pinout figure and table); ROHM, BH1750FVI datasheet 2010.04 Rev.C (absolute maximum ratings, operating conditions)"
+  views:
+    plug: {en: "Module seen from the component side (sensor facing you, header at the bottom)", de: "Modul von der Bauteilseite gesehen (Sensor zum Betrachter, Stiftleiste unten)"}
+    socket: {en: "Module seen from the solder side (header at the bottom)", de: "Modul von der Lötseite gesehen (Stiftleiste unten)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["ADDR", "SDA", "SCL", "GND", "VCC"]}
+  pins:
+    - {number: "VCC", name: "VCC", function: {en: "Supply 3.3 V; 5 V only if the board carries the regulator", de: "Versorgung 3,3 V; 5 V nur, wenn die Platine den Regler trägt"}, type: power}
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "SCL", name: "SCL", function: {en: "I2C clock", de: "I2C-Takt"}, type: data}
+    - {number: "SDA", name: "SDA", function: {en: "I2C data", de: "I2C-Daten"}, type: data}
+    - {number: "ADDR", name: "ADDR", function: {en: "I2C address select: low (default) = 0x23, high = 0x5C", de: "I2C-Adresswahl: low (ab Werk) = 0x23, high = 0x5C"}, type: signal}
+
+- id: tiny_rtc_ds1307
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Tiny RTC (DS1307)", da: "Tiny RTC (DS1307)", de: "Tiny RTC (DS1307)", el: "Tiny RTC (DS1307)", en: "Tiny RTC (DS1307)", es: "Tiny RTC (DS1307)", fr: "Tiny RTC (DS1307)", hi: "Tiny RTC (DS1307)", it: "Tiny RTC (DS1307)", ja: "Tiny RTC (DS1307)", nl: "Tiny RTC (DS1307)", "no": "Tiny RTC (DS1307)", pl: "Tiny RTC (DS1307)", pt: "Tiny RTC (DS1307)", sv: "Tiny RTC (DS1307)", zh: "Tiny RTC (DS1307)"}
+  doc: {en: "The Tiny RTC real-time clock module with the DS1307 and a 24C32 EEPROM: the 7-pin header P1 (bottom row: BAT, GND, VCC, SDA, SCL, DS, SQ) and the 5-pin header P2 at the opposite board edge (top row, marked .2 here). The board prints names and no numbers; drawn from the component side with the 7-pin header at the bottom.", de: "Das Echtzeituhr-Modul Tiny RTC mit dem DS1307 und einem EEPROM 24C32: die 7-polige Stiftleiste P1 (untere Reihe: BAT, GND, VCC, SDA, SCL, DS, SQ) und die 5-polige Stiftleiste P2 an der gegenüberliegenden Platinenkante (obere Reihe, hier mit .2 gekennzeichnet). Die Platine druckt Namen und keine Nummern; gezeichnet von der Bauteilseite, 7-polige Stiftleiste unten."}
+  notes: {en: "The two rows are separate headers at opposite board edges; the five pins of P2 repeat GND, VCC, SDA, SCL and DS of P1. Supply 5 V (Last Minute Engineers: 4.5 to 5.5 V). The pull-ups of the board were not verified: with a 5 V supply expect 5 V on SDA and SCL and use a level shifter on a 3.3 V controller. I2C address 0x68 (DS1307) and 0x50 (EEPROM), both fixed. Battery trap: the manual of the duinotech version says that VCC powers the module and charges the battery, which fits a rechargeable LIR2032, while Last Minute Engineers names a CR2032. A non-rechargeable cell must not be charged: check which cell your board carries and whether the charging path is fitted. BAT carries the battery voltage for monitoring and otherwise stays open. DS is the data line of a DS18B20 temperature sensor, which is fitted on some versions (duinotech) and only prepared on others (Last Minute Engineers: three holes marked U1). SQ is the square-wave output of the DS1307 (1 Hz, 4 kHz, 8 kHz or 32 kHz), open drain, so it needs a pull-up. No maker document exists; clones differ, so the silk screen decides.", de: "Die zwei Reihen sind getrennte Stiftleisten an gegenüberliegenden Platinenkanten; die fünf Pins von P2 wiederholen GND, VCC, SDA, SCL und DS von P1. Versorgung 5 V (Last Minute Engineers: 4,5 bis 5,5 V). Die Pull-ups der Platine wurden nicht geprüft: bei 5 V Versorgung mit 5 V an SDA und SCL rechnen und an einem 3,3-V-Controller einen Pegelwandler nehmen. I2C-Adresse 0x68 (DS1307) und 0x50 (EEPROM), beide fest. Batteriefalle: Die Anleitung der duinotech-Ausführung sagt, dass VCC das Modul versorgt und die Batterie lädt, was zu einer wiederaufladbaren LIR2032 passt, während Last Minute Engineers eine CR2032 nennt. Eine nicht aufladbare Zelle darf nicht geladen werden: prüfen, welche Zelle die eigene Platine trägt und ob der Ladepfad bestückt ist. BAT führt die Batteriespannung zur Überwachung und bleibt sonst offen. DS ist die Datenleitung eines Temperatursensors DS18B20, der auf manchen Ausführungen bestückt (duinotech) und auf anderen nur vorbereitet ist (Last Minute Engineers: drei Löcher mit der Bezeichnung U1). SQ ist der Rechteckausgang des DS1307 (1 Hz, 4 kHz, 8 kHz oder 32 kHz), Open Drain, braucht also einen Pull-up. Ein Herstellerdokument gibt es nicht; Nachbauten weichen ab, deshalb entscheidet der Aufdruck."}
+  tags: ["tiny rtc", tinyrtc, ds1307, rtc, "real-time clock", "real time clock", echtzeituhr, uhr, clock, at24c32, 24c32, eeprom, i2c, "0x68", "0x50", sq, sqw, ds, ds18b20, bat, cr2032, lir2032, battery, batterie, knopfzelle, "7-pin", "7-polig", "5-pin", modul, module, maxim, dallas, pinout, belegung, stiftleiste]
+  source: "Last Minute Engineers, DS1307 RTC module tutorial (pinout figure, hardware overview); duinotech, Instructions for duinotech I2C module, file XC4450-manualMain.pdf (pinout table, wiring figure); Dallas Semiconductor / Maxim, DS1307 datasheet (pin description, SQW/OUT)"
+  views:
+    plug: {en: "Module seen from the component side (7-pin header at the bottom, 5-pin header at the top)", de: "Modul von der Bauteilseite gesehen (7-polige Stiftleiste unten, 5-polige oben)"}
+    socket: {en: "Module seen from the back (7-pin header at the bottom, 5-pin header at the top)", de: "Modul von der Rückseite gesehen (7-polige Stiftleiste unten, 5-polige oben)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: [null, "GND.2", "VCC.2", "SDA.2", "SCL.2", "DS.2", null]}
+      - {pins: ["BAT", "GND", "VCC", "SDA", "SCL", "DS", "SQ"]}
+  pins:
+    - {number: "BAT", name: "BAT", function: {en: "Battery voltage of the backup cell, for monitoring; leave open otherwise", de: "Batteriespannung der Stützzelle, zur Überwachung; sonst offen lassen"}, type: power}
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "VCC", name: "VCC", function: {en: "Supply 5 V; may also charge the battery, see notes", de: "Versorgung 5 V; lädt möglicherweise auch die Batterie, siehe Hinweise"}, type: power}
+    - {number: "SDA", name: "SDA", function: {en: "I2C data", de: "I2C-Daten"}, type: data}
+    - {number: "SCL", name: "SCL", function: {en: "I2C clock", de: "I2C-Takt"}, type: data}
+    - {number: "DS", name: "DS", function: {en: "Data line of the optional DS18B20 temperature sensor (1-Wire)", de: "Datenleitung des optionalen Temperatursensors DS18B20 (1-Wire)"}, type: data}
+    - {number: "SQ", name: "SQ", function: {en: "Square-wave output of the DS1307, open drain", de: "Rechteckausgang des DS1307, Open Drain"}, type: signal}
+    - {number: "GND.2", name: "GND", function: {en: "Ground, header P2", de: "Masse, Stiftleiste P2"}, type: ground}
+    - {number: "VCC.2", name: "VCC", function: {en: "Supply 5 V, header P2 (same line as VCC)", de: "Versorgung 5 V, Stiftleiste P2 (dieselbe Leitung wie VCC)"}, type: power}
+    - {number: "SDA.2", name: "SDA", function: {en: "I2C data, header P2 (same line as SDA)", de: "I2C-Daten, Stiftleiste P2 (dieselbe Leitung wie SDA)"}, type: data}
+    - {number: "SCL.2", name: "SCL", function: {en: "I2C clock, header P2 (same line as SCL)", de: "I2C-Takt, Stiftleiste P2 (dieselbe Leitung wie SCL)"}, type: data}
+    - {number: "DS.2", name: "DS", function: {en: "DS18B20 data line, header P2 (same line as DS)", de: "DS18B20-Datenleitung, Stiftleiste P2 (dieselbe Leitung wie DS)"}, type: data}
+
+- id: acs712_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Modul ACS712 (3 piny + svorka)", da: "ACS712-modul (3-polet + klemme)", de: "ACS712-Modul (3-polig + Klemme)", el: "Μονάδα ACS712 (3 ακίδων + κλέμα)", en: "ACS712 module (3-pin + terminal)", es: "Módulo ACS712 (3 pines + borne)", fr: "Module ACS712 (3 broches + bornier)", hi: "ACS712 मॉड्यूल (3-पिन + टर्मिनल)", it: "Modulo ACS712 (3 pin + morsetto)", ja: "ACS712モジュール(3ピン+端子台)", nl: "ACS712-module (3-polig + klem)", "no": "ACS712-modul (3-pinners + klemme)", pl: "Moduł ACS712 (3 piny + zacisk)", pt: "Módulo ACS712 (3 pinos + borne)", sv: "ACS712-modul (3-polig + plint)", zh: "ACS712 模块(3 针 + 端子)"}
+  doc: {en: "The Hall-effect current sensor board with the Allegro ACS712 (5 A, 20 A and 30 A versions): the 3-pin header (bottom row: GND, OUT, VCC) and the 2-pole screw terminal of the current path at the opposite board edge (top row, T.1 and T.2). The header pins are named by the silk screen; drawn from the component side with the header at the bottom.", de: "Die Hall-Stromsensor-Platine mit dem ACS712 von Allegro (Ausführungen 5 A, 20 A und 30 A): die 3-polige Stiftleiste (untere Reihe: GND, OUT, VCC) und die 2-polige Schraubklemme des Strompfads an der gegenüberliegenden Platinenkante (obere Reihe, T.1 und T.2). Die Stifte heißen wie der Aufdruck; gezeichnet von der Bauteilseite, Stiftleiste unten."}
+  notes: {en: "The two rows are separate connectors at opposite board edges. The terminal is the current path and lies in series with the load; it is isolated from the header side (Allegro: 2.1 kV RMS minimum between the current pins and the signal pins). If mains current is measured, the terminal and the tracks and solder joints at that end of the board carry mains voltage: do not touch, and keep the clearance. Supply 5 V (Allegro: 4.5 to 5.5 V). OUT is an analog voltage, ratiometric to the supply: about half the supply (2.5 V) with no current, rising or falling with the current by 185 mV/A (5 A version), 100 mV/A (20 A) or 66 mV/A (30 A). It can exceed 3.3 V, so a 3.3 V ADC needs a divider. The terminal contacts are not marked: in Handson's figure, with the load at the contact on the VCC side (T.2) and the negative pole of the source at the other contact, the output rises with the current, and with the connections swapped it falls. A Hall sensor: keep it away from magnets and strong fields (Handson). No maker document exists; clones differ, so the silk screen decides.", de: "Die zwei Reihen sind getrennte Anschlüsse an gegenüberliegenden Platinenkanten. Die Klemme ist der Strompfad und liegt in Reihe mit der Last; sie ist von der Stiftleistenseite isoliert (Allegro: mindestens 2,1 kV effektiv zwischen den Strompins und den Signalpins). Wird Netzstrom gemessen, führen die Klemme sowie die Leiterbahnen und Lötstellen an diesem Platinenende Netzspannung: nicht berühren und Abstand halten. Versorgung 5 V (Allegro: 4,5 bis 5,5 V). OUT ist eine Analogspannung, ratiometrisch zur Versorgung: ohne Strom etwa die halbe Versorgung (2,5 V), mit dem Strom steigend oder fallend um 185 mV/A (5-A-Ausführung), 100 mV/A (20 A) oder 66 mV/A (30 A). Sie kann 3,3 V übersteigen, ein 3,3-V-AD-Wandler braucht also einen Teiler. Die Klemmenkontakte sind nicht beschriftet: In Handsons Bild steigt der Ausgang mit dem Strom, wenn die Last am Kontakt auf der VCC-Seite (T.2) und der Minuspol der Quelle am anderen Kontakt liegt, und mit vertauschten Anschlüssen fällt er. Ein Hall-Sensor: von Magneten und starken Feldern fernhalten (Handson). Ein Herstellerdokument gibt es nicht; Nachbauten weichen ab, deshalb entscheidet der Aufdruck."}
+  tags: [acs712, "acs 712", "acs712-05b", "acs712-20a", "acs712-30a", allegro, "current sensor", stromsensor, strommessung, "hall sensor", hallsensor, "hall effect", ampere, "5a", "20a", "30a", out, viout, "3-pin", "3-polig", schraubklemme, "screw terminal", modul, module, pinout, belegung, stiftleiste]
+  source: "Handson Technology, ACS712 Hall Current Sensor Module user guide MDU-1055 (specifications, figure 1, figure 2); Electropeak, Interfacing ACS712 Current Sensor Module with Arduino (pinout figure and list); components101, ACS712 current sensor module (pin table, figure); Allegro MicroSystems, ACS712 datasheet ACS712-DS Rev. 7 (features, pin-out, operating characteristics)"
+  views:
+    plug: {en: "Module seen from the component side (header at the bottom, screw terminal at the top)", de: "Modul von der Bauteilseite gesehen (Stiftleiste unten, Schraubklemme oben)"}
+    socket: {en: "Module seen from the solder side (header at the bottom, screw terminal at the top)", de: "Modul von der Lötseite gesehen (Stiftleiste unten, Schraubklemme oben)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["T.1", "T.2"], offset: 0.5}
+      - {pins: ["GND", "OUT", "VCC"]}
+  pins:
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "OUT", name: "OUT", function: {en: "Analog output: half the supply at zero current, 66 to 185 mV/A", de: "Analogausgang: halbe Versorgung bei null Strom, 66 bis 185 mV/A"}, type: signal}
+    - {number: "VCC", name: "VCC", function: {en: "Supply 5 V (4.5 to 5.5 V)", de: "Versorgung 5 V (4,5 bis 5,5 V)"}, type: power}
+    - {number: "T.1", name: "IP", function: {en: "Current path, terminal contact on the GND side; isolated from the header", de: "Strompfad, Klemmenkontakt auf der GND-Seite; von der Stiftleiste isoliert"}, type: power}
+    - {number: "T.2", name: "IP", function: {en: "Current path, terminal contact on the VCC side; isolated from the header", de: "Strompfad, Klemmenkontakt auf der VCC-Seite; von der Stiftleiste isoliert"}, type: power}
+
+- id: gy_291
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "GY-291 (ADXL345)", da: "GY-291 (ADXL345)", de: "GY-291 (ADXL345)", el: "GY-291 (ADXL345)", en: "GY-291 (ADXL345)", es: "GY-291 (ADXL345)", fr: "GY-291 (ADXL345)", hi: "GY-291 (ADXL345)", it: "GY-291 (ADXL345)", ja: "GY-291 (ADXL345)", nl: "GY-291 (ADXL345)", "no": "GY-291 (ADXL345)", pl: "GY-291 (ADXL345)", pt: "GY-291 (ADXL345)", sv: "GY-291 (ADXL345)", zh: "GY-291 (ADXL345)"}
+  doc: {en: "The 8-pin header of the GY-291 breakout board with the Analog Devices ADXL345 three-axis accelerometer, for I2C or SPI: GND, VCC, CS, INT1, INT2, SDO, SDA, SCL. The board prints names and no numbers; drawn from the component side with the header at the bottom.", de: "Die 8-polige Stiftleiste der Breakout-Platine GY-291 mit dem dreiachsigen Beschleunigungssensor ADXL345 von Analog Devices, für I2C oder SPI: GND, VCC, CS, INT1, INT2, SDO, SDA, SCL. Die Platine druckt Namen und keine Nummern; gezeichnet von der Bauteilseite, Stiftleiste unten."}
+  notes: {en: "Supply 3 to 5 V at VCC (SunFounder): the schematic shows a 3.3 V regulator that feeds the chip, which itself runs on 2.0 to 3.6 V. The logic level is 3.3 V and there is no level shifter: the pull-ups of SCL and SDA (4.7 kΩ) go to 3.3 V, and Analog Devices allows at most 3.6 V on the digital pins, so 5 V signals do not belong on CS, SDO, SDA, SCL or the interrupt pins. The schematic pulls CS up to 3.3 V, which selects I2C, and SDO down to ground, which gives the I2C address 0x53; SDO at 3.3 V gives 0x1D. For SPI pull CS low: SCL is the clock, SDA the data input (or data in and out with 3 wires), SDO the data output. INT1 and INT2 are the interrupt outputs of the chip. The schematic is SunFounder's for its module of this layout; no maker document exists for the GY-291, and clones differ, so the silk screen decides.", de: "Versorgung 3 bis 5 V an VCC (SunFounder): Der Schaltplan zeigt einen 3,3-V-Regler, der den Chip speist; dieser läuft selbst mit 2,0 bis 3,6 V. Der Logikpegel ist 3,3 V, und es gibt keinen Pegelwandler: Die Pull-ups von SCL und SDA (4,7 kΩ) gehen nach 3,3 V, und Analog Devices erlaubt an den Digitalpins höchstens 3,6 V; 5-V-Signale gehören deshalb nicht an CS, SDO, SDA, SCL oder die Interrupt-Pins. Der Schaltplan zieht CS nach 3,3 V, was I2C wählt, und SDO nach Masse, was die I2C-Adresse 0x53 ergibt; SDO an 3,3 V ergibt 0x1D. Für SPI CS auf Low ziehen: SCL ist der Takt, SDA der Dateneingang (oder Daten ein und aus bei 3 Leitungen), SDO der Datenausgang. INT1 und INT2 sind die Interrupt-Ausgänge des Chips. Der Schaltplan ist der von SunFounder für sein Modul dieser Belegung; für die GY-291 gibt es kein Herstellerdokument, und Nachbauten weichen ab, deshalb entscheidet der Aufdruck."}
+  tags: ["gy-291", gy291, adxl345, "adxl 345", "analog devices", accelerometer, beschleunigungssensor, "3-axis", "3-achsen", tilt, neigung, tap, i2c, spi, "0x53", "0x1d", cs, sdo, int1, int2, "8-pin", "8-polig", sensor, modul, module, breakout, pinout, belegung, stiftleiste]
+  source: "SunFounder, component documentation ADXL345 Module (module photo, pin list, schematic); Renzo Mischianti, GY-291 ADXL345 i2c spi accelerometer (module photo, supply and logic level); Analog Devices, ADXL345 datasheet Rev. 0 (specifications, absolute maximum ratings, pin function descriptions, I2C section)"
+  views:
+    plug: {en: "Module seen from the component side (chip facing you, header at the bottom)", de: "Modul von der Bauteilseite gesehen (Chip zum Betrachter, Stiftleiste unten)"}
+    socket: {en: "Module seen from the solder side (header at the bottom)", de: "Modul von der Lötseite gesehen (Stiftleiste unten)"}
+  shape:
+    type: rows
+    outline: rect
+    contact: square
+    drawn: plug
+    rows:
+      - {pins: ["GND", "VCC", "CS", "INT1", "INT2", "SDO", "SDA", "SCL"]}
+  pins:
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "VCC", name: "VCC", function: {en: "Supply 3 to 5 V, input of the on-board 3.3 V regulator", de: "Versorgung 3 bis 5 V, Eingang des 3,3-V-Reglers auf der Platine"}, type: power}
+    - {number: "CS", name: "CS", function: {en: "Chip select: high or open = I2C (pulled up on the board), low = SPI", de: "Chipauswahl: high oder offen = I2C (auf der Platine hochgezogen), low = SPI"}, type: signal}
+    - {number: "INT1", name: "INT1", function: {en: "Interrupt output 1", de: "Interrupt-Ausgang 1"}, type: signal}
+    - {number: "INT2", name: "INT2", function: {en: "Interrupt output 2", de: "Interrupt-Ausgang 2"}, type: signal}
+    - {number: "SDO", name: "SDO", function: {en: "I2C address select: low or open = 0x53, high = 0x1D; in SPI mode data out", de: "I2C-Adresswahl: low oder offen = 0x53, high = 0x1D; im SPI-Betrieb Datenausgang"}, type: data}
+    - {number: "SDA", name: "SDA", function: {en: "I2C data; in SPI mode data in (SDI) or data in and out (SDIO)", de: "I2C-Daten; im SPI-Betrieb Dateneingang (SDI) oder Daten ein und aus (SDIO)"}, type: data}
+    - {number: "SCL", name: "SCL", function: {en: "I2C clock; in SPI mode the clock SCLK", de: "I2C-Takt; im SPI-Betrieb der Takt SCLK"}, type: data}

@@ -261,12 +261,18 @@ func (s *Server) runChibiGenerate(ctx context.Context, st *chibisensei.Store, rt
 		if cerr != nil {
 			return res, s.chibiJobError(cerr)
 		}
-		failedInRow = 0
 		rows, rejected, perr := chibisensei.ParseGenerated(out, in.project, in.seeds, want)
 		if perr != nil {
+			res.CallsFailed++
+			failedInRow++
 			res.RowsSkipped += want
+			lastFailure = errChibiBadAnswer
+			if failedInRow >= chibiMaxFailedInRow {
+				return res, s.chibiJobError(lastFailure)
+			}
 			continue
 		}
+		failedInRow = 0
 		res.RowsSkipped += rejected
 		if len(rows) > 0 {
 			added, aerr := st.AddRows(ctx, in.project.ID, rows, chibisensei.AddOptions{Source: "generated", BatchID: batch, BatchKind: "generate",
@@ -466,13 +472,18 @@ func (s *Server) runChibiClean(ctx context.Context, st *chibisensei.Store, rt *c
 			case cerr != nil:
 				return res, s.chibiJobError(cerr)
 			default:
-				failedInRow = 0
-				sent += len(send)
 				items, invalid, perr := chibisensei.ParseClean(out, send)
 				if perr != nil {
+					res.CallsFailed++
+					failedInRow++
 					res.RowsSkipped += len(send)
+					if failedInRow >= chibiMaxFailedInRow {
+						return res, s.chibiJobError(errChibiBadAnswer)
+					}
 					break
 				}
+				failedInRow = 0
+				sent += len(send)
 				res.RowsSkipped += invalid
 				revs := make(map[int64]int64, len(send))
 				for _, row := range send {

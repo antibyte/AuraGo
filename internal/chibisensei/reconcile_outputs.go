@@ -189,6 +189,16 @@ func (o *Orchestrator) fetch(ctx context.Context, r Run, facts jobFacts, out Run
 	if res, wait, err := o.pending(ctx, r, t); wait {
 		return res, err
 	}
+	if after, limited := rateLimited(t.job); limited {
+		if n := rem.Attempts[step] + 1; n < maxStepAttempts {
+			_, err := o.commit(ctx, r, NewRunEvent("kaggle", map[string]any{"step": step, "attempt": n, "status": t.job.Status, "reason": "rate_limited"}),
+				func(x *Run) { t.save(x); setAttempt(x, step, n) })
+			if err != nil {
+				return stepResult{}, err
+			}
+			return stepResult{wait: max(after, o.iv.errorWait)}, nil
+		}
+	}
 	if t.job.Status != KaggleJobCompleted {
 		return o.nextOutputAttempt(ctx, r, t, step, exhausted)
 	}

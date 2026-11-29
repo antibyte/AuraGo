@@ -34,7 +34,7 @@ func TestPresetsAndPlan(t *testing.T) {
 		t.Fatalf("plan flags = %+v", b)
 	}
 	q := plan("quick")
-	if q.Hyper.Epochs != 1 || *q.Hyper.LoRA != (LoRAHyper{8, 16, 0.05}) || q.EstimateMinutes != 11 || q.MaxTrainSeconds != 1191 {
+	if q.Hyper.Epochs != 1 || *q.Hyper.LoRA != (LoRAHyper{8, 8, 0.05}) || q.EstimateMinutes != 11 || q.MaxTrainSeconds != 1191 {
 		t.Fatalf("quick = %+v", q)
 	}
 	th := plan("thorough")

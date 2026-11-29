@@ -1,0 +1,13 @@
+{"pinout": "arduino_uno_r4_minima", "variants": [{"variant": "", "counts": {"power": 5, "ground": 4, "signal": 4, "data": 3, "io": 22}, "pins": [
+  {"number": "POWER.1", "name": "BOOT", "type": "signal", "ref": "UNO R4 Minima full pinout (14 Apr 2023) p.1 first pin on the left: BOOT; datasheets ABX00080 section 10.1 and ABX00087 section 12.1, JANALOG pin 1 = BOOT"},
+  {"number": "POWER.2", "name": "IOREF", "type": "power", "ref": "UNO R4 Minima full pinout p.1: IOREF; datasheet section 10.1 pin 2: reference for digital logic, connected to 5 V"},
+  {"number": "POWER.8", "name": "VIN", "type": "power", "ref": "UNO R4 Minima full pinout p.1: VIN IN; datasheets JANALOG pin 8 = VIN"},
+  {"number": "POWER.6", "name": "GND", "type": "ground", "ref": "UNO R4 Minima full pinout p.1: GND; datasheets JANALOG pin 6 = GND"},
+  {"number": "AD.1", "name": "A0", "type": "io", "ref": "UNO R4 Minima full pinout p.4: DA0 AN009 P014 A0; datasheet section 10.1 pin 9: Analog input 0 / DAC"},
+  {"number": "AD.6", "name": "A5", "type": "io", "ref": "UNO R4 Minima full pinout p.1: AN022 P100 A5; datasheets JANALOG pin 14 = A5, I2C SCL"},
+  {"number": "IOH.10", "name": "SCL", "type": "io", "ref": "UNO R4 Minima full pinout p.1 top right: D15/SCL P100 IIC_SCL1; datasheets JDIGITAL pin 1 = SCL"},
+  {"number": "IOH.8", "name": "AREF", "type": "signal", "ref": "UNO R4 Minima full pinout p.1 third on the right: AREF; datasheets JDIGITAL pin 3 = AREF"},
+  {"number": "IOH.6", "name": "D13", "type": "io", "ref": "UNO R4 Minima full pinout p.1: D13 P111 RSPCKB; datasheets JDIGITAL pin 5 = D13/SCK"},
+  {"number": "IOL.5", "name": "D4", "type": "io", "ref": "UNO R4 Minima full pinout p.4: D4 P103 CTX0; ArduinoCore-renesas variants/MINIMA pins_arduino.h PIN_CAN0_TX 4"},
+  {"number": "IOL.1", "name": "D0", "type": "io", "ref": "UNO R4 Minima full pinout p.1 bottom right: D0/RX P301 SCI_RXD2; datasheets JDIGITAL pin 18"},
+  {"number": "ICSP.1", "name": "CIPO", "type": "data", "ref": "UNO R4 Minima full pinout p.2: ICSP 1 CIPOB P110, drawn 5 3 1 over 6 4 2; datasheets ICSP pin 1 = CIPO"}]}]}

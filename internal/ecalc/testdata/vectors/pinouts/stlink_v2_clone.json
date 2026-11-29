@@ -1,0 +1,13 @@
+{"pinout": "stlink_v2_clone", "variants": [
+ {"variant": "swdio_pin2", "counts": {"power": 4, "ground": 2, "signal": 1, "data": 3}, "pins": [
+  {"number": "1", "name": "RST", "type": "signal", "ref": "stm32-base.org, ST-LINK V2 Debugger, header table: 1 RST (PB6); photo of the housings: RST 1 | 2 SWDIO"},
+  {"number": "2", "name": "SWDIO", "type": "data", "ref": "stm32-base.org header table: 2 SWDIO (PB12); photo of the housings: first row RST | SWDIO; ubld.it adapter board for this pinout: DIO next to RST"},
+  {"number": "4", "name": "GND", "type": "ground", "ref": "stm32-base.org header table: 3 and 4 GND; photo of the housings: second row GND | GND; ubld.it adapter board: GND | GND in the second row"},
+  {"number": "6", "name": "SWCLK", "type": "data", "ref": "stm32-base.org header table: 6 SWCLK (PA5); photo of the housings: third row SWIM | SWCLK; ubld.it adapter board: CLK | SWIM in the third row"},
+  {"number": "9", "name": "5.0V", "type": "power", "ref": "stm32-base.org header table: 9 and 10 5.0V, +5V rail; photo of the housings: last row 5.0V | 5.0V"}]},
+ {"variant": "swclk_pin2", "counts": {"power": 4, "ground": 2, "signal": 1, "data": 3}, "pins": [
+  {"number": "1", "name": "RST", "type": "signal", "ref": "ShillehTek ST-Link V2 manual, pin table: 1 RST; photo of the housing: RST 1 | 2 SWCLK"},
+  {"number": "2", "name": "SWCLK", "type": "data", "ref": "ShillehTek pin table: 2 SWCLK; photo of the housing: first row RST | SWCLK; ubld.it adapter board for this pinout: CLK next to RST"},
+  {"number": "4", "name": "SWDIO", "type": "data", "ref": "ShillehTek pin table: 4 SWDIO; photo of the housing: second row SWIM | SWDIO; ubld.it adapter board: DIO | SWIM in the second row"},
+  {"number": "6", "name": "GND", "type": "ground", "ref": "ShillehTek pin table: 5, 6 GND; photo of the housing: third row GND | GND; ubld.it adapter board: GND | GND in the third row"},
+  {"number": "9", "name": "5.0V", "type": "power", "ref": "ShillehTek pin table: 9, 10 5.0V output; photo of the housing: last row 5.0V | 5.0V"}]}]}

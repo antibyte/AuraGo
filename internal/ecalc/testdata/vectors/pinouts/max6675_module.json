@@ -1,0 +1,8 @@
+{"pinout": "max6675_module", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 3, "data": 2}, "pins": [
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Last Minute Engineers MAX6675 module pinout figure: callout 1 GND at the end of the header on the + side of the board; Electropeak pinout figure: GND at the same end"},
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Last Minute Engineers figure: callout 2 VCC, 3V to 5.5V; Electropeak figure: VIN / VCC, module power supply 3 to 5.5 V; Maxim 19-2235 Rev 1: VCC 3.0 to 5.5 V"},
+  {"number": "SCK", "name": "SCK", "type": "data", "ref": "Last Minute Engineers figure: callout 3 SCK; Electropeak figure: SCK clock pin"},
+  {"number": "CS", "name": "CS", "type": "signal", "ref": "Last Minute Engineers figure: callout 4 CS; Electropeak figure: CS chip select"},
+  {"number": "SO", "name": "SO", "type": "data", "ref": "Last Minute Engineers figure: callout 5 SO; Electropeak figure: SO serial output"},
+  {"number": "T+", "name": "+", "type": "signal", "ref": "Last Minute Engineers figure: terminal callout 6 +, on the GND side of the board, chromel lead; Electropeak figure: TH+ at the same contact; Maxim pin 3 T+: chromel lead of type-K thermocouple"},
+  {"number": "T-", "name": "-", "type": "signal", "ref": "Last Minute Engineers figure: terminal callout 7 -, on the SO side of the board, alumel lead; Electropeak figure: TH-; Maxim pin 2 T-: alumel lead of type-K thermocouple"}]}]}

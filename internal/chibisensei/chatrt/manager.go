@@ -60,13 +60,15 @@ type instance struct {
 	proc        Process
 	started     time.Time
 	lastUsed    time.Time
-	ready       chan struct{} // closed when the start ended (startErr tells how)
-	startErr    error
-	slot        chan struct{} // capacity 1: held by the lease that runs a request
-	waiters     int
-	stopping    bool
-	drainStart  bool // removed while still starting: startInstance ends the drain after its process is stopped
-	cancelStart context.CancelFunc
+	ready        chan struct{} // closed when the start ended (startErr tells how)
+	startDone    chan struct{} // closed when startInstance finishes (including stopping a late child)
+	startErr     error
+	slot         chan struct{} // capacity 1: held by the lease that runs a request
+	waiters      int
+	stopping     bool
+	forceStopped bool // true when stopped explicitly via StopAll, StopKey, Close, or reaper
+	drainStart   bool // removed while still starting: startInstance ends the drain after its process is stopped
+	cancelStart  context.CancelFunc
 }
 
 // NewManager builds a manager. cfg is read on every call, so configuration changes apply at once.
@@ -146,6 +148,7 @@ func (m *Manager) reapOnce() {
 // the new process itself and ends the drain. Called with m.mu held.
 func (m *Manager) takeOutLocked(key string, in *instance) Process {
 	in.stopping = true
+	in.forceStopped = true
 	in.cancelStart()
 	delete(m.instances, key)
 	m.draining++
@@ -227,6 +230,7 @@ func (m *Manager) killRetiringLocked() []chan struct{} {
 	for old := range m.retiring {
 		if !old.killed {
 			old.killed = true
+			old.forceStopped = true
 			close(old.kill)
 			old.cancelStart()
 		}
@@ -335,6 +339,51 @@ func (m *Manager) StopAll(ctx context.Context) {
 		select {
 		case <-g:
 		case <-deadline:
+			return
+		}
+	}
+}
+
+// StopKey stops any active or retiring instance for key. Busy chats on that key end with ErrStopped.
+func (m *Manager) StopKey(ctx context.Context, key string) {
+	if key == "" {
+		return
+	}
+	var stop []Process
+	var wait []<-chan struct{}
+	m.mu.Lock()
+	if in, ok := m.instances[key]; ok {
+		if p := m.takeOutLocked(key, in); p != nil {
+			stop = append(stop, p)
+		} else if in.startDone != nil {
+			wait = append(wait, in.startDone)
+		}
+	}
+	for old := range m.retiring {
+		if old.key != key {
+			continue
+		}
+		if !old.killed {
+			old.killed = true
+			old.forceStopped = true
+			close(old.kill)
+			old.cancelStart()
+		}
+		wait = append(wait, old.gone)
+	}
+	m.mu.Unlock()
+	m.stopDraining(stop)
+	if len(wait) == 0 {
+		return
+	}
+	timer := time.NewTimer(stopWait + 5*time.Second)
+	defer timer.Stop()
+	for _, ch := range wait {
+		select {
+		case <-ch:
+		case <-ctx.Done():
+			return
+		case <-timer.C:
 			return
 		}
 	}

@@ -1049,5 +1049,8 @@
   "chibi_sensei.skip.storage_full": "nedostatek místa v úložišti",
   "chibi_sensei.skip.manifest_invalid": "neplatný seznam souborů",
   "chibi_sensei.skip.gguf_invalid": "neplatný soubor GGUF",
-  "chibi_sensei.skip.unknown": "neznámý důvod"
+  "chibi_sensei.skip.unknown": "neznámý důvod",
+  "chibi_sensei.warning.smoke_failed": "Rychlá kontrola po tréninku nedostala od modelu odpověď. Soubor modelu zůstává zachován a běh je stále úspěšný. Vyzkoušej chat v kroku Test; pokud selže i tam, spusť trénink znovu.",
+  "chibi_sensei.warning.notebook_still_running": "Notebook na Kaggle stále běží, proto jej AuraGo ponechalo. Zastav jej nebo smaž na Kaggle, až jej nebudeš potřebovat.",
+  "chibi_sensei.warning.submit_unknown_kept": "AuraGo našlo notebook na Kaggle po nejistém spuštění, takže výpočetní slot Kaggle zůstává rezervovaný, dokud jej správce neuvolní v aplikaci Kaggle."
 }

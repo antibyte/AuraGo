@@ -1,0 +1,88 @@
+{
+ "pinout": "nice_nano",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 3,
+    "ground": 4,
+    "signal": 1,
+    "io": 21
+   },
+   "pins": [
+    {
+     "number": "1",
+     "name": "GND",
+     "type": "ground",
+     "ref": "nice!nano v2 schematic, J2 pin 1 GND; pinout figure v2: top left pad GND, silk B- on the underside"
+    },
+    {
+     "number": "2",
+     "name": "P0.06",
+     "type": "io",
+     "ref": "nice!nano v2 schematic, J2 pin 2 TXD = P0.06; pinout figure v2: second left pad D1 P0.06, silk 006"
+    },
+    {
+     "number": "3",
+     "name": "P0.08",
+     "type": "io",
+     "ref": "nice!nano v2 schematic, J2 pin 3 RXD = P0.08; pinout figure v2: D0 P0.08, silk 008"
+    },
+    {
+     "number": "13",
+     "name": "P1.06",
+     "type": "io",
+     "ref": "nice!nano v2 schematic, J2 pin 13 net 106; pinout figure v2: bottom left pad D9 P1.06"
+    },
+    {
+     "number": "14",
+     "name": "B+",
+     "type": "power",
+     "ref": "nice!nano v2 schematic, J2 pin 14 VBAT; pinout figure v2: top right pad BATTERY+, silk B+"
+    },
+    {
+     "number": "15",
+     "name": "RAW",
+     "type": "power",
+     "ref": "nice!nano v2 schematic, J2 pin 15 VBAT; pinout figure v2: second right pad BATTERY+, silk RAW"
+    },
+    {
+     "number": "17",
+     "name": "RST",
+     "type": "signal",
+     "ref": "nice!nano v2 schematic, J2 pin 17 RESET (P0.18/RESET); pinout figure v2: RESET, silk RST"
+    },
+    {
+     "number": "18",
+     "name": "VCC",
+     "type": "power",
+     "ref": "nice!nano v2 schematic, J2 pin 18 EXT_VCC (U3 XC6220B331MR output, CE from POWER_PIN P0.13); pinout figure v2: 3.3V, silk VCC"
+    },
+    {
+     "number": "21",
+     "name": "P0.02",
+     "type": "io",
+     "ref": "nice!nano v2 schematic, J2 pin 21 net 002 (AIN0/P0.02); pinout figure v2: P0.02 D19"
+    },
+    {
+     "number": "26",
+     "name": "P0.09",
+     "type": "io",
+     "ref": "nice!nano v2 schematic, J2 pin 26 net 009 (NFC1/P0.09); pinout figure v2: bottom right pad P0.09 D10"
+    },
+    {
+     "number": "27",
+     "name": "P1.01",
+     "type": "io",
+     "ref": "nice!nano v2 schematic, J2 pin 27 net 101; pinout figure v2 (underside view): pad P1.01, silk 101, nearest the 006..106 column"
+    },
+    {
+     "number": "29",
+     "name": "P1.07",
+     "type": "io",
+     "ref": "nice!nano v2 schematic, J2 pin 29 net 107; pinout figure v2 (underside view): pad P1.07, silk 107"
+    }
+   ]
+  }
+ ]
+}

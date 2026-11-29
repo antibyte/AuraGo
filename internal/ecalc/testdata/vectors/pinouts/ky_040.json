@@ -1,0 +1,6 @@
+{"pinout": "ky_040", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 3}, "pins": [
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Last Minute Engineers rotary encoder pinout figure: pin 1 GND at the end of the header; Joy-IT SensorKit KY-040 photo: silk GND at the end pin"},
+  {"number": "+", "name": "+", "type": "power", "ref": "Last Minute Engineers figure: pin 2 VCC, silk +; Joy-IT photo: silk + next to GND, tables: + V"},
+  {"number": "SW", "name": "SW", "type": "signal", "ref": "Last Minute Engineers figure: pin 3 SW; Joy-IT photo: silk SW, tables: SW / Button; KY-040 User Manual PDF, pin outs figure: CLK DT SW + GND"},
+  {"number": "DT", "name": "DT", "type": "signal", "ref": "Last Minute Engineers figure: pin 4 DT (B); Joy-IT tables: DT; KY-040 User Manual PDF figure"},
+  {"number": "CLK", "name": "CLK", "type": "signal", "ref": "Last Minute Engineers figure: pin 5 CLK (A); Joy-IT tables: CLK; KY-040 User Manual PDF figure: CLK at the other end of the header"}]}]}

@@ -1,0 +1,5 @@
+{"pinout": "gy_neo6mv2", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "data": 2}, "pins": [
+  {"number": "GND", "name": "GND", "type": "ground", "ref": "Last Minute Engineers NEO-6M pinout figure, pin 1 GND (leftmost, component side, pins down) and silk GND; components101 NEO-6MV2 figure, GND at one end of the header"},
+  {"number": "TX", "name": "TX", "type": "data", "ref": "Last Minute Engineers figure, pin 2 TX; components101 figure and table, TX = UART transmit next to GND; u-blox NEO-6 data sheet, pin 20 TxD1, output, serial port 1"},
+  {"number": "RX", "name": "RX", "type": "data", "ref": "Last Minute Engineers figure, pin 3 RX; components101 figure and table, RX = UART receive next to VCC; u-blox NEO-6 data sheet, pin 21 RxD1, input, serial port 1; table 9, input pin voltage max 3.6 V"},
+  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Last Minute Engineers figure, pin 4 VCC (rightmost), text: connect to 5V, MIC5205 3.3 V regulator on board; components101 figure, VCC at the other end of the header"}]}]}

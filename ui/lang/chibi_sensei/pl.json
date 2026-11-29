@@ -1045,5 +1045,8 @@
   "chibi_sensei.skip.storage_full": "za mało miejsca w pamięci",
   "chibi_sensei.skip.manifest_invalid": "nieprawidłowa lista plików",
   "chibi_sensei.skip.gguf_invalid": "nieprawidłowy plik GGUF",
-  "chibi_sensei.skip.unknown": "nieznany powód"
+  "chibi_sensei.skip.unknown": "nieznany powód",
+  "chibi_sensei.warning.smoke_failed": "Szybki test po treningu nie otrzymał odpowiedzi od modelu. Plik modelu został zachowany, a przebieg nadal jest uznany za udany. Wypróbuj czat w kroku Test; jeśli tam też zawiedzie, wytrenuj model ponownie.",
+  "chibi_sensei.warning.notebook_still_running": "Notatnik Kaggle nadal działa, więc AuraGo go zachowało. Zatrzymaj go lub usuń w Kaggle, gdy nie będzie już potrzebny.",
+  "chibi_sensei.warning.submit_unknown_kept": "AuraGo znalazło notatnik na Kaggle po niepewnym uruchomieniu, więc gniazdo obliczeniowe Kaggle pozostaje zarezerwowane, dopóki administrator nie zwolni go w aplikacji Kaggle."
 }

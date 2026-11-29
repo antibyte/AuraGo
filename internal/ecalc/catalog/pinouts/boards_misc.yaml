@@ -1,0 +1,481 @@
+# Small development boards outside the Arduino and Espressif DevKit families (Waveshare, Seeed Studio XIAO, WeAct, PJRC Teensy,
+# nice!nano, Adafruit Feather). The sources behind every item are in documentation/ecalc-sources/pinouts/boards/; a changed pin
+# updates that record, this file and the item's vector together.
+
+- id: rp2040_zero
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Waveshare RP2040-Zero", da: "Waveshare RP2040-Zero", de: "Waveshare RP2040-Zero", el: "Waveshare RP2040-Zero", en: "Waveshare RP2040-Zero", es: "Waveshare RP2040-Zero", fr: "Waveshare RP2040-Zero", hi: "Waveshare RP2040-Zero", it: "Waveshare RP2040-Zero", ja: "Waveshare RP2040-Zero", nl: "Waveshare RP2040-Zero", "no": "Waveshare RP2040-Zero", pl: "Waveshare RP2040-Zero", pt: "Waveshare RP2040-Zero", sv: "Waveshare RP2040-Zero", zh: "Waveshare RP2040-Zero"}
+  doc: {en: "Waveshare RP2040-Zero from the component side (USB-C socket, BOOT and RESET buttons, RGB LED), drawn with the USB-C socket at the top. Numbers are the pins of header P1 in Waveshare's schematic: 1 at the top right, down the right edge to 9, 10 to 14 along the bottom edge from right to left, 15 to 23 up the left edge. The board itself prints only the GPIO number at each pad.", de: "Waveshare RP2040-Zero von der Bauteilseite (USB-C-Buchse, Taster BOOT und RESET, RGB-LED), gezeichnet mit der USB-C-Buchse oben. Die Nummern sind die Pins der Leiste P1 in Waveshares Schaltplan: 1 oben rechts, die rechte Kante hinunter bis 9, 10 bis 14 an der Unterkante von rechts nach links, 15 bis 23 die linke Kante hinauf. Die Platine selbst trägt an jedem Pad nur die GPIO-Nummer."}
+  notes: {en: "All GPIOs are 3.3 V logic and not 5 V tolerant: the RP2040 takes at most IOVDD plus 0.5 V on a pin, and the ADC pins GP26 to GP29 must not exceed 3.3 V. The 5V pin is wired straight to the VBUS of the USB-C socket (net VSYS in the schematic) with no diode or fuse, so do not feed it while USB is plugged in. 3V3 is the output of the on-board RT9013-33 regulator. GP16 drives the WS2812 RGB LED and is on no pad. The underside carries ten more small solder pads in one row, which are not drawn: from the USB end GND, GP25, GP24, GP23, GP22, GP21, GP20, GP19, GP18, GP17. The SWD pins are not brought out, and there is no pad for RUN; the RESET button pulls RUN low and BOOT selects the USB bootloader. The functions listed are those of Waveshare's pin figure; every GPIO also does PWM and PIO.", de: "Alle GPIOs sind 3,3-V-Logik und nicht 5-V-tolerant: Der RP2040 verträgt an einem Pin höchstens IOVDD plus 0,5 V, und die ADC-Pins GP26 bis GP29 dürfen 3,3 V nicht überschreiten. Der Pin 5V liegt ohne Diode und Sicherung direkt an VBUS der USB-C-Buchse (Netz VSYS im Schaltplan); nicht einspeisen, solange USB steckt. 3V3 ist der Ausgang des Reglers RT9013-33 auf der Platine. GP16 steuert die WS2812-RGB-LED und liegt an keinem Pad. Auf der Unterseite sitzen zehn weitere kleine Lötpads in einer Reihe, die nicht gezeichnet sind: vom USB-Ende aus GND, GP25, GP24, GP23, GP22, GP21, GP20, GP19, GP18, GP17. Die SWD-Pins sind nicht herausgeführt, und für RUN gibt es kein Pad; der Taster RESET zieht RUN nach low, BOOT wählt den USB-Bootloader. Die genannten Funktionen sind die aus Waveshares Pin-Abbildung; jeder GPIO kann außerdem PWM und PIO."}
+  tags: ["waveshare", "rp2040-zero", "rp2040 zero", "rp2040", "pico", "zero", "gpio", "gp0", "gp29", "ws2812", "rgb led", "neopixel", "usb-c", "castellated", "adc", "i2c", "spi", "uart", "pwm", "pio", "vsys", "mikrocontroller", "lötpads", "belegung", "pinout"]
+  source: "Waveshare, RP2040-Zero wiki with pinout figure (RP2040-Zero-details-7) and FAQ; Waveshare, schematic RP2040_Zero (header P1, P2, P3); Raspberry Pi, RP2040 Datasheet release 13, section 5.5 (pin types, absolute maximum ratings)"
+  shape:
+    type: board
+    connector: top
+    left: ["23", "22", "21", "20", "19", "18", "17", "16", "15"]
+    right: ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    bottom: ["14", "13", "12", "11", "10"]
+  pins:
+    - {number: "1", name: "GP0", function: {en: "SPI0 RX; I2C0 SDA; UART0 TX (silk 0)", de: "SPI0 RX; I2C0 SDA; UART0 TX (Aufdruck 0)"}, type: io}
+    - {number: "2", name: "GP1", function: {en: "SPI0 CSn; I2C0 SCL; UART0 RX (silk 1)", de: "SPI0 CSn; I2C0 SCL; UART0 RX (Aufdruck 1)"}, type: io}
+    - {number: "3", name: "GP2", function: {en: "SPI0 SCK; I2C1 SDA (silk 2)", de: "SPI0 SCK; I2C1 SDA (Aufdruck 2)"}, type: io}
+    - {number: "4", name: "GP3", function: {en: "SPI0 TX; I2C1 SCL (silk 3)", de: "SPI0 TX; I2C1 SCL (Aufdruck 3)"}, type: io}
+    - {number: "5", name: "GP4", function: {en: "SPI0 RX; I2C0 SDA; UART1 TX (silk 4)", de: "SPI0 RX; I2C0 SDA; UART1 TX (Aufdruck 4)"}, type: io}
+    - {number: "6", name: "GP5", function: {en: "SPI0 CSn; I2C0 SCL; UART1 RX (silk 5)", de: "SPI0 CSn; I2C0 SCL; UART1 RX (Aufdruck 5)"}, type: io}
+    - {number: "7", name: "GP6", function: {en: "SPI0 SCK; I2C1 SDA (silk 6)", de: "SPI0 SCK; I2C1 SDA (Aufdruck 6)"}, type: io}
+    - {number: "8", name: "GP7", function: {en: "SPI0 TX; I2C1 SCL (silk 7)", de: "SPI0 TX; I2C1 SCL (Aufdruck 7)"}, type: io}
+    - {number: "9", name: "GP8", function: {en: "SPI1 RX; I2C0 SDA; UART1 TX (silk 8)", de: "SPI1 RX; I2C0 SDA; UART1 TX (Aufdruck 8)"}, type: io}
+    - {number: "10", name: "GP9", function: {en: "SPI1 CSn; I2C0 SCL; UART1 RX (silk 9)", de: "SPI1 CSn; I2C0 SCL; UART1 RX (Aufdruck 9)"}, type: io}
+    - {number: "11", name: "GP10", function: {en: "SPI1 SCK; I2C1 SDA (silk 10)", de: "SPI1 SCK; I2C1 SDA (Aufdruck 10)"}, type: io}
+    - {number: "12", name: "GP11", function: {en: "SPI1 TX; I2C1 SCL (silk 11)", de: "SPI1 TX; I2C1 SCL (Aufdruck 11)"}, type: io}
+    - {number: "13", name: "GP12", function: {en: "SPI1 RX; I2C0 SDA; UART0 TX (silk 12)", de: "SPI1 RX; I2C0 SDA; UART0 TX (Aufdruck 12)"}, type: io}
+    - {number: "14", name: "GP13", function: {en: "SPI1 CSn; I2C0 SCL; UART0 RX (silk 13)", de: "SPI1 CSn; I2C0 SCL; UART0 RX (Aufdruck 13)"}, type: io}
+    - {number: "15", name: "GP14", function: {en: "SPI1 SCK; I2C1 SDA (silk 14)", de: "SPI1 SCK; I2C1 SDA (Aufdruck 14)"}, type: io}
+    - {number: "16", name: "GP15", function: {en: "SPI1 TX; I2C1 SCL (silk 15)", de: "SPI1 TX; I2C1 SCL (Aufdruck 15)"}, type: io}
+    - {number: "17", name: "GP26", function: {en: "ADC0; I2C1 SDA; 3.3 V max (silk 26)", de: "ADC0; I2C1 SDA; max. 3,3 V (Aufdruck 26)"}, type: io}
+    - {number: "18", name: "GP27", function: {en: "ADC1; I2C1 SCL; 3.3 V max (silk 27)", de: "ADC1; I2C1 SCL; max. 3,3 V (Aufdruck 27)"}, type: io}
+    - {number: "19", name: "GP28", function: {en: "ADC2; 3.3 V max (silk 28)", de: "ADC2; max. 3,3 V (Aufdruck 28)"}, type: io}
+    - {number: "20", name: "GP29", function: {en: "ADC3; 3.3 V max (silk 29)", de: "ADC3; max. 3,3 V (Aufdruck 29)"}, type: io}
+    - {number: "21", name: "3V3", function: {en: "3.3 V output of the on-board regulator (RT9013-33)", de: "3,3-V-Ausgang des Reglers auf der Platine (RT9013-33)"}, type: power}
+    - {number: "22", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "23", name: "5V", function: {en: "USB VBUS, direct (net VSYS); 5 V supply input when USB is not used", de: "USB-VBUS, direkt (Netz VSYS); 5-V-Versorgungseingang, wenn USB nicht genutzt wird"}, type: power, notes: {en: "Tied to the VBUS of the USB-C socket with no diode or fuse: do not feed it while USB is plugged in.", de: "Liegt ohne Diode und Sicherung an VBUS der USB-C-Buchse: nicht einspeisen, solange USB steckt."}}
+
+- id: xiao_esp32c3
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Seeed Studio XIAO ESP32C3", da: "Seeed Studio XIAO ESP32C3", de: "Seeed Studio XIAO ESP32C3", el: "Seeed Studio XIAO ESP32C3", en: "Seeed Studio XIAO ESP32C3", es: "Seeed Studio XIAO ESP32C3", fr: "Seeed Studio XIAO ESP32C3", hi: "Seeed Studio XIAO ESP32C3", it: "Seeed Studio XIAO ESP32C3", ja: "Seeed Studio XIAO ESP32C3", nl: "Seeed Studio XIAO ESP32C3", "no": "Seeed Studio XIAO ESP32C3", pl: "Seeed Studio XIAO ESP32C3", pt: "Seeed Studio XIAO ESP32C3", sv: "Seeed Studio XIAO ESP32C3", zh: "Seeed Studio XIAO ESP32C3"}
+  doc: {en: "Seeed Studio XIAO ESP32C3 from the component side (shielded ESP32-C3, antenna connector, BOOT and RESET buttons), drawn with the USB-C socket at the top. The board prints only the names; the numbers 1 to 14 are those of Seeed's KiCad symbol for the XIAO: 1 (D0) at the top left, down to 7, then 8 (D7) at the bottom right up to 14 (5V).", de: "Seeed Studio XIAO ESP32C3 von der Bauteilseite (abgeschirmter ESP32-C3, Antennenbuchse, Taster BOOT und RESET), gezeichnet mit der USB-C-Buchse oben. Die Platine trägt nur die Namen; die Nummern 1 bis 14 sind die aus Seeeds KiCad-Symbol für den XIAO: 1 (D0) oben links, hinunter bis 7, dann 8 (D7) unten rechts hinauf bis 14 (5V)."}
+  notes: {en: "All GPIOs are 3.3 V only and not 5 V tolerant (inputs take VDD plus 0.3 V at most). D0 (GPIO2), D8 (GPIO8) and D9 (GPIO9) are strapping pins, read at reset: GPIO9 low with GPIO8 high enters download mode, which is what the BOOT button on GPIO9 does, so a circuit that holds D9 or D8 low at power-up can keep the board from starting or from being flashed. The USB-C socket goes to the chip's own USB (GPIO18, GPIO19), which is on no pin. 5V is the VBUS of the USB socket: it gives 5 V while USB is plugged in, and Seeed says to feed it only through a diode. 3V3 is the regulator output; Seeed names 700 mA at the pin and 500 mA in the specification table. A3 on D3 uses ADC2, which Seeed calls unreliable; use A0 to A2. Pads on the underside, not drawn: BAT+ and BAT- for a 3.7 V lithium cell (the charger is on the board) and the JTAG pads MTDO, MTDI, MTCK, MTMS, EN and GND; MTMS, MTDI, MTCK and MTDO are the same signals as D2, D3, D4 and D5.", de: "Alle GPIOs sind nur 3,3 V und nicht 5-V-tolerant (Eingänge vertragen höchstens VDD plus 0,3 V). D0 (GPIO2), D8 (GPIO8) und D9 (GPIO9) sind Strapping-Pins, die beim Reset gelesen werden: GPIO9 low bei GPIO8 high startet den Download-Modus, das tut der BOOT-Taster an GPIO9; eine Schaltung, die D9 oder D8 beim Einschalten auf low hält, kann also verhindern, dass die Platine startet oder sich flashen lässt. Die USB-C-Buchse führt zum USB des Chips (GPIO18, GPIO19), das an keinem Pin liegt. 5V ist VBUS der USB-Buchse: Er liefert 5 V, solange USB steckt, und Seeed verlangt beim Einspeisen eine Diode. 3V3 ist der Reglerausgang; Seeed nennt am Pin 700 mA und in der Spezifikationstabelle 500 mA. A3 an D3 nutzt ADC2, den Seeed unzuverlässig nennt; A0 bis A2 verwenden. Pads auf der Unterseite, nicht gezeichnet: BAT+ und BAT- für eine 3,7-V-Lithiumzelle (der Lader sitzt auf der Platine) und die JTAG-Pads MTDO, MTDI, MTCK, MTMS, EN und GND; MTMS, MTDI, MTCK und MTDO sind dieselben Signale wie D2, D3, D4 und D5."}
+  tags: ["seeed", "seeed studio", "xiao", "xiao esp32c3", "xiao esp32-c3", "esp32-c3", "esp32c3", "c3", "risc-v", "wifi", "ble", "gpio", "d0", "d10", "strapping", "boot", "gpio9", "gpio8", "gpio2", "usb-c", "battery", "akku", "adc", "i2c", "spi", "uart", "jtag", "belegung", "pinout"]
+  source: "Seeed Studio, XIAO ESP32C3 wiki (Getting Started) with front and back pinout figures; Seeed Studio, XIAO-ESP32C3 pinout sheet; Seeed Studio, schematic XIAO ESP32-C3 v1.3; Seeed Studio, OPL KiCad library, symbol XIAO-ESP32-C3-SMD; Espressif, ESP32-C3 Series Datasheet v2.5"
+  shape:
+    type: board
+    connector: top
+    left: ["1", "2", "3", "4", "5", "6", "7"]
+    right: ["14", "13", "12", "11", "10", "9", "8"]
+  pins:
+    - {number: "1", name: "D0", function: {en: "GPIO2; A0 (ADC1_CH2); strapping pin", de: "GPIO2; A0 (ADC1_CH2); Strapping-Pin"}, type: io, notes: {en: "Strapping pin, read at reset. The datasheet says it does not decide the boot mode but recommends pulling it up.", de: "Strapping-Pin, wird beim Reset gelesen. Laut Datenblatt entscheidet er nicht über den Boot-Modus, ein Pull-up wird aber empfohlen."}}
+    - {number: "2", name: "D1", function: {en: "GPIO3; A1 (ADC1_CH3)", de: "GPIO3; A1 (ADC1_CH3)"}, type: io}
+    - {number: "3", name: "D2", function: {en: "GPIO4; A2 (ADC1_CH4); JTAG MTMS", de: "GPIO4; A2 (ADC1_CH4); JTAG MTMS"}, type: io}
+    - {number: "4", name: "D3", function: {en: "GPIO5; A3 (ADC2_CH0, unreliable); JTAG MTDI", de: "GPIO5; A3 (ADC2_CH0, unzuverlässig); JTAG MTDI"}, type: io}
+    - {number: "5", name: "D4", function: {en: "GPIO6; I2C SDA; JTAG MTCK", de: "GPIO6; I2C SDA; JTAG MTCK"}, type: io}
+    - {number: "6", name: "D5", function: {en: "GPIO7; I2C SCL; JTAG MTDO", de: "GPIO7; I2C SCL; JTAG MTDO"}, type: io}
+    - {number: "7", name: "D6", function: {en: "GPIO21; UART TX (U0TXD)", de: "GPIO21; UART TX (U0TXD)"}, type: io}
+    - {number: "8", name: "D7", function: {en: "GPIO20; UART RX (U0RXD)", de: "GPIO20; UART RX (U0RXD)"}, type: io}
+    - {number: "9", name: "D8", function: {en: "GPIO8; SPI SCK; strapping pin", de: "GPIO8; SPI SCK; Strapping-Pin"}, type: io, notes: {en: "Strapping pin, read at reset: must be high for download mode.", de: "Strapping-Pin, wird beim Reset gelesen: muss für den Download-Modus high sein."}}
+    - {number: "10", name: "D9", function: {en: "GPIO9; SPI MISO; strapping pin; BOOT button to GND", de: "GPIO9; SPI MISO; Strapping-Pin; BOOT-Taster gegen GND"}, type: io, notes: {en: "Strapping pin, read at reset: low (with GPIO8 high) enters download mode. The BOOT button pulls it to GND.", de: "Strapping-Pin, wird beim Reset gelesen: low (bei GPIO8 high) startet den Download-Modus. Der BOOT-Taster zieht ihn gegen GND."}}
+    - {number: "11", name: "D10", function: {en: "GPIO10; SPI MOSI", de: "GPIO10; SPI MOSI"}, type: io}
+    - {number: "12", name: "3V3", function: {en: "3.3 V output of the on-board regulator", de: "3,3-V-Ausgang des Reglers auf der Platine"}, type: power}
+    - {number: "13", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "14", name: "5V", function: {en: "USB VBUS: 5 V out while USB is plugged in; input only through a diode", de: "USB-VBUS: 5 V, solange USB steckt; Einspeisen nur über eine Diode"}, type: power}
+
+- id: xiao_esp32s3
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Seeed Studio XIAO ESP32S3 / Sense", da: "Seeed Studio XIAO ESP32S3 / Sense", de: "Seeed Studio XIAO ESP32S3 / Sense", el: "Seeed Studio XIAO ESP32S3 / Sense", en: "Seeed Studio XIAO ESP32S3 / Sense", es: "Seeed Studio XIAO ESP32S3 / Sense", fr: "Seeed Studio XIAO ESP32S3 / Sense", hi: "Seeed Studio XIAO ESP32S3 / Sense", it: "Seeed Studio XIAO ESP32S3 / Sense", ja: "Seeed Studio XIAO ESP32S3 / Sense", nl: "Seeed Studio XIAO ESP32S3 / Sense", "no": "Seeed Studio XIAO ESP32S3 / Sense", pl: "Seeed Studio XIAO ESP32S3 / Sense", pt: "Seeed Studio XIAO ESP32S3 / Sense", sv: "Seeed Studio XIAO ESP32S3 / Sense", zh: "Seeed Studio XIAO ESP32S3 / Sense"}
+  doc: {en: "Seeed Studio XIAO ESP32S3 and XIAO ESP32S3 Sense (same 14 edge pins) from the component side (shielded ESP32-S3, antenna connector), drawn with the USB-C socket at the top. The board prints only the names; the numbers 1 to 14 are those of Seeed's KiCad symbol for the XIAO: 1 (D0) at the top left, down to 7, then 8 (D7) at the bottom right up to 14 (5V).", de: "Seeed Studio XIAO ESP32S3 und XIAO ESP32S3 Sense (dieselben 14 Randpins) von der Bauteilseite (abgeschirmter ESP32-S3, Antennenbuchse), gezeichnet mit der USB-C-Buchse oben. Die Platine trägt nur die Namen; die Nummern 1 bis 14 sind die aus Seeeds KiCad-Symbol für den XIAO: 1 (D0) oben links, hinunter bis 7, dann 8 (D7) unten rechts hinauf bis 14 (5V)."}
+  notes: {en: "All GPIOs are 3.3 V only and not 5 V tolerant (inputs take VDD plus 0.3 V at most). D2 (GPIO3) is a strapping pin, read at reset (JTAG signal source); the other strapping pins GPIO0 (BOOT button), GPIO45 and GPIO46 are on no edge pin. The USB-C socket goes to the chip's own USB (GPIO19, GPIO20). 5V is the VBUS of the USB socket: Seeed says to feed it only through a diode, and on battery power it carries no voltage. 3V3 is the regulator output (Seeed: 700 mA). The user LED is on GPIO21 and lights when the pin is low. Sense: the plug-in board sits on the board-to-board connector; its microSD slot uses GPIO21 (CS) and the same signals as D8, D9 and D10 (SCK, MISO, MOSI), so these three pins are shared with the card, the microphone uses GPIO41 and GPIO42, and the camera uses GPIO10 to GPIO18, GPIO38 to GPIO40, GPIO47 and GPIO48. Pads on the underside, not drawn: BAT+ and BAT- for a 3.7 V lithium cell, MTDO, MTDI, MTCK and MTMS (GPIO40, 41, 39, 42), EN, GND and the USB lines D+ and D-. The XIAO ESP32S3 Plus has more pads and is not covered.", de: "Alle GPIOs sind nur 3,3 V und nicht 5-V-tolerant (Eingänge vertragen höchstens VDD plus 0,3 V). D2 (GPIO3) ist ein Strapping-Pin, der beim Reset gelesen wird (JTAG-Signalquelle); die anderen Strapping-Pins GPIO0 (BOOT-Taster), GPIO45 und GPIO46 liegen an keinem Randpin. Die USB-C-Buchse führt zum USB des Chips (GPIO19, GPIO20). 5V ist VBUS der USB-Buchse: Seeed verlangt beim Einspeisen eine Diode, und im Akkubetrieb führt der Pin keine Spannung. 3V3 ist der Reglerausgang (Seeed: 700 mA). Die Benutzer-LED liegt an GPIO21 und leuchtet bei low. Sense: Die Aufsteckplatine sitzt auf dem Board-to-Board-Steckverbinder; ihr microSD-Slot nutzt GPIO21 (CS) und dieselben Signale wie D8, D9 und D10 (SCK, MISO, MOSI), diese drei Pins teilen sich also die Leitungen mit der Karte; das Mikrofon nutzt GPIO41 und GPIO42, die Kamera GPIO10 bis GPIO18, GPIO38 bis GPIO40, GPIO47 und GPIO48. Pads auf der Unterseite, nicht gezeichnet: BAT+ und BAT- für eine 3,7-V-Lithiumzelle, MTDO, MTDI, MTCK und MTMS (GPIO40, 41, 39, 42), EN, GND und die USB-Leitungen D+ und D-. Der XIAO ESP32S3 Plus hat mehr Pads und ist nicht erfasst."}
+  tags: ["seeed", "seeed studio", "xiao", "xiao esp32s3", "xiao esp32-s3", "xiao esp32s3 sense", "sense", "esp32-s3", "esp32s3", "s3", "wifi", "ble", "gpio", "d0", "d10", "strapping", "gpio3", "touch", "camera", "kamera", "microsd", "usb-c", "battery", "akku", "adc", "i2c", "spi", "uart", "jtag", "belegung", "pinout"]
+  source: "Seeed Studio, XIAO ESP32S3 wiki (Getting Started) with front and back pinout figures of the XIAO ESP32S3 and the Sense; Seeed Studio, XIAO ESP32S3 Sense pinout sheet; Seeed Studio, OPL KiCad library, symbol XIAO-ESP32-S3-SMD; Espressif, ESP32-S3 Series Datasheet v2.2"
+  shape:
+    type: board
+    connector: top
+    left: ["1", "2", "3", "4", "5", "6", "7"]
+    right: ["14", "13", "12", "11", "10", "9", "8"]
+  pins:
+    - {number: "1", name: "D0", function: {en: "GPIO1; A0 (ADC1_CH0); TOUCH1", de: "GPIO1; A0 (ADC1_CH0); TOUCH1"}, type: io}
+    - {number: "2", name: "D1", function: {en: "GPIO2; A1 (ADC1_CH1); TOUCH2", de: "GPIO2; A1 (ADC1_CH1); TOUCH2"}, type: io}
+    - {number: "3", name: "D2", function: {en: "GPIO3; A2 (ADC1_CH2); TOUCH3; strapping pin (JTAG source)", de: "GPIO3; A2 (ADC1_CH2); TOUCH3; Strapping-Pin (JTAG-Quelle)"}, type: io, notes: {en: "Strapping pin, read at reset: selects the JTAG signal source. Floating by default.", de: "Strapping-Pin, wird beim Reset gelesen: wählt die JTAG-Signalquelle. Im Grundzustand unbeschaltet (floating)."}}
+    - {number: "4", name: "D3", function: {en: "GPIO4; A3 (ADC1_CH3); TOUCH4", de: "GPIO4; A3 (ADC1_CH3); TOUCH4"}, type: io}
+    - {number: "5", name: "D4", function: {en: "GPIO5; I2C SDA; A4 (ADC1_CH4); TOUCH5", de: "GPIO5; I2C SDA; A4 (ADC1_CH4); TOUCH5"}, type: io}
+    - {number: "6", name: "D5", function: {en: "GPIO6; I2C SCL; A5 (ADC1_CH5); TOUCH6", de: "GPIO6; I2C SCL; A5 (ADC1_CH5); TOUCH6"}, type: io}
+    - {number: "7", name: "D6", function: {en: "GPIO43; UART TX (U0TXD)", de: "GPIO43; UART TX (U0TXD)"}, type: io}
+    - {number: "8", name: "D7", function: {en: "GPIO44; UART RX (U0RXD)", de: "GPIO44; UART RX (U0RXD)"}, type: io}
+    - {number: "9", name: "D8", function: {en: "GPIO7; SPI SCK; A8 (ADC1_CH6); TOUCH7; Sense: microSD SCK", de: "GPIO7; SPI SCK; A8 (ADC1_CH6); TOUCH7; Sense: microSD SCK"}, type: io}
+    - {number: "10", name: "D9", function: {en: "GPIO8; SPI MISO; A9 (ADC1_CH7); TOUCH8; Sense: microSD MISO", de: "GPIO8; SPI MISO; A9 (ADC1_CH7); TOUCH8; Sense: microSD MISO"}, type: io}
+    - {number: "11", name: "D10", function: {en: "GPIO9; SPI MOSI; A10 (ADC1_CH8); TOUCH9; Sense: microSD MOSI", de: "GPIO9; SPI MOSI; A10 (ADC1_CH8); TOUCH9; Sense: microSD MOSI"}, type: io}
+    - {number: "12", name: "3V3", function: {en: "3.3 V output of the on-board regulator", de: "3,3-V-Ausgang des Reglers auf der Platine"}, type: power}
+    - {number: "13", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "14", name: "5V", function: {en: "USB VBUS: 5 V out while USB is plugged in; input only through a diode", de: "USB-VBUS: 5 V, solange USB steckt; Einspeisen nur über eine Diode"}, type: power, notes: {en: "No voltage on this pin when the board runs from the battery.", de: "Im Akkubetrieb liegt an diesem Pin keine Spannung."}}
+
+- id: xiao_rp2040
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Seeed Studio XIAO RP2040", da: "Seeed Studio XIAO RP2040", de: "Seeed Studio XIAO RP2040", el: "Seeed Studio XIAO RP2040", en: "Seeed Studio XIAO RP2040", es: "Seeed Studio XIAO RP2040", fr: "Seeed Studio XIAO RP2040", hi: "Seeed Studio XIAO RP2040", it: "Seeed Studio XIAO RP2040", ja: "Seeed Studio XIAO RP2040", nl: "Seeed Studio XIAO RP2040", "no": "Seeed Studio XIAO RP2040", pl: "Seeed Studio XIAO RP2040", pt: "Seeed Studio XIAO RP2040", sv: "Seeed Studio XIAO RP2040", zh: "Seeed Studio XIAO RP2040"}
+  doc: {en: "Seeed Studio XIAO RP2040 from the component side (shielded RP2040, RGB LED, buttons R and B), drawn with the USB-C socket at the top. The numbers 1 to 14 are those of Seeed's KiCad symbol for the XIAO: 1 (D0) at the top left, down to 7, then 8 (D7) at the bottom right up to 14 (5V); the schematic counts the same pads as J2.1 to J2.7 and J4.1 to J4.7.", de: "Seeed Studio XIAO RP2040 von der Bauteilseite (abgeschirmter RP2040, RGB-LED, Taster R und B), gezeichnet mit der USB-C-Buchse oben. Die Nummern 1 bis 14 sind die aus Seeeds KiCad-Symbol für den XIAO: 1 (D0) oben links, hinunter bis 7, dann 8 (D7) unten rechts hinauf bis 14 (5V); der Schaltplan zählt dieselben Pads als J2.1 bis J2.7 und J4.1 bis J4.7."}
+  notes: {en: "All GPIOs are 3.3 V logic and not 5 V tolerant: Seeed warns that more than 3.3 V on an I/O pin may damage the chip, the RP2040 takes at most IOVDD plus 0.5 V, and the ADC pins D0 to D3 (GP26 to GP29) must not exceed 3.3 V. The 5V pin is wired straight to the VBUS of the USB-C socket (schematic v1.3), so do not feed it while USB is plugged in; the VIN pad on the underside reaches the regulator behind a Schottky diode. 3V3 is the regulator output. Seeed's figure calls D4 and D5 I2C0, while the chip's function table has I2C1 on GP6 and GP7. On-board LEDs: the three-colour user LED on GP17 (red), GP16 (green) and GP25 (blue), lit when low, and the RGB LED (NeoPixel) on GP12 with its supply switched by GP11. Pads on the underside, not drawn: VIN, GND, SWDIO, SWCLK, RST (RUN) and GND; read the silk there. The XIAO RP2040 Plus has more pads and is not covered.", de: "Alle GPIOs sind 3,3-V-Logik und nicht 5-V-tolerant: Seeed warnt, dass mehr als 3,3 V an einem I/O-Pin den Chip beschädigen kann; der RP2040 verträgt höchstens IOVDD plus 0,5 V, und die ADC-Pins D0 bis D3 (GP26 bis GP29) dürfen 3,3 V nicht überschreiten. Der Pin 5V liegt direkt an VBUS der USB-C-Buchse (Schaltplan v1.3); nicht einspeisen, solange USB steckt. Das Pad VIN auf der Unterseite erreicht den Regler hinter einer Schottky-Diode. 3V3 ist der Reglerausgang. Seeeds Abbildung nennt D4 und D5 I2C0, die Funktionstabelle des Chips führt an GP6 und GP7 I2C1. LEDs auf der Platine: die dreifarbige Benutzer-LED an GP17 (rot), GP16 (grün) und GP25 (blau), leuchtet bei low, und die RGB-LED (NeoPixel) an GP12, deren Versorgung GP11 schaltet. Pads auf der Unterseite, nicht gezeichnet: VIN, GND, SWDIO, SWCLK, RST (RUN) und GND; dort den Aufdruck lesen. Der XIAO RP2040 Plus hat mehr Pads und ist nicht erfasst."}
+  tags: ["seeed", "seeed studio", "xiao", "xiao rp2040", "rp2040", "pico", "gpio", "d0", "d10", "gp26", "neopixel", "rgb led", "usb-c", "swd", "adc", "i2c", "spi", "uart", "vbus", "mikrocontroller", "belegung", "pinout"]
+  source: "Seeed Studio, XIAO RP2040 wiki with front and back pinout figures; Seeed Studio, XIAO-RP2040 pinout sheet; Seeed Studio, schematic XIAO RP2040 v1.3; Seeed Studio, OPL KiCad library, symbol XIAO-RP2040-SMD; Raspberry Pi, RP2040 Datasheet release 13, section 5.5"
+  shape:
+    type: board
+    connector: top
+    left: ["1", "2", "3", "4", "5", "6", "7"]
+    right: ["14", "13", "12", "11", "10", "9", "8"]
+  pins:
+    - {number: "1", name: "D0", function: {en: "GP26; A0 (ADC0); 3.3 V max", de: "GP26; A0 (ADC0); max. 3,3 V"}, type: io}
+    - {number: "2", name: "D1", function: {en: "GP27; A1 (ADC1); 3.3 V max", de: "GP27; A1 (ADC1); max. 3,3 V"}, type: io}
+    - {number: "3", name: "D2", function: {en: "GP28; A2 (ADC2); 3.3 V max", de: "GP28; A2 (ADC2); max. 3,3 V"}, type: io}
+    - {number: "4", name: "D3", function: {en: "GP29; A3 (ADC3); 3.3 V max", de: "GP29; A3 (ADC3); max. 3,3 V"}, type: io}
+    - {number: "5", name: "D4", function: {en: "GP6; I2C SDA (chip function I2C1 SDA)", de: "GP6; I2C SDA (Chipfunktion I2C1 SDA)"}, type: io}
+    - {number: "6", name: "D5", function: {en: "GP7; I2C SCL (chip function I2C1 SCL)", de: "GP7; I2C SCL (Chipfunktion I2C1 SCL)"}, type: io}
+    - {number: "7", name: "D6", function: {en: "GP0; UART TX (UART0 TX)", de: "GP0; UART TX (UART0 TX)"}, type: io}
+    - {number: "8", name: "D7", function: {en: "GP1; UART RX (UART0 RX); SPI0 CSn", de: "GP1; UART RX (UART0 RX); SPI0 CSn"}, type: io}
+    - {number: "9", name: "D8", function: {en: "GP2; SPI SCK (SPI0 SCK)", de: "GP2; SPI SCK (SPI0 SCK)"}, type: io}
+    - {number: "10", name: "D9", function: {en: "GP4; SPI MISO (SPI0 RX)", de: "GP4; SPI MISO (SPI0 RX)"}, type: io}
+    - {number: "11", name: "D10", function: {en: "GP3; SPI MOSI (SPI0 TX)", de: "GP3; SPI MOSI (SPI0 TX)"}, type: io}
+    - {number: "12", name: "3V3", function: {en: "3.3 V output of the on-board regulator", de: "3,3-V-Ausgang des Reglers auf der Platine"}, type: power}
+    - {number: "13", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "14", name: "5V", function: {en: "USB VBUS, direct; 5 V supply input when USB is not used", de: "USB-VBUS, direkt; 5-V-Versorgungseingang, wenn USB nicht genutzt wird"}, type: power, notes: {en: "Tied to the VBUS of the USB-C socket (schematic v1.3): do not feed it while USB is plugged in.", de: "Liegt direkt an VBUS der USB-C-Buchse (Schaltplan v1.3): nicht einspeisen, solange USB steckt."}}
+
+- id: xiao_samd21
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Seeed Studio XIAO SAMD21 (Seeeduino XIAO)", da: "Seeed Studio XIAO SAMD21 (Seeeduino XIAO)", de: "Seeed Studio XIAO SAMD21 (Seeeduino XIAO)", el: "Seeed Studio XIAO SAMD21 (Seeeduino XIAO)", en: "Seeed Studio XIAO SAMD21 (Seeeduino XIAO)", es: "Seeed Studio XIAO SAMD21 (Seeeduino XIAO)", fr: "Seeed Studio XIAO SAMD21 (Seeeduino XIAO)", hi: "Seeed Studio XIAO SAMD21 (Seeeduino XIAO)", it: "Seeed Studio XIAO SAMD21 (Seeeduino XIAO)", ja: "Seeed Studio XIAO SAMD21 (Seeeduino XIAO)", nl: "Seeed Studio XIAO SAMD21 (Seeeduino XIAO)", "no": "Seeed Studio XIAO SAMD21 (Seeeduino XIAO)", pl: "Seeed Studio XIAO SAMD21 (Seeeduino XIAO)", pt: "Seeed Studio XIAO SAMD21 (Seeeduino XIAO)", sv: "Seeed Studio XIAO SAMD21 (Seeeduino XIAO)", zh: "Seeed Studio XIAO SAMD21 (Seeeduino XIAO)"}
+  doc: {en: "Seeed Studio XIAO SAMD21 (Seeeduino XIAO, ATSAMD21G18) from the component side (shielded MCU, four small LEDs, RST pads), drawn with the USB-C socket at the top. The numbers 1 to 14 are those of Seeed's KiCad symbol for the XIAO: 1 (D0) at the top left, down to 7, then 8 (D7) at the bottom right up to 14 (5V); the schematic counts the same pads as J2.1 to J2.7 and J4.1 to J4.7.", de: "Seeed Studio XIAO SAMD21 (Seeeduino XIAO, ATSAMD21G18) von der Bauteilseite (abgeschirmter MCU, vier kleine LEDs, RST-Pads), gezeichnet mit der USB-C-Buchse oben. Die Nummern 1 bis 14 sind die aus Seeeds KiCad-Symbol für den XIAO: 1 (D0) oben links, hinunter bis 7, dann 8 (D7) unten rechts hinauf bis 14 (5V); der Schaltplan zählt dieselben Pads als J2.1 bis J2.7 und J4.1 bis J4.7."}
+  notes: {en: "All I/O pins are 3.3 V logic and not 5 V tolerant: Seeed warns that more than 3.3 V on an I/O pin may damage the chip. In the schematic (v1.0) the 5V pin is the 5 V rail behind a Schottky diode from USB VBUS; it also serves as 5 V supply input. 3V3 is the output of the on-board regulator (XC6206P332). Every pin D0 to D10 is also an analog input (A0 to A10); the DAC output is on D0 only. All eleven pins can raise interrupts, but D5 and D7 share one interrupt line and cannot be used for it together. The board has no reset button: short the two RST pads next to the USB socket. LEDs on the board: user LED on PA17, RX on PA18 and TX on PA19, all lit when low. Pads on the underside, not drawn: SWDIO (PA31), SWCLK (PA30), RST, GND, and VIN with GND; Seeed says VIN is not meant for a bare battery. The XIAO SAMD21 Plus has more pads and is not covered.", de: "Alle I/O-Pins sind 3,3-V-Logik und nicht 5-V-tolerant: Seeed warnt, dass mehr als 3,3 V an einem I/O-Pin den Chip beschädigen kann. Im Schaltplan (v1.0) ist der Pin 5V die 5-V-Schiene hinter einer Schottky-Diode von USB-VBUS; er dient auch als 5-V-Versorgungseingang. 3V3 ist der Ausgang des Reglers auf der Platine (XC6206P332). Jeder Pin D0 bis D10 ist auch Analogeingang (A0 bis A10); der DAC-Ausgang liegt nur an D0. Alle elf Pins können Interrupts auslösen, D5 und D7 teilen sich aber eine Interrupt-Leitung und lassen sich dafür nicht gleichzeitig nutzen. Die Platine hat keinen Reset-Taster: die zwei RST-Pads neben der USB-Buchse kurzschließen. LEDs auf der Platine: Benutzer-LED an PA17, RX an PA18 und TX an PA19, alle leuchten bei low. Pads auf der Unterseite, nicht gezeichnet: SWDIO (PA31), SWCLK (PA30), RST, GND sowie VIN mit GND; laut Seeed ist VIN nicht für einen Akku ohne Schutzschaltung gedacht. Der XIAO SAMD21 Plus hat mehr Pads und ist nicht erfasst."}
+  tags: ["seeed", "seeed studio", "xiao", "seeeduino", "seeeduino xiao", "xiao samd21", "samd21", "atsamd21g18", "cortex-m0+", "gpio", "d0", "d10", "dac", "usb-c", "swd", "adc", "i2c", "spi", "uart", "qtouch", "mikrocontroller", "belegung", "pinout"]
+  source: "Seeed Studio, XIAO SAMD21 (Seeeduino XIAO) wiki with front and back pinout figures; Seeed Studio, XIAO-SAMD21 pinout sheet; Seeed Studio, schematic Seeeduino XIAO v1.0 (2019-11-12); Seeed Studio, OPL KiCad library, symbol XIAO-SAMD21-SMD"
+  shape:
+    type: board
+    connector: top
+    left: ["1", "2", "3", "4", "5", "6", "7"]
+    right: ["14", "13", "12", "11", "10", "9", "8"]
+  pins:
+    - {number: "1", name: "D0", function: {en: "PA02; A0; DAC output", de: "PA02; A0; DAC-Ausgang"}, type: io}
+    - {number: "2", name: "D1", function: {en: "PA04; A1", de: "PA04; A1"}, type: io}
+    - {number: "3", name: "D2", function: {en: "PA10; A2", de: "PA10; A2"}, type: io}
+    - {number: "4", name: "D3", function: {en: "PA11; A3", de: "PA11; A3"}, type: io}
+    - {number: "5", name: "D4", function: {en: "PA08; I2C SDA; A4", de: "PA08; I2C SDA; A4"}, type: io}
+    - {number: "6", name: "D5", function: {en: "PA09; I2C SCL; A5", de: "PA09; I2C SCL; A5"}, type: io}
+    - {number: "7", name: "D6", function: {en: "PB08; UART TX; A6", de: "PB08; UART TX; A6"}, type: io}
+    - {number: "8", name: "D7", function: {en: "PB09; UART RX; A7", de: "PB09; UART RX; A7"}, type: io}
+    - {number: "9", name: "D8", function: {en: "PA07; SPI SCK; A8", de: "PA07; SPI SCK; A8"}, type: io}
+    - {number: "10", name: "D9", function: {en: "PA05; SPI MISO; A9", de: "PA05; SPI MISO; A9"}, type: io}
+    - {number: "11", name: "D10", function: {en: "PA06; SPI MOSI; A10", de: "PA06; SPI MOSI; A10"}, type: io}
+    - {number: "12", name: "3V3", function: {en: "3.3 V output of the on-board regulator", de: "3,3-V-Ausgang des Reglers auf der Platine"}, type: power}
+    - {number: "13", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "14", name: "5V", function: {en: "5 V rail, behind a Schottky diode from USB VBUS; 5 V supply input", de: "5-V-Schiene, hinter einer Schottky-Diode von USB-VBUS; 5-V-Versorgungseingang"}, type: power}
+
+- id: black_pill
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "WeAct Black Pill (STM32F411 / STM32F401)", da: "WeAct Black Pill (STM32F411 / STM32F401)", de: "WeAct Black Pill (STM32F411 / STM32F401)", el: "WeAct Black Pill (STM32F411 / STM32F401)", en: "WeAct Black Pill (STM32F411 / STM32F401)", es: "WeAct Black Pill (STM32F411 / STM32F401)", fr: "WeAct Black Pill (STM32F411 / STM32F401)", hi: "WeAct Black Pill (STM32F411 / STM32F401)", it: "WeAct Black Pill (STM32F411 / STM32F401)", ja: "WeAct Black Pill (STM32F411 / STM32F401)", nl: "WeAct Black Pill (STM32F411 / STM32F401)", "no": "WeAct Black Pill (STM32F411 / STM32F401)", pl: "WeAct Black Pill (STM32F411 / STM32F401)", pt: "WeAct Black Pill (STM32F411 / STM32F401)", sv: "WeAct Black Pill (STM32F411 / STM32F401)", zh: "WeAct Black Pill (STM32F411 / STM32F401)"}
+  doc: {en: "WeAct Studio MiniF4 Black Pill (STM32F411CEU6 or STM32F401CCU6, board V2.0 to V3.1) from the component side (MCU, buttons BOOT0, NRST and KEY), drawn with the USB-C socket at the top. Numbers are the headers P1 (right column) and P2 (left column) of WeAct's schematic, pin 1 of both at the USB end; WeAct's pin figure counts the same pads 1 to 40 around the board. The 4-pin SWD header, which sits at the bottom edge of the real board, is shown as a block in the middle of the drawing, counted from left to right.", de: "WeAct Studio MiniF4 Black Pill (STM32F411CEU6 oder STM32F401CCU6, Platine V2.0 bis V3.1) von der Bauteilseite (MCU, Taster BOOT0, NRST und KEY), gezeichnet mit der USB-C-Buchse oben. Die Nummern sind die Leisten P1 (rechte Reihe) und P2 (linke Reihe) aus WeActs Schaltplan, Pin 1 beider am USB-Ende; WeActs Pin-Abbildung zählt dieselben Pads rundum von 1 bis 40. Die 4-polige SWD-Leiste, die auf der echten Platine am unteren Rand sitzt, ist als Block in der Mitte der Zeichnung dargestellt und von links nach rechts gezählt."}
+  notes: {en: "3.3 V logic. In ST's datasheets every I/O on these headers is marked 5 V tolerant (FT) with two exceptions on the STM32F411: PA0 and PB5 are standard 3.3 V I/O there and must never see 5 V; on the STM32F401 all of them are FT. The tolerance does not hold for a pin in analog mode (ADC input) or in oscillator mode (PC14, PC15). PC13 to PC15 sink at most 3 mA at 2 MHz and must not source current. On the board: the blue LED on PC13 (lit when low), the KEY button from PA0 through 330 Ω to GND (V3.0 and later), a 32.768 kHz crystal on PC14 and PC15, and USB on PA11 and PA12. The pads for an SPI flash chip use PA4 (CS), PA5 (SCK), PA6 (MISO) and PA7 (MOSI); with a chip fitted these pins are shared with it. PA15, PB3 and PB4 start as JTAG pins. The 5V pins are the 5 V rail behind a Schottky diode from USB VBUS (V2.2 and later). WeAct's release notes for V3.1 describe a solder pad on the underside for 5 V output on the USB-C socket (USB host): \"Bottom add short circuit pad, welding pad, USB C support output 5V, support USB Host\". BOOT0 is a button, not a header pin. Boards without the WeAct Studio logo and a version number are copies and may differ; compare with the silk screen. Only the pins of the STM32F401CCU6 and STM32F411CEU6 were checked.", de: "3,3-V-Logik. In STs Datenblättern ist jeder I/O an diesen Leisten als 5-V-tolerant (FT) markiert, mit zwei Ausnahmen beim STM32F411: PA0 und PB5 sind dort Standard-3,3-V-I/Os und dürfen nie 5 V sehen; beim STM32F401 sind alle FT. Die Toleranz gilt nicht für einen Pin im Analogmodus (ADC-Eingang) oder im Oszillatormodus (PC14, PC15). PC13 bis PC15 senken höchstens 3 mA bei 2 MHz und dürfen keinen Strom liefern. Auf der Platine: die blaue LED an PC13 (leuchtet bei low), der Taster KEY von PA0 über 330 Ω nach GND (ab V3.0), ein 32,768-kHz-Quarz an PC14 und PC15 und USB an PA11 und PA12. Die Pads für einen SPI-Flash-Baustein nutzen PA4 (CS), PA5 (SCK), PA6 (MISO) und PA7 (MOSI); ist ein Baustein bestückt, teilen sich diese Pins die Leitungen mit ihm. PA15, PB3 und PB4 starten als JTAG-Pins. Die 5V-Pins sind die 5-V-Schiene hinter einer Schottky-Diode von USB-VBUS (ab V2.2). WeActs Versionshinweise zu V3.1 beschreiben ein Lötpad auf der Unterseite für die 5-V-Ausgabe an der USB-C-Buchse (USB-Host): „Bottom add short circuit pad, welding pad, USB C support output 5V, support USB Host“. BOOT0 ist ein Taster, kein Leistenpin. Platinen ohne das Logo WeAct Studio und eine Versionsnummer sind Nachbauten und können abweichen; mit dem Aufdruck vergleichen. Geprüft wurden nur die Pins des STM32F401CCU6 und des STM32F411CEU6."}
+  tags: ["black pill", "blackpill", "weact", "weact studio", "minif4", "stm32", "stm32f411", "stm32f411ceu6", "stm32f401", "stm32f401ccu6", "cortex-m4", "swd", "jtag", "st-link", "gpio", "pc13", "pa0", "pb5", "5v tolerant", "5v-tolerant", "usb-c", "dfu", "adc", "uart", "spi", "i2c", "stiftleiste", "belegung", "pinout"]
+  source: "WeAct Studio, repository WeActStudio.MiniSTM32F4x1: README with pinout diagram STM32F4x1Cx v2.0+, schematic MiniF4x1Cx V3.1, top render of the STM32F411 board, hardware release notes; STMicroelectronics, STM32F411xC STM32F411xE datasheet, DocID026289 Rev 7, tables 7 and 8; STMicroelectronics, STM32F401xB STM32F401xC datasheet, DocID024738 Rev 10, tables 7 and 8"
+  shape:
+    type: board
+    connector: top
+    left: ["P2.1", "P2.2", "P2.3", "P2.4", "P2.5", "P2.6", "P2.7", "P2.8", "P2.9", "P2.10", "P2.11", "P2.12", "P2.13", "P2.14", "P2.15", "P2.16", "P2.17", "P2.18", "P2.19", "P2.20"]
+    right: ["P1.1", "P1.2", "P1.3", "P1.4", "P1.5", "P1.6", "P1.7", "P1.8", "P1.9", "P1.10", "P1.11", "P1.12", "P1.13", "P1.14", "P1.15", "P1.16", "P1.17", "P1.18", "P1.19", "P1.20"]
+    inner:
+      - {label: "SWD", rows: [{pins: ["SWD.1", "SWD.2", "SWD.3", "SWD.4"]}]}
+  pins:
+    - {number: "P1.1", name: "5V", function: {en: "5 V rail, behind a Schottky diode from USB VBUS", de: "5-V-Schiene, hinter einer Schottky-Diode von USB-VBUS"}, type: power}
+    - {number: "P1.2", name: "GND", function: {en: "Ground (silk G)", de: "Masse (Aufdruck G)"}, type: ground}
+    - {number: "P1.3", name: "3V3", function: {en: "3.3 V rail (regulator output)", de: "3,3-V-Schiene (Reglerausgang)"}, type: power}
+    - {number: "P1.4", name: "PB10", function: {en: "I2C2_SCL; SPI2_SCK; TIM2_CH3; 5 V tolerant", de: "I2C2_SCL; SPI2_SCK; TIM2_CH3; 5-V-tolerant"}, type: io}
+    - {number: "P1.5", name: "PB2", function: {en: "GPIO; BOOT1; 5 V tolerant", de: "GPIO; BOOT1; 5-V-tolerant"}, type: io}
+    - {number: "P1.6", name: "PB1", function: {en: "ADC1 channel 9; TIM3_CH4; TIM1_CH3N; 5 V tolerant (not as ADC input)", de: "ADC1-Kanal 9; TIM3_CH4; TIM1_CH3N; 5-V-tolerant (nicht als ADC-Eingang)"}, type: io}
+    - {number: "P1.7", name: "PB0", function: {en: "ADC1 channel 8; TIM3_CH3; TIM1_CH2N; 5 V tolerant (not as ADC input)", de: "ADC1-Kanal 8; TIM3_CH3; TIM1_CH2N; 5-V-tolerant (nicht als ADC-Eingang)"}, type: io}
+    - {number: "P1.8", name: "PA7", function: {en: "ADC1 channel 7; SPI1_MOSI; TIM3_CH2; flash MOSI; 5 V tolerant (not as ADC input)", de: "ADC1-Kanal 7; SPI1_MOSI; TIM3_CH2; Flash-MOSI; 5-V-tolerant (nicht als ADC-Eingang)"}, type: io}
+    - {number: "P1.9", name: "PA6", function: {en: "ADC1 channel 6; SPI1_MISO; TIM3_CH1; flash MISO; 5 V tolerant (not as ADC input)", de: "ADC1-Kanal 6; SPI1_MISO; TIM3_CH1; Flash-MISO; 5-V-tolerant (nicht als ADC-Eingang)"}, type: io}
+    - {number: "P1.10", name: "PA5", function: {en: "ADC1 channel 5; SPI1_SCK; TIM2_CH1; flash SCK; 5 V tolerant (not as ADC input)", de: "ADC1-Kanal 5; SPI1_SCK; TIM2_CH1; Flash-SCK; 5-V-tolerant (nicht als ADC-Eingang)"}, type: io}
+    - {number: "P1.11", name: "PA4", function: {en: "ADC1 channel 4; SPI1_NSS; USART2_CK; flash CS; 5 V tolerant (not as ADC input)", de: "ADC1-Kanal 4; SPI1_NSS; USART2_CK; Flash-CS; 5-V-tolerant (nicht als ADC-Eingang)"}, type: io}
+    - {number: "P1.12", name: "PA3", function: {en: "ADC1 channel 3; USART2_RX; TIM2_CH4; 5 V tolerant (not as ADC input)", de: "ADC1-Kanal 3; USART2_RX; TIM2_CH4; 5-V-tolerant (nicht als ADC-Eingang)"}, type: io}
+    - {number: "P1.13", name: "PA2", function: {en: "ADC1 channel 2; USART2_TX; TIM2_CH3; 5 V tolerant (not as ADC input)", de: "ADC1-Kanal 2; USART2_TX; TIM2_CH3; 5-V-tolerant (nicht als ADC-Eingang)"}, type: io}
+    - {number: "P1.14", name: "PA1", function: {en: "ADC1 channel 1; USART2_RTS; TIM2_CH2; 5 V tolerant (not as ADC input)", de: "ADC1-Kanal 1; USART2_RTS; TIM2_CH2; 5-V-tolerant (nicht als ADC-Eingang)"}, type: io}
+    - {number: "P1.15", name: "PA0", function: {en: "ADC1 channel 0; WKUP1; USART2_CTS; KEY button; F411: 3.3 V only", de: "ADC1-Kanal 0; WKUP1; USART2_CTS; Taster KEY; F411: nur 3,3 V"}, type: io, notes: {en: "STM32F411: standard 3.3 V I/O, not 5 V tolerant (ST table 8, structure TC); STM32F401: FT. The KEY button pulls it to GND through 330 Ω.", de: "STM32F411: Standard-3,3-V-I/O, nicht 5-V-tolerant (ST-Tabelle 8, Struktur TC); STM32F401: FT. Der Taster KEY zieht ihn über 330 Ω nach GND."}}
+    - {number: "P1.16", name: "NRST", function: {en: "Reset, active low; NRST button (silk R)", de: "Reset, low-aktiv; Taster NRST (Aufdruck R)"}, type: signal}
+    - {number: "P1.17", name: "PC15", function: {en: "GPIO; OSC32_OUT (32.768 kHz crystal on board); 3 mA max", de: "GPIO; OSC32_OUT (32,768-kHz-Quarz auf der Platine); max. 3 mA"}, type: io}
+    - {number: "P1.18", name: "PC14", function: {en: "GPIO; OSC32_IN (32.768 kHz crystal on board); 3 mA max", de: "GPIO; OSC32_IN (32,768-kHz-Quarz auf der Platine); max. 3 mA"}, type: io}
+    - {number: "P1.19", name: "PC13", function: {en: "GPIO; blue LED on board, lit when low; 3 mA max, 2 MHz max, sink only", de: "GPIO; blaue LED auf der Platine, leuchtet bei low; max. 3 mA, max. 2 MHz, nur als Senke"}, type: io}
+    - {number: "P1.20", name: "VBAT", function: {en: "Backup supply input for RTC and backup registers (silk VB)", de: "Pufferversorgungseingang für RTC und Backup-Register (Aufdruck VB)"}, type: power}
+    - {number: "P2.1", name: "PB12", function: {en: "SPI2_NSS; I2C2_SMBA; TIM1_BKIN; 5 V tolerant", de: "SPI2_NSS; I2C2_SMBA; TIM1_BKIN; 5-V-tolerant"}, type: io}
+    - {number: "P2.2", name: "PB13", function: {en: "SPI2_SCK; TIM1_CH1N; 5 V tolerant", de: "SPI2_SCK; TIM1_CH1N; 5-V-tolerant"}, type: io}
+    - {number: "P2.3", name: "PB14", function: {en: "SPI2_MISO; TIM1_CH2N; 5 V tolerant", de: "SPI2_MISO; TIM1_CH2N; 5-V-tolerant"}, type: io}
+    - {number: "P2.4", name: "PB15", function: {en: "SPI2_MOSI; TIM1_CH3N; 5 V tolerant", de: "SPI2_MOSI; TIM1_CH3N; 5-V-tolerant"}, type: io}
+    - {number: "P2.5", name: "PA8", function: {en: "MCO_1; TIM1_CH1; I2C3_SCL; USART1_CK; 5 V tolerant", de: "MCO_1; TIM1_CH1; I2C3_SCL; USART1_CK; 5-V-tolerant"}, type: io}
+    - {number: "P2.6", name: "PA9", function: {en: "USART1_TX; TIM1_CH2; USB VBUS sense; 5 V tolerant", de: "USART1_TX; TIM1_CH2; USB-VBUS-Erkennung; 5-V-tolerant"}, type: io}
+    - {number: "P2.7", name: "PA10", function: {en: "USART1_RX; TIM1_CH3; USB ID; 5 V tolerant", de: "USART1_RX; TIM1_CH3; USB-ID; 5-V-tolerant"}, type: io}
+    - {number: "P2.8", name: "PA11", function: {en: "USB D- (wired to the USB socket); USART1_CTS; TIM1_CH4; 5 V tolerant", de: "USB D- (an der USB-Buchse); USART1_CTS; TIM1_CH4; 5-V-tolerant"}, type: io}
+    - {number: "P2.9", name: "PA12", function: {en: "USB D+ (wired to the USB socket); USART1_RTS; TIM1_ETR; 5 V tolerant", de: "USB D+ (an der USB-Buchse); USART1_RTS; TIM1_ETR; 5-V-tolerant"}, type: io}
+    - {number: "P2.10", name: "PA15", function: {en: "JTAG JTDI after reset; SPI1_NSS; TIM2_CH1; 5 V tolerant", de: "Nach Reset JTAG JTDI; SPI1_NSS; TIM2_CH1; 5-V-tolerant"}, type: io}
+    - {number: "P2.11", name: "PB3", function: {en: "JTAG JTDO/SWO after reset; SPI1_SCK; TIM2_CH2; 5 V tolerant", de: "Nach Reset JTAG JTDO/SWO; SPI1_SCK; TIM2_CH2; 5-V-tolerant"}, type: io}
+    - {number: "P2.12", name: "PB4", function: {en: "JTAG NJTRST after reset; SPI1_MISO; TIM3_CH1; 5 V tolerant", de: "Nach Reset JTAG NJTRST; SPI1_MISO; TIM3_CH1; 5-V-tolerant"}, type: io}
+    - {number: "P2.13", name: "PB5", function: {en: "SPI1_MOSI; TIM3_CH2; I2C1_SMBA; F411: 3.3 V only", de: "SPI1_MOSI; TIM3_CH2; I2C1_SMBA; F411: nur 3,3 V"}, type: io, notes: {en: "STM32F411: standard 3.3 V I/O, not 5 V tolerant, unlike its neighbours PB4 and PB6 (ST table 8, structure TC); STM32F401: FT.", de: "STM32F411: Standard-3,3-V-I/O, nicht 5-V-tolerant, anders als seine Nachbarn PB4 und PB6 (ST-Tabelle 8, Struktur TC); STM32F401: FT."}}
+    - {number: "P2.14", name: "PB6", function: {en: "I2C1_SCL; USART1_TX; TIM4_CH1; 5 V tolerant", de: "I2C1_SCL; USART1_TX; TIM4_CH1; 5-V-tolerant"}, type: io}
+    - {number: "P2.15", name: "PB7", function: {en: "I2C1_SDA; USART1_RX; TIM4_CH2; 5 V tolerant", de: "I2C1_SDA; USART1_RX; TIM4_CH2; 5-V-tolerant"}, type: io}
+    - {number: "P2.16", name: "PB8", function: {en: "I2C1_SCL; TIM4_CH3; 5 V tolerant", de: "I2C1_SCL; TIM4_CH3; 5-V-tolerant"}, type: io}
+    - {number: "P2.17", name: "PB9", function: {en: "I2C1_SDA; TIM4_CH4; SPI2_NSS; 5 V tolerant", de: "I2C1_SDA; TIM4_CH4; SPI2_NSS; 5-V-tolerant"}, type: io}
+    - {number: "P2.18", name: "5V", function: {en: "5 V rail, behind a Schottky diode from USB VBUS", de: "5-V-Schiene, hinter einer Schottky-Diode von USB-VBUS"}, type: power}
+    - {number: "P2.19", name: "GND", function: {en: "Ground (silk G)", de: "Masse (Aufdruck G)"}, type: ground}
+    - {number: "P2.20", name: "3V3", function: {en: "3.3 V rail (regulator output)", de: "3,3-V-Schiene (Reglerausgang)"}, type: power}
+    - {number: "SWD.1", name: "3V3", function: {en: "3.3 V rail", de: "3,3-V-Schiene"}, type: power}
+    - {number: "SWD.2", name: "SWDIO", function: {en: "SWD data, PA13 (JTMS); 5 V tolerant (silk DIO)", de: "SWD-Daten, PA13 (JTMS); 5-V-tolerant (Aufdruck DIO)"}, type: data}
+    - {number: "SWD.3", name: "SWCLK", function: {en: "SWD clock, PA14 (JTCK); 5 V tolerant (silk SCK)", de: "SWD-Takt, PA14 (JTCK); 5-V-tolerant (Aufdruck SCK)"}, type: data}
+    - {number: "SWD.4", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+
+- id: teensy_40
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Teensy 4.0", da: "Teensy 4.0", de: "Teensy 4.0", el: "Teensy 4.0", en: "Teensy 4.0", es: "Teensy 4.0", fr: "Teensy 4.0", hi: "Teensy 4.0", it: "Teensy 4.0", ja: "Teensy 4.0", nl: "Teensy 4.0", "no": "Teensy 4.0", pl: "Teensy 4.0", pt: "Teensy 4.0", sv: "Teensy 4.0", zh: "Teensy 4.0"}
+  doc: {en: "PJRC Teensy 4.0 from the component side (IMXRT1062, pushbutton), drawn with the Micro-USB socket at the top; PJRC's own card shows the board with USB at the left. The pads carry PJRC's pin numbers 0 to 23. Pins without a number use the silk next to the pad (5V for VIN, 3V, and G1 and G2 for the two GND), and the five pads at the end away from USB count E1 to E5 from left to right.", de: "PJRC Teensy 4.0 von der Bauteilseite (IMXRT1062, Taster), gezeichnet mit der Micro-USB-Buchse oben; PJRCs eigene Karte zeigt die Platine mit USB links. Die Pads tragen PJRCs Pinnummern 0 bis 23. Pins ohne Nummer nutzen den Aufdruck am Pad (5V für VIN, 3V sowie G1 und G2 für die beiden GND), und die fünf Pads am Ende gegenüber von USB zählen von links nach rechts E1 bis E5."}
+  notes: {en: "All signal pins are 3.3 V only and not 5 V tolerant; PJRC: do not apply more than 3.3 V to any pin except VIN or VUSB. An output gives 3.3 V with a recommended maximum of 4 mA. VIN takes 3.6 to 5.5 V and is connected to the USB 5 V (VUSB), so do not feed VIN while a USB cable is plugged in unless the VIN-VUSB link on the underside has been cut. The 3.3V pins are the regulator output, 250 mA at most for external circuits, and are not meant as a supply input. Pin 13 carries the orange LED; as an input it has to be driven against the LED. Every digital pin can raise an interrupt. PROGRAM enters the bootloader and is not a reset; ON/OFF takes a pushbutton to GND and switches the 3.3 V supply off after 4 seconds and on again after half a second. Pads on the underside, not drawn: pins 24 to 33 (24 A10, TX6, SCL2; 25 A11, RX6, SDA2; 26 A12, MOSI1; 27 A13, SCK1; 28 RX7; 29 TX7; 30 CRX3; 31 CTX3; 32 OUT1B; 33 MCLK2), the SD card pads 34 to 39 (DAT1, DAT0, CLK, CMD, DAT3, DAT2) with GND and 3.3V, and the USB host pads D+ and D- with VUSB.", de: "Alle Signalpins sind nur 3,3 V und nicht 5-V-tolerant; PJRC: an keinen Pin außer VIN oder VUSB mehr als 3,3 V anlegen. Ein Ausgang liefert 3,3 V bei empfohlenen höchstens 4 mA. VIN nimmt 3,6 bis 5,5 V und ist mit den USB-5 V (VUSB) verbunden; VIN also nicht speisen, solange ein USB-Kabel steckt, außer die VIN-VUSB-Brücke auf der Unterseite ist aufgetrennt. Die 3.3V-Pins sind der Reglerausgang, höchstens 250 mA für externe Schaltungen, und nicht als Versorgungseingang gedacht. Pin 13 trägt die orange LED; als Eingang muss er gegen die LED getrieben werden. Jeder Digitalpin kann einen Interrupt auslösen. PROGRAM startet den Bootloader und ist kein Reset; ON/OFF erwartet einen Taster gegen GND und schaltet die 3,3-V-Versorgung nach 4 Sekunden ab und nach einer halben Sekunde wieder ein. Pads auf der Unterseite, nicht gezeichnet: die Pins 24 bis 33 (24 A10, TX6, SCL2; 25 A11, RX6, SDA2; 26 A12, MOSI1; 27 A13, SCK1; 28 RX7; 29 TX7; 30 CRX3; 31 CTX3; 32 OUT1B; 33 MCLK2), die SD-Karten-Pads 34 bis 39 (DAT1, DAT0, CLK, CMD, DAT3, DAT2) mit GND und 3.3V sowie die USB-Host-Pads D+ und D- mit VUSB."}
+  tags: ["teensy", "teensy 4.0", "teensy 4", "teensy40", "pjrc", "imxrt1062", "i.mx rt1062", "cortex-m7", "arduino", "gpio", "vin", "vusb", "vbat", "program", "on/off", "led", "pin 13", "pwm", "adc", "i2c", "spi", "uart", "serial", "can", "i2s", "audio", "mikrocontroller", "belegung", "pinout"]
+  source: "PJRC, Teensy 4.0 pinout card (card10a rev2 front, card10b rev2 back); PJRC, Teensy 4.0 Development Board product page (power, digital and analog pins, On/Off, Program, VBAT); PJRC, Teensyduino core teensy4/pins_arduino.h"
+  shape:
+    type: board
+    connector: top
+    left: ["G1", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
+    right: ["5V", "G2", "3V", "23", "22", "21", "20", "19", "18", "17", "16", "15", "14", "13"]
+    bottom: ["E1", "E2", "E3", "E4", "E5"]
+  pins:
+    - {number: "G1", name: "GND", function: {en: "Ground (silk G)", de: "Masse (Aufdruck G)"}, type: ground}
+    - {number: "0", name: "0", function: {en: "Serial1 RX (RX1); CAN2 RX (CRX2); PWM", de: "Serial1 RX (RX1); CAN2 RX (CRX2); PWM"}, type: io}
+    - {number: "1", name: "1", function: {en: "Serial1 TX (TX1); CAN2 TX (CTX2); PWM", de: "Serial1 TX (TX1); CAN2 TX (CTX2); PWM"}, type: io}
+    - {number: "2", name: "2", function: {en: "Audio OUT2; PWM", de: "Audio OUT2; PWM"}, type: io}
+    - {number: "3", name: "3", function: {en: "Audio LRCLK2; PWM", de: "Audio LRCLK2; PWM"}, type: io}
+    - {number: "4", name: "4", function: {en: "Audio BCLK2; PWM", de: "Audio BCLK2; PWM"}, type: io}
+    - {number: "5", name: "5", function: {en: "Audio IN2; PWM", de: "Audio IN2; PWM"}, type: io}
+    - {number: "6", name: "6", function: {en: "Audio OUT1D; PWM", de: "Audio OUT1D; PWM"}, type: io}
+    - {number: "7", name: "7", function: {en: "Serial2 RX (RX2); audio OUT1A; PWM", de: "Serial2 RX (RX2); Audio OUT1A; PWM"}, type: io}
+    - {number: "8", name: "8", function: {en: "Serial2 TX (TX2); audio IN1; PWM", de: "Serial2 TX (TX2); Audio IN1; PWM"}, type: io}
+    - {number: "9", name: "9", function: {en: "Audio OUT1C; PWM", de: "Audio OUT1C; PWM"}, type: io}
+    - {number: "10", name: "10", function: {en: "SPI CS; audio MQSR; PWM", de: "SPI CS; Audio MQSR; PWM"}, type: io}
+    - {number: "11", name: "11", function: {en: "SPI MOSI; CAN1 TX (alternate); PWM", de: "SPI MOSI; CAN1 TX (Alternative); PWM"}, type: io}
+    - {number: "12", name: "12", function: {en: "SPI MISO; audio MQSL; PWM", de: "SPI MISO; Audio MQSL; PWM"}, type: io}
+    - {number: "5V", name: "VIN", function: {en: "Supply input 3.6–5.5 V; connected to USB 5 V (VUSB)", de: "Versorgungseingang 3,6–5,5 V; mit USB-5 V (VUSB) verbunden"}, type: power, notes: {en: "Connected to VUSB: do not feed it while a USB cable is plugged in, unless the VIN-VUSB link on the underside is cut.", de: "Mit VUSB verbunden: nicht speisen, solange ein USB-Kabel steckt, außer die VIN-VUSB-Brücke auf der Unterseite ist aufgetrennt."}}
+    - {number: "G2", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "3V", name: "3.3V", function: {en: "3.3 V regulator output, 250 mA max for external circuits; not an input", de: "3,3-V-Reglerausgang, max. 250 mA für externe Schaltungen; kein Eingang"}, type: power}
+    - {number: "23", name: "A9", function: {en: "Analog A9; CAN1 RX (CRX1); audio MCLK1; PWM", de: "Analog A9; CAN1 RX (CRX1); Audio MCLK1; PWM"}, type: io}
+    - {number: "22", name: "A8", function: {en: "Analog A8; CAN1 TX (CTX1); PWM", de: "Analog A8; CAN1 TX (CTX1); PWM"}, type: io}
+    - {number: "21", name: "A7", function: {en: "Analog A7; Serial5 RX (RX5); audio BCLK1", de: "Analog A7; Serial5 RX (RX5); Audio BCLK1"}, type: io}
+    - {number: "20", name: "A6", function: {en: "Analog A6; Serial5 TX (TX5); audio LRCLK1", de: "Analog A6; Serial5 TX (TX5); Audio LRCLK1"}, type: io}
+    - {number: "19", name: "A5", function: {en: "Analog A5; I2C SCL (SCL0); PWM", de: "Analog A5; I2C SCL (SCL0); PWM"}, type: io}
+    - {number: "18", name: "A4", function: {en: "Analog A4; I2C SDA (SDA0); PWM", de: "Analog A4; I2C SDA (SDA0); PWM"}, type: io}
+    - {number: "17", name: "A3", function: {en: "Analog A3; Serial4 TX (TX4); I2C SDA1", de: "Analog A3; Serial4 TX (TX4); I2C SDA1"}, type: io}
+    - {number: "16", name: "A2", function: {en: "Analog A2; Serial4 RX (RX4); I2C SCL1", de: "Analog A2; Serial4 RX (RX4); I2C SCL1"}, type: io}
+    - {number: "15", name: "A1", function: {en: "Analog A1; Serial3 RX (RX3); S/PDIF IN; PWM", de: "Analog A1; Serial3 RX (RX3); S/PDIF IN; PWM"}, type: io}
+    - {number: "14", name: "A0", function: {en: "Analog A0; Serial3 TX (TX3); S/PDIF OUT; PWM", de: "Analog A0; Serial3 TX (TX3); S/PDIF OUT; PWM"}, type: io}
+    - {number: "13", name: "13", function: {en: "SPI SCK; orange LED on board; CAN1 RX (alternate); PWM", de: "SPI SCK; orange LED auf der Platine; CAN1 RX (Alternative); PWM"}, type: io}
+    - {number: "E1", name: "VBAT", function: {en: "3 V coin cell input for the real-time clock", de: "Eingang für eine 3-V-Knopfzelle für die Echtzeituhr"}, type: power}
+    - {number: "E2", name: "3.3V", function: {en: "3.3 V regulator output; not an input", de: "3,3-V-Reglerausgang; kein Eingang"}, type: power}
+    - {number: "E3", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "E4", name: "PROGRAM", function: {en: "Enters the bootloader when pulled low; not a reset", de: "Startet den Bootloader, wenn nach low gezogen; kein Reset"}, type: signal}
+    - {number: "E5", name: "ON/OFF", function: {en: "Power control: pushbutton to GND switches the 3.3 V supply off and on", de: "Stromsteuerung: Taster gegen GND schaltet die 3,3-V-Versorgung aus und ein"}, type: signal}
+
+- id: teensy_41
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Teensy 4.1", da: "Teensy 4.1", de: "Teensy 4.1", el: "Teensy 4.1", en: "Teensy 4.1", es: "Teensy 4.1", fr: "Teensy 4.1", hi: "Teensy 4.1", it: "Teensy 4.1", ja: "Teensy 4.1", nl: "Teensy 4.1", "no": "Teensy 4.1", pl: "Teensy 4.1", pt: "Teensy 4.1", sv: "Teensy 4.1", zh: "Teensy 4.1"}
+  doc: {en: "PJRC Teensy 4.1 from the component side (IMXRT1062, pushbutton, microSD socket), drawn with the Micro-USB socket at the top, so the microSD socket is at the bottom; PJRC's own card shows the board with USB at the left. The 48 edge pads carry PJRC's pin numbers 0 to 41; pins without a number use the silk next to the pad (5V for VIN, 3V1 and 3V2 for the two 3.3V, G1 to G3 for the three GND). E1 to E5 are the five pads that sit inside the board next to the microSD socket, shown as a block in the middle and counted from left to right.", de: "PJRC Teensy 4.1 von der Bauteilseite (IMXRT1062, Taster, microSD-Slot), gezeichnet mit der Micro-USB-Buchse oben, der microSD-Slot liegt also unten; PJRCs eigene Karte zeigt die Platine mit USB links. Die 48 Randpads tragen PJRCs Pinnummern 0 bis 41; Pins ohne Nummer nutzen den Aufdruck am Pad (5V für VIN, 3V1 und 3V2 für die beiden 3.3V, G1 bis G3 für die drei GND). E1 bis E5 sind die fünf Pads, die innerhalb der Platine neben dem microSD-Slot sitzen; sie sind als Block in der Mitte dargestellt und von links nach rechts gezählt."}
+  notes: {en: "All pins are 3.3 V only and not 5 V tolerant; PJRC: do not apply more than 3.3 V to any pin except VIN and VUSB. An output gives 3.3 V with a recommended maximum of 4 mA. VIN takes 3.6 to 5.5 V and is connected to the USB 5 V (VUSB), so do not feed VIN while a USB cable is plugged in unless the VIN-VUSB link on the underside has been cut. The 3.3V pins are the regulator output, 250 mA at most for external circuits, and are not meant as a supply input. Pin 13 carries the orange LED; as an input it has to be driven against the LED. Every digital pin can raise an interrupt. PROGRAM enters the bootloader and is not a reset; ON/OFF takes a pushbutton to GND and switches the 3.3 V supply. Not drawn: the 5-pin USB host header inside the board beside pins 2 to 6 (from the USB end +5V, D-, D+, GND, GND), the 6-pin Ethernet header (RX+, RX-, LED, GND, TX-, TX+; see PJRC's card for the positions), the microSD socket (pins 42 to 47) and, on the underside, the pads for QSPI memory chips (pins 48 to 54) and the USB device pads D+, D- and VUSB.", de: "Alle Pins sind nur 3,3 V und nicht 5-V-tolerant; PJRC: an keinen Pin außer VIN und VUSB mehr als 3,3 V anlegen. Ein Ausgang liefert 3,3 V bei empfohlenen höchstens 4 mA. VIN nimmt 3,6 bis 5,5 V und ist mit den USB-5 V (VUSB) verbunden; VIN also nicht speisen, solange ein USB-Kabel steckt, außer die VIN-VUSB-Brücke auf der Unterseite ist aufgetrennt. Die 3.3V-Pins sind der Reglerausgang, höchstens 250 mA für externe Schaltungen, und nicht als Versorgungseingang gedacht. Pin 13 trägt die orange LED; als Eingang muss er gegen die LED getrieben werden. Jeder Digitalpin kann einen Interrupt auslösen. PROGRAM startet den Bootloader und ist kein Reset; ON/OFF erwartet einen Taster gegen GND und schaltet die 3,3-V-Versorgung. Nicht gezeichnet: die 5-polige USB-Host-Leiste innerhalb der Platine neben den Pins 2 bis 6 (vom USB-Ende aus +5V, D-, D+, GND, GND), die 6-polige Ethernet-Leiste (RX+, RX-, LED, GND, TX-, TX+; Positionen siehe PJRCs Karte), der microSD-Slot (Pins 42 bis 47) und auf der Unterseite die Pads für QSPI-Speicherbausteine (Pins 48 bis 54) sowie die USB-Device-Pads D+, D- und VUSB."}
+  tags: ["teensy", "teensy 4.1", "teensy41", "pjrc", "imxrt1062", "i.mx rt1062", "cortex-m7", "arduino", "gpio", "vin", "vusb", "vbat", "program", "on/off", "led", "pin 13", "ethernet", "usb host", "microsd", "pwm", "adc", "i2c", "spi", "uart", "serial", "can", "i2s", "audio", "mikrocontroller", "belegung", "pinout"]
+  source: "PJRC, Teensy 4.1 pinout card (card11a rev4 front, card11b rev4 features); PJRC, Teensy 4.1 Development Board product page (power, digital and analog pins, On/Off, Program, VBAT); PJRC, Teensyduino core teensy4/pins_arduino.h and HardwareSerial8.cpp"
+  shape:
+    type: board
+    connector: top
+    left: ["G1", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "3V2", "24", "25", "26", "27", "28", "29", "30", "31", "32"]
+    right: ["5V", "G2", "3V1", "23", "22", "21", "20", "19", "18", "17", "16", "15", "14", "13", "G3", "41", "40", "39", "38", "37", "36", "35", "34", "33"]
+    inner:
+      - {label: "E1-E5", rows: [{pins: ["E1", "E2", "E3", "E4", "E5"]}]}
+  pins:
+    - {number: "G1", name: "GND", function: {en: "Ground (silk G)", de: "Masse (Aufdruck G)"}, type: ground}
+    - {number: "0", name: "0", function: {en: "Serial1 RX (RX1); SPI1 CS1; CAN2 RX (CRX2); PWM", de: "Serial1 RX (RX1); SPI1 CS1; CAN2 RX (CRX2); PWM"}, type: io}
+    - {number: "1", name: "1", function: {en: "Serial1 TX (TX1); SPI1 MISO1; CAN2 TX (CTX2); PWM", de: "Serial1 TX (TX1); SPI1 MISO1; CAN2 TX (CTX2); PWM"}, type: io}
+    - {number: "2", name: "2", function: {en: "Audio OUT2; PWM", de: "Audio OUT2; PWM"}, type: io}
+    - {number: "3", name: "3", function: {en: "Audio LRCLK2; PWM", de: "Audio LRCLK2; PWM"}, type: io}
+    - {number: "4", name: "4", function: {en: "Audio BCLK2; PWM", de: "Audio BCLK2; PWM"}, type: io}
+    - {number: "5", name: "5", function: {en: "Audio IN2; PWM", de: "Audio IN2; PWM"}, type: io}
+    - {number: "6", name: "6", function: {en: "Audio OUT1D; PWM", de: "Audio OUT1D; PWM"}, type: io}
+    - {number: "7", name: "7", function: {en: "Serial2 RX (RX2); audio OUT1A; PWM", de: "Serial2 RX (RX2); Audio OUT1A; PWM"}, type: io}
+    - {number: "8", name: "8", function: {en: "Serial2 TX (TX2); audio IN1; PWM", de: "Serial2 TX (TX2); Audio IN1; PWM"}, type: io}
+    - {number: "9", name: "9", function: {en: "Audio OUT1C; PWM", de: "Audio OUT1C; PWM"}, type: io}
+    - {number: "10", name: "10", function: {en: "SPI CS; audio MQSR; PWM", de: "SPI CS; Audio MQSR; PWM"}, type: io}
+    - {number: "11", name: "11", function: {en: "SPI MOSI; CAN1 TX (alternate); PWM", de: "SPI MOSI; CAN1 TX (Alternative); PWM"}, type: io}
+    - {number: "12", name: "12", function: {en: "SPI MISO; audio MQSL; PWM", de: "SPI MISO; Audio MQSL; PWM"}, type: io}
+    - {number: "3V2", name: "3.3V", function: {en: "3.3 V regulator output; not an input (silk 3V)", de: "3,3-V-Reglerausgang; kein Eingang (Aufdruck 3V)"}, type: power}
+    - {number: "24", name: "A10", function: {en: "Analog A10; Serial6 TX (TX6); I2C SCL2; PWM", de: "Analog A10; Serial6 TX (TX6); I2C SCL2; PWM"}, type: io}
+    - {number: "25", name: "A11", function: {en: "Analog A11; Serial6 RX (RX6); I2C SDA2; PWM", de: "Analog A11; Serial6 RX (RX6); I2C SDA2; PWM"}, type: io}
+    - {number: "26", name: "A12", function: {en: "Analog A12; SPI1 MOSI1", de: "Analog A12; SPI1 MOSI1"}, type: io}
+    - {number: "27", name: "A13", function: {en: "Analog A13; SPI1 SCK1", de: "Analog A13; SPI1 SCK1"}, type: io}
+    - {number: "28", name: "28", function: {en: "Serial7 RX (RX7); PWM", de: "Serial7 RX (RX7); PWM"}, type: io}
+    - {number: "29", name: "29", function: {en: "Serial7 TX (TX7); PWM", de: "Serial7 TX (TX7); PWM"}, type: io}
+    - {number: "30", name: "30", function: {en: "CAN3 RX (CRX3)", de: "CAN3 RX (CRX3)"}, type: io}
+    - {number: "31", name: "31", function: {en: "CAN3 TX (CTX3)", de: "CAN3 TX (CTX3)"}, type: io}
+    - {number: "32", name: "32", function: {en: "Audio OUT1B", de: "Audio OUT1B"}, type: io}
+    - {number: "5V", name: "VIN", function: {en: "Supply input 3.6–5.5 V; connected to USB 5 V (VUSB)", de: "Versorgungseingang 3,6–5,5 V; mit USB-5 V (VUSB) verbunden"}, type: power, notes: {en: "Connected to VUSB: do not feed it while a USB cable is plugged in, unless the VIN-VUSB link on the underside is cut.", de: "Mit VUSB verbunden: nicht speisen, solange ein USB-Kabel steckt, außer die VIN-VUSB-Brücke auf der Unterseite ist aufgetrennt."}}
+    - {number: "G2", name: "GND", function: {en: "Ground (silk G)", de: "Masse (Aufdruck G)"}, type: ground}
+    - {number: "3V1", name: "3.3V", function: {en: "3.3 V regulator output, 250 mA max for external circuits; not an input (silk 3V)", de: "3,3-V-Reglerausgang, max. 250 mA für externe Schaltungen; kein Eingang (Aufdruck 3V)"}, type: power}
+    - {number: "23", name: "A9", function: {en: "Analog A9; CAN1 RX (CRX1); audio MCLK1; PWM", de: "Analog A9; CAN1 RX (CRX1); Audio MCLK1; PWM"}, type: io}
+    - {number: "22", name: "A8", function: {en: "Analog A8; CAN1 TX (CTX1); PWM", de: "Analog A8; CAN1 TX (CTX1); PWM"}, type: io}
+    - {number: "21", name: "A7", function: {en: "Analog A7; Serial5 RX (RX5); audio BCLK1", de: "Analog A7; Serial5 RX (RX5); Audio BCLK1"}, type: io}
+    - {number: "20", name: "A6", function: {en: "Analog A6; Serial5 TX (TX5); audio LRCLK1", de: "Analog A6; Serial5 TX (TX5); Audio LRCLK1"}, type: io}
+    - {number: "19", name: "A5", function: {en: "Analog A5; I2C SCL; PWM", de: "Analog A5; I2C SCL; PWM"}, type: io}
+    - {number: "18", name: "A4", function: {en: "Analog A4; I2C SDA; PWM", de: "Analog A4; I2C SDA; PWM"}, type: io}
+    - {number: "17", name: "A3", function: {en: "Analog A3; Serial4 TX (TX4); I2C SDA1", de: "Analog A3; Serial4 TX (TX4); I2C SDA1"}, type: io}
+    - {number: "16", name: "A2", function: {en: "Analog A2; Serial4 RX (RX4); I2C SCL1", de: "Analog A2; Serial4 RX (RX4); I2C SCL1"}, type: io}
+    - {number: "15", name: "A1", function: {en: "Analog A1; Serial3 RX (RX3); S/PDIF IN; PWM", de: "Analog A1; Serial3 RX (RX3); S/PDIF IN; PWM"}, type: io}
+    - {number: "14", name: "A0", function: {en: "Analog A0; Serial3 TX (TX3); S/PDIF OUT; PWM", de: "Analog A0; Serial3 TX (TX3); S/PDIF OUT; PWM"}, type: io}
+    - {number: "13", name: "13", function: {en: "SPI SCK; orange LED on board; PWM", de: "SPI SCK; orange LED auf der Platine; PWM"}, type: io}
+    - {number: "G3", name: "GND", function: {en: "Ground (silk G)", de: "Masse (Aufdruck G)"}, type: ground}
+    - {number: "41", name: "A17", function: {en: "Analog A17", de: "Analog A17"}, type: io}
+    - {number: "40", name: "A16", function: {en: "Analog A16", de: "Analog A16"}, type: io}
+    - {number: "39", name: "A15", function: {en: "Analog A15; SPI1 MISO1 (alternate); audio OUT1A (alternate)", de: "Analog A15; SPI1 MISO1 (Alternative); Audio OUT1A (Alternative)"}, type: io}
+    - {number: "38", name: "A14", function: {en: "Analog A14; SPI1 CS1 (alternate); audio IN1", de: "Analog A14; SPI1 CS1 (Alternative); Audio IN1"}, type: io}
+    - {number: "37", name: "37", function: {en: "SPI CS; PWM", de: "SPI CS; PWM"}, type: io}
+    - {number: "36", name: "36", function: {en: "SPI CS; PWM", de: "SPI CS; PWM"}, type: io}
+    - {number: "35", name: "35", function: {en: "Serial8 TX (TX8)", de: "Serial8 TX (TX8)"}, type: io}
+    - {number: "34", name: "34", function: {en: "Serial8 RX (RX8)", de: "Serial8 RX (RX8)"}, type: io}
+    - {number: "33", name: "33", function: {en: "Audio MCLK2; PWM", de: "Audio MCLK2; PWM"}, type: io}
+    - {number: "E1", name: "VBAT", function: {en: "3 V coin cell input for the real-time clock", de: "Eingang für eine 3-V-Knopfzelle für die Echtzeituhr"}, type: power}
+    - {number: "E2", name: "3.3V", function: {en: "3.3 V regulator output; not an input", de: "3,3-V-Reglerausgang; kein Eingang"}, type: power}
+    - {number: "E3", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "E4", name: "PROGRAM", function: {en: "Enters the bootloader when pulled low; not a reset", de: "Startet den Bootloader, wenn nach low gezogen; kein Reset"}, type: signal}
+    - {number: "E5", name: "ON/OFF", function: {en: "Power control: pushbutton to GND switches the 3.3 V supply off and on", de: "Stromsteuerung: Taster gegen GND schaltet die 3,3-V-Versorgung aus und ein"}, type: signal}
+
+- id: nice_nano
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "nice!nano v2 (nRF52840)", da: "nice!nano v2 (nRF52840)", de: "nice!nano v2 (nRF52840)", el: "nice!nano v2 (nRF52840)", en: "nice!nano v2 (nRF52840)", es: "nice!nano v2 (nRF52840)", fr: "nice!nano v2 (nRF52840)", hi: "nice!nano v2 (nRF52840)", it: "nice!nano v2 (nRF52840)", ja: "nice!nano v2 (nRF52840)", nl: "nice!nano v2 (nRF52840)", "no": "nice!nano v2 (nRF52840)", pl: "nice!nano v2 (nRF52840)", pt: "nice!nano v2 (nRF52840)", sv: "nice!nano v2 (nRF52840)", zh: "nice!nano v2 (nRF52840)"}
+  doc: {en: "nice!nano v2 (nRF52840 board in the Pro Micro footprint) from the component side, drawn with the USB-C socket at the top; the pin labels are printed on the other side. Numbers are the pins of J2 in the maker's schematic: 1 to 13 down the left edge, 14 to 26 down the right edge, and 27 to 29 for the three pads between the columns near the lower end, shown as a block in the middle and counted from left to right.", de: "nice!nano v2 (nRF52840-Platine im Pro-Micro-Format) von der Bauteilseite, gezeichnet mit der USB-C-Buchse oben; die Pinbeschriftung steht auf der anderen Seite. Die Nummern sind die Pins von J2 im Schaltplan des Herstellers: 1 bis 13 die linke Kante hinunter, 14 bis 26 die rechte Kante hinunter und 27 bis 29 für die drei Pads zwischen den Reihen nahe dem unteren Ende, als Block in der Mitte dargestellt und von links nach rechts gezählt."}
+  notes: {en: "3.3 V logic and not 5 V tolerant: the nRF52840 takes at most VDD plus 0.3 V on a pin. The board has no 5 V pin; USB 5 V only feeds the charger. B+ and RAW are both the plus of the battery (net VBAT in the v2 schematic), for one 3.7 V lithium cell. On an Arduino Pro Micro the RAW position carries 5 V, so check a Pro Micro carrier before fitting this board, and never put 5 V on RAW. Pin 1 is ground and is marked B- as the battery minus. The charger gives about 100 mA, or 500 mA with the BOOST jumper bridged, which the maker allows only for cells larger than 500 mAh. VCC is the 3.3 V regulator output for external parts and is switched off when P0.13 is low. The blue LED is on P0.15. Pins marked low frequency in the maker's figure are meant for slow signals only. Pads on the underside, not drawn: SWD and SWC for debugging. Clones: the SuperMini nRF52840 shows the same pad order in its vendor's figure, with a BOOST of 300 mA; other clones were not checked, so compare with the silk screen. The nice!nano v1 is not covered.", de: "3,3-V-Logik und nicht 5-V-tolerant: Der nRF52840 verträgt an einem Pin höchstens VDD plus 0,3 V. Die Platine hat keinen 5-V-Pin; die USB-5 V speisen nur den Lader. B+ und RAW sind beide der Pluspol des Akkus (Netz VBAT im v2-Schaltplan), für eine 3,7-V-Lithiumzelle. Bei einem Arduino Pro Micro führt die Position RAW 5 V; einen Pro-Micro-Träger also prüfen, bevor diese Platine eingesetzt wird, und nie 5 V an RAW legen. Pin 1 ist Masse und als Akku-Minus mit B- beschriftet. Der Lader liefert etwa 100 mA, mit gebrückter BOOST-Lötbrücke 500 mA, was der Hersteller nur für Zellen über 500 mAh erlaubt. VCC ist der 3,3-V-Reglerausgang für externe Teile und wird abgeschaltet, wenn P0.13 low ist. Die blaue LED liegt an P0.15. Pins, die die Abbildung des Herstellers als niederfrequent markiert, sind nur für langsame Signale gedacht. Pads auf der Unterseite, nicht gezeichnet: SWD und SWC zum Debuggen. Klone: Der SuperMini nRF52840 zeigt in der Abbildung seines Anbieters dieselbe Pad-Reihenfolge, mit einem BOOST von 300 mA; andere Klone wurden nicht geprüft, daher mit dem Aufdruck vergleichen. Der nice!nano v1 ist nicht erfasst."}
+  tags: ["nice!nano", "nice nano", "nicenano", "nice!nano v2", "nrf52840", "nrf52", "nordic", "pro micro", "promicro", "supermini", "supermini nrf52840", "zmk", "keyboard", "tastatur", "ble", "bluetooth", "battery", "akku", "lipo", "raw", "b+", "gpio", "p0.06", "p1.00", "usb-c", "swd", "belegung", "pinout"]
+  source: "Nice Technologies (nicekeyboards.com), nice!nano documentation: pinout figure nice!nano v2, schematic nice!nano v2 (J2 Pro-Micro-Pin-Out), Getting Started page; Nordic Semiconductor, nRF52840 Product Specification, absolute maximum ratings; SuperMini nRF52840 vendor wiki figure (clone, order only)"
+  shape:
+    type: board
+    connector: top
+    left: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"]
+    right: ["14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26"]
+    inner:
+      - {label: "27-29", rows: [{pins: ["27", "28", "29"]}]}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground; battery minus (silk B-)", de: "Masse; Akku-Minus (Aufdruck B-)"}, type: ground}
+    - {number: "2", name: "P0.06", function: {en: "D1; UART TX (silk 006)", de: "D1; UART TX (Aufdruck 006)"}, type: io}
+    - {number: "3", name: "P0.08", function: {en: "D0; UART RX (silk 008)", de: "D0; UART RX (Aufdruck 008)"}, type: io}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "5", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "6", name: "P0.17", function: {en: "D2 (silk 017)", de: "D2 (Aufdruck 017)"}, type: io}
+    - {number: "7", name: "P0.20", function: {en: "D3 (silk 020)", de: "D3 (Aufdruck 020)"}, type: io}
+    - {number: "8", name: "P0.22", function: {en: "D4 (silk 022)", de: "D4 (Aufdruck 022)"}, type: io}
+    - {number: "9", name: "P0.24", function: {en: "D5 (silk 024)", de: "D5 (Aufdruck 024)"}, type: io}
+    - {number: "10", name: "P1.00", function: {en: "D6 (silk 100)", de: "D6 (Aufdruck 100)"}, type: io}
+    - {number: "11", name: "P0.11", function: {en: "D7 (silk 011)", de: "D7 (Aufdruck 011)"}, type: io}
+    - {number: "12", name: "P1.04", function: {en: "D8; low-frequency pin (silk 104)", de: "D8; Niederfrequenz-Pin (Aufdruck 104)"}, type: io}
+    - {number: "13", name: "P1.06", function: {en: "D9; low-frequency pin (silk 106)", de: "D9; Niederfrequenz-Pin (Aufdruck 106)"}, type: io}
+    - {number: "14", name: "B+", function: {en: "Battery plus (net VBAT), 3.7 V lithium cell", de: "Akku-Plus (Netz VBAT), 3,7-V-Lithiumzelle"}, type: power}
+    - {number: "15", name: "RAW", function: {en: "Battery plus, same net as B+; not a 5 V pin", de: "Akku-Plus, dasselbe Netz wie B+; kein 5-V-Pin"}, type: power, notes: {en: "On an Arduino Pro Micro this position carries 5 V; on the nice!nano v2 it is the battery net. Never apply 5 V here.", de: "Bei einem Arduino Pro Micro führt diese Position 5 V; beim nice!nano v2 ist sie das Akkunetz. Hier nie 5 V anlegen."}}
+    - {number: "16", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "17", name: "RST", function: {en: "Reset of the nRF52840 (P0.18)", de: "Reset des nRF52840 (P0.18)"}, type: signal}
+    - {number: "18", name: "VCC", function: {en: "3.3 V regulator output; off when P0.13 is low", de: "3,3-V-Reglerausgang; aus, wenn P0.13 low ist"}, type: power}
+    - {number: "19", name: "P0.31", function: {en: "D21; analog AIN7; low-frequency pin (silk 031)", de: "D21; Analog AIN7; Niederfrequenz-Pin (Aufdruck 031)"}, type: io}
+    - {number: "20", name: "P0.29", function: {en: "D20; analog AIN5; low-frequency pin (silk 029)", de: "D20; Analog AIN5; Niederfrequenz-Pin (Aufdruck 029)"}, type: io}
+    - {number: "21", name: "P0.02", function: {en: "D19; analog AIN0; low-frequency pin (silk 002)", de: "D19; Analog AIN0; Niederfrequenz-Pin (Aufdruck 002)"}, type: io}
+    - {number: "22", name: "P1.15", function: {en: "D18; low-frequency pin (silk 115)", de: "D18; Niederfrequenz-Pin (Aufdruck 115)"}, type: io}
+    - {number: "23", name: "P1.13", function: {en: "D15; low-frequency pin (silk 113)", de: "D15; Niederfrequenz-Pin (Aufdruck 113)"}, type: io}
+    - {number: "24", name: "P1.11", function: {en: "D14; low-frequency pin (silk 111)", de: "D14; Niederfrequenz-Pin (Aufdruck 111)"}, type: io}
+    - {number: "25", name: "P0.10", function: {en: "D16; NFC2 pin of the chip; low-frequency pin (silk 010)", de: "D16; NFC2-Pin des Chips; Niederfrequenz-Pin (Aufdruck 010)"}, type: io}
+    - {number: "26", name: "P0.09", function: {en: "D10; NFC1 pin of the chip; low-frequency pin (silk 009)", de: "D10; NFC1-Pin des Chips; Niederfrequenz-Pin (Aufdruck 009)"}, type: io}
+    - {number: "27", name: "P1.01", function: {en: "Extra GPIO; low-frequency pin (silk 101)", de: "Zusätzlicher GPIO; Niederfrequenz-Pin (Aufdruck 101)"}, type: io}
+    - {number: "28", name: "P1.02", function: {en: "Extra GPIO; low-frequency pin (silk 102)", de: "Zusätzlicher GPIO; Niederfrequenz-Pin (Aufdruck 102)"}, type: io}
+    - {number: "29", name: "P1.07", function: {en: "Extra GPIO; low-frequency pin (silk 107)", de: "Zusätzlicher GPIO; Niederfrequenz-Pin (Aufdruck 107)"}, type: io}
+
+- id: feather_huzzah32
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Adafruit HUZZAH32 ESP32 Feather", da: "Adafruit HUZZAH32 ESP32 Feather", de: "Adafruit HUZZAH32 ESP32 Feather", el: "Adafruit HUZZAH32 ESP32 Feather", en: "Adafruit HUZZAH32 ESP32 Feather", es: "Adafruit HUZZAH32 ESP32 Feather", fr: "Adafruit HUZZAH32 ESP32 Feather", hi: "Adafruit HUZZAH32 ESP32 Feather", it: "Adafruit HUZZAH32 ESP32 Feather", ja: "Adafruit HUZZAH32 ESP32 Feather", nl: "Adafruit HUZZAH32 ESP32 Feather", "no": "Adafruit HUZZAH32 ESP32 Feather", pl: "Adafruit HUZZAH32 ESP32 Feather", pt: "Adafruit HUZZAH32 ESP32 Feather", sv: "Adafruit HUZZAH32 ESP32 Feather", zh: "Adafruit HUZZAH32 ESP32 Feather"}
+  doc: {en: "Adafruit HUZZAH32 ESP32 Feather from the component side, drawn with the Micro-USB socket and the battery socket at the top and the antenna at the bottom, as in Adafruit's pinout diagram. Numbers are the headers JP1 (16 pins, left) and JP3 (12 pins, right) of Adafruit's schematic: JP1.16 (RST) at the top left down to JP1.1, and JP3.1 (BAT) at the top of the shorter right header down to JP3.12.", de: "Adafruit HUZZAH32 ESP32 Feather von der Bauteilseite, gezeichnet mit der Micro-USB-Buchse und der Akkubuchse oben und der Antenne unten, wie in Adafruits Pinout-Diagramm. Die Nummern sind die Leisten JP1 (16 Pins, links) und JP3 (12 Pins, rechts) aus Adafruits Schaltplan: JP1.16 (RST) oben links hinunter bis JP1.1 und JP3.1 (BAT) am oberen Ende der kürzeren rechten Leiste hinunter bis JP3.12."}
+  notes: {en: "All logic is 3.3 V and the GPIO pins are not 5 V safe (Adafruit; the ESP32 takes at most VDD plus 0.3 V on an input). A2, A3 and A4 (GPIO34, GPIO39, GPIO36) are inputs only and have no pull resistors. GPIO12 is a strapping pin with a pull-down (flash voltage): nothing may pull it high at reset, and Adafruit recommends using it as an output only. GPIO15 and GPIO5 (SCK) are strapping pins too. RX and TX are the second UART (GPIO16, GPIO17) and are not connected to the USB-serial converter. SCL and SDA have no pull-up resistors on the board. Pin 13 also drives the red LED. GPIO35 is not on a header: it reads half of the battery voltage (A13). GPIO0 and GPIO2 are not brought out. BAT is the plus of the LiPoly socket, USB the 5 V of the USB socket when connected, 3V the regulator output: 500 mA peak, of which the ESP32 module takes about half. Grounding EN switches the 3.3 V regulator off. The battery socket's polarity fits Adafruit's cells; a cell wired the other way destroys the board. Adafruit's guide points to its FAQ for limits on some pins while Wi-Fi is on. Only the HUZZAH32 (Adafruit product 3405) was checked; other ESP32 Feathers are not covered.", de: "Die gesamte Logik ist 3,3 V, und die GPIO-Pins sind nicht 5-V-fest (Adafruit; der ESP32 verträgt an einem Eingang höchstens VDD plus 0,3 V). A2, A3 und A4 (GPIO34, GPIO39, GPIO36) sind reine Eingänge ohne Pull-Widerstände. GPIO12 ist ein Strapping-Pin mit Pull-down (Flash-Spannung): Beim Reset darf ihn nichts nach high ziehen, und Adafruit empfiehlt, ihn nur als Ausgang zu nutzen. GPIO15 und GPIO5 (SCK) sind ebenfalls Strapping-Pins. RX und TX sind der zweite UART (GPIO16, GPIO17) und nicht mit dem USB-Seriell-Wandler verbunden. SCL und SDA haben keine Pull-up-Widerstände auf der Platine. Pin 13 steuert auch die rote LED. GPIO35 liegt an keiner Leiste: Er misst die halbe Akkuspannung (A13). GPIO0 und GPIO2 sind nicht herausgeführt. BAT ist der Pluspol der LiPoly-Buchse, USB die 5 V der USB-Buchse, wenn angeschlossen, 3V der Reglerausgang: 500 mA Spitze, wovon das ESP32-Modul etwa die Hälfte braucht. EN an Masse schaltet den 3,3-V-Regler ab. Die Polung der Akkubuchse passt zu Adafruits Zellen; eine anders gepolte Zelle zerstört die Platine. Adafruits Anleitung verweist für Einschränkungen einiger Pins bei aktivem WLAN auf ihre FAQ. Geprüft wurde nur der HUZZAH32 (Adafruit-Produkt 3405); andere ESP32-Feather sind nicht erfasst."}
+  tags: ["adafruit", "feather", "huzzah32", "huzzah 32", "esp32", "esp32 feather", "wroom-32", "wroom32", "wifi", "ble", "lipo", "lipoly", "battery", "akku", "gpio", "strapping", "gpio12", "input only", "dac", "adc", "i2c", "spi", "uart", "featherwing", "stiftleiste", "belegung", "pinout"]
+  source: "Adafruit, HUZZAH32 ESP32 Feather learn guide, pages Pinouts and Power Management; Adafruit, pinout diagram Adafruit HUZZAH32 ESP32 Feather Pinout (PDF in the board's PCB repository); Adafruit, schematic ESP32 rev C (JP1, JP3); Espressif, ESP32 Series Datasheet v5.3"
+  shape:
+    type: board
+    connector: top
+    left: ["JP1.16", "JP1.15", "JP1.14", "JP1.13", "JP1.12", "JP1.11", "JP1.10", "JP1.9", "JP1.8", "JP1.7", "JP1.6", "JP1.5", "JP1.4", "JP1.3", "JP1.2", "JP1.1"]
+    right: [null, null, null, null, "JP3.1", "JP3.2", "JP3.3", "JP3.4", "JP3.5", "JP3.6", "JP3.7", "JP3.8", "JP3.9", "JP3.10", "JP3.11", "JP3.12"]
+  pins:
+    - {number: "JP1.16", name: "RST", function: {en: "Reset (EN of the ESP32 module); reset button", de: "Reset (EN des ESP32-Moduls); Reset-Taster"}, type: signal}
+    - {number: "JP1.15", name: "3V", function: {en: "3.3 V regulator output, 500 mA peak; the ESP32 takes about half", de: "3,3-V-Reglerausgang, 500 mA Spitze; der ESP32 braucht etwa die Hälfte"}, type: power}
+    - {number: "JP1.14", name: "NC", function: {en: "Not connected", de: "Nicht belegt"}, type: nc}
+    - {number: "JP1.13", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "JP1.12", name: "A0", function: {en: "GPIO26; analog in A0 (ADC2); DAC2", de: "GPIO26; Analogeingang A0 (ADC2); DAC2"}, type: io}
+    - {number: "JP1.11", name: "A1", function: {en: "GPIO25; analog in A1 (ADC2); DAC1", de: "GPIO25; Analogeingang A1 (ADC2); DAC1"}, type: io}
+    - {number: "JP1.10", name: "A2", function: {en: "GPIO34; analog in A2 (ADC1); input only", de: "GPIO34; Analogeingang A2 (ADC1); nur Eingang"}, type: io}
+    - {number: "JP1.9", name: "A3", function: {en: "GPIO39; analog in A3 (ADC1); input only", de: "GPIO39; Analogeingang A3 (ADC1); nur Eingang"}, type: io}
+    - {number: "JP1.8", name: "A4", function: {en: "GPIO36; analog in A4 (ADC1); input only", de: "GPIO36; Analogeingang A4 (ADC1); nur Eingang"}, type: io}
+    - {number: "JP1.7", name: "A5", function: {en: "GPIO4; analog in A5 (ADC2)", de: "GPIO4; Analogeingang A5 (ADC2)"}, type: io}
+    - {number: "JP1.6", name: "SCK", function: {en: "GPIO5; SPI SCK; strapping pin", de: "GPIO5; SPI SCK; Strapping-Pin"}, type: io}
+    - {number: "JP1.5", name: "MOSI", function: {en: "GPIO18; SPI MOSI (silk MO)", de: "GPIO18; SPI MOSI (Aufdruck MO)"}, type: io}
+    - {number: "JP1.4", name: "MISO", function: {en: "GPIO19; SPI MISO (silk MI)", de: "GPIO19; SPI MISO (Aufdruck MI)"}, type: io}
+    - {number: "JP1.3", name: "RX", function: {en: "GPIO16; second UART RX; not the USB-serial port", de: "GPIO16; zweiter UART RX; nicht der USB-Seriell-Port"}, type: io}
+    - {number: "JP1.2", name: "TX", function: {en: "GPIO17; second UART TX; not the USB-serial port", de: "GPIO17; zweiter UART TX; nicht der USB-Seriell-Port"}, type: io}
+    - {number: "JP1.1", name: "21", function: {en: "GPIO21", de: "GPIO21"}, type: io}
+    - {number: "JP3.1", name: "BAT", function: {en: "LiPoly battery plus, to and from the JST socket", de: "LiPoly-Akku-Plus, von und zur JST-Buchse"}, type: power}
+    - {number: "JP3.2", name: "EN", function: {en: "Enable of the 3.3 V regulator, pulled up; ground it to switch 3.3 V off", de: "Freigabe des 3,3-V-Reglers, hochgezogen; an Masse schaltet 3,3 V ab"}, type: signal}
+    - {number: "JP3.3", name: "USB", function: {en: "USB VBUS: 5 V to and from the Micro-USB socket when connected", de: "USB-VBUS: 5 V von und zur Micro-USB-Buchse, wenn angeschlossen"}, type: power}
+    - {number: "JP3.4", name: "13", function: {en: "GPIO13; analog in A12 (ADC2); red LED", de: "GPIO13; Analogeingang A12 (ADC2); rote LED"}, type: io}
+    - {number: "JP3.5", name: "12", function: {en: "GPIO12; analog in A11 (ADC2); strapping pin with pull-down", de: "GPIO12; Analogeingang A11 (ADC2); Strapping-Pin mit Pull-down"}, type: io, notes: {en: "Strapping pin (MTDI, flash voltage), read at reset: nothing may pull it high then. Adafruit recommends using it as an output only.", de: "Strapping-Pin (MTDI, Flash-Spannung), wird beim Reset gelesen: Dabei darf ihn nichts nach high ziehen. Adafruit empfiehlt, ihn nur als Ausgang zu nutzen."}}
+    - {number: "JP3.6", name: "27", function: {en: "GPIO27; analog in A10 (ADC2)", de: "GPIO27; Analogeingang A10 (ADC2)"}, type: io}
+    - {number: "JP3.7", name: "33", function: {en: "GPIO33; analog in A9 (ADC1); 32 kHz crystal pin", de: "GPIO33; Analogeingang A9 (ADC1); 32-kHz-Quarz-Pin"}, type: io}
+    - {number: "JP3.8", name: "15", function: {en: "GPIO15; analog in A8 (ADC2); strapping pin", de: "GPIO15; Analogeingang A8 (ADC2); Strapping-Pin"}, type: io}
+    - {number: "JP3.9", name: "32", function: {en: "GPIO32; analog in A7 (ADC1); 32 kHz crystal pin", de: "GPIO32; Analogeingang A7 (ADC1); 32-kHz-Quarz-Pin"}, type: io}
+    - {number: "JP3.10", name: "14", function: {en: "GPIO14; analog in A6 (ADC2)", de: "GPIO14; Analogeingang A6 (ADC2)"}, type: io}
+    - {number: "JP3.11", name: "SCL", function: {en: "GPIO22; I2C SCL; no pull-up on the board", de: "GPIO22; I2C SCL; kein Pull-up auf der Platine"}, type: io}
+    - {number: "JP3.12", name: "SDA", function: {en: "GPIO23; I2C SDA; no pull-up on the board", de: "GPIO23; I2C SDA; kein Pull-up auf der Platine"}, type: io}
+
+- id: feather_rp2040
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Adafruit Feather RP2040", da: "Adafruit Feather RP2040", de: "Adafruit Feather RP2040", el: "Adafruit Feather RP2040", en: "Adafruit Feather RP2040", es: "Adafruit Feather RP2040", fr: "Adafruit Feather RP2040", hi: "Adafruit Feather RP2040", it: "Adafruit Feather RP2040", ja: "Adafruit Feather RP2040", nl: "Adafruit Feather RP2040", "no": "Adafruit Feather RP2040", pl: "Adafruit Feather RP2040", pt: "Adafruit Feather RP2040", sv: "Adafruit Feather RP2040", zh: "Adafruit Feather RP2040"}
+  doc: {en: "Adafruit Feather RP2040 from the component side, drawn with the USB-C socket and the battery socket at the top and the STEMMA QT socket at the bottom, as in Adafruit's pinout diagram. Numbers are the headers JP1 (16 pins, left) and JP3 (12 pins, right) of Adafruit's schematic: JP1.16 (RST) at the top left down to JP1.1, and JP3.1 (BAT) at the top of the shorter right header down to JP3.12.", de: "Adafruit Feather RP2040 von der Bauteilseite, gezeichnet mit der USB-C-Buchse und der Akkubuchse oben und der STEMMA-QT-Buchse unten, wie in Adafruits Pinout-Diagramm. Die Nummern sind die Leisten JP1 (16 Pins, links) und JP3 (12 Pins, rechts) aus Adafruits Schaltplan: JP1.16 (RST) oben links hinunter bis JP1.1 und JP3.1 (BAT) am oberen Ende der kürzeren rechten Leiste hinunter bis JP3.12."}
+  notes: {en: "3.3 V logic and power, and not 5 V tolerant: the RP2040 takes at most IOVDD plus 0.5 V on a pin, and the ADC pins A0 to A3 must not exceed 3.3 V. The names follow the Feather silk, not the chip: D4 is GP6, D5 is GP7 and D6 is GP8. SCL and SDA (GP3, GP2, the chip's I2C1) are the same lines as the STEMMA QT socket. D13 also drives the red LED. The NeoPixel is on GP16 and on no pin; the BOOTSEL button is also wired to GP4 from revision D on. BAT is the plus of the LiPoly socket, USB the 5 V of the USB-C socket when connected, and the two 3.3V pins are the regulator output, 500 mA peak. Grounding EN switches the 3.3 V regulator off; grounding RST resets the board. The board has no battery monitor on an ADC pin. Every pin can do PWM, each on a fixed slice and output. Not drawn: the footprint for a 2x5 SWD header on the component side and the SWCLK and SWDIO pads on the underside.", de: "3,3-V-Logik und -Versorgung und nicht 5-V-tolerant: Der RP2040 verträgt an einem Pin höchstens IOVDD plus 0,5 V, und die ADC-Pins A0 bis A3 dürfen 3,3 V nicht überschreiten. Die Namen folgen dem Feather-Aufdruck, nicht dem Chip: D4 ist GP6, D5 ist GP7 und D6 ist GP8. SCL und SDA (GP3, GP2, I2C1 des Chips) sind dieselben Leitungen wie die STEMMA-QT-Buchse. D13 steuert auch die rote LED. Der NeoPixel liegt an GP16 und an keinem Pin; der BOOTSEL-Taster ist ab Revision D auch mit GP4 verbunden. BAT ist der Pluspol der LiPoly-Buchse, USB die 5 V der USB-C-Buchse, wenn angeschlossen, und die beiden 3.3V-Pins sind der Reglerausgang, 500 mA Spitze. EN an Masse schaltet den 3,3-V-Regler ab; RST an Masse setzt die Platine zurück. Die Platine hat keine Akkumessung an einem ADC-Pin. Jeder Pin kann PWM, jeweils auf einem festen Slice und Ausgang. Nicht gezeichnet: der Bestückungsplatz für eine 2x5-SWD-Leiste auf der Bauteilseite und die Pads SWCLK und SWDIO auf der Unterseite."}
+  tags: ["adafruit", "feather", "feather rp2040", "rp2040", "pico", "lipo", "lipoly", "battery", "akku", "stemma qt", "qwiic", "neopixel", "gpio", "gp26", "usb-c", "bootsel", "swd", "adc", "i2c", "spi", "uart", "pwm", "featherwing", "stiftleiste", "belegung", "pinout"]
+  source: "Adafruit, Feather RP2040 learn guide, pages Overview, Pinouts and Power Management; Adafruit, pinout diagram Adafruit Feather RP2040 pinout (PDF in the board's PCB repository); Adafruit, schematic Feather RP2040 rev D (JP1, JP3); Raspberry Pi, RP2040 Datasheet release 13, section 5.5"
+  shape:
+    type: board
+    connector: top
+    left: ["JP1.16", "JP1.15", "JP1.14", "JP1.13", "JP1.12", "JP1.11", "JP1.10", "JP1.9", "JP1.8", "JP1.7", "JP1.6", "JP1.5", "JP1.4", "JP1.3", "JP1.2", "JP1.1"]
+    right: [null, null, null, null, "JP3.1", "JP3.2", "JP3.3", "JP3.4", "JP3.5", "JP3.6", "JP3.7", "JP3.8", "JP3.9", "JP3.10", "JP3.11", "JP3.12"]
+  pins:
+    - {number: "JP1.16", name: "RST", function: {en: "Reset (RUN of the RP2040); ground it to reset", de: "Reset (RUN des RP2040); an Masse setzt zurück"}, type: signal}
+    - {number: "JP1.15", name: "3.3V", function: {en: "3.3 V regulator output, 500 mA peak", de: "3,3-V-Reglerausgang, 500 mA Spitze"}, type: power}
+    - {number: "JP1.14", name: "3.3V", function: {en: "3.3 V regulator output, 500 mA peak", de: "3,3-V-Reglerausgang, 500 mA Spitze"}, type: power}
+    - {number: "JP1.13", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "JP1.12", name: "A0", function: {en: "GP26; ADC0; I2C1 SDA; SPI1 SCK; 3.3 V max", de: "GP26; ADC0; I2C1 SDA; SPI1 SCK; max. 3,3 V"}, type: io}
+    - {number: "JP1.11", name: "A1", function: {en: "GP27; ADC1; I2C1 SCL; SPI1 TX; 3.3 V max", de: "GP27; ADC1; I2C1 SCL; SPI1 TX; max. 3,3 V"}, type: io}
+    - {number: "JP1.10", name: "A2", function: {en: "GP28; ADC2; I2C0 SDA; SPI1 RX; UART0 TX; 3.3 V max", de: "GP28; ADC2; I2C0 SDA; SPI1 RX; UART0 TX; max. 3,3 V"}, type: io}
+    - {number: "JP1.9", name: "A3", function: {en: "GP29; ADC3; I2C0 SCL; SPI1 CSn; UART0 RX; 3.3 V max", de: "GP29; ADC3; I2C0 SCL; SPI1 CSn; UART0 RX; max. 3,3 V"}, type: io}
+    - {number: "JP1.8", name: "D24", function: {en: "GP24; I2C0 SDA; UART1 TX; SPI1 RX (silk 24)", de: "GP24; I2C0 SDA; UART1 TX; SPI1 RX (Aufdruck 24)"}, type: io}
+    - {number: "JP1.7", name: "D25", function: {en: "GP25; I2C0 SCL; UART1 RX; SPI1 CSn (silk 25)", de: "GP25; I2C0 SCL; UART1 RX; SPI1 CSn (Aufdruck 25)"}, type: io}
+    - {number: "JP1.6", name: "SCK", function: {en: "GP18; main SPI SCK (SPI0 SCK); I2C1 SDA", de: "GP18; Haupt-SPI SCK (SPI0 SCK); I2C1 SDA"}, type: io}
+    - {number: "JP1.5", name: "MOSI", function: {en: "GP19; main SPI MOSI (SPI0 TX); I2C1 SCL (silk MO)", de: "GP19; Haupt-SPI MOSI (SPI0 TX); I2C1 SCL (Aufdruck MO)"}, type: io}
+    - {number: "JP1.4", name: "MISO", function: {en: "GP20; main SPI MISO (SPI0 RX); I2C0 SDA; UART1 TX (silk MI)", de: "GP20; Haupt-SPI MISO (SPI0 RX); I2C0 SDA; UART1 TX (Aufdruck MI)"}, type: io}
+    - {number: "JP1.3", name: "RX", function: {en: "GP1; main UART RX (UART0 RX); I2C0 SCL; SPI0 CSn", de: "GP1; Haupt-UART RX (UART0 RX); I2C0 SCL; SPI0 CSn"}, type: io}
+    - {number: "JP1.2", name: "TX", function: {en: "GP0; main UART TX (UART0 TX); I2C0 SDA; SPI0 RX", de: "GP0; Haupt-UART TX (UART0 TX); I2C0 SDA; SPI0 RX"}, type: io}
+    - {number: "JP1.1", name: "D4", function: {en: "GP6; SPI0 SCK; I2C1 SDA", de: "GP6; SPI0 SCK; I2C1 SDA"}, type: io}
+    - {number: "JP3.1", name: "BAT", function: {en: "LiPoly battery plus, to and from the JST socket", de: "LiPoly-Akku-Plus, von und zur JST-Buchse"}, type: power}
+    - {number: "JP3.2", name: "EN", function: {en: "Enable of the 3.3 V regulator, pulled up; ground it to switch 3.3 V off", de: "Freigabe des 3,3-V-Reglers, hochgezogen; an Masse schaltet 3,3 V ab"}, type: signal}
+    - {number: "JP3.3", name: "USB", function: {en: "USB VBUS: 5 V to and from the USB-C socket when connected", de: "USB-VBUS: 5 V von und zur USB-C-Buchse, wenn angeschlossen"}, type: power}
+    - {number: "JP3.4", name: "D13", function: {en: "GP13; red LED; SPI1 CSn; UART0 RX; I2C0 SCL (silk 13)", de: "GP13; rote LED; SPI1 CSn; UART0 RX; I2C0 SCL (Aufdruck 13)"}, type: io}
+    - {number: "JP3.5", name: "D12", function: {en: "GP12; SPI1 RX; UART0 TX; I2C0 SDA (silk 12)", de: "GP12; SPI1 RX; UART0 TX; I2C0 SDA (Aufdruck 12)"}, type: io}
+    - {number: "JP3.6", name: "D11", function: {en: "GP11; SPI1 TX; I2C1 SCL (silk 11)", de: "GP11; SPI1 TX; I2C1 SCL (Aufdruck 11)"}, type: io}
+    - {number: "JP3.7", name: "D10", function: {en: "GP10; SPI1 SCK; I2C1 SDA (silk 10)", de: "GP10; SPI1 SCK; I2C1 SDA (Aufdruck 10)"}, type: io}
+    - {number: "JP3.8", name: "D9", function: {en: "GP9; SPI1 CSn; UART1 RX; I2C0 SCL (silk 9)", de: "GP9; SPI1 CSn; UART1 RX; I2C0 SCL (Aufdruck 9)"}, type: io}
+    - {number: "JP3.9", name: "D6", function: {en: "GP8; SPI1 RX; UART1 TX; I2C0 SDA (silk 6)", de: "GP8; SPI1 RX; UART1 TX; I2C0 SDA (Aufdruck 6)"}, type: io}
+    - {number: "JP3.10", name: "D5", function: {en: "GP7; SPI0 TX; I2C1 SCL (silk 5)", de: "GP7; SPI0 TX; I2C1 SCL (Aufdruck 5)"}, type: io}
+    - {number: "JP3.11", name: "SCL", function: {en: "GP3; main I2C SCL (I2C1 SCL), also on the STEMMA QT socket; SPI0 TX", de: "GP3; Haupt-I2C SCL (I2C1 SCL), auch an der STEMMA-QT-Buchse; SPI0 TX"}, type: io}
+    - {number: "JP3.12", name: "SDA", function: {en: "GP2; main I2C SDA (I2C1 SDA), also on the STEMMA QT socket; SPI0 SCK", de: "GP2; Haupt-I2C SDA (I2C1 SDA), auch an der STEMMA-QT-Buchse; SPI0 SCK"}, type: io}

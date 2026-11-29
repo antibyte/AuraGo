@@ -1,0 +1,63 @@
+{
+ "pinout": "m5_atom_lite",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 3,
+    "ground": 2,
+    "io": 8
+   },
+   "pins": [
+    {
+     "number": "J4.1",
+     "name": "3V3",
+     "type": "power",
+     "ref": "M5Stack schematic J4 (SIP5_2.0) pin 1 VCC_3V3; pin map (underside, USB edge down): 3V3 at the top of the left strip; label 3V3"
+    },
+    {
+     "number": "J4.4",
+     "name": "GPIO23",
+     "type": "io",
+     "ref": "M5Stack schematic J4 pin 4 ESP_GP23, R1 100R to ESP_GP34; pin map: G23 CLK, fourth on the left"
+    },
+    {
+     "number": "J4.5",
+     "name": "GPIO33",
+     "type": "io",
+     "ref": "M5Stack schematic J4 pin 5 ESP_GP33; pin map: G33 ADC MISO at the USB end of the left strip"
+    },
+    {
+     "number": "J3.1",
+     "name": "GPIO21",
+     "type": "io",
+     "ref": "M5Stack schematic J3 (SIP4_2.0) pin 1 ESP_GP21; pin map: G21 SCL at the top of the right strip; PinMap table: I2C SCL G21"
+    },
+    {
+     "number": "J3.3",
+     "name": "5V",
+     "type": "power",
+     "ref": "M5Stack schematic J3 pin 3 VGROVE_5V (VBUS_5V through FUSE1 6V/1A PTC, VUSB_5V through D5 1N5819); pin map: 5V third on the right"
+    },
+    {
+     "number": "J3.4",
+     "name": "GND",
+     "type": "ground",
+     "ref": "M5Stack schematic J3 pin 4 GND; pin map: GND at the USB end of the right strip"
+    },
+    {
+     "number": "J2.3",
+     "name": "GPIO26",
+     "type": "io",
+     "ref": "M5Stack schematic J2 GROVE pin 3 ESP_GP26; PinMap table HY2.0-4P: Yellow G26; label G26"
+    },
+    {
+     "number": "J2.4",
+     "name": "GPIO32",
+     "type": "io",
+     "ref": "M5Stack schematic J2 GROVE pin 4 ESP_GP32; PinMap table HY2.0-4P: White G32; label G32"
+    }
+   ]
+  }
+ ]
+}

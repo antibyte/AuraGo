@@ -1,0 +1,125 @@
+{
+ "pinout": "esp32_2432s032",
+ "variants": [
+  {
+   "variant": "",
+   "counts": {
+    "power": 3,
+    "ground": 4,
+    "signal": 16,
+    "data": 11,
+    "io": 7
+   },
+   "pins": [
+    {
+     "number": "P1.1",
+     "name": "+5V",
+     "type": "power",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet MCU: P1 pin 1 net VIN to Q1 (AO3401) and the 5V rail; silk +5V TX RX GND in macsbug's board photo"
+    },
+    {
+     "number": "P1.2",
+     "name": "GPIO1",
+     "type": "io",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet MCU: P1 pin 2 TXD2 through R5 100 ohm to U0TXD; macsbug connector table P1: VIN, TX, RX, GND"
+    },
+    {
+     "number": "P3.1",
+     "name": "GPIO21",
+     "type": "io",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet LCM: P3 pin 1 IO21; silk GND IO35 IO22 IO21 in macsbug's board photo"
+    },
+    {
+     "number": "P3.3",
+     "name": "GPIO35",
+     "type": "io",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet LCM: P3 pin 3 IO35; silk IO35; ESP32 datasheet v5.3 Table 6-1 note 2: GPIO34 to 39 input-only"
+    },
+    {
+     "number": "CN1.1",
+     "name": "3.3V",
+     "type": "power",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet MCU: CN1 pin 1 to 3.3V; silk GND IO22 IO21 3.3V in macsbug's board photo"
+    },
+    {
+     "number": "CN1.2",
+     "name": "GPIO21",
+     "type": "io",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet MCU: CN1 pin 2 IO21 with R18 10 k to 3.3V; silk IO21"
+    },
+    {
+     "number": "CN1.3",
+     "name": "GPIO22",
+     "type": "io",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet MCU: CN1 pin 3 IO22; silk IO22"
+    },
+    {
+     "number": "P4.1",
+     "name": "VO1",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet LCM: P4 (JST_1.25_2P) pin 1 = U5 (SC8002B) VO1, pin 2 = VO2; silk SPEAK in macsbug's board photo"
+    },
+    {
+     "number": "P5.2",
+     "name": "BAT+",
+     "type": "power",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet MCU: P5 (JST_1.25_2P) pin 2 on the BAT+ net, pin 1 on BAT- (GND); silk BAT+ and BAT- in macsbug's board photo"
+    },
+    {
+     "number": "P5.1",
+     "name": "BAT-",
+     "type": "ground",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet MCU: P5 pin 1 on BAT-, the GND line; silk BAT-"
+    },
+    {
+     "number": "LCD.BL",
+     "name": "GPIO27",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet LCM: IO27 to the gate of Q2 (AO3402), R10 10 k to GND; rzeldent DISPLAY_BCKL=27; openHASP TFT_BCKL=27"
+    },
+    {
+     "number": "LCD.DC",
+     "name": "GPIO2",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet LCM: LCD1 RS = IO2; rzeldent ST7789_SPI_CONFIG_DC=2; openHASP TFT_DC=2"
+    },
+    {
+     "number": "RTP.CS",
+     "name": "GPIO33",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet LCM: U3 XPT2046 /CS TP_CS = IO33; rzeldent XPT2046_SPI_CONFIG_CS=33"
+    },
+    {
+     "number": "CTP.SDA",
+     "name": "GPIO33",
+     "type": "data",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet LCM: TP-C pin 2 CTP_SDA = IO33 with R23 4.7 k; rzeldent GT911_I2C_CONFIG_SDA=33; openHASP TOUCH_SDA=33"
+    },
+    {
+     "number": "CTP.RST",
+     "name": "GPIO25",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet LCM: TP-C pin 4 CTP_RST = IO25; rzeldent GT911_TOUCH_CONFIG_RST=25; openHASP TOUCH_RST=25"
+    },
+    {
+     "number": "SD.CS",
+     "name": "GPIO5",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet MCU: TF pin 2 CD/DAT3 TF_CS = IO5; rzeldent TF_CS=5"
+    },
+    {
+     "number": "LED.R",
+     "name": "GPIO4",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet MCU: LED1 through R17 to IO4; rzeldent RGB_LED_R=4"
+    },
+    {
+     "number": "AUDIO",
+     "name": "GPIO26",
+     "type": "signal",
+     "ref": "Jingcai schematic ESP32-2432S032 (2023-02-03), sheet LCM: IO26 through R4 to U5 SC8002B; rzeldent SPEAK=26"
+    }
+   ]
+  }
+ ]
+}

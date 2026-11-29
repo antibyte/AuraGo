@@ -1,0 +1,6 @@
+{"pinout": "max98357a_module", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 4, "data": 3}, "pins": [
+  {"number": "LRC", "name": "LRC", "type": "data", "ref": "Adafruit MAX98357 guide, pinouts page: board photo, silk LRC at the first header pin, and text LRC (Left/Right Clock); schematic MAX98357_REV-A, JP1 pin 7 LRCLK"},
+  {"number": "DIN", "name": "DIN", "type": "data", "ref": "Adafruit pinouts page: photo, third header pin DIN, text DIN (Data In); schematic JP1 pin 5 DIN to U1 pin 1"},
+  {"number": "SD", "name": "SD", "type": "signal", "ref": "Adafruit pinouts page: photo, fifth header pin SD; schematic JP1 pin 3 SD_MODE with R1 1M to VDD; MAX98357A datasheet Rev 7, table 5 SD_MODE control"},
+  {"number": "Vin", "name": "Vin", "type": "power", "ref": "Adafruit pinouts page: photo, last header pin Vin, supply 2.5 V to 5.5 V; schematic JP1 pin 1 VDD; datasheet, supply voltage range 2.5 to 5.5 V"},
+  {"number": "+", "name": "OUTP", "type": "signal", "ref": "Adafruit pinouts page: photo, terminal block marked + at the right when the header is at the bottom; schematic X1 pin 2 VO+ from OUTP through FB1"}]}]}

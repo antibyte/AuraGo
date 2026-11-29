@@ -6,7 +6,7 @@ Rest. Bei Widerständen schlägt es außerdem den nächsten Normwert aus einer E
 Normwerten** findet Normwerte, die in Reihe oder parallel einen Zielwiderstand erreichen.
 
 ECalc enthält 118 Rechner in zwölf Kategorien, 49 Nachschlagetabellen (siehe [Tabellen](#tabellen)), sieben Bauteilcode-Seiten (siehe
-[Bauteilcodes](#bauteilcodes)) und 127 Pinbelegungen von Steckverbindern, Stiftleisten und ICs (siehe [Pinbelegungen](#pinbelegungen)).
+[Bauteilcodes](#bauteilcodes)) und 245 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen und ICs (siehe [Pinbelegungen](#pinbelegungen)).
 Der Agent kann mit denselben Formeln rechnen, Tabellen, Codes und Pinbelegungen lesen und für dich einen
 Rechner öffnen (siehe [ECalc mit dem Agenten nutzen](#ecalc-mit-dem-agenten-nutzen)). ECalc läuft in deinem Browser. Es braucht keinen Provider und hat keinen
 eigenen Schalter unter **Config**.
@@ -452,7 +452,7 @@ Widerstandsfarben folgen IEC 60062:2016. Wo Hersteller noch eine ältere Toleran
 
 ## Pinbelegungen
 
-Die Kategorie **Pinbelegungen** enthält 127 Pinbelegungen von Steckverbindern, Stiftleisten, IC-Gehäusen und anderen Bauteilen mit Anschlüssen. Öffne eine Pinbelegung aus der Kategorie. Die Liste ist in die sieben Gruppen **Daten und Video**, **Audio**, **PC-Netzteil und Lüfter**, **Boards**, **Debug und Schnittstellen**, **ICs** und **Fahrzeug und Netz** gegliedert; die Gruppen stehen am Ende dieses Abschnitts.
+Die Kategorie **Pinbelegungen** enthält 245 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen, IC-Gehäusen und anderen Bauteilen mit Anschlüssen. Öffne eine Pinbelegung aus der Kategorie. Die Liste ist in die acht Gruppen **Daten und Video**, **Audio**, **PC-Netzteil und Lüfter**, **Boards**, **Module und Sensoren**, **Debug und Schnittstellen**, **ICs** und **Fahrzeug und Netz** gegliedert; die Gruppen stehen am Ende dieses Abschnitts.
 
 Eine Pinbelegungsseite zeigt:
 
@@ -465,7 +465,7 @@ Eine Pinbelegungsseite zeigt:
 - **Pin-Tabelle:** die Spalten **Pin**, **Name**, **Funktion**, **Typ**, **Ader** und **Hinweise**. Die Spalte Ader erscheint nur, wenn ein Pin der Variante eine Aderfarbe hat.
 - **Hinweise und Quelle:** unten auf der Seite die Hinweise der Pinbelegung und die Quelle, aus der sie stammt.
 
-**Zwei Ansichten.** 61 der 127 Pinbelegungen haben die Auswahl **Ansicht**. Ihre beiden Ansichten tragen die Namen der Pinbelegung, zum Beispiel *Stecker (Kabelende)* und *Buchse (am Host oder Hub)*. Die Zeichnung zeigt die Kontakte so, wie man sie sieht, wenn man auf die Steckseite schaut, also die Seite, an der das Gegenstück ansteckt. Stecker und Buchse liegen sich beim Stecken gegenüber. Von ihren Steckseiten gesehen sind sie deshalb spiegelbildlich: links und rechts vertauschen sich. ECalc zeichnet die gezeichnete Ansicht der Pinbelegung unverändert und die andere als Spiegelbild. Zahlen und Namen bleiben lesbar, aber die Kontakte wechseln die Seite der Zeichnung. Boards und ICs haben eine feste Ansicht ohne Auswahl; einzige Ausnahme ist die 40-polige Stiftleiste des Raspberry Pi, die eine Auswahl hat.
+**Zwei Ansichten.** 104 der 245 Pinbelegungen haben die Auswahl **Ansicht**. Ihre beiden Ansichten tragen die Namen der Pinbelegung, zum Beispiel *Stecker (Kabelende)* und *Buchse (am Host oder Hub)*. Die Zeichnung zeigt die Kontakte so, wie man sie sieht, wenn man auf die Steckseite schaut, also die Seite, an der das Gegenstück ansteckt. Stecker und Buchse liegen sich beim Stecken gegenüber. Von ihren Steckseiten gesehen sind sie deshalb spiegelbildlich: links und rechts vertauschen sich. ECalc zeichnet die gezeichnete Ansicht der Pinbelegung unverändert und die andere als Spiegelbild. Zahlen und Namen bleiben lesbar, aber die Kontakte wechseln die Seite der Zeichnung. Boards und ICs haben eine feste Ansicht ohne Auswahl; einzige Ausnahme ist die 40-polige Stiftleiste des Raspberry Pi, die eine Auswahl hat.
 
 **SOT-Gehäuse.** Die beiden SOT-Beispiele sind von oben gezeichnet, mit der Beschriftung nach oben, wie die Datenblätter sie zeigen. Bei SOT-23 liegt Pin 1 unten links, Pin 2 unten rechts und Pin 3 allein oben. Bei SOT-223 laufen die Pins 1 bis 3 unten von links nach rechts, und die Fahne ist Pin 4 oben. Wie die TO-92-Seite listen die SOT-Seiten nur Beispiele. Sie haben eine feste Ansicht ohne Auswahl.
 
@@ -482,7 +482,7 @@ Eine Pinbelegungsseite zeigt:
 
 **Aderfarben.** Eine Aderfarbe steht nur dort, wo ein Standard oder eine Anleitung sie nennt, zum Beispiel bei USB Type-A, RJ45, ATX, FTDI, Qwiic, Grove und dem Servokabel. Manche Kabel weichen von diesen Farben ab. Die Hinweise zur ATX-Belegung sagen, dass man nach der Position geht, nicht nach der Farbe.
 
-**Varianten.** Zehn Pinbelegungen haben Varianten. RJ45 (8P8C) hat T568A und T568B, die sich nur in den Aderfarben des grünen und des orangen Paars unterscheiden. Die 3,5-mm-Headset-Klinke (TRRS) hat CTIA (AHJ) und OMTP. DisplayPort hat die Quellseite (Ausgang) und die Senkenseite (Monitoreingang), die die Pins 1 bis 12 anders nummerieren. Die 6,35-mm-Klinke hat die Varianten symmetrisch mono, unsymmetrisch Stereo und Insert. Die D-Sub-25-Buchse hat die Varianten paralleler Port (IEEE 1284, PC-Seite) und RS-232. RJ11 / RJ12 hat RJ11 (6P4C, Positionen 2 bis 5) und RJ12 (6P6C), und die microSD-Karte hat den SD-Modus und den SPI-Modus. TO-92: Beispiele hat dreizehn Bauteilbeispiele: BC337, BC547, BC557, PN2222A, 2N3904, 2N3906, 2N7000, BS170, LM35, 78L05, TL431, DS18B20 und TMP36. SOT-23: Beispiele hat vier (BC847, MMBT3904, 2N7002 und BSS84), SOT-223: Beispiele hat zwei (LM1117 und BCP56). Zwei dieser Beispiele sind Fallen. Der BS170 ist umgekehrt belegt wie der 2N7000: Drain links, Source rechts. Der DS18B20 hat Masse links und die Versorgung rechts, umgekehrt zum LM35.
+**Varianten.** Zweiundzwanzig Pinbelegungen haben Varianten. RJ45 (8P8C) hat T568A und T568B, die sich nur in den Aderfarben des grünen und des orangen Paars unterscheiden. Die 3,5-mm-Headset-Klinke (TRRS) hat CTIA (AHJ) und OMTP. DisplayPort hat die Quellseite (Ausgang) und die Senkenseite (Monitoreingang), die die Pins 1 bis 12 anders nummerieren. Die 6,35-mm-Klinke hat die Varianten symmetrisch mono, unsymmetrisch Stereo und Insert. Die D-Sub-25-Buchse hat die Varianten paralleler Port (IEEE 1284, PC-Seite) und RS-232. RJ11 / RJ12 hat RJ11 (6P4C, Positionen 2 bis 5) und RJ12 (6P6C), und die microSD-Karte hat den SD-Modus und den SPI-Modus. TO-92: Beispiele hat dreizehn Bauteilbeispiele: BC337, BC547, BC557, PN2222A, 2N3904, 2N3906, 2N7000, BS170, LM35, 78L05, TL431, DS18B20 und TMP36. SOT-23: Beispiele hat vier (BC847, MMBT3904, 2N7002 und BSS84), SOT-223: Beispiele hat zwei (LM1117 und BCP56). Zwei dieser Beispiele sind Fallen. Der BS170 ist umgekehrt belegt wie der 2N7000: Drain links, Source rechts. Der DS18B20 hat Masse links und die Versorgung rechts, umgekehrt zum LM35. Die zwölf Varianten der neuen Pinbelegungen sind: der LOLIN C3 mini in V2.1.0 (mit RGB-LED) und V1.0.0 (mit blauer LED), bei dem die Belegung von GPIO0 bis GPIO3 an J2 abweicht; der ST-Link-V2-Nachbau mit dem Aufdruck RST / SWDIO oder RST / SWCLK in der ersten Reihe; das 0,96-Zoll-OLED-Modul mit I2C, mit VCC und GND in beiden Reihenfolgen; das Nokia-5110-LCD in der Reihenfolge RST-first und VCC-first; die 7-Segment-Anzeigen mit einer und mit vier Stellen sowie die LED-Matrix 8×8 1088AS und 1088BS, jeweils mit gemeinsamer Kathode oder gemeinsamer Anode (bei der Matrix mit Zeilenkathoden oder Zeilenanoden); die Schrittmotortreiber A4988, DRV8825 und TMC2208; der TB6612FNG in der SparkFun- und in der Pololu-Anordnung; das DHT11-Modul mit dem Aufdruck + OUT - oder das KY-015; der MQ-2 als blaue Platine oder als Joy-IT SEN-MQ2; und die Module ESP32-WROOM-32E und ESP32-WROOM-32D, deren Pads 17 bis 22 sich unterscheiden.
 
 **Pin-kompatible Bauteile.** Manche Bauteile haben dieselbe Belegung wie ein aufgeführter Eintrag. Sie stehen in den Hinweisen dieses Eintrags, nicht als eigener Eintrag, und die Suche findet sie über ihren Namen: der TLC555 am NE555 (in den 8-poligen Gehäusen), der TL072 und der NE5532 am LM358 (in den 8-poligen Gehäusen), der MAX3232 am MAX232 und der AMS1117 mit denselben Anschlüssen 1 bis 3 wie der LM1117 in SOT-223. Der TMP36 hat eine eigene Variante auf der Seite TO-92: Beispiele. Lies die Hinweise, bevor du ein Bauteil ersetzt: Das Datenblatt des AMS1117 sagt nicht, womit seine Fahne im SOT-223 verbunden ist; prüfe die Fahne am Bauteil.
 
@@ -494,7 +494,7 @@ Eine Pinbelegungsseite zeigt:
 
 **Näherungen.** Die Winkel der 13-poligen Anhängersteckdose liegen innerhalb von etwa 7 Grad der Zeichnung des Herstellers; die Kontaktnummern sind exakt. Die Winkel des Typ-2-Steckers sind aus einer kleinen Zeichnung gerundet (etwa 5 Grad). Die vier Sideband-Kontakte S1 bis S4 von 12VHPWR und 12V-2x6 sind in der Größe der Leistungskontakte gezeichnet; die echten sind kleiner.
 
-**Nicht aufgenommen.** Diese Teile fehlen, weil ihre Belegung nicht aus einer verlässlichen Quelle geprüft werden konnte: der CEE-Stecker 2P+E und 3P+N+E (Lage von Außen- und Neutralleiter), das Bluetooth-Modul HC-05, I2C-OLED-Module, der JST-XH-Balancerstecker, der speakON-Stecker NL4, die große SD-Karte und der Treiber ULN2803 ohne A (der ULN2803A ist enthalten).
+**Nicht aufgenommen.** Diese Teile fehlen, weil ihre Belegung nicht aus einer verlässlichen Quelle geprüft werden konnte: der CEE-Stecker 2P+E und 3P+N+E (Lage von Außen- und Neutralleiter), der JST-XH-Balancerstecker, der speakON-Stecker NL4, die große SD-Karte, der Treiber ULN2803 ohne A (der ULN2803A ist enthalten), die USB-zu-TTL-Adapterplatinen mit CP2102 und mit CH340 (keine zwei lesbaren Quellen für eine Belegung), die kleinen CAN-Transceiver-Platinen, die Relaisplatine mit einem Kanal (die Quellen widersprechen sich bei Öffner und Schließer und bei der aktiven Pegellage), die Reglermodule mit AMS1117 und XL4015, das Sunton ESP32-2432S024 (die Richtung seiner Steckverbinder ist nirgends lesbar) und der Digispark (die Seite des Herstellers war nicht erreichbar). Der Steckverbinder P1 des Guition JC2432W328 ist nicht gezeichnet.
 
 ### Daten und Video
 
@@ -562,11 +562,133 @@ Eine Pinbelegungsseite zeigt:
 - Arduino Micro
 - Arduino Pro Mini
 - BBC micro:bit V2
+- SparkFun Pro Micro
+- Arduino Nano Every
+- Arduino Nano 33 IoT
+- Arduino Nano ESP32
+- Arduino UNO R4 Minima / WiFi
+- Arduino Nano 33 BLE / BLE Sense
+- Arduino Nano RP2040 Connect
+- Arduino MKR WiFi 1010
+- ESP32-2432S028R (Cheap Yellow Display)
+- ESP32-3248S035 (R/C)
+- ESP32-2432S032 (R/C/N)
+- Guition JC2432W328
+- ESP32-2424S012 (N/C)
+- ESP32-1732S019 (N/C)
+- Sunton ESP32-8048S043
+- Sunton ESP32-8048S070
+- Sunton ESP32-8048S050
+- Sunton ESP32-4827S043
+- Guition JC4827W543
+- DOIT ESP32 DEVKIT V1 (30-polig)
+- ESP32-C3 SuperMini
+- LOLIN S2 mini
+- LILYGO TTGO T-Display (ESP32)
+- LILYGO T-Display-S3
+- Waveshare ESP32-S3-Zero
+- LOLIN C3 mini
+- LOLIN S3 mini
+- ESP32-C6-DevKitC-1
+- Heltec WiFi LoRa 32 V3
+- WT32-ETH01
+- M5Stack ATOM Lite
 - WEMOS D1 mini
 - ESP32-C3-DevKitM-1
 - ESP32-S3-DevKitC-1
 - ESP32-CAM
 - Blue Pill (STM32F103C8)
+- Waveshare RP2040-Zero
+- Seeed Studio XIAO ESP32C3
+- Seeed Studio XIAO ESP32S3 / Sense
+- Seeed Studio XIAO RP2040
+- Seeed Studio XIAO SAMD21 (Seeeduino XIAO)
+- WeAct Black Pill (STM32F411 / STM32F401)
+- Teensy 4.0
+- Teensy 4.1
+- nice!nano v2 (nRF52840)
+- Adafruit HUZZAH32 ESP32 Feather
+- Adafruit Feather RP2040
+
+### Module und Sensoren
+
+- ESP-01 (ESP8266)
+- Modul nRF24L01 (2×4)
+- HC-SR04
+- DHT22 / AM2302
+- SSD1306 OLED 0.96" I2C (4-polig)
+- HD44780 LCD 16×2 / 20×4 (16-polig)
+- I2C-Adapter für LCD (PCF8574)
+- ILI9341 SPI TFT 2.4" / 2.8" / 3.2" (14-polig)
+- ST7735 SPI TFT 1.8" (8-polig)
+- ST7789 IPS TFT 1.3" 240×240 (7-polig)
+- WS2812B (5050)
+- MAX7219-LED-Matrixmodul 8×8
+- TM1637-Modul, 4-stellige 7-Segment-Anzeige (4-polig)
+- SSD1306 OLED 0.96" SPI (7-polig)
+- Nokia 5110 LCD (PCD8544) (8-polig)
+- GC9A01 rundes IPS-TFT 1.28" (8-polig)
+- Folientastatur 4×4 (8-polig)
+- Waveshare e-Paper-Modul (SPI) (8-polig)
+- 7-Segment-Anzeige 0.56", 1-stellig (10-polig)
+- 7-Segment-Anzeige 0.56", 4-stellig (12-polig)
+- LED-Matrix 8×8 1088AS / 1088BS (16-polig)
+- L298N-Motortreibermodul
+- Schrittmotortreiber-Modul, StepStick-Format (2×8)
+- ULN2003-Schrittmotortreiberplatine (28BYJ-48)
+- PCA9685 16-Kanal-PWM-/Servotreiber
+- TB6612FNG-Motortreibermodul
+- Relaismodul, 2 Kanäle, 5 V (Optokoppler)
+- BTS7960-Motortreibermodul (IBT-2)
+- DRV8833-Motortreibermodul (Pololu)
+- L9110S-Motortreibermodul
+- IRF520-MOSFET-Treibermodul
+- MAX485-Modul (RS-485)
+- MCP2515-CAN-Modul (TJA1050)
+- microSD-Kartenmodul (SPI, 6-polig)
+- Pegelwandler, 4 Kanäle (BSS138)
+- WIZ850io (W5500)
+- ENC28J60-Ethernet-Modul (2×5)
+- TP4056-Lademodul (mit Schutzschaltung)
+- MAX98357A-I2S-Verstärkermodul (Adafruit)
+- DFPlayer Mini
+- INMP441-I2S-Mikrofonmodul
+- LM2596-Step-down-Modul
+- MT3608-Step-up-Modul
+- PCM5102A-I2S-DAC-Modul (GY-PCM5102)
+- PAM8403-Verstärkermodul (2 × 3 W)
+- PAM8403-Verstärkermodul mit Lautstärkeregler
+- GY-521 (MPU-6050)
+- GY-BME280 (4-polig, I2C)
+- GY-BMP280 (6-polig)
+- DHT11-Modul (3-polig)
+- HC-SR501 (PIR)
+- KY-040 (Drehgeber)
+- ZS-042 (DS3231, RTC)
+- ADS1115-Modul (10-polig)
+- INA219-Modul (6-polig + Klemme)
+- HX711-Modul (Wägezellenverstärker)
+- VL53L0X-Modul (6-polig)
+- MAX6675-Modul (Thermoelement K)
+- KY-023 (Joystick)
+- MQ-2-Gassensor-Modul (4-polig)
+- Kapazitiver Bodenfeuchtesensor v1.2
+- GY-302 (BH1750)
+- Tiny RTC (DS1307)
+- ACS712-Modul (3-polig + Klemme)
+- GY-291 (ADXL345)
+- ESP32-WROOM-32E / 32D
+- ESP-12F / ESP-12E (ESP8266)
+- HC-05 (ZS-040)
+- RFID-RC522
+- GY-NEO6MV2 (NEO-6M)
+- Ra-02 (SX1278)
+- SIM800L (rotes Modul)
+- RFM95W / RFM96W (LoRa)
+- Ebyte E32 (E32-433T20D)
+- CC1101-Modul (2×4)
+- PN532 NFC Module V3
+- HC-06 (4-polig)
 
 ### Debug und Schnittstellen
 
@@ -578,10 +700,9 @@ Eine Pinbelegungsseite zeigt:
 - Grove (4-polig)
 - Modellbau-Servo (3-polig)
 - OBD-II (SAE J1962)
-- ESP-01 (ESP8266)
-- Modul nRF24L01 (2×4)
-- HC-SR04
-- DHT22 / AM2302
+- ST-Link-V2-Nachbau (10-polig)
+- USBasp (10-polig, ISP)
+- SparkFun FTDI Basic (6-polig)
 - mikroBUS
 - Pmod (2×6)
 

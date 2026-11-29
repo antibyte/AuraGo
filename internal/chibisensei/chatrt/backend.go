@@ -121,6 +121,7 @@ func (m *Manager) resolve(_ context.Context) resolution {
 	if m.res != nil && m.res.requested != requested {
 		m.res = nil
 		m.installed = nil
+		m.lastErrCode = ""
 		m.gpuFailed = false
 		m.failedFor = ""
 	}

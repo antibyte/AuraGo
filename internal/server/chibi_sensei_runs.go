@@ -239,6 +239,7 @@ func handleChibiRunDelete(s *Server, w http.ResponseWriter, r *http.Request, run
 		chibiDomainError(w, err)
 		return
 	}
+	acc.rt.chat.StopKey(r.Context(), "tuned:"+runID)
 	if err := chibiRemoveRunFiles(acc.rt.dataDir, runID); err != nil {
 		slog.Warn("[ChibiSensei] Run files could not be removed", "run", runID, "error", err)
 		writeChibiError(w, http.StatusInternalServerError, "storage_failed", "The Chibi Sensei storage failed.", nil)

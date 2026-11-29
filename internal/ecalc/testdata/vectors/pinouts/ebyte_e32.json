@@ -1,0 +1,8 @@
+{"pinout": "ebyte_e32", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 3, "data": 2}, "pins": [
+  {"number": "1", "name": "M0", "type": "signal", "ref": "Ebyte E32-868T20D User Manual v1.5, section 3: 1 M0, input (weak pull-up), works with M1 to decide the 4 working modes; Ebyte E32-433T20D product page, pin table: 1 M0, and dimension figure (pad 1 at the right end of the header in the top view with the header at the top)"},
+  {"number": "2", "name": "M1", "type": "signal", "ref": "Manual v1.5 section 3: 2 M1, input (weak pull-up); section 6 mode table; product page pin table: 2 M1"},
+  {"number": "3", "name": "RXD", "type": "data", "ref": "Manual v1.5 section 3: 3 RXD, input, TTL UART input, connects to the external TXD; product page pin table: 3 RXD"},
+  {"number": "4", "name": "TXD", "type": "data", "ref": "Manual v1.5 section 3: 4 TXD, output, TTL UART output, connects to the external RXD; product page pin table: 4 TXD"},
+  {"number": "5", "name": "AUX", "type": "signal", "ref": "Manual v1.5 section 3: 5 AUX, output, indicates the working status, low during self-check initialisation; product page pin table: 5 AUX"},
+  {"number": "6", "name": "VCC", "type": "power", "ref": "Manual v1.5 section 3: 6 VCC, power supply 2.3 to 5.2 V DC; product page pin table: 6 VCC, 2.3 to 5.5 V DC"},
+  {"number": "7", "name": "GND", "type": "ground", "ref": "Manual v1.5 section 3: 7 GND, ground; product page pin table: 7 GND, and dimension figure (pad 7 at the left end of the header in the top view with the header at the top)"}]}]}

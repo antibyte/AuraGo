@@ -1,0 +1,16 @@
+{"pinout": "seven_segment_4digit", "variants": [{"variant": "cc_5641as", "counts": {"signal": 12}, "pins": [
+  {"number": "1", "name": "E", "type": "signal", "ref": "XLITX 5641AS datasheet page 2, internal diagram E = 1 and PIN1 at the lower left of the front view; Kingbright CC56-12EWA package drawing, pin 1 lower left, e = 1"},
+  {"number": "3", "name": "DP", "type": "signal", "ref": "XLITX 5641AS page 2, DP = 3; Kingbright CC56-12EWA, DP = 3"},
+  {"number": "6", "name": "DIG4", "type": "signal", "ref": "XLITX 5641AS page 2, DIG4 = 6 (common cathode); Kingbright CC56-12EWA, Dig4: 6, pin 6 lower right"},
+  {"number": "8", "name": "DIG3", "type": "signal", "ref": "XLITX 5641AS page 2, DIG3 = 8; Kingbright CC56-12EWA, Dig3: 8"},
+  {"number": "9", "name": "DIG2", "type": "signal", "ref": "XLITX 5641AS page 2, DIG2 = 9; Kingbright CC56-12EWA, Dig2: 9"},
+  {"number": "11", "name": "A", "type": "signal", "ref": "XLITX 5641AS page 2, A = 11; Kingbright CC56-12EWA, a = 11"},
+  {"number": "12", "name": "DIG1", "type": "signal", "ref": "XLITX 5641AS page 2, DIG1 = 12 (common cathode); Kingbright CC56-12EWA, Dig1: 12, pin 12 upper left"}]},
+ {"variant": "ca_5641bs", "counts": {"signal": 12}, "pins": [
+  {"number": "1", "name": "E", "type": "signal", "ref": "XLITX 5641BS datasheet page 2, internal diagram E = 1 and PIN1 at the lower left of the front view; Kingbright CC56-12EWA package drawing, pin 1 lower left, e = 1"},
+  {"number": "3", "name": "DP", "type": "signal", "ref": "XLITX 5641BS page 2, DP = 3; Kingbright CC56-12EWA, DP = 3"},
+  {"number": "6", "name": "DIG4", "type": "signal", "ref": "XLITX 5641BS page 2, DIG4 = 6 (common anode); Kingbright CC56-12EWA, Dig4: 6, pin 6 lower right"},
+  {"number": "8", "name": "DIG3", "type": "signal", "ref": "XLITX 5641BS page 2, DIG3 = 8; Kingbright CC56-12EWA, Dig3: 8"},
+  {"number": "9", "name": "DIG2", "type": "signal", "ref": "XLITX 5641BS page 2, DIG2 = 9; Kingbright CC56-12EWA, Dig2: 9"},
+  {"number": "11", "name": "A", "type": "signal", "ref": "XLITX 5641BS page 2, A = 11; Kingbright CC56-12EWA, a = 11"},
+  {"number": "12", "name": "DIG1", "type": "signal", "ref": "XLITX 5641BS page 2, DIG1 = 12 (common anode); Kingbright CC56-12EWA, Dig1: 12, pin 12 upper left"}]}]}

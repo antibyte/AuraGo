@@ -272,8 +272,8 @@ func TestCleanupAfterGoneDecisionRechecksSession(t *testing.T) {
 	script := func(final fakeRead) func(*runFixture) {
 		return func(fx *runFixture) {
 			fx.f.Script("save_kernel", fakeOutcome{Status: KaggleJobUnknown, Applied: true})
-			// start check (the session answers), the running read (reported gone), then the read at cleanup time
-			fx.f.ScriptRead("get_kernel_session_status", running, gone, final)
+			// start check (the session answers), 3 consecutive running reads (reported gone over >=60s), then the read at cleanup time
+			fx.f.ScriptRead("get_kernel_session_status", running, gone, gone, gone, final)
 		}
 	}
 	t.Run("the session answers running again", func(t *testing.T) {

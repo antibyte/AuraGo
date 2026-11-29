@@ -77,6 +77,10 @@ func TestDesktopHomeDashBrowser(t *testing.T) {
 
 	// 2. First-run empty state.
 	page.MustWait(`()=>!!document.querySelector('.hdx-app[data-hdx-view="home"] .hdx-home[data-hdx-mode="empty"]')`)
+	page.MustWait(`()=>{
+		const logo=document.querySelector('.hdx-empty .hdx-home-logo');
+		return logo?.naturalWidth>0 && logo.alt==='' && getComputedStyle(logo).pointerEvents==='none';
+	}`)
 	if got := page.MustEval(`()=>document.querySelector('.hdx-empty-title').textContent`).Str(); got != word("homedash.home.empty_title") {
 		t.Fatalf("empty state title = %q", got)
 	}
@@ -233,6 +237,11 @@ func TestDesktopHomeDashBrowser(t *testing.T) {
 	// 8. Home list, an empty dashboard, delete through the confirm sheet.
 	page.MustEval(`()=>document.querySelector('.hdx-back').click()`)
 	page.MustWait(`()=>document.querySelectorAll('.hdx-home[data-hdx-mode="list"] .hdx-card').length===1`)
+	page.MustWait(`()=>{
+		const logo=document.querySelector('.hdx-home[data-hdx-mode="list"] .hdx-home-logo-background');
+		return logo?.naturalWidth>0 && logo.getBoundingClientRect().width>0 && getComputedStyle(logo).zIndex==='-1';
+	}`)
+	both("home-list-logo")
 	page.MustEval(`()=>document.querySelector('.hdx-home-head [data-action="create-empty"]').click()`)
 	page.MustWait(`()=>!!document.querySelector('.hdx-view .hd-page-empty')`)
 	if body := fixture.body("POST dashboards"); !strings.Contains(body, `"document"`) || !strings.Contains(body, `"name":"`+word("homedash.home.empty_name")+`"`) || !strings.Contains(body, `"id":"main"`) {

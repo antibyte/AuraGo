@@ -1,0 +1,7 @@
+{"pinout": "cc1101_module", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 3, "data": 3}, "pins": [
+  {"number": "1", "name": "GND", "type": "ground", "ref": "Ebyte E07-M1101D-SMA product page, pin table: 1 GND, ground; dimension figure, pad 1 in the outer row at the corner of the header"},
+  {"number": "2", "name": "VCC", "type": "power", "ref": "Ebyte pin table: 2 VCC, power supply 1.8 V to 3.6 V DC; TI CC1101 datasheet SWRS061I table 2: operating supply voltage 1.8 to 3.6 V"},
+  {"number": "3", "name": "GDO0", "type": "signal", "ref": "Ebyte pin table: 3 GDO0, output, information output pin; TI table 19: GDO0 (ATEST), digital output pin for general use"},
+  {"number": "4", "name": "CSN", "type": "signal", "ref": "Ebyte pin table: 4 CSN, input, chip selection pin for starting an SPI communication; TI table 19: CSn, chip select"},
+  {"number": "7", "name": "MISO/GDO1", "type": "data", "ref": "Ebyte pin table: 7 MISO/GDO1, output, SPI data output pin; TI table 19: SO (GDO1), data output, optional general output pin when CSn is high"},
+  {"number": "8", "name": "GDO2", "type": "signal", "ref": "Ebyte pin table: 8 GDO2, output, information output pin; TI table 19: GDO2, digital output pin for general use"}]}]}

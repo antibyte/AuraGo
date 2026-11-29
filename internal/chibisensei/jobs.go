@@ -266,7 +266,7 @@ func (r *Runner) liveJobsLocked(ctx context.Context, projectID, kind string) (in
 }
 
 // acquireSlot waits for an LLM slot or for ctx; a queued job turns running once it has one.
-func (r *Runner) acquireSlot(ctx context.Context, job Job) error {
+func (r *Runner) acquireSlot(ctx context.Context, job *Job) error {
 	slot := r.slotFor(job.Kind)
 	select {
 	case slot <- struct{}{}:
@@ -276,10 +276,12 @@ func (r *Runner) acquireSlot(ctx context.Context, job Job) error {
 	fctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	now := r.st.stamp()
-	if _, err := r.st.db.ExecContext(fctx, `UPDATE jobs SET state=?, updated=? WHERE id=? AND state=?`, JobRunning, now, job.ID, JobQueued); err == nil {
-		job.State, job.Updated = JobRunning, now
-		r.publish(job)
+	if _, err := r.st.db.ExecContext(fctx, `UPDATE jobs SET state=?, updated=? WHERE id=? AND state=?`, JobRunning, now, job.ID, JobQueued); err != nil {
+		<-slot
+		return err
 	}
+	job.State, job.Updated = JobRunning, now
+	r.publish(*job)
 	return nil
 }
 
@@ -331,7 +333,7 @@ func (r *Runner) run(ctx context.Context, aj *activeJob, release func(), job Job
 		if job.State == JobQueued {
 			// A wait that ended with the context still runs the function, without a slot: it returns at once
 			// and only its defers run (refund of the reservation, release of the route).
-			if waitErr = r.acquireSlot(ctx, job); waitErr == nil {
+			if waitErr = r.acquireSlot(ctx, &job); waitErr == nil {
 				holdsSlot = true
 			}
 		}
