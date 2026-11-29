@@ -41,6 +41,7 @@ export const storymakerPlayerParts = [
   'ui/js/storymaker/blocks-plans.js',
   'ui/js/storymaker/beats-blocks.js',
   'ui/js/storymaker/compose.js',
+  'ui/js/storymaker/shots.js',
   'ui/js/storymaker/beats.js',
   'ui/js/storymaker/lint.js',
   'ui/js/storymaker/checks.js',

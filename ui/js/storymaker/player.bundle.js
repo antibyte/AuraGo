@@ -4192,6 +4192,58 @@
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 
 ;
+/* ui/js/storymaker/shots.js */
+// Storymaker player: shots inside a scene. A framing (wide, medium, close) is a camera window; shotFocus gives the zoom and the
+// focus point for one framing, and both the scene's starting camera and the cut ops (wide, medium, close camera beats) use it.
+// Classic script; publishes StorymakerCore.shots.
+(function (root) {
+    'use strict';
+    var SM = root.StorymakerCore || (root.StorymakerCore = {});
+
+    var CUT_OPS = { wide: true, medium: true, close: true };
+    var MIN_SHOT = 0.5;   // seconds; a shot shorter than this flickers
+
+    function isCut(b) { return !!b && b.do === 'camera' && CUT_OPS[b.op] === true; }
+
+    // shotFocus(framing, subject, t, ctx) = {zoom, x, y}: the camera for one framing at scene time t.
+    //   subject  a target ref (actor, instance, spot, board) or null; the framing's own choice when null
+    //   ctx      {stage, focusOf(ref, t), find(ref), fallback (ref used when the subject gives nothing), composeV2}
+    // A subject that gives no point falls back like no subject. Without any point the camera stays on the stage centre.
+    // Medium without a subject, in composition v2 with captions, lowers the feet above the caption box (compose.mediumFocusY).
+    function shotFocus(framing, subject, t, ctx) {
+        var stage = ctx.stage, zoom = SM.camera.FRAMING[framing] || 1;
+        var f = subject ? ctx.focusOf(subject, t) : null;
+        if (!f && framing !== 'wide' && ctx.fallback) f = ctx.focusOf(ctx.fallback, t);
+        if (!f) return { zoom: zoom, x: stage.vis.x + stage.vis.w / 2, y: stage.vis.y + stage.vis.h / 2 };
+        var out = { zoom: zoom, x: f.x, y: f.y };
+        if (ctx.composeV2 && stage.captionSafe && framing === 'medium' && !subject && ctx.fallback) {
+            var actor = ctx.find(ctx.fallback);
+            if (actor && actor.type === 'actor') out.y = SM.compose.mediumFocusY(actor.y.at(t), zoom, stage.vis.h);
+        }
+        return out;
+    }
+
+    // cutSubject(b, ctx): the ref a cut shows. wide ignores the target; else the target, the speaker on stage, the first actor.
+    function cutSubject(b, t, ctx) {
+        if (b.op === 'wide') return { subject: null, fallback: null };
+        var speaker = ctx.speaker && ctx.speaker.alpha.at(t) > 0 ? ctx.speaker : null;
+        var who = speaker || ctx.firstActor;
+        return { subject: b.target || null, fallback: who ? who.id : null };
+    }
+
+    // applyCut(cam, b, t, ctx): a zero-length segment on zoom, cx and cy.
+    function applyCut(cam, b, t, ctx) {
+        var s = cutSubject(b, t, ctx);
+        var shot = shotFocus(b.op, s.subject, t, { stage: ctx.stage, focusOf: ctx.focusOf, find: ctx.find, fallback: s.fallback, composeV2: ctx.composeV2 });
+        SM.camera.addZoom(cam, t, t, shot.zoom, 'linear');
+        SM.camera.addPan(cam, t, t, shot.x, shot.y, 'linear');
+        return shot;
+    }
+
+    SM.shots = { CUT_OPS: CUT_OPS, MIN_SHOT: MIN_SHOT, isCut: isCut, shotFocus: shotFocus, applyCut: applyCut };
+})(typeof globalThis !== 'undefined' ? globalThis : self);
+
+;
 /* ui/js/storymaker/beats.js */
 // Storymaker player: storyboard scenes. buildStoryboard turns one scene (actors, props, camera, beats) into entities
 // with tracks. The scheduler: a beat on another target starts at 0.4 of the anchor, a beat on the same target follows it,
@@ -4354,14 +4406,13 @@
 
         var firstActor = null;
         for (var q = 0; q < entities.length; q++) if (entities[q].type === 'actor') { firstActor = entities[q]; break; }
-        var startFocus = scene.camera && scene.camera.target ? focusOf(scene.camera.target, 0) : null;
-        if (!startFocus && framing !== 'wide' && firstActor) startFocus = focusOf(firstActor.id, 0);
-        cam.zoom.init = SM.camera.FRAMING[framing];
-        // composition v2 with captions: a medium shot lowers the feet from 86 to 78 percent of the frame, above the caption box
-        if (composeV2 && stage.captionSafe && framing === 'medium' && !(scene.camera && scene.camera.target) && firstActor) {
-            startFocus.y = SM.compose.mediumFocusY(firstActor.y.at(0), cam.zoom.init, stage.vis.h);
-        }
-        if (startFocus) { cam.cx.init = startFocus.x; cam.cy.init = startFocus.y; }
+        // The starting camera and the cut ops share SM.shots.shotFocus. The start keeps its own subject rule: the camera target,
+        // else the first actor (a wide start without a target stays on the stage centre).
+        var shotCtx = { stage: stage, focusOf: focusOf, find: find, fallback: firstActor ? firstActor.id : null, composeV2: composeV2, speaker: speakerActor, firstActor: firstActor };
+        var startShot = SM.shots.shotFocus(framing, scene.camera && scene.camera.target ? scene.camera.target : null, 0, shotCtx);
+        cam.zoom.init = startShot.zoom;
+        cam.cx.init = startShot.x;
+        cam.cy.init = startShot.y;
 
         // ---- beats
         function walkSeconds(from, to) {
@@ -4567,6 +4618,7 @@
             camera: {
                 dur: function (b) { return (b.op === 'shake' ? DEF.shake : DEF.camera) * f; },
                 run: function (b, j, t0, dur) {
+                    if (SM.shots.isCut(b)) { SM.shots.applyCut(cam, b, t0, shotCtx); return; }
                     var ease = easeOf(b), z = cam.zoom.at(t0), f = b.target ? focusOf(b.target, t0) : null;
                     if (b.op === 'zoom') {
                         SM.camera.addZoom(cam, t0, t0 + dur, z * (b.amount > 0 ? b.amount : 1.25), ease);
@@ -4680,7 +4732,7 @@
         // string that resolves to no instance (a camera on a spot) has none.
         function targetOf(b, j) {
             if (b.do === 'show' || b.do === 'chart') return showTarget(b, j);
-            return b.do === 'wait' || b.do === 'sfx' ? null : find(b.who || b.target);
+            return b.do === 'wait' || b.do === 'sfx' || SM.shots.isCut(b) ? null : find(b.who || b.target);
         }
 
         var cursor = plan.T, prev = null, anchor = null, beatsEnd = 0, lastEnd = new Map(), log = [];
@@ -4695,7 +4747,8 @@
             if (!tgt && SM.beatBlocks.isBlockBeat(b)) return;   // a block that failed its check is skipped like an unsupported beat
             var floor = tgt ? (lastEnd.get(tgt) || 0) : 0;
             // a walk measures its distance from the target's position at floor: only same-target beats move that track
-            var dur = typeof b.duration === 'number' && b.duration >= 0 ? b.duration : spec.dur(b, floor, tgt);
+            // a cut is instant: it has no duration (the validator warns about one) and no lead
+            var dur = SM.shots.isCut(b) ? 0 : (typeof b.duration === 'number' && b.duration >= 0 ? b.duration : spec.dur(b, floor, tgt));
             // impact: the chosen take's impact for an sfx, 0 for a sound the catalog lacks and for every other beat
             var delay = b.delay > 0 ? b.delay : 0, lead = SM.motion.leadOf(b, dur), impact = b.do === 'sfx' ? sfxImpact(b, j) : 0, cueT, byPrev = false, t;
             if (b.cue !== undefined && b.cue !== null) {
