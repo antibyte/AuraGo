@@ -35,7 +35,7 @@ func (s *Server) initTubeWatch(ctx context.Context) {
 		logger.Warn("[TubeWatch] No data directory configured; TubeWatch stays unavailable")
 		return
 	}
-	service, err := tubewatch.New(tubewatch.Options{
+	opts := tubewatch.Options{
 		Path:     path,
 		ThumbDir: filepath.Join(cfg.Directories.DataDir, "tubewatch", "thumbs"),
 		Policy:   s.tubeWatchPolicy,
@@ -51,7 +51,9 @@ func (s *Server) initTubeWatch(ctx context.Context) {
 		},
 		Notify: s.notifyTubeWatch,
 		Logger: logger,
-	})
+	}
+	s.tubeWatchPipeline(&opts)
+	service, err := tubewatch.New(opts)
 	if err != nil {
 		logger.Error("[TubeWatch] Initialization failed", "error", err)
 		return

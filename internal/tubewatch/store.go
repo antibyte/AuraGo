@@ -595,6 +595,17 @@ func (s *Store) DueJobs(ctx context.Context, now time.Time, limit int) ([]Job, e
 	return s.queryJobs(ctx, "WHERE state = 'queued' AND next_run_at <= ? ORDER BY manual DESC, next_run_at, video_id LIMIT ?", now.Unix(), limit)
 }
 
+// RequeueStale puts transcript and summarizing rows last touched before olderThan back to queued,
+// due at now: a failed save must not leave a row nobody picks up.
+func (s *Store) RequeueStale(ctx context.Context, olderThan, now time.Time) (int, error) {
+	res, err := s.db.ExecContext(ctx, `UPDATE jobs SET state='queued', next_run_at=?, updated_at=? WHERE state IN ('transcript','summarizing') AND updated_at < ?`, now.Unix(), now.Unix(), olderThan.Unix())
+	if err != nil {
+		return 0, err
+	}
+	n, _ := res.RowsAffected()
+	return int(n), nil
+}
+
 func (s *Store) PendingDeliveries(ctx context.Context, limit int) ([]Job, error) {
 	return s.queryJobs(ctx, "WHERE delivery = 'pending' ORDER BY updated_at, video_id LIMIT ?", limit)
 }
