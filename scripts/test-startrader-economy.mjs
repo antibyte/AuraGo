@@ -1122,6 +1122,53 @@ await check('events-war-news', () => {
     assert.equal(ST.save.import(ST.save.export(w)).ok, true);
 });
 
+await check('events-news-no-doubled-place-name', () => {
+    const fragC = readFragment('c');
+    const render = (t) => {
+        assert.ok(typeof fragC[t.key] === 'string', 'English text for ' + t.key);
+        return fragC[t.key].replace(/\{(\w+)\}/g, (m, name) => (typeof t.params[name] === 'string' ? t.params[name] : '?'));
+    };
+    const w = fresh();
+    const gal = ST.galaxy.galaxy(SEED, 27);
+    const st = w.diplo[27];
+    // no generated system of this galaxy is bare, so one owned system is made bare for the check (its bodies report no dockable one)
+    const bare = st.owners.findIndex((o, i) => o >= 0 && i !== w.loc.s);
+    assert.ok(bare >= 0);
+    const realDockables = ST.galaxy.dockables;
+    ST.galaxy.dockables = (s) => (s === gal.systems[bare] ? [] : realDockables(s));
+    try {
+    const own = st.owners[bare];
+    st.wars = [{ a: own, b: (own + 1) % gal.factions.length, since: 300, exhaustion: 0 }];
+    w.loc.s = bare;
+    w.news = [];
+    const news = ST.events.roll(w, w.day, w.day + 1).filter((n) => n.kind === 'war_demand' && n.text.key.indexOf('.end') < 0);
+    assert.ok(news.length >= 1);
+    const bareNews = news.find((n) => n.text.key === 'startrader.news.war_demand.system');
+    assert.ok(bareNews, 'a system without a dock has its own text');
+    assert.ok(!('dock' in bareNews.text.params));
+    // 200 generated news items and rumours, with and without a dock, never name a place twice
+    const texts = news.map((n) => n.text);
+    const here = w.loc.dock;
+    let sawBare = false;
+    for (let d = 0; d < 200; d++) {
+        w.day = 3200 + d;
+        ST.events.rumour(w, here).forEach((r) => {
+            texts.push(r.text);
+            if (r.text.key === 'startrader.rumour.event.war_demand.system') sawBare = true;
+        });
+    }
+    w.news.forEach((n) => texts.push(n.text));
+    assert.ok(sawBare, 'the dockless war rumour shows up');
+    assert.ok(texts.length >= 200);
+    texts.forEach((t) => {
+        if (!t || typeof t.key !== 'string' || !(t.key in fragC)) return;
+        // a template with {dock} and {system} reads 'X (X)' when both hold the same name
+        const p = t.params || {};
+        assert.ok(!(fragC[t.key].indexOf('{dock}') >= 0 && typeof p.dock === 'string' && p.dock === p.system), 'doubled place name: ' + render(t));
+    });
+    } finally { ST.galaxy.dockables = realDockables; }
+});
+
 await check('events-news-dedupe', () => {
     const w = fresh();
     w.news = [];

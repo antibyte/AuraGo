@@ -642,6 +642,18 @@
         return list;
     }
 
+    /* Decision H4: the 2D sprite lifts dark paint more than bright paint (airbrushed, flat); a power below 1 on the linear base colour
+       does the same in 3D so dark hulls do not sink into shadow while bright ones keep their shading. */
+    const GRADE_LIFT = 0.86;
+    function gradeHull(mat) {
+        if (!mat || typeof mat.onBeforeCompile === 'undefined') return;
+        mat.onBeforeCompile = (sh) => {
+            sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>' + String.fromCharCode(10) +
+                'diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(' + GRADE_LIFT.toFixed(2) + '));');
+        };
+        mat.customProgramCacheKey = () => 'st_hull_grade';
+    }
+
     function instance(hullId, livery) {
         const T = T3();
         if (!T) return null;
@@ -666,6 +678,7 @@
                 bodyMesh.material = glow;
                 glow.emissive.set('#000000');
                 glow.emissiveIntensity = 1.2;
+                gradeHull(glow);
             }
         } else {
             const eng = meshes.find((m) => m.userData.slot === 'glowEngine');

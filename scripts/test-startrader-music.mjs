@@ -1039,7 +1039,7 @@ check('files-hygiene', () => {
         assert.ok(!src.includes('Math.random') && !src.includes('Date.now'), file);
     }
     const fragment = JSON.parse(read('assets/startrader/i18n/en/l.json'));
-    for (const [k, v] of Object.entries(fragment)) { assert.match(k, /^startrader\.(music|sfx|flow)\.[a-zA-Z_]+$/); assert.equal(typeof v, 'string'); }
+    for (const [k, v] of Object.entries(fragment)) { assert.match(k, /^startrader\.(music|sfx|flow)\.[a-zA-Z0-9_]+$/); assert.equal(typeof v, 'string'); }
     assert.ok(Object.keys(fragment).length >= 6);
 });
 

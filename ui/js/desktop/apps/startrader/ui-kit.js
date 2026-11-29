@@ -509,11 +509,23 @@
                     b.setAttribute('aria-checked', on ? 'true' : 'false');
                     b.classList.toggle('stt-is-selected', on);
                     b.tabIndex = on ? 0 : -1;
+                    // an option that cannot be picked (p.options[i].disabled) is shown dimmed and does not answer
+                    const off = !!opts[i].disabled;
+                    b.classList.toggle('stt-is-disabled', off);
+                    if (off) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
                 });
                 if (!btns.some(function (b) { return b.tabIndex === 0; }) && btns[0]) btns[0].tabIndex = 0;
             }
-            function choose(i, focus) {
-                const n = (i + opts.length) % opts.length;
+            function choose(i, focus, dir) {
+                let n = (i + opts.length) % opts.length;
+                if (opts[n].disabled) {
+                    // arrow keys step over a disabled option; a click on one does nothing
+                    if (!focus) return;
+                    let k = n;
+                    for (let step = 0; step < opts.length && opts[k].disabled; step++) k = (k + (dir || 1) + opts.length) % opts.length;
+                    if (opts[k].disabled) return;
+                    n = k;
+                }
                 if (focus) btns[n].focus();
                 if (String(opts[n].value) === String(value)) return;
                 value = opts[n].value;
@@ -527,8 +539,8 @@
                     on: {
                         click: function () { choose(i, false); },
                         keydown: function (ev) {
-                            if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') { ev.preventDefault(); choose(i + 1, true); }
-                            else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') { ev.preventDefault(); choose(i - 1, true); }
+                            if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') { ev.preventDefault(); choose(i + 1, true, 1); }
+                            else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') { ev.preventDefault(); choose(i - 1, true, -1); }
                         }
                     }
                 });

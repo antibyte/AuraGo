@@ -29,15 +29,28 @@
         '    a = a * a * (3.0 - 2.0 * a);', '    if (a < 0.01) discard;', '    gl_FragColor = vec4(vC, a);',
         '    #include <tonemapping_fragment>', '    #include <colorspace_fragment>', '}'
     ].join('\n');
+    /* A flame is a cone along the engine axis (nozzle at z = 0, tip at z = -1 before the instance scale). Its edges fade out where the
+       surface turns away from the eye (no polygon outline) and, the more the eye looks along the axis, the shorter the visible
+       cone gets: seen from behind or from the front the nozzle glow carries the picture, never a bar running to the camera. */
     const PLUME_VERT = [
-        'uniform float uTime;', 'varying vec3 vC;', 'varying float vT;',
-        'void main() {', '    vT = clamp(-position.z, 0.0, 1.0);', '    #ifdef USE_INSTANCING_COLOR', '    vC = instanceColor;', '    #else', '    vC = vec3(1.0);', '    #endif',
-        '    vec4 p = vec4(position, 1.0);', '    #ifdef USE_INSTANCING', '    p = instanceMatrix * p;', '    #endif',
-        '    gl_Position = projectionMatrix * modelViewMatrix * p;', '}'
+        'uniform float uTime;', 'varying vec3 vC;', 'varying float vT;', 'varying vec3 vN;', 'varying vec3 vP;', 'varying float vA;',
+        'void main() {', '    vA = 1.0;', '    vT = clamp(-position.z, 0.0, 1.0);', '    #ifdef USE_INSTANCING_COLOR', '    vC = instanceColor;', '    #else', '    vC = vec3(1.0);', '    #endif',
+        '    vec4 p = vec4(position, 1.0);', '    vec3 n = normal;',
+        '    #ifdef USE_INSTANCING', '    vec3 sc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), max(1e-4, length(instanceMatrix[2].xyz)));',
+        '    mat4 mv = modelViewMatrix * instanceMatrix;', '    vec3 nozzle = (mv * vec4(0.0, 0.0, 0.0, 1.0)).xyz;',
+        '    vec3 flame = normalize(mat3(modelViewMatrix) * (-instanceMatrix[2].xyz / sc.z));',
+        '    float along = abs(dot(flame, normalize(-nozzle)));',
+        '    p.z *= 1.0 - 0.9 * smoothstep(0.3, 0.8, along);', '    vA = 1.0 - smoothstep(0.2, 0.6, along);',
+        '    n = n / (sc * sc);', '    p = instanceMatrix * p;', '    vN = normalize(mat3(modelViewMatrix) * (mat3(instanceMatrix) * n));',
+        '    #else', '    vN = normalize(normalMatrix * n);', '    #endif',
+        '    vec4 mvp = modelViewMatrix * p;', '    vP = mvp.xyz;', '    gl_Position = projectionMatrix * mvp;', '}'
     ].join('\n');
     const PLUME_FRAG = [
-        'varying vec3 vC;', 'varying float vT;',
-        'void main() {', '    float fade = pow(1.0 - vT, 1.6);', '    vec3 c = vC * (0.55 + (1.0 - vT) * 1.1);',
+        'varying vec3 vC;', 'varying float vT;', 'varying vec3 vN;', 'varying vec3 vP;', 'varying float vA;',
+        'void main() {', '    float face = abs(dot(normalize(vN), normalize(-vP)));', '    float soft = pow(smoothstep(0.0, 0.85, face), 1.5);',
+        '    float root = mix(0.25, 1.0, smoothstep(0.0, 0.14, vT));',
+        '    float fade = pow(1.0 - vT, 1.5) * soft * root * vA;', '    float core = pow(1.0 - vT, 4.0);',
+        '    vec3 c = vC * (0.55 + (1.0 - vT) * 1.1) + vec3(0.55, 0.42, 0.28) * core * soft;',
         '    gl_FragColor = vec4(c * fade, fade);', '    #include <tonemapping_fragment>', '    #include <colorspace_fragment>', '}'
     ].join('\n');
     const TRAIL_VERT = [
@@ -60,6 +73,7 @@
     ].join('\n');
 
     function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+    function smooth(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
     function wrap(a) {
         while (a > Math.PI) a -= Math.PI * 2;
         while (a <= -Math.PI) a += Math.PI * 2;
@@ -169,9 +183,10 @@
 
         const trailCap = MAX_TRAIL_SHIPS * MAX_TRAIL_POINTS;
         const trailG = new T.BufferGeometry();
-        const trailPos = new T.BufferAttribute(new Float32Array(trailCap * 2 * 3), 3);
-        const trailCol = new T.BufferAttribute(new Float32Array(trailCap * 2 * 4), 4);
-        const trailIdx = new T.BufferAttribute(new Uint16Array(trailCap * 6), 1);
+        /* a ribbon of three vertices per point: the left and right rows are clear, so the edges fade out instead of ending in a hard line */
+        const trailPos = new T.BufferAttribute(new Float32Array(trailCap * 3 * 3), 3);
+        const trailCol = new T.BufferAttribute(new Float32Array(trailCap * 3 * 4), 4);
+        const trailIdx = new T.BufferAttribute(new Uint16Array(trailCap * 12), 1);
         [trailPos, trailCol, trailIdx].forEach((a) => a.setUsage(T.DynamicDrawUsage));
         trailG.setAttribute('position', trailPos);
         trailG.setAttribute('aCol', trailCol);
@@ -343,35 +358,45 @@
                 const cr = glow ? glow.r : 1, cg = glow ? glow.g : 0.7, cb = glow ? glow.b : 0.4;
                 let sumRe = 0;
                 for (const e of rec.inst.engines) sumRe += e.r;
-                const half = 0.3 * sumRe * Math.max(0.35, rec.thr);
+                const half = 0.45 * sumRe * Math.max(0.35, rec.thr);
                 const base = v;
+                /* the distance of the head to the eye: the part of the trail that has come close to the camera fades out */
+                const hx = rec.trail[0] - ox, hz = -(rec.trail[1] - oy);
+                const headD = Math.max(1, Math.hypot(hx - cam.x, cam.y, hz - cam.z));
                 for (let i = 0; i < n; i++) {
                     const px = rec.trail[i * 2] - ox, pz = -(rec.trail[i * 2 + 1] - oy);
                     const j0 = Math.max(0, i - 1), j1 = Math.min(n - 1, i + 1);
                     const dx = (rec.trail[j0 * 2] - rec.trail[j1 * 2]), dz = -(rec.trail[j0 * 2 + 1] - rec.trail[j1 * 2 + 1]);
                     tmpV.set(dx, 0, dz);
                     tmpV2.set(px - cam.x, -cam.y, pz - cam.z);
-                    const axisLen = tmpV.length() * tmpV2.length() + 1e-6;
+                    const eyeD = tmpV2.length();
+                    const axisLen = tmpV.length() * eyeD + 1e-6;
                     tmpV.cross(tmpV2);
                     let l = tmpV.length();
-                    /* seen straight along its axis (chase camera right behind the ship) the ribbon would collapse to a hair line: lay it flat instead */
-                    const edge = Math.min(1, l / axisLen / 0.3);
-                    if (edge < 0.2) { tmpV.set(-dz, 0, dx); l = tmpV.length(); }
+                    /* seen along its axis (the chase camera right behind the ship) a ribbon is a bar running to the camera: it fades out with the
+                       angle between the eye ray and the trail, and where it comes close to the camera */
+                    const sin = l / axisLen;
+                    if (sin < 0.06) { tmpV.set(-dz, 0, dx); l = tmpV.length(); }
                     l = l || 1;
                     const w = half * (1 - i / n * 0.6);
                     tmpV.multiplyScalar(w / l);
                     const fall = 1 - i / (n - 1);
-                    const a = fall * fall * 0.7 * (0.35 + 0.65 * edge);
-                    for (let s = -1; s <= 1; s += 2) {
+                    /* the visible tail is a few hull lengths long, however fast the ship is: a streak that runs off the screen is a bar */
+                    const reach = 1 - smooth(0.8 * rec.r, 2.5 * rec.r, Math.hypot(px - hx, pz - hz));
+                    const view = smooth(0.45, 0.95, sin) * smooth(0.7, 0.97, eyeD / headD);
+                    const a = fall * fall * 0.6 * view * reach;
+                    for (let s = -1; s <= 1; s++) {
                         arr[v * 3] = px + tmpV.x * s; arr[v * 3 + 1] = tmpV.y * s; arr[v * 3 + 2] = pz + tmpV.z * s;
-                        car[v * 4] = cr * 0.6; car[v * 4 + 1] = cg * 0.6; car[v * 4 + 2] = cb * 0.6; car[v * 4 + 3] = a;
+                        car[v * 4] = cr * 0.6; car[v * 4 + 1] = cg * 0.6; car[v * 4 + 2] = cb * 0.6; car[v * 4 + 3] = s === 0 ? a : 0;
                         v++;
                     }
                 }
                 for (let i = 0; i < n - 1; i++) {
-                    const a0 = base + i * 2;
-                    idx[ix++] = a0; idx[ix++] = a0 + 1; idx[ix++] = a0 + 2;
-                    idx[ix++] = a0 + 1; idx[ix++] = a0 + 3; idx[ix++] = a0 + 2;
+                    const a0 = base + i * 3;
+                    idx[ix++] = a0; idx[ix++] = a0 + 1; idx[ix++] = a0 + 3;
+                    idx[ix++] = a0 + 1; idx[ix++] = a0 + 4; idx[ix++] = a0 + 3;
+                    idx[ix++] = a0 + 1; idx[ix++] = a0 + 2; idx[ix++] = a0 + 4;
+                    idx[ix++] = a0 + 2; idx[ix++] = a0 + 5; idx[ix++] = a0 + 4;
                 }
             }
             trailG.setDrawRange(0, ix);
@@ -426,12 +451,9 @@
                 }
                 rec.x = dx; rec.y = dy; rec.h = h;
                 rec.bank = -clamp(0.5 * rec.om, -0.7, 0.7);
-                const stats = ent.stats;
                 const sp = Math.hypot(vx, vy);
-                let thrRaw;
-                if (ent.ctl && typeof ent.ctl.thrust === 'number') thrRaw = Math.max(0, ent.ctl.thrust);
-                else if (typeof ent.thr === 'number') thrRaw = clamp(ent.thr, 0, 1);
-                else thrRaw = dt > 0 && stats && stats.accel > 0 ? clamp((sp - rec.speed) / (stats.accel * dt), 0, 1) : rec.thr;
+                /* the burn is the control input, as in the 2D view; a ship whose position a script holds (no thrust input) does not burn */
+                let thrRaw = ent.ctl && Number.isFinite(ent.ctl.thrust) ? Math.max(0, ent.ctl.thrust) : 0;
                 rec.speed = sp;
                 const isPlayer = sim.playerId === ent.id;
                 rec.cruise = isPlayer ? !!sim.cruise : !!(ent.flags && ent.flags.cruiseT > 0.5);
@@ -531,17 +553,22 @@
                     cx += tmpV.x; cz += tmpV.z; ne++;
                     if (rec.disabled || np >= MAX_PLUMES) continue;
                     const re = eng.r;
+                    /* the 2D rule of view2d-ships drawGlows: glow = nozzle radius x 3 x (0.6 + 0.8 x thrust + boost), flame length =
+                       glow x (0.6 + 2.2 x burn) (x 1.8 in cruise), flame width = 0.6 x glow; rec.thr is ctl.thrust (at least 0.8 in cruise) */
+                    const size = 3 * re * (0.6 + 0.8 * thr + (rec.boost ? 0.4 : 0));
+                    const burn = Math.max(thr, rec.boost ? 0.9 : 0);
                     /* a soft round glow at the nozzle: seen from behind the cone alone shows as a hard polygon */
                     if (nl < MAX_LIGHTS) {
-                        const gs = clamp(2.8 * re * focal / rec.dist, 3, 110);
+                        const gs = clamp(size * focal / rec.dist, 3, 110);
                         const gb = (0.45 + 0.9 * thr) * (rec.cruise || rec.boost ? 1.5 : 1) * flick;
                         lights.pos.array[nl * 3] = tmpV.x; lights.pos.array[nl * 3 + 1] = tmpV.y; lights.pos.array[nl * 3 + 2] = tmpV.z;
                         lights.col.array[nl * 3] = glow.r * gb; lights.col.array[nl * 3 + 1] = glow.g * gb; lights.col.array[nl * 3 + 2] = glow.b * gb;
                         lights.size.array[nl] = gs;
                         nl++;
                     }
-                    const len = re * (1.5 + 10 * thr) * (rec.cruise ? 1.8 : 1) * flick * zf;
-                    const wid = re * (1 + 0.3 * thr) * flick;
+                    if (burn <= 0.05) continue;
+                    const len = 0.5 * size * (0.6 + 2.2 * burn) * (rec.cruise ? 1.8 : 1) * flick * zf;
+                    const wid = 0.3 * size * flick;
                     tmpL.compose(eng.pos, ONE_Q, tmpS.set(wid, wid, len));
                     tmpM.multiplyMatrices(inst.pivot.matrixWorld, tmpL);
                     plumes.setMatrixAt(np, tmpM);

@@ -606,6 +606,38 @@ await check('planet-request-dedupe-abort', async () => {
     assert.equal(await p4, null);
 });
 
+for (const kind of ['terran', 'city']) await check('planet-texture-slices-stay-short-' + kind, async () => {
+    // A fake clock that advances with the work: one millisecond per row painted (the soft spread of the city lights counts
+    // one per row, too), one per sixteen rows handed to putImageData.
+    const env = makeEnv();
+    const PA = env.ST.planetArt;
+    const pp = env.ST.planetPixels;
+    const realJob = pp.job;
+    pp.job = (...a) => {
+        const j = realJob.apply(pp, a);
+        const step = j.step;
+        j.step = rows => { const before = j.done; const r = step(rows); env.t += Math.max(1, j.done - before); return r; };
+        return j;
+    };
+    env.box.ImageData = class { constructor(data, w, h) { env.t += h / 16; this.data = data; this.width = w; this.height = h; } };
+    let longest = 0;
+    let slices = 0;
+    let tex = null;
+    PA.request(body(kind, 9, { id: 'slice1' }), 512).then(t => { tex = t; });
+    for (let guard = 0; guard < 5000 && env.timers.length; guard++) {
+        env.timers.sort((a, b) => a.at - b.at || a.id - b.id);
+        const t = env.timers.shift();
+        const t0 = env.t;
+        t.fn();
+        longest = Math.max(longest, env.t - t0);
+        slices++;
+        await tick();
+    }
+    assert.ok(tex && tex.map, 'the texture arrives');
+    assert.ok(slices > 20, 'the work is spread over many turns (' + slices + ')');
+    assert.ok(longest <= 7, 'no turn is longer than the slice budget plus one unit of work, longest ' + longest);
+});
+
 await check('planet-sphere-cache', async () => {
     const env = makeEnv();
     const PA = env.ST.planetArt;

@@ -952,6 +952,19 @@ function vf(env, sim, world, o = {}) {
     return Object.assign({ sim, world, alpha: 1, dt: 0.016, now: env.t, events: [], paused: false, viewKind: '2d', view: { state: 'space', overlay: null, hyper: false } }, o);
 }
 
+await check('view2d-nav-marker-clears-the-top-row', VIEW, () => {
+    // a destination far up and to the left puts its edge marker at the top-left corner, where the navigation panel sits
+    const { env, view, ctx } = mkView();
+    const sim = mkSim();
+    sim.nav = { kind: 'body', id: 'g0-s0-b1', x: -60000, y: 50000 };
+    ctx.calls.length = 0;
+    view.render(vf(env, sim, mkWorld()));
+    const labels = ctx.calls.filter((c) => c[0] === 'fillText' && /ku/.test(String(c[1])));
+    assert.ok(labels.length >= 1, 'the distance label is drawn at the edge');
+    labels.forEach((c) => assert.ok(c[3] >= 78, 'label below the HUD top row, y = ' + c[3]));
+    view.dispose();
+});
+
 await check('view2d-world-screen-roundtrip', VIEW, () => {
     const { env, view } = mkView();
     assert.equal(view.kind, '2d');
@@ -1957,6 +1970,20 @@ function smokePuffs(env) {
     const FX = env.ST.art.FX;
     return env.artDraws.filter((d) => d.sheet === FX.particles && d.idx === FX.smokeA).length;
 }
+
+await check('view2d-hull-smoke-is-soot', VIEW, () => {
+    // the 3D view smokes charcoal; the pale atlas puff is tinted dark so both views read the same
+    const { env, view } = mkView();
+    const sim = mkSim();
+    sim.ents.push(mkEnt(2, { x: 80, y: 0, hp: 20, maxHp: 100 }));
+    env.artDraws.length = 0;
+    view.render(vf(env, sim, mkWorld()));
+    view.dispose();
+    const FX = env.ST.art.FX;
+    const puffs = env.artDraws.filter((d) => d.sheet === FX.particles && d.idx === FX.smokeA);
+    assert.ok(puffs.length >= 2);
+    puffs.forEach((d) => assert.ok(typeof d.o.tint === 'string' && /^#[0-9a-f]{6}$/i.test(d.o.tint) && parseInt(d.o.tint.slice(1, 3), 16) < 0x60, 'dark tint'));
+});
 
 await check('view2d-damage-thresholds', VIEW, () => {
     const puffs = (hp, extra = {}) => {

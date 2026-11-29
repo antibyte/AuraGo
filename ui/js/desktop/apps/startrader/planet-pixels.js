@@ -228,8 +228,11 @@
 
     // Spreads every lit texel over its neighbours with a small Gaussian (radius 1 texel up to 512, 2 above, so a light keeps
     // the same size on the globe at every texture size): each light becomes a soft point, never a hard square.
+    // Returns a stepper: each call softens one row (the work is cut into rows so the caller can slice it by the clock) and
+    // answers true when the last row is done.
     function softenLights(em, w, h) {
         const src = new Uint8Array(em);
+        let j = 0;
         const rad = w >= 1024 ? 2 : 1;
         const sig = rad === 2 ? 1.15 : 0.8;
         const k = [];
@@ -241,7 +244,8 @@
             }
         }
         gain = rad === 2 ? 1.9 : 1.0;
-        for (let j = 0; j < h; j++) {
+        return function () {
+            if (j >= h) return true;
             for (let i = 0; i < w; i++) {
                 const o = (j * w + i) * 4;
                 for (let c = 0; c < 3; c++) {
@@ -256,7 +260,9 @@
                     em[o + c] = sum > 255 ? 255 : sum;
                 }
             }
-        }
+            j++;
+            return j >= h;
+        };
     }
 
     function lightsThreshold(body, rec) {
@@ -554,17 +560,25 @@
             cur = swap;
         }
 
+        let soften = null;
         const job = {
             key: key(body, size), w: w, h: h, done: 0,
             step: function (maxRows) {
                 const n = Math.max(1, Math.floor(maxRows) || 1);
-                for (let k = 0; k < n && row < h; k++) {
+                let k = 0;
+                for (; k < n && row < h; k++) {
                     doRow(row);
                     row++;
                 }
                 job.done = row;
                 if (row >= h && !finished) {
-                    if (emissive && hasLights && !lava) softenLights(emissive, w, h);
+                    // the soft spread of the lights is one more row-sized unit per call, like the rows of the map
+                    if (emissive && hasLights && !lava) {
+                        if (!soften) soften = softenLights(emissive, w, h);
+                        let sd = false;
+                        do sd = soften(); while (!sd && ++k < n);
+                        if (!sd) return false;
+                    }
                     finished = {
                         w: w, h: h, map: map, emissive: emissive, clouds: clouds, ring: ring, tilt: tilt, atmo: atmo || null,
                         mean: sumN ? hexOf(sumR / sumN, sumG / sumN, sumB / sumN) : '#777777'
@@ -591,7 +605,8 @@
     function pixels(body, size) {
         const j = job(body, size);
         if (!j) return null;
-        j.step(j.h);
+        let guard = 0;
+        while (!j.step(j.h) && guard++ < j.h + 2);
         return j.result();
     }
 

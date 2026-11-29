@@ -24,7 +24,7 @@
         const S = {
             faultNode: null, ctx: ctx, kit: kit, layers: layers, world: null, sim: null, state: 'boot', sub: 'market', endKind: null,
             endCanLoad: false, overlays: [], holds: 0, dirty: false, faulted: false, errors: [], seen: new Set(),
-            pendingDays: 0, lastFlushAt: 0, loading: false, dying: false, view: null, hud: null, input: null, no3d: false,
+            pendingDays: 0, lastFlushAt: 0, loading: false, dying: false, view: null, hud: null, input: null, no3d: false, slow3d: false,
             viewToasted: false, fallingBack: false, timers: new Set(), screens: new Map(), main: null, autosaves: [],
             lastAutoAt: -1e9, refreshers: new Set(), closedConvos: new WeakSet(), disposed: false, size: null,
             pending: new Set(), lastMusicKey: null, freeze: false, overlayOn: false, cardUp: false
@@ -71,6 +71,15 @@
         S.toast = (ref, tone) => {
             const r = typeof ref === 'string' ? { key: ref, params: {} } : ref;
             safe(() => kit.toast(r, tone || 'info'), 'toast');
+        };
+
+        // The stored course is checked against the ship and the place; the player reads what became of it (the map need not be open).
+        S.courseStep = (world) => {
+            if (!world || typeof ST.course !== 'object' || !ST.course || typeof ST.course.step !== 'function') return '';
+            const r = safe(() => ST.course.step(world), 'course');
+            if (r === 'lost') S.toast('startrader.map.course_lost', 'warn');
+            else if (r === 'replanned') S.toast('startrader.map.course_replanned', 'info');
+            return typeof r === 'string' ? r : '';
         };
 
         S.track = (p) => {
@@ -224,6 +233,7 @@
             const world = r.world;
             if (!world.loc || !world.loc.dock) {
                 S.toast('startrader.slots.corrupt', 'warn');
+                refreshAll('slots');
                 return false;
             }
             // A hard save made in flight is a ship left behind: its fate is settled before anything of the running game is touched,
@@ -243,7 +253,7 @@
             S.dirty = false;
             ctx.settings.lastSlot = slot;
             ctx.saveSettings();
-            if (ST.course && ST.course.step) safe(() => ST.course.step(world), 'course');
+            S.courseStep(world);
             if (abandoned) {
                 const auto = slotRow('auto');
                 applyPlan(deathPlan(res, !!(auto.exists && !auto.broken), { key: 'startrader.flow.cause.abandoned', params: {} }));
@@ -310,9 +320,12 @@
             }
         }
 
-        // The window's before-close answer: no question outside the flight, the quit question in it.
+        // The window's before-close answer: no question outside the flight, the quit question in it. When another question is already
+        // on the screen (the strained jump, the gate fee, loading in flight, quit to title) the window stays: a second question would wait
+        // invisibly in the modal queue behind the first and surface after its answer, unasked. The player answers the open one first.
         async function confirmClose() {
             if (S.disposed || (S.state !== 'space' && S.state !== 'hyper')) return true;
+            if (S.holds > 0 || (typeof kit.modalOpen === 'function' && kit.modalOpen())) return false;
             return (await askLeaveFlight()) === true;
         }
 

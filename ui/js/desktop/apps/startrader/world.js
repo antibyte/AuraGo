@@ -356,6 +356,8 @@
             p.insurance = 0;
             dock = lastDockOf(world);
             moveTo(world, dock);
+            // the pod's hull may fly less far than the lost one: replan or drop the course (course.js is optional)
+            if (typeof ST.course === 'object' && ST.course !== null && typeof ST.course.step === 'function') ST.course.step(world);
             advance(world, 2);
         } else {
             outcome = difficulty === 'hard' ? 'gameover' : 'dead';

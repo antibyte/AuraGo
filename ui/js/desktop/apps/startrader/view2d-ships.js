@@ -5,6 +5,7 @@
 
     const STANCE_FALLBACK = { hostile: '#ff5b45', neutral: '#ffcf6e', friendly: '#64e0a0' };
     const DAMAGE_FALLBACK = { smoke: 0.5, heavy: 0.25 };
+    const SMOKE_TINT = '#3a3531';          // hull smoke is charcoal soot, as in the 3D view (the atlas puff is pale grey)
     const GLOW_BUDGET = 60;
     const SMOKE_BUDGET = 24;
     const FLASH_MS = 120;
@@ -212,10 +213,10 @@
                 const px = sx + dx * back - dy * side;
                 const py = sy + dy * back + dx * side;
                 const size = Math.max(4, lenPx * (0.22 + 0.4 * phase));
-                const a = (1 - phase) * 0.6;
+                const a = (1 - phase) * 0.75;
                 let ok = false;
                 if (art && typeof art.draw === 'function') {
-                    ok = art.draw(ctx, fx.particles, fx.smokeA, px - size / 2, py - size / 2, size, size, { alpha: a, rot: phase * 3 + k, fallback: 'none' }) === true;
+                    ok = art.draw(ctx, fx.particles, fx.smokeA, px - size / 2, py - size / 2, size, size, { alpha: a, rot: phase * 3 + k, fallback: 'none', tint: SMOKE_TINT }) === true;
                 }
                 if (!ok) {
                     ctx.globalAlpha = a * 0.7;
@@ -371,6 +372,9 @@
             if (H > 360) {
                 if (px < Math.min(430, W * 0.36) && py > H - 190) py = H - 190;
                 else if (px > W - Math.min(260, W * 0.24) && py > H - 300) py = H - 300;
+                // and of the top row (the navigation panel on the left, the flag chips on the right)
+                const band = W < 600 ? 112 : 78;
+                if (py < band && (px < W * 0.62 || px > W - 260)) py = band;
             }
             const a = Math.atan2(dy, dx);
             ctx.fillStyle = color;

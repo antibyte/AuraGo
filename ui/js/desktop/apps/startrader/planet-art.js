@@ -163,6 +163,62 @@
         item.resolve(tex);
     }
 
+    // The finished pixels become canvases in bands of rows, a few milliseconds per turn, so that no single task
+    // holds the page for a whole texture (putImageData of a large map in one call is the long task).
+    const BAND_ROWS = 48;
+
+    function bandJob(buf, w, h) {
+        const c = newCanvas(w, h);
+        const g = c ? c.getContext('2d') : null;
+        return { c: c, g: g, buf: buf, w: w, h: h, row: 0 };
+    }
+
+    function bandStep(b) {
+        const n = Math.min(BAND_ROWS, b.h - b.row);
+        const sub = new Uint8ClampedArray(b.buf.buffer, b.buf.byteOffset + b.row * b.w * 4, n * b.w * 4);
+        let img;
+        if (typeof root.ImageData === 'function') img = new root.ImageData(sub, b.w, n);
+        else {
+            img = b.g.createImageData(b.w, n);
+            img.data.set(sub);
+        }
+        b.g.putImageData(img, 0, b.row);
+        b.row += n;
+        return b.row >= b.h;
+    }
+
+    // One turn of the finishing phase: returns true when the texture is complete and stored.
+    function finishSlice(item, t0) {
+        const fin = item.fin;
+        const p = fin.pix;
+        while (fin.at < fin.layers.length) {
+            const L = fin.layers[fin.at];
+            if (!L.job) {
+                if (!L.buf) {
+                    fin.at++;
+                    continue;
+                }
+                L.job = bandJob(L.buf, p.w, p.h);
+                if (!L.job.g) {
+                    fin.at++;
+                    continue;
+                }
+            }
+            if (bandStep(L.job)) fin.at++;
+            if (now() - t0 >= SLICE_MS) return false;
+        }
+        const ent = storePixels(item.key, p, item.body.id);
+        ent.tex = {
+            map: fin.layers[0].job ? fin.layers[0].job.c : null,
+            emissive: fin.layers[1].job ? fin.layers[1].job.c : null,
+            clouds: fin.layers[2].job ? fin.layers[2].job.c : null,
+            ring: p.ring, tilt: p.tilt, atmo: p.atmo, mean: p.mean
+        };
+        notify(item.body.id);
+        finishItem(item, ent.tex);
+        return true;
+    }
+
     function runSlice() {
         timer = 0;
         const item = running || queue[0];
@@ -178,18 +234,17 @@
                 const t0 = now();
                 let done = false;
                 try {
-                    while (!done && now() - t0 < SLICE_MS) done = item.job.step(8);
+                    if (!item.fin) {
+                        // one row per clock check: a row of a large map costs a few milliseconds
+                        while (!done && now() - t0 < SLICE_MS) done = item.job.step(1);
+                        if (done) {
+                            const pix = item.job.result();
+                            if (pix) item.fin = { pix: pix, at: 0, layers: [{ buf: pix.map }, { buf: pix.emissive }, { buf: pix.clouds }] };
+                            else finishItem(item, null);
+                        }
+                    } else finishSlice(item, t0);
                 } catch (e) {
-                    done = true;
-                    item.job = null;
-                }
-                if (done) {
-                    const pix = item.job && item.job.result();
-                    if (pix) {
-                        const ent = storePixels(item.key, pix, item.body.id);
-                        notify(item.body.id);
-                        finishItem(item, textureOf(ent));
-                    } else finishItem(item, null);
+                    finishItem(item, null);
                 }
             }
         }

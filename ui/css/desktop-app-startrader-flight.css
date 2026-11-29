@@ -107,6 +107,15 @@
     align-items: baseline;
     gap: 0.9em;
     white-space: nowrap;
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+/* a long destination name gives way (with an ellipsis); tag, distance and time always stay inside the panel */
+.stt-app .stt-hud-nav-tag,
+.stt-app .stt-hud-nav-dist,
+.stt-app .stt-hud-nav-eta {
+    flex: none;
 }
 
 .stt-app .stt-hud-nav-tag {
@@ -123,6 +132,10 @@
     font-size: 1.35em;
     letter-spacing: 0.04em;
     color: var(--stt-hud-cream);
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .stt-app .stt-hud-nav-dist {

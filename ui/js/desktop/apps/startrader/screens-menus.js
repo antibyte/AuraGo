@@ -237,11 +237,13 @@
         const music = kit.slider({ value: S().music, labelKey: 'startrader.settings.music', step: 0.05, onChange: function (v) { set('music', v); } });
         const sfx = kit.slider({ value: S().sfx, labelKey: 'startrader.settings.sfx', step: 0.05, onChange: function (v) { set('sfx', v); } });
         const muted = kit.toggle({ value: !!S().muted, labelKey: 'startrader.settings.muted', onChange: function (v) { set('muted', v); } });
+        const viewOptions = [{ value: '3d', labelKey: 'startrader.settings.view.3d' }, { value: '2d', labelKey: 'startrader.settings.view.2d' }];
         const view = kit.segmented({
-            value: S().view || '3d', labelKey: 'startrader.settings.view',
-            options: [{ value: '3d', labelKey: 'startrader.settings.view.3d' }, { value: '2d', labelKey: 'startrader.settings.view.2d' }],
+            value: S().view || '3d', labelKey: 'startrader.settings.view', options: viewOptions,
             onChange: function (v) { set('view', v); }
         });
+        const viewNote = el('p', { className: 'stt-set__hint stt-set__viewnote', attrs: { role: 'note' } });
+        viewNote.hidden = true;
         const quality = kit.select({
             value: S().quality || 'auto', labelKey: 'startrader.settings.quality',
             options: QUALITIES.map(function (q) { return { value: q, labelKey: 'startrader.settings.quality.' + q }; }),
@@ -270,6 +272,7 @@
             ]),
             group('startrader.settings.groupDisplay', [
                 el('div', { className: 'stt-set__row' }, [view.root, quality.root]),
+                viewNote,
                 el('div', { className: 'stt-set__row' }, [reduced.root, grain.root])
             ]),
             group('startrader.settings.groupPlay', [controls.root])
@@ -285,12 +288,23 @@
             musicHint.hidden = id !== 'blocked';
         }
 
+        // When this device cannot run the 3D view, the settings say why and the 3D choice cannot be picked.
+        function paintView(s) {
+            let pr = null;
+            try { pr = ST.view3d && typeof ST.view3d.probe === 'function' ? ST.view3d.probe() : null; } catch (e) { pr = null; }
+            const blocked = !!pr && pr.ok === false;
+            viewOptions[0].disabled = blocked;
+            view.set(blocked ? '2d' : (s.view || '3d'));
+            viewNote.hidden = !blocked;
+            viewNote.textContent = blocked ? t(pr.reason === 'software' ? 'startrader.view3d.unavailable.software' : 'startrader.view3d.unavailable.webgl2') : '';
+        }
+
         function paint() {
             const s = S();
             music.set(s.music);
             sfx.set(s.sfx);
             muted.set(!!s.muted);
-            view.set(s.view || '3d');
+            paintView(s);
             quality.set(s.quality || 'auto');
             reduced.set(!!s.reducedMotion);
             grain.set(s.grain !== false);

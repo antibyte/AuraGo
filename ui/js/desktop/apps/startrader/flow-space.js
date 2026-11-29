@@ -39,7 +39,7 @@
         let fpsFrames = [];
         let actionsBound = false;
         let started = false;
-        const fv = ST.flowSpaceView && ST.flowSpaceView.create ? ST.flowSpaceView.create(S, { fallback: (reason) => S.track(fallback2D(reason)) }) : null;
+        const fv = ST.flowSpaceView && ST.flowSpaceView.create ? ST.flowSpaceView.create(S, { fallback: (reason) => S.track(fallback2D(reason)), slow: () => tooSlow() }) : null;
 
         S.endSeen = null;
         S.commFor = null;
@@ -157,7 +157,7 @@
         }
 
         function wantedKind() {
-            return S.ctx.settings.view === '3d' && !S.no3d ? '3d' : '2d';
+            return S.ctx.settings.view === '3d' && !S.no3d && !S.slow3d ? '3d' : '2d';
         }
 
         function makeView(kind) {
@@ -238,6 +238,20 @@
                 syncInput();
                 S.updateDataset();
             }
+        }
+
+        // The 3D view reported itself too slow (the player was told): the 2D view takes over for this session. The setting stays, and an
+        // explicit choice of 3D (the view key, the settings) tries it again. It runs from a timer: the view must not be disposed inside its own frame.
+        function tooSlow() {
+            if (S.disposed || !S.view || S.view.kind !== '3d') return;
+            S.slow3d = true;
+            const id = root.setTimeout(() => {
+                S.timers.delete(id);
+                if (S.disposed || !S.slow3d || !S.view || S.view.kind !== '3d') return;
+                if (S.state === 'space' && S.sim) S.track(switchView());
+                else if (S.state !== 'space' && S.state !== 'hyper') disposeView();
+            }, 0);
+            S.timers.add(id);
         }
 
         function notice2d(reason) {
@@ -490,7 +504,7 @@
                 syncInput();
                 return;
             }
-            guard(() => { if (ST.course && ST.course.step) ST.course.step(world); }, 'course');
+            S.courseStep(world);
             const next = guard(() => ST.sim.create(world, { from: gate ? 'gate' : 'jump', fromS: fromS }), 'sim');
             if (!next) return;
             presetNav(next);
@@ -695,6 +709,8 @@
                 if (r) S.toast(reasonRef(r), 'warn');
                 return false;
             }
+            // a ship bought or repaired in port may no longer fly the stored course
+            S.courseStep(world);
             const sim = guard(() => ST.sim.create(world, { from: 'dock', dockId: dockId }), 'sim');
             if (!sim) return false;
             S.dirty = true;
@@ -864,6 +880,8 @@
         function applySetting(key) {
             if (key === 'quality' && S.view && S.view.setQuality) guard(() => S.view.setQuality(S.ctx.settings.quality), 'view');
             else if (key === 'view') {
+                // choosing a view in the settings or with the view key is explicit: a 3D choice tries 3D again
+                if (S.ctx.settings.view === '3d') S.slow3d = false;
                 if (S.state === 'space' && S.view && S.view.kind !== wantedKind()) S.track(switchView());
                 else if (S.state !== 'space' && S.state !== 'hyper' && S.view && S.view.kind !== wantedKind()) disposeView();
             } else if ((key === 'grain' || key === 'reducedMotion') && S.view && S.view.setOptions) {

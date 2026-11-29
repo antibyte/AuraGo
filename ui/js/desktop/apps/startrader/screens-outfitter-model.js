@@ -201,54 +201,19 @@
     }
 
     // ---- price quotes -----------------------------------------------------------------------------
-    // The core answers what an install or a removal costs (ST.player.quoteItem / quoteRemove); where a core without
-    // these is loaded, the same arithmetic as the core's buyItem and sellItem is done here, so a button never promises
-    // a price the core will not charge.
-
-    function ammoRefund(before, after) {
-        let total = 0;
-        Object.keys(before.ammo || {}).forEach(function (id) {
-            const item = ST.equipment.get(id);
-            const lost = before.ammo[id] - ((after.ammo || {})[id] || 0);
-            if (item && item.weapon && lost > 0) total += Math.floor(lost * item.weapon.ammoPrice * 0.5);
-        });
-        return total;
-    }
+    // The core answers what an install or a removal costs (ST.player.quoteItem / quoteRemove): the label, the enabled state
+    // and the confirm text come from these answers only. Where the core cannot answer, the answer is a refusal.
 
     function quoteInstall(world, slot, index, row) {
         const P = ST.player;
-        if (P && typeof P.quoteItem === 'function') {
-            const q = P.quoteItem(world, slot, index, row.id);
-            if (q) return q;
-        }
-        const ship = world.player.ship;
-        const copy = ST.util.deepCopy(ship);
-        const res = ST.ships.fit(copy, slot, index, row.id);
-        if (!res || !res.ok) return { ok: false, reason: res ? res.reason : 'generic', price: row.price, ammoCost: 0, refund: 0, total: row.price };
-        const st = ST.ships.stats(copy);
-        const item = ST.equipment.get(row.id);
-        let ammoCost = 0;
-        if (item && item.weapon && item.weapon.ammo > 0) {
-            ammoCost = Math.max(0, (st.ammoCap[item.id] || 0) - ((copy.ammo || {})[item.id] || 0)) * item.weapon.ammoPrice;
-        }
-        const removed = res.removed ? ST.equipment.get(res.removed) : null;
-        const refund = removed ? Math.round(0.5 * removed.price) : 0;
-        const total = Math.max(0, row.price + ammoCost - refund);
-        return { ok: total <= world.player.credits, reason: total <= world.player.credits ? null : 'no_credits', price: row.price, ammoCost: ammoCost, refund: refund, total: total };
+        const q = P && typeof P.quoteItem === 'function' ? P.quoteItem(world, slot, index, row.id) : null;
+        return q || { ok: false, reason: 'generic', price: row.price, ammoCost: 0, refund: 0, total: row.price, net: row.price };
     }
 
     function quoteRemove(world, slot, index) {
         const P = ST.player;
-        if (P && typeof P.quoteRemove === 'function') {
-            const q = P.quoteRemove(world, slot, index);
-            if (q) return q;
-        }
-        const ship = world.player.ship;
-        const id = ship.fit && ship.fit[slot] ? ship.fit[slot][index] : null;
-        if (!id) return { ok: false, reason: 'empty', refund: 0 };
-        const copy = ST.util.deepCopy(ship);
-        ST.ships.fit(copy, slot, index, null);
-        return { ok: true, reason: null, refund: Math.round(0.5 * ST.equipment.get(id).price) + ammoRefund(ship, copy) };
+        const q = P && typeof P.quoteRemove === 'function' ? P.quoteRemove(world, slot, index) : null;
+        return q || { ok: false, reason: 'generic', refund: 0 };
     }
 
     // What a navigation key does at the outfitter. Tab is not among them: it keeps walking through the tabs, the list and the

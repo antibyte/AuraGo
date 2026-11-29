@@ -213,6 +213,8 @@
         P().addCredits(world, -offer.net, 'ship');
         p.ship = both.carry.ship;
         p.insurance = 0;
+        // the new hull may have another jump range or tank: a planned course it cannot fly is planned anew or dropped (course.js is optional)
+        if (typeof ST.course === 'object' && ST.course !== null && typeof ST.course.step === 'function') ST.course.step(world);
         P().log(world, textOf('startrader.log.ship_bought', { hull: { hull: hullId } }));
         return { ok: true, reason: null, paid: offer.price, tradeIn: offer.tradeIn, moved: offer.moved, sold: offer.sold };
     }

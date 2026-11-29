@@ -1493,5 +1493,72 @@ await check('player-quotes-match-purchases', () => {
     assert.equal(ST.player.quoteRemove(w, 'utility', 0).reason, 'not_docked');
 });
 
+// ---- a planned course after the hull changed (course.js is optional for the core: decision H6) -------------
+
+function longHopWorld(S) {
+    const rangeOf = (id) => S.ships.stats(S.ships.create(id, { fit: 'default' })).range;
+    const w = at(fresh(), SHIPYARD);
+    money(w, 1e7);
+    const yard = S.player.shipyardStock(w, SHIPYARD).filter((r) => r.available);
+    const small = yard.slice().sort((x, y) => rangeOf(x.id) - rangeOf(y.id))[0];
+    const big = H.LIST.slice().sort((x, y) => rangeOf(y.id) - rangeOf(x.id))[0];
+    assert.ok(rangeOf(big.id) > rangeOf(small.id), 'a long-range and a short-range hull exist');
+    w.player.ship = S.ships.create(big.id, { fit: 'default', name: 'Far' });
+    const gal = S.galaxy.galaxy(SEED, w.loc.g);
+    const shortStats = S.ships.stats(S.ships.create(small.id, { fit: 'default' }));
+    const longStats = S.ships.stats(w.player.ship);
+    const target = gal.systems.map((s, index) => index).find((index) => index !== w.loc.s && S.routes.check(gal, w.loc.s, index, shortStats).reason === 'range'
+        && S.routes.check(gal, w.loc.s, index, longStats).reason !== 'range');
+    assert.ok(target !== undefined, 'a hop only the long-range hull can fly');
+    w.course = { g: w.loc.g, path: [w.loc.s, target], toG: null, day: w.day };
+    return { w, small, gal };
+}
+
+await check('course-after-buy-ship-without-course-module', () => {
+    assert.equal(typeof ST.course.step, 'function', 'course.js is part of the core load');
+    const { w, small } = longHopWorld(ST);
+    const keep = ST.course;
+    delete ST.course;
+    try {
+    const kept = jsonClone(w.course);
+    const r = ST.player.buyShip(w, SHIPYARD, small.id);
+    assert.equal(r.ok, true, r.reason);
+    eq(w.course, kept, 'without course.js the course is left as it is');
+    const pod = jsonClone(w);
+    pod.settings.difficulty = 'normal';
+    ST.ships.fit(pod.player.ship, 'utility', 0, 'escape_pod');
+    ST.world.launch(pod);
+    assert.equal(ST.world.death(pod, null).outcome, 'pod');
+    eq(pod.course, kept);
+    } finally { ST.course = keep; }
+});
+
+await check('course-after-buy-ship-with-course-module', () => {
+    const S = ST;
+    const flyable = (world) => {
+        const c = world.course;
+        if (!c) return true;
+        const gal = S.galaxy.galaxy(SEED, c.g);
+        const stats = S.ships.stats(world.player.ship);
+        for (let i = 0; i + 1 < c.path.length; i++) if (S.routes.check(gal, c.path[i], c.path[i + 1], stats).reason === 'range') return false;
+        return true;
+    };
+    const a = longHopWorld(S);
+    assert.equal(flyable(a.w), true, 'the long-range hull can fly the course');
+    const r = S.player.buyShip(a.w, SHIPYARD, a.small.id);
+    assert.equal(r.ok, true, r.reason);
+    assert.equal(flyable(a.w), true, 'a course the new hull cannot fly is planned anew or dropped');
+    assert.ok(!a.w.course || a.w.course.path.length > 2 || a.w.course.path[1] !== a.w.course.path[a.w.course.path.length - 1], 'not the old hop');
+    // the escape pod brings the short-range sparrow back
+    const b = longHopWorld(S);
+    b.w.settings.difficulty = 'normal';
+    b.w.player.insurance = 0;
+    S.ships.fit(b.w.player.ship, 'utility', 0, 'escape_pod');
+    S.world.launch(b.w);
+    assert.equal(S.world.death(b.w, null).outcome, 'pod');
+    assert.equal(b.w.player.ship.hull, 'sparrow');
+    assert.equal(flyable(b.w), true, 'after the pod the course fits the sparrow');
+});
+
 summary();
 

@@ -145,11 +145,6 @@
             }
         }
 
-        function installedSell(cur) {
-            if (!cur || !cur.item) return 0;
-            return ST.player.itemSellPrice(ctx.world(), ctx.dock(), cur.item) || 0;
-        }
-
         // Another empty slot of the same kind that takes the item (the core fits a second copy there).
         function spareSlot(row, cur) {
             const world = ctx.world();
@@ -173,13 +168,11 @@
                 spare = spareSlot(row, cur);
                 if (!spare || !row.ok) return { ok: false, reason: 'fitted' };
                 target = spare;
-            } else {
-                if (!row.ok) return { ok: false, reason: row.reason };
-                if (!row.fits) return { ok: false, reason: row.fitReason };
             }
+            // the core's quote is the only price: its refusal (stock, tech, fit, space, credits) is the reason shown
             const q = OM.quoteInstall(world, target.slot, target.index, row);
             if (!q.ok && q.reason && q.reason !== 'no_credits') return { ok: false, reason: q.reason, quote: q };
-            if (world.player.credits < q.total) return spare ? { ok: false, reason: 'fitted' } : { ok: false, reason: 'no_credits', quote: q };
+            if (!q.ok) return spare ? { ok: false, reason: 'fitted' } : { ok: false, reason: 'no_credits', quote: q };
             return spare ? { ok: true, reason: null, second: true, target: spare, quote: q } : { ok: true, reason: null, quote: q };
         }
 
@@ -391,7 +384,8 @@
             if (row && !locked) detailLine.textContent = itemName(row.id) + ' — ' + ctx.t(ST.equipment.descKey(row.id));
             // install / remove
             const chk = canInstall(row, cur);
-            const refund = cur && cur.item ? OM.quoteRemove(world, cur.slot, cur.index).refund : 0;
+            const rq = cur && cur.item ? OM.quoteRemove(world, cur.slot, cur.index) : null;
+            const refund = rq ? rq.refund : 0;
             // a refusal for lack of credits stays clickable: the shipwright answers
             const poor = !chk.ok && chk.reason === 'no_credits';
             installBtn.disabled = !chk.ok && !poor;
@@ -404,7 +398,8 @@
             else installBtn.textContent = row ? ctx.fill('startrader.outfit.install_price', { price: ctx.fmt.credits(gross) }) : ctx.t('startrader.outfit.install');
             installBtn.title = chk.ok || !chk.reason ? '' : (chk.reason === 'fitted' ? ctx.t('startrader.outfit.fitted') : g.reasonText(ctx, chk.reason));
             if (!installBtn.title && chk.quote && chk.quote.ammoCost > 0) installBtn.title = ctx.fill('startrader.outfit.install_ammo_note', { ammo: ctx.fmt.credits(chk.quote.ammoCost) });
-            removeBtn.disabled = locked || !cur || !cur.item;
+            removeBtn.disabled = locked || !rq || !rq.ok;
+            removeBtn.title = rq && !rq.ok && rq.reason ? g.reasonText(ctx, rq.reason) : '';
             removeBtn.textContent = cur && cur.item ? ctx.fill('startrader.outfit.remove_refund', { credits: ctx.fmt.credits(refund) }) : ctx.t('startrader.outfit.remove');
             // ammunition
             const eq = cur && cur.item ? ST.equipment.get(cur.item) : null;
@@ -549,7 +544,7 @@
             if (!chk.second && cur.item && cur.item !== row.id) {
                 state.busy = true;
                 const q = chk.quote;
-                const params = { old: itemName(cur.item), 'new': name, refund: ctx.fmt.credits(q ? q.refund : installedSell(cur)), ammo: ctx.fmt.credits(q ? q.ammoCost : 0) };
+                const params = { old: itemName(cur.item), 'new': name, refund: ctx.fmt.credits(q ? q.refund : 0), ammo: ctx.fmt.credits(q ? q.ammoCost : 0) };
                 g.confirm(ctx, 'startrader.outfit.replace_title', ctx.fill(q && q.ammoCost > 0 ? 'startrader.outfit.replace_ammo' : 'startrader.outfit.replace', params)).then(function (ok) {
                     state.busy = false;
                     if (ok && state.shown && !signal.aborted) run();
@@ -564,6 +559,12 @@
             const dock = ctx.dock();
             const cur = slotRow();
             if (!cur || !cur.item || !state.m || state.m.tier < 1 || state.busy) return;
+            const rq = OM.quoteRemove(world, cur.slot, cur.index);
+            if (!rq.ok) {
+                if (rq.reason) g.toast(ctx, g.reasonText(ctx, rq.reason), 'warn');
+                g.play(ctx, 'ui.error');
+                return;
+            }
             const name = itemName(cur.item);
             const run = function () {
                 const res = ST.player.sellItem(world, dock, cur.slot, cur.index);
@@ -572,7 +573,7 @@
             // selling a module is not undone: it is asked, as the replacement is
             state.busy = true;
             g.confirm(ctx, 'startrader.outfit.remove_title', ctx.fill('startrader.outfit.remove_confirm', {
-                item: name, credits: ctx.fmt.credits(OM.quoteRemove(world, cur.slot, cur.index).refund)
+                item: name, credits: ctx.fmt.credits(rq.refund)
             })).then(function (ok) {
                 state.busy = false;
                 if (ok && state.shown && !signal.aborted) run();

@@ -5,7 +5,9 @@
 
     // A lost WebGL context usually comes back within a moment; only a loss that lasts this long switches to the 2D view.
     const LOST_GRACE_MS = 4000;
-    const FALLBACK_TEXT = { software: 'startrader.view3d.fallback.software', lost: 'startrader.view3d.fallback.lost' };
+    const FALLBACK_TEXT = {
+        software: 'startrader.view3d.fallback.software', webgl2: 'startrader.view3d.fallback.webgl2', lost: 'startrader.view3d.fallback.lost'
+    };
 
     function create(S, hooks) {
         const told = { fail: false, lost: false };
@@ -23,10 +25,10 @@
             return S.ctx.texts && S.ctx.texts.t ? S.ctx.texts.t(ref) : ref;
         }
 
-        // Why ST.view3d.create gave nothing: 'software' has its own text, every other failure reads as an error.
+        // Why ST.view3d.create gave nothing: 'software' and 'webgl2' have their own texts, every other failure reads as an error.
         function failureReason() {
             const why = ST.view3d && ST.view3d.lastFailure;
-            return why === 'software' ? 'software' : 'error';
+            return why === 'software' || why === 'webgl2' ? why : 'error';
         }
 
         function notice(reason) {
@@ -64,9 +66,16 @@
             S.toast('startrader.view3d.restored', 'info');
         }
 
+        // The 3D view stayed too slow at its lowest tier: the player is told once and the game leaves the 3D view.
+        function onSlow() {
+            if (S.disposed) return;
+            S.toast('startrader.flow.view3dSlow', 'warn');
+            if (hooks.slow) hooks.slow();
+        }
+
         // The callbacks a view takes in its options. The view's own onFallback is left out: a lost context is judged here.
         function options() {
-            return { t: S.ctx.texts.t, onTier: onTier, onContextLost: onContextLost, onContextRestored: onContextRestored };
+            return { t: S.ctx.texts.t, onTier: onTier, onContextLost: onContextLost, onContextRestored: onContextRestored, onSlow: onSlow };
         }
 
         // A new view starts again from its own first tier.

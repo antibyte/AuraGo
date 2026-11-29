@@ -1046,6 +1046,30 @@ await gate('outfit-quote-ammo', CORE.concat(['screens-outfitter-model', 'screens
         checked += 1;
     }
     assert.ok(checked > 0 && withAmmo > 0, 'at least one ammunition weapon with a magazine was checked');
+    // one price rule: the screen carries no price formula of its own. Its quotes are the core's answers, and where the core
+    // cannot answer (here: the quote functions are taken away) the screen refuses instead of inventing a price.
+    const slotNow = ST.equipment.get(stock.map((r) => r.id).find((id) => ST.equipment.get(id) && ST.equipment.get(id).weapon)).slot;
+    const rowNow = stock.find((r) => ST.equipment.get(r.id).slot === slotNow);
+    const idxNow = world.player.ship.fit[slotNow].findIndex((x) => !x);
+    if (idxNow >= 0) {
+        const core = ST.player.quoteItem(world, slotNow, idxNow, rowNow.id);
+        const screen = O.quoteInstall(world, slotNow, idxNow, rowNow);
+        assert.equal(screen.total, core.total, 'the screen quote is the core quote');
+        assert.equal(screen.reason, core.reason, 'the screen shows the core reason');
+    }
+    const qi = ST.player.quoteItem;
+    const qr = ST.player.quoteRemove;
+    ST.player.quoteItem = undefined;
+    ST.player.quoteRemove = undefined;
+    try {
+        const none = O.quoteInstall(world, slotNow, 0, rowNow);
+        assert.equal(none.ok, false, 'no core quote: an install is refused, not priced by a copy of the formula');
+        assert.equal(O.quoteRemove(world, slotNow, 0).ok, false, 'no core quote: a removal is refused');
+        assert.equal(O.quoteRemove(world, slotNow, 0).refund, 0);
+    } finally {
+        ST.player.quoteItem = qi;
+        ST.player.quoteRemove = qr;
+    }
 });
 
 // R2/R3: Tab keeps its job at the outfitter and a modal dialog wraps it.
@@ -1133,6 +1157,49 @@ await gate('outfit-install-button', CORE.concat(['screens-outfitter-model', 'scr
     assert.ok(!btn.disabled && !btn.classList.contains('stt-is-disabled'), 'in reach: offered');
     screen.dispose();
     ctx.abort();
+});
+
+// H3: the settings say why 3D is missing and the 3D choice cannot be picked then.
+await gate('settings-view3d-note', CORE.concat(['screens-title', 'screens-menus']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-title', 'screens-menus']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    const run = (probe) => {
+        ST.view3d = probe === undefined ? undefined : { probe: () => probe };
+        const picked = [];
+        const ctx = screenCtx(H, world, ST.world.dock(world), { settings: { view: '3d', quality: 'auto' }, setSetting: (k, v) => picked.push([k, v]) });
+        const screen = ST.screens.settings.create(ctx);
+        screen.show({});
+        const note = screen.root.querySelector('.stt-set__viewnote');
+        const segs = screen.root.querySelectorAll('.stt-seg').filter((n) => n.textContent === dict['startrader.settings.view.3d'] || n.textContent === dict['startrader.settings.view.2d']);
+        const out = { note, text: note ? note.textContent : '', shown: !!note && !note.hidden, three: segs[0], two: segs[1], picked };
+        out.dispose = () => { screen.dispose(); ctx.abort(); };
+        return out;
+    };
+    let r = run({ webgl2: false, software: false, ok: false, reason: 'webgl2' });
+    assert.ok(r.shown, 'webgl2: the note is shown');
+    assert.equal(r.text, dict['startrader.view3d.unavailable.webgl2']);
+    assert.ok(r.three.classList.contains('stt-is-disabled'), 'the 3D choice is dimmed');
+    r.three.click();
+    assert.equal(r.picked.filter((p) => p[0] === 'view' && p[1] === '3d').length, 0, 'the 3D choice cannot be picked');
+    assert.equal(r.two.getAttribute('aria-checked'), 'true', 'the 2D view is shown as the one in use');
+    r.dispose();
+    r = run({ webgl2: true, software: true, ok: false, reason: 'software' });
+    assert.equal(r.text, dict['startrader.view3d.unavailable.software']);
+    r.dispose();
+    r = run({ webgl2: true, software: false, ok: false, reason: 'unsupported' });
+    assert.equal(r.text, dict['startrader.view3d.unavailable.webgl2'], 'every other reason names the missing WebGL 2');
+    r.dispose();
+    r = run({ webgl2: true, software: false, ok: true, reason: '' });
+    assert.ok(!r.shown, 'a fine machine gets no note');
+    assert.ok(!r.three.classList.contains('stt-is-disabled'));
+    r.two.click();
+    assert.equal(r.picked.filter((p) => p[0] === 'view' && p[1] === '2d').length, 1, 'the 2D choice is picked');
+    r.dispose();
+    r = run(undefined);
+    assert.ok(!r.shown, 'no probe: no note');
+    r.dispose();
 });
 
 // R5: docked, the digit keys belong to the hub's tabs; in flight the sections keep them.

@@ -541,6 +541,62 @@ needs('turntable-honours-isactive', ['ship-viewer'], () => {
     assert.ok(v.includes('napTimer') && /clearTimeout\(napTimer\)/.test(v) && /function wake\(\)/.test(v), 'the sleeping turntable cannot come back or leaks its timer');
 });
 
+// follow-up round (V3D): H1 fall-back by frame time, plumes by the 2D rule, hull colours of the 2D picture, the turntable's late model
+needs('slow-meter-fake-clock', ['view3d'], () => {
+    const { sb } = viewSandbox('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0)');
+    const make = sb.StarTrader.view3d.slowMeter;
+    assert.equal(typeof make, 'function', 'ST.view3d.slowMeter is missing');
+    const ok = { active: true, lowest: true, busy: false };
+    // runs `seconds` of frames of `dt` seconds with the state; returns how often the meter answered true
+    const run = (m, seconds, dt, st) => { let n = 0; for (let t = 0; t < seconds; t += dt) if (m.tick(dt, st)) n++; return n; };
+    let m = make();
+    assert.equal(run(m, 5, 0.2, ok), 0, 'the first 5 seconds after set-up must not count');
+    assert.equal(run(m, 12, 0.2, ok), 1, 'a mean of 200 ms at the lowest tier calls onSlow exactly once');
+    assert.equal(run(m, 30, 0.2, ok), 0, 'onSlow is never called again for the same view');
+    m = make(); run(m, 5, 0.01, ok);
+    assert.equal(run(m, 20, 0.05, ok), 0, 'a mean of 50 ms is fast enough');
+    assert.equal(run(m, 20, 0.082, ok), 1, 'a mean above 80 ms is too slow');
+    m = make(); run(m, 5, 0.01, ok);
+    assert.equal(run(m, 20, 0.2, Object.assign({}, ok, { lowest: false })), 0, 'frames at a higher tier do not count');
+    assert.equal(run(m, 20, 0.2, Object.assign({}, ok, { busy: true })), 0, 'frames with set-up work pending do not count');
+    assert.equal(run(m, 20, 0.2, Object.assign({}, ok, { active: false })), 0, 'frames while the view is inactive do not count');
+    // slow frames in pieces shorter than the window, interrupted by an inactive spell, never add up
+    m = make(); run(m, 5, 0.01, ok);
+    let hits = 0;
+    for (let i = 0; i < 6; i++) { hits += run(m, 3, 0.2, ok); hits += run(m, 1, 0.2, { active: false, lowest: true, busy: false }); }
+    assert.equal(hits, 0, 'an inactive spell restarts the window');
+    m = make(); run(m, 5, 0.01, ok); m.reset();
+    assert.equal(run(m, 4.5, 0.2, ok), 0, 'reset() (a new system) opens a new grace period');
+    const v = src.view3d;
+    assert.ok(/opts\.onSlow\(\)/.test(v) && /meter\.tick\(gap/.test(v) && /meter\.reset\(\)/.test(v), 'create() does not feed the meter and call opts.onSlow');
+});
+needs('plumes-follow-the-2d-rule', ['view3d-ships'], () => {
+    const s = src['view3d-ships'];
+    assert.ok(s.includes('3 * re * (0.6 + 0.8 * thr + (rec.boost ? 0.4 : 0))') && s.includes('(0.6 + 2.2 * burn)') && s.includes('const wid = 0.3 * size'), 'the plume size is not the 2D rule of drawGlows');
+    assert.ok(!/stats\.accel/.test(s) && /Number\.isFinite\(ent\.ctl\.thrust\)/.test(s), 'the burn must be ctl.thrust, never a change of speed');
+    assert.ok(/burn <= 0\.05\) continue/.test(s), 'a ship that does not burn still draws a cone');
+    assert.ok(/trailPos = new T\.BufferAttribute\(new Float32Array\(trailCap \* 3 \* 3\)/.test(s) && /s === 0 \? a : 0/.test(s), 'the trail ribbon has hard edges (three vertices per point, clear at both sides)');
+    assert.ok(/const view = smooth\(0\.45, 0\.95, sin\) \* smooth\(0\.7, 0\.97, eyeD \/ headD\)/.test(s) && /const reach = 1 - smooth\(0\.8 \* rec\.r, 2\.5 \* rec\.r/.test(s), 'the trail is not faded along the eye ray, towards the camera and with its length (the pole behind the own ship)');
+    const frag = s.slice(s.indexOf('const PLUME_FRAG'), s.indexOf('const TRAIL_VERT'));
+    assert.ok(/abs\(dot\(normalize\(vN\), normalize\(-vP\)\)\)/.test(frag) && /smoothstep\(0\.0, 0\.14, vT\)/.test(frag), 'the cone edge and its root are not soft');
+    const vert = s.slice(s.indexOf('const PLUME_VERT'), s.indexOf('const PLUME_FRAG'));
+    assert.ok(/along = abs\(dot\(flame, normalize\(-nozzle\)\)\)/.test(vert) && /p\.z \*= 1\.0 - 0\.9 \* smoothstep/.test(vert) && /vA = 1\.0 - smoothstep/.test(vert) && /\* vA;/.test(frag), 'the cone is not shortened when seen along its axis');
+});
+needs('ship-colours-follow-the-2d-sprite', ['view3d-sky'], () => {
+    const s = src['view3d-sky'];
+    const num = (n) => { const m = new RegExp('const ' + n + ' = ([0-9.]+);').exec(s); assert.ok(m, n + ' is missing'); return Number(m[1]); };
+    assert.ok(num('SHIP_ENV') >= 0.3 && num('SHIP_ENV') <= 0.6 && num('SHIP_HEMI') >= 2 && num('SHIP_FILL') >= 2, 'the fill of the shadow side is below what lifts a hull to its 2D colours');
+    assert.ok(num('SHIP_HEMI') <= 4 && num('SHIP_FILL') <= 3.5, 'the fill is so strong that the star no longer shades the hull');
+    assert.ok(s.includes('environmentIntensity = SHIP_ENV') && s.includes('near ? SHIP_HEMI : 0.25') && s.includes("DirectionalLight(new t3.Color('#e6e9fa'), SHIP_FILL)"), 'the lights do not use the constants');
+});
+needs('turntable-ignores-a-late-model-of-an-older-hull', ['ship-viewer'], () => {
+    // ST.models.instance() answers at once (the real model or a stand-in); a model that arrives later is announced by name through
+    // onChange and only the current hull's name rebuilds the instance, so no sequence number is needed
+    const v = src['ship-viewer'];
+    assert.ok(/ST\.models\.onChange\(\(name\) => \{\s*if \(name === 'ship:' \+ hull \|\| name === '\*manifest'\) buildInstance\(\);/.test(v), 'a model of another hull rebuilds the turntable');
+    assert.ok(/inst = ST\.models\.instance\(hull, livery\)/.test(v), 'the instance is not asked for synchronously');
+});
+
 // 20
 check('timers-paired', () => each((n, s) => {
     if (/requestAnimationFrame/.test(s)) assert.ok(/cancelAnimationFrame/.test(s), n + ' lacks cancelAnimationFrame');

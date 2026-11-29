@@ -11,6 +11,12 @@
         { c: '#ffe0b0', w: 3 }, { c: '#ffc48a', w: 2.2 }, { c: '#ff9c6a', w: 1.1 }
     ];
     const STAR_R = 90000;
+    /* Decision H4: the 2D picture of a hull is the reference for its colours. The faces that look away from the star get the baked
+       environment, a sky/ground hemisphere and a cool fill; together they are sized so that a hull's base colours read about as light
+       in 3D as in its sprite in every system, while the star still shades it. */
+    const SHIP_ENV = 0.4;
+    const SHIP_HEMI = 2.5;
+    const SHIP_FILL = 2.6;
     const FLARE_T = [0.4, 0.7, 1.1, 1.5];
     const FLARE_S = [0.12, 0.06, 0.2, 0.09];
     const FLARE_D = 100;
@@ -330,7 +336,7 @@
                 if (envRT) envRT.dispose();
                 envRT = pmrem.fromCubemap(cubeRT.texture);
                 K.near.scene.environment = envRT.texture;
-                if ('environmentIntensity' in K.near.scene) K.near.scene.environmentIntensity = 0.6;
+                if ('environmentIntensity' in K.near.scene) K.near.scene.environmentIntensity = SHIP_ENV;
             } else {
                 if (envRT) { envRT.dispose(); envRT = null; }
                 K.near.scene.environment = null;
@@ -582,12 +588,12 @@
             [K.near.scene, K.far.scene].forEach(function (sc) {
                 const near = sc === K.near.scene;
                 /* the ships sit in a blue-sky, warm-ground fill so the side away from the star stays readable */
-                const hl = new t3.HemisphereLight(new t3.Color(near ? '#8fa4d8' : pal.sky), new t3.Color(near ? '#3b2a24' : ground), near ? 0.4 : 0.25);
+                const hl = new t3.HemisphereLight(new t3.Color(near ? '#e8e4ec' : pal.sky), new t3.Color(near ? '#6a5a52' : ground), near ? SHIP_HEMI : 0.25);
                 sc.add(hl);
                 star.hemi.push(hl);
             });
             /* a soft cool light from over the camera's left shoulder (placed every frame): shape and detail on the shadow side */
-            star.fill = new t3.DirectionalLight(new t3.Color('#c4d2ff'), 0.7);
+            star.fill = new t3.DirectionalLight(new t3.Color('#e6e9fa'), SHIP_FILL);
             K.near.scene.add(star.fill);
             K.near.scene.add(star.fill.target);
         }

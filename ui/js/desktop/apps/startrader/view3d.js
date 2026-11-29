@@ -95,6 +95,34 @@
 
     function fail(reason) { api.lastFailure = reason; return null; }
 
+    /* Decision H1: a device that is too slow for 3D even at the lowest tier (a software renderer that hides its name). The meter is
+       fed one frame gap in seconds at a time; it answers true exactly once, when the mean gap over a window of `window` seconds is
+       above `limit`. The first `grace` seconds after reset() do not count, nor do frames at a higher tier, frames while set-up work is
+       pending, or frames while the view is inactive (those also restart the window). */
+    function slowMeter(o) {
+        o = o || {};
+        const limit = o.limit > 0 ? o.limit : 0.08;
+        const span = o.window > 0 ? o.window : 4;
+        const grace = o.grace >= 0 ? o.grace : 5;
+        let age = 0, acc = 0, time = 0, n = 0, fired = false;
+        function clear() { acc = 0; time = 0; n = 0; }
+        return {
+            reset() { age = 0; clear(); },
+            tick(dt, st) {
+                if (fired || !(dt > 0)) return false;
+                if (!st || !st.active) { clear(); return false; }
+                age += dt;
+                if (age < grace || !st.lowest || st.busy) { clear(); return false; }
+                acc += dt; time += dt; n++;
+                if (time < span) return false;
+                const slow = acc / n > limit;
+                clear();
+                if (slow) fired = true;
+                return slow;
+            }
+        };
+    }
+
     /* three.js warns when forceContextLoss finds no WEBGL_lose_context: ask the context first and skip a lost one. */
     function loseContext(r) {
         try {
@@ -162,6 +190,8 @@
         const req = { w: 0, h: 0, dpr: 1 };
         const applied = { dpr: 1 };
         const gov = { acc: 0, samples: [], slow: 0, fast: 0, clock: 0, cool: 0, blocked: {}, back: {} };
+        const meter = slowMeter();
+        let lastRenderAt = 0;
 
         const far = { scene: new T.Scene(), camera: new T.PerspectiveCamera(55, 16 / 9, 50, 150000) };
         const near = { scene: new T.Scene(), camera: new T.PerspectiveCamera(55, 16 / 9, 0.3, 12000) };
@@ -268,6 +298,7 @@
             if (!validTier(name) || (name === tier && !explicit)) return;
             tier = name;
             K.tier = name;
+            meter.reset();
             K.q = QUALITY[name];
             for (const n of PART_NAMES) {
                 const part = parts[n];
@@ -386,6 +417,7 @@
             K.galaxy = galaxy;
             K.palette = galaxy && galaxy.palette ? galaxy.palette : Object.assign({}, DEFAULT_PALETTE);
             sinceSet = 0;
+            meter.reset();
             { const pe = (s.ents || []).find((e) => e.id === s.playerId); K.origin.x = pe ? pe.x : 0; K.origin.y = pe ? pe.y : 0; }
             parts.cameras.snap();
             const ids = [];
@@ -623,6 +655,16 @@
             points = info.points;
             if (rawDt > 0) fps += (1 / rawDt - fps) * 0.1;
             frameMs = nowMs() - t0;
+            /* decision H1: the gap since the previous drawn frame, not the clamped step; a long gap means the view was not running */
+            const at = nowMs();
+            const gap = lastRenderAt > 0 ? (at - lastRenderAt) / 1000 : 0;
+            lastRenderAt = at;
+            const live = !frame.paused && !hyperActive && gap > 0 && gap < 1;
+            let busy = false;
+            if (live && tier === 'low') { try { busy = pending() > 0; } catch (_) { busy = false; } }
+            if (meter.tick(gap, { active: live, lowest: tier === 'low', busy }) && typeof opts.onSlow === 'function') {
+                try { opts.onSlow(); } catch (_) { /* callback only */ }
+            }
         }
 
         /* How many model loads are still outstanding for what the current scene shows (0: everything visible has its real model).
@@ -703,6 +745,6 @@
         };
     }
 
-    const api = { create, QUALITY, supported, probe, math, lastFailure: '' };
+    const api = { create, QUALITY, supported, probe, math, slowMeter, lastFailure: '' };
     ST.view3d = api;
 })(typeof window !== 'undefined' ? window : globalThis);

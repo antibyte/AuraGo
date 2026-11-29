@@ -307,7 +307,8 @@
             const sys = ST.galaxy.system(world.seed, g, r.s);
             const item = {
                 id: 'ev:' + r.flag + '@' + r.w.since, day: toDay, g: g, kind: 'war_demand',
-                text: ST.util.text('startrader.news.war_demand', { system: sys.name, dock: r.dock ? r.dock.name : sys.name }), art: K.ART.war_demand
+                text: r.dock ? ST.util.text('startrader.news.war_demand', { system: sys.name, dock: r.dock.name })
+                    : ST.util.text('startrader.news.war_demand.system', { system: sys.name }), art: K.ART.war_demand
             };
             world.flags[r.flag] = r.s + ':' + r.w.since;
             if (pushNews(world, item)) out.push(world.news[0]);
@@ -363,8 +364,10 @@
         const params = ev.kind === 'blockade' ? { system: sys.name } : { dock: dock ? dock.name : sys.name, system: sys.name };
         if (ev.commodity) params.goods = { commodity: ev.commodity };
         if (ev.kind !== 'blockade' && typeof ev.end === 'number') params.days = { days: Math.max(1, Math.round(ev.end - ev.start)) };
+        // a war-demand rumour about a system without a dockable body names the system once (its own text without {dock})
+        const key = 'startrader.rumour.event.' + ev.kind + (ev.kind === 'war_demand' && !dock ? '.system' : '');
         return {
-            text: ST.util.text('startrader.rumour.event.' + ev.kind, params), truth: truth, kind: 'event', systemId: sys.id,
+            text: ST.util.text(key, params), truth: truth, kind: 'event', systemId: sys.id,
             dockId: ev.dock, commodity: ev.commodity
         };
     }

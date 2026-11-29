@@ -29,7 +29,7 @@
         '  c *= mix(vec3(1.0), 1.0 + 0.06 * (c - vec3(mean)), smoothstep(0.4, 1.5, luma));',
         '  vec2 ar = vec2(uAspect, 1.0);',
         '  float v = length((vUv - 0.5) * ar) / (0.5 * length(ar));',
-        '  c *= 1.0 - 0.32 * smoothstep(0.45, 1.0, v);',
+        '  c *= 1.0 - 0.24 * smoothstep(0.45, 1.0, v);',
         '  c = mix(c, vec3(c.r * 1.2 + 0.08, c.g * 0.6, c.b * 0.6), clamp(uDamage, 0.0, 1.0) * smoothstep(0.55, 1.0, v));',
         '  c = mix(c, uFlashColor * 1.5, clamp(uFlash, 0.0, 1.0));',
         '  c += (hash(vUv * uRes + uSeed) - 0.5) * uGrain * (0.35 + luma);',

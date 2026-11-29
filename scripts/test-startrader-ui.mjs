@@ -187,7 +187,7 @@ const settleN = async (n = 6) => { for (let i = 0; i < n; i++) await settle(); }
 
 function stubHarness(opts = {}) {
     const env = makeEnv();
-    env.load((opts.real ? REAL_CORE : ['core', 'rng']).concat(['music-tracks', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow']));
+    env.load((opts.real ? REAL_CORE : ['core', 'rng']).concat(['music-tracks', 'flow-space-view', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow']));
     const ST = env.ST();
     const log = { advance: [], order: [], shows: [], toasts: [], modes: [], loops: [], plays: [], setSystem: 0, msgs: [], errors: [] };
     const doc = env.g.document;
@@ -937,6 +937,134 @@ await run('flow-overlay-class-hud-actions', ['flow-logic', 'flow', 'flow-space-l
     h3.ST.sim.step = () => { throw new Error('sim boom'); };
     h3.env.frames(3);
     assert.equal(h3.rootEl.classList.contains('stt-is-overlay'), true, 'fault');
+});
+
+// Follow-up round FLOW: view fall-back texts, the too-slow 3D view, course messages, a stale title, the close question over another question
+await run('flow-followup-view-course-close', ['flow-space-view', 'flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+    const stub3d = (h, log) => (o) => {
+        log.opts = o;
+        log.created += 1;
+        return {
+            kind: '3d', canvas: h.env.g.document.createElement('canvas'), setSystem: () => Promise.resolve(), render() {}, resize() {}, setQuality() {},
+            camera() { return Promise.resolve(); }, screenToWorld: () => null, dispose() { log.disposed += 1; }, hyper: () => Promise.resolve(), pending: () => 0
+        };
+    };
+    // H2: no WebGL 2 reads with its own text, an unknown failure with the generic one
+    for (const [why, key] of [['webgl2', 'startrader.view3d.fallback.webgl2'], ['software', 'startrader.view3d.fallback.software'], ['boom', 'startrader.view3d.fallback.error']]) {
+        const h = stubHarness();
+        h.appCtx.settings.view = '3d';
+        h.ST.view3d = { create: () => null, lastFailure: why };
+        await launchStub(h, 'normal');
+        assert.equal(h.log.toasts.filter((t) => t[0] === key).length, 1, 'the player reads ' + key);
+        assert.equal(h.log.toasts.filter((t) => t[0].indexOf('startrader.view3d.fallback.') === 0).length, 1, 'only one fall-back text for ' + why);
+    }
+    // H1: a view that reports itself too slow hands over to the 2D view, with a toast, and 3D is not chosen again by itself
+    {
+        const h = stubHarness();
+        const log = { created: 0, disposed: 0, opts: null };
+        h.appCtx.settings.view = '3d';
+        h.ST.view3d = { create: stub3d(h, log) };
+        let made2d = 0;
+        const create2d = h.ST.view2d.create;
+        h.ST.view2d.create = (o) => { made2d += 1; return create2d(o); };
+        await launchStub(h, 'normal');
+        assert.equal(log.created, 1, 'the flight starts in 3D');
+        assert.equal(typeof log.opts.onSlow, 'function', 'the view gets onSlow');
+        log.opts.onSlow();
+        assert.equal(h.log.toasts.filter((t) => t[0] === 'startrader.flow.view3dSlow' && t[1] === 'warn').length, 1, 'the player is told');
+        h.env.advance(50);
+        await settleN();
+        assert.equal(log.disposed, 1, 'the 3D view is gone');
+        assert.equal(made2d, 1, 'the 2D view took over');
+        assert.equal(h.flow.state().state, 'space', 'the flight goes on');
+        assert.equal(h.appCtx.settings.view, '3d', 'the saved choice is not overwritten');
+        h.flow.debug.dock();
+        await settleN();
+        h.flow.debug.launch();
+        await settleLaunch(h);
+        assert.equal(log.created, 1, 'the next flight does not try 3D by itself');
+        assert.equal(h.flow.debug.setView('3d'), '3d');
+        await settleLaunch(h);
+        assert.equal(log.created, 2, 'an explicit choice of 3D tries it again');
+    }
+    // item 3: what became of the course is told, from the launch, the jump and a loaded game
+    {
+        const h = stubHarness();
+        let answer = 'lost';
+        h.ST.course.step = () => answer;
+        await h.flow.debug.newGame({ difficulty: 'normal' });
+        h.flow.debug.launch();
+        await settleLaunch(h);
+        assert.equal(h.log.toasts.filter((t) => t[0] === 'startrader.map.course_lost' && t[1] === 'warn').length, 1, 'lost at the launch');
+        h.flow.debug.dock();
+        await settleN();
+        answer = 'replanned';
+        h.flow.debug.launch();
+        await settleLaunch(h);
+        assert.equal(h.log.toasts.filter((t) => t[0] === 'startrader.map.course_replanned').length, 1, 'replanned at the launch');
+        h.flow.debug.dock();
+        await settleN();
+        answer = 'onroute';
+        h.log.toasts.length = 0;
+        h.flow.debug.launch();
+        await settleLaunch(h);
+        assert.equal(h.log.toasts.filter((t) => t[0].indexOf('startrader.map.course_') === 0).length, 0, 'a course that holds says nothing');
+        h.flow.debug.dock();
+        await settleN();
+        answer = 'lost';
+        h.log.toasts.length = 0;
+        assert.equal(h.flow.actions.loadSlot('auto'), true);
+        assert.equal(h.log.toasts.filter((t) => t[0] === 'startrader.map.course_lost').length, 1, 'lost after loading');
+        const none = stubHarness();
+        delete none.ST.course;
+        await launchStub(none, 'normal');
+        assert.equal(none.flow.state().state, 'space', 'the flow works without the course module');
+    }
+    // item 4: a save that reads but has no dock is refused, and the title is rebuilt so its Continue button is not stale
+    {
+        const h = stubHarness();
+        let refreshed = 0;
+        const title = h.screens.title;
+        assert.ok(title, 'the title is built');
+        const refresh = title.refresh;
+        title.refresh = () => { refreshed += 1; return refresh(); };
+        h.storage.set('aurago.desktop.startrader.save.1.v1', JSON.stringify({ world: { v: 1, seed: 's', day: 1, player: { name: 'T', credits: 1, ship: { hull: 'sparrow', fuel: 1 }, passes: {}, cargo: {} }, loc: { g: 0, s: 0, dock: null, pos: null }, settings: { difficulty: 'normal' }, flags: {}, news: [], log: [], merchants: {} }, savedAt: 1 }));
+        assert.equal(h.flow.actions.loadSlot('1'), false);
+        assert.equal(h.flow.state().state, 'title');
+        assert.ok(refreshed >= 1, 'the title is rebuilt after a refused load');
+        assert.equal(h.log.toasts.some((t) => t[0] === 'startrader.slots.corrupt'), true);
+    }
+    // item 5: closing the window while another question is open leaves that question alone and asks nothing behind it
+    {
+        const h = stubHarness();
+        const asks = [];
+        await launchStub(h, 'normal');
+        h.appCtx.kit.confirm = (o) => { asks.push(o.message.key); return new Promise(() => {}); };
+        assert.equal(h.flow.actions.loadSlot('auto'), true, 'a question about loading in flight is open');
+        assert.deepEqual(asks, ['startrader.flow.loadInSpace']);
+        let closeAnswer;
+        h.flow.confirmClose().then((v) => { closeAnswer = v; });
+        await settleN();
+        assert.equal(closeAnswer, false, 'the window stays while a question is open');
+        assert.deepEqual(asks, ['startrader.flow.loadInSpace'], 'no second question waits behind the first');
+        const k = stubHarness();
+        const kAsks = [];
+        await launchStub(k, 'normal');
+        k.appCtx.kit.confirm = (o) => { kAsks.push(o.message.key); return Promise.resolve(false); };
+        k.appCtx.kit.modalOpen = () => true;
+        assert.equal(await k.flow.confirmClose(), false);
+        assert.deepEqual(kAsks, [], 'an open modal of the kit holds the question back');
+        k.appCtx.kit.modalOpen = () => false;
+        assert.equal(await k.flow.confirmClose(), false, 'with the screen clear the quit question is asked and a no keeps the game');
+        assert.deepEqual(kAsks, ['startrader.flow.quitSpace']);
+        assert.equal(k.flow.state().paused, false, 'nothing stays held after the no');
+        assert.equal(k.flow.state().state, 'space');
+        // the pause menu open: the question still comes and a no leaves the menu as it was
+        k.flow.actions.openOverlay('pause');
+        assert.equal(await k.flow.confirmClose(), false);
+        assert.deepEqual(kAsks, ['startrader.flow.quitSpace', 'startrader.flow.quitSpace']);
+        assert.equal(k.flow.state().overlay, 'pause', 'the pause menu is still there');
+    }
 });
 
 await run('flow-autosave-place', REAL_FILES.concat(['screens-title']), async () => {
