@@ -522,6 +522,9 @@ var externalReachOrdinary = []struct {
 	{"only shows the project in the desktop; the jobs that spend money are create, revise and render in unattendedReachOperations", map[string][]string{
 		"storymaker": {"open"},
 	}},
+	{"change only the owner's TubeWatch channel list; the summary that spends model tokens is summarize_video in unattendedReachOperations", map[string][]string{
+		"tubewatch": {"add_channel", "set_mode"},
+	}},
 }
 
 func TestExternalReachOperationsAreClassified(t *testing.T) {

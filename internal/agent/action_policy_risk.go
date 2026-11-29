@@ -82,6 +82,7 @@ var unattendedReachOperations = map[string]map[string]struct{}{
 	"virtual_workspace": policyNameSet("exec", "start_job", "job_input"),
 	"virtual_computers": policyNameSet("exec"),
 	"storymaker":        policyNameSet("create", "revise", "render"), // A job spends model tokens and voice budget.
+	"tubewatch":         policyNameSet("summarize_video"),            // A manual summary ignores the daily limit and spends model tokens.
 }
 
 // Home Assistant domains whose services open, unlock, disarm, run user-defined

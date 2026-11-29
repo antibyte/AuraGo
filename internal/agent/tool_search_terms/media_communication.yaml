@@ -128,6 +128,9 @@ transcribe_audio:
 tts:
   en: ["text to speech", "TTS", "read aloud", "speak this text", "voice reply", "generate speech audio", "ElevenLabs", "voice mode", "out loud", "read out loud"]
   de: ["Text vorlesen", "Sprachausgabe", "Text in Sprache", "vorlesen lassen", "Sprachantwort", "Audio aus Text", "Stimme erzeugen", "laut vorlesen"]
+tubewatch:
+  en: ["TubeWatch", "follow YouTube channel", "YouTube channel watch list", "YouTube subscriptions", "import Takeout subscriptions", "unseen YouTube uploads", "summarize YouTube uploads", "YouTube channel feed"]
+  de: ["TubeWatch App", "YouTube-Kanal folgen", "YouTube-Kanäle beobachten", "YouTube-Abos", "Takeout-Abos importieren", "ungesehene YouTube-Uploads", "YouTube-Uploads zusammenfassen", "Kanalliste YouTube"]
 video_download:
   en: ["download video", "yt-dlp", "search videos", "video subtitles", "video captions", "extract audio from video URL", "transcribe online video", "video info"]
   de: ["Video herunterladen", "Videos suchen", "Untertitel holen", "Video Metadaten", "Audio aus Video-URL", "Online-Video transkribieren", "YouTube herunterladen"]

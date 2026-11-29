@@ -246,6 +246,11 @@ func a2aDesktopWrite(tc ToolCall) bool {
 		// status and list only read. create, revise, render and open change the owner's desktop or start
 		// paid jobs. An empty or unknown operation fails closed like the desktop tools.
 		return !oneOf(tc.Operation, "status", "list")
+	case "tubewatch":
+		// list_new and list_channels only read. The other operations change the
+		// owner's channel list or start a summary that spends model tokens; an
+		// empty or unknown operation fails closed like the desktop tools.
+		return !oneOf(tc.Operation, "list_new", "list_channels")
 	case "virtual_desktop_app_install":
 		return true // The dispatcher forces the operation to install_app.
 	case "code_studio_workspace":

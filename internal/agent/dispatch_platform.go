@@ -312,6 +312,8 @@ func dispatchPlatform(ctx context.Context, tc ToolCall, dc *DispatchContext) (st
 			return dispatchRetroGames(ctx, tc, dc)
 		case "storymaker":
 			return dispatchStorymaker(ctx, tc, dc)
+		case "tubewatch":
+			return dispatchTubeWatch(ctx, tc, dc)
 		case "ecalc":
 			return dispatchECalc(ctx, tc, dc)
 		case "co_agent", "co_agents":
