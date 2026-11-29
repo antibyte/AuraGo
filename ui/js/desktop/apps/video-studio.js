@@ -149,7 +149,7 @@
  <aside class="vs-library" aria-label="${label('library', 'Library')}">
   <div class="vs-tabs" role="tablist" aria-label="${label('library', 'Library')}">${tab('media', 'film', 'media', 'Media')}${tab('text', 'text', 'textTab', 'Text')}${tab('stickers', 'sticker', 'stickersTab', 'Stickers')}${tab('effects', 'effects', 'effectsTab', 'Effects')}${tab('ai', 'sparkle', 'aiTab', 'AI')}</div>
   <div class="vs-tab-panel vs-media-panel" data-panel="media" role="tabpanel" id="vs-panel-${s.id}-media" aria-labelledby="vs-tab-${s.id}-media">
-   <div class="vs-import"><button type="button" class="vs-import-main" data-action="upload">${icon('upload', 16)}<span>${label('upload', 'Upload')}</span></button><button type="button" data-action="browse">${icon('folder', 16)}<span>${label('browseShort', 'From files')}</span></button><input type="file" data-file-input accept="video/*,audio/*,image/png,image/webp,.cube" multiple hidden></div>
+   <div class="vs-import"><button type="button" class="vs-import-main" data-action="upload">${icon('upload', 16)}<span>${label('upload', 'Upload')}</span></button><button type="button" data-action="browse">${icon('folder', 16)}<span>${label('browseShort', 'From files')}</span></button><button type="button" class="vs-import-voice" data-action="open-voiceover" hidden>${icon('audio', 16)}<span>${label('voiceover.button', 'Voiceover')}</span></button><input type="file" data-file-input accept="video/*,audio/*,image/png,image/webp,.cube" multiple hidden></div>
    <div class="vs-media-tools"><label class="vs-search">${icon('search', 15)}<input type="search" data-search placeholder="${label('searchMedia', 'Search media')}" aria-label="${label('searchMedia', 'Search media')}"></label><div class="vs-filter" role="group" aria-label="${label('filterMedia', 'Filter media')}" data-filters></div></div>
    <div class="vs-media-bar" data-media-bar></div>
    <div class="vs-asset-grid" data-assets></div>
@@ -430,7 +430,7 @@
         markStudioReady(s);
     }
     function disableWriteControls(s) {
-        s.app.querySelectorAll(['new-project', 'save', 'export', 'upload', 'browse', 'add-media', 'add-title'].map(action => `[data-action="${action}"]`).join(',') + ',[data-sticker],[data-place-asset],[data-canvas]').forEach(control => { control.disabled = true; });
+        s.app.querySelectorAll(['new-project', 'save', 'export', 'upload', 'browse', 'add-media', 'add-title', 'open-voiceover'].map(action => `[data-action="${action}"]`).join(',') + ',[data-sticker],[data-place-asset],[data-canvas]').forEach(control => { control.disabled = true; });
     }
     // The project manager asks for storage sizes (`{ sizes: true }`); the popover keeps the cheap list.
     async function loadProjects(s, options = {}) {
@@ -518,7 +518,7 @@
         if (stage) stage.classList.add('vs-no-project');
         const timeline = s.q('[data-timeline]'); if (timeline) timeline.replaceChildren();
         s.app.classList.add('vs-without-project');
-        s.app.querySelectorAll('[data-action="upload"],[data-action="browse"],[data-action="add-title"],[data-sticker]').forEach(control => { control.disabled = true; });
+        s.app.querySelectorAll('[data-action="upload"],[data-action="browse"],[data-action="add-title"],[data-action="open-voiceover"],[data-sticker]').forEach(control => { control.disabled = true; });
         renderAssets(s);
         P.renderEffectsLibrary(s);
     }
@@ -591,7 +591,9 @@
         renderJobs(s);
         s.q('[data-transport-time]').textContent = '/ ' + I().formatTime(projectDuration(s), s.project);
         if (s.readonly) s.q('.vs-import').setAttribute('aria-disabled', 'true'); else s.q('.vs-import').removeAttribute('aria-disabled');
-        s.app.querySelectorAll('[data-action="upload"],[data-action="browse"],[data-action="add-title"],[data-sticker]').forEach(control => { control.disabled = s.readonly; });
+        s.app.querySelectorAll('[data-action="upload"],[data-action="browse"],[data-action="add-title"],[data-action="open-voiceover"],[data-sticker]').forEach(control => { control.disabled = s.readonly; });
+        const voiceButton = s.q('[data-action="open-voiceover"]');
+        if (voiceButton) voiceButton.hidden = !(s.status && s.status.voiceover && s.status.voiceover.available);
         if (s.readonly) {
             s.q('[data-inspector]').querySelectorAll('input,select,textarea,button:not([data-marker-jump])').forEach(control => { control.disabled = true; });
             s.q('[data-file-input]').disabled = true;
@@ -837,6 +839,7 @@
         else if (action === 'add-title') addTitle(s, button.dataset.preset || 'title');
         else if (action === 'apply-text') { if (s.selectedClipId) applyTextArtwork(s, s.selectedClipId); }
         else if (action === 'open-ai') openAI(s);
+        else if (action === 'open-voiceover') P.openVoiceover(s);
         else if (action === 'toggle-fine') { s.fineOpen = button.getAttribute('aria-expanded') !== 'true'; renderInspector(s); syncInspectorLock(s); s.q('[data-action="toggle-fine"]')?.focus(); }
         else if (action === 'crop-mode') P.setCropMode(s, !s.cropMode);
         else if (action === 'mask-mode') P.setMaskMode(s, !s.maskMode);
