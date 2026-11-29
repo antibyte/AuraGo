@@ -186,7 +186,7 @@ type Style struct {
 	Captions bool   `json:"captions"`
 	Rhythm   string `json:"rhythm,omitempty"` // "" | calm | standard | lively; Go never writes a default
 	AutoSFX  bool   `json:"auto_sfx,omitempty"`
-	Compose  string `json:"compose,omitempty"` // "" | v2: the composition rules of the player (caption-safe floor, hero prop, push-in); only agent projects set it
+	Compose  string `json:"compose,omitempty"` // "" | v2 | v3: the composition rules of the player (caption-safe floor, hero prop, push-in); only agent projects set it
 }
 
 // UnmarshalJSON defaults captions to true when a style object omits the key.
@@ -538,4 +538,16 @@ func containsName(list []string, s string) bool {
 		}
 	}
 	return false
+}
+
+// ComposeLevel is the composition level of a style.compose value: 0 for "", 2 for "v2", 3 for "v3". Level 3 keeps every
+// level 2 rule, so callers test for >= 2.
+func ComposeLevel(compose string) int {
+	switch compose {
+	case "v2":
+		return 2
+	case "v3":
+		return 3
+	}
+	return 0
 }

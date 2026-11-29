@@ -87,6 +87,14 @@ func TestStyleComposeIsWrittenOnlyWhenSetAndAcceptsOnlyV2(t *testing.T) {
 	}
 
 	s.Style.Compose = "v3"
+	if issues := Validate(&s, cat, DefaultLimits()); HasErrors(issues) {
+		t.Fatalf("v3 is valid: %s", dump(issues))
+	}
+	if ComposeLevel("v3") != 3 || ComposeLevel("v2") != 2 || ComposeLevel("") != 0 {
+		t.Error("ComposeLevel values")
+	}
+
+	s.Style.Compose = "v4"
 	found := false
 	for _, is := range Validate(&s, cat, DefaultLimits()) {
 		if is.Path == "/style/compose" && is.Severity == SeverityError {
@@ -94,7 +102,7 @@ func TestStyleComposeIsWrittenOnlyWhenSetAndAcceptsOnlyV2(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Error("compose v3 must be refused at /style/compose")
+		t.Error("compose v4 must be refused at /style/compose")
 	}
 
 	// ApplyDefaults never sets it.

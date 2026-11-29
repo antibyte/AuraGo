@@ -431,7 +431,7 @@ func (s *Studio) runCheck(ctx context.Context) (CheckReport, string, error) {
 // test of the stills both take them from here, so the test runs the rule the agent runs.
 func StoryLayoutOptions(story *Story) LayoutOptions {
 	return LayoutOptions{
-		CaptionRule:   story.Style.Compose == "v2" && story.Style.Captions && story.Format.Aspect != "9:16",
+		CaptionRule:   ComposeLevel(story.Style.Compose) >= 2 && story.Style.Captions && story.Format.Aspect != "9:16",
 		CaptionExempt: captionExemptScenes(story),
 		Aspect:        story.Format.Aspect,
 	}

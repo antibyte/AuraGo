@@ -71,10 +71,11 @@ func TestCheckHoldsNo916FilmToTheCaptionRule(t *testing.T) {
 		return CompileSummary{Available: true, DurationMS: 8000, StoryboardScenes: 2, Layout: []LayoutScene{sc, layoutScene("s2", 1)}}, nil
 	})
 	saveFixture(t, ps, projectID, "agent-varied")
+	compose := "v2"
 	codesFor := func(aspect string) []string {
 		raw, _, _ := ps.LoadStory(context.Background(), projectID)
 		s := mustDecode(t, string(raw))
-		s.Style.Compose = "v2"
+		s.Style.Compose = compose
 		s.Style.Captions = true
 		s.Format.Aspect = aspect
 		out, err := CanonicalJSON(s)
@@ -99,6 +100,10 @@ func TestCheckHoldsNo916FilmToTheCaptionRule(t *testing.T) {
 	}
 	if codes := codesFor("16:9"); !slices.Contains(codes, CodeCaptionOverlap) {
 		t.Fatalf("the same 16:9 film must be flagged: %v", codes)
+	}
+	compose = "v3"
+	if codes := codesFor("16:9"); !slices.Contains(codes, CodeCaptionOverlap) {
+		t.Fatalf("a v3 film keeps the v2 caption rule: %v", codes)
 	}
 }
 

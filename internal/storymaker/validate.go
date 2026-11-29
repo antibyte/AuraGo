@@ -242,9 +242,9 @@ func (v *validator) format() {
 func (v *validator) style() {
 	st := &v.s.Style
 	switch st.Compose {
-	case "", "v2":
+	case "", "v2", "v3":
 	default:
-		v.errorf(CodeInvalidValue, "/style/compose", fmt.Sprintf("The composition %q is not supported.", clip(st.Compose, 20)), `Leave "compose" out, or use "v2".`)
+		v.errorf(CodeInvalidValue, "/style/compose", fmt.Sprintf("The composition %q is not supported.", clip(st.Compose, 20)), `Leave "compose" out, or use "v2" or "v3".`)
 	}
 	if st.Palette == "" {
 		v.errorf(CodeMissingField, "/style/palette", "The style needs a palette.", `Add "style": {"palette":"sunny","font":"default","captions":true}.`)
