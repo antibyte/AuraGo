@@ -1,4 +1,4 @@
-# StarTrader — Virtual Desktop game modules
+# StarTrader: Virtual Desktop game modules
 
 Read this before you touch `ui/js/desktop/apps/startrader/`. The operator and feature guide is
 `../../../../../documentation/startrader.md`; the player's chapter is
@@ -9,8 +9,8 @@ Read this before you touch `ui/js/desktop/apps/startrader/`. The operator and fe
 ## What the game is
 
 A built-in offline game: app id `startrader`, window global `StarTraderApp` (`render`, `dispose`, `debug`),
-category `games`. Namespace `window.StarTrader`. Every file is one classic script in one IIFE. There are 98
-modules in the load order; `app.js` is last. No ES modules, no dynamic `import(`.
+category `games`. Namespace `window.StarTrader`. Every file is one classic script in one IIFE. There are 105
+modules in the load order (45 core, 60 DOM); `app.js` is last. No ES modules, no dynamic `import(`.
 
 ## Load order: three places must agree
 
@@ -18,7 +18,7 @@ modules in the load order; `app.js` is last. No ES modules, no dynamic `import(`
    vendor list. The test kit (`scripts/startrader-test-kit.mjs`) and the dev server read it.
 2. `ui/js/desktop/core/module-loader.js`, the `startrader` entry: the six stylesheets and every script, in the
    same order.
-3. `ui/desktop_startrader_test.go`: `startraderModuleCount` (currently 98) and the rule that `app.js` is last.
+3. `ui/desktop_startrader_test.go`: `startraderModuleCount` (currently 105) and `startraderCoreCount` (currently 45), and the rule that `app.js` is last.
    The guard also compares the loader's script list with `modules.json`.
 
 A new file needs a row in `modules.json` and a line in the loader, and the count in the Go guard changes with it.
@@ -42,8 +42,8 @@ The modules whose `kind` is `core` in `modules.json` run in Node. The Go guard r
 
 ## Rules for every game file
 
-- No `.innerHTML`, no `eval(`, no `new Function`, and no `http://` or `https://` strings (the Go guard checks the first
-  two and the URLs).
+- No `.innerHTML`, `.outerHTML`, `insertAdjacentHTML` or `document.write`, no `eval(`, no `new Function`, no `import(`,
+  no `XMLHttpRequest`, and no `http://` or `https://` strings (the Go guard checks all of them).
 - `fetch(` only in `art.js`, `models.js` and `app.js` (the guard enforces this).
 - A file stays below 1 000 lines. The guard logs a warning at 1 000 and fails at 1 100.
 - The DOM is built with the `el` helper of `ST.kit` (`createElement` and `textContent`).
@@ -67,6 +67,11 @@ The modules whose `kind` is `core` in `modules.json` run in Node. The Go guard r
   fills a missing translation with English on disk. At run time the game falls back to English for a missing key.
 - Names of places, people, factions and ships are generated and never translated.
 - A translation must keep the placeholders of its English text; the Go parity test compares them.
+- A literal that ends in `.` or `_` is a key prefix built at run time. The Go parity test requires at least one key in
+  `en.json` that starts with it.
+- A missing translation, an empty value or a key that `en` does not have is a problem for `--check` and for the write
+  mode (both exit 1). The game falls back to the English text at run time; the tool never writes English into a
+  locale file.
 
 ## Presentation rules
 
@@ -93,23 +98,23 @@ The modules whose `kind` is `core` in `modules.json` run in Node. The Go guard r
 | Prices, spreads, tax, haggling, legality | `economy.js` (constants `K`), `economy-trade.js` |
 | Events, news, rumours | `events.js` |
 | Merchants, officials, captains | `npc.js` |
-| Credits, cargo, reputation, ranks, services | `player.js`, `player-services.js` |
+| Credits, cargo, reputation, ranks, services, outfitter prices | `player.js`, `player-services.js` (`quoteItem`, `quoteRemove`) |
 | Crimes, status, fines, bribes, marques, scans | `law.js` (`CRIMES`, `BRIBE_BASE`) |
 | Mission templates, chains, threat pools | `missions-data.js`; generation `missions-gen.js`; state `missions.js` |
 | Hail trees and port talks | `dialogue-data.js`, `dialogue-data-port.js`; variables `dialogue-vars.js`; engine `dialogue.js` |
-| Simulation constants | `sim.js` (`C`); flight `sim-flight.js`; weapons `sim-weapons*.js`; AI `sim-ai*.js`; traffic `sim-traffic.js`; hails `sim-hails.js` |
+| Simulation constants | `sim.js` (`C`); the player's own actions (hail, call for help, board, cloak) `sim-services.js`; flight `sim-flight.js`; weapons `sim-weapons*.js`; AI `sim-ai*.js`; traffic `sim-traffic.js`; hails `sim-hails.js` |
 | Keys and pad buttons | `input.js` (`BINDINGS`, `CONTINUOUS`, `PAD_EDGES`); the flight actions `flow-space-actions.js` |
-| States, overlays, transitions, autosave points | `flow.js` (`TRANSITIONS`, `OVERLAYS_IN`, `FORCED_AUTOSAVES`) |
-| Flight loop, events routed to view, sound, HUD, law, missions | `flow-space.js`, `flow.js` (`routeEvent`) |
+| States, overlays, transitions, autosave points | `flow-logic.js` (`TRANSITIONS`, `OVERLAYS_IN`, `FORCED_AUTOSAVES`, `MAX_OVERLAYS`); `flow.js` runs them |
+| Flight loop, events routed to view, sound, HUD, law, missions | `flow-space.js`, `flow.js` (`routeEvent`); the flight actions and the strained jump question `flow-space-actions.js`; the loading card `flow-space-loading.js` |
 | Save export, import, slots, trimming | `save.js` (`K`); validation of a loaded world `save-clamp.js` |
-| Settings keys and defaults | `flow.js` (`DEFAULTS`, `ENUMS`) |
+| Settings keys and defaults | `flow-logic.js` (`DEFAULTS`, `ENUMS`, `sanitize`) |
 | Music situations and templates | `music-tracks.js` (`SITUATIONS`, `ARCHETYPES`); host `music.js`; frame `strudel-player.js` |
-| Ship and prop pictures, liveries | `ship-art.js` (`recolour`), `prop-art.js` (station rule, buoys) |
+| Ship and prop pictures, liveries, the rules both views share | `ship-art.js` (`recolour`, `DAMAGE`, `wreckSpin`, `blastOf`, `stanceColor`), `prop-art.js` (station rule, buoys) |
 | Models, manifest, stand-ins | `models.js`, `models-props.js` |
 | Atlas and sheets | `art.js` |
-| Tactical and 3D view | `view2d*.js`; `view3d*.js` (quality tiers in `view3d.js`) |
+| Tactical and 3D view | `view2d*.js` (the 2D sky in `view2d-sky.js`); `view3d*.js` (quality tiers in `view3d.js`); the sky colours of both views in `sky-palette.js` (`ST.skyPalette.of`) |
 | Star map | `map-view*.js`, `map-math.js`, `screens-map*.js`; route and course in `course.js` |
-| Dock screens | `screens-hub.js`, `screens-market.js`, `screens-shipyard.js`, `screens-outfitter.js`, `screens-cantina.js`, `screens-admin.js`, `screens-status.js`, `screens-comm.js`, `screens-end.js` |
+| Dock screens | `screens-hub.js`, `screens-market.js`, `screens-shipyard.js`, `screens-outfitter-model.js` (the outfitter's model and its quotes), `screens-outfitter.js`, `screens-cantina.js`, `screens-admin.js`, `screens-status.js`, `screens-comm.js`, `screens-end.js` |
 
 ## Traps this project already hit
 
@@ -130,6 +135,26 @@ The modules whose `kind` is `core` in `modules.json` run in Node. The Go guard r
 - **Missing art is normal.** Every consumer works with no manifest and no files (stand-ins and generated silhouettes). Do not
   make a missing file an error.
 
+- **Prices have one rule.** `ST.player.quoteItem` and `ST.player.quoteRemove` are the outfitter's price rule, and
+  `buyItem` and `sellItem` apply it. The screens show the quotes and never compute a price.
+- **The debug API is behind a switch.** `StarTraderApp.debug` exists only when `window.StarTraderDebug === true` was set
+  before `app.js` ran. The harness page sets it; the shipped desktop never does, so no shipped code may depend on it.
+- **One game at a time.** A second StarTrader window runs nothing and writes nothing; it draws the card of `renderCard`.
+  The desktop passes `setWindowBeforeClose`, `focusWindow` and `isActive` in the StarTrader branch of `renderAppContent`
+  (`ui/js/desktop/core/menus-and-routing.js`). Every loop that runs by itself must stop while `isActive()` is false.
+- **Autosave reasons.** Every autosave reason is listed in `FORCED_AUTOSAVES`, so the two-second gap of
+  `AUTOSAVE_MIN_GAP_MS` applies to none of them. A reason that has to wait must be left out of that list on purpose.
+- **Strained jumps.** The jump key asks the player before a lane hop with too little fuel (`strainAction` in
+  `flow-space-actions.js`). `ST.sim.requestJump(sim, world, toS, { strain: true })` records the strain in `sim.end.strain`,
+  and `ST.world.jump` applies it when it gets `strain` or finds `sim.end.strain`. Both must give the same result.
+- **Stylesheets.** The Go guard refuses a remote `url()` in the StarTrader sheets. `desktop-app-startrader.css` uses two
+  local font files. The film grain is not an image in a sheet: `ST.kit.installGrain` sets `--stt-grain-tile` on the game
+  root, to a tile drawn on a canvas.
+- **Escape sequences in written files.** The Write and Edit tools turn escape sequences typed into file content (a
+  backslash followed by u, and a backslash followed by x) into the real characters. Once this put a NUL byte and a
+  direction-override character into a test file. Build such characters in code with `String.fromCodePoint`, and after
+  a change run `git ls-files --eol` and look for `-text`: git treats such a file as binary.
+
 ## Verify
 
 ```text
@@ -140,6 +165,8 @@ node scripts/startrader-i18n.mjs                         # regenerate ui/lang/st
 go test ./ui -run '(?i)startrader' -count=1              # registration, loader order, core rules, prefixes, locales
 go test ./internal/server -run '(?i)startrader' -count=1 # the Strudel route
 AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run TestStarTraderStrudelBrowser -count=1   # needs Chrome or Edge
+AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopStarTraderBrowser -count=1               # the harness page, headless Chrome
+node scripts/test-startrader-soak.mjs                    # a bot plays whole careers (ST_SOAK_DAYS, ST_SOAK_SEEDS, ST_SOAK_ONLY)
 node scripts/startrader-dev-server.mjs                   # then open /harness in the browser (see the feature guide)
 ```
 

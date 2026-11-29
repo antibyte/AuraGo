@@ -1,4 +1,4 @@
-# StarTrader assets — model, picture and text pipeline
+# StarTrader assets: model, picture and text pipeline
 
 This folder holds the scripts and sources that turn the StarTrader art and models into the files the game ships. The
 feature guide, with the full step list and the commands, is `../../documentation/startrader.md` (section "Asset pipeline").

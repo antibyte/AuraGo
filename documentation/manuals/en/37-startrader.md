@@ -1,4 +1,4 @@
-# Chapter 37: StarTrader — trading, flying and getting away with it
+# Chapter 37: StarTrader. Trading, flying and getting away with it
 
 StarTrader is a space trading game that lives on the Virtual Desktop. You fly a ship between the
 worlds of a seeded universe, buy goods where they are cheap, sell them where they are dear, and meet
@@ -90,7 +90,8 @@ up. Your own trades move the stock, so no route stays profitable forever.
 
 Stolen cargo is hot. Lawful markets pay less for it and may report you. Fences pay well for it. Watch the
 news and the cantina rumours for shortages, festivals, strikes and wars, but remember that some rumours
-are wrong. Prices you have seen are remembered, so you can plan a route before you jump.
+are wrong. Prices you have seen are remembered, so you can plan a route before you jump. News lines name
+the place once, as in "Dock (System): shortage of ...", and give durations in whole days.
 
 ### Shipyard
 
@@ -122,6 +123,10 @@ cheaper one in the same slot, and the old one is refunded at half its price. Amm
 mines is bought here too. The outfitter also repairs and refuels; repairs are cheaper at better ports and
 dearer where there is no shipyard.
 
+The price on the **Install** button is what you pay: the item, the ammunition that fills a new launcher, less the
+refund for the item it replaces. **Remove** names its refund and asks first. The keys **[** and **]** step through
+the slots, and the arrow keys step through the tabs.
+
 ### Cantina
 
 The bartender talks to you. Ask for news or a rumour, and check the mission board. You can carry up to six
@@ -145,12 +150,19 @@ The admin office belongs to the faction that owns the system. Its tabs cover:
 The star map has three modes: the **system** you are in, the **galaxy** with its systems, and the
 **universe** with its galaxies and gates. The overlays are Chart (the plain map), Political (who owns each
 system), Economy, Security and Prices. Plot a route to a system: the route tells you the jumps, the fuel and
-the days. In flight, **J** jumps to the next system on the route.
+the days. In flight, **J** jumps to the next system on the route. In a tight system the inner orbits are drawn
+further apart, and the legend says so. Double stars are drawn with their companion. A planned course that the ship
+can no longer fly, for example after it has bought a hull with a shorter range, is planned again or dropped, and
+the game says so.
 
 ## Flying
 
 You fly in the real-time space view after you launch. The ship keeps drifting a little, like an arcade craft,
 so turn early and brake before you arrive.
+
+The 2D and the 3D view show the same scene: the same sky colour for each system, the same damage smoke, the same
+drifting wrecks and explosion sizes, and far ships as dots in the colour of their stance. The radar is north-up in
+the 2D view and turns with your heading in the 3D view.
 
 ### Controls
 
@@ -169,6 +181,7 @@ Keyboard in flight:
 | T | Target the nearest ship |
 | Tab | Cycle through all targets |
 | H | Hail the target |
+| G | Call for help |
 | L | Request docking |
 | J | Jump (or pass through a gate) |
 | P | Autopilot to the selected body or the jump point |
@@ -243,6 +256,11 @@ A jump takes you to another system of the same galaxy.
 
 The hyperspace tunnel lasts about three seconds. Refuel at a port before you go far.
 
+**Strained jump.** If a jump along a hyperlane needs more fuel than you have in the tank, the game asks first. The
+question names the damage, in points and per cent of the hull, and the days of the trip. A strained jump empties the
+tank, damages the hull and takes 1.5 times as long. The hull keeps at least one point, so the ship is not destroyed
+by it.
+
 ### Gates
 
 Some systems have a gate to a neighbouring galaxy. Fly within 600 units of the gate, slowly (below 120 units
@@ -260,9 +278,16 @@ allowance; turrets track on their own. Missiles follow their target.
 - **Ion weapons** disable a ship without destroying it. A disabled ship can be boarded: fly alongside it, slowly,
   and press **B**.
 - A destroyed ship drops **cargo pods**. Fly over a pod to scoop it up.
+- Shots, beams and missiles stop at stars, planets and stations. Gates do not stop them.
 - **Hail (H)** opens the comm panel. A pirate, police officer, trader or distress caller may offer you a
   choice: pay, comply, bluff, run or fight. The game pauses while the panel is open. Hailing works within about
   5 000 units.
+- **Call for help (G)** works while your tank is not full and no hostile ship is near. A trader about 2 200 units
+  away answers and opens a conversation at once. Its greeting offers fuel at three times the fuel price of your
+  last port, and you pay for the fuel you take. If your credits do not cover it, the rest goes on your debt. The
+  flight display shows the call button when the tank is below a quarter. A call is refused, and the game says why,
+  when the tank is full, when a hostile ship is near, while a hail, a docking or a jump charge is under way, or
+  within four minutes of the last call.
 - **Cloak (K)** needs a cloaking device and enough energy.
 
 When your ship is destroyed, the cargo you carry is lost, and the rules of your difficulty decide the rest (see
@@ -396,10 +421,16 @@ days. Buying again while it is in force adds 30 days.
 
 Your career is saved in the browser. There are four slots:
 
-- **Auto** is the autosave. It is written when you start a career, when you launch, when you dock (at most once every
-  two seconds), after a rescue or pod, on victory, when you quit to the title from the hub, and when you close the
-  window in the hub with unsaved changes.
+- **Auto** is the autosave. It is written when you start a career, when you launch, every time you dock, after a
+  rescue or pod, on victory, and when you quit to the title, close the window or leave the page from the hub with
+  unsaved changes. This is the same on every difficulty, Hard included. Leaving a flight writes nothing; the career
+  then resumes from the last autosave.
 - **Slots 1, 2 and 3** are written by hand from the pause menu in the hub. On Hard, only the autosave exists.
+
+A slot that cannot be read is shown as damaged. You can delete it, but you cannot load it, and Continue never picks it.
+
+Only one StarTrader window runs the game at a time. A second window shows a card with a button that brings the first
+window to the front. Closing the window during a flight asks first, with the same question as Quit to title.
 
 Loading a save during flight asks first. On Hard, a career cannot be loaded while it is running; a career that
 was quit in flight counts as a loss when it is loaded again.
@@ -414,6 +445,10 @@ Open the pause menu, then **Settings**:
 - **Controls**: **Keyboard**, or **Mouse aim** for the 2D view.
 
 Auto quality starts at the High tier and steps up or down with the frame rate.
+
+If the device has no hardware 3D, the game uses the tactical view and says why, and the settings say why the 3D view
+is not offered. If the 3D view runs too slowly even at Low quality, the game switches to the tactical view and says
+so. A choice of 3D in the settings tries the 3D view again.
 
 ## Tips for the first hour
 

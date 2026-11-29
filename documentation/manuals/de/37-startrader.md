@@ -1,4 +1,4 @@
-# Kapitel 37: StarTrader – handeln, fliegen und dabei nicht erwischt werden
+# Kapitel 37: StarTrader. Handeln, fliegen und dabei nicht erwischt werden
 
 StarTrader ist ein Weltraum-Handelsspiel, das auf dem Virtuellen Desktop läuft. Du fliegst mit einem Schiff
 zwischen den Welten eines ausgelosten Universums, kaufst Waren, wo sie billig sind, und verkaufst sie, wo sie
@@ -91,7 +91,8 @@ profitabel bleiben.
 
 Gestohlene Fracht ist heiß. Legale Märkte zahlen dafür weniger und können dich melden. Hehler zahlen gut dafür.
 Achte auf Nachrichten und Kneipengerüchte über Knappheit, Feste, Streiks und Kriege, aber denk daran, dass manche
-Gerüchte falsch sind. Preise, die du gesehen hast, merkt sich das Spiel, so kannst du eine Route planen, bevor du springst.
+Gerüchte falsch sind. Preise, die du gesehen hast, merkt sich das Spiel, so kannst du eine Route planen, bevor du springst. Nachrichten nennen den Ort nur einmal, zum Beispiel
+„Dock (System): ...“, und geben Dauern in ganzen Tagen an.
 
 ### Werft
 
@@ -123,6 +124,10 @@ Waffe kann eine billigere im selben Platz ersetzen, und die alte wird zur Hälft
 für Raketen und Minen kaufst du hier ebenfalls. Der Ausrüster repariert und tankt auch; Reparaturen sind in besseren
 Häfen günstiger und dort teurer, wo es keine Werft gibt.
 
+Der Preis auf der Schaltfläche **Einbauen** ist der Betrag, den du zahlst: der Gegenstand, die Munition, die einen
+neuen Werfer füllt, abzüglich der Erstattung für das Teil, das ersetzt wird. **Ausbauen** nennt die Erstattung und
+fragt vorher nach. Mit den Tasten **[** und **]** wechselst du durch die Plätze, mit den Pfeiltasten durch die Reiter.
+
 ### Kantine
 
 Der Barkeeper spricht mit dir. Frag nach Neuigkeiten oder einem Gerücht und sieh dir das Auftragsbrett an. Du kannst
@@ -146,12 +151,19 @@ Das Verwaltungsbüro gehört der Fraktion, der das System gehört. Seine Reiter 
 Die Sternkarte hat drei Ansichten: das **System**, in dem du bist, die **Galaxie** mit ihren Systemen und das
 **Universum** mit seinen Galaxien und Toren. Die Überlagerungen sind Karte (die einfache Karte), Politik (wer
 welches System besitzt), Wirtschaft, Sicherheit und Preise. Plane eine Route zu einem System: Die Route zeigt dir
-Sprünge, Treibstoff und Tage. Im Flug springt dir **J** zum nächsten System auf der Route.
+Sprünge, Treibstoff und Tage. Im Flug springt dir **J** zum nächsten System auf der Route. In dichten Systemen werden die inneren Bahnen weiter auseinandergezogen, und
+die Legende sagt es. Doppelsterne sind mit ihrem Begleiter gezeichnet. Eine geplante Route, die das Schiff nicht
+mehr fliegen kann, zum Beispiel nach dem Kauf eines Rumpfes mit kürzerer Reichweite, wird neu geplant oder
+verworfen, und das Spiel sagt es dir.
 
 ## Fliegen
 
 Nach dem Start fliegst du in der Echtzeit-Weltraumansicht. Das Schiff driftet ein wenig weiter, wie ein Arcade-Gefährt,
 also lenke früh und bremse, bevor du ankommst.
+
+Die 2D- und die 3D-Ansicht zeigen dieselbe Szene: dieselbe Himmelsfarbe für jedes System, denselben Schadensrauch,
+dieselben treibenden Wracks und Explosionsgrößen, und ferne Schiffe als Punkte in der Farbe ihrer Haltung. Der Radar
+ist in der 2D-Ansicht nach Norden ausgerichtet und dreht sich in der 3D-Ansicht mit deinem Kurs.
 
 ### Steuerung
 
@@ -170,6 +182,7 @@ Tastatur im Flug:
 | T | Nächstes Schiff anvisieren |
 | Tab | Durch alle Ziele wechseln |
 | H | Das Ziel anfunken |
+| G | Hilfe rufen |
 | L | Andocken anfragen |
 | J | Springen (oder durch ein Tor gehen) |
 | P | Autopilot zum gewählten Körper oder zum Sprungpunkt |
@@ -246,6 +259,11 @@ Ein Sprung bringt dich zu einem anderen System derselben Galaxie.
 
 Der Hyperraumtunnel dauert etwa drei Sekunden. Tanke im Hafen auf, bevor du weit fliegst.
 
+**Erzwungener Sprung.** Braucht ein Sprung auf einer Hyperraumstraße mehr Treibstoff, als im Tank ist, fragt das Spiel
+vorher nach. Die Frage nennt den Schaden in Punkten und in Prozent des Rumpfs sowie die Tage der Reise. Ein
+erzwungener Sprung leert den Tank, beschädigt den Rumpf und dauert 1,5-mal so lange. Der Rumpf behält mindestens
+einen Punkt, das Schiff wird dabei also nicht zerstört.
+
 ### Sprungtore
 
 Manche Systeme haben ein Tor zu einer Nachbargalaxie. Flieg innerhalb von 600 Einheiten an das Tor, langsam (unter
@@ -263,9 +281,17 @@ verfolgen selbst. Raketen folgen ihrem Ziel.
 - **Ionenwaffen** machen ein Schiff manövrierunfähig, ohne es zu zerstören. Ein manövrierunfähiges Schiff kannst du entern:
   Flieg langsam neben es und drück **B**.
 - Ein zerstörtes Schiff lässt **Frachtkapseln** fallen. Flieg über eine Kapsel, um sie aufzunehmen.
+- Schüsse, Strahlen und Raketen bleiben an Sternen, Planeten und Stationen hängen. Tore halten sie nicht auf.
 - **Anfunken (H)** öffnet das Kommunikationsfenster. Ein Pirat, ein Polizist, ein Händler oder ein Notrufer kann dir eine
   Wahl anbieten, zum Beispiel zu zahlen, sich zu fügen, zu bluffen, zu fliehen oder zu kämpfen. Das Spiel pausiert, solange
   das Fenster offen ist. Anfunken klappt innerhalb von etwa 5 000 Einheiten.
+- **Hilfe rufen (G)** klappt, solange dein Tank nicht voll ist und kein feindliches Schiff in der Nähe ist. Ein Händler
+  etwa 2 200 Einheiten entfernt antwortet und öffnet sofort ein Gespräch. Seine Begrüßung bietet Treibstoff zum
+  Dreifachen des Treibstoffpreises deines letzten Hafens an, und du zahlst für das, was du nimmst. Reicht dein Kredit
+  nicht, geht der Rest auf deine Schulden. Die Flugansicht zeigt die Schaltfläche, wenn der Tank unter einem Viertel
+  liegt. Ein Anruf wird abgelehnt, und das Spiel sagt, warum: wenn der Tank voll ist, wenn ein feindliches Schiff in
+  der Nähe ist, während ein Anfunken, ein Andocken oder ein Sprungaufladen läuft, oder innerhalb von vier Minuten nach
+  dem letzten Anruf.
 - **Tarnung (K)** braucht ein Tarngerät und genug Energie.
 
 Wenn dein Schiff zerstört wird, geht die Fracht verloren, und die Regeln deiner Schwierigkeit entscheiden über den Rest
@@ -399,10 +425,18 @@ du sie erneut, während sie gilt, kommen 30 Tage hinzu.
 
 Deine Karriere wird im Browser gespeichert. Es gibt vier Plätze:
 
-- **Auto** ist der Autosave. Er wird geschrieben, wenn du eine Karriere beginnst, beim Start, beim Andocken (höchstens alle zwei
-  Sekunden), nach einer Rettung oder einer Kapsel, beim Sieg, wenn du im Hafen zum Titel zurückkehrst, und wenn du das Fenster im
-  Hafen mit ungespeicherten Änderungen schließt.
+- **Auto** ist der Autosave. Er wird geschrieben, wenn du eine Karriere beginnst, beim Start, bei jedem Andocken, nach einer
+  Rettung oder einer Kapsel, beim Sieg, und wenn du im Hafen zum Titel zurückkehrst, das Fenster schließt oder die
+  Seite verlässt, während ungespeicherte Änderungen da sind. Das ist bei jeder Schwierigkeit gleich, auch bei Schwer.
+  Verlässt du einen Flug, wird nichts geschrieben; die Karriere setzt dann beim letzten Autosave fort.
 - **Plätze 1, 2 und 3** speicherst du von Hand über das Pausenmenü im Hafen. Bei Schwer gibt es nur den Autosave.
+
+Ein Platz, der nicht gelesen werden kann, wird als beschädigt angezeigt. Du kannst ihn löschen, aber nicht laden, und
+Fortsetzen wählt ihn nie aus.
+
+Es läuft immer nur ein StarTrader-Fenster mit dem Spiel. Ein zweites Fenster zeigt eine Karte mit einer Schaltfläche,
+die das erste Fenster nach vorn holt. Wenn du das Fenster während eines Flugs schließt, fragt das Spiel vorher nach,
+mit derselben Frage wie bei Zum Titel.
 
 Ein Spielstand während des Flugs zu laden, fragt vorher nach. Bei Schwer kannst du eine laufende Karriere nicht laden; eine Karriere,
 die im Flug aufgegeben wurde, gilt beim erneuten Laden als verloren.
@@ -418,6 +452,10 @@ die im Flug aufgegeben wurde, gilt beim erneuten Laden als verloren.
 - **Steuerung**: **Tastatur** oder **Mausziel** für die 2D-Ansicht.
 
 Die Auto-Qualität beginnt bei der Stufe Hoch und steigt oder sinkt mit der Bildrate.
+
+Hat das Gerät keine 3D-Hardware, nutzt das Spiel die taktische Ansicht und sagt, warum. Die Einstellungen sagen, warum
+die 3D-Ansicht nicht angeboten wird. Läuft die 3D-Ansicht auch auf der Stufe Niedrig zu langsam, wechselt das Spiel zur
+taktischen Ansicht und sagt es. Eine Wahl von 3D in den Einstellungen probiert die 3D-Ansicht erneut aus.
 
 ## Tipps für die erste Stunde
 
