@@ -73,3 +73,68 @@ func TestTubeWatchRequestSummaryCooldown(t *testing.T) {
 		t.Fatalf("old terminal: %+v, %v wake=%d", got, err, len(svc.workerWake))
 	}
 }
+
+func TestTubeWatchRequestSummaryNotifyRowSkipsCooldown(t *testing.T) {
+	ctx := context.Background()
+	clock := &testClock{t: time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)}
+	dir := t.TempDir()
+	svc, err := New(Options{Path: filepath.Join(dir, "tubewatch.db"), ThumbDir: filepath.Join(dir, "thumbs"), Fetcher: newFakeFetcher(), Now: clock.now,
+		Policy:          func() Policy { return Policy{Enabled: true} },
+		DefaultLanguage: func() string { return "en" }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.Close() })
+	st, now := svc.Store(), clock.now()
+	if err := st.InsertChannel(ctx, Channel{ID: testChannel, Title: "c", Mode: ModeNotify, Status: ChannelOK, CreatedAt: now}, ""); err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i <= 2; i++ {
+		if _, err := st.InsertVideo(ctx, Video{ID: vid(i), ChannelID: testChannel, Title: "v", PublishedAt: now, DetectedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// delivery-only notify row written just now: summarize-now must reset it at once
+	if err := st.PutJob(ctx, Job{VideoID: vid(1), State: JobDone, Source: SourceNotify, Delivery: DeliveryPending, CreatedAt: now, UpdatedAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := svc.RequestSummary(ctx, vid(1))
+	if err != nil || got.State != JobQueued || !got.Manual {
+		t.Fatalf("notify row: %+v, %v", got, err)
+	}
+
+	// a real summary finished a minute ago keeps the cooldown
+	if err := st.PutJob(ctx, Job{VideoID: vid(2), State: JobDone, Manual: true, CreatedAt: now, UpdatedAt: now.Add(-time.Minute)}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.RequestSummary(ctx, vid(2)); !errors.Is(err, ErrRateLimited) {
+		t.Fatalf("recent manual summary: %v", err)
+	}
+}
+
+func TestTubeWatchStoreUsesServiceClock(t *testing.T) {
+	ctx := context.Background()
+	fake := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	clock := &testClock{t: fake}
+	dir := t.TempDir()
+	svc, err := New(Options{Path: filepath.Join(dir, "tubewatch.db"), ThumbDir: filepath.Join(dir, "thumbs"), Fetcher: newFakeFetcher(), Now: clock.now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.Close() })
+	st := svc.Store()
+	if err := st.InsertChannel(ctx, Channel{ID: testChannel, Title: "c", Mode: ModeList, Status: ChannelOK, CreatedAt: fake}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.InsertVideo(ctx, Video{ID: vid(1), ChannelID: testChannel, Title: "v", PublishedAt: fake, DetectedAt: fake}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.InsertJob(ctx, Job{VideoID: vid(1), State: JobQueued}); err != nil {
+		t.Fatal(err)
+	}
+	j, err := st.Job(ctx, vid(1))
+	if err != nil || !j.CreatedAt.Equal(fake) || !j.UpdatedAt.Equal(fake) {
+		t.Fatalf("job timestamps %v / %v, want %v (err %v)", j.CreatedAt, j.UpdatedAt, fake, err)
+	}
+}

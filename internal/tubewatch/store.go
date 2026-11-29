@@ -53,7 +53,10 @@ const (
 	metaUpsert = `INSERT INTO meta(key,value) VALUES(?,?),(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`
 )
 
-type Store struct{ db *sql.DB }
+type Store struct {
+	db  *sql.DB
+	now func() time.Time // clock for default timestamps; Service.New replaces it with the service clock
+}
 
 type rowScanner interface{ Scan(dest ...any) error }
 
@@ -94,7 +97,7 @@ func OpenStore(path string) (*Store, error) {
 	if _, err := db.Exec(`UPDATE jobs SET state='queued' WHERE state IN ('transcript','summarizing')`); err != nil {
 		return fail("requeue interrupted tubewatch jobs: %w", err)
 	}
-	return &Store{db: db}, nil
+	return &Store{db: db, now: time.Now}, nil
 }
 
 func (s *Store) Close() error { return s.db.Close() }
@@ -356,7 +359,7 @@ func (s *Store) InsertVideoWithJob(ctx context.Context, v Video, j *Job) (bool, 
 		return false, nil
 	}
 	if j != nil {
-		if _, err := tx.ExecContext(ctx, jobInsert+" ON CONFLICT(video_id) DO NOTHING", jobArgs(*j)...); err != nil {
+		if _, err := tx.ExecContext(ctx, jobInsert+" ON CONFLICT(video_id) DO NOTHING", s.jobArgs(*j)...); err != nil {
 			return false, err
 		}
 	}
@@ -532,8 +535,8 @@ func scanJob(r rowScanner) (Job, error) {
 	return j, nil
 }
 
-func jobArgs(j Job) []any {
-	now := time.Now()
+func (s *Store) jobArgs(j Job) []any {
+	now := s.now()
 	if j.CreatedAt.IsZero() {
 		j.CreatedAt = now
 	}
@@ -544,7 +547,7 @@ func jobArgs(j Job) []any {
 }
 
 func (s *Store) InsertJob(ctx context.Context, j Job) (bool, error) {
-	res, err := s.db.ExecContext(ctx, jobInsert+" ON CONFLICT(video_id) DO NOTHING", jobArgs(j)...)
+	res, err := s.db.ExecContext(ctx, jobInsert+" ON CONFLICT(video_id) DO NOTHING", s.jobArgs(j)...)
 	if err != nil {
 		return false, err
 	}
@@ -555,7 +558,7 @@ func (s *Store) InsertJob(ctx context.Context, j Job) (bool, error) {
 func (s *Store) PutJob(ctx context.Context, j Job) error {
 	_, err := s.db.ExecContext(ctx, jobInsert+` ON CONFLICT(video_id) DO UPDATE SET state=excluded.state, reason=excluded.reason, attempts=excluded.attempts,
  caption_tries=excluded.caption_tries, manual=excluded.manual, source=excluded.source, next_run_at=excluded.next_run_at, delivery=excluded.delivery,
- delivery_error=excluded.delivery_error, updated_at=excluded.updated_at`, jobArgs(j)...)
+ delivery_error=excluded.delivery_error, updated_at=excluded.updated_at`, s.jobArgs(j)...)
 	return err
 }
 
@@ -568,7 +571,7 @@ func (s *Store) Job(ctx context.Context, videoID string) (Job, error) {
 }
 
 func (s *Store) UpdateJob(ctx context.Context, j Job) error {
-	a := jobArgs(j)
+	a := s.jobArgs(j)
 	res, err := s.db.ExecContext(ctx, `UPDATE jobs SET state=?, reason=?, attempts=?, caption_tries=?, manual=?, source=?, next_run_at=?, delivery=?, delivery_error=?, updated_at=? WHERE video_id=?`,
 		a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[11], a[0])
 	return affected(res, err, ErrNotFound)

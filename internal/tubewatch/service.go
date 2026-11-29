@@ -66,6 +66,7 @@ func New(opts Options) (*Service, error) {
 	if opts.DefaultLanguage == nil {
 		opts.DefaultLanguage = func() string { return "en" }
 	}
+	store.now = opts.Now
 	rv := &resolver{fetch: opts.Fetcher, fallback: opts.ResolveFallback}
 	thumbs := &thumbCache{dir: opts.ThumbDir, fetch: opts.Fetcher, log: opts.Logger}
 	s := &Service{opts: opts, store: store, resolver: rv, thumbs: thumbs, now: opts.Now, log: opts.Logger, workerWake: make(chan struct{}, 1), previews: map[string]preview{}, resolveSem: make(chan struct{}, maxResolveSlots)}
@@ -391,7 +392,8 @@ func (s *Service) RequestSummary(ctx context.Context, videoID string) (Job, erro
 		case JobQueued, JobTranscript, JobSummarizing:
 			return *v.Job, nil // already in the pipeline: no reset, no extra work
 		default:
-			if now.Sub(v.Job.UpdatedAt) < manualSummaryCooldown {
+			// notify delivery rows are no summary: they reset to a manual job right away
+			if v.Job.Source != SourceNotify && now.Sub(v.Job.UpdatedAt) < manualSummaryCooldown {
 				return Job{}, ErrRateLimited // repeated manual runs would bypass the daily cap
 			}
 		}
