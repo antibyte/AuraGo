@@ -83,6 +83,7 @@ import (
 	"aurago/internal/telegram"
 	"aurago/internal/tools"
 	"aurago/internal/tsnetnode"
+	"aurago/internal/tubewatch"
 	"aurago/internal/vaultprompt"
 	"aurago/internal/virtualcomputers"
 	"aurago/internal/warnings"
@@ -341,6 +342,7 @@ type Server struct {
 	cydCreatorProblem         string // generic reason (no paths) initCYDCreator left an enabled feature off
 	Detective                 *detective.Service
 	Newspaper                 *newspaper.Service
+	TubeWatch                 *tubewatch.Service
 	Mailer                    *mailer.Service
 	Flows                     *flows.Service
 	flowsCatalog              *flowCatalogEnv
@@ -1243,6 +1245,8 @@ func Start(opts StartOptions) error {
 	s.initCYDCreator()
 	s.initDetective()
 	s.initNewspaper()
+	s.initTubeWatch(serverCtx)
+	defer s.closeTubeWatch()
 	s.initDockerHosts()
 	s.initMailer(serverCtx)
 	s.initPersonalRadio()

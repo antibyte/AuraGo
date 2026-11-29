@@ -48,6 +48,7 @@ func TestSQLiteDatabasePathsIncludesConfiguredAndDataDirDatabases(t *testing.T) 
 		filepath.Join(dataDir, "findit.db"):                   true,
 		filepath.Join(dataDir, "chibi_sensei.db"):             true,
 		filepath.Join(dataDir, "homedash.db"):                 true,
+		filepath.Join(dataDir, "tubewatch.db"):                true,
 	}
 
 	for _, path := range got {
