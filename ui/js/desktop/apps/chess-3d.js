@@ -321,6 +321,10 @@
 
     const state = {
       prototypes: new Map(),
+      figures: null,
+      loadToken: 0,
+      lastFrame: 0,
+      requestedSet: app.pieceSet === 'figures' ? 'figures' : 'classic',
       pieces: new Map(),
       markers: [],
       selected: null,
@@ -368,37 +372,51 @@
       rebuildCoordinates(palette.coord, orientationSide);
     }
 
+    function clearPieceSet() {
+      state.loadToken += 1;
+      if (state.figures) { state.figures.dispose(); state.figures = null; }
+      state.prototypes.forEach((proto) => window.ChessFigures && window.ChessFigures.disposeTree(proto));
+      state.prototypes.clear();
+    }
+
     function loadPieces() {
+      const token = ++state.loadToken;
+      if (state.requestedSet === 'figures' && window.ChessFigures) {
+        const set = window.ChessFigures.create({
+          THREE: THREE, square: SQUARE, pieceGroup: pieceGroup, reduced: reduced, squarePosition: squarePosition,
+          getPieces: () => state.pieces
+        });
+        state.figures = set;
+        set.load().then((ok) => {
+          if (token !== state.loadToken || state.disposed) { set.dispose(); return; }
+          if (!ok) { set.dispose(); state.figures = null; loadClassic(token); return; }
+          state.loaded = true;
+          state.failed = false;
+          state.built = false;
+          if (state.ready) sync();
+        });
+        return;
+      }
+      loadClassic(token);
+    }
+
+    function loadClassic(token) {
       const loader = new THREE.GLTFLoader();
       const names = Object.keys(PIECE_FILES).map((code) => PIECE_FILES[code]);
       let pending = names.length;
       let failed = false;
-      names.forEach((name) => {
-        loader.load(
-          ASSET_BASE + name + '.glb',
-          (gltf) => {
-            state.prototypes.set(name, gltf.scene);
-            pending -= 1;
-            if (pending === 0) {
-              state.loaded = !failed;
-              state.failed = failed;
-              state.built = false;
-              if (state.ready) sync();
-            }
-          },
-          undefined,
-          () => {
-            failed = true;
-            pending -= 1;
-            if (pending === 0) {
-              state.loaded = false;
-              state.failed = true;
-              state.built = false;
-              if (state.ready) sync();
-            }
-          }
-        );
-      });
+      const settle = (name, gltf) => {
+        if (token !== state.loadToken) return;
+        if (gltf) state.prototypes.set(name, gltf.scene); else failed = true;
+        pending -= 1;
+        if (pending === 0) {
+          state.loaded = !failed;
+          state.failed = failed;
+          state.built = false;
+          if (state.ready) sync();
+        }
+      };
+      names.forEach((name) => loader.load(ASSET_BASE + name + '.glb', (gltf) => settle(name, gltf), undefined, () => settle(name, null)));
     }
 
     function pieceMaterial(side) {
@@ -412,6 +430,7 @@
     }
 
     function createPiece(code, name) {
+      if (state.figures) return state.figures.create(code, name);
       const file = PIECE_FILES[code.toLowerCase()];
       const prototype = state.prototypes.get(file);
       if (!prototype) return null;
@@ -447,6 +466,7 @@
 
     function removePiece(entry) {
       if (!entry) return;
+      if (entry.figure) { if (!entry.figure.keep) state.figures.remove(entry); return; }
       pieceGroup.remove(entry.mesh);
       entry.material.dispose();
       if (entry.padMaterial) entry.padMaterial.dispose();
@@ -458,7 +478,8 @@
       return tweenEntry;
     }
 
-    function animateTo(entry, name) {
+    function animateTo(entry, name, castle) {
+      if (entry.figure) { state.figures.walk(entry, name, castle); return; }
       const target = squarePosition(name);
       if (reduced) {
         entry.mesh.position.copy(target);
@@ -473,6 +494,7 @@
     }
 
     function spawn(entry) {
+      if (entry.figure) { state.figures.spawn(entry); return; }
       if (reduced) return;
       const basePos = entry.mesh.position.clone();
       entry.mesh.scale.setScalar(0.001);
@@ -503,6 +525,7 @@
     }
 
     function syncPieces(position, lastMove) {
+      if (state.figures) { state.figures.finishAll(); state.figures.begin(position); }
       const previous = state.pieces;
       const next = new Map();
       const live = new Set();
@@ -517,7 +540,7 @@
         const code = position.get(lastMove.to);
         if (moving && code && !live.has(moving)) {
           const captured = previous.get(lastMove.to);
-          if (captured && captured !== moving) removePiece(captured);
+          if (captured && captured !== moving && !(state.figures && state.figures.capture(captured))) removePiece(captured);
           if (code === moving.code) {
             animateTo(moving, lastMove.to);
             next.set(lastMove.to, moving);
@@ -526,12 +549,12 @@
             if (rookCastle && !next.has(rookCastle.to)) {
               const rookEntry = previous.get(rookCastle.from);
               if (rookEntry && !live.has(rookEntry) && position.get(rookCastle.to) === rookEntry.code) {
-                animateTo(rookEntry, rookCastle.to);
+                animateTo(rookEntry, rookCastle.to, true);
                 next.set(rookCastle.to, rookEntry);
                 live.add(rookEntry);
               }
             }
-          } else {
+          } else if (!(state.figures && state.figures.retire(moving, lastMove.to))) {
             removePiece(moving);
           }
         }
@@ -619,6 +642,7 @@
         flipped: !!app.flipped,
         orientation: orientation,
         skin: app.boardSkin || 'green',
+        pieceSet: app.pieceSet === 'figures' ? 'figures' : 'classic',
         lastMove: app.reviewActive ? (app.reviewMove || null) : (app.lastMove || null),
         hintMove: app.reviewActive ? null : (app.hintMove || null),
         playerColor: player,
@@ -665,6 +689,15 @@
             boardGroup.rotation.y = from + (orientation - from) * easeInOut(progress);
           });
         }
+      }
+      if (current.pieceSet !== state.requestedSet) {
+        state.requestedSet = current.pieceSet;
+        clearPieceSet();
+        state.pieces.forEach((entry) => removePiece(entry));
+        state.pieces.clear();
+        state.loaded = false;
+        state.built = false;
+        loadPieces();
       }
       if (current.fen === state.fen && state.built) {
         renderMarkers(current);
@@ -898,6 +931,10 @@
       if (state.disposed) return;
       state.frame = window.requestAnimationFrame(render);
       if (document.hidden) return;
+      if (state.figures) {
+        state.figures.update(Math.min(0.05, Math.max(0, (now - (state.lastFrame || now)) / 1000)));
+        state.lastFrame = now;
+      }
       const active = state.tweens.filter((entry) => now - entry.start < entry.duration);
       state.tweens = active;
       active.forEach((entry) => {
@@ -943,6 +980,7 @@
         }
         state.pieces.forEach((entry) => removePiece(entry));
         state.pieces.clear();
+        clearPieceSet();
         squares.forEach((mesh) => mesh.material.dispose());
         baseMaterial.dispose();
         frameMaterial.dispose();

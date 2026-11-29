@@ -23,6 +23,7 @@ func TestDesktopChessAppAssetsAreLocalAndLazy(t *testing.T) {
 		"'/js/desktop/apps/chess-fx.js'",
 		"'/js/desktop/apps/chess-table.js'",
 		"'/js/desktop/apps/chess-3d-stage.js'",
+		"'/js/desktop/apps/chess-3d-figures.js'",
 		"'/js/desktop/apps/chess-3d.js'",
 		"'/js/desktop/apps/chess.js'",
 		"'/js/vendor/three.min.js'",
@@ -339,6 +340,7 @@ func TestDesktopChessAppFilesStaySmall(t *testing.T) {
 		"js/desktop/apps/chess-fx.js",
 		"js/desktop/apps/chess-table.js",
 		"js/desktop/apps/chess-3d-stage.js",
+		"js/desktop/apps/chess-3d-figures.js",
 		"js/desktop/apps/chess-3d.js",
 	} {
 		source := readEmbeddedText(t, path)
@@ -468,6 +470,9 @@ func TestDesktopChessCommentaryAndPolishContracts(t *testing.T) {
 		"desktop.chess_you",
 		"desktop.chess_skin_marble",
 		"desktop.chess_skin_slate",
+		"desktop.chess_piece_set",
+		"desktop.chess_piece_set_classic",
+		"desktop.chess_piece_set_figures",
 		"desktop.chess_shortcuts",
 	}
 	for _, lang := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {

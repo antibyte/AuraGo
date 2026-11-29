@@ -715,6 +715,10 @@
             '<option value="default">' + esc(t('desktop.chess_skin_classic')) + '</option>' +
             '<option value="marble">' + esc(t('desktop.chess_skin_marble')) + '</option>' +
             '<option value="slate">' + esc(t('desktop.chess_skin_slate')) + '</option></select></div>' +
+            '<div class="vd-chess-field"><label for="chess-piece-set">' + esc(t('desktop.chess_piece_set')) + '</label>' +
+            '<select id="chess-piece-set" data-piece-set>' +
+            '<option value="classic">' + esc(t('desktop.chess_piece_set_classic')) + '</option>' +
+            '<option value="figures">' + esc(t('desktop.chess_piece_set_figures')) + '</option></select></div>' +
             '<div class="vd-chess-field"><span class="vd-chess-label">' + esc(t('desktop.chess_player_color')) + '</span>' +
             '<div class="vd-chess-segment" data-color-group>' +
             '<button type="button" data-color="white" class="active">' + esc(t('desktop.chess_color_white')) + '</button>' +

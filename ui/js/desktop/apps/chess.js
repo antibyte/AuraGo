@@ -21,6 +21,7 @@
             resizeObserver: null, resizeHandler: null, keyHandler: null,
             playerColor: 'white', mode: 'computer', opponent: 'computer', strength: 8,
             boardSkin: (window.ChessBoardSkin && window.ChessBoardSkin.load) ? window.ChessBoardSkin.load() : 'green',
+            pieceSet: window.ChessPieceSet ? window.ChessPieceSet.load() : 'classic',
             soundMuted: (window.ChessSoundPref && window.ChessSoundPref.load) ? window.ChessSoundPref.load() : false,
             clockBase: 0, flipped: false, busy: false, pendingMove: null,
             searchToken: 0, hintToken: 0, agentComment: '',
@@ -130,6 +131,7 @@
             clockWrap: q('[data-clock-wrap]'),
             clockSelect: q('[data-clock-select]'),
             boardSkin: q('[data-board-skin]'),
+            pieceSet: q('[data-piece-set]'),
             moves: q('[data-moves]'),
             movesCount: q('[data-moves-count]'),
             tabs: q('[data-tabs]'),
@@ -187,6 +189,15 @@
                 if (skinApi) { skinApi.save(state.boardSkin); skinApi.apply(state); }
                 updateLastMoveMarkers(state);
                 updateCheckMarkers(state);
+                if (window.ChessView3D) window.ChessView3D.sync(state);
+            });
+        }
+        if (refs.pieceSet) {
+            refs.pieceSet.value = state.pieceSet || 'classic';
+            refs.pieceSet.addEventListener('change', () => {
+                const setApi = window.ChessPieceSet;
+                state.pieceSet = setApi ? setApi.normalize(refs.pieceSet.value) : 'classic';
+                if (setApi) setApi.save(state.pieceSet);
                 if (window.ChessView3D) window.ChessView3D.sync(state);
             });
         }
