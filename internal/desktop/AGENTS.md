@@ -56,6 +56,8 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   pack validation, upgrades and locales belong to `../../ui/js/desktop/apps/runenpfad/AGENTS.md`.
   Verify `go test ./ui -run TestRunenpfadRegistration -count=1`.
 
+- StarTrader (`startrader`, category `games`) is a built-in offline space trading game with no capability gate. Keep `open_maximized=true` and its app-owned `logo_path` `/img/desktop-icons/startrader.svg`. Its music frame route `/api/desktop/startrader/strudel` is in `internal/server` (`startrader_strudel.go`), not here. Runtime, locales and modules belong to `../../ui/js/desktop/apps/startrader/AGENTS.md`. Verify `go test ./ui -run '(?i)startrader' -count=1`, `go test ./internal/server -run '(?i)startrader' -count=1` and `go test ./internal/desktop -run TestBuiltinAppsCarryStartMenuCategories -count=1`.
+
 - The WebAmp launcher (`music-player`) declares app-owned `logo_path` `/img/desktop-icons/music-player.svg`; keep it visually distinct from the native `audio-player` and preserve their existing icon aliases.
 
 - FindIt is a built-in optional physical inventory app with app-owned artwork at `/img/findit`. Its backend/storage/agent contract belongs to `../findit/AGENTS.md`; its large component atlas never changes the global Desktop sprite grid.

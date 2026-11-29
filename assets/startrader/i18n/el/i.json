@@ -1,0 +1,6 @@
+{
+  "startrader.portrait.alt": "{name}, {species}",
+  "startrader.portrait.loading": "Φόρτωση πορτρέτου",
+  "startrader.portrait.missing": "Το πορτρέτο δεν είναι διαθέσιμο",
+  "startrader.portrait.talking": "{name} μιλά"
+}

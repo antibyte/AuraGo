@@ -1,0 +1,1294 @@
+{
+ "version": 1,
+ "tool": "Codex CLI image generation",
+ "note": "Original generated design sheets for AuraGo StarTrader; not copied from any third-party game or asset pack. The sheets themselves are not stored in the repository.",
+ "sheets": [
+  {
+   "id": "concept-sparrow",
+   "sha256": "64bf20a067ec8f1b116502f81ec6febd026f0e8d6d8e4750f6eebe6cb2f3ee74",
+   "bytes": 1596523,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: orthographic design sheet of ONE spaceship on a plain flat mid-grey background. Three views of exactly the same ship side by side, all at the same scale: on the left the TOP view (seen from directly above, nose pointing up), in the middle the SIDE view (nose pointing left), on the right the FRONT view. Clean, readable shapes; clear panel lines, engines, cockpit windows, hardpoints and markings. No perspective, no background scenery, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Ship: SPARROW, a tiny stubby two-seat shuttle about 12 metres long: rounded wedge cabin with a big bubble canopy, two small engine pods on the sides, short stub wings, landing skids; off-white hull with a broad orange nose band and a small orange-and-white checkered tail fin. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking."
+  },
+  {
+   "id": "ship-sparrow-rear",
+   "sha256": "82ca76faae3e02562df11ea256e12abbc2fa7a2ded9635dd3922079ac9275ff6",
+   "bytes": 1904169,
+   "prompt": "Create an original production PNG design view for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: the REAR view of the ship: an orthographic view from exactly behind, looking straight at its engine nozzles, with the same outline width and height as the front view on the reference sheet (the rear view is the mirror image outline of the front view). The engine nozzles are visible as round openings with a soft orange glow deep inside; the rest of the back shows hull plating, vents, hatches and the same markings. No perspective. One single view, centred, filling about 80 percent of the picture, on a plain flat mid-grey background; no ground, no shadow, no text, labels, letters, numbers, arrows or frame. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-sparrow-hero",
+   "sha256": "d245c2575b40289364da313ec9e74aac4eb810463c4906c6db16a478c09095c4",
+   "bytes": 2310845,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the ship flying: a three-quarter view from the front left and slightly above, so the nose, the left side and the top are visible, landing gear retracted, engines glowing softly, dramatic airbrushed key light from the upper left with a cool rim light. The whole ship is visible, centred, filling about 85 percent of the picture width, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the ship; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no exhaust trail outside the nozzles, no stars, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. 3:2 landscape image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "concept-mule",
+   "sha256": "448b7ad46fd4b6f83611a7a91b949f595b6b6623b3d9d52a58d5cf7a2568727d",
+   "bytes": 1780616,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: orthographic design sheet of ONE spaceship on a plain flat mid-grey background. Three views of exactly the same ship side by side, all at the same scale: on the left the TOP view (seen from directly above, nose pointing up), in the middle the SIDE view (nose pointing left), on the right the FRONT view. Clean, readable shapes; clear panel lines, engines, cockpit windows, hardpoints and markings. No perspective, no background scenery, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Ship: MULE, a boxy light freighter about 24 metres long: rectangular ribbed cargo body, a cockpit tower set off-centre on the front right corner (asymmetric), two big round engines at the back, a small dish antenna on the roof; sand-yellow hull with black-and-yellow hazard stripes on the cargo doors. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking."
+  },
+  {
+   "id": "ship-mule-rear",
+   "sha256": "38a12c40f7785e0be1458b01748e2032ea06c2d69d5ee1493ad77669e7ee2c61",
+   "bytes": 2108923,
+   "prompt": "Create an original production PNG design view for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: the REAR view of the ship: an orthographic view from exactly behind, looking straight at its engine nozzles, with the same outline width and height as the front view on the reference sheet (the rear view is the mirror image outline of the front view). The engine nozzles are visible as round openings with a soft orange glow deep inside; the rest of the back shows hull plating, vents, hatches and the same markings. No perspective. One single view, centred, filling about 80 percent of the picture, on a plain flat mid-grey background; no ground, no shadow, no text, labels, letters, numbers, arrows or frame. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-mule-hero",
+   "sha256": "0b0d9d818e1bbe941a2477369f0d4f4e32c0b59a75e6f85d5f579d1641ca5f1e",
+   "bytes": 2449938,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the ship flying: a three-quarter view from the front left and slightly above, so the nose, the left side and the top are visible, landing gear retracted, engines glowing softly, dramatic airbrushed key light from the upper left with a cool rim light. The whole ship is visible, centred, filling about 85 percent of the picture width, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the ship; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no exhaust trail outside the nozzles, no stars, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. 3:2 landscape image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "concept-drifter",
+   "sha256": "c8d5a1b443713d393de989687419a8254b4f16ddf196fad178fb6f75294e4ab3",
+   "bytes": 1511505,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: orthographic design sheet of ONE spaceship on a plain flat mid-grey background. Three views of exactly the same ship side by side, all at the same scale: on the left the TOP view (seen from directly above, nose pointing up), in the middle the SIDE view (nose pointing left), on the right the FRONT view. Clean, readable shapes; clear panel lines, engines, cockpit windows, hardpoints and markings. No perspective, no background scenery, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Ship: DRIFTER, a sleek low smuggler runner about 22 metres long: wide flattened arrowhead lifting body, two canted tail fins, oversized twin engines, a narrow slit canopy; dark charcoal hull with thin red pinstripes and one red wing tip. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking."
+  },
+  {
+   "id": "ship-drifter-rear",
+   "sha256": "38f04622fd1f0dff50dd29ceb071b3992a556ae96b6af164b222a78f401a62ba",
+   "bytes": 1503566,
+   "prompt": "Create an original production PNG design view for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: the REAR view of the ship: an orthographic view from exactly behind, looking straight at its engine nozzles, with the same outline width and height as the front view on the reference sheet (the rear view is the mirror image outline of the front view). The engine nozzles are visible as round openings with a soft orange glow deep inside; the rest of the back shows hull plating, vents, hatches and the same markings. No perspective. One single view, centred, filling about 80 percent of the picture, on a plain flat mid-grey background; no ground, no shadow, no text, labels, letters, numbers, arrows or frame. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-drifter-hero",
+   "sha256": "c3d678c79839fe06611721b10e7e24b4758538896e1aaa5b27a21f6a44ed7c7b",
+   "bytes": 1923656,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the ship flying: a three-quarter view from the front left and slightly above, so the nose, the left side and the top are visible, landing gear retracted, engines glowing softly, dramatic airbrushed key light from the upper left with a cool rim light. The whole ship is visible, centred, filling about 85 percent of the picture width, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the ship; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no exhaust trail outside the nozzles, no stars, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. 3:2 landscape image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "concept-packhorse",
+   "sha256": "416bbb8a2172cd288428c7ab3db8a415668bd03ce8dfae45d49132dce40f9102",
+   "bytes": 1693573,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: orthographic design sheet of ONE spaceship on a plain flat mid-grey background. Three views of exactly the same ship side by side, all at the same scale: on the left the TOP view (seen from directly above, nose pointing up), in the middle the SIDE view (nose pointing left), on the right the FRONT view. Clean, readable shapes; clear panel lines, engines, cockpit windows, hardpoints and markings. No perspective, no background scenery, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Ship: PACKHORSE, a medium freighter about 45 metres long: a long central girder spine carrying six boxy cargo containers clamped in two rows of three, a blocky cockpit module at the front, an engine block with three nozzles at the rear; grey spine, containers striped blue and white. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking."
+  },
+  {
+   "id": "ship-packhorse-rear",
+   "sha256": "7c359e8f19ee4471d5066e6cfe0190d96e59d931333d0c99a178969771ecb75c",
+   "bytes": 2057748,
+   "prompt": "Create an original production PNG design view for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: the REAR view of the ship: an orthographic view from exactly behind, looking straight at its engine nozzles, with the same outline width and height as the front view on the reference sheet (the rear view is the mirror image outline of the front view). The engine nozzles are visible as round openings with a soft orange glow deep inside; the rest of the back shows hull plating, vents, hatches and the same markings. No perspective. One single view, centred, filling about 80 percent of the picture, on a plain flat mid-grey background; no ground, no shadow, no text, labels, letters, numbers, arrows or frame. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-packhorse-hero",
+   "sha256": "ff070e0c9d63920f9c25285039cd2761d80e9050d8212c61c64971a80efb8ef9",
+   "bytes": 2026202,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the ship flying: a three-quarter view from the front left and slightly above, so the nose, the left side and the top are visible, landing gear retracted, engines glowing softly, dramatic airbrushed key light from the upper left with a cool rim light. The whole ship is visible, centred, filling about 85 percent of the picture width, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the ship; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no exhaust trail outside the nozzles, no stars, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. 3:2 landscape image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "concept-caravel",
+   "sha256": "18fa8f94900a785208933b01e4cc2065883aae4ce1e250eb4f11578b5460739f",
+   "bytes": 1742293,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: orthographic design sheet of ONE spaceship on a plain flat mid-grey background. Three views of exactly the same ship side by side, all at the same scale: on the left the TOP view (seen from directly above, nose pointing up), in the middle the SIDE view (nose pointing left), on the right the FRONT view. Clean, readable shapes; clear panel lines, engines, cockpit windows, hardpoints and markings. No perspective, no background scenery, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Ship: CARAVEL, a stout armed merchantman about 40 metres long, shaped a little like a galleon in space: a raised bridge superstructure at the back, rounded gun blisters on both sides, a deep belly cargo bay, one turret on the back; cream hull with broad dark-red bands. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking."
+  },
+  {
+   "id": "ship-caravel-rear",
+   "sha256": "eb13aef5c34b2f8b0ff74ca40890cf3b40859840dabde4a7a888b8b3a6dc85b2",
+   "bytes": 1821240,
+   "prompt": "Create an original production PNG design view for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: the REAR view of the ship: an orthographic view from exactly behind, looking straight at its engine nozzles, with the same outline width and height as the front view on the reference sheet (the rear view is the mirror image outline of the front view). The engine nozzles are visible as round openings with a soft orange glow deep inside; the rest of the back shows hull plating, vents, hatches and the same markings. No perspective. One single view, centred, filling about 80 percent of the picture, on a plain flat mid-grey background; no ground, no shadow, no text, labels, letters, numbers, arrows or frame. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-caravel-hero",
+   "sha256": "d26e472b0af59230a7df1c45e66ae31e88c30ffcd2276f99566d29948e067c7d",
+   "bytes": 2160616,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the ship flying: a three-quarter view from the front left and slightly above, so the nose, the left side and the top are visible, landing gear retracted, engines glowing softly, dramatic airbrushed key light from the upper left with a cool rim light. The whole ship is visible, centred, filling about 85 percent of the picture width, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the ship; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no exhaust trail outside the nozzles, no stars, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. 3:2 landscape image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "concept-leviathan",
+   "sha256": "590087ffaf091755c24a84f40605f681081d1dd6150fc119949961793caa5c5e",
+   "bytes": 1964645,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: orthographic design sheet of ONE spaceship on a plain flat mid-grey background. Three views of exactly the same ship side by side, all at the same scale: on the left the TOP view (seen from directly above, nose pointing up), in the middle the SIDE view (nose pointing left), on the right the FRONT view. Clean, readable shapes; clear panel lines, engines, cockpit windows, hardpoints and markings. No perspective, no background scenery, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Ship: LEVIATHAN, an enormous slow bulk hauler about 110 metres long: three huge spherical cargo tanks in a row held in an open girder frame, a tiny bridge cabin on top at the front, four engines at the back; tanks painted in green-and-white checkers, frame bare metal. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking."
+  },
+  {
+   "id": "ship-leviathan-rear",
+   "sha256": "f525d7326ecc39ada7e8bc5c62247033027a31efff200ec5332cedfef3869588",
+   "bytes": 1884992,
+   "prompt": "Create an original production PNG design view for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: the REAR view of the ship: an orthographic view from exactly behind, looking straight at its engine nozzles, with the same outline width and height as the front view on the reference sheet (the rear view is the mirror image outline of the front view). The engine nozzles are visible as round openings with a soft orange glow deep inside; the rest of the back shows hull plating, vents, hatches and the same markings. No perspective. One single view, centred, filling about 80 percent of the picture, on a plain flat mid-grey background; no ground, no shadow, no text, labels, letters, numbers, arrows or frame. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-leviathan-hero",
+   "sha256": "57e1668b8e5a7629c26fe5e1b4d8f3c58f7fcc946a0c0f2258f957d7f54a580b",
+   "bytes": 2377724,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the ship flying: a three-quarter view from the front left and slightly above, so the nose, the left side and the top are visible, landing gear retracted, engines glowing softly, dramatic airbrushed key light from the upper left with a cool rim light. The whole ship is visible, centred, filling about 85 percent of the picture width, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the ship; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no exhaust trail outside the nozzles, no stars, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. 3:2 landscape image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "concept-argosy",
+   "sha256": "fde5b2dd03540f1cd58ef9c1639dbda5348886f8e1da9833c5af689713e30e20",
+   "bytes": 1647117,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: orthographic design sheet of ONE spaceship on a plain flat mid-grey background. Three views of exactly the same ship side by side, all at the same scale: on the left the TOP view (seen from directly above, nose pointing up), in the middle the SIDE view (nose pointing left), on the right the FRONT view. Clean, readable shapes; clear panel lines, engines, cockpit windows, hardpoints and markings. No perspective, no background scenery, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Ship: ARGOSY, a majestic trade flagship about 140 metres long: a long elegant hull with a broad flat cargo deck lined with container bays, a tall bridge tower and dorsal fin at the back, two outrigger engine nacelles on pylons; royal purple hull with gold stripes. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking."
+  },
+  {
+   "id": "ship-argosy-rear",
+   "sha256": "0a924a30892ba64db2f70339de7ae212fad48df4b0673341ffc13c87d74c62c2",
+   "bytes": 1707392,
+   "prompt": "Create an original production PNG design view for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: the REAR view of the ship: an orthographic view from exactly behind, looking straight at its engine nozzles, with the same outline width and height as the front view on the reference sheet (the rear view is the mirror image outline of the front view). The engine nozzles are visible as round openings with a soft orange glow deep inside; the rest of the back shows hull plating, vents, hatches and the same markings. No perspective. One single view, centred, filling about 80 percent of the picture, on a plain flat mid-grey background; no ground, no shadow, no text, labels, letters, numbers, arrows or frame. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-argosy-hero",
+   "sha256": "542b4c4244fecb52e557560143d3cb1a82fa8fb47745db76e0a10e14e3de2059",
+   "bytes": 2158143,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the ship flying: a three-quarter view from the front left and slightly above, so the nose, the left side and the top are visible, landing gear retracted, engines glowing softly, dramatic airbrushed key light from the upper left with a cool rim light. The whole ship is visible, centred, filling about 85 percent of the picture width, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the ship; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no exhaust trail outside the nozzles, no stars, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. 3:2 landscape image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "concept-stiletto",
+   "sha256": "057aab1195a6540e17775271c94b9adc4d30b11fac433fd158f16fea1de5ca25",
+   "bytes": 1689402,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: orthographic design sheet of ONE spaceship on a plain flat mid-grey background. Three views of exactly the same ship side by side, all at the same scale: on the left the TOP view (seen from directly above, nose pointing up), in the middle the SIDE view (nose pointing left), on the right the FRONT view. Clean, readable shapes; clear panel lines, engines, cockpit windows, hardpoints and markings. No perspective, no background scenery, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Ship: STILETTO, a slender luxury yacht and explorer about 30 metres long: needle-shaped hull, small forward canard fins, a large panoramic canopy, a ring-shaped jump drive around the rear section; pearl-white hull with one long teal stripe. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking."
+  },
+  {
+   "id": "ship-stiletto-rear",
+   "sha256": "bf7196129f2aca50a4441b87840221ab23640f75603ed97ae974c339a299006e",
+   "bytes": 2283523,
+   "prompt": "Create an original production PNG design view for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: the REAR view of the ship: an orthographic view from exactly behind, looking straight at its engine nozzles, with the same outline width and height as the front view on the reference sheet (the rear view is the mirror image outline of the front view). The engine nozzles are visible as round openings with a soft orange glow deep inside; the rest of the back shows hull plating, vents, hatches and the same markings. No perspective. One single view, centred, filling about 80 percent of the picture, on a plain flat mid-grey background; no ground, no shadow, no text, labels, letters, numbers, arrows or frame. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-stiletto-hero",
+   "sha256": "ef7656dfb7efc80a3c90cf1c4d30158d87e57827d5f698125de99542e0352029",
+   "bytes": 1726547,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the ship flying: a three-quarter view from the front left and slightly above, so the nose, the left side and the top are visible, landing gear retracted, engines glowing softly, dramatic airbrushed key light from the upper left with a cool rim light. The whole ship is visible, centred, filling about 85 percent of the picture width, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the ship; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no exhaust trail outside the nozzles, no stars, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. 3:2 landscape image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "concept-wasp",
+   "sha256": "0de6f9ae397fe086b50e0a625caa6155d0c2b05eebaa03fec9d8f678f8b4eb62",
+   "bytes": 1569129,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: orthographic design sheet of ONE spaceship on a plain flat mid-grey background. Three views of exactly the same ship side by side, all at the same scale: on the left the TOP view (seen from directly above, nose pointing up), in the middle the SIDE view (nose pointing left), on the right the FRONT view. Clean, readable shapes; clear panel lines, engines, cockpit windows, hardpoints and markings. No perspective, no background scenery, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Ship: WASP, a compact single-seat light fighter about 11 metres long: forward-swept wings with a cannon on each wing tip, bubble canopy, one large engine; nose painted in yellow-and-black stripes like a wasp. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking."
+  },
+  {
+   "id": "ship-wasp-rear",
+   "sha256": "9d76e1b4333bb2cdcdf850d8cfd18425a2e95c87ad9551087b5be758d3c67b31",
+   "bytes": 1624906,
+   "prompt": "Create an original production PNG design view for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: the REAR view of the ship: an orthographic view from exactly behind, looking straight at its engine nozzles, with the same outline width and height as the front view on the reference sheet (the rear view is the mirror image outline of the front view). The engine nozzles are visible as round openings with a soft orange glow deep inside; the rest of the back shows hull plating, vents, hatches and the same markings. No perspective. One single view, centred, filling about 80 percent of the picture, on a plain flat mid-grey background; no ground, no shadow, no text, labels, letters, numbers, arrows or frame. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-wasp-hero",
+   "sha256": "c3b0fc61961fa564ad2cf5173dd6b9a7885ab956d2490627278f93c80bf5d5e1",
+   "bytes": 2180109,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the ship flying: a three-quarter view from the front left and slightly above, so the nose, the left side and the top are visible, landing gear retracted, engines glowing softly, dramatic airbrushed key light from the upper left with a cool rim light. The whole ship is visible, centred, filling about 85 percent of the picture width, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the ship; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no exhaust trail outside the nozzles, no stars, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. 3:2 landscape image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "concept-corsair",
+   "sha256": "d07abae4372f2742f3bf5f46629fd1076e2a0e9fb381514ab0f3a2e8d889e789",
+   "bytes": 1711166,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: orthographic design sheet of ONE spaceship on a plain flat mid-grey background. Three views of exactly the same ship side by side, all at the same scale: on the left the TOP view (seen from directly above, nose pointing up), in the middle the SIDE view (nose pointing left), on the right the FRONT view. Clean, readable shapes; clear panel lines, engines, cockpit windows, hardpoints and markings. No perspective, no background scenery, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Ship: CORSAIR, an aggressive asymmetric pirate raider about 26 metres long: armoured wedge prow with a ram, mismatched welded hull plates, exposed engine pipes, a boarding clamp arm on the left side, a few spikes; black and rust-red hull with a crude jagged white stripe. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking."
+  },
+  {
+   "id": "ship-corsair-rear",
+   "sha256": "26292a230f2d1c62ec4729270fe49c26c5d04cd2561d8b6629a7127498bbce92",
+   "bytes": 1919437,
+   "prompt": "Create an original production PNG design view for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: the REAR view of the ship: an orthographic view from exactly behind, looking straight at its engine nozzles, with the same outline width and height as the front view on the reference sheet (the rear view is the mirror image outline of the front view). The engine nozzles are visible as round openings with a soft orange glow deep inside; the rest of the back shows hull plating, vents, hatches and the same markings. No perspective. One single view, centred, filling about 80 percent of the picture, on a plain flat mid-grey background; no ground, no shadow, no text, labels, letters, numbers, arrows or frame. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-corsair-hero",
+   "sha256": "cf3ecc26a3bf436e83916ece18938c630bf70d84be193d278c9392985b0cdb84",
+   "bytes": 2142926,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the ship flying: a three-quarter view from the front left and slightly above, so the nose, the left side and the top are visible, landing gear retracted, engines glowing softly, dramatic airbrushed key light from the upper left with a cool rim light. The whole ship is visible, centred, filling about 85 percent of the picture width, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the ship; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no exhaust trail outside the nozzles, no stars, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. 3:2 landscape image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "concept-marauder",
+   "sha256": "311e4bbaa8b125f3d3e28ff2e6d96a3708512ddfd39f3ecddad823f5ecce2821",
+   "bytes": 1666062,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: orthographic design sheet of ONE spaceship on a plain flat mid-grey background. Three views of exactly the same ship side by side, all at the same scale: on the left the TOP view (seen from directly above, nose pointing up), in the middle the SIDE view (nose pointing left), on the right the FRONT view. Clean, readable shapes; clear panel lines, engines, cockpit windows, hardpoints and markings. No perspective, no background scenery, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Ship: MARAUDER, a heavy pirate frigate about 60 metres long: bulky twin-hull catamaran joined by a bridge section, heavy gun turrets on top, a cargo claw underneath, patchwork armour plates; dark grey hull with a blood-red checkered band. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking."
+  },
+  {
+   "id": "ship-marauder-rear",
+   "sha256": "3b0c29767f677b7fed684a9137dfd92e9ac9be913a1cd27332882decaa585cd0",
+   "bytes": 1876409,
+   "prompt": "Create an original production PNG design view for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: the REAR view of the ship: an orthographic view from exactly behind, looking straight at its engine nozzles, with the same outline width and height as the front view on the reference sheet (the rear view is the mirror image outline of the front view). The engine nozzles are visible as round openings with a soft orange glow deep inside; the rest of the back shows hull plating, vents, hatches and the same markings. No perspective. One single view, centred, filling about 80 percent of the picture, on a plain flat mid-grey background; no ground, no shadow, no text, labels, letters, numbers, arrows or frame. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-marauder-hero",
+   "sha256": "60949147fb0e2d4e82ce492814f85d92fe0f88197b46aa15b1ac3fd8b64a676a",
+   "bytes": 2123588,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the ship flying: a three-quarter view from the front left and slightly above, so the nose, the left side and the top are visible, landing gear retracted, engines glowing softly, dramatic airbrushed key light from the upper left with a cool rim light. The whole ship is visible, centred, filling about 85 percent of the picture width, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the ship; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no exhaust trail outside the nozzles, no stars, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. 3:2 landscape image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "concept-lancer",
+   "sha256": "8a3579e476f63fc2ab7315842792d0f547ad57d204a4656982853573fa517abb",
+   "bytes": 1539993,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: orthographic design sheet of ONE spaceship on a plain flat mid-grey background. Three views of exactly the same ship side by side, all at the same scale: on the left the TOP view (seen from directly above, nose pointing up), in the middle the SIDE view (nose pointing left), on the right the FRONT view. Clean, readable shapes; clear panel lines, engines, cockpit windows, hardpoints and markings. No perspective, no background scenery, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Ship: LANCER, a fast police interceptor about 16 metres long: clean dart-shaped hull, two vertical tail fins, a nose cannon, a bar of blue and red signal lights across the back; white hull with a blue stripe and a blue-and-white checkered band (police pattern). Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking."
+  },
+  {
+   "id": "ship-lancer-rear",
+   "sha256": "0e50ff456d08eaa31ca06b43ad46288c4dc81d482528a9f9e98d0ad827543298",
+   "bytes": 1613079,
+   "prompt": "Create an original production PNG design view for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: the REAR view of the ship: an orthographic view from exactly behind, looking straight at its engine nozzles, with the same outline width and height as the front view on the reference sheet (the rear view is the mirror image outline of the front view). The engine nozzles are visible as round openings with a soft orange glow deep inside; the rest of the back shows hull plating, vents, hatches and the same markings. No perspective. One single view, centred, filling about 80 percent of the picture, on a plain flat mid-grey background; no ground, no shadow, no text, labels, letters, numbers, arrows or frame. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-lancer-hero",
+   "sha256": "9c0cd6a8cf3b35166198f063f0d70c04a18ad256d65c7ae8e49c116d606ed9ac",
+   "bytes": 2014081,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the ship flying: a three-quarter view from the front left and slightly above, so the nose, the left side and the top are visible, landing gear retracted, engines glowing softly, dramatic airbrushed key light from the upper left with a cool rim light. The whole ship is visible, centred, filling about 85 percent of the picture width, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the ship; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no exhaust trail outside the nozzles, no stars, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. 3:2 landscape image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "concept-warden",
+   "sha256": "b35d4b74bc550a501616547b1171fb7ba0f6743d38fd94a5fe48f02d16061b87",
+   "bytes": 1661091,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: orthographic design sheet of ONE spaceship on a plain flat mid-grey background. Three views of exactly the same ship side by side, all at the same scale: on the left the TOP view (seen from directly above, nose pointing up), in the middle the SIDE view (nose pointing left), on the right the FRONT view. Clean, readable shapes; clear panel lines, engines, cockpit windows, hardpoints and markings. No perspective, no background scenery, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Ship: WARDEN, a police patrol corvette about 48 metres long: stretched angular hull with a bridge tower, two gun turrets, side sponsons with searchlights; white hull with blue diagonal stripes. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking."
+  },
+  {
+   "id": "ship-warden-rear",
+   "sha256": "fe8e229d073176b2f951ca5492acbcc6cd5735ed65ca25a9ee9de310bb4467cd",
+   "bytes": 1882467,
+   "prompt": "Create an original production PNG design view for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: the REAR view of the ship: an orthographic view from exactly behind, looking straight at its engine nozzles, with the same outline width and height as the front view on the reference sheet (the rear view is the mirror image outline of the front view). The engine nozzles are visible as round openings with a soft orange glow deep inside; the rest of the back shows hull plating, vents, hatches and the same markings. No perspective. One single view, centred, filling about 80 percent of the picture, on a plain flat mid-grey background; no ground, no shadow, no text, labels, letters, numbers, arrows or frame. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-warden-hero",
+   "sha256": "bdf2c795fbf753ac2b9de9f7edcd5155a55a766859564d5f99ec6b4197fa7bc6",
+   "bytes": 2005601,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the ship flying: a three-quarter view from the front left and slightly above, so the nose, the left side and the top are visible, landing gear retracted, engines glowing softly, dramatic airbrushed key light from the upper left with a cool rim light. The whole ship is visible, centred, filling about 85 percent of the picture width, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the ship; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no exhaust trail outside the nozzles, no stars, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. 3:2 landscape image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "concept-bastion",
+   "sha256": "5dda3cdda2572228a2e3a53694900e841784ab331e71a503a81bb5a366af5350",
+   "bytes": 1837997,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: orthographic design sheet of ONE spaceship on a plain flat mid-grey background. Three views of exactly the same ship side by side, all at the same scale: on the left the TOP view (seen from directly above, nose pointing up), in the middle the SIDE view (nose pointing left), on the right the FRONT view. Clean, readable shapes; clear panel lines, engines, cockpit windows, hardpoints and markings. No perspective, no background scenery, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Ship: BASTION, a massive navy cruiser about 160 metres long: armoured wedge bow, stepped block superstructure, four heavy gun turrets, a hangar bay opening on the side, a bank of six engines; gunmetal hull with two bright stripe bands around it. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking."
+  },
+  {
+   "id": "ship-bastion-rear",
+   "sha256": "3efc0af431b4e79730db4a078ca39292187943229f8848815385a5a82a1e6e9b",
+   "bytes": 2622895,
+   "prompt": "Create an original production PNG design view for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: the REAR view of the ship: an orthographic view from exactly behind, looking straight at its engine nozzles, with the same outline width and height as the front view on the reference sheet (the rear view is the mirror image outline of the front view). The engine nozzles are visible as round openings with a soft orange glow deep inside; the rest of the back shows hull plating, vents, hatches and the same markings. No perspective. One single view, centred, filling about 80 percent of the picture, on a plain flat mid-grey background; no ground, no shadow, no text, labels, letters, numbers, arrows or frame. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-bastion-hero",
+   "sha256": "4daa9a88bad719238e1aa08e170d6fc28370a0936e865dbcd14177e6914933ad",
+   "bytes": 2250568,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE spaceship three times: in top view, side view and front view. Draw exactly this ship again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the ship flying: a three-quarter view from the front left and slightly above, so the nose, the left side and the top are visible, landing gear retracted, engines glowing softly, dramatic airbrushed key light from the upper left with a cool rim light. The whole ship is visible, centred, filling about 85 percent of the picture width, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the ship; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no exhaust trail outside the nozzles, no stars, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. 3:2 landscape image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "concept-station-ring",
+   "sha256": "0246b09d26f211f1684ffc5525023d5e15ca338cc6f49361732b8bd7012c73c8",
+   "bytes": 1429323,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading game. Asset: orthographic design sheet of ONE space structure on a plain flat mid-grey background. Three views of exactly the same object side by side, all at the same scale, clearly separated by empty grey space: on the left the TOP view (seen from directly above), in the middle the SIDE view, on the right the FRONT view. No perspective, no scenery, no ground, no shadow, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Object: a WHEEL SPACE STATION lying flat like a wheel on a table: a round habitat ring with four spokes, a domed central hub with a short antenna mast and four short docking arms on the outside of the ring; ring painted in blue and yellow checkers, hub in cream with orange stripes. The TOP view shows the full wheel as a circle with four open gaps between the spokes (the grey background is visible through the gaps). The SIDE view and the FRONT view show the wheel exactly edge-on: a low, wide profile with the hub dome in the middle. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-station-ring-hero",
+   "sha256": "16702fd0983d7ab437937c9d5dcbe97542e2e74e88e752d8a34f048f1055a824",
+   "bytes": 1438668,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE space structure three times: in top view, side view and front view. Draw exactly this structure again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the structure floating in space: a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole structure is visible, centred, filling about 85 percent of the picture, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the structure; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "concept-station-dock",
+   "sha256": "2bca9a22840fe8bc613e8906d534627b703e888300129523ef7b95014d7e9f04",
+   "bytes": 1678065,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading game. Asset: orthographic design sheet of ONE space structure on a plain flat mid-grey background. Three views of exactly the same object side by side, all at the same scale, clearly separated by empty grey space: on the left the TOP view (seen from directly above), in the middle the SIDE view, on the right the FRONT view. No perspective, no scenery, no ground, no shadow, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Object: an INDUSTRIAL DOCK PLATFORM: a long flat rectangular girder platform, about three times as long as wide, with a control tower at one end, two cranes, round fuel tanks in orange and white stripes along one side and four docking gantries sticking out on the long sides; decks with yellow-and-black hazard stripes. The TOP view shows the plan of the platform with its long axis vertical; the SIDE view shows its long profile; the FRONT view shows its short end. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-station-dock-hero",
+   "sha256": "8574c81b75d930c5625b8203ae855dcaab3c96e95c283e2053783c1cddffd6df",
+   "bytes": 1577809,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE space structure three times: in top view, side view and front view. Draw exactly this structure again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the structure floating in space: a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole structure is visible, centred, filling about 85 percent of the picture, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the structure; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "concept-station-haven",
+   "sha256": "13cceb70eba87171badfa42626af7a2fa2307c23e4c0e6e775d9d10919e4411f",
+   "bytes": 1871152,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading game. Asset: orthographic design sheet of ONE space structure on a plain flat mid-grey background. Three views of exactly the same object side by side, all at the same scale, clearly separated by empty grey space: on the left the TOP view (seen from directly above), in the middle the SIDE view, on the right the FRONT view. No perspective, no scenery, no ground, no shadow, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Object: a PIRATE HAVEN built into a hollowed asteroid: a lumpy potato-shaped brown-violet rock, about one and a half times as long as wide, with a big cavern mouth at one end full of rusty docks and warm lantern light, patched metal plates with red-and-white checkers bolted to the rock, a few gun towers and antenna masts. The TOP view shows the rock with its long axis vertical and the cavern mouth at the top; the SIDE view shows it with the cavern mouth on the left; the FRONT view looks straight into the cavern mouth. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-station-haven-hero",
+   "sha256": "e60d3f22719ea4f43c4069f67e1780ab6caf027ae4e43cbe254de4db8a0be3c1",
+   "bytes": 1601825,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE space structure three times: in top view, side view and front view. Draw exactly this structure again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the structure floating in space: a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole structure is visible, centred, filling about 85 percent of the picture, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the structure; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "concept-gate",
+   "sha256": "fd260666dedd252e0a6704c45c3d1e39153c5f9daff757b920a8dd399dd875e8",
+   "bytes": 1492748,
+   "prompt": "Create an original production PNG design reference sheet for StarTrader, an original space trading game. Asset: orthographic design sheet of ONE space structure on a plain flat mid-grey background. Three views of exactly the same object side by side, all at the same scale, clearly separated by empty grey space: on the left the TOP view (seen from directly above), in the middle the SIDE view, on the right the FRONT view. No perspective, no scenery, no ground, no shadow, no text, labels, letters, numbers, arrows or dimension lines. 3:2 landscape image. Object: a colossal JUMP GATE lying flat like a ring on a table: a thick segmented metal ring with six emitter pylons pointing inwards, a control module on the outside of the ring, striped warning markings in red, yellow and blue, small beacon lights; the middle of the ring is empty. The TOP view shows the full ring as a circle with a large empty middle (the grey background is visible through it). The SIDE view and the FRONT view show the ring exactly edge-on: a low, wide profile. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ship-gate-hero",
+   "sha256": "fcdc7cc4bca8b659a1db36ff10ad2a1ccacec6b9e62f9282564cf324c9e25df2",
+   "bytes": 1822711,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. The attached reference sheet shows ONE space structure three times: in top view, side view and front view. Draw exactly this structure again: identical shape, proportions, parts, colours, stripes, checkers, panel lines, wear and level of detail. Do not redesign it and do not add or remove parts. Asset: a beauty shot of the structure floating in space: a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole structure is visible, centred, filling about 85 percent of the picture, nothing cut off. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the structure; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-station-military",
+   "sha256": "2a156a919c70a14e6cc7f3362db7cde2834862ca620e37ab23ea787154aa717b",
+   "bytes": 1839327,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible and centred, filling only about 70 percent of the picture with a clear empty margin on all four sides; nothing is cut off and nothing touches the picture's edge. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow, no halo, no backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a MILITARY FORTRESS SPACE STATION: a squat armoured hexagonal bastion, the same above and below, with gun turrets on its corners, two hangar openings, radar masts and thick plating in gunmetal grey with dark-red stripe bands. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-station-research",
+   "sha256": "eea2e26af913b704e4ddc1673483efa4b9b750514a7f7a350368f667109339e6",
+   "bytes": 1523972,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a RESEARCH STATION: a tall slender spindle with two slim rotating laboratory rings, large dish antennas, a telescope and glass observation domes; white hull with teal stripes. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-station-mining",
+   "sha256": "2e84b5b340be5786c50532fc3a59f9f49c9ecca1b415453dec6a07084280a059",
+   "bytes": 2529938,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a MINING AND REFINERY STATION: a girder rig with big claws clamped around a chunk of ore rock, smelter towers with glowing vents, round tanks and conveyor arms; yellow-and-black hazard stripes. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-station-agri",
+   "sha256": "19e2bdcaf57bfca3ea235befb97366ba16934ce2dc052900dd76330bb78c66d6",
+   "bytes": 2358524,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: an AGRICULTURAL STATION: a flat disc of eight large glass greenhouse domes arranged around a central hub, lush green crops visible under the glass, short docking arms; cream hull with green-and-white checkers. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-derelict",
+   "sha256": "b5acb03aa821352e8a71c6cbb7a8abd576856b7800e78943f76e6c39d9dc013b",
+   "bytes": 1411216,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: an ancient DERELICT STARSHIP hulk, very large and long: a dark, rusted hull broken open in the middle with exposed ribs and decks, torn plates, dead engines and no lights at all; faded traces of old stripes. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-pod",
+   "sha256": "996f085eae32ae5b317aeffe1d82f23ccc828bde6cb31421f133375adb9b0d03",
+   "bytes": 1888044,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a CARGO POD: a chunky rectangular shipping container about twice as long as wide, with ribbed side panels, corner clamps, a small beacon lamp and broad orange-and-white stripes, slightly dented. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-mine",
+   "sha256": "74af188bf1d3e7f4c2c7aebaf2ad3600219eff71430155f6c4f88d9b84283bfd",
+   "bytes": 2070395,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a SPACE MINE: a riveted metal sphere studded with a dozen short contact spikes, a red warning lamp on top and a band of yellow-and-black hazard stripes around it. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-missile",
+   "sha256": "d256a049001992663bec591373a7cc5edc640b855303014d2dc94f8d7346fbce",
+   "bytes": 849174,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a MISSILE: a slim rocket with a pointed glass seeker nose, four red tail fins, a band of black-and-white checkers and a small exhaust nozzle, seen with its nose pointing to the upper left. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-buoy",
+   "sha256": "1577762d3f3c23cf17f15f03bc559cd5a7b6b506651f4ec32b94a310e48d71cb",
+   "bytes": 1739804,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a NAVIGATION BUOY: a small unmanned beacon made of a central drum with two short solar panels, a whip antenna, a large blue signal lamp on top and red-and-white stripes. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-escape-pod",
+   "sha256": "e1680bd3ade286a631472124b09f39be6753b0f60ef6b1147fff88bb1cb5b164",
+   "bytes": 2449346,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible, centred, filling about 80 percent of the picture, nothing cut off, nothing else in the picture. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: an ESCAPE POD: a small one-person capsule shaped like a blunt cone, with one round window, four tiny thrusters and broad orange stripes on an off-white hull. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-asteroid-a",
+   "sha256": "7761bd8ec55abb4bc748063d86fd314d8382244f16909570b7cf9ffd5672d84f",
+   "bytes": 1726202,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible and centred, filling only about 70 percent of the picture with a clear empty margin on all four sides; nothing is cut off and nothing touches the picture's edge. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow, no halo, no backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a lumpy potato-shaped ASTEROID of brown-violet rock with deep round craters, cracks and a few lighter mineral streaks. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, fine grainy print texture. Purely natural: no paint, no markings, no stripes, no checkers, no squares, no metal, nothing man-made. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-asteroid-b",
+   "sha256": "07c42aa7f168c9f7aab9173896142c2b7125dd85d326cb946017c3fbbecca014",
+   "bytes": 1644036,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible and centred, filling only about 70 percent of the picture with a clear empty margin on all four sides; nothing is cut off and nothing touches the picture's edge. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow, no halo, no backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a jagged angular ASTEROID of dark iron-grey rock with bright rusty-orange and glittering metallic ore veins and sharp fractured faces. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, fine grainy print texture. Purely natural: no paint, no markings, no stripes, no checkers, no squares, no metal, nothing man-made. Not pixel art, not a photo."
+  },
+  {
+   "id": "ref-asteroid-c",
+   "sha256": "174391f3d13e52adc2e773bf9ed4b7cdc7a80b9d5ba4145366901c367e795ecd",
+   "bytes": 1847418,
+   "prompt": "Create an original production PNG illustration for StarTrader, an original space trading game. Asset: ONE single object floating in space, shown as a three-quarter view from the front left and clearly from above, so that its top and two sides are visible and its whole shape can be understood; even airbrushed key light from the upper left. The whole object is visible and centred, filling only about 70 percent of the picture with a clear empty margin on all four sides; nothing is cut off and nothing touches the picture's edge. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the object; not a painted checkerboard, not white, not black, no solid colour). No glow, no halo, no backdrop, no stars, no ships, no ground, no shadow, no frame; no text, labels, letters, numbers or watermarks. Square image. Object: a rounded ASTEROID of dirty blue-white ice with dark dust patches, frozen ridges and a few clear glassy ice faces. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, fine grainy print texture. Purely natural: no paint, no markings, no stripes, no checkers, no squares, no metal, nothing man-made. Not pixel art, not a photo."
+  }
+ ],
+ "varco": [
+  {
+   "id": "sparrow",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "b28b0355-38c3-41e0-934c-579bed1ae809",
+   "generateNodeId": "c5989733-cd7a-40ba-910a-0b6c17dae3d3",
+   "taskId": "812e95a8-9298-45d7-a015-cd28a82b5aab",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 12086104,
+   "sourceGlbSha256": "bfd4170d24d7158cb1590c483658d88cd57e33dc829752052d0850add8109892",
+   "referenceSha256": "7b1006bae7222e590e1b5b2b4c28fcd5d064d39cb634c537ff72d539d3ad14bc"
+  },
+  {
+   "id": "mule",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "95716367-ddf6-4058-869d-8e351a5e289e",
+   "generateNodeId": "adea98bf-5525-4e7d-9054-6a4bbfc4f047",
+   "taskId": "00a30468-9242-4813-9c9a-c21301647e8d",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 13063832,
+   "sourceGlbSha256": "55cbb421e69ad29c117e93530e669d66170d2a102cbe4d331797c9e652df2209",
+   "referenceSha256": "b1c99a9386fdccc3dbbd7346e48a271bbb62306e0e309d1bbdf61e8fba12c407"
+  },
+  {
+   "id": "drifter",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "59a29116-8a1d-4aec-b631-01f3fea510a5",
+   "generateNodeId": "c7f56303-f936-4a7a-bb06-3711e42134f9",
+   "taskId": "0f1c87cc-6969-43b8-a326-5940d53428fd",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 10349376,
+   "sourceGlbSha256": "a420c3aa03e5b82e8b3d8bca303faf0e9e92f20025f0d40e76c49fa98e9841c4",
+   "referenceSha256": "6ee210294bb5a4f8826e538fd44344988bfd58be81e486741fac659dccf74168"
+  },
+  {
+   "id": "packhorse",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "7e5a56ab-ce86-4e6f-934d-4266c9e5e09d",
+   "generateNodeId": "5c9520a9-c540-4b14-8f68-52758b032a60",
+   "taskId": "93d2ea30-3051-4c05-b1d5-9eafc6932edd",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 13779700,
+   "sourceGlbSha256": "66a3f1f6fe8b37fa82f842c9ed294313cb0d5bff01199513da944aab838e9bc0",
+   "referenceSha256": "6c29f4b55082d9f85cf1e61ed78083381a7b5fc6990bdc1888f5660b01b71ebc"
+  },
+  {
+   "id": "caravel",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "68c70a3b-d432-4276-86d2-3effdf63f93e",
+   "generateNodeId": "afe1afcb-cfcf-40c9-8941-1f493828301d",
+   "taskId": "baf130f9-0228-4c78-b9f8-2edf50f79873",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 12554108,
+   "sourceGlbSha256": "09524cbf7e60689833e3c0758c0b690e42e502b98242a37ebd19eaef76c8e9fe",
+   "referenceSha256": "26e07404e8286e7a45a98607648fd84c5a83c5791ad8d1e76274e13699cd1931"
+  },
+  {
+   "id": "leviathan",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "76dc42c2-6b66-4eda-a94c-eb68fa2c92a6",
+   "generateNodeId": "0ea7cb08-e22d-4b6e-af03-fccf9730118a",
+   "taskId": "963d858c-8f40-42aa-aa58-f4be4d41e5a0",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 15154332,
+   "sourceGlbSha256": "7e002387baaba9a1198570c419d0f7e773894936906abd6cf0351c1f960da8b5",
+   "referenceSha256": "8282ceae70dc508d21d732bb35d27c6058825ab37fc66855c5d9d4a771077d4a"
+  },
+  {
+   "id": "argosy",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "52bcc272-5fef-4938-afe2-e9964d85b0a1",
+   "generateNodeId": "574f43e8-c4da-4142-bc96-c5d8f0b95cf7",
+   "taskId": "7ed1d0ec-22c0-46d3-b745-537e06348711",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 12874152,
+   "sourceGlbSha256": "58726a12fdf854fc5510fe4d590bcb9f5f9071417d1bb82c556b723f742f8809",
+   "referenceSha256": "a0b5b5929248425baaae1b5e8299f1ec9b76d333aa132d5a00f4a7cfd677f53d"
+  },
+  {
+   "id": "stiletto",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "02eba62b-b2d0-4531-b53d-ea4f772385ea",
+   "generateNodeId": "68b8ff16-e3d4-4228-83fd-b728503d5f50",
+   "taskId": "e8b4f89f-c5a8-45a0-8d71-3dd010b008d9",
+   "options": {
+    "count": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "polygonCount": [
+     {
+      "type": "int",
+      "value": 80000
+     }
+    ],
+    "topology": [
+     {
+      "type": "string",
+      "value": "tri"
+     }
+    ],
+    "tPose": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "useAlpha": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "usePbrTexture": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "textureSize": [
+     {
+      "type": "int",
+      "value": 2048
+     }
+    ],
+    "generateTexture": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "license": [
+     {
+      "type": "string",
+      "value": "PRIVATE"
+     }
+    ]
+   },
+   "sourceGlbBytes": 11802256,
+   "sourceGlbSha256": "299148ba7ccefe92a4141d101f12f7f3410bb4a9ff175951d8fae99acc72efd0",
+   "referenceSha256": "420f85df13551f323723af93e2ed1df0cb0ec0ba02dfdf2241caffa2d1eaa875"
+  },
+  {
+   "id": "wasp",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "23f90414-2f40-43b3-9075-e2abe57e5366",
+   "generateNodeId": "3c3267d3-8406-40ed-ac35-87f6777ef89d",
+   "taskId": "4f4fcfc1-b07a-45ff-992e-77667b7448c5",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 12461920,
+   "sourceGlbSha256": "bc732c605f9253dbfb417d69bc4ed9de143d7883675da5179ba0c53463d0bf8c",
+   "referenceSha256": "e37b0a7883a78c1f7ab84fd0a077da1c9ebea4376806c926c533301bb9673aa6"
+  },
+  {
+   "id": "corsair",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "978d0c24-aa25-46d4-98d8-6b0e60e38c1d",
+   "generateNodeId": "bdcd3199-ca68-45b4-8ed4-29d361b2dab4",
+   "taskId": "b29071d7-8560-4881-a38a-6d9ba3b90da9",
+   "options": {
+    "count": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "polygonCount": [
+     {
+      "type": "int",
+      "value": 80000
+     }
+    ],
+    "topology": [
+     {
+      "type": "string",
+      "value": "tri"
+     }
+    ],
+    "tPose": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "useAlpha": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "usePbrTexture": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "textureSize": [
+     {
+      "type": "int",
+      "value": 2048
+     }
+    ],
+    "generateTexture": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "license": [
+     {
+      "type": "string",
+      "value": "PRIVATE"
+     }
+    ]
+   },
+   "sourceGlbBytes": 11978312,
+   "sourceGlbSha256": "7e0a676e354a7d8919c961a7818ac4bbcb77b9761f173ef5124844dd2cd89479",
+   "referenceSha256": "46df42cb008ffa09a0fd8fd24e8a33d575eeab2e38e084b5bd136feb7a660d64"
+  },
+  {
+   "id": "marauder",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "3eee2beb-0844-456d-ba8b-022a5e90f438",
+   "generateNodeId": "7c7785b1-8242-472f-b499-0811e2a46594",
+   "taskId": "20755fb7-e1bc-4b7f-ad4e-c982458f8a7e",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 12121732,
+   "sourceGlbSha256": "e4cd75496498255d200aaef6a104f9b729e3e804e636cc57a5e4a4de9f44f910",
+   "referenceSha256": "916c512868cea94ae610b429312939610f54d251f9de4341b14876bcae1cd216"
+  },
+  {
+   "id": "lancer",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "883c4a95-fee2-4302-a936-b275f69e1fef",
+   "generateNodeId": "980d80ca-8e22-42f5-af61-abe2fbc209f7",
+   "taskId": "122d9090-7b6c-4739-afce-61d7e82b7cb8",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 11550684,
+   "sourceGlbSha256": "62abedd38ef460a9223c24dbffdc2b0b93cedd5b91b24bfb774b967dcc7e262e",
+   "referenceSha256": "5d1fe628babfe2a6587cc5c4f5f151349367910d73c305ae0d82add93f2f6f59"
+  },
+  {
+   "id": "warden",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "d26f3382-f12b-431b-b228-9bb7f72110bc",
+   "generateNodeId": "e292de8e-2ebc-4221-a9ef-3c337660d69a",
+   "taskId": "ba529269-6da5-4754-9e93-f5b58598066b",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 12737508,
+   "sourceGlbSha256": "569546373ad228b321a37b259c6b005c3e2b2ede01dec7f2980614d4dd8d1f32",
+   "referenceSha256": "68b7f3f094d2ae3ec96c3fc8913a61aeb1a3f773b24064d2aed50732b3094382"
+  },
+  {
+   "id": "bastion",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "694a1a1f-5517-4e1a-b5a6-4b7c8173b93d",
+   "generateNodeId": "a3d10557-9739-4559-8af1-a8f41a4859b2",
+   "taskId": "9621965a-4a7a-4b5d-9c3e-987fa175fd06",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 13391900,
+   "sourceGlbSha256": "90cec570ddb3ca4fcdef0d62cfb3cf1d372d74a7d2a4fd21a21d3a0b946bcd5c",
+   "referenceSha256": "1e1effd692610814087c1a3e179541f3f408e57845a15d84a9ce7cd0eb86f160"
+  },
+  {
+   "id": "station-ring",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "a1d9caf4-6390-4bc3-981b-f4bd7fd0e423",
+   "generateNodeId": "5261a00a-b21d-4ca8-9bbf-269069342136",
+   "taskId": "4b85945a-51d4-4a39-882d-671afd5156e9",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 9544880,
+   "sourceGlbSha256": "64cb20030a440c51c90f10a766a7704b770b9103f9a80a3ad2cb82ffe6394d2e",
+   "referenceSha256": "60606e9a9c40fa9ae14c76b491e549f192c10c764c70d3c98f80df8a61551444"
+  },
+  {
+   "id": "station-dock",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "e85cb08e-a8c5-408e-988e-fbd6279ef81a",
+   "generateNodeId": "5ecc483a-21c4-4ce8-9eeb-aa26b38dbce4",
+   "taskId": "cf7b93df-214f-48f7-83c7-9710f3d0d714",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 13184776,
+   "sourceGlbSha256": "cc1c3fb62d24d4728a87138c9c21be850cd4188d59abb6d07deaf9a1b876e269",
+   "referenceSha256": "928acee279dbe9a00b0ad4894ac6c1eac9955a95c2fd10bc3fef85a940acecaa"
+  },
+  {
+   "id": "station-haven",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "3fcee0bb-e6aa-48c3-9642-46d332f2492d",
+   "generateNodeId": "c1b5a201-4bc6-4d2d-9f21-4a59f3ed4fff",
+   "taskId": "bb382c67-62ea-4178-8e23-06eb5fe5aff7",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 13289660,
+   "sourceGlbSha256": "3319974d8384e99c2ec22a55cea9e379c1d4c51d3acb888a1955345fff2ecfd3",
+   "referenceSha256": "954d95c3106245d97db157211da201d5c04bbbe2f7024ba780fcea0d7b7d999b"
+  },
+  {
+   "id": "gate",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "823cb6bb-18e5-4d1f-9201-78afe989f3d8",
+   "generateNodeId": "9a71e22c-f976-4adb-a584-a9f0d6b3c511",
+   "taskId": "c860cd30-483e-43e7-9bd5-f3fcd79a2702",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 12861900,
+   "sourceGlbSha256": "f85652735afc81dd335703e5028e6e24e65d384a8549fb1af4d1221ca0370d48",
+   "referenceSha256": "9b33a09a8d8e802f29316c8eef1850e350585b12f6ddb26e6a58a1bd93f450b1"
+  },
+  {
+   "id": "station-military",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "18b2151d-da51-4ef0-846f-9f34f4c17908",
+   "generateNodeId": "506a6386-a420-4526-becc-8d98cf7aef34",
+   "taskId": "f15089f5-2eb6-4c8c-aa7d-c35dca4d0bbf",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 13310844,
+   "sourceGlbSha256": "ea2863a7934f1cd2f66675c695463b495fb76d1d85c5a95ffd3c3570723d5d7e",
+   "referenceSha256": "c271f9b5282c8896fe19f8b0f966bc5f47f6d7c689bef6dfc3f27d8b27c937af"
+  },
+  {
+   "id": "station-research",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "366fceb7-9b98-4c09-b070-ba062c31744a",
+   "generateNodeId": "eaf3cec8-1adc-400f-9790-cf8000259533",
+   "taskId": "96d12c8f-fbde-4ceb-bcc8-849c9e9435b1",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 15141840,
+   "sourceGlbSha256": "8bb66d4ed1b666c60492f5e0c3a7e20fa748d8c61b70413c48bc1add893a0b99",
+   "referenceSha256": "887c0be62952e38ca45ce087d7232a9d1b563e205d1bb7c2ba3c5eb65a4edef8"
+  },
+  {
+   "id": "station-mining",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "86232295-1841-4057-bbcf-b05e6d15e98f",
+   "generateNodeId": "624e6646-6446-4ce2-8f70-7e80020e8662",
+   "taskId": "2aa85bf3-1a63-4a05-b9d0-6bd32ffaaee7",
+   "options": {
+    "count": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "polygonCount": [
+     {
+      "type": "int",
+      "value": 80000
+     }
+    ],
+    "topology": [
+     {
+      "type": "string",
+      "value": "tri"
+     }
+    ],
+    "tPose": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "useAlpha": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "usePbrTexture": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "textureSize": [
+     {
+      "type": "int",
+      "value": 2048
+     }
+    ],
+    "generateTexture": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "license": [
+     {
+      "type": "string",
+      "value": "PRIVATE"
+     }
+    ]
+   },
+   "sourceGlbBytes": 16699684,
+   "sourceGlbSha256": "df1fa86dd8eef4439c20ebc1e9eb338fe812be134c11479b3f2f2746bd29f02d",
+   "referenceSha256": "651d401774792bd85b8ea34ba6b88fb1b14944de317d5b7ae1e8d63df0ee344d"
+  },
+  {
+   "id": "station-agri",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "ee879a7f-90d3-44f0-8b3d-e0f3d0dc7cc3",
+   "generateNodeId": "603f2983-39e7-4eef-b9a8-486635ac5765",
+   "taskId": "d9996df8-a56e-47b2-b972-e1573c4de6ae",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 13213856,
+   "sourceGlbSha256": "1f49ddcedff63b24420494474c0db144e4e2ff83f9e82536defb468c4739526c",
+   "referenceSha256": "eaed03958f93126076867adf2acf160153a67028974a1d0dca7c8aa179706037"
+  },
+  {
+   "id": "derelict",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "d727ff24-c096-4b6b-a95f-7218ed03bdaa",
+   "generateNodeId": "3d3eb8a3-f3b8-486e-9e33-b2cfe1816e4b",
+   "taskId": "ce4522a9-310c-43b8-b982-d34cf2075dfa",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 15253040,
+   "sourceGlbSha256": "887c62f55b0ca43505a67c34695e731e42c3fc1694aed0317cd36a4fa83557dc",
+   "referenceSha256": "ace2a51c7e774aca56d0aacb7070cf42193a797e5a088ee313ecbb08eaf67c65"
+  },
+  {
+   "id": "pod",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "547ba6db-b27b-4997-94ea-a498de7552b7",
+   "generateNodeId": "26bd3f47-07e6-4e6e-ae43-4d1b29312826",
+   "taskId": "9d40cb47-0110-43ca-903c-0df83d04b524",
+   "options": {
+    "count": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "polygonCount": [
+     {
+      "type": "int",
+      "value": 80000
+     }
+    ],
+    "topology": [
+     {
+      "type": "string",
+      "value": "tri"
+     }
+    ],
+    "tPose": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "useAlpha": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "usePbrTexture": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "textureSize": [
+     {
+      "type": "int",
+      "value": 2048
+     }
+    ],
+    "generateTexture": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "license": [
+     {
+      "type": "string",
+      "value": "PRIVATE"
+     }
+    ]
+   },
+   "sourceGlbBytes": 10972128,
+   "sourceGlbSha256": "eba1f07bf0d9bfd3511a1f0505c264fbfb870f49f11e5df25586f7405c330322",
+   "referenceSha256": "9c4df9a99e6ef1b2e67cc12c4daf357a474c1c132557ef1feeb494c6cdf4114f"
+  },
+  {
+   "id": "mine",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "d7913b38-b08d-4ac8-8348-a851b8f6c6c1",
+   "generateNodeId": "15538180-1d9c-4584-adf9-0c4eeb35dfb5",
+   "taskId": "c46a48a7-55c4-4d45-9eb7-59843a9e2c87",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 11591792,
+   "sourceGlbSha256": "4bb991b001c2f457dc1bb88505072c389172218293f9c938d5cb173722a940b3",
+   "referenceSha256": "4983a90ac6f78677ad624405f4427f47ab7759da87d319291e2fd74906777236"
+  },
+  {
+   "id": "missile",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "3b53aec4-0715-4361-abf3-590a85d6686d",
+   "generateNodeId": "589c9a14-918e-43ae-a70f-0187271f1cd0",
+   "taskId": "3ff18098-7bea-4c16-8b99-72e9f72d0e1c",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 10004664,
+   "sourceGlbSha256": "b7883f2fcf58fe7372df13e7b538598c7862129543bddd647d0a80cf07224f06",
+   "referenceSha256": "fef928f215bfeee4275bdb9ea2498dec664431b2f3ed63f9462ff4f70e4e75a8"
+  },
+  {
+   "id": "buoy",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "0b9c62b9-3b6d-430f-a89f-2c9744f68b9a",
+   "generateNodeId": "2a720907-7d0b-4143-add5-1c3563b214f4",
+   "taskId": "f8f433eb-b3cc-4af9-b84b-a65ddf362a0f",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 11050712,
+   "sourceGlbSha256": "08881d59fc8bf3e863f4be99bf1453bee169ac56a1e44567138cee392dc4297c",
+   "referenceSha256": "88a216a86fe7d122ec49038948e776e670c720fc0c43a65420323adabcf3edc2"
+  },
+  {
+   "id": "escape-pod",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "fc0c3a7e-8ce9-4664-83a4-d3a790366fe0",
+   "generateNodeId": "b0f96f28-0742-4e4b-99ac-7e41672309fa",
+   "taskId": "20cd3e62-4140-4d7d-b43a-3ba263437fb1",
+   "options": {
+    "count": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "polygonCount": [
+     {
+      "type": "int",
+      "value": 80000
+     }
+    ],
+    "topology": [
+     {
+      "type": "string",
+      "value": "tri"
+     }
+    ],
+    "tPose": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "useAlpha": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "usePbrTexture": [
+     {
+      "type": "int",
+      "value": 0
+     }
+    ],
+    "textureSize": [
+     {
+      "type": "int",
+      "value": 2048
+     }
+    ],
+    "generateTexture": [
+     {
+      "type": "int",
+      "value": 1
+     }
+    ],
+    "license": [
+     {
+      "type": "string",
+      "value": "PRIVATE"
+     }
+    ]
+   },
+   "sourceGlbBytes": 12911540,
+   "sourceGlbSha256": "f31ba002b1df3adae1b210655b9799fce164697b8ac9f460cceed451d3df9d6d",
+   "referenceSha256": "51bfc4446771b2d961dbbadbb043430597986d54ab8fd29b3409d85856616422"
+  },
+  {
+   "id": "asteroid-a",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "9818181a-c662-45b0-ada1-f5f210fda4dc",
+   "generateNodeId": "4726eddc-7f80-42c6-a64b-e745f15a0cd1",
+   "taskId": "31a1c0f8-a6d5-4e50-8087-5f393d03e191",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 10574960,
+   "sourceGlbSha256": "ff0a557f21187408ce4d076eb863d9ecd676ec274da9751e375be057b3cb0d62",
+   "referenceSha256": "5dc4dcc047fc444803620f715fdea427bb6af4ec3635203dfdff4b68cf7fcf75"
+  },
+  {
+   "id": "asteroid-b",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "588dbbb3-fb6e-45d5-99f2-135b09de8d43",
+   "generateNodeId": "7c4978bb-ba15-405f-8e8c-2df5878daad0",
+   "taskId": "414a9610-19a9-4bec-bfb0-3d97165e4d9c",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 11765680,
+   "sourceGlbSha256": "2d1dba8b3dca1816d5b83971225005655b748993b03639f4129588958cf0e0b1",
+   "referenceSha256": "1b6a9858d2a6ad64b141373adc01fac5a8c9e6c4bde6e4cf030222b61abc5273"
+  },
+  {
+   "id": "asteroid-c",
+   "tool": "VARCO 3D image-to-3D (Generate3D)",
+   "flowId": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+   "imageNodeId": "e86e9404-7c15-4d5b-aa37-08407bc1eed9",
+   "generateNodeId": "b60f6860-2739-4e0c-b5c9-de0875f3112d",
+   "taskId": "8a134fd4-62ce-4eec-9d51-449bf13afd04",
+   "options": {
+    "count": 1,
+    "polygonCount": 80000,
+    "topology": "tri",
+    "tPose": 0,
+    "useAlpha": 1,
+    "usePbrTexture": 0,
+    "textureSize": 2048,
+    "generateTexture": 1,
+    "license": "PRIVATE"
+   },
+   "sourceGlbBytes": 10860704,
+   "sourceGlbSha256": "a9527bcebe6faf79bb115f18e64058b7e3f5b7521992ccedf5e0409a9f2142bd",
+   "referenceSha256": "ee2c54fe6ab7f8ae6a55c0586ca39b83d771be1184635dc0b83fabcb0ae5024b"
+  }
+ ]
+}

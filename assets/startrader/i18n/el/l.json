@@ -1,0 +1,18 @@
+{
+  "startrader.music.enable": "Ενεργοποίηση μουσικής",
+  "startrader.music.frame_title": "Μουσική StarTrader",
+  "startrader.music.blocked": "Η μουσική περιμένει ένα κλικ",
+  "startrader.music.unavailable": "Η μουσική δεν είναι διαθέσιμη",
+  "startrader.music.error": "Η μουσική σταμάτησε: {message}",
+  "startrader.sfx.test": "Δοκιμή ήχου",
+  "startrader.flow.view3dSlow": "Η προβολή 3D τρέχει πολύ αργά σε αυτή τη συσκευή: έγινε αλλαγή σε τακτική προβολή.",
+  "startrader.flow.launching": "Προετοιμασία της πτήσης...",
+  "startrader.flow.launchingHint": "Φόρτωση πλοίων και σταθμών. Μια στιγμή.",
+  "startrader.flow.strainTitle": "Να εξαντληθεί ο κινητήρας;",
+  "startrader.flow.strainOk": "Εξάντλησε τον κινητήρα",
+  "startrader.flow.strainText": "Δεν υπάρχει αρκετό καύσιμο για αυτό το άλμα. Ένα εξαντλητικό άλμα αδειάζει τη δεξαμενή και προκαλεί ζημιά {points} μονάδων ({percent} %) στο κύτος, ενώ το ταξίδι διαρκεί {days}.",
+  "startrader.flow.replaceAutoBroken": "Η αυτόματη αποθήκευσή σου δεν διαβάζεται. Η έναρξη νέας καριέρας την αντικαθιστά. Οι αριθμημένες θέσεις δεν επηρεάζονται.",
+  "startrader.flow.otherWindow": "Το StarTrader τρέχει ήδη σε άλλο παράθυρο",
+  "startrader.flow.otherWindowHint": "Δύο παράθυρα θα έγραφαν το ένα πάνω στις αποθηκεύσεις του άλλου. Κλείσε το άλλο παράθυρο ή γύρισε σε αυτό.",
+  "startrader.flow.otherWindowShow": "Εμφάνιση εκείνου του παραθύρου"
+}

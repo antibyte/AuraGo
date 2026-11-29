@@ -1,0 +1,18 @@
+{
+  "startrader.music.enable": "Enable music",
+  "startrader.music.frame_title": "StarTrader music",
+  "startrader.music.blocked": "Music is waiting for a click",
+  "startrader.music.unavailable": "Music is unavailable",
+  "startrader.music.error": "Music stopped: {message}",
+  "startrader.sfx.test": "Test sound",
+  "startrader.flow.view3dSlow": "The 3D view runs too slowly on this device: switched to the tactical view.",
+  "startrader.flow.launching":"Preparing the flight...",
+  "startrader.flow.launchingHint": "Loading ships and stations. One moment.",
+  "startrader.flow.strainTitle": "Strain the drive?",
+  "startrader.flow.strainOk": "Strain the drive",
+  "startrader.flow.strainText": "There is not enough fuel for this hop. A strained jump empties the tank and damages the hull by {points} points ({percent}%), and the trip takes {days}.",
+  "startrader.flow.replaceAutoBroken": "Your autosave cannot be read. Starting a new career overwrites it. Your numbered slots are not touched.",
+  "startrader.flow.otherWindow": "StarTrader is already running in another window",
+  "startrader.flow.otherWindowHint": "Two windows would write over each other's saves. Close the other window, or go back to it.",
+  "startrader.flow.otherWindowShow": "Show that window"
+}

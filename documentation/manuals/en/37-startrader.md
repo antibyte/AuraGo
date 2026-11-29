@@ -1,0 +1,475 @@
+# Chapter 37: StarTrader. Trading, flying and getting away with it
+
+StarTrader is a space trading game that lives on the Virtual Desktop. You fly a ship between the
+worlds of a seeded universe, buy goods where they are cheap, sell them where they are dear, and meet
+pirates, traders, police and bounty hunters on the way. It runs entirely in your browser: no account,
+no provider and no network call. Your career is saved in the browser.
+
+Nothing forces a role. You can trade honestly, smuggle, hunt bounties or turn pirate, and you can change
+course whenever you like. The game is in 16 languages. The universe is different for every seed: the
+same seed always gives the same galaxies, factions, prices and missions.
+
+The flight is real-time. The space view is a 3D chase camera by default; a flat 2D tactical view shows
+the same space from above, and you can switch between them with **V** at any time.
+
+## Starting a career
+
+Open **StarTrader** from the start menu under **Games**. On the title screen, **Continue** loads your
+last game, **New career** starts a new one, and **Load** opens the save slots.
+
+A new career asks for:
+
+- **Captain name** (up to 24 characters).
+- **Start as**: one of the four starts below.
+- **Difficulty**: Easy, Normal or Hard.
+- **Universe seed**: letters, digits, spaces, hyphens and underscores. The dice button rolls a new seed.
+  The seed decides the galaxies, the factions and the prices. Two careers with the same seed and the same
+  start are the same universe.
+
+If you already have an autosave, starting a new career asks before it replaces the autosave. Your
+numbered slots are not touched.
+
+### The four starts
+
+| Start | Ship | Credits | Debt | What it means |
+| --- | --- | --- | --- | --- |
+| Trader | Sparrow | 2 000 | none | A safe start in a hub. Learn the markets first |
+| Smuggler | Drifter | 1 500 | 6 000 | You start in debt to the bank. The Drifter is fast and has two hidden holds |
+| Bounty Hunter | Wasp | 1 200 | none | A light, agile fighter |
+| Pirate | Corsair | 800 | none | One faction has a bounty on you from the start |
+
+### Difficulty
+
+| Difficulty | When your ship is destroyed |
+| --- | --- |
+| Easy | The ship is returned to you at the last port you visited. You pay a fee of 10 % of the ship's value (or what you have, if less), and the ship is repaired and refuelled. |
+| Normal | If the ship has an escape pod, the pod saves your career: you wake up at your last port in your insured hull or in a Sparrow, and two days pass. Without a pod the ship is lost, and you can load the autosave if there is one. |
+| Hard | Iron man. You cannot save by hand, and quitting in flight counts as a loss. An escape pod saves your career as on Normal: you wake up at your last port in your insured hull or in a Sparrow. Without a pod a lost ship ends the career. |
+
+## The hub and the dock screens
+
+When you dock, you enter the hub. Its seven tabs open with the keys **1** to **7**, in this order:
+
+| Key | Tab | What you do there |
+| --- | --- | --- |
+| 1 | Market | Buy and sell goods, haggle with the merchant, buy fuel |
+| 2 | Shipyard | Buy hulls, trade in your ship, paint it |
+| 3 | Outfitter | Fit and sell equipment, buy ammunition, repair and refuel |
+| 4 | Cantina | Talk to the bartender, hear rumours, take missions |
+| 5 | Admin | Legal standing, fines, bank, insurance, bounties, letters of marque, gate pass, charter |
+| 6 | Map | The star map: plan routes, see the galaxy, the universe and the prices |
+| 7 | Status | Your ship, cargo, missions, news, log and ranks |
+
+**L** launches the ship. **Esc** opens the pause menu, and **F1** opens the help. Docked actions cost no
+time; flying and jumping take time.
+
+### Market
+
+Each port has a merchant with a face, a species, a temper and tastes. The merchant remembers you. The
+market shows the merchant, the goods with their prices and stock, the trade bar, the fuel and the back room.
+
+- Quantity: choose how many units to buy or sell.
+- Haggling: once per good and visit. Result: a better price, no change, or an insult. An insult makes
+  the merchant less friendly and widens the spread for that good for the rest of your visit.
+- The back room: black markets have a back room for illegal goods, at a higher spread.
+
+Prices follow the goods' base price, the port's economy and tech level, the stock, events and the
+merchant. The game's own help says it briefly: a price rises as the stock runs low and falls as it fills
+up. Your own trades move the stock, so no route stays profitable forever.
+
+- **Spread.** The price you pay for a unit is above the mid price and the price you get for a unit is
+  below it. The spread is between 2 and 18 per cent, and haggling and the back room move it.
+- **Tax.** Governments tax trade. The tax adds to the buy price, up to 12 per cent. Selling is not taxed.
+- **Tastes.** Some merchants like or dislike certain goods, which moves their price for those goods.
+
+### Legal goods, restricted goods and illegal goods
+
+- Legal goods sell anywhere.
+- Restricted goods need a lax government.
+- Illegal goods sell only in the back room of a black market, at high prices.
+
+Stolen cargo is hot. Lawful markets pay less for it and may report you. Fences pay well for it. Watch the
+news and the cantina rumours for shortages, festivals, strikes and wars, but remember that some rumours
+are wrong. Prices you have seen are remembered, so you can plan a route before you jump. News lines name
+the place once, as in "Dock (System): shortage of ...", and give durations in whole days.
+
+### Shipyard
+
+The shipyard shows the hulls for sale with a picture, specification bars, a blueprint and a turning view.
+Not every shipyard stocks every hull on every visit. If you buy a new hull, your current ship is taken in
+part payment (the trade-in), and the fittings that fit the new hull move across.
+
+Each hull has a sale class and a reputation it needs. A hull is for sale where its class allows:
+
+- **Any**: every port.
+- **Shady**: ports under anarchy or a pirate government, and ports with a black market.
+- **Faction**: systems that a faction owns, unless that government is anarchy or pirate.
+
+The paint shop repaints your ship with a livery of your choice. The price is 1 500 credits for each size
+step of the hull.
+
+### Outfitter
+
+The outfitter draws your ship from above, with a slot marker where each weapon and fitting goes. Fit
+equipment into these slots:
+
+- **primary** (guns and lasers, fired with Space),
+- **secondary** (missiles, torpedoes and mines, fired with F),
+- **turret** (automatic guns),
+- **utility** (shields, armour, drives, scanners and the rest).
+
+You buy equipment at the outfitter. Selling a fitting returns half its price. A better weapon can replace a
+cheaper one in the same slot, and the old one is refunded at half its price. Ammunition for missiles and
+mines is bought here too. The outfitter also repairs and refuels; repairs are cheaper at better ports and
+dearer where there is no shipyard.
+
+The price on the **Install** button is what you pay: the item, the ammunition that fills a new launcher, less the
+refund for the item it replaces. **Remove** names its refund and asks first. The keys **[** and **]** step through
+the slots, and the arrow keys step through the tabs.
+
+### Cantina
+
+The bartender talks to you. Ask for news or a rumour, and check the mission board. You can carry up to six
+missions at a time.
+
+### Admin office
+
+The admin office belongs to the faction that owns the system. Its tabs cover:
+
+- **Legal standing**: your fines and bounties with this faction, and the fine you can pay here (see The law).
+- **Reputation**: your standing with each faction and pirate clan, from hated to allied.
+- **Bank**: your debt, the credit available, a loan and repayments. The interest is 0.4 per cent of the debt for every day, compounded.
+- **Bounties**: collect the bounties of the pirates you brought down.
+- **Letters of marque**: offered only while this faction is at war.
+- **Insurance**: a policy for 30 days (see Death and insurance).
+- **Gate pass**: lets you travel through the jump gates between galaxies without paying the gate fee. Sold at ports of a high tech level.
+- **Trade Dynasty charter**: the goal of the game (see The long goal).
+
+### Star map
+
+The star map has three modes: the **system** you are in, the **galaxy** with its systems, and the
+**universe** with its galaxies and gates. The overlays are Chart (the plain map), Political (who owns each
+system), Economy, Security and Prices. Plot a route to a system: the route tells you the jumps, the fuel and
+the days. In flight, **J** jumps to the next system on the route. In a tight system the inner orbits are drawn
+further apart, and the legend says so. Double stars are drawn with their companion. A planned course that the ship
+can no longer fly, for example after it has bought a hull with a shorter range, is planned again or dropped, and
+the game says so.
+
+## Flying
+
+You fly in the real-time space view after you launch. The ship keeps drifting a little, like an arcade craft,
+so turn early and brake before you arrive.
+
+The 2D and the 3D view show the same scene: the same sky colour for each system, the same damage smoke, the same
+drifting wrecks and explosion sizes, and far ships as dots in the colour of their stance. The radar is north-up in
+the 2D view and turns with your heading in the 3D view.
+
+### Controls
+
+Keyboard in flight:
+
+| Key | Action |
+| --- | --- |
+| W or Up | Thrust |
+| S or Down | Brake |
+| A or Left | Turn left |
+| D or Right | Turn right |
+| Space | Fire primary weapons |
+| F | Fire secondary weapons |
+| Shift | Afterburner (needs an afterburner fitted) |
+| R | Target the next hostile ship |
+| T | Target the nearest ship |
+| Tab | Cycle through all targets |
+| H | Hail the target |
+| G | Call for help |
+| L | Request docking |
+| J | Jump (or pass through a gate) |
+| P | Autopilot to the selected body or the jump point |
+| C | Cruise |
+| X | Time warp (×4) |
+| M | Star map |
+| V | Switch between the 3D and the 2D view |
+| B | Board a disabled ship |
+| K | Cloak (needs a cloaking device) |
+| I | Ship status |
+| + or = (and the numeric keypad) | Zoom in |
+| − (and the numeric keypad) | Zoom out |
+| Esc | Pause menu |
+| F1 | Help |
+
+In the hub, the keys **1** to **7** open the tabs, **L** launches, and **Esc** opens the pause menu.
+
+Mouse, in the 2D view with **Mouse aim** switched on in Settings: the left button fires the primary
+weapons, the right button fires the secondary weapons, and the mouse aims. The mouse wheel zooms in the 2D
+view.
+
+Gamepad (standard layout): the left stick steers and thrusts, the right trigger thrusts forward and the left
+trigger brakes. A fires the primary and B the secondary weapons. The other buttons are:
+
+| Button | Action |
+| --- | --- |
+| Right bumper | Target the next hostile |
+| Left bumper | Cycle through targets |
+| X | Target the nearest ship |
+| Y | Hail |
+| D-pad up | Autopilot |
+| D-pad down | Request docking |
+| D-pad left | Board |
+| D-pad right | Jump |
+| Right stick press | Time warp |
+| Left stick press | Cruise |
+| Back | Star map |
+| Start | Pause |
+| Guide | Switch the view |
+
+On a touch screen, flight shows a stick (it appears where you touch its zone) and buttons for the pause, the map,
+the view, the time warp, hail, dock, jump, autopilot, cruise, board, target and the two fire buttons.
+
+### Cruise, time warp and autopilot
+
+- **Cruise (C)** multiplies your speed by eight while no hostile is within the mass-lock range of about 1 500 units.
+  Cruise stops when a hostile comes near, when you dock, when you jump or when your ship is disabled.
+- **Time warp (X)** runs the clock at four times the speed. It is refused while a hostile ship is within
+  about 5 000 units, while a shot other than a bolt is aimed at you, while an alarm is up, while a ship is
+  hailing you, while you are docking or charging a jump, and while your ship is disabled.
+- **Autopilot (P)** flies to the body or the jump point you have selected, and steers around the planets and
+  stations on the way. Press P again to switch it off.
+
+### Docking
+
+Press **L** near a world to request docking. If you are within the landing range, the port answers with its law:
+a fugitive is refused everywhere, and a wanted captain is refused at ports of high security. If you are too far,
+the autopilot flies you in. Above a limited speed the docking is refused, unless your ship carries a docking
+computer. A hostile within mass-lock range also prevents docking.
+
+### Jumping
+
+A jump takes you to another system of the same galaxy.
+
+1. Plot the route on the star map and select the destination. Without a route, **J** says that no route is set.
+2. Be at least 2 500 units clear of every body. Closer than that, the jump is refused.
+3. Press **J**. The drive charges for 3 seconds, or 6 seconds while a hostile is in mass-lock range. Moving
+   near a body or losing the drive cancels the charge.
+4. The jump costs fuel and days. The days are one plus the distance divided by 40. The hyperlanes of a galaxy
+   connect its systems into one network, and a lane always works, whatever the drive range; its fuel is charged for
+   at most 60 units of distance. Other jumps need the distance within your drive's range.
+
+The hyperspace tunnel lasts about three seconds. Refuel at a port before you go far.
+
+**Strained jump.** If a jump along a hyperlane needs more fuel than you have in the tank, the game asks first. The
+question names the damage, in points and per cent of the hull, and the days of the trip. A strained jump empties the
+tank, damages the hull and takes 1.5 times as long. The hull keeps at least one point, so the ship is not destroyed
+by it.
+
+### Gates
+
+Some systems have a gate to a neighbouring galaxy. Fly within 600 units of the gate, slowly (below 120 units
+per second), and press **J**. Going through costs one day and a fee of 400 to 900 credits, which depends on the
+galaxy you enter. A gate pass removes the fee.
+
+## Fighting and fleeing
+
+Fire the primary weapons with **Space** and the secondary weapons with **F**. Target a ship with **R**
+(the next hostile), **T** (the nearest) or **Tab** (cycle). Fixed guns aim at the target with a small
+allowance; turrets track on their own. Missiles follow their target.
+
+- **Energy** feeds your weapons and regenerates. **Shields** recharge after a short pause, and **hull**
+  damage stays until you repair it in port.
+- **Ion weapons** disable a ship without destroying it. A disabled ship can be boarded: fly alongside it, slowly,
+  and press **B**.
+- A destroyed ship drops **cargo pods**. Fly over a pod to scoop it up.
+- Shots, beams and missiles stop at stars, planets and stations. Gates do not stop them.
+- **Hail (H)** opens the comm panel. A pirate, police officer, trader or distress caller may offer you a
+  choice: pay, comply, bluff, run or fight. The game pauses while the panel is open. Hailing works within about
+  5 000 units.
+- **Call for help (G)** works while your tank is not full and no hostile ship is near. A trader about 2 200 units
+  away answers and opens a conversation at once. Its greeting offers fuel at three times the fuel price of your
+  last port, and you pay for the fuel you take. If your credits do not cover it, the rest goes on your debt. The
+  flight display shows the call button when the tank is below a quarter. A call is refused, and the game says why,
+  when the tank is full, when a hostile ship is near, while a hail, a docking or a jump charge is under way, or
+  within four minutes of the last call.
+- **Cloak (K)** needs a cloaking device and enough energy.
+
+When your ship is destroyed, the cargo you carry is lost, and the rules of your difficulty decide the rest (see
+Starting a career).
+
+## The law
+
+Every faction has its own law. Your standing with a faction is one of four states, and it follows you into
+every system that faction owns:
+
+| State | Meaning |
+| --- | --- |
+| Clean | Nothing against you |
+| Offender | You owe a fine to the faction, to be paid at its admin office |
+| Wanted | You have a bounty. Police may demand that you surrender |
+| Fugitive | Your bounty is 15 000 credits or more. Fugitives are shot on sight and may be refused docking |
+
+### Crimes
+
+| Crime | Needs a witness? |
+| --- | --- |
+| Smuggling | No |
+| Refusing a scan | No |
+| Bribery (a failed bribe) | No |
+| Forgery | No |
+| Hot goods (stolen cargo in a lawful port) | No |
+| Assault | Yes |
+| Piracy | Yes |
+| Murder | Yes |
+| Attacking police | Yes |
+
+A crime that needs a witness counts only when a lawful witness is within about 3 000 units, or when the victim
+survives.
+
+### Scans, fines and bounties
+
+- Police scan ships in their space. If you carry contraband, it can be found. You may comply, bribe them, run or
+  fight. Refusing a scan is itself a crime. Hidden compartments can hide some contraband.
+- **Fines** are paid at the admin office of the faction. When you are wanted by a faction, paying there also
+  settles 1.25 times the bounty. Paying at another faction's office costs 10 per cent more.
+- A **bounty** fades slowly: about 2 per cent every ten days, at least 25 credits each time. A fine that is
+  not paid for 45 days turns into a bounty of 1.5 times the fine.
+- A fugitive cannot settle anything at that faction's office; the office refuses to deal with a fugitive.
+
+### Bribes and forged papers
+
+- A bribe is offered at the admin office to an offender, or to a wanted captain with a bounty of 10 000 credits
+  or less. The chance depends on the government (anarchy and pirate governments are easy to buy, military and
+  theocratic ones are hard), on the security of the system and on your status. A refused bribe is a crime of
+  its own.
+- Forged papers clear your record with that faction for a while. The office quotes the price. A scan can still
+  check the papers.
+
+### Letters of marque
+
+While a faction is at war with another power, its admin office may sell you a letter of marque against that
+power. A letter lasts 60 days. For that time, attacks on the named enemy's ships do not count as crimes against
+the faction that issued the letter.
+
+## Missions
+
+The cantina mission board offers contracts from the bartender. Each one has a giver, a destination, a reward,
+a deadline and a reputation effect. Rewards grow with the distance, the danger and the deadline. You can
+carry six missions at a time.
+
+The kinds of mission are courier, cargo supply, passenger, bounty hunt, smuggling run, escort, rescue, blockade
+run, privateer contract, pirate raid and reconnaissance. Some missions are three-step chains, for example
+following a missing freighter. Each mission has its own reputation effect for success and for failure. You can
+also abandon a mission.
+
+## Reputation, factions and ranks
+
+Each faction and each pirate clan has its own reputation for you, from −100 to 100. Completing missions for a
+faction raises your reputation with it; crimes and attacks lower it. Reputation changes the prices of a port's
+shipyard and decides which hulls you may buy.
+
+The factions are at peace, at war or somewhere between: hostile, friendly, allied and so on. Every ten days a
+faction may declare war, make peace, sign a trade pact or an alliance, or lose a border system to its enemy. War
+changes the prices of the goods it needs. The news tells you about each change.
+
+Your ranks follow your career: the trade rank grows with your lifetime profit, and the combat rank with your
+kills. The status tab shows both, and the log records what happened.
+
+## Ships and equipment
+
+The fourteen hulls:
+
+| Hull | Role | Price | Cargo | Sold where | Reputation needed |
+| --- | --- | --- | --- | --- | --- |
+| Sparrow | Starter shuttle | 1 500 | 10 | Any | none |
+| Mule | Light freighter | 14 000 | 28 | Any | none |
+| Drifter | Smuggler runner, two hidden holds | 38 000 | 18 | Any | none |
+| Packhorse | Medium freighter | 72 000 | 55 | Any | none |
+| Caravel | Armed merchantman | 160 000 | 45 | Any | none |
+| Leviathan | Bulk hauler | 640 000 | 130 | Any | none |
+| Argosy | Trade flagship | 4 500 000 | 220 | Any | none |
+| Stiletto | Yacht and explorer, longest jump range | 260 000 | 16 | Any | none |
+| Wasp | Light fighter | 26 000 | 4 | Any | none |
+| Corsair | Pirate raider | 58 000 | 14 | Shady | none |
+| Marauder | Heavy pirate frigate | 420 000 | 36 | Shady | none |
+| Lancer | Police interceptor | 120 000 | 6 | Faction | 40 |
+| Warden | Patrol corvette | 520 000 | 20 | Faction | 60 |
+| Bastion | Navy cruiser | 9 000 000 | 40 | Faction | 85 |
+
+The prices above are list prices. A shipyard's own price varies a little, and it falls as your reputation with
+that port's faction rises.
+
+Equipment comes in about 39 items in these groups: primary weapons (pulse laser, beam laser, plasma cannon,
+railgun, ion disruptor, flak cannon), secondary weapons (seeker missile, torpedo, EMP missile, mine), turrets,
+shields (Mk 1 to 3), armour (Mk 1 to 3), ECM, point defence, engine boosts (Mk 1 to 3), an afterburner, jump
+drives (Mk 1 to 3), a fuel scoop, cargo racks, a hidden compartment, a cargo scoop, a tractor beam, scanners
+(Mk 1 to 3), a trade computer, repair drones, an escape pod, a docking computer, a cloaking device and an ECM suite.
+
+## Death and insurance
+
+What happens when your ship is destroyed depends on the difficulty (see Starting a career). The insurance policy
+helps on Normal and Hard: after an escape pod, you get the same hull with its standard fittings, if the
+policy is still in force. A policy costs 5 per cent of the hull's list price, at least 200 credits, and covers 30
+days. Buying again while it is in force adds 30 days.
+
+## Money: loans, gate pass and the charter
+
+- **Loans** from the admin bank: at least 100 credits, up to a limit that depends on your net worth and your trade
+  rank. The interest is 0.4 per cent of the debt for every day. You can repay part of the debt or all of it.
+- **Gate pass**: 150 000 credits, bought at an admin office of a port with tech level 6 or higher.
+- **Trade Dynasty charter**: 25 000 000 credits, bought at an admin office of a port with tech level 8 or higher, or
+  of a faction's capital. You need a reputation of at least zero with the faction that owns the system, a clean or
+  offender legal state there, and no debt.
+
+## Saving
+
+Your career is saved in the browser. There are four slots:
+
+- **Auto** is the autosave. It is written when you start a career, when you launch, every time you dock, after a
+  rescue or pod, on victory, and when you quit to the title, close the window or leave the page from the hub with
+  unsaved changes. This is the same on every difficulty, Hard included. Leaving a flight writes nothing; the career
+  then resumes from the last autosave.
+- **Slots 1, 2 and 3** are written by hand from the pause menu in the hub. On Hard, only the autosave exists.
+
+A slot that cannot be read is shown as damaged. You can delete it, but you cannot load it, and Continue never picks it.
+
+Only one StarTrader window runs the game at a time. A second window shows a card with a button that brings the first
+window to the front. Closing the window during a flight asks first, with the same question as Quit to title.
+
+Loading a save during flight asks first. On Hard, a career cannot be loaded while it is running; a career that
+was quit in flight counts as a loss when it is loaded again.
+
+## Settings
+
+Open the pause menu, then **Settings**:
+
+- **Sound**: music and effects volume, and **Mute all**. The music box at the lower right starts the music when the
+  browser blocks it. Press play there.
+- **Display**: the view (3D or 2D), the quality (Auto, Low, Medium, High or Ultra), **Reduced motion** (less animation), and **Film grain**.
+- **Controls**: **Keyboard**, or **Mouse aim** for the 2D view.
+
+Auto quality starts at the High tier and steps up or down with the frame rate.
+
+If the device has no hardware 3D, the game uses the tactical view and says why, and the settings say why the 3D view
+is not offered. If the 3D view runs too slowly even at Low quality, the game switches to the tactical view and says
+so. A choice of 3D in the settings tries the 3D view again.
+
+## Tips for the first hour
+
+- Start as a Trader if you are new. The Smuggler starts in debt, and the Pirate starts wanted by one faction.
+- Visit two or three ports near your start. Compare the prices of a few goods in the market and the Prices overlay of
+  the star map.
+- Buy a good that is cheap in one port, sell it in another that is dear, and sell as much as the price allows. Your
+  trades move the stock, so check the price again after each batch.
+- Read the news and the cantina rumours before a long route.
+- Fly with the autopilot to a port, and try a jump on a short hop first. Refuel before a long jump.
+- Keep your ship's fuel and hull in mind. A jump costs fuel and days.
+- If you are interdicted by police, read the choice in the comm panel before you answer. Refusing a scan is a crime.
+- Once you have some credits, buy an insurance policy before you fly into danger.
+
+## The long goal
+
+The game has a goal: buy a Trade Dynasty charter from the admin office for 25 million credits. The charter shows
+your career in numbers, and you can keep flying afterwards.
+
+## Boundaries
+
+StarTrader is deterministic and offline. It has no multiplayer, no server-side save and no voice. Fleets and hired
+wingmen, asteroid mining, crew, and landing on planets are not in the first release. The technical guide is
+[StarTrader](../../startrader.md).

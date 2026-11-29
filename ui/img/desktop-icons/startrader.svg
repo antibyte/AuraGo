@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1230"/>
+      <stop offset="1" stop-color="#1d2a5c"/>
+    </linearGradient>
+    <clipPath id="c"><rect width="64" height="64" rx="14"/></clipPath>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#g)"/>
+  <g clip-path="url(#c)">
+    <circle cx="8" cy="10" r="1.1" fill="#fff" opacity=".9"/>
+    <circle cx="22" cy="6" r="0.7" fill="#fff" opacity=".6"/>
+    <circle cx="35" cy="12" r="0.9" fill="#fff" opacity=".7"/>
+    <circle cx="55" cy="8" r="1.2" fill="#fff" opacity=".85"/>
+    <circle cx="58" cy="33" r="0.6" fill="#fff" opacity=".5"/>
+    <circle cx="9" cy="26" r="0.8" fill="#fff" opacity=".6"/>
+    <circle cx="44" cy="56" r="1" fill="#fff" opacity=".7"/>
+    <circle cx="20" cy="44" r="11" fill="#e0752d"/>
+    <path d="M26.2 35.2A11 11 0 0 1 20 55 A8 11 0 0 0 26.2 35.2Z" fill="#8a3a14"/>
+    <ellipse cx="20" cy="44" rx="17" ry="4.5" transform="rotate(-20 20 44)" fill="none" stroke="#ffd59a" stroke-width="2"/>
+    <path d="M30 37Q36 30 42 27" fill="none" stroke="#7fd3ff" stroke-width="1.5" stroke-dasharray="3 3"/>
+    <g transform="translate(44 20) rotate(-35)">
+      <polygon points="-8,-4.5 4,-4.5 8,0 4,4.5 -8,4.5" fill="#d8d4c8"/>
+      <rect x="-7" y="-1" width="13" height="2" fill="#e0752d"/>
+      <circle cx="-9" cy="-2.6" r="2" fill="#ffb060" opacity=".9"/>
+      <circle cx="-9" cy="2.6" r="2" fill="#ffb060" opacity=".9"/>
+    </g>
+  </g>
+</svg>

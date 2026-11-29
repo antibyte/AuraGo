@@ -1,0 +1,6 @@
+{
+  "startrader.portrait.alt": "{name}, {species}",
+  "startrader.portrait.loading": "Wczytywanie portretu",
+  "startrader.portrait.missing": "Portret niedostępny",
+  "startrader.portrait.talking": "{name} mówi"
+}

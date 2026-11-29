@@ -1,0 +1,18 @@
+{
+  "startrader.music.enable": "संगीत चालू करें",
+  "startrader.music.frame_title": "StarTrader संगीत",
+  "startrader.music.blocked": "संगीत क्लिक का इंतज़ार कर रहा है",
+  "startrader.music.unavailable": "संगीत उपलब्ध नहीं है",
+  "startrader.music.error": "संगीत रुक गया: {message}",
+  "startrader.sfx.test": "ध्वनि जाँचें",
+  "startrader.flow.view3dSlow": "इस उपकरण पर 3D दृश्य बहुत धीमा चल रहा है: रणनीतिक दृश्य पर लौटे।",
+  "startrader.flow.launching": "उड़ान की तैयारी...",
+  "startrader.flow.launchingHint": "जहाज़ और स्टेशन लोड हो रहे हैं। ज़रा रुकिए।",
+  "startrader.flow.strainTitle": "ड्राइव पर ज़ोर डालें?",
+  "startrader.flow.strainOk": "ड्राइव पर ज़ोर डालें",
+  "startrader.flow.strainText": "इस छलाँग के लिए ईंधन पर्याप्त नहीं है। ज़ोर डालकर जंप करने से टैंक खाली हो जाता है और ढाँचे को {points} अंक ({percent}%) क्षति पहुँचती है, और सफ़र में {days} लगते हैं।",
+  "startrader.flow.replaceAutoBroken": "आपका ऑटोसेव पढ़ा नहीं जा सकता। नया करियर शुरू करने से वह बदल जाएगा। क्रमांकित स्लॉट अछूते रहते हैं।",
+  "startrader.flow.otherWindow": "StarTrader पहले से दूसरी विंडो में चल रहा है",
+  "startrader.flow.otherWindowHint": "दो विंडो एक-दूसरे के सेव पर लिख देंगी। दूसरी विंडो बंद कीजिए, या उसी पर लौट जाइए।",
+  "startrader.flow.otherWindowShow": "वह विंडो दिखाएँ"
+}

@@ -219,6 +219,12 @@
     overflow: hidden;
 }
 
+/* An icon refresh may replace the icon between press and release; a press that
+   starts on the button itself survives that and still produces a click. */
+.vd-window-button > * {
+    pointer-events: none;
+}
+
 /* Micro-animation ripple on hover */
 .vd-window-button::after,
 .vd-button::after,

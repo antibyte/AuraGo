@@ -1,0 +1,1908 @@
+/* StarTrader: shipyard, outfitter and status screens (WP-G1). Every selector sits under .stt-app. */
+
+/* ---- palette (the only rule that declares --stt-g-* and the only place for hex) ---- */
+.stt-app .stt-g {
+    --stt-g-accent: var(--stt-amber);
+    --stt-g-ok: var(--stt-good);
+    --stt-g-danger: var(--stt-bad);
+    --stt-g-font-head: var(--stt-font-display);
+    --stt-g-ink: #e8e2d0;
+    --stt-g-ink-dim: #9a9686;
+    --stt-g-panel: #10141ce6;
+    --stt-g-line: #3a4252;
+    --stt-g-scrim: #05070c8c;
+    --stt-g-blueprint-bg: #0d2a44;
+    --stt-g-blueprint-grid: #2f5f86;
+    --stt-g-blueprint-ink: #cfe8ff;
+    position: absolute;
+    inset: 0;
+    display: block;
+    box-sizing: border-box;
+    overflow: hidden;
+    color: var(--stt-g-ink);
+    font-family: var(--stt-font-ui);
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.stt-app .stt-g *,
+.stt-app .stt-g *::before,
+.stt-app .stt-g *::after {
+    box-sizing: border-box;
+}
+
+.stt-app .stt-g [hidden] {
+    display: none !important;
+}
+
+/* ---- shared parts ---- */
+.stt-app .stt-g .stt-g-backdrop {
+    position: absolute;
+    inset: 0;
+    background-color: var(--stt-ink);
+    background-size: cover;
+    background-position: center;
+}
+
+.stt-app .stt-g .stt-g-scrim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(90deg, var(--stt-g-scrim), transparent 55%),
+        linear-gradient(0deg, var(--stt-g-scrim), transparent 45%),
+        linear-gradient(180deg, var(--stt-g-scrim), transparent 30%);
+}
+
+.stt-app .stt-g .stt-g-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--stt-g-panel);
+    border: 1px solid var(--stt-g-line);
+    border-radius: 6px;
+    box-shadow: 0 6px 18px var(--stt-g-scrim);
+}
+
+.stt-app .stt-g .stt-g-panel__head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px 6px;
+    border-bottom: 1px solid var(--stt-g-line);
+    background:
+        linear-gradient(90deg, color-mix(in srgb, var(--stt-g-accent) 22%, transparent), transparent 70%);
+}
+
+.stt-app .stt-g .stt-g-panel__head::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 26px;
+    height: 8px;
+    background: repeating-linear-gradient(90deg, var(--stt-g-accent) 0 8px, var(--stt-orange) 8px 16px, var(--stt-red) 16px 24px, transparent 24px 26px);
+    border-radius: 1px;
+}
+
+.stt-app .stt-g .stt-g-panel__title {
+    margin: 0;
+    font-family: var(--stt-g-font-head);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--stt-g-accent);
+}
+
+.stt-app .stt-g .stt-g-panel__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px 12px;
+}
+
+.stt-app .stt-g .stt-g-scroll {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--stt-g-line) transparent;
+}
+
+.stt-app .stt-g .stt-g-empty,
+.stt-app .stt-g .stt-g-note {
+    margin: 8px 0;
+    color: var(--stt-g-ink-dim);
+    font-style: italic;
+}
+
+.stt-app .stt-g .stt-g-btn {
+    min-height: 30px;
+    white-space: nowrap;
+}
+
+.stt-app .stt-g button {
+    font-family: inherit;
+}
+
+.stt-app .stt-g button:focus-visible {
+    outline: 2px solid var(--stt-g-accent);
+    outline-offset: 2px;
+}
+
+.stt-app .stt-g button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.stt-app .stt-g .stt-g-icon {
+    flex: 0 0 auto;
+    display: block;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--stt-g-line) 45%, transparent);
+    border: 1px solid var(--stt-g-line);
+}
+
+.stt-app .stt-g .stt-g-specs {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.stt-app .stt-g .stt-g-spec {
+    display: grid;
+    grid-template-columns: 96px minmax(60px, 1fr) 68px 62px;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.stt-app .stt-g .stt-g-spec__label {
+    color: var(--stt-g-ink-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 11px;
+}
+
+.stt-app .stt-g .stt-g-spec__val {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-family: var(--stt-font-mono);
+}
+
+.stt-app .stt-g .stt-g-spec__delta {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: var(--stt-g-ink-dim);
+}
+
+.stt-app .stt-g .stt-g-spec__delta.stt-up,
+.stt-app .stt-g .stt-up {
+    color: var(--stt-g-ok);
+}
+
+.stt-app .stt-g .stt-g-spec__delta.stt-down,
+.stt-app .stt-g .stt-down {
+    color: var(--stt-g-danger);
+}
+
+.stt-app .stt-g .stt-g-bar {
+    position: relative;
+    height: 10px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--stt-g-line) 70%, transparent);
+    border: 1px solid var(--stt-g-line);
+    overflow: visible;
+}
+
+.stt-app .stt-g .stt-g-bar__fill {
+    height: 100%;
+    width: 0;
+    border-radius: 1px;
+    background: linear-gradient(90deg, var(--stt-orange), var(--stt-g-accent));
+}
+
+.stt-app .stt-g .stt-g-bar__fill.stt-energy {
+    background: linear-gradient(90deg, var(--stt-teal), var(--stt-sky));
+}
+
+.stt-app .stt-g .stt-g-bar__fill.stt-danger {
+    background: linear-gradient(90deg, var(--stt-g-accent), var(--stt-g-danger));
+}
+
+.stt-app .stt-g .stt-g-bar__tick {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--stt-g-ink);
+    box-shadow: 0 0 0 1px var(--stt-g-scrim);
+}
+
+/* ---- shipyard ---- */
+.stt-app .stt-shipyard .stt-yard-stage {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: minmax(230px, 280px) minmax(0, 1fr);
+    gap: 14px;
+    padding: 14px 16px;
+}
+
+.stt-app .stt-shipyard .stt-yard-listpanel .stt-g-panel__body {
+    padding: 0;
+    gap: 0;
+}
+
+.stt-app .stt-shipyard .stt-yard-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+}
+
+.stt-app .stt-shipyard .stt-yard-row {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 8px;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+    background: color-mix(in srgb, var(--stt-g-line) 22%, transparent);
+    border: 1px solid transparent;
+    border-left: 4px solid var(--stt-g-line);
+    border-radius: 4px;
+}
+
+.stt-app .stt-shipyard .stt-yard-row:hover {
+    background: color-mix(in srgb, var(--stt-g-accent) 14%, transparent);
+}
+
+.stt-app .stt-shipyard .stt-yard-row.stt-sel {
+    background: color-mix(in srgb, var(--stt-g-accent) 26%, transparent);
+    border-color: var(--stt-g-accent);
+    border-left-width: 4px;
+}
+
+.stt-app .stt-shipyard .stt-yard-row.stt-locked {
+    opacity: 0.72;
+}
+
+.stt-app .stt-shipyard .stt-yard-row.stt-yours {
+    border-left-color: var(--stt-g-ok);
+}
+
+.stt-app .stt-shipyard .stt-yard-thumb {
+    width: 84px;
+    height: 40px;
+    display: block;
+}
+
+.stt-app .stt-shipyard .stt-yard-row__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.stt-app .stt-shipyard .stt-yard-row__name {
+    font-family: var(--stt-g-font-head);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stt-app .stt-shipyard .stt-yard-row__role {
+    font-size: 11px;
+    color: var(--stt-g-ink-dim);
+    overflow-wrap: break-word;
+    line-height: 1.25;
+}
+
+.stt-app .stt-shipyard .stt-yard-row__lock {
+    font-size: 11px;
+    color: var(--stt-g-danger);
+}
+
+.stt-app .stt-shipyard .stt-yard-row__price {
+    font-variant-numeric: tabular-nums;
+    font-family: var(--stt-font-mono);
+    color: var(--stt-g-accent);
+    white-space: nowrap;
+}
+
+.stt-app .stt-shipyard .stt-yard-row__tag,
+.stt-app .stt-shipyard .stt-yard-heroyours {
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--stt-ink);
+    background: var(--stt-g-ok);
+}
+
+.stt-app .stt-shipyard .stt-yard-tradein {
+    flex: 0 0 auto;
+    padding: 10px 12px;
+    border-top: 1px dashed var(--stt-g-line);
+    color: var(--stt-g-ink-dim);
+    font-size: 12px;
+}
+
+.stt-app .stt-shipyard .stt-yard-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 14px;
+    min-height: 0;
+}
+
+.stt-app .stt-shipyard .stt-yard-cola {
+    display: grid;
+    /* the ship picture takes what is left, the blueprint a share of the column that never exceeds 200 px */
+    grid-template-rows: minmax(0, 1fr) minmax(96px, min(36%, 200px));
+    gap: 12px;
+    min-height: 0;
+    min-width: 0;
+}
+
+.stt-app .stt-shipyard.stt-yard-painting .stt-yard-cola {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1.25fr);
+}
+
+.stt-app .stt-shipyard .stt-yard-colb {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    min-width: 0;
+}
+
+.stt-app .stt-shipyard .stt-yard-hero {
+    position: relative;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--stt-g-line);
+    border-radius: 6px;
+    background:
+        radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--stt-sky) 40%, transparent), transparent 62%),
+        linear-gradient(180deg, var(--stt-g-blueprint-bg), var(--stt-ink));
+    box-shadow: 0 6px 18px var(--stt-g-scrim);
+}
+
+.stt-app .stt-shipyard .stt-yard-hero::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 10px;
+    pointer-events: none;
+    background: linear-gradient(180deg, var(--stt-g-accent) 0 33%, var(--stt-orange) 33% 66%, var(--stt-red) 66% 100%);
+}
+
+.stt-app .stt-shipyard .stt-yard-herobox {
+    position: absolute;
+    inset: 0 0 10px;
+}
+
+.stt-app .stt-shipyard .stt-yard-herocanvas,
+.stt-app .stt-shipyard .stt-ship-viewer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.stt-app .stt-shipyard .stt-yard-herobar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    pointer-events: none;
+}
+
+.stt-app .stt-shipyard .stt-yard-herotools {
+    display: flex;
+    gap: 6px;
+    pointer-events: auto;
+}
+
+.stt-app .stt-shipyard .stt-yard-heroname {
+    margin: 0;
+    font-family: var(--stt-g-font-head);
+    font-size: 22px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-shadow: 0 2px 0 var(--stt-g-scrim);
+}
+
+.stt-app .stt-shipyard .stt-yard-heroplate {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.stt-app .stt-shipyard .stt-yard-herorole,
+.stt-app .stt-shipyard .stt-yard-plabel {
+    white-space: nowrap;
+}
+
+.stt-app .stt-shipyard .stt-yard-herometa {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--stt-g-ink-dim);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.stt-app .stt-shipyard .stt-yard-bppanel .stt-g-panel__body,
+.stt-app .stt-shipyard .stt-yard-paintpanel .stt-g-panel__body {
+    padding: 8px;
+}
+
+.stt-app .stt-shipyard .stt-yard-bpbox {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 44px; /* floor of a drawing area that takes whatever height is left; the panel scrolls below it */
+    overflow: hidden;
+    border-radius: 3px;
+}
+
+.stt-app .stt-shipyard .stt-yard-bpcanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.stt-app .stt-shipyard .stt-yard-off {
+    display: none;
+}
+
+.stt-app .stt-shipyard .stt-yard-paintpanel .stt-g-panel__body {
+    overflow-y: auto;
+    gap: 6px;
+}
+
+.stt-app .stt-shipyard .stt-yard-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.stt-app .stt-shipyard .stt-yard-preset {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px 3px 4px;
+    color: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    background: color-mix(in srgb, var(--stt-g-line) 30%, transparent);
+    border: 1px solid var(--stt-g-line);
+    border-radius: 4px;
+}
+
+.stt-app .stt-shipyard .stt-yard-preset:hover {
+    border-color: var(--stt-g-accent);
+}
+
+.stt-app .stt-shipyard .stt-yard-pstrip {
+    display: inline-flex;
+    width: 36px;
+    height: 14px;
+    overflow: hidden;
+    border-radius: 2px;
+    border: 1px solid var(--stt-g-line);
+}
+
+.stt-app .stt-shipyard .stt-yard-pstrip--paint {
+    background: linear-gradient(90deg, var(--stt-g-ink-dim), var(--stt-g-ink));
+}
+
+.stt-app .stt-shipyard .stt-yard-pcell {
+    flex: 1 1 0;
+}
+
+.stt-app .stt-shipyard .stt-yard-swrow {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+}
+
+.stt-app .stt-shipyard .stt-yard-swlabel {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--stt-g-ink-dim);
+}
+
+.stt-app .stt-shipyard .stt-yard-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+}
+
+.stt-app .stt-shipyard .stt-yard-swatch {
+    width: 17px;
+    height: 17px;
+    padding: 0;
+    cursor: pointer;
+    border: 1px solid var(--stt-g-line);
+    border-radius: 3px;
+}
+
+.stt-app .stt-shipyard .stt-yard-swatch:hover {
+    border-color: var(--stt-g-ink);
+}
+
+.stt-app .stt-shipyard .stt-yard-swatch.stt-sel {
+    border: 2px solid var(--stt-g-ink);
+    box-shadow: 0 0 0 2px var(--stt-g-accent);
+}
+
+.stt-app .stt-shipyard .stt-yard-bppanel,
+.stt-app .stt-shipyard .stt-yard-paintpanel {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.stt-app .stt-shipyard .stt-yard-paintfoot {
+    position: sticky;
+    bottom: -8px;
+    padding: 4px 0 2px;
+    background: var(--stt-g-panel);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: auto;
+}
+
+.stt-app .stt-shipyard .stt-yard-paintbtns {
+    display: flex;
+    gap: 6px;
+}
+
+.stt-app .stt-shipyard .stt-yard-paintprice {
+    color: var(--stt-g-accent);
+    font-family: var(--stt-font-mono);
+}
+
+.stt-app .stt-shipyard .stt-yard-detail {
+    flex: 1 1 auto;
+}
+
+.stt-app .stt-shipyard .stt-yard-detail .stt-g-panel__body {
+    overflow-y: auto;
+    gap: 8px;
+}
+
+.stt-app .stt-shipyard .stt-yard-detail .stt-g-specs {
+    gap: 3px;
+}
+
+.stt-app .stt-shipyard .stt-yard-desc {
+    margin: 0;
+    color: var(--stt-g-ink-dim);
+    font-style: italic;
+}
+
+.stt-app .stt-shipyard .stt-yard-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* staff member of a dock screen (shipwright): portrait on the left, name plate and speech bubble on the right */
+.stt-app .stt-staff {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px dashed var(--stt-g-line);
+    min-width: 0;
+}
+
+.stt-app .stt-staff[hidden],
+.stt-app .stt-staff.stt-is-hidden { display: none; }
+
+.stt-app .stt-staff__portrait {
+    flex: none;
+    width: 64px;
+    height: 72px;
+    overflow: hidden;
+    border-radius: var(--stt-radius);
+    border: 2px solid var(--stt-g-accent);
+    background: radial-gradient(circle at 50% 35%, var(--stt-space-3), var(--stt-space-0));
+}
+
+.stt-app .stt-staff__face {
+    display: block;
+    width: 64px;
+    height: 72px;
+}
+
+.stt-app .stt-staff__talk {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.stt-app .stt-staff__who {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+}
+
+.stt-app .stt-staff__name {
+    font-family: var(--stt-g-font-head);
+    font-size: 15px;
+    letter-spacing: .04em;
+    color: var(--stt-cream);
+}
+
+.stt-app .stt-staff__role {
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--stt-g-ink-dim);
+}
+
+.stt-app .stt-staff__speech {
+    margin: 0;
+    padding: 7px 12px;
+    font-size: 13px;
+    line-height: 1.35;
+    font-style: italic;
+}
+
+.stt-app .stt-staff__speech[hidden] { display: none; }
+
+.stt-app .stt-staff__speech::after {
+    left: -9px;
+    bottom: auto;
+    top: 14px;
+    border: 9px solid transparent;
+    border-left: 0;
+    border-right-color: var(--stt-cream);
+}
+
+.stt-app.stt-h-short .stt-staff__portrait { display: none; }
+
+.stt-app .stt-outfitter .stt-outfit-slotlist { overflow-y: auto; }
+
+.stt-app .stt-shipyard .stt-yard-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 3px 9px;
+    border: 1px solid var(--stt-g-line);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--stt-g-line) 28%, transparent);
+    font-size: 12px;
+}
+
+.stt-app .stt-shipyard .stt-yard-chip__k {
+    color: var(--stt-g-ink-dim);
+    font-weight: 400;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.stt-app .stt-shipyard .stt-yard-chip__v {
+    font-variant-numeric: tabular-nums;
+}
+
+.stt-app .stt-shipyard .stt-yard-buybar {
+    flex: 0 0 auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 14px;
+    border-top: 3px solid var(--stt-g-accent);
+}
+
+.stt-app .stt-shipyard .stt-yard-prices {
+    display: flex;
+    flex: 1 1 150px;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.stt-app .stt-shipyard .stt-yard-kv {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    font-size: 12px;
+}
+
+.stt-app .stt-shipyard .stt-yard-kv__k {
+    color: var(--stt-g-ink-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 11px;
+}
+
+.stt-app .stt-shipyard .stt-yard-kv__v {
+    font-variant-numeric: tabular-nums;
+    font-family: var(--stt-font-mono);
+}
+
+.stt-app .stt-shipyard .stt-yard-net {
+    color: var(--stt-g-accent);
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.stt-app .stt-shipyard .stt-yard-net.stt-gain {
+    color: var(--stt-g-ok);
+}
+
+.stt-app .stt-shipyard .stt-yard-buyact {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex: 1 1 200px;
+    gap: 4px;
+    max-width: 100%;
+}
+
+.stt-app .stt-shipyard .stt-yard-buybtn { white-space: nowrap; }
+
+.stt-app .stt-shipyard .stt-yard-buynote {
+    font-size: 11px;
+    color: var(--stt-g-ink-dim);
+    text-align: right;
+}
+
+/* ---- outfitter ---- */
+.stt-app .stt-outfitter .stt-outfit-stage {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: minmax(260px, 1.15fr) minmax(200px, 0.8fr) minmax(250px, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 14px 16px;
+}
+
+.stt-app .stt-outfitter .stt-outfit-bottom {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-areas: "d s" "t s" "a s";
+    gap: 6px 18px;
+    padding: 10px 14px;
+    border-top: 3px solid var(--stt-g-accent);
+}
+
+.stt-app .stt-outfitter .stt-outfit-deltas {
+    grid-area: d;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: 22px;
+}
+
+.stt-app .stt-outfitter .stt-outfit-deltalabel {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--stt-g-ink-dim);
+}
+
+.stt-app .stt-outfitter .stt-outfit-delta {
+    padding: 2px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--stt-g-line);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.stt-app .stt-outfitter .stt-outfit-delta.stt-up {
+    border-color: var(--stt-g-ok);
+}
+
+.stt-app .stt-outfitter .stt-outfit-delta.stt-down {
+    border-color: var(--stt-g-danger);
+}
+
+.stt-app .stt-outfitter .stt-outfit-detail {
+    grid-area: t;
+    min-height: 18px;
+    font-size: 12px;
+    color: var(--stt-g-ink-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stt-app .stt-outfitter .stt-outfit-actions {
+    grid-area: a;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.stt-app .stt-outfitter .stt-outfit-ammo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    padding: 3px 8px;
+    border: 1px solid var(--stt-g-line);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--stt-g-line) 24%, transparent);
+}
+
+.stt-app .stt-outfitter .stt-outfit-ammolabel {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--stt-g-ink-dim);
+}
+
+.stt-app .stt-outfitter .stt-outfit-step {
+    min-width: 28px;
+    padding-left: 6px;
+    padding-right: 6px;
+}
+
+.stt-app .stt-outfitter .stt-outfit-ammoval {
+    min-width: 28px;
+    text-align: center;
+    font-family: var(--stt-font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.stt-app .stt-outfitter .stt-outfit-ammocost {
+    min-width: 70px;
+    text-align: right;
+    color: var(--stt-g-accent);
+    font-family: var(--stt-font-mono);
+}
+
+.stt-app .stt-outfitter .stt-outfit-services {
+    grid-area: s;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    padding-left: 18px;
+    border-left: 1px dashed var(--stt-g-line);
+}
+
+.stt-app .stt-outfitter .stt-outfit-svclabel {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--stt-g-accent);
+}
+
+.stt-app .stt-outfitter .stt-outfit-svc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+}
+
+.stt-app .stt-outfitter .stt-outfit-svc .stt-btn { white-space: nowrap; }
+
+.stt-app .stt-outfitter .stt-outfit-svctext {
+    flex: 1 1 110px;
+    min-width: 0;
+    /* a line of a service (hull, fuel) is never broken inside its figures: the buttons beside it wrap instead */
+    white-space: nowrap;
+    font-family: var(--stt-font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.stt-app .stt-outfitter .stt-outfit-bpbox {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 44px; /* floor of a drawing area that takes whatever height is left */
+    overflow: hidden;
+    border: 1px solid var(--stt-g-line);
+    border-radius: 3px;
+}
+
+.stt-app .stt-outfitter .stt-outfit-bpcanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.stt-app .stt-outfitter .stt-outfit-tip {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    padding: 2px 8px;
+    pointer-events: none;
+    white-space: nowrap;
+    font-size: 11px;
+    color: var(--stt-g-ink);
+    background: var(--stt-g-panel);
+    border: 1px solid var(--stt-g-accent);
+    border-radius: 3px;
+}
+
+.stt-app .stt-outfitter .stt-outfit-utilstrip {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.stt-app .stt-outfitter .stt-outfit-chip {
+    padding: 3px 9px;
+    color: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    border: 1px dashed var(--stt-g-line);
+    border-radius: 11px;
+    background: transparent;
+}
+
+.stt-app .stt-outfitter .stt-outfit-chip.stt-full {
+    border-style: solid;
+    background: color-mix(in srgb, var(--stt-g-line) 35%, transparent);
+}
+
+.stt-app .stt-outfitter .stt-outfit-chip.stt-sel {
+    border-color: var(--stt-g-accent);
+    color: var(--stt-g-accent);
+}
+
+.stt-app .stt-outfitter .stt-outfit-slotpanel .stt-g-panel__body,
+.stt-app .stt-outfitter .stt-outfit-itempanel .stt-g-panel__body {
+    padding: 8px;
+    overflow: hidden;
+}
+
+.stt-app .stt-outfitter .stt-outfit-slotlist,
+.stt-app .stt-outfitter .stt-outfit-itemlist {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.stt-app .stt-outfitter .stt-outfit-slot,
+.stt-app .stt-outfitter .stt-outfit-item {
+    display: grid;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 5px 8px;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+    background: color-mix(in srgb, var(--stt-g-line) 22%, transparent);
+    border: 1px solid transparent;
+    border-left: 4px solid var(--stt-g-line);
+    border-radius: 4px;
+}
+
+.stt-app .stt-outfitter .stt-outfit-slot {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+}
+
+.stt-app .stt-outfitter .stt-outfit-item {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+}
+
+.stt-app .stt-outfitter .stt-outfit-slot:hover,
+.stt-app .stt-outfitter .stt-outfit-item:hover {
+    background: color-mix(in srgb, var(--stt-g-accent) 14%, transparent);
+}
+
+.stt-app .stt-outfitter .stt-outfit-slot.stt-sel,
+.stt-app .stt-outfitter .stt-outfit-item.stt-sel {
+    background: color-mix(in srgb, var(--stt-g-accent) 26%, transparent);
+    border-color: var(--stt-g-accent);
+}
+
+.stt-app .stt-outfitter .stt-outfit-slot.stt-full,
+.stt-app .stt-outfitter .stt-outfit-item.stt-full {
+    border-left-color: var(--stt-g-ok);
+}
+
+.stt-app .stt-outfitter .stt-outfit-item.stt-locked {
+    opacity: 0.68;
+}
+
+.stt-app .stt-outfitter .stt-outfit-slot__text,
+.stt-app .stt-outfitter .stt-outfit-item__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.stt-app .stt-outfitter .stt-outfit-slot__name {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--stt-g-ink-dim);
+}
+
+.stt-app .stt-outfitter .stt-outfit-slot__item,
+.stt-app .stt-outfitter .stt-outfit-item__name {
+    font-size: 13px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stt-app .stt-outfitter .stt-outfit-slot__ammo,
+.stt-app .stt-outfitter .stt-outfit-item__price {
+    font-family: var(--stt-font-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.stt-app .stt-outfitter .stt-outfit-item__price {
+    color: var(--stt-g-accent);
+}
+
+.stt-app .stt-outfitter .stt-outfit-slot__ammo.stt-low {
+    color: var(--stt-g-danger);
+}
+
+.stt-app .stt-outfitter .stt-outfit-item__meta {
+    font-size: 11px;
+    color: var(--stt-g-ink-dim);
+}
+
+.stt-app .stt-outfitter .stt-outfit-item__status {
+    font-size: 11px;
+    color: var(--stt-g-danger);
+}
+
+.stt-app .stt-outfitter .stt-outfit-tabs {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 2px;
+    position: relative;
+    /* one row in every language: a row that is still too narrow scrolls sideways (no scrollbar) and keeps the active tab in view */
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.stt-app .stt-outfitter .stt-outfit-tabs::-webkit-scrollbar { display: none; }
+
+.stt-app .stt-outfitter .stt-outfit-tab {
+    flex: 1 0 auto;
+    min-width: 0;
+    padding: 5px 5px;
+    white-space: nowrap;
+    color: var(--stt-g-ink-dim);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    cursor: pointer;
+    background: color-mix(in srgb, var(--stt-g-line) 30%, transparent);
+    border: 1px solid var(--stt-g-line);
+    border-bottom-width: 3px;
+    border-radius: 4px 4px 0 0;
+}
+
+.stt-app .stt-outfitter .stt-outfit-tab.stt-sel {
+    color: var(--stt-g-ink);
+    border-bottom-color: var(--stt-g-accent);
+    background: color-mix(in srgb, var(--stt-g-accent) 20%, transparent);
+}
+
+.stt-app .stt-outfitter.stt-readonly .stt-outfit-installbtn,
+.stt-app .stt-outfitter.stt-readonly .stt-outfit-removebtn {
+    display: none;
+}
+
+/* ---- status ---- */
+.stt-app .stt-status .stt-status-stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+}
+
+.stt-app .stt-status .stt-status-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 12px;
+    background: var(--stt-g-panel);
+    border: 1px solid var(--stt-g-line);
+    border-top: 3px solid var(--stt-g-accent);
+    border-radius: 6px;
+}
+
+.stt-app .stt-status .stt-status-title {
+    margin: 0;
+    font-family: var(--stt-g-font-head);
+    font-size: 14px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--stt-g-accent);
+    white-space: nowrap;
+}
+
+.stt-app .stt-status .stt-status-tabs {
+    flex: 1 1 auto;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.stt-app .stt-status .stt-status-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    color: var(--stt-g-ink-dim);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid var(--stt-g-line);
+    border-radius: 14px;
+}
+
+.stt-app .stt-status .stt-status-tab:hover {
+    color: var(--stt-g-ink);
+    border-color: var(--stt-g-accent);
+}
+
+.stt-app .stt-status .stt-status-tab.stt-sel {
+    color: var(--stt-ink);
+    background: var(--stt-g-accent);
+    border-color: var(--stt-g-accent);
+}
+
+.stt-app .stt-status .stt-status-tabkey {
+    font-family: var(--stt-font-mono);
+    font-size: 10px;
+    opacity: 0.7;
+}
+
+.stt-app .stt-status.stt-is-hosted .stt-status-tabkey {
+    display: none;
+}
+
+.stt-app .stt-status .stt-status-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 2px 4px 8px 2px;
+}
+
+.stt-app .stt-status .stt-status-ship {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: minmax(min-content, 1fr);
+    gap: 14px;
+    min-height: 100%;
+}
+
+/* opened over the flight view (not as a dock tab) the overview is a full-screen page on an opaque backdrop: the flight scene
+   does not show through, and the panels use the height they get */
+.stt-app .stt-overlay.stt-status .stt-g-scrim {
+    background:
+        radial-gradient(ellipse at 18% 0, color-mix(in srgb, var(--stt-amber) 9%, transparent), transparent 55%),
+        radial-gradient(ellipse at 85% 100%, color-mix(in srgb, var(--stt-teal) 8%, transparent), transparent 60%),
+        linear-gradient(180deg, var(--stt-space-1), var(--stt-space-0));
+}
+
+.stt-app .stt-overlay.stt-status .stt-status-stage { background: transparent; }
+.stt-app .stt-status .stt-status-shipleft > .stt-status-hero { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.stt-app .stt-status .stt-status-shipleft > .stt-status-hero > .stt-status-herobox { flex: 1 1 auto; height: auto; min-height: 0; }
+.stt-app .stt-status .stt-status-shipright > .stt-status-card:first-child { flex: 1 1 auto; }
+.stt-app .stt-status .stt-status-shipright > .stt-status-card:first-child .stt-status-bars { flex: 1 1 auto; justify-content: center; gap: clamp(6px, 2.2vh, 22px); }
+.stt-app .stt-status .stt-status-bars > .stt-g-specs { gap: clamp(6px, 2.2vh, 22px); }
+/* the read-out spreads over the height of its card instead of leaving an empty band under the last bar */
+/* every row of the read-out, the energy meter included, takes the same share of the card's height: the first row sits at the top edge */
+.stt-app .stt-status .stt-status-shipright > .stt-status-card:first-child .stt-status-bars { justify-content: space-between; gap: 6px; }
+.stt-app .stt-status .stt-status-shipright > .stt-status-card:first-child .stt-status-bars > .stt-g-specs { display: contents; }
+
+.stt-app .stt-status .stt-status-shipleft,
+.stt-app .stt-status .stt-status-shipright {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.stt-app .stt-status .stt-status-hero {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--stt-g-line);
+    border-radius: 6px;
+    background:
+        radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--stt-sky) 38%, transparent), transparent 64%),
+        linear-gradient(180deg, var(--stt-g-blueprint-bg), var(--stt-ink));
+    box-shadow: 0 6px 18px var(--stt-g-scrim);
+}
+
+.stt-app .stt-status .stt-status-hero::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 10px;
+    background: linear-gradient(180deg, var(--stt-g-accent) 0 33%, var(--stt-orange) 33% 66%, var(--stt-red) 66% 100%);
+}
+
+.stt-app .stt-status .stt-status-herobox {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    width: 100%;
+}
+
+.stt-app .stt-status .stt-status-herocanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.stt-app .stt-status .stt-status-plate {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 14px;
+    pointer-events: none;
+}
+
+.stt-app .stt-status .stt-status-shipname {
+    margin: 0;
+    font-family: var(--stt-g-font-head);
+    font-size: 20px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-shadow: 0 2px 0 var(--stt-g-scrim);
+}
+
+.stt-app .stt-status .stt-status-hullname {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--stt-g-ink-dim);
+}
+
+.stt-app .stt-status .stt-status-facts {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 14px;
+    background: var(--stt-g-panel);
+    border: 1px solid var(--stt-g-line);
+    border-radius: 6px;
+}
+
+.stt-app .stt-status .stt-status-kv {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.stt-app .stt-status .stt-status-kv__k,
+.stt-app .stt-status .stt-status-stat__k,
+.stt-app .stt-status .stt-status-ranklabel {
+    color: var(--stt-g-ink-dim);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.stt-app .stt-status .stt-status-kv__v {
+    font-family: var(--stt-font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.stt-app .stt-status .stt-status-kv.stt-ok .stt-status-kv__v {
+    color: var(--stt-g-ok);
+}
+
+.stt-app .stt-status .stt-status-kv.stt-warn .stt-status-kv__v {
+    color: var(--stt-g-danger);
+}
+
+.stt-app .stt-status .stt-status-card {
+    padding: 12px 14px;
+    gap: 8px;
+}
+
+.stt-app .stt-status .stt-status-sub {
+    margin: 0;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--stt-g-accent);
+}
+
+.stt-app .stt-status .stt-status-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.stt-app .stt-status .stt-status-fits {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px 10px;
+}
+
+.stt-app .stt-status .stt-status-fit {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--stt-g-line) 22%, transparent);
+}
+
+.stt-app .stt-status .stt-status-fit.stt-empty-slot {
+    opacity: 0.6;
+}
+
+.stt-app .stt-status .stt-status-fit__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.stt-app .stt-status .stt-status-fit__slot {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--stt-g-ink-dim);
+}
+
+.stt-app .stt-status .stt-status-fit__item {
+    font-size: 12px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stt-app .stt-status .stt-status-fit__ammo {
+    font-family: var(--stt-font-mono);
+    font-size: 11px;
+    color: var(--stt-g-accent);
+}
+
+.stt-app .stt-status .stt-status-cargo,
+.stt-app .stt-status .stt-status-newslist,
+.stt-app .stt-status .stt-status-loglist,
+.stt-app .stt-status .stt-status-missions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.stt-app .stt-status .stt-status-crow {
+    display: grid;
+    grid-template-columns: minmax(0, 2.2fr) 70px 110px minmax(90px, 120px) minmax(0, 2.6fr);
+    align-items: center;
+    gap: 12px;
+    padding: 6px 12px;
+    background: var(--stt-g-panel);
+    border: 1px solid var(--stt-g-line);
+    border-left: 4px solid var(--stt-g-accent);
+    border-radius: 4px;
+}
+
+.stt-app .stt-status .stt-status-crow.stt-nohere {
+    grid-template-columns: minmax(0, 2.2fr) 70px 110px minmax(0, 2.6fr);
+}
+
+.stt-app .stt-status .stt-status-chead {
+    padding-top: 2px;
+    padding-bottom: 2px;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--stt-g-ink-dim);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.stt-app .stt-status .stt-status-cgood {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.stt-app .stt-status .stt-status-cname {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stt-app .stt-status .stt-status-chere {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.stt-app .stt-status .stt-status-mdays,
+.stt-app .stt-status .stt-status-mcargo {
+    font-family: var(--stt-font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.stt-app .stt-status .stt-status-logtext {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.stt-app .stt-status .stt-status-cqty,
+.stt-app .stt-status .stt-status-cavg {
+    font-family: var(--stt-font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.stt-app .stt-status .stt-status-legal {
+    display: inline-block;
+    padding: 1px 8px;
+    border: 1px solid var(--stt-g-ok);
+    border-radius: 10px;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--stt-g-ok);
+}
+
+.stt-app .stt-status .stt-status-legal.stt-lg-restricted {
+    border-color: var(--stt-g-accent);
+    color: var(--stt-g-accent);
+}
+
+.stt-app .stt-status .stt-status-legal.stt-lg-illegal,
+.stt-app .stt-status .stt-status-legal.stt-lg-embargo {
+    border-color: var(--stt-g-danger);
+    color: var(--stt-g-danger);
+}
+
+.stt-app .stt-status .stt-status-ctail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+}
+
+.stt-app .stt-status .stt-status-cbest {
+    min-width: 0;
+    font-size: 12px;
+    color: var(--stt-g-ink-dim);
+}
+
+.stt-app .stt-status .stt-status-hot {
+    flex: 0 0 auto;
+    padding: 1px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--stt-ink);
+    background: var(--stt-g-danger);
+    border-radius: 3px;
+}
+
+.stt-app .stt-status .stt-status-cfoot {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 12px;
+}
+
+.stt-app .stt-status .stt-status-cfoot .stt-g-bar {
+    flex: 1 1 auto;
+}
+
+.stt-app .stt-status .stt-status-cused {
+    font-family: var(--stt-font-mono);
+    font-size: 12px;
+}
+
+.stt-app .stt-status .stt-status-mission {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    border-left: 4px solid var(--stt-g-accent);
+}
+
+.stt-app .stt-status .stt-status-portrait {
+    flex: 0 0 auto;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--stt-g-line) 40%, transparent);
+    border: 1px solid var(--stt-g-line);
+}
+
+.stt-app .stt-status .stt-status-mtext {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.stt-app .stt-status .stt-status-mtitle {
+    margin: 0;
+    font-family: var(--stt-g-font-head);
+    font-size: 14px;
+    letter-spacing: 0.06em;
+}
+
+.stt-app .stt-status .stt-status-mbrief,
+.stt-app .stt-status .stt-status-mobj,
+.stt-app .stt-status .stt-status-newsline {
+    margin: 0;
+}
+
+.stt-app .stt-status .stt-status-mbrief {
+    color: var(--stt-g-ink-dim);
+}
+
+.stt-app .stt-status .stt-status-mmeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    font-size: 12px;
+    color: var(--stt-g-ink-dim);
+}
+
+.stt-app .stt-status .stt-status-mdest {
+    color: var(--stt-g-ink);
+    font-weight: 600;
+}
+
+.stt-app .stt-status .stt-status-risk {
+    display: inline-flex;
+    gap: 3px;
+}
+
+.stt-app .stt-status .stt-status-pip {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1px solid var(--stt-g-line);
+}
+
+.stt-app .stt-status .stt-status-pip.stt-on {
+    background: var(--stt-g-danger);
+    border-color: var(--stt-g-danger);
+}
+
+.stt-app .stt-status .stt-status-mside {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.stt-app .stt-status .stt-status-mreward {
+    font-family: var(--stt-font-mono);
+    font-size: 15px;
+    color: var(--stt-g-accent);
+}
+
+.stt-app .stt-status .stt-status-filter {
+    display: flex;
+}
+
+.stt-app .stt-status .stt-status-filter .stt-sel {
+    border-color: var(--stt-g-accent);
+}
+
+.stt-app .stt-status .stt-status-news {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 12px;
+}
+
+.stt-app .stt-status .stt-status-newsart,
+.stt-app .stt-status .stt-status-newsnone {
+    flex: 0 0 auto;
+    display: block;
+    width: 96px;
+    height: 54px;
+    border-radius: 3px;
+    border: 1px solid var(--stt-g-line);
+    background: color-mix(in srgb, var(--stt-g-line) 35%, transparent);
+}
+
+.stt-app .stt-status .stt-status-newstext {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.stt-app .stt-status .stt-status-date {
+    flex: 0 0 auto;
+    font-family: var(--stt-font-mono);
+    font-size: 11px;
+    color: var(--stt-g-accent);
+}
+
+.stt-app .stt-status .stt-status-logrow {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 12px;
+    padding: 5px 10px;
+    border-bottom: 1px dashed var(--stt-g-line);
+    background: color-mix(in srgb, var(--stt-g-panel) 70%, transparent);
+}
+
+.stt-app .stt-status .stt-status-rankspage {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.stt-app .stt-status .stt-status-ranks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.stt-app .stt-status .stt-status-rank {
+    gap: 6px;
+    padding: 14px 16px;
+    border-top: 4px solid var(--stt-g-accent);
+}
+
+.stt-app .stt-status .stt-status-rankname {
+    font-family: var(--stt-g-font-head);
+    font-size: 20px;
+    letter-spacing: 0.06em;
+}
+
+.stt-app .stt-status .stt-status-ranknext {
+    font-size: 11px;
+    color: var(--stt-g-ink-dim);
+}
+
+.stt-app .stt-status .stt-status-career {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+}
+
+.stt-app .stt-status .stt-status-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 12px;
+    background: var(--stt-g-panel);
+    border: 1px solid var(--stt-g-line);
+    border-radius: 4px;
+}
+
+.stt-app .stt-status .stt-status-stat__v {
+    font-family: var(--stt-font-mono);
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+}
+
+.stt-app .stt-status .stt-status-worth {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    border-left: 4px solid var(--stt-g-accent);
+}
+
+.stt-app .stt-status .stt-status-worth .stt-status-stat__v {
+    font-size: 22px;
+    color: var(--stt-g-accent);
+}
+
+/* ---- narrow and short windows ---- */
+.stt-app.stt-w-narrow .stt-shipyard .stt-yard-stage {
+    position: relative;
+    inset: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-content: start;
+}
+
+.stt-app.stt-w-narrow .stt-shipyard .stt-yard-listpanel {
+    max-height: 250px;
+}
+
+.stt-app.stt-w-compact .stt-shipyard .stt-yard-main {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* a narrow window scrolls the hub page: the picture keeps a shape of its own, the blueprint a fixed height */
+.stt-app.stt-w-narrow .stt-shipyard .stt-yard-hero {
+    aspect-ratio: 16 / 10;
+}
+
+.stt-app.stt-w-narrow .stt-shipyard .stt-yard-cola,
+.stt-app.stt-w-narrow .stt-shipyard.stt-yard-painting .stt-yard-cola {
+    grid-template-rows: auto auto;
+}
+
+.stt-app.stt-w-narrow .stt-shipyard .stt-yard-bppanel {
+    height: 190px;
+}
+
+.stt-app.stt-w-narrow .stt-shipyard.stt-yard-painting .stt-yard-hero {
+    aspect-ratio: 2.2 / 1;
+}
+
+.stt-app.stt-w-narrow .stt-outfitter .stt-outfit-stage {
+    position: relative;
+    inset: auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-content: start;
+}
+
+.stt-app.stt-w-compact .stt-outfitter .stt-outfit-stage {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.stt-app.stt-w-narrow .stt-outfitter .stt-outfit-slotpanel,
+.stt-app.stt-w-narrow .stt-outfitter .stt-outfit-itempanel {
+    height: 370px;
+}
+
+.stt-app.stt-w-narrow .stt-outfitter .stt-outfit-bppanel {
+    grid-column: 1 / -1;
+    height: 300px;
+}
+
+.stt-app.stt-w-narrow .stt-outfitter .stt-outfit-bottom {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "d" "t" "a" "s";
+}
+
+.stt-app.stt-w-narrow .stt-outfitter .stt-outfit-services {
+    padding-left: 0;
+    border-left: 0;
+}
+
+.stt-app.stt-w-narrow .stt-status .stt-status-ship,
+.stt-app.stt-w-narrow .stt-status .stt-status-ranks {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.stt-app.stt-w-narrow .stt-status .stt-status-head {
+    flex-wrap: wrap;
+}
+
+.stt-app.stt-h-short .stt-g .stt-g-panel__body {
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+/* ---- motion ---- */
+@media (prefers-reduced-motion: no-preference) {
+    .stt-app .stt-g .stt-g-bar__fill {
+        transition: width 0.3s ease;
+    }
+
+    .stt-app .stt-g .stt-yard-row,
+    .stt-app .stt-g .stt-outfit-slot,
+    .stt-app .stt-g .stt-outfit-item,
+    .stt-app .stt-g .stt-outfit-chip,
+    .stt-app .stt-g .stt-outfit-tab,
+    .stt-app .stt-g .stt-status-tab,
+    .stt-app .stt-g .stt-yard-preset,
+    .stt-app .stt-g .stt-yard-swatch {
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .stt-app .stt-g .stt-status-body > * {
+        animation: stt-g-rise 0.28s ease both;
+    }
+
+    @keyframes stt-g-rise {
+        from {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    .stt-app.stt-reduced .stt-g *,
+    .stt-app.stt-reduced .stt-g *::before,
+    .stt-app.stt-reduced .stt-g *::after {
+        transition: none;
+        animation: none;
+    }
+}
+
+/* ---- low tab areas (the hub measures its content area, see screens-hub.js): the shipyard keeps its whole spec list, the chips
+   and the price box in view; the shipwright strip and the description give way ---- */
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-stage { padding: 10px 14px; gap: 10px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-main { gap: 10px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-colb { gap: 8px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-detail .stt-g-specs { gap: 1px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-detail .stt-g-panel__body { gap: 4px; padding-top: 6px; padding-bottom: 6px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-desc { font-size: 12px; line-height: 1.3; }
+.stt-app .stt-hub.stt-is-tight .stt-shipyard .stt-yard-detail .stt-staff { display: none; }
+.stt-app .stt-hub.stt-is-tight .stt-shipyard .stt-yard-chip--len { display: none; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-facts { gap: 4px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-chip { padding: 2px 7px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-detail .stt-g-spec__label { white-space: normal; overflow-wrap: anywhere; line-height: 1.1; letter-spacing: 0.04em; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-detail .stt-g-spec { grid-template-columns: 138px minmax(60px, 1fr) max-content max-content; gap: 6px; }
+/* the buy bar keeps prices and button side by side, so the detail panel above it keeps its height */
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-buybar { flex-wrap: nowrap; gap: 8px; align-items: center; padding: 6px 12px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-prices { flex: 1 1 150px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-kv { gap: 8px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-kv__v { white-space: nowrap; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-net { font-size: 13px; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-buyact { flex: 0 1 150px; min-width: 0; }
+.stt-app .stt-hub.stt-is-low .stt-shipyard .stt-yard-buybtn { width: 100%; padding-inline: 8px; font-size: 15px; white-space: normal; text-align: center; }
+
+/* the captain's overview shows by a fade at its lower edge that it goes on below */
+.stt-app .stt-status .stt-status-body.stt-is-more {
+    -webkit-mask-image: linear-gradient(180deg, var(--stt-cream) calc(100% - 28px), transparent);
+    mask-image: linear-gradient(180deg, var(--stt-cream) calc(100% - 28px), transparent);
+}

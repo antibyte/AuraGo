@@ -1374,6 +1374,7 @@
             'galaxa-deluxe': { width: 600, height: 800 },
             'aura-drift': { width: 1120, height: 720 },
             runenpfad: { width: 1180, height: 740 },
+            startrader: { width: 1280, height: 800 },
             chess: { width: 980, height: 680 },
             layerling: { width: 1280, height: 850 },
             nasscad: { width: 1280, height: 850 },

@@ -1,0 +1,482 @@
+# Kapitel 37: StarTrader. Handeln, fliegen und dabei nicht erwischt werden
+
+StarTrader ist ein Weltraum-Handelsspiel, das auf dem Virtuellen Desktop läuft. Du fliegst mit einem Schiff
+zwischen den Welten eines ausgelosten Universums, kaufst Waren, wo sie billig sind, und verkaufst sie, wo sie
+teuer sind. Unterwegs begegnen dir Piraten, Händler, Polizei und Kopfgeldjäger. Das Spiel läuft komplett im
+Browser: kein Konto, kein Provider, kein Netzwerkaufruf. Dein Spielstand wird im Browser gespeichert.
+
+Niemand zwingt dich in eine Rolle. Du kannst ehrlich handeln, schmuggeln, Kopfgeld jagen oder zum Piraten
+werden, und du kannst jederzeit den Kurs wechseln. Das Spiel ist in 16 Sprachen verfügbar. Jeder Seed ergibt
+ein anderes Universum: derselbe Seed liefert immer dieselben Galaxien, Fraktionen, Preise und Aufträge.
+
+Der Flug läuft in Echtzeit. Die Weltraumansicht ist standardmäßig eine 3D-Verfolgerkamera; eine flache
+taktische 2D-Ansicht zeigt denselben Raum von oben. Mit **V** wechselst du jederzeit zwischen beiden.
+
+## Eine Karriere beginnen
+
+Öffne **StarTrader** im Startmenü unter **Spiele**. Auf dem Titelbildschirm lädt **Fortsetzen** dein
+letztes Spiel, **Neue Karriere** startet ein neues, und **Laden** öffnet die Speicherplätze.
+
+Eine neue Karriere fragt nach:
+
+- **Name des Kapitäns** (bis zu 24 Zeichen).
+- **Start als**: einer der vier Starts unten.
+- **Schwierigkeit**: Einfach, Normal oder Schwer.
+- **Universum-Seed**: Buchstaben, Ziffern, Leerzeichen, Bindestriche und Unterstriche. Mit dem Würfel
+  rollst du einen neuen Seed. Der Seed bestimmt Galaxien, Fraktionen und Preise.
+
+Wenn du schon einen Autosave hast, fragt das Spiel vor dem Start einer neuen Karriere, ob es den Autosave
+ersetzen soll. Deine nummerierten Speicherplätze bleiben unberührt.
+
+### Die vier Starts
+
+| Start | Schiff | Kredit | Schulden | Was das bedeutet |
+| --- | --- | --- | --- | --- |
+| Händler | Sparrow | 2 000 | keine | Ein sicherer Start im Hafen. Lerne zuerst die Märkte kennen |
+| Schmuggler | Drifter | 1 500 | 6 000 | Du startest mit Schulden bei der Bank. Der Drifter ist schnell und hat zwei versteckte Laderäume |
+| Kopfgeldjäger | Wasp | 1 200 | keine | Ein leichter, wendiger Jäger |
+| Pirat | Corsair | 800 | keine | Eine Fraktion hat von Anfang an ein Kopfgeld auf dich ausgesetzt |
+
+### Schwierigkeit
+
+| Schwierigkeit | Wenn dein Schiff zerstört wird |
+| --- | --- |
+| Einfach | Das Schiff wird dir im zuletzt besuchten Hafen zurückgegeben. Du zahlst eine Gebühr von 10 % des Schiffswerts (oder alles, was du hast, wenn weniger da ist). Das Schiff wird repariert und aufgetankt. |
+| Normal | Hat das Schiff eine Rettungskapsel, rettet die Kapsel deine Karriere: Du wachst im letzten Hafen auf, mit deinem versicherten Rumpf oder mit einer Sparrow, und zwei Tage vergehen. Ohne Kapsel ist das Schiff verloren, und du kannst den Autosave laden, wenn es einen gibt. |
+| Schwer | Eiserner Mann: Du kannst nicht von Hand speichern, und wer im Flug aufgibt, gilt als verloren. Eine Rettungskapsel rettet deine Karriere wie bei Normal: Du wachst im letzten Hafen auf, mit deinem versicherten Rumpf oder mit einer Sparrow. Ohne Kapsel beendet ein verlorenes Schiff die Karriere. |
+
+## Der Hafen und die Dock-Bildschirme
+
+Wenn du andockst, betrittst du den Hafen. Seine sieben Reiter öffnest du mit den Tasten **1** bis **7**, in
+dieser Reihenfolge:
+
+| Taste | Reiter | Was du dort machst |
+| --- | --- | --- |
+| 1 | Markt | Waren kaufen und verkaufen, mit dem Händler feilschen, Treibstoff kaufen |
+| 2 | Werft | Rümpfe kaufen, dein Schiff in Zahlung geben, neu lackieren |
+| 3 | Ausrüster | Ausrüstung einbauen und verkaufen, Munition kaufen, reparieren und auftanken |
+| 4 | Kantine | Mit dem Barkeeper reden, Gerüchte hören, Aufträge annehmen |
+| 5 | Verwaltung | Rechtsstatus, Bußgelder, Bank, Versicherung, Kopfgelder, Kaperbriefe, Torpass, Charter |
+| 6 | Karte | Die Sternkarte: Routen planen, Galaxie, Universum und Preise ansehen |
+| 7 | Status | Dein Schiff, die Fracht, Aufträge, Nachrichten, Logbuch und Ränge |
+
+**L** startet das Schiff. **Esc** öffnet das Pausenmenü und **F1** die Hilfe. Handlungen im Hafen kosten keine
+Zeit; Fliegen und Springen kosten Zeit.
+
+### Markt
+
+Jeder Hafen hat einen Händler mit Gesicht, Volk, Laune und Vorlieben. Der Händler erinnert sich an dich. Der
+Markt zeigt den Händler, die Waren mit Preis und Bestand, die Handelsleiste, den Treibstoff und den Hinterraum.
+
+- Menge: Wähle, wie viele Einheiten du kaufst oder verkaufst.
+- Feilschen: einmal pro Ware und Besuch. Ergebnis: ein besserer Preis, keine Änderung oder eine Beleidigung. Eine
+  Beleidigung macht den Händler unfreundlicher und vergrößert die Spanne für diese Ware für den Rest deines Besuchs.
+- Hinterraum: Schwarzmärkte haben einen Hinterraum für illegale Waren, mit einer größeren Spanne.
+
+Preise richten sich nach dem Grundpreis der Ware, der Wirtschaft und dem Techniklevel des Hafens, dem Bestand,
+den Ereignissen und dem Händler. Die Hilfe des Spiels sagt es kurz: Ein Preis steigt, wenn der Bestand knapp wird,
+und fällt, wenn er sich füllt. Deine eigenen Geschäfte verschieben den Bestand, deshalb wird keine Route auf Dauer
+profitabel bleiben.
+
+- **Spanne.** Was du für eine Einheit zahlst, liegt über dem Mittelpreis, was du für eine Einheit bekommst, darunter.
+  Die Spanne liegt zwischen 2 und 18 %; Feilschen und der Hinterraum verschieben sie.
+- **Steuer.** Regierungen besteuern den Handel. Die Steuer erhöht den Kaufpreis, bis zu 12 %. Beim Verkauf gibt es keine Steuer.
+- **Vorlieben.** Manche Händler mögen bestimmte Waren oder mögen sie nicht; das verschiebt ihren Preis für diese Waren.
+
+### Legale, eingeschränkte und illegale Waren
+
+- Legale Waren kannst du überall verkaufen.
+- Eingeschränkte Waren brauchen eine lockere Regierung.
+- Illegale Waren verkaufst du nur im Hinterraum eines Schwarzmarkts, zu hohen Preisen.
+
+Gestohlene Fracht ist heiß. Legale Märkte zahlen dafür weniger und können dich melden. Hehler zahlen gut dafür.
+Achte auf Nachrichten und Kneipengerüchte über Knappheit, Feste, Streiks und Kriege, aber denk daran, dass manche
+Gerüchte falsch sind. Preise, die du gesehen hast, merkt sich das Spiel, so kannst du eine Route planen, bevor du springst. Nachrichten nennen den Ort nur einmal, zum Beispiel
+„Dock (System): ...“, und geben Dauern in ganzen Tagen an.
+
+### Werft
+
+Die Werft zeigt die Rümpfe zum Verkauf mit einem Bild, Werteleisten, einer Bauzeichnung und einer drehbaren Ansicht.
+Nicht jede Werft hat bei jedem Besuch jeden Rumpf. Kaufst du einen neuen Rumpf, nimmt die Werft dein altes Schiff
+als Teilzahlung (Inzahlungnahme), und die Ausrüstung, die in den neuen Rumpf passt, wandert mit.
+
+Jeder Rumpf hat eine Verkaufsklasse und einen Mindestruf, den du brauchst. Ein Rumpf wird dort verkauft, wo seine Klasse es erlaubt:
+
+- **Überall**: jeder Hafen.
+- **Zwielichtig**: Häfen unter Anarchie oder einer Piratenregierung und Häfen mit Schwarzmarkt.
+- **Fraktion**: Systeme, die eine Fraktion besitzt, außer wenn deren Regierung Anarchie oder Piraterie ist.
+
+Die Lackierwerkstatt lackiert dein Schiff in einer Farbe deiner Wahl. Der Preis ist 1 500 Kredit für jede Größenstufe
+des Rumpfs.
+
+### Ausrüster
+
+Der Ausrüster zeigt dein Schiff von oben, mit einer Markierung für jeden Platz, an dem eine Waffe oder ein Einbau
+sitzt. Du baust Ausrüstung in diese Plätze ein:
+
+- **Primär** (Kanonen und Laser, abgefeuert mit Leertaste),
+- **Sekundär** (Raketen, Torpedos und Minen, abgefeuert mit F),
+- **Turm** (automatische Geschütze),
+- **Hilfs** (Schilde, Panzerung, Antriebe, Scanner und das Übrige).
+
+Ausrüstung kaufst du beim Ausrüster. Ein verkaufter Einbau bringt die Hälfte seines Preises zurück. Eine bessere
+Waffe kann eine billigere im selben Platz ersetzen, und die alte wird zur Hälfte ihres Preises erstattet. Munition
+für Raketen und Minen kaufst du hier ebenfalls. Der Ausrüster repariert und tankt auch; Reparaturen sind in besseren
+Häfen günstiger und dort teurer, wo es keine Werft gibt.
+
+Der Preis auf der Schaltfläche **Einbauen** ist der Betrag, den du zahlst: der Gegenstand, die Munition, die einen
+neuen Werfer füllt, abzüglich der Erstattung für das Teil, das ersetzt wird. **Ausbauen** nennt die Erstattung und
+fragt vorher nach. Mit den Tasten **[** und **]** wechselst du durch die Plätze, mit den Pfeiltasten durch die Reiter.
+
+### Kantine
+
+Der Barkeeper spricht mit dir. Frag nach Neuigkeiten oder einem Gerücht und sieh dir das Auftragsbrett an. Du kannst
+höchstens sechs Aufträge gleichzeitig tragen.
+
+### Verwaltung
+
+Das Verwaltungsbüro gehört der Fraktion, der das System gehört. Seine Reiter umfassen:
+
+- **Rechtsstatus**: deine Bußgelder und Kopfgelder bei dieser Fraktion und das Bußgeld, das du hier bezahlen kannst (siehe Das Gesetz).
+- **Ruf**: dein Ansehen bei jeder Fraktion und jedem Piratenclan, von verhasst bis verbündet.
+- **Bank**: deine Schulden, der verfügbare Kredit, ein Darlehen und Rückzahlungen. Die Zinsen betragen täglich 0,4 % der Schulden, mit Zinseszins.
+- **Kopfgelder**: Hol dir die Kopfgelder der Piraten, die du erledigt hast.
+- **Kaperbriefe**: nur angeboten, solange diese Fraktion im Krieg ist.
+- **Versicherung**: eine Police für 30 Tage (siehe Tod und Versicherung).
+- **Torpass**: erlaubt dir, die Sprungtore zwischen Galaxien zu benutzen, ohne die Torgebühr zu zahlen. Wird in Häfen mit hohem Techniklevel verkauft.
+- **Handelsdynastie-Charter**: das Ziel des Spiels (siehe Das große Ziel).
+
+### Sternkarte
+
+Die Sternkarte hat drei Ansichten: das **System**, in dem du bist, die **Galaxie** mit ihren Systemen und das
+**Universum** mit seinen Galaxien und Toren. Die Überlagerungen sind Karte (die einfache Karte), Politik (wer
+welches System besitzt), Wirtschaft, Sicherheit und Preise. Plane eine Route zu einem System: Die Route zeigt dir
+Sprünge, Treibstoff und Tage. Im Flug springt dir **J** zum nächsten System auf der Route. In dichten Systemen werden die inneren Bahnen weiter auseinandergezogen, und
+die Legende sagt es. Doppelsterne sind mit ihrem Begleiter gezeichnet. Eine geplante Route, die das Schiff nicht
+mehr fliegen kann, zum Beispiel nach dem Kauf eines Rumpfes mit kürzerer Reichweite, wird neu geplant oder
+verworfen, und das Spiel sagt es dir.
+
+## Fliegen
+
+Nach dem Start fliegst du in der Echtzeit-Weltraumansicht. Das Schiff driftet ein wenig weiter, wie ein Arcade-Gefährt,
+also lenke früh und bremse, bevor du ankommst.
+
+Die 2D- und die 3D-Ansicht zeigen dieselbe Szene: dieselbe Himmelsfarbe für jedes System, denselben Schadensrauch,
+dieselben treibenden Wracks und Explosionsgrößen, und ferne Schiffe als Punkte in der Farbe ihrer Haltung. Der Radar
+ist in der 2D-Ansicht nach Norden ausgerichtet und dreht sich in der 3D-Ansicht mit deinem Kurs.
+
+### Steuerung
+
+Tastatur im Flug:
+
+| Taste | Aktion |
+| --- | --- |
+| W oder Pfeil hoch | Schub |
+| S oder Pfeil runter | Bremsen |
+| A oder Pfeil links | Links drehen |
+| D oder Pfeil rechts | Rechts drehen |
+| Leertaste | Primärwaffen abfeuern |
+| F | Sekundärwaffen abfeuern |
+| Umschalt | Nachbrenner (braucht einen eingebauten Nachbrenner) |
+| R | Nächsten feindlichen Schiff anvisieren |
+| T | Nächstes Schiff anvisieren |
+| Tab | Durch alle Ziele wechseln |
+| H | Das Ziel anfunken |
+| G | Hilfe rufen |
+| L | Andocken anfragen |
+| J | Springen (oder durch ein Tor gehen) |
+| P | Autopilot zum gewählten Körper oder zum Sprungpunkt |
+| C | Reisegeschwindigkeit |
+| X | Zeitraffer (×4) |
+| M | Sternkarte |
+| V | Zwischen 3D- und 2D-Ansicht wechseln |
+| B | Ein manövrierunfähiges Schiff entern |
+| K | Tarnung (braucht ein Tarngerät) |
+| I | Schiffsstatus |
+| + oder = (und der Ziffernblock) | Hineinzoomen |
+| − (und der Ziffernblock) | Herauszoomen |
+| Esc | Pausenmenü |
+| F1 | Hilfe |
+
+Im Hafen öffnen die Tasten **1** bis **7** die Reiter, **L** startet, und **Esc** öffnet das Pausenmenü.
+
+Maus, in der 2D-Ansicht mit eingeschalteter **Mausziel**-Option in den Einstellungen: Die linke Taste feuert die
+Primärwaffen, die rechte Taste die Sekundärwaffen, und die Maus zielt. Das Mausrad zoomt in der 2D-Ansicht.
+
+Gamepad (Standardbelegung): Der linke Stick lenkt und gibt Schub, der rechte Auslöser schiebt vorwärts und der linke
+bremst. A feuert die Primärwaffen, B die Sekundärwaffen. Die übrigen Tasten:
+
+| Taste | Aktion |
+| --- | --- |
+| Rechte Schultertaste | Nächstes feindliches Schiff anvisieren |
+| Linke Schultertaste | Durch die Ziele wechseln |
+| X | Nächstes Schiff anvisieren |
+| Y | Anfunken |
+| Steuerkreuz oben | Autopilot |
+| Steuerkreuz unten | Andocken anfragen |
+| Steuerkreuz links | Entern |
+| Steuerkreuz rechts | Springen |
+| Rechter Stick drücken | Zeitraffer |
+| Linker Stick drücken | Reisegeschwindigkeit |
+| Back | Sternkarte |
+| Start | Pause |
+| Guide | Ansicht wechseln |
+
+Auf einem Touchscreen zeigt der Flug einen Stick (er erscheint dort, wo du die Stickfläche berührst) und Tasten für
+Pause, Karte, Ansicht, Zeitraffer, Anfunken, Andocken, Springen, Autopilot, Reisegeschwindigkeit, Entern, Ziel und
+die zwei Feuertasten.
+
+### Reisegeschwindigkeit, Zeitraffer und Autopilot
+
+- **Reisegeschwindigkeit (C)** multipliziert deine Geschwindigkeit mit acht, solange kein Feind innerhalb der
+  Massensperre von etwa 1 500 Einheiten ist. Sie endet, wenn ein Feind näherkommt, wenn du andockst, springst oder
+  dein Schiff manövrierunfähig wird.
+- **Zeitraffer (X)** lässt die Uhr viermal so schnell laufen. Er wird verweigert, solange ein feindliches Schiff innerhalb
+  von etwa 5 000 Einheiten ist, solange ein anderer Schuss als ein Bolzen auf dich zielt, solange ein Alarm läuft, solange
+  dich ein Schiff anfunkt, während du andockst oder einen Sprung auflädst, und solange dein Schiff manövrierunfähig ist.
+- **Autopilot (P)** fliegt zum Körper oder Sprungpunkt, den du gewählt hast, und steuert auf dem Weg um Planeten und
+  Stationen herum. Drück P noch einmal, um ihn auszuschalten.
+
+### Andocken
+
+Drück **L** in der Nähe einer Welt, um das Andocken anzufragen. Liegst du in Landeweite, antwortet der Hafen mit seinem
+Gesetz: Ein Flüchtiger wird überall abgewiesen, ein gesuchter Kapitän wird in Häfen mit hoher Sicherheit abgewiesen. Liegst
+du weiter weg, fliegt dich der Autopilot hinein. Oberhalb einer bestimmten Geschwindigkeit wird das Andocken verweigert, außer
+dein Schiff hat einen Andockcomputer. Ein Feind in der Massensperre verhindert das Andocken ebenfalls.
+
+### Springen
+
+Ein Sprung bringt dich zu einem anderen System derselben Galaxie.
+
+1. Plane die Route auf der Sternkarte und wähle das Ziel. Ohne Route meldet **J**, dass keine Route gesetzt ist.
+2. Du musst mindestens 2 500 Einheiten von jedem Körper entfernt sein. Näher als das wird der Sprung verweigert.
+3. Drück **J**. Der Antrieb lädt 3 Sekunden, bei einem Feind in der Massensperre 6 Sekunden. Näherkommen an einen Körper
+   oder der Ausfall des Antriebs bricht das Laden ab.
+4. Der Sprung kostet Treibstoff und Tage. Die Tage sind eins plus die Entfernung geteilt durch 40. Die Hyperraumstraßen
+   einer Galaxie verbinden ihre Systeme zu einem Netz, und eine Straße funktioniert immer, unabhängig von der Reichweite
+   des Antriebs; ihr Treibstoff wird für höchstens 60 Einheiten Entfernung berechnet. Andere Sprünge brauchen eine Entfernung
+   innerhalb der Reichweite deines Antriebs.
+
+Der Hyperraumtunnel dauert etwa drei Sekunden. Tanke im Hafen auf, bevor du weit fliegst.
+
+**Erzwungener Sprung.** Braucht ein Sprung auf einer Hyperraumstraße mehr Treibstoff, als im Tank ist, fragt das Spiel
+vorher nach. Die Frage nennt den Schaden in Punkten und in Prozent des Rumpfs sowie die Tage der Reise. Ein
+erzwungener Sprung leert den Tank, beschädigt den Rumpf und dauert 1,5-mal so lange. Der Rumpf behält mindestens
+einen Punkt, das Schiff wird dabei also nicht zerstört.
+
+### Sprungtore
+
+Manche Systeme haben ein Tor zu einer Nachbargalaxie. Flieg innerhalb von 600 Einheiten an das Tor, langsam (unter
+120 Einheiten pro Sekunde), und drück **J**. Der Durchflug kostet einen Tag und eine Gebühr von 400 bis 900 Kredit, die
+von der Galaxie abhängt, die du betrittst. Ein Torpass hebt die Gebühr auf.
+
+## Kämpfen und fliehen
+
+Primärwaffen feuerst du mit **Leertaste**, Sekundärwaffen mit **F**. Ein Ziel wählst du mit **R** (das nächste feindliche
+Schiff), **T** (das nächste) oder **Tab** (durchschalten). Feste Geschütze zielen mit einem kleinen Spielraum; Türme
+verfolgen selbst. Raketen folgen ihrem Ziel.
+
+- **Energie** speist deine Waffen und lädt sich wieder auf. **Schilde** laden sich nach einer kurzen Pause wieder auf, und
+  **Rumpfschaden** bleibt, bis du im Hafen repariert.
+- **Ionenwaffen** machen ein Schiff manövrierunfähig, ohne es zu zerstören. Ein manövrierunfähiges Schiff kannst du entern:
+  Flieg langsam neben es und drück **B**.
+- Ein zerstörtes Schiff lässt **Frachtkapseln** fallen. Flieg über eine Kapsel, um sie aufzunehmen.
+- Schüsse, Strahlen und Raketen bleiben an Sternen, Planeten und Stationen hängen. Tore halten sie nicht auf.
+- **Anfunken (H)** öffnet das Kommunikationsfenster. Ein Pirat, ein Polizist, ein Händler oder ein Notrufer kann dir eine
+  Wahl anbieten, zum Beispiel zu zahlen, sich zu fügen, zu bluffen, zu fliehen oder zu kämpfen. Das Spiel pausiert, solange
+  das Fenster offen ist. Anfunken klappt innerhalb von etwa 5 000 Einheiten.
+- **Hilfe rufen (G)** klappt, solange dein Tank nicht voll ist und kein feindliches Schiff in der Nähe ist. Ein Händler
+  etwa 2 200 Einheiten entfernt antwortet und öffnet sofort ein Gespräch. Seine Begrüßung bietet Treibstoff zum
+  Dreifachen des Treibstoffpreises deines letzten Hafens an, und du zahlst für das, was du nimmst. Reicht dein Kredit
+  nicht, geht der Rest auf deine Schulden. Die Flugansicht zeigt die Schaltfläche, wenn der Tank unter einem Viertel
+  liegt. Ein Anruf wird abgelehnt, und das Spiel sagt, warum: wenn der Tank voll ist, wenn ein feindliches Schiff in
+  der Nähe ist, während ein Anfunken, ein Andocken oder ein Sprungaufladen läuft, oder innerhalb von vier Minuten nach
+  dem letzten Anruf.
+- **Tarnung (K)** braucht ein Tarngerät und genug Energie.
+
+Wenn dein Schiff zerstört wird, geht die Fracht verloren, und die Regeln deiner Schwierigkeit entscheiden über den Rest
+(siehe Eine Karriere beginnen).
+
+## Das Gesetz
+
+Jede Fraktion hat ihr eigenes Gesetz. Dein Stand bei einer Fraktion ist einer von vier Zuständen, und er folgt dir in jedes
+System, das diese Fraktion besitzt:
+
+| Zustand | Bedeutung |
+| --- | --- |
+| Sauber | Nichts gegen dich |
+| Bußgeldschuldner | Du schuldest der Fraktion ein Bußgeld, zu zahlen im Verwaltungsbüro |
+| Gesucht | Du hast ein Kopfgeld. Die Polizei kann verlangen, dass du dich ergibst |
+| Flüchtig | Dein Kopfgeld beträgt 15 000 Kredit oder mehr. Flüchtige werden auf Sicht erschossen und dürfen unter Umständen nicht andocken |
+
+### Straftaten
+
+| Straftat | Braucht einen Zeugen? |
+| --- | --- |
+| Schmuggel | Nein |
+| Verweigerte Kontrolle | Nein |
+| Bestechung (ein misslungener Versuch) | Nein |
+| Fälschung | Nein |
+| Heiße Ware (gestohlene Fracht im legalen Hafen) | Nein |
+| Körperverletzung | Ja |
+| Piraterie | Ja |
+| Mord | Ja |
+| Angriff auf Polizisten | Ja |
+
+Eine Straftat, die einen Zeugen braucht, zählt nur, wenn ein legaler Zeuge innerhalb von etwa 3 000 Einheiten ist oder
+wenn das Opfer überlebt.
+
+### Kontrollen, Bußgelder und Kopfgelder
+
+- Die Polizei kontrolliert Schiffe in ihrem Raum. Hast du Schmuggelware dabei, kann sie gefunden werden. Du kannst dich fügen,
+  die Polizei bestechen, fliehen oder kämpfen. Eine verweigerte Kontrolle ist selbst eine Straftat. Versteckte Laderäume können
+  manche Schmuggelware verbergen.
+- **Bußgelder** zahlst du im Verwaltungsbüro der Fraktion. Bist du bei einer Fraktion gesucht, deckt die Zahlung dort auch das
+  1,25-Fache des Kopfgelds. Zahlst du im Büro einer anderen Fraktion, kostet das 10 % mehr.
+- Ein **Kopfgeld** verblasst langsam: etwa 2 % alle zehn Tage, mindestens 25 Kredit jedes Mal. Ein Bußgeld, das 45 Tage
+  unbezahlt bleibt, wird zu einem Kopfgeld in Höhe des 1,5-Fachen des Bußgelds.
+- Ein Flüchtiger kann im Verwaltungsbüro dieser Fraktion nichts begleichen; das Büro lässt sich auf einen Flüchtigen nicht ein.
+
+### Bestechung und gefälschte Papiere
+
+- Bestechung wird im Verwaltungsbüro einem Schuldner angeboten oder einem gesuchten Kapitän mit einem Kopfgeld von höchstens
+  10 000 Kredit. Die Chance hängt von der Regierung ab (Anarchie und Piraterie lassen sich leicht kaufen, Militär und Theokratie
+  schwer), von der Sicherheit des Systems und von deinem Status. Eine misslungene Bestechung ist eine Straftat für sich.
+- Gefälschte Papiere reinigen deine Akte bei dieser Fraktion für eine Weile. Das Büro nennt den Preis. Eine Kontrolle kann die
+  Papiere trotzdem prüfen.
+
+### Kaperbriefe
+
+Führt eine Fraktion Krieg mit einer anderen Macht, kann ihr Verwaltungsbüro dir einen Kaperbrief gegen diese Macht verkaufen.
+Der Brief gilt 60 Tage. In dieser Zeit zählen Angriffe auf die Schiffe der genannten Feindmacht nicht als Straftaten gegen die
+Fraktion, die den Brief ausgestellt hat.
+
+## Aufträge
+
+Das Auftragsbrett der Kantine bietet Verträge vom Barkeeper an. Jeder hat einen Auftraggeber, ein Ziel, eine Belohnung, eine
+Frist und eine Wirkung auf deinen Ruf. Die Belohnung steigt mit Entfernung, Gefahr und Frist. Du kannst höchstens sechs Aufträge
+gleichzeitig tragen.
+
+Es gibt diese Arten: Kurier, Frachtversorgung, Passagier, Kopfgeldjagd, Schmuggelfahrt, Eskorte, Rettung, Blockadedurchbruch,
+Kaperauftrag, Piratenangriff und Aufklärung. Manche Aufträge sind Dreistufenketten, etwa die Suche nach einem verschollenen
+Frachter. Jeder Auftrag hat seine eigene Wirkung auf den Ruf, für Erfolg und für Misserfolg. Du kannst einen Auftrag auch
+abbrechen.
+
+## Ruf, Fraktionen und Ränge
+
+Jede Fraktion und jeder Piratenclan hat ihren eigenen Ruf bei dir, von −100 bis 100. Aufträge für eine Fraktion heben deinen Ruf
+bei ihr; Verbrechen und Angriffe senken ihn. Der Ruf verändert die Preise der Werft eines Hafens und bestimmt, welche Rümpfe du
+kaufen darfst.
+
+Die Fraktionen sind im Frieden, im Krieg oder dazwischen: feindselig, freundlich, verbündet und so weiter. Alle zehn Tage kann eine
+Fraktion den Krieg erklären, Frieden schließen, einen Handelspakt oder ein Bündnis schließen oder ein Grenzsystem an ihren Feind
+verlieren. Krieg verändert die Preise der Waren, die er braucht. Die Nachrichten berichten über jede Änderung.
+
+Deine Ränge folgen deiner Karriere: Der Handelsrang wächst mit deinem Gesamtgewinn, der Kampfrang mit deinen Abschüssen. Der
+Statusreiter zeigt beide, und das Logbuch hält fest, was passiert ist.
+
+## Schiffe und Ausrüstung
+
+Die vierzehn Rümpfe:
+
+| Rumpf | Rolle | Preis | Fracht | Verkauft wo | Ruf nötig |
+| --- | --- | --- | --- | --- | --- |
+| Sparrow | Einsteiger-Shuttle | 1 500 | 10 | Überall | keiner |
+| Mule | Leichter Frachter | 14 000 | 28 | Überall | keiner |
+| Drifter | Schmuggler-Läufer, zwei versteckte Laderäume | 38 000 | 18 | Überall | keiner |
+| Packhorse | Mittlerer Frachter | 72 000 | 55 | Überall | keiner |
+| Caravel | Bewaffneter Handelsschiffer | 160 000 | 45 | Überall | keiner |
+| Leviathan | Massengutfrachter | 640 000 | 130 | Überall | keiner |
+| Argosy | Handelsflaggschiff | 4 500 000 | 220 | Überall | keiner |
+| Stiletto | Yacht und Erkunder, größte Sprungreichweite | 260 000 | 16 | Überall | keiner |
+| Wasp | Leichter Jäger | 26 000 | 4 | Überall | keiner |
+| Corsair | Piraten-Raider | 58 000 | 14 | Zwielichtig | keiner |
+| Marauder | Schwere Piratenfregatte | 420 000 | 36 | Zwielichtig | keiner |
+| Lancer | Polizei-Abfangjäger | 120 000 | 6 | Fraktion | 40 |
+| Warden | Patrouillenkorvette | 520 000 | 20 | Fraktion | 60 |
+| Bastion | Marinekreuzer | 9 000 000 | 40 | Fraktion | 85 |
+
+Die Preise sind Listenpreise. Der Preis einer Werft schwankt ein wenig und sinkt, wenn dein Ruf bei der Fraktion dieses
+Hafens steigt.
+
+Ausrüstung gibt es in rund 39 Teilen in diesen Gruppen: Primärwaffen (Pulslaser, Strahllaser, Plasmakanone, Railgun, Ionenstörer,
+Flakkanone), Sekundärwaffen (Suchrakete, Torpedo, EMP-Rakete, Mine), Türme, Schilde (Stufe 1 bis 3), Panzerung (Stufe 1 bis 3),
+ECM, Punktverteidigung, Triebwerksschub (Stufe 1 bis 3), ein Nachbrenner, Sprungantriebe (Stufe 1 bis 3), ein Treibstoffsammler,
+Frachtgestelle, ein versteckter Laderaum, ein Frachtsammler, ein Traktorstrahl, Scanner (Stufe 1 bis 3), ein Handelscomputer,
+Reparaturdrohnen, eine Rettungskapsel, ein Andockcomputer, eine Tarnvorrichtung und eine ECM-Suite.
+
+## Tod und Versicherung
+
+Was passiert, wenn dein Schiff zerstört wird, hängt von der Schwierigkeit ab (siehe Eine Karriere beginnen). Die Versicherung
+hilft bei Normal und Schwer: Nach einer Rettungskapsel bekommst du denselben Rumpf mit der Standardausstattung,
+wenn die Police noch gilt. Eine Police kostet 5 % des Listenpreises des Rumpfs, mindestens 200 Kredit, und deckt 30 Tage. Kaufst
+du sie erneut, während sie gilt, kommen 30 Tage hinzu.
+
+## Geld: Darlehen, Torpass und Charter
+
+- **Darlehen** bei der Verwaltungsbank: mindestens 100 Kredit, bis zu einer Grenze, die von deinem Nettovermögen und deinem Handelsrang
+  abhängt. Die Zinsen betragen täglich 0,4 % der Schulden. Du kannst einen Teil oder alles zurückzahlen.
+- **Torpass**: 150 000 Kredit, gekauft im Verwaltungsbüro eines Hafens mit Techniklevel 6 oder höher.
+- **Handelsdynastie-Charter**: 25 000 000 Kredit, gekauft im Verwaltungsbüro eines Hafens mit Techniklevel 8 oder höher oder im
+  Verwaltungsbüro der Hauptstadt einer Fraktion. Du brauchst einen Ruf von mindestens null bei der Fraktion, der das System gehört,
+  einen sauberen oder bußgeldpflichtigen Rechtsstatus dort und keine Schulden.
+
+## Speichern
+
+Deine Karriere wird im Browser gespeichert. Es gibt vier Plätze:
+
+- **Auto** ist der Autosave. Er wird geschrieben, wenn du eine Karriere beginnst, beim Start, bei jedem Andocken, nach einer
+  Rettung oder einer Kapsel, beim Sieg, und wenn du im Hafen zum Titel zurückkehrst, das Fenster schließt oder die
+  Seite verlässt, während ungespeicherte Änderungen da sind. Das ist bei jeder Schwierigkeit gleich, auch bei Schwer.
+  Verlässt du einen Flug, wird nichts geschrieben; die Karriere setzt dann beim letzten Autosave fort.
+- **Plätze 1, 2 und 3** speicherst du von Hand über das Pausenmenü im Hafen. Bei Schwer gibt es nur den Autosave.
+
+Ein Platz, der nicht gelesen werden kann, wird als beschädigt angezeigt. Du kannst ihn löschen, aber nicht laden, und
+Fortsetzen wählt ihn nie aus.
+
+Es läuft immer nur ein StarTrader-Fenster mit dem Spiel. Ein zweites Fenster zeigt eine Karte mit einer Schaltfläche,
+die das erste Fenster nach vorn holt. Wenn du das Fenster während eines Flugs schließt, fragt das Spiel vorher nach,
+mit derselben Frage wie bei Zum Titel.
+
+Ein Spielstand während des Flugs zu laden, fragt vorher nach. Bei Schwer kannst du eine laufende Karriere nicht laden; eine Karriere,
+die im Flug aufgegeben wurde, gilt beim erneuten Laden als verloren.
+
+## Einstellungen
+
+Öffne das Pausenmenü und dann **Einstellungen**:
+
+- **Ton**: Lautstärke von Musik und Effekten sowie **Alles stumm**. Die Musikbox unten rechts startet die Musik, wenn der Browser
+  sie blockiert. Drück dort auf Play.
+- **Anzeige**: die Ansicht (3D oder 2D), die Qualität (Auto, Niedrig, Mittel, Hoch oder Ultra), **Reduzierte Bewegung** (weniger
+  Animation) und **Filmkorn**.
+- **Steuerung**: **Tastatur** oder **Mausziel** für die 2D-Ansicht.
+
+Die Auto-Qualität beginnt bei der Stufe Hoch und steigt oder sinkt mit der Bildrate.
+
+Hat das Gerät keine 3D-Hardware, nutzt das Spiel die taktische Ansicht und sagt, warum. Die Einstellungen sagen, warum
+die 3D-Ansicht nicht angeboten wird. Läuft die 3D-Ansicht auch auf der Stufe Niedrig zu langsam, wechselt das Spiel zur
+taktischen Ansicht und sagt es. Eine Wahl von 3D in den Einstellungen probiert die 3D-Ansicht erneut aus.
+
+## Tipps für die erste Stunde
+
+- Fang als Händler an, wenn du neu bist. Der Schmuggler startet mit Schulden, und der Pirat startet mit einem Kopfgeld einer Fraktion.
+- Besuche zwei oder drei Häfen in der Nähe deines Starts. Vergleiche die Preise einiger Waren im Markt und in der Preisüberlagerung
+  der Sternkarte.
+- Kauf eine Ware, die in einem Hafen billig ist, und verkauf sie in einem anderen, wo sie teuer ist. Deine Geschäfte verschieben den Bestand,
+  also prüfe den Preis nach jeder Charge erneut.
+- Lies die Nachrichten und die Kneipengerüchte, bevor du eine lange Route nimmst.
+- Flieg mit dem Autopiloten zu einem Hafen und probier zuerst einen kurzen Sprung. Tanke vor einem langen Sprung auf.
+- Behalte Treibstoff und Rumpf im Auge. Ein Sprung kostet Treibstoff und Tage.
+- Wenn dich die Polizei anhält, lies die Wahl im Kommunikationsfenster, bevor du antwortest. Eine verweigerte Kontrolle ist eine Straftat.
+- Kauf eine Versicherung, sobald du etwas Kredit hast, bevor du in gefährliche Gegenden fliegst.
+
+## Das große Ziel
+
+Das Spiel hat ein Ziel: eine Handelsdynastie-Charter aus dem Verwaltungsbüro für 25 Millionen Kredit kaufen. Die Charter zeigt deine
+Karriere in Zahlen, und du kannst danach weiterfliegen.
+
+## Grenzen
+
+StarTrader ist deterministisch und läuft offline. Es hat kein Mehrspielermodus, keinen Speicher auf dem Server und keine Sprachausgabe.
+Flotten und angeheuerte Wingmen, Asteroidenbergbau, Besatzung und Landungen auf Planeten gehören nicht zur ersten Version. Der technische
+Leitfaden ist [StarTrader](../../startrader.md).

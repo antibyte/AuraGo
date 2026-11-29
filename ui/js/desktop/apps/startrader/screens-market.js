@@ -1,0 +1,708 @@
+/* StarTrader screens-market: the commodity market of the docked port (merchant card, goods grid, trade bar, fuel, back room). */
+(function (root) {
+    'use strict';
+    const ST = root.StarTrader = root.StarTrader || {};
+    ST.screens = ST.screens || {};
+
+    const SITUATIONS = ['greet', 'greet_cold', 'buy_ok', 'sell_ok', 'haggle_better', 'haggle_same', 'haggle_insult', 'no_credits',
+        'no_space', 'no_stock', 'illegal', 'black_market', 'hot_goods'];
+    const SPEECH_FAIL = ['no_credits', 'no_space', 'no_stock', 'illegal'];
+    const FRONT_CATS = ['basics', 'raw', 'refined', 'manufactured', 'luxury', 'hightech', 'restricted'];
+    const MOOD_EVENT_MS = 2500;
+    const SPEECH_CPS = 45;
+    const SPEECH_MAX = 220;
+    const REDUCED_TALK_MS = 1200;
+    const PORTRAIT_W = 480;
+    const PORTRAIT_H = 600;
+
+    // ---- pure helpers ----
+
+    function roomOf(legality) {
+        if (!legality) return 'none';
+        if (legality.room === 'front' || legality.room === 'back' || legality.room === 'none') return legality.room;
+        if (legality.black) return 'back';
+        return legality.canBuy || legality.canSell ? 'front' : 'none';
+    }
+
+    function supplyDir(stock, s0, trend) {
+        if (typeof trend === 'number' && Number.isFinite(trend)) return trend > 0 ? 'up' : (trend < 0 ? 'down' : 'flat');
+        if (stock < 0.8 * s0) return 'up';
+        if (stock > 1.2 * s0) return 'down';
+        return 'flat';
+    }
+
+    function portraitMood(base, event, ms, talking) {
+        if (talking) return 1;
+        if (event && ms >= 0 && ms < MOOD_EVENT_MS) {
+            if (event === 'deal' || event === 'win') return 2;
+            if (event === 'fail' || event === 'insult') return 3;
+            if (event === 'none') return 0;
+        }
+        if (base >= 0.4) return 2;
+        if (base <= -0.4) return 3;
+        return 0;
+    }
+
+    function rowsFor(world, dock, room, filter) {
+        const m = ST.economy.market(world, dock);
+        if (!m) return [];
+        const ids = m.order && m.order.length ? m.order : ST.goods.LIST.map((g) => g.id);
+        const out = [];
+        ids.forEach((id) => {
+            const g = m.goods ? m.goods[id] : null;
+            const def = ST.goods.get(id);
+            if (!g || !def || (filter && filter !== 'all' && def.cat !== filter)) return;
+            const legality = ST.economy.legality(world, dock, id);
+            const entry = world.player.cargo[id];
+            const total = entry ? entry.qty : 0;
+            const qty = entry ? Math.min(total, ST.player && ST.player.cargoQty ? ST.player.cargoQty(world, id) : total) : 0;
+            const marked = total - qty;
+            const rowRoom = roomOf(legality);
+            if (rowRoom !== room && total <= 0) return;
+            out.push({
+                id: id, cat: def.cat, buy: g.buy, sell: g.sell, stock: g.stock, eq: g.s0, dir: supplyDir(g.stock, g.s0, g.trend),
+                legality: legality, room: rowRoom, qty: qty, marked: marked, cost: entry && entry.qty > 0 ? Math.round(entry.cost * qty / entry.qty) : 0, hot: entry ? entry.hot || 0 : 0,
+                specialty: g.specialty || null
+            });
+        });
+        return out;
+    }
+
+    function sameKeys(a, b) {
+        return a.length === b.length && a.every((v, i) => v === b[i]);
+    }
+
+    // ---- screen ----
+
+    function create(ctx) {
+        const el = ctx.el;
+        const kit = ctx.kit;
+        const t = ctx.t;
+        const fill = ctx.fill;
+        const fmt = ctx.fmt;
+
+        let room = 'front';
+        let filter = 'all';
+        let selected = null;
+        let qty = 1;
+        let rows = [];
+        let rowKeys = [];
+        let gridKey = '';
+        let npc = null;
+        let ownerKey = null;
+        let shown = false;
+        let clock = 0;
+        let moodEvent = null;
+        let lastMood = -1;
+        let portraitDirty = true;
+        let unsubArt = null;
+        let skill = false;
+        let speech = { full: '', shown: 0, talkUntil: 0 };
+        const cards = new Map();
+        const allCards = new Map();
+        const tradeIcons = new Map();
+        const filterTabs = {};
+        let roomBtn = null;
+        let roomBtnLabel = null;
+        let fitRaf = 0;
+
+        const portrait = el('canvas', { className: 'stt-market__portrait', attrs: { width: PORTRAIT_W, height: PORTRAIT_H, 'aria-hidden': 'true' } });
+        const nameEl = el('h2', { className: 'stt-h2 stt-market__npc' });
+        const kindEl = el('p', { className: 'stt-market__npc-meta' });
+        const sayText = el('span', { className: 'stt-market__say', attrs: { 'aria-hidden': 'true' } });
+        const sayFull = el('span', { className: 'stt-market__sr' });
+        const bubble = el('div', {
+            className: 'stt-bubble stt-market__bubble', attrs: { 'aria-live': 'polite' }, signal: ctx.signal,
+            on: { click: () => completeSpeech() }
+        }, [sayText, sayFull]);
+        const merchant = el('aside', { className: 'stt-market__merchant', attrs: { 'aria-label': t('startrader.market.merchant') } }, [
+            el('div', { className: 'stt-market__bust' }, portrait), nameEl, kindEl, bubble
+        ]);
+        const filterHost = el('div', { className: 'stt-market__filter' });
+        const roomHost = el('div', { className: 'stt-market__room' });
+        const bar = el('header', { className: 'stt-market__bar' }, [filterHost, roomHost]);
+        const grid = el('div', { className: 'stt-grid stt-market__grid stt-scroll', attrs: { role: 'listbox', 'aria-label': t('startrader.market.goodsList') } });
+        const main = el('div', { className: 'stt-market__main' }, [bar, grid]);
+
+        // trade bar
+        const tradeIcon = el('div', { className: 'stt-market__trade-icon' });
+        const tradeName = el('h3', { className: 'stt-h2 stt-market__trade-name' });
+        const tradeInfo = el('p', { className: 'stt-market__trade-info' });
+        const tradeBest = el('p', { className: 'stt-market__best' });
+        const stepper = kit.stepper({ value: 1, min: 1, max: 1, labelKey: 'startrader.market.quantity', onChange: (v) => { qty = v; updateTotals(); } });
+        const maxBtn = kit.button({ kind: 'ghost', size: 'sm', labelKey: 'startrader.ui.max', hotkey: 'X', onClick: () => setQty(limits().maxBuy) });
+        const allBtn = kit.button({ kind: 'ghost', size: 'sm', labelKey: 'startrader.ui.all', hotkey: 'A', onClick: () => setQty(limits().maxSell) });
+        const totalEl = el('span', { className: 'stt-market__total' });
+        const buyBtn = kit.button({ kind: 'primary', size: 'md', labelKey: 'startrader.ui.buy', hotkey: 'B', onClick: () => trade('buy') });
+        const sellBtn = kit.button({ kind: 'secondary', size: 'md', labelKey: 'startrader.ui.sell', hotkey: 'S', onClick: () => trade('sell') });
+        const haggleBtn = kit.button({ kind: 'ghost', size: 'md', labelKey: 'startrader.market.haggle', hotkey: 'H', onClick: () => haggle() });
+        const noSell = el('p', { className: 'stt-market__nosell', text: t('startrader.market.noSell') });
+        const cargoBar = kit.bar({ value: 0, max: 1, tone: 'cargo', showText: true });
+        const fuelText = el('span', { className: 'stt-market__fuel-text' });
+        const fuelBtn = kit.button({ kind: 'secondary', size: 'sm', labelKey: 'startrader.market.fillUp', onClick: () => refuel() });
+        const trade$ = el('section', { className: 'stt-market__trade' }, [
+            el('div', { className: 'stt-market__trade-head' }, [tradeIcon, el('div', { className: 'stt-market__trade-text' }, [tradeName, tradeInfo, tradeBest])]),
+            el('div', { className: 'stt-market__trade-act' }, [
+                stepper.root, maxBtn, allBtn, el('span', { className: 'stt-label', text: t('startrader.market.total') }), totalEl, buyBtn, sellBtn, haggleBtn, noSell
+            ]),
+            el('div', { className: 'stt-market__trade-foot' }, [
+                el('div', { className: 'stt-market__cargo' }, [el('span', { className: 'stt-label', text: t('startrader.hub.cargo') }), cargoBar.root]),
+                el('div', { className: 'stt-market__fuel' }, [fuelText, fuelBtn])
+            ])
+        ]);
+        const rootEl = el('section', { className: ['stt-screen', 'stt-market'] }, [merchant, main, trade$]);
+
+        // Fades at the edges that have more: the category row scrolls sideways and the goods list downwards, and both say so.
+        function updateEdges() {
+            const maxL = filterHost.scrollWidth - filterHost.clientWidth;
+            filterHost.classList.toggle('stt-is-more-end', maxL > 2 && filterHost.scrollLeft < maxL - 2);
+            filterHost.classList.toggle('stt-is-more-start', maxL > 2 && filterHost.scrollLeft > 2);
+            grid.classList.toggle('stt-is-more', grid.scrollHeight - grid.clientHeight - grid.scrollTop > 2);
+        }
+        filterHost.addEventListener('scroll', updateEdges, { passive: true, signal: ctx.signal });
+        grid.addEventListener('scroll', updateEdges, { passive: true, signal: ctx.signal });
+        if (typeof ResizeObserver === 'function') {
+            const edgeWatch = new ResizeObserver(updateEdges);
+            edgeWatch.observe(filterHost);
+            edgeWatch.observe(grid);
+            ctx.signal.addEventListener('abort', () => edgeWatch.disconnect(), { once: true });
+        }
+
+        // ---- helpers ----
+
+        const world = () => ctx.world();
+        const dock = () => ctx.dock();
+        const play = (name) => { if (ctx.sfx) ctx.sfx.play(name); };
+        const rowOf = (id) => rows.find((r) => r.id === id) || null;
+        const lock = (btn, off) => {
+            btn.disabled = off;
+            if (off) btn.setAttribute('aria-disabled', 'true');
+            else btn.removeAttribute('aria-disabled');
+        };
+
+        function say(situation, params) {
+            const ref = npc ? ST.npc.line(npc, situation, params) : null;
+            const full = ref ? String(ctx.text(ref)).slice(0, SPEECH_MAX) : '';
+            speech = { full: full, shown: ctx.reduced() ? full.length : 0, talkUntil: ctx.reduced() && full ? clock + REDUCED_TALK_MS : 0 };
+            sayFull.textContent = full;
+            sayText.textContent = full.slice(0, speech.shown);
+        }
+
+        function completeSpeech() {
+            speech.shown = speech.full.length;
+            sayText.textContent = speech.full;
+        }
+
+        function setEvent(type) {
+            moodEvent = { type: type, at: clock };
+        }
+
+        function talking() {
+            return speech.shown < speech.full.length || clock < speech.talkUntil;
+        }
+
+        function currentMood() {
+            const w = world();
+            const d = dock();
+            const base = w && d ? ST.npc.mood(w, d.id) : 0;
+            return portraitMood(base, moodEvent ? moodEvent.type : null, moodEvent ? clock - moodEvent.at : -1, talking());
+        }
+
+        function drawFallbackBust(c2d, mood) {
+            c2d.save();
+            const tones = ['#7d93a8', '#d0763a', '#7cc46a', '#e05a43'];
+            c2d.fillStyle = tones[mood] || tones[0];
+            c2d.beginPath();
+            c2d.arc(PORTRAIT_W / 2, PORTRAIT_H * 0.36, PORTRAIT_W * 0.22, 0, Math.PI * 2);
+            c2d.fill();
+            c2d.beginPath();
+            c2d.ellipse(PORTRAIT_W / 2, PORTRAIT_H * 0.98, PORTRAIT_W * 0.42, PORTRAIT_H * 0.4, 0, Math.PI, 0);
+            c2d.fill();
+            c2d.restore();
+        }
+
+        function drawPortrait(mood) {
+            const c2d = portrait.getContext ? portrait.getContext('2d') : null;
+            if (!c2d) return;
+            c2d.clearRect(0, 0, PORTRAIT_W, PORTRAIT_H);
+            let ok = false;
+            try {
+                ok = !!(npc && ctx.portraits && ctx.portraits.draw(c2d, npc.char, mood, PORTRAIT_W / 2, PORTRAIT_H - 8, PORTRAIT_H - 16));
+            } catch (e) {
+                ok = false;
+            }
+            if (!ok) drawFallbackBust(c2d, mood);
+            lastMood = mood;
+            portraitDirty = false;
+        }
+
+        // ---- limits and totals ----
+
+        function limits() {
+            const w = world();
+            const d = dock();
+            const row = rowOf(selected);
+            if (!w || !d || !row) return { maxBuy: 0, maxSell: 0, canBuy: false, canSell: false, row: row };
+            const here = row.room === room;
+            const canBuy = !!row.legality.canBuy && here;
+            const canSell = !!row.legality.canSell && here;
+            let maxBuy = 0;
+            if (canBuy) {
+                const limit = Math.min(Math.floor(row.stock), ST.ships.cargoFree(w.player, w));
+                maxBuy = ST.kit.maxAffordable((q) => {
+                    const r = ST.economy.quote(w, d, row.id, q, 'buy');
+                    return r && Number.isFinite(r.total) && (r.ok || r.reason === 'no_credits') ? r.total : Infinity;
+                }, limit, w.player.credits);
+            }
+            let maxSell = 0;
+            if (canSell) {
+                const sq = ST.economy.quote(w, d, row.id, 1, 'sell');
+                maxSell = Math.max(0, Math.floor((sq && sq.max) || 0));
+            }
+            return { maxBuy: maxBuy, maxSell: maxSell, canBuy: canBuy, canSell: canSell, row: row };
+        }
+
+        function sideNow(l) {
+            return l.maxBuy === 0 && l.maxSell > 0 ? 'sell' : 'buy';
+        }
+
+        function setQty(v) {
+            const n = Math.max(1, Math.floor(v) || 1);
+            qty = n;
+            stepper.set(n);
+            qty = stepper.get();
+            updateTotals();
+        }
+
+        function updateTotals() {
+            const w = world();
+            const d = dock();
+            const l = limits();
+            if (!w || !d || !l.row) {
+                totalEl.textContent = '';
+                return;
+            }
+            const q = ST.economy.quote(w, d, l.row.id, qty, sideNow(l));
+            totalEl.replaceChildren(kit.creditsEl(q && Number.isFinite(q.total) ? q.total : 0));
+        }
+
+        // ---- cards ----
+
+        function levelOf(r) {
+            return r.stock < 0.5 * r.eq ? 'low' : (r.stock > 1.5 * r.eq ? 'high' : 'mid');
+        }
+
+        function bestFor(id) {
+            const w = world();
+            if (!skill) return null;
+            const list = ST.economy.bestKnown(w, id, 'sell') || [];
+            return list[0] || null;
+        }
+
+        function makeCard(r) {
+            const trend = el('i', { className: 'stt-trend' });
+            const prices = el('span', { className: 'stt-good__prices stt-num' });
+            const stock = kit.bar({ value: r.stock, max: Math.max(1, 2 * r.eq), tone: 'stock' });
+            const hold = el('span', { className: 'stt-good__hold stt-num' });
+            const hint = el('span', { className: 'stt-good__hint stt-num' });
+            const badges = el('span', { className: 'stt-good__badges' });
+            const spec = el('span', { className: 'stt-card__meta stt-good__spec' });
+            const best = el('i', { className: 'stt-good__best', text: '◆', attrs: { 'aria-hidden': 'true' } });
+            const title = el('span', { className: 'stt-card__title', text: t(ST.goods.nameKey(r.id)) });
+            const btn = el('button', {
+                className: ['stt-card', 'stt-good'], data: { id: r.id }, attrs: { type: 'button', role: 'option', tabindex: -1 }, signal: ctx.signal,
+                on: { click: () => select(r.id, false), dblclick: () => { select(r.id, false); trade(sideNow(limits())); } }
+            }, [
+                el('span', { className: 'stt-good__icon' }, [kit.goodsIcon(r.id, 72), best]),
+                el('span', { className: 'stt-good__body' }, [
+                    el('span', { className: 'stt-good__head' }, [title, trend]),
+                    spec, prices, stock.root, el('span', { className: 'stt-good__foot' }, [hold, hint]), badges
+                ])
+            ]);
+            const card = { id: r.id, btn: btn, title: title, trend: trend, prices: prices, stock: stock, hold: hold, hint: hint, badges: badges, spec: spec, best: best };
+            updateCard(card, r);
+            return card;
+        }
+
+        function reservedNote(r) {
+            return r.marked > 0 ? fill('startrader.market.reserved', { n: r.marked }) : '';
+        }
+
+        function updateCard(c, r) {
+            c.trend.dataset.dir = r.dir;
+            c.prices.textContent = fill('startrader.market.priceShort', { buy: fmt.num(r.buy), sell: fmt.num(r.sell) });
+            c.stock.set(r.stock, Math.max(1, 2 * r.eq));
+            c.stock.root.dataset.level = levelOf(r);
+            c.spec.textContent = r.specialty && r.specialty.localName ? r.specialty.localName : '';
+            const reserved = reservedNote(r);
+            if (r.qty > 0) {
+                const avg = Math.round(r.cost / r.qty);
+                const profit = (r.sell - avg) * r.qty;
+                // quantity and average price stay together: a break may fall between the parts, never inside one number
+                const nb = String.fromCodePoint(0xa0);
+                c.hold.textContent = fill('startrader.market.hold', { qty: r.qty, avg: avg }).replace(/ /g, nb) + (reserved ? ' · ' + reserved : '');
+                c.hint.textContent = fmt.signed(profit);
+                c.hint.dataset.tone = profit >= 0 ? 'good' : 'bad';
+            } else {
+                c.hold.textContent = reserved;
+                c.hint.textContent = '';
+            }
+            const kids = [];
+            const state = r.legality ? r.legality.state : 'legal';
+            if (state && state !== 'legal') kids.push(kit.badge(t('startrader.legal.' + state), state === 'illegal' || state === 'embargo' ? 'bad' : 'amber'));
+            if (r.hot > 0) kids.push(kit.badge(t('startrader.market.hot'), 'bad'));
+            c.badges.replaceChildren.apply(c.badges, kids);
+            const b = bestFor(r.id);
+            c.best.hidden = !(b && b.price >= r.buy * 1.25);
+            c.btn.classList.toggle('stt-is-held', r.qty > 0);
+            c.btn.classList.toggle('stt-is-off', r.room !== room);
+        }
+
+        // A goods name wraps only between words; a single word that is still too wide for its card gets a smaller size.
+        function fitTitles() {
+            fitRaf = 0;
+            if (!shown) return;
+            cards.forEach((c) => {
+                const node = c.title;
+                node.style.removeProperty('font-size');
+                let px = 14;
+                for (let guard = 0; guard < 8 && px > 8 && node.scrollWidth > node.clientWidth + 0.5; guard++) {
+                    px -= 1;
+                    node.style.setProperty('font-size', px + 'px');
+                }
+            });
+        }
+
+        function scheduleFit() {
+            if (fitRaf || !shown || typeof root.requestAnimationFrame !== 'function') return;
+            fitRaf = root.requestAnimationFrame(fitTitles);
+        }
+
+        function paintSelection() {
+            cards.forEach((c, id) => {
+                const on = id === selected;
+                c.btn.setAttribute('aria-selected', on ? 'true' : 'false');
+                c.btn.classList.toggle('stt-is-selected', on);
+                c.btn.tabIndex = on ? 0 : -1;
+            });
+        }
+
+        function buildGrid(force) {
+            const w = world();
+            const d = dock();
+            if (!w || !d) return;
+            rows = rowsFor(w, d, room, filter);
+            skill = (ST.ships.stats(w.player.ship) || {}).trade > 0;
+            const keys = rows.map((r) => r.id);
+            const key = d.id + '|' + room + '|' + filter;
+            if (force || key !== gridKey || !sameKeys(keys, rowKeys)) {
+                gridKey = key;
+                rowKeys = keys;
+                cards.clear();
+                const nodes = rows.map((r) => {
+                    let c = allCards.get(r.id);
+                    if (!c) {
+                        c = makeCard(r);
+                        allCards.set(r.id, c);
+                    }
+                    cards.set(r.id, c);
+                    return c.btn;
+                });
+                if (!nodes.length) nodes.push(el('p', { className: 'stt-empty', text: t('startrader.market.empty') }));
+                grid.replaceChildren.apply(grid, nodes);
+            }
+            rows.forEach((r) => updateCard(cards.get(r.id), r));
+            scheduleFit();
+            if (!selected || !rowOf(selected)) selected = rows.length ? rows[0].id : null;
+            paintSelection();
+            updateEdges();
+        }
+
+        function select(id, focus) {
+            if (!rowOf(id)) return;
+            selected = id;
+            paintSelection();
+            qty = 1;
+            updateTrade();
+            if (focus) cards.get(id).btn.focus();
+        }
+
+        // ---- trade bar ----
+
+        function updateTrade() {
+            const w = world();
+            const d = dock();
+            if (!w || !d) return;
+            const l = limits();
+            const r = l.row;
+            if (r) {
+                let ic = tradeIcons.get(r.id);
+                if (!ic) {
+                    ic = kit.goodsIcon(r.id, 48);
+                    tradeIcons.set(r.id, ic);
+                }
+                if (tradeIcon.firstChild !== ic) tradeIcon.replaceChildren(ic);
+            } else {
+                tradeIcon.replaceChildren();
+            }
+            tradeName.textContent = r ? t(ST.goods.nameKey(r.id)) : '';
+            if (r) {
+                const avg = r.qty > 0 ? Math.round(r.cost / r.qty) : 0;
+                const parts = [fill('startrader.market.priceLong', { buy: fmt.num(r.buy), sell: fmt.num(r.sell) })];
+                parts.push(r.qty > 0 ? fill('startrader.market.hold', { qty: r.qty, avg: avg }) : fill('startrader.market.stock', { n: fmt.num(Math.floor(r.stock)) }));
+                if (r.marked > 0) parts.push(reservedNote(r));
+                tradeInfo.textContent = parts.join(' · ');
+                const b = bestFor(r.id);
+                const place = b ? ST.galaxy.dock(w.seed, b.dockId) : null;
+                tradeBest.textContent = b ? fill('startrader.market.bestSell', { cr: { cr: b.price }, place: place ? place.name : '', ago: fmt.ago(b.day, w.day) }) : '';
+            } else {
+                tradeInfo.textContent = '';
+                tradeBest.textContent = '';
+            }
+            stepper.setMax(Math.max(l.maxBuy, l.maxSell, 1));
+            qty = Math.min(Math.max(1, qty), Math.max(l.maxBuy, l.maxSell, 1));
+            stepper.set(qty);
+            lock(buyBtn, l.maxBuy === 0);
+            lock(sellBtn, l.maxSell === 0);
+            lock(maxBtn, l.maxBuy === 0);
+            lock(allBtn, l.maxSell === 0);
+            const rec = w.merchants && w.merchants[d.id];
+            const haggled = rec && rec.haggled ? rec.haggled[selected] : undefined;
+            lock(haggleBtn, !r || haggled !== undefined || !(l.canBuy || l.canSell));
+            noSell.hidden = !(r && r.qty > 0 && !l.canSell);
+            updateTotals();
+            updateFuel();
+        }
+
+        function updateFuel() {
+            const w = world();
+            const d = dock();
+            if (!w || !d) return;
+            const stats = ST.ships.stats(w.player.ship);
+            const price = ST.economy.fuelPrice(w, d);
+            cargoBar.set(ST.ships.cargoUsed(w.player, w), stats.cargo);
+            fuelText.textContent = fill('startrader.market.fuel', { have: fmt.num(w.player.ship.fuel, 1), cap: fmt.num(stats.fuel, 1), price: fmt.num(price) });
+            lock(fuelBtn, w.player.ship.fuel >= stats.fuel - 1e-6 || w.player.credits < price);
+        }
+
+        // ---- actions ----
+
+        function reasonToast(reason) {
+            const g = ST.screensG;
+            const key = 'startrader.reason.' + (reason || 'generic');
+            const text = g && typeof g.reasonText === 'function' ? g.reasonText(ctx, reason, {}) : (t(key) === key ? t('startrader.reason.generic') : t(key));
+            ctx.kit.toast(text, 'warn');
+        }
+
+        function trade(side) {
+            const w = world();
+            const d = dock();
+            const row = rowOf(selected);
+            if (!w || !d || !row) return;
+            const hotBefore = row.hot;
+            const r = ST.economy.trade(w, d, row.id, qty, side);
+            if (r && r.ok) {
+                play(side === 'buy' ? 'buy' : 'sell');
+                say(side === 'sell' && hotBefore > 0 ? 'hot_goods' : side + '_ok');
+                setEvent('deal');
+                ctx.actions.commit('trade');
+            } else {
+                play('error');
+                if (r && SPEECH_FAIL.indexOf(r.reason) >= 0) say(r.reason);
+                setEvent('fail');
+                reasonToast(r && r.reason);
+            }
+        }
+
+        function haggle() {
+            const w = world();
+            const d = dock();
+            if (!w || !d || !selected) return;
+            const h = ST.economy.haggle(w, d, selected);
+            if (!h || !h.ok || !h.outcome) {
+                play('error');
+                reasonToast(h && h.reason);
+                return;
+            }
+            say('haggle_' + h.outcome);
+            setEvent(h.outcome === 'better' ? 'win' : (h.outcome === 'insult' ? 'insult' : 'none'));
+            play(h.outcome === 'better' ? 'sell' : (h.outcome === 'insult' ? 'error' : 'click'));
+            ctx.actions.commit('haggle');
+        }
+
+        function refuel() {
+            const w = world();
+            const d = dock();
+            if (!w || !d) return;
+            const stats = ST.ships.stats(w.player.ship);
+            const r = ST.player.refuel(w, d, stats.fuel - w.player.ship.fuel);
+            if (r && r.units > 0) {
+                ctx.kit.toast({ key: 'startrader.market.refuelled', params: { n: r.units, cr: { cr: r.paid } } }, 'good');
+                ctx.actions.commit('fuel');
+            } else {
+                play('error');
+                reasonToast((r && r.reason) || 'no_credits');
+            }
+        }
+
+        function buildFilter() {
+            const cats = room === 'back' ? FRONT_CATS.concat(['illegal']) : FRONT_CATS;
+            if (cats.indexOf(filter) < 0) filter = 'all';
+            let w = filterTabs[room];
+            if (!w) {
+                const items = [{ id: 'all', labelKey: 'startrader.market.filter.all' }].concat(cats.map((c) => ({
+                    id: c, labelKey: ST.goods.catKey ? ST.goods.catKey(c) : 'startrader.goods.cat.' + c
+                })));
+                w = kit.tabs({ items: items, value: filter, onChange: (id) => { filter = id; buildGrid(false); updateTrade(); } });
+                filterTabs[room] = w;
+            }
+            w.set(filter);
+            if (filterHost.firstChild !== w.root) filterHost.replaceChildren(w.root);
+            updateEdges();
+        }
+
+        function applyRoom() {
+            const d = dock();
+            const hasBack = !!(d && d.services && d.services.blackMarket);
+            roomHost.hidden = !hasBack;
+            if (!roomBtn) {
+                roomBtn = kit.button({ kind: 'secondary', size: 'sm', labelKey: 'startrader.market.backRoom', hotkey: 'R', onClick: () => toggleRoom() });
+                roomBtnLabel = roomBtn.querySelector('.stt-btn__label');
+                roomHost.replaceChildren(roomBtn);
+            }
+            if (roomBtnLabel) roomBtnLabel.textContent = t(room === 'back' ? 'startrader.market.frontRoom' : 'startrader.market.backRoom');
+            rootEl.classList.toggle('stt-market--back', room === 'back');
+            rootEl.dataset.room = room;
+        }
+
+        function toggleRoom() {
+            const d = dock();
+            if (!d || !d.services || !d.services.blackMarket) return;
+            room = room === 'front' ? 'back' : 'front';
+            selected = null;
+            filter = 'all';
+            applyRoom();
+            buildFilter();
+            buildGrid(true);
+            if (room === 'back') say('black_market');
+            updateTrade();
+        }
+
+        function npcInfo() {
+            nameEl.textContent = npc ? npc.name : '';
+            const sp = npc && ST.species.BY_ID[npc.species] ? t(ST.species.BY_ID[npc.species].nameKey) : '';
+            kindEl.textContent = npc ? [sp, t('startrader.temper.' + npc.temper)].filter(Boolean).join(' · ') : '';
+        }
+
+        // ---- screen api ----
+
+        function show(params) {
+            const p = params || {};
+            const w = world();
+            const d = dock();
+            shown = true;
+            if (!w || !d) {
+                grid.replaceChildren(el('p', { className: 'stt-empty', text: t('startrader.market.empty') }));
+                return;
+            }
+            ST.economy.remember(w, d);
+            npc = ST.npc.merchant(w.seed, d);
+            ownerKey = d.clan || ST.diplomacy.ownerKey(w.seed, ST.world.diplo(w), w.loc.s);
+            room = p.room === 'back' && d.services && d.services.blackMarket ? 'back' : 'front';
+            filter = 'all';
+            selected = p.commodity || null;
+            qty = 1;
+            gridKey = '';
+            moodEvent = null;
+            npcInfo();
+            applyRoom();
+            buildFilter();
+            buildGrid(true);
+            if (p.commodity && rowOf(p.commodity)) selected = p.commodity;
+            paintSelection();
+            updateTrade();
+            const law = ownerKey ? ST.law.status(w, ownerKey) : null;
+            const cold = (law && (law.state === 'wanted' || law.state === 'fugitive')) || ST.npc.mood(w, d.id) <= -0.4;
+            say(cold ? 'greet_cold' : 'greet');
+            portraitDirty = true;
+            drawPortrait(currentMood());
+            if (unsubArt) unsubArt();
+            unsubArt = ctx.art && ctx.art.onChange ? ctx.art.onChange(() => { portraitDirty = true; }) : null;
+        }
+
+        function hide() {
+            shown = false;
+            if (fitRaf && typeof root.cancelAnimationFrame === 'function') root.cancelAnimationFrame(fitRaf);
+            fitRaf = 0;
+            if (unsubArt) {
+                unsubArt();
+                unsubArt = null;
+            }
+        }
+
+        function refresh() {
+            if (!shown || !world() || !dock()) return;
+            buildGrid(false);
+            updateTrade();
+            drawPortrait(currentMood());
+        }
+
+        function frame(dt) {
+            if (!shown) return;
+            clock += dt * 1000;
+            if (speech.shown < speech.full.length) {
+                const next = Math.min(speech.full.length, speech.shown + dt * SPEECH_CPS);
+                if (Math.floor(next) !== Math.floor(speech.shown)) sayText.textContent = speech.full.slice(0, Math.floor(next));
+                speech.shown = next;
+            }
+            const mood = currentMood();
+            if (portraitDirty || mood !== lastMood) drawPortrait(mood);
+        }
+
+        function columns() {
+            const first = grid.firstElementChild;
+            if (!first) return 1;
+            let n = 0;
+            const top = first.offsetTop;
+            for (let c = grid.firstElementChild; c && c.offsetTop === top; c = c.nextElementSibling) n += 1;
+            return Math.max(1, n);
+        }
+
+        function move(delta) {
+            if (!rows.length) return;
+            const i = Math.max(0, rows.findIndex((r) => r.id === selected));
+            const j = Math.max(0, Math.min(rows.length - 1, i + delta));
+            select(rows[j].id, true);
+        }
+
+        function key(ev) {
+            const k = ev.key;
+            if (k === 'ArrowLeft') move(-1);
+            else if (k === 'ArrowRight') move(1);
+            else if (k === 'ArrowUp') move(-columns());
+            else if (k === 'ArrowDown') move(columns());
+            else if (k === '+' || k === '=') setQty(qty + (ev.shiftKey ? 10 : 1));
+            else if (k === '-' || k === '_') setQty(qty - (ev.shiftKey ? 10 : 1));
+            else if (k === 'b' || k === 'B') trade('buy');
+            else if (k === 's' || k === 'S') trade('sell');
+            else if (k === 'h' || k === 'H') haggle();
+            else if (k === 'x' || k === 'X') setQty(limits().maxBuy);
+            else if (k === 'a' || k === 'A') setQty(limits().maxSell);
+            else if (k === 'r' || k === 'R') toggleRoom();
+            else return false;
+            return true;
+        }
+
+        function dispose() {
+            hide();
+            cards.clear();
+            allCards.clear();
+            tradeIcons.clear();
+            rootEl.remove();
+        }
+
+        return { root: rootEl, show: show, hide: hide, refresh: refresh, key: key, frame: frame, resize: () => { portraitDirty = true; scheduleFit(); updateEdges(); }, dispose: dispose };
+    }
+
+    ST.screens.market = { create: create, roomOf: roomOf, rowsFor: rowsFor, portraitMood: portraitMood, supplyDir: supplyDir, SITUATIONS: SITUATIONS };
+})(typeof window !== 'undefined' ? window : globalThis);

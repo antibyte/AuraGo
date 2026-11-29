@@ -1,0 +1,15 @@
+{
+  "startrader.view3d.fallback.software": "Ingen hårdvaru-3D hittades: taktisk vy.",
+  "startrader.view3d.fallback.lost": "3D-kontexten förlorades: bytte till taktisk vy.",
+  "startrader.view3d.fallback.error": "3D-vyn misslyckades: bytte till taktisk vy.",
+  "startrader.view3d.fallback.webgl2": "Inget WebGL 2 hittades: taktisk vy.",
+  "startrader.view3d.restored": "3D-vyn återställd.",
+  "startrader.view3d.tier.auto": "Auto",
+  "startrader.view3d.tier.low": "Låg",
+  "startrader.view3d.tier.medium": "Medel",
+  "startrader.view3d.tier.high": "Hög",
+  "startrader.view3d.tier.ultra": "Ultra",
+  "startrader.view3d.tierChanged": "Grafikkvalitet: {tier}",
+  "startrader.view3d.unavailable.software": "3D-vyn erbjuds inte här: datorn saknar maskinvaruaccelererad grafik, bara programvarurendering. Den taktiska vyn används.",
+  "startrader.view3d.unavailable.webgl2": "3D-vyn erbjuds inte här: webbläsaren saknar WebGL 2. Den taktiska vyn används."
+}

@@ -1,0 +1,15 @@
+{
+  "startrader.view3d.fallback.software": "Δεν βρέθηκε υλικό 3D: τακτική προβολή.",
+  "startrader.view3d.fallback.lost": "Η εικόνα 3D χάθηκε: έγινε αλλαγή σε τακτική προβολή.",
+  "startrader.view3d.fallback.error": "Η προβολή 3D απέτυχε: έγινε αλλαγή σε τακτική προβολή.",
+  "startrader.view3d.fallback.webgl2": "Δεν βρέθηκε WebGL 2: τακτική προβολή.",
+  "startrader.view3d.restored": "Η προβολή 3D επανήλθε.",
+  "startrader.view3d.tier.auto": "Αυτόματη",
+  "startrader.view3d.tier.low": "Χαμηλή",
+  "startrader.view3d.tier.medium": "Μεσαία",
+  "startrader.view3d.tier.high": "Υψηλή",
+  "startrader.view3d.tier.ultra": "Ultra",
+  "startrader.view3d.tierChanged": "Ποιότητα γραφικών: {tier}",
+  "startrader.view3d.unavailable.software": "Η προβολή 3D δεν προσφέρεται εδώ: αυτό το μηχάνημα δεν έχει επιτάχυνση γραφικών υλικού, μόνο απόδοση με λογισμικό. Χρησιμοποιείται η τακτική προβολή.",
+  "startrader.view3d.unavailable.webgl2": "Η προβολή 3D δεν προσφέρεται εδώ: αυτό το πρόγραμμα περιήγησης δεν έχει WebGL 2. Χρησιμοποιείται η τακτική προβολή."
+}

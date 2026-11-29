@@ -1,0 +1,145 @@
+/* StarTrader missions-data: mission templates, chain definitions and threat pools as plain data. DOM-free. */
+(function (root) {
+    'use strict';
+    const ST = root.StarTrader = root.StarTrader || {};
+
+    function deepFreeze(o) {
+        if (o && typeof o === 'object' && !Object.isFrozen(o)) {
+            Object.freeze(o);
+            const keys = Object.keys(o);
+            for (let i = 0; i < keys.length; i++) deepFreeze(o[keys[i]]);
+        }
+        return o;
+    }
+
+    const TYPES = ['courier', 'cargo_supply', 'passenger', 'bounty_hunt', 'smuggling_run', 'escort', 'rescue',
+        'blockade_run', 'privateer', 'pirate_raid', 'recon'];
+    const MROLES = ['target', 'wing', 'escortee', 'survivor', 'blockade', 'prey', 'convoy_lead', 'convoy_guard',
+        'patrol', 'ambush', 'wreck', 'trap'];
+    const ALL = ['clean', 'offender', 'wanted', 'fugitive'];
+    const LAWFUL = ['democracy', 'corporate', 'monarchy', 'theocracy', 'military', 'commune'];
+
+    // Template fields beyond the registry (additions): minPop, minTraffic, qtyKind, vip, trap, reward.perPerson,
+    // reward.perWaypoint, reward.perKill. `qty` means units (cargo), persons or kills according to qtyKind.
+    function tpl(type, source, weight, minTech, o) {
+        return Object.assign({
+            type: type, source: source, weight: weight, minTech: minTech, govs: null, needs: null, minRep: 0,
+            allow: ['clean', 'offender'], hops: [1, 3], sameSystem: false, qty: null, qtyKind: null, reserve: 0,
+            reward: { base: 0, perHop: 0, perUnit: 0, perFoe: 0, perLeaderSize: 0, perPerson: 0, perWaypoint: 0, perKill: 0 },
+            slack: [2, 3], minDays: 3, rep: { ok: 2, fail: -4 }, collateral: false, giver: 'giver', art: null,
+            threat: null, minPop: 0, minTraffic: 0, vip: null, trap: null
+        }, o);
+    }
+
+    function rw(o) {
+        return Object.assign({ base: 0, perHop: 0, perUnit: 0, perFoe: 0, perLeaderSize: 0, perPerson: 0, perWaypoint: 0, perKill: 0 }, o);
+    }
+
+    const TEMPLATES = {
+        courier: tpl('courier', 'cantina', 10, 0, {
+            hops: [1, 5], reward: rw({ base: 300, perHop: 260 }), slack: [1.6, 2.6], minDays: 3, rep: { ok: 2, fail: -4 }
+        }),
+        cargo_supply: tpl('cargo_supply', 'cantina', 8, 1, {
+            allow: ['clean', 'offender', 'wanted'], hops: [1, 4], qty: [5, 40], qtyKind: 'units',
+            reward: rw({ base: 200, perHop: 150, perUnit: 1.25 }), slack: [2.0, 3.5], minDays: 4, rep: { ok: 3, fail: -5 }
+        }),
+        passenger: tpl('passenger', 'cantina', 7, 2, {
+            hops: [1, 6], qty: [1, 4], qtyKind: 'persons', reserve: 2, minPop: 3,
+            reward: rw({ base: 400, perHop: 300, perPerson: 150, perFoe: 400 }), slack: [1.4, 2.4], minDays: 3,
+            rep: { ok: 2, fail: -5 }, vip: { chance: 0.2, mul: 1.5 },
+            threat: { pool: 'pirate', min: 1, max: 2, maxRatio: 2.0, when: 'vip' }
+        }),
+        bounty_hunt: tpl('bounty_hunt', 'admin', 6, 2, {
+            govs: LAWFUL, allow: ['clean'], hops: [0, 4],
+            reward: rw({ base: 1500, perHop: 300, perFoe: 600, perLeaderSize: 2500 }), slack: [2.5, 4.0], minDays: 6,
+            rep: { ok: 4, fail: -3 }, giver: 'official', art: 'police',
+            threat: { pool: 'pirate', min: 1, max: 3, maxRatio: 2.0, when: 'always' }
+        }),
+        smuggling_run: tpl('smuggling_run', 'cantina', 6, 0, {
+            needs: 'shady', allow: ALL.slice(), hops: [1, 4], qty: [4, 20], qtyKind: 'units',
+            reward: rw({ base: 400, perHop: 400, perUnit: 0.12 }), slack: [1.5, 2.5], minDays: 3,
+            rep: { ok: 5, fail: -8 }, collateral: true
+        }),
+        escort: tpl('escort', 'admin', 5, 1, {
+            allow: ['clean'], minTraffic: 1, hops: [0, 0], sameSystem: true,
+            reward: rw({ base: 900, perFoe: 400 }), slack: null, minDays: 1, rep: { ok: 4, fail: -6 },
+            giver: 'official', art: 'convoy',
+            threat: { pool: 'pirate', min: 2, max: 4, maxRatio: 2.0, when: 'ambush' }
+        }),
+        rescue: tpl('rescue', 'admin', 4, 1, {
+            govs: LAWFUL.concat(['anarchy']), hops: [0, 3], qty: [1, 3], qtyKind: 'persons', reserve: 2,
+            reward: rw({ base: 1200, perHop: 350 }), slack: [2.0, 3.0], minDays: 4, rep: { ok: 5, fail: -3 },
+            giver: 'official', art: 'distress', trap: { chance: 0.25 },
+            threat: { pool: 'pirate', min: 1, max: 2, maxRatio: 2.0, when: 'trap' }
+        }),
+        blockade_run: tpl('blockade_run', 'admin', 3, 2, {
+            needs: 'war', allow: ['clean'], hops: [1, 3], qty: [10, 30], qtyKind: 'units',
+            reward: rw({ base: 3000, perHop: 500, perUnit: 0.1, perFoe: 300 }), slack: [1.5, 2.0], minDays: 4,
+            rep: { ok: 8, fail: -6 }, collateral: true, giver: 'official', art: 'battle',
+            threat: { pool: 'navy', min: 2, max: 3, maxRatio: 1.667, when: 'always' }
+        }),
+        privateer: tpl('privateer', 'admin', 3, 2, {
+            needs: 'war', allow: ['clean'], minRep: 10, hops: [1, 4], qty: [3, 6], qtyKind: 'kills',
+            reward: rw({ perKill: 1200 }), slack: null, minDays: 12, rep: { ok: 6, fail: -4 },
+            giver: 'official', art: 'war'
+        }),
+        pirate_raid: tpl('pirate_raid', 'cantina', 6, 0, {
+            govs: ['pirate', 'anarchy'], needs: 'clan', allow: ALL.slice(), hops: [0, 3],
+            reward: rw({ base: 2500, perHop: 300, perFoe: 400 }), slack: [2.0, 4.0], minDays: 5,
+            rep: { ok: 8, fail: -6 }, giver: 'pirate', art: 'ambush',
+            threat: { pool: 'guard', min: 1, max: 3, maxRatio: 1.667, when: 'always' }
+        }),
+        recon: tpl('recon', 'admin', 4, 1, {
+            hops: [1, 5], reward: rw({ base: 700, perHop: 300, perWaypoint: 300 }), slack: [2.0, 3.0], minDays: 4,
+            rep: { ok: 3, fail: -3 }, giver: 'official', art: 'anomaly'
+        })
+    };
+
+    // Chain steps carry template overrides plus chain keys read by ST.missionsGen: mrole, leaderMin, maxSecurity,
+    // near ('prev': within nearHops of the previous step's system), place ('asteroid'), returnTo ('origin'),
+    // pickup ('hostile'), debrief ('capital'), cargo, given, sealed, fence, minSecurity, clanFoes.
+    const CHAINS = {
+        missing_freighter: {
+            id: 'missing_freighter', source: 'cantina', weight: 2, minTech: 3, needs: null, blackMarket: false,
+            steps: [
+                { type: 'recon', reward: 2500, overrides: { hops: [1, 3], mrole: 'wreck', rep: { ok: 5, fail: -3 } } },
+                { type: 'bounty_hunt', reward: 5000, overrides: {
+                    hops: [0, 3], leaderMin: 'corsair', maxSecurity: 2, near: 'prev', nearHops: 3, rep: { ok: 5, fail: -3 },
+                    threat: { pool: 'pirate', min: 2, max: 3, maxRatio: 2.0, when: 'always' } } },
+                { type: 'rescue', reward: 8000, overrides: {
+                    hops: [0, 1], place: 'asteroid', returnTo: 'origin', near: 'prev', nearHops: 1, rep: { ok: 5, fail: -3 } } }
+            ],
+            bonus: 5000, rep: { giver: 10 }
+        },
+        defector: {
+            id: 'defector', source: 'admin', weight: 1, minTech: 2, needs: 'pair', blackMarket: false,
+            steps: [
+                { type: 'courier', reward: 3000, overrides: { hops: [1, 4], pickup: 'hostile', rep: { ok: 3, fail: -4 } } },
+                { type: 'passenger', reward: 4000, overrides: { hops: [2, 4], qty: [1, 1], ownedBy: 'giver', ambushChance: 0.4, rep: { ok: 3, fail: -5 } } },
+                { type: 'courier', reward: 10000, overrides: { hops: [1, 4], debrief: 'capital', rep: { ok: 4, fail: -4 } } }
+            ],
+            bonus: 0, rep: { giver: 12, A: -12 }
+        },
+        relic_hunt: {
+            id: 'relic_hunt', source: 'cantina', weight: 1, minTech: 2, needs: 'shady', blackMarket: true,
+            steps: [
+                { type: 'cargo_supply', reward: 2000, overrides: { hops: [1, 3], cargo: 'forbidden_relics', qty: [3, 3], fence: true } },
+                { type: 'smuggling_run', reward: 6000, overrides: {
+                    hops: [1, 4], cargo: 'forbidden_relics', qty: [1, 1], sealed: true, minSecurity: 3, rep: { ok: 4, fail: -6 } } },
+                { type: 'bounty_hunt', reward: 9000, overrides: {
+                    hops: [0, 0], clanFoes: true, returnTo: 'prevTo', rep: { ok: 4, fail: -3 },
+                    threat: { pool: 'pirate', min: 1, max: 2, maxRatio: 2.0, when: 'always' } } }
+            ],
+            bonus: 0, rep: { clan: 6 }
+        }
+    };
+
+    const POOLS = {
+        pirate: ['wasp', 'corsair', 'marauder'],
+        navy: ['lancer', 'warden', 'bastion'],
+        hunter: ['wasp', 'lancer'],
+        guard: ['lancer', 'warden']
+    };
+
+    ST.missionsData = deepFreeze({ TYPES: TYPES, TEMPLATES: TEMPLATES, CHAINS: CHAINS, POOLS: POOLS, MROLES: MROLES });
+})(typeof window !== 'undefined' ? window : globalThis);

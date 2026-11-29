@@ -1,0 +1,15 @@
+{
+  "startrader.view3d.fallback.software": "हार्डवेयर 3D नहीं मिला: रणनीतिक दृश्य।",
+  "startrader.view3d.fallback.lost": "3D संदर्भ खो गया: रणनीतिक दृश्य पर लौटे।",
+  "startrader.view3d.fallback.error": "3D दृश्य विफल: रणनीतिक दृश्य पर लौटे।",
+  "startrader.view3d.fallback.webgl2": "WebGL 2 नहीं मिला: रणनीतिक दृश्य।",
+  "startrader.view3d.restored": "3D दृश्य बहाल हुआ।",
+  "startrader.view3d.tier.auto": "ऑटो",
+  "startrader.view3d.tier.low": "कम",
+  "startrader.view3d.tier.medium": "मध्यम",
+  "startrader.view3d.tier.high": "उच्च",
+  "startrader.view3d.tier.ultra": "अल्ट्रा",
+  "startrader.view3d.tierChanged": "ग्राफ़िक्स गुणवत्ता: {tier}",
+  "startrader.view3d.unavailable.software": "यहाँ 3D दृश्य उपलब्ध नहीं है: इस मशीन में हार्डवेयर ग्राफ़िक्स नहीं, केवल सॉफ़्टवेयर रेंडरिंग है। रणनीतिक दृश्य इस्तेमाल हो रहा है।",
+  "startrader.view3d.unavailable.webgl2": "यहाँ 3D दृश्य उपलब्ध नहीं है: इस ब्राउज़र में WebGL 2 नहीं है। रणनीतिक दृश्य इस्तेमाल हो रहा है।"
+}

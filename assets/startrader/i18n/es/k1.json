@@ -1,0 +1,15 @@
+{
+  "startrader.view3d.fallback.software": "No hay 3D por hardware: vista táctica.",
+  "startrader.view3d.fallback.lost": "Contexto 3D perdido: cambiado a vista táctica.",
+  "startrader.view3d.fallback.error": "Falló la vista 3D: cambiado a vista táctica.",
+  "startrader.view3d.fallback.webgl2": "No hay WebGL 2: vista táctica.",
+  "startrader.view3d.restored": "Vista 3D restablecida.",
+  "startrader.view3d.tier.auto": "Auto",
+  "startrader.view3d.tier.low": "Baja",
+  "startrader.view3d.tier.medium": "Media",
+  "startrader.view3d.tier.high": "Alta",
+  "startrader.view3d.tier.ultra": "Ultra",
+  "startrader.view3d.tierChanged": "Calidad gráfica: {tier}",
+  "startrader.view3d.unavailable.software": "Aquí no se ofrece la vista 3D: este equipo no tiene aceleración gráfica por hardware, solo renderizado por software. Se usa la vista táctica.",
+  "startrader.view3d.unavailable.webgl2": "Aquí no se ofrece la vista 3D: este navegador no tiene WebGL 2. Se usa la vista táctica."
+}

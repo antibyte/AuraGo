@@ -1,0 +1,15 @@
+{
+  "startrader.view3d.fallback.software": "Ingen maskinvare-3D funnet: taktisk visning.",
+  "startrader.view3d.fallback.lost": "3D-kontekst mistet: byttet til taktisk visning.",
+  "startrader.view3d.fallback.error": "3D-visningen feilet: byttet til taktisk visning.",
+  "startrader.view3d.fallback.webgl2": "Ingen WebGL 2: taktisk visning.",
+  "startrader.view3d.restored": "3D-visning gjenopprettet.",
+  "startrader.view3d.tier.auto": "Auto",
+  "startrader.view3d.tier.low": "Lav",
+  "startrader.view3d.tier.medium": "Middels",
+  "startrader.view3d.tier.high": "Høy",
+  "startrader.view3d.tier.ultra": "Ultra",
+  "startrader.view3d.tierChanged": "Grafikkvalitet: {tier}",
+  "startrader.view3d.unavailable.software": "3D-visningen er ikke tilgjengelig her: denne maskinen har ingen maskinvareakselerasjon, bare programvarerendering. Taktisk visning brukes.",
+  "startrader.view3d.unavailable.webgl2": "3D-visningen er ikke tilgjengelig her: denne nettleseren har ikke WebGL 2. Taktisk visning brukes."
+}

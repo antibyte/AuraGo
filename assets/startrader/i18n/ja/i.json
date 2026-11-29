@@ -1,0 +1,6 @@
+{
+  "startrader.portrait.alt": "{name}、{species}",
+  "startrader.portrait.loading": "肖像を読み込み中",
+  "startrader.portrait.missing": "肖像を表示できません",
+  "startrader.portrait.talking": "{name}が話しています"
+}

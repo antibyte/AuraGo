@@ -1,0 +1,18 @@
+{
+  "startrader.music.enable": "Attiva la musica",
+  "startrader.music.frame_title": "Musica di StarTrader",
+  "startrader.music.blocked": "La musica attende un clic",
+  "startrader.music.unavailable": "Musica non disponibile",
+  "startrader.music.error": "Musica interrotta: {message}",
+  "startrader.sfx.test": "Prova audio",
+  "startrader.flow.view3dSlow": "La vista 3D è troppo lenta su questo dispositivo: passaggio alla vista tattica.",
+  "startrader.flow.launching": "Preparazione del volo...",
+  "startrader.flow.launchingHint": "Caricamento di navi e stazioni. Un momento.",
+  "startrader.flow.strainTitle": "Forzare il propulsore?",
+  "startrader.flow.strainOk": "Forza il propulsore",
+  "startrader.flow.strainText": "Non c'è abbastanza carburante per questo salto. Un salto forzato svuota il serbatoio e danneggia lo scafo di {points} punti ({percent}%), e il viaggio dura {days}.",
+  "startrader.flow.replaceAutoBroken": "Il tuo salvataggio automatico non si può leggere. Iniziare una nuova carriera lo sovrascrive. Gli slot numerati non vengono toccati.",
+  "startrader.flow.otherWindow": "StarTrader è già in esecuzione in un'altra finestra",
+  "startrader.flow.otherWindowHint": "Due finestre si sovrascriverebbero i salvataggi a vicenda. Chiudi l'altra finestra, oppure torna a quella.",
+  "startrader.flow.otherWindowShow": "Mostra quella finestra"
+}

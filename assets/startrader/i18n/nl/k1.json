@@ -1,0 +1,15 @@
+{
+  "startrader.view3d.fallback.software": "Geen hardware-3D gevonden: tactisch beeld.",
+  "startrader.view3d.fallback.lost": "3D-context verloren: overgeschakeld op tactisch beeld.",
+  "startrader.view3d.fallback.error": "3D-beeld mislukt: overgeschakeld op tactisch beeld.",
+  "startrader.view3d.fallback.webgl2": "Geen WebGL 2 gevonden: tactisch beeld.",
+  "startrader.view3d.restored": "3D-beeld hersteld.",
+  "startrader.view3d.tier.auto": "Auto",
+  "startrader.view3d.tier.low": "Laag",
+  "startrader.view3d.tier.medium": "Midden",
+  "startrader.view3d.tier.high": "Hoog",
+  "startrader.view3d.tier.ultra": "Ultra",
+  "startrader.view3d.tierChanged": "Grafische kwaliteit: {tier}",
+  "startrader.view3d.unavailable.software": "Het 3D-beeld is hier niet beschikbaar: deze computer heeft geen hardwarematige grafische versnelling, alleen softwarematige weergave. Het tactisch beeld wordt gebruikt.",
+  "startrader.view3d.unavailable.webgl2": "Het 3D-beeld is hier niet beschikbaar: deze browser heeft geen WebGL 2. Het tactisch beeld wordt gebruikt."
+}
