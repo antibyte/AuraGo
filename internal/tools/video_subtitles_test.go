@@ -70,3 +70,16 @@ func TestYouTubeSubtitleHelpers(t *testing.T) {
 		t.Fatalf("listSubtitleFiles = %v", got)
 	}
 }
+
+func TestYtDlpSubtitleLanguageRejectsLeadingDash(t *testing.T) {
+	args := buildYtDlpSubtitleArgs("https://www.youtube.com/watch?v=dQw4w9WgXcQ", videoDownloadContainerDir, "run1", []string{"-all", "--exec", "-", "de"})
+	joined := strings.Join(args, " ")
+	if !strings.Contains(joined, "--sub-langs de ") {
+		t.Fatalf("only de must remain: %v", args)
+	}
+	for _, bad := range []string{"-all", "--exec"} {
+		if strings.Contains(joined, bad) {
+			t.Fatalf("%q reached yt-dlp: %v", bad, args)
+		}
+	}
+}

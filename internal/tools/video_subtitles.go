@@ -33,7 +33,7 @@ const (
 )
 
 var (
-	subtitleLangRe     = regexp.MustCompile(`^[A-Za-z0-9.*-]{1,32}$`)
+	subtitleLangRe     = regexp.MustCompile(`^[A-Za-z0-9.*][A-Za-z0-9.*-]{0,31}$`) // no leading dash: it would read as a yt-dlp option
 	subtitleFileLangRe = regexp.MustCompile(`^[A-Za-z0-9-]{1,32}$`)
 )
 
