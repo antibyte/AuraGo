@@ -25,6 +25,9 @@ SQUARE = 0.055
 PIECES = ('pawn', 'knight', 'bishop', 'rook', 'queen', 'king')
 SIDES = ('white', 'black')
 HEIGHTS = {'pawn': 0.068, 'rook': 0.080, 'knight': 0.082, 'bishop': 0.084, 'queen': 0.080, 'king': 0.090}
+STEP_SOUND = {'pawn': 'boots', 'rook': 'armor', 'knight': 'armor', 'bishop': 'soft', 'queen': 'soft', 'king': 'boots'}
+BODY_SOUND = {'pawn': 'cloth', 'rook': 'armor', 'knight': 'armor', 'bishop': 'cloth', 'queen': 'cloth', 'king': 'cloth'}
+SOUND_KINDS = ('step-armor', 'step-boots', 'step-soft', 'swing', 'hit-armor', 'hit-cloth', 'fall-armor', 'fall-cloth')
 TRIANGLES = 6000
 BASE_PX, NORMAL_PX = 1024, 512
 ROUGHNESS = 0.78
@@ -142,6 +145,8 @@ def build(figure):
         walk_speed = round(abs(sum(middle) / len(middle)) * fps, 4)
         print(f'WALK {figure} drift {"+Y (forward is -Y)" if sum(middle) > 0 else "-Y"} speed {walk_speed} m/s', flush=True)
         rig.animation_data.action = None
+    events = clip_events(scene, rig, tracks, fps)
+    print(f'EVENTS {figure} {json.dumps(events)}', flush=True)
     for track in tracks.values():
         track.mute = False
     scene.frame_set(1)
@@ -163,9 +168,61 @@ def build(figure):
     data = path.read_bytes()
     entry = {'file': path.name, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
              'height': HEIGHTS[piece], 'triangles': tris, 'joints': joints,
-             'walk_speed': walk_speed or 0.05, 'clips': {n: clips[n] for n in names if n in clips}}
+             'walk_speed': walk_speed or 0.05, 'clips': {n: clips[n] for n in names if n in clips},
+             'step': STEP_SOUND[piece], 'body': BODY_SOUND[piece], 'events': events}
     print(f'BUILT {figure} {json.dumps(entry)}', flush=True)
     return entry
+
+
+def sample(scene, rig, action, names):
+    """world positions of the named bones on every frame of the action: [(seconds from the clip start, {name: v})]"""
+    rig.animation_data.action = action
+    if hasattr(rig.animation_data, 'action_slot') and action.slots:
+        rig.animation_data.action_slot = action.slots[0]
+    start, end = action.frame_range
+    rows = []
+    for frame in range(int(round(start)), int(round(end)) + 1):
+        scene.frame_set(frame)
+        rows.append(((frame - start) / scene.render.fps, {n: (rig.matrix_world @ rig.pose.bones[n].head).copy() for n in names}))
+    rig.animation_data.action = None
+    return rows
+
+
+def clip_events(scene, rig, tracks, fps):
+    """Sound cue times in seconds from each clip's start: walk = every foot landing (the foot's height reaches its
+    low band after a lift), attack = the fastest moment of the striking hand, fall = the hips first reaching their
+    low band (the body hits the floor)."""
+    events = {}
+    if 'walk' in tracks:
+        rows = sample(scene, rig, tracks['walk'].strips[0].action, ('LeftFoot', 'RightFoot'))
+        # The clip walks in place, so a planted foot slides back (+Y) and a swinging foot moves forward (-Y); the
+        # figure bobs in height over the clip, so heights are no reliable cue. A foot lands where its forward swing
+        # turns into the backward slide: a local minimum of its Y after a swing of at least a third of its range.
+        steps = []
+        for foot in ('LeftFoot', 'RightFoot'):
+            y = [v[foot].y for _, v in rows]
+            span = max(y) - min(y)
+            last_max = y[0]
+            for i in range(1, len(y) - 1):
+                last_max = max(last_max, y[i])
+                if y[i] < y[i - 1] and y[i] <= y[i + 1] and last_max - y[i] > span / 3:
+                    steps.append(round(rows[i][0], 3))
+                    last_max = y[i]
+        events['steps'] = sorted(steps)
+    if 'attack' in tracks:
+        rows = sample(scene, rig, tracks['attack'].strips[0].action, ('LeftHand', 'RightHand'))
+        best, when = -1.0, 0.0
+        for (t0, a), (t1, b) in zip(rows, rows[1:]):
+            speed = max((b[h] - a[h]).length for h in a) / max(t1 - t0, 1e-6)
+            if speed > best:
+                best, when = speed, t1
+        events['attack_hit'] = round(when, 3)
+    if 'fall' in tracks:
+        rows = sample(scene, rig, tracks['fall'].strips[0].action, ('Hips',))
+        z = [v['Hips'].z for _, v in rows]
+        lo, hi = min(z), max(z)
+        events['fall_impact'] = round(next(t for (t, _), height in zip(rows, z) if height <= lo + 0.12 * (hi - lo)), 3)
+    return events
 
 
 def review(figure, rig, body, tracks):
@@ -216,8 +273,13 @@ manifest.update({
     'license': 'see NOTICE.txt (VARCO 3D generated, AuraGo reference art; not MIT)',
 })
 manifest.setdefault('figures', {}).update(built)
+sounds_dir = OUT / 'sounds'
+gains = json.loads((HERE / 'sounds' / 'gains.json').read_text(encoding='utf-8')) if (HERE / 'sounds' / 'gains.json').exists() else {}
+manifest['sounds'] = {kind: sorted(f'sounds/{p.name}' for p in sounds_dir.glob(f'{kind}-*.ogg')) for kind in SOUND_KINDS} if sounds_dir.exists() else {}
+manifest['sound_gain'] = {kind: gains.get(kind, 0.5) for kind in SOUND_KINDS}
+sound_bytes = sum(p.stat().st_size for p in sounds_dir.glob('*.ogg')) if sounds_dir.exists() else 0
 manifest['figures'] = dict(sorted(manifest['figures'].items()))
-total = sum(f['bytes'] for f in manifest['figures'].values())
+total = sum(f['bytes'] for f in manifest['figures'].values()) + sound_bytes
 assert total <= BUDGET, f'pack {total} bytes exceeds {BUDGET}'
 manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n', encoding='utf-8')
 print(f'MANIFEST {len(manifest["figures"])} figures, {total} bytes', flush=True)

@@ -59,7 +59,9 @@ These figures are not MIT licensed. See `ui/3d/chess/figures-v1/NOTICE.txt`.
    - stands the feet on the origin, with the figure looking along glTF +Z,
    - measures `walk_speed` from the planted foot during the walk clip,
    - exports every NLA track as a glTF animation,
-   - rewrites `ui/3d/chess/figures-v1/manifest.json`.
+   - derives the sound events from the clips (see Sounds),
+   - rewrites `ui/3d/chess/figures-v1/manifest.json`, including the sound
+     fields.
 
 Target heights, in metres, on a 0.055 m board square:
 
@@ -143,6 +145,114 @@ go test ./ui/ -run TestDesktopChess
 The pack must stay under its 12 MiB budget (12,582,912 bytes). `build.py`
 stops with an error if it does not. At the time of writing the pack is about
 10 MB, or 0.75 to 0.92 MB per figure.
+
+## Sounds
+
+The figures make sounds: footsteps, sword swings, hits and falls. The runtime
+files are in `ui/3d/chess/figures-v1/sounds/`: 22 Ogg Vorbis files, mono,
+48 kHz, about 287 KB. Each file is named `<kind>-<n>.ogg`.
+
+| Kind       | Files | Figure steps or body                                   |
+| ---------- | ----- | ------------------------------------------------------ |
+| step-armor | 3     | steps of figures with `step` armor                     |
+| step-boots | 3     | steps of figures with `step` boots                     |
+| step-soft  | 4     | steps of figures with `step` soft                      |
+| swing      | 3     | sword swing, played before the attack hit              |
+| hit-armor  | 2     | hit on a victim with `body` armor                      |
+| hit-cloth  | 3     | hit on a victim with `body` cloth                      |
+| fall-armor | 2     | fall of a victim with `body` armor                     |
+| fall-cloth | 2     | fall of a victim with `body` cloth                     |
+
+Mapping of figures to kinds:
+
+| Figure | step  | body  |
+| ------ | ----- | ----- |
+| pawn   | boots | cloth |
+| rook   | armor | armor |
+| knight | armor | armor |
+| bishop | soft  | cloth |
+| queen  | soft  | cloth |
+| king   | boots | cloth |
+
+### Sources
+
+- step-armor: Kenney "footstep_wood_000" (CC0), taken from
+  `internal/gamemaker/asset_packs/aurago-sounds/sounds/step-wood.wav`, which
+  records its provenance. Pitched down, plus a synthesized low thump and a
+  synthesized plate-armour and mail rattle. The recipe is the same as the
+  armoured steps in Runenpfad.
+- step-boots: Kenney "footstep_wood_000" or "footstep_concrete_000" (CC0),
+  re-pitched and EQed, plus a synthesized low thump.
+- step-soft: earshot bank "swipe/cloth" (code-synthesized), plus the CC0 Kenney
+  wooden footstep, low-passed.
+- swing: earshot bank "swish/blade" (code-synthesized).
+- hit-armor and fall-armor: fully synthesized with earshot.forge.dsp modal
+  synthesis.
+- hit-cloth: Kenney "impactPunch_heavy_000" (CC0), re-pitched, plus the earshot
+  bank "swipe/cloth".
+- fall-cloth: Kenney "impactPunch_heavy_000" (CC0), pitched down three times,
+  plus synthesized floor thumps and the earshot bank "swipe/velvet".
+
+Synthesized parts were preferred. CC0 recordings were used only where the
+synthesized version measured clearly less real. The licence record is
+`ui/3d/chess/figures-v1/NOTICE.txt` and the source take of every file is in
+`sounds.json`.
+
+### Authoring
+
+The scripts are in `assets/chess-3d/figures/sounds/`:
+
+- `synth.py` renders every take with `earshot.forge.dsp` and the earshot bank.
+  Run it with the Python of the local earshot install.
+- `evaluate.py` scores the takes with earshot: match against alternatives,
+  realness and AudioSet tags.
+- `package.py` chooses the takes, encodes the Ogg files with ffmpeg
+  libvorbis at quality 4, and writes `gains.json` and `sounds.json`.
+- `gains.json` holds the gain per kind, from integrated loudness targets.
+- `sounds.json` holds each file's source take, byte size and loudness.
+
+Rebuild order: `synth.py`, then `evaluate.py`, then `package.py`, then
+`build.py`.
+
+### Events
+
+`build.py` derives the event times in Blender from the clips. Nothing is set
+by hand.
+
+- `steps`: foot landings in the walk clip. A landing is a local minimum of the
+  foot's forward position, found after a swing of at least a third of that
+  foot's range. Heights are not used, because the in-place walk slides the
+  planted foot back and the figure bobs.
+- `attack_hit`: the fastest frame of either hand in the attack clip.
+- `fall_impact`: the first frame in the fall clip where the hips are within
+  12 % of their lowest height.
+
+Current values: steps about every 0.58 s (queens about 0.63 s), `attack_hit`
+1.042 s and `fall_impact` 0.933 s.
+
+`build.py` writes the `sounds` list from the files present and `sound_gain`
+from `gains.json` into the manifest. The pack total includes the sounds: about
+10.3 MB of the 12 MiB budget.
+
+### Measurements
+
+Measured with earshot for the chosen takes. `z` is the match score (3 or more
+is strong). `p_real` is the realness probability. Pairs are per file in the
+kind's order.
+
+- Synthesized boot steps measured `p_real` 0.06 to 0.56. The Kenney steps
+  measured 0.74 to 0.76, so the Kenney steps were used. Synthesized punches
+  measured 0.02 to 0.03 against 0.95 for the Kenney punch.
+- swing: `z` 3.6 to 3.75, `p_real` 0.87 to 0.92.
+- hit-armor: `z` 3.4 and 2.81, `p_real` 0.93 and 0.95.
+- fall-armor: `z` 3.59 and 3.38, `p_real` 0.78 and 0.91.
+- fall-cloth: `z` 3.06 and 2.44, `p_real` 0.90 and 0.87.
+- step-soft: `p_real` 0.92 to 0.97.
+- step-boots: `p_real` 0.69 to 0.87.
+- step-armor: `p_real` up to 0.84.
+
+No human listening test has been done yet. These numbers are model
+measurements only.
 
 ## Traps
 
