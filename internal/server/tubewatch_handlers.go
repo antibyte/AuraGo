@@ -56,6 +56,11 @@ func tubeWatchFail(w http.ResponseWriter, status int, code, message string) {
 func (s *Server) tubeWatchError(w http.ResponseWriter, err error) {
 	for _, e := range tubeWatchErrors {
 		if errors.Is(err, e.err) {
+			if e.status >= http.StatusInternalServerError || e.err == tubewatch.ErrResolveFailed || e.err == tubewatch.ErrConsentRequired || e.err == tubewatch.ErrRateLimited {
+				if s != nil && s.Logger != nil {
+					s.Logger.Warn("[TubeWatch] Request failed", "code", e.code, "error", err)
+				}
+			}
 			tubeWatchFail(w, e.status, e.code, e.message)
 			return
 		}
@@ -101,7 +106,18 @@ func tubeWatchBodyErr(err error) error {
 
 func tubeWatchDecode(w http.ResponseWriter, r *http.Request, dst any) error {
 	r.Body = http.MaxBytesReader(w, r.Body, tubeWatchJSONLimit)
-	if err := json.NewDecoder(r.Body).Decode(dst); err != nil && !errors.Is(err, io.EOF) {
+	d := json.NewDecoder(r.Body)
+	d.DisallowUnknownFields()
+	if err := d.Decode(dst); err != nil {
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		return tubeWatchBodyErr(err)
+	}
+	if err := d.Decode(new(any)); err != io.EOF {
+		if err == nil {
+			return tubewatch.ErrInvalidInput
+		}
 		return tubeWatchBodyErr(err)
 	}
 	return nil

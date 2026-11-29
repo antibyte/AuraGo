@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -25,9 +26,13 @@ func (s *Server) initTubeWatch(ctx context.Context) {
 	if cfg == nil || !cfg.VirtualDesktop.Enabled {
 		return
 	}
+	logger := s.Logger
+	if logger == nil {
+		logger = slog.Default()
+	}
 	path := config.SQLiteArchivePaths(cfg)[config.SQLiteArchivePrefix+"tubewatch.db"]
 	if path == "" {
-		s.Logger.Warn("[TubeWatch] No data directory configured; TubeWatch stays unavailable")
+		logger.Warn("[TubeWatch] No data directory configured; TubeWatch stays unavailable")
 		return
 	}
 	service, err := tubewatch.New(tubewatch.Options{
@@ -35,7 +40,7 @@ func (s *Server) initTubeWatch(ctx context.Context) {
 		ThumbDir: filepath.Join(cfg.Directories.DataDir, "tubewatch", "thumbs"),
 		Policy:   s.tubeWatchPolicy,
 		ResolveFallback: func(ctx context.Context, videoURL string) (string, error) {
-			return tools.YtDlpChannelID(ctx, s.ConfigSnapshot(), videoURL, s.Logger)
+			return tools.YtDlpChannelID(ctx, s.ConfigSnapshot(), videoURL, logger)
 		},
 		Capabilities: func(context.Context) tubewatch.Capabilities { return tubeWatchCapabilities(s.ConfigSnapshot()) },
 		DefaultLanguage: func() string {
@@ -45,10 +50,10 @@ func (s *Server) initTubeWatch(ctx context.Context) {
 			return "en"
 		},
 		Notify: s.notifyTubeWatch,
-		Logger: s.Logger,
+		Logger: logger,
 	})
 	if err != nil {
-		s.Logger.Error("[TubeWatch] Initialization failed", "error", err)
+		logger.Error("[TubeWatch] Initialization failed", "error", err)
 		return
 	}
 	service.Start(ctx)
