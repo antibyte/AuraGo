@@ -164,7 +164,10 @@
         });
         Object.keys(next.ammo).forEach(function (id) { if (!stats.ammoCap[id]) delete next.ammo[id]; });
         const stripped = ST.util.deepCopy(old);
+        const hpRatio = old.hp / ST.ships.stats(old).hp;
         movedFrom.forEach(function (m) { ST.ships.fit(stripped, m.slot, m.index, null); });
+        // Damage stays a fraction of the old hull: a moved hull-point multiplier must not turn damage into a lower maximum.
+        stripped.hp = Math.max(1, Math.round(hpRatio * ST.ships.stats(stripped).hp));
         Object.keys(stripped.ammo).forEach(function (id) {
             if (movedAmmo[id]) stripped.ammo[id] = Math.max(0, (old.ammo[id] || 0) - (next.ammo[id] || 0));
         });

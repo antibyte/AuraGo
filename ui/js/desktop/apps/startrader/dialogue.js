@@ -245,6 +245,8 @@
     function applyAbort(world, sim, convo) {
         const abort = treeOf(convo).abort;
         if (!abort || convo.kind === 'port') return;
+        // A conditional abort only fires while its condition holds (the scan refusal ends once the scan has run).
+        if (abort.if && !holds(world, sim, convo, abort.if)) return;
         applyAll(world, sim, convo, abort.effects, ST.rng.stream(world.seed, 'dlg', convo.id, 'abort'));
     }
 

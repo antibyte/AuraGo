@@ -179,7 +179,7 @@
 
     function clampQty(cx, qty) {
         const cap = Math.max(4, ST.ships.stats(cx.world.player.ship).cargo - 2);
-        return Math.min(qty, cap);
+        return Math.min(qty, cap, cx.qtyCap > 0 ? Math.max(1, cx.qtyCap) : Infinity);
     }
 
     function pickBody(sys, rng, kindPref) {
@@ -569,8 +569,10 @@
     }
 
     // A one-off smuggling package from `dock` for the dialogue grant; null when no destination exists.
-    function packageFor(world, dock, rng) {
+    // maxQty (optional) is the free hold space: the package never exceeds it.
+    function packageFor(world, dock, rng, maxQty) {
         const cx = makeCx(world, dock, playerStrength(world));
+        if (maxQty > 0) cx.qtyCap = Math.floor(maxQty);
         const tpl = D().TEMPLATES.smuggling_run;
         return assemble(cx, rng, tpl, 'package:' + dock.id, {}, { faction: null, origin: dock.id, systemId: cx.sys.id, to: dock.id }, {});
     }

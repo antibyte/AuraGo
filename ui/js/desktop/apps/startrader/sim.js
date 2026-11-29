@@ -873,7 +873,7 @@
         setAutopilot: setAutopilot,
         setSpeed: setSpeed,
         canJump: function (sim, world) { return ST.simFlight.canJump(sim, world); },
-        requestJump: function (sim, world, toS) { return ST.simFlight.requestJump(sim, world, toS); },
+        requestJump: function (sim, world, toS, opts) { return ST.simFlight.requestJump(sim, world, toS, opts); },
         requestDock: function (sim, world) { return ST.simFlight.requestDock(sim, world); },
         hail: function (sim, world) { return SV().hail(sim, world); },
         callForHelp: function (sim, world) { return SV().callForHelp(sim, world); },

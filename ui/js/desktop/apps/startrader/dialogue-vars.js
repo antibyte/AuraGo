@@ -525,7 +525,7 @@
         const sys = ST.galaxy.system(world.seed, world.loc.g, world.loc.s);
         const docks = sys ? ST.galaxy.dockables(sys) : [];
         if (!docks.length) return;
-        const m = ST.missionsGen.packageFor(world, docks[0], rng);
+        const m = ST.missionsGen.packageFor(world, docks[0], rng, ST.ships.cargoFree(world.player, world));
         if (!m) return;
         v.lastOk = ST.missions.grant(world, m).ok;
         if (v.lastOk) touch(convo);

@@ -181,7 +181,8 @@
             const hit = idx && idx.slots[slot];
             if (isObj(hit) && hit.exists === true && hit.bytes === raw.length) return hit;
             rebuilt = true;
-            return summaryOf(slot, raw) || { slot: slot, exists: false };
+            // a slot that holds text but no readable summary is broken, not empty: it must never be overwritten unasked
+            return summaryOf(slot, raw) || { slot: slot, exists: true, broken: true, bytes: raw.length, savedAt: null };
         });
         if (rebuilt) writeIndex(storage, out);
         return out;

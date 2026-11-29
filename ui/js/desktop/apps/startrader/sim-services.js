@@ -41,7 +41,8 @@
     function callForHelp(sim, world) {
         const p = sim && sim.ents && sim.ents[0];
         if (!p || sim.end) return { ok: false, reason: 'ended' };
-        if (sim.hail) return { ok: false, reason: 'busy' };
+        // a docking or a charging jump cannot be interrupted by a hail: refuse before a helper is spawned and the cooldown starts
+        if (sim.hail || sim.jump || p.flags.docking) return { ok: false, reason: 'busy' };
         if (ST.player.emergencyFuelQuote(world, 0).free < 0.5) return { ok: false, reason: 'full' };
         if (sim.t < (sim.flags.helpCool || 0)) return { ok: false, reason: 'cooldown' };
         if (H().shipContacts(sim, true).length) return { ok: false, reason: 'hostiles' };

@@ -12,7 +12,7 @@
     const FLAG_KEY_RE = /^[a-zA-Z0-9_.:-]{1,64}$/;
     const NEWS_KIND_RE = /^[a-zA-Z0-9_.:-]{1,40}$/;
     const EVENT_SOURCES = ['seed', 'diplo'];
-    const LIMITS = { REP: 400, LEGAL: 400, MARQUE: 400, CLAIMS: 400, DIPLO: 8, MARKETS: 120, MERCHANTS: 80, KNOWN: 16, VISITED: 110,
+    const LIMITS = { REP: 400, LEGAL: 400, MARQUE: 400, CLAIMS: 400, DIPLO: 8, MARKETS: 120, MERCHANTS: 80, KNOWN: 64, VISITED: 110,
         PRICES: 40, EVENTS: 64, NEWS: 60, LOG: 120, FLAGS: 256, ACTIVE: 6, BOARDS: 20, OFFERS: 8, TAKEN: 200, PATH: 64 };
 
     function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
@@ -111,7 +111,7 @@
     function cleanShip(raw, hullId) {
         const src = isObj(raw) ? raw : {};
         const ship = {
-            hull: hullId, name: typeof src.name === 'string' ? src.name.slice(0, 24) : '', livery: cleanLivery(src.livery),
+            hull: hullId, name: typeof src.name === 'string' ? ST.player.cleanName(src.name).slice(0, 24).trim() : '', livery: cleanLivery(src.livery),
             hp: 0, fuel: 0, fit: ST.ships.sanitizeFit(hullId, src.fit), ammo: {}
         };
         const st = ST.ships.stats(ship);
@@ -145,7 +145,7 @@
                 let left = qty;
                 const mission = {};
                 keysOf(e.mission).forEach(function (id) {
-                    const n = activeIds[id] ? clampInt(e.mission[id], 1, left, 0) : 0;
+                    const n = Object.prototype.hasOwnProperty.call(activeIds, id) ? clampInt(e.mission[id], 1, left, 0) : 0;
                     if (n > 0 && left > 0) { mission[id] = n; left -= n; } else note('cargo');
                 });
                 if (Object.keys(mission).length) entry.mission = mission;
@@ -192,7 +192,7 @@
         const out = {
             name: name || 'Captain', scenario: ST.player.isScenario(p.scenario) ? p.scenario : 'trader',
             credits: clampInt(p.credits, 0, ST.player.K.CREDIT_CAP, 0), debt: clampInt(p.debt, 0, ST.player.K.DEBT_CAP, 0),
-            insurance: clampNum(p.insurance, 0, day + 30, 0), ship: ship,
+            insurance: clampNum(p.insurance, 0, 1e7, 0), ship: ship,
             cargo: cleanCargo(p.cargo, stats, activeIds, note), rep: {}, legal: {}, marque: {}, claims: {}, stats: {}, passes: { gate: false }
         };
         out.rep = cleanMap(p.rep, LIMITS.REP, FKEY_RE, function (v) { return fin(v) ? clampNum(v, -100, 100, 0) : null; }, note, 'rep');
@@ -368,7 +368,11 @@
         return [1, 0];
     }
 
-    // Flag overflow (rule 4): undotted keys first, then dotted keys by numeric value (day stamps) descending, strings last.
+    // Short-lived flag families (valid on the day they were written only): cut before any mission or story flag.
+    function isShortFlag(k) { return k.indexOf('rumour.') === 0 || k.indexOf('stsim.pk.') === 0; }
+
+    // Flag overflow (rule 4): undotted keys first, then dotted keys by numeric value (day stamps) descending, strings last;
+    // the short-lived families come after every other flag.
     function cleanFlags(raw, note) {
         const entries = [];
         keysOf(raw).forEach(function (k) {
@@ -381,6 +385,7 @@
         const dotted = entries.filter(function (e) { return e[0].indexOf('.') >= 0; }).sort(function (a, b) {
             const ra = rank(a[1]);
             const rb = rank(b[1]);
+            if (isShortFlag(a[0]) !== isShortFlag(b[0])) return isShortFlag(a[0]) ? 1 : -1;
             return ra[0] - rb[0] || rb[1] - ra[1] || (a[0] < b[0] ? -1 : 1);
         });
         let keep = plain.slice(0, LIMITS.FLAGS);
@@ -439,7 +444,7 @@
         world.loc = cleanLoc(seed, raw.loc, world.flags, note);
         world.settings = { difficulty: isObj(raw.settings) && ['easy', 'normal', 'hard'].indexOf(raw.settings.difficulty) >= 0 ? raw.settings.difficulty : 'normal' };
         world.missions = cleanMissions(raw.missions, world, note);
-        const activeIds = {};
+        const activeIds = Object.create(null);
         (world.missions.active || []).forEach(function (m) { if (m && typeof m.id === 'string') activeIds[m.id] = true; });
         world.player = cleanPlayer(raw.player, day, activeIds, note);
         let n = 0;

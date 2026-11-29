@@ -247,7 +247,7 @@
         const stats = ST.ships.stats(ship);
         if (!Number.isInteger(toS) || toS < 0 || toS >= gal.systems.length) return { ok: false, reason: 'range' };
         const check = ST.routes.check(gal, world.loc.s, toS, stats, ship.fuel);
-        const strained = !check.ok && check.reason === 'fuel' && check.lane && !!(opts && opts.strain);
+        const strained = !check.ok && check.reason === 'fuel' && check.lane && !!((opts && opts.strain) || (sim && sim.end && sim.end.strain === true));
         if (!check.ok && !strained) return { ok: false, reason: check.reason || 'range' };
         syncShip(world, sim);
         let damage = 0;
@@ -326,6 +326,7 @@
         ensureKnown(world, p.g);
         diplo(world, p.g);
         world.flags['diploSeen.' + p.g] = world.day;
+        evictDiplo(world, p.g);
     }
 
     function death(world, sim) {

@@ -218,7 +218,8 @@
         if (d > K().SCAN_TRIGGER * K().SCAN_REACH_HOLD || sim.t < (sim.flags.scanRoll[e.id] || 0)) return false;
         const loaded = !!(ST.law && typeof ST.law.carriesContraband === 'function' && ST.law.carriesContraband(world, f));
         if (d > K().SCAN_TRIGGER && !loaded) return false;
-        if (sim.flags.scanBusy && H().ent(sim, sim.flags.scanBusy)) return false;
+        const busy = sim.flags.scanBusy ? H().ent(sim, sim.flags.scanBusy) : null;
+        if (busy && busy.ai.state === 'scan') return false;
         sim.flags.scanRoll[e.id] = sim.t + (loaded ? K().SCAN_PERIOD / 3 : K().SCAN_PERIOD);
         // a customs patrol (waiting at a dock for a loaded ship) always looks; any other patrol rolls
         if (!(e.flags.customs && loaded) && !r.chance(Math.min(0.95, scanChance(sim, world, e, state) * P.scanMul))) return false;

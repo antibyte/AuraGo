@@ -242,7 +242,8 @@
         return null;
     }
 
-    function requestJump(sim, world, toS) {
+    // opts.strain lets a lane jump start with too little fuel (the strained jump of ST.world.jump, which then needs the same opts).
+    function requestJump(sim, world, toS, opts) {
         const p = sim.ents[0];
         if (sim.jump) {
             H().emit(sim, { type: 'charge', id: 1, state: 'cancel', need: null, reason: 'manual' });
@@ -252,12 +253,14 @@
         }
         const gate = toS === null;
         let info = { fuel: 0, days: 0 };
+        let strained = false;
         const why = stateBlock(sim, p);
         if (!gate) {
             if (typeof toS !== 'number' || toS === sim.s || !ST.galaxy.system(sim.info.seed, sim.g, toS)) return fail('range');
             const check = ST.routes.check(ST.world.galaxy(world), sim.s, toS, p.stats, world.player.ship.fuel);
             info = check;
-            if (!check.ok) return fail(check.reason === 'fuel' ? 'fuel' : 'range', check.fuel, check.days);
+            strained = !check.ok && check.reason === 'fuel' && !!check.lane && !!(opts && opts.strain === true);
+            if (!check.ok && !strained) return fail(check.reason === 'fuel' ? 'fuel' : 'range', check.fuel, check.days);
             const cj = canJump(sim, world);
             if (!cj.ok) return fail(cj.reason, check.fuel, check.days);
         } else {
@@ -270,6 +273,7 @@
         sim.autopilot = false;
         const rate = ST.sim.massLocked(sim) ? 0.5 : 1;
         sim.jump = { charge: 0, toS: gate ? null : toS, gate: gate, rate: rate };
+        if (strained) sim.jump.strain = true;
         H().emit(sim, { type: 'charge', id: 1, state: 'start', need: C().JUMP_CHARGE / rate, reason: null });
         H().msg(sim, 'startrader.sim.jump.charging');
         return { ok: true, reason: null, fuel: info.fuel, days: info.days, cancelled: false };
@@ -288,12 +292,17 @@
         if (!j) return;
         if (p.disabled > 0) return cancelJump(sim, 'ion');
         if (!j.gate && !canJumpAt(sim, p.x, p.y).ok) return cancelJump(sim, 'near_body');
+        if (j.gate) {
+            const gb = H().gateBody(sim);
+            if (!gb || Math.hypot(p.x - gb.x, p.y - gb.y) > C().GATE_RANGE || Math.hypot(p.vx, p.vy) > C().GATE_SPEED) return cancelJump(sim, 'gate_far');
+        }
         j.charge += C().DT * j.rate;
         if (j.charge < C().JUMP_CHARGE - 1e-9) return;
         H().emit(sim, { type: 'charge', id: 1, state: 'done', need: C().JUMP_CHARGE / j.rate, reason: null });
         H().emit(sim, { type: 'jumpout', id: 1, x: p.x, y: p.y, heading: p.heading, toS: j.gate ? null : j.toS, gate: j.gate, flags: H().flagsOf(p) });
         H().msg(sim, 'startrader.sim.jump.ready');
         sim.end = { kind: j.gate ? 'gate' : 'jump', toS: j.gate ? null : j.toS };
+        if (j.strain) sim.end.strain = true;
     }
 
     // ---- docking ----------------------------------------------------------------------------------------------------

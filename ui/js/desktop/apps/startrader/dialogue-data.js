@@ -88,7 +88,7 @@
         id: 'police_scan', scene: 'police',
         vars: ['pBribe', 'bribeCost', 'bribeWanted', 'bribeCostWanted', 'settleCost', 'scanOutcome', 'scanFine', 'scanValue', 'bigBounty', 'scanFound', 'forgedBounty'],
         start: [{ if: { state: ['fugitive'] }, to: 'fugitive' }, { if: { state: ['wanted'] }, to: 'wanted' }, { to: 'request' }],
-        abort: { effects: [{ lawCrime: 'scan_refusal' }, attack(3)], to: null },
+        abort: { if: ifNot(ifVar('scanOutcome')), effects: [{ lawCrime: 'scan_refusal' }, attack(3)], to: null },
         nodes: {
             fugitive: node(3, { enter: [attack(0)] }),
             wanted: node(3, {

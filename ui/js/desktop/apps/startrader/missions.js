@@ -259,6 +259,7 @@
         ST.player.addRep(world, m.faction, repOf(m).ok);
         ST.player.record(world, 'missions', 1);
         payExtras(world, m);
+        if (m.data.marqueGranted && world.player.marque) delete world.player.marque[m.faction];
         m.state = 'done';
         m.progress = 1;
         remove(world, m);
@@ -367,7 +368,8 @@
             else fail(world, m, false);
             res.changed.push(m);
         } else if (m.type === 'pirate_raid' && role === 'convoy_lead' && m.state === 'active') {
-            markReady(world, m, res.msgs);
+            if (ev.byPlayer === true) markReady(world, m, res.msgs);
+            else fail(world, m, false);
             res.changed.push(m);
         } else if (m.type === 'escort' && role === 'escortee') {
             fail(world, m, false);

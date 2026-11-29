@@ -76,7 +76,10 @@
         },
         escort: function (ctx, m) {
             const home = ST.galaxy.parseId(m.from);
-            if (m.state !== 'active' || home.s !== ctx.sim.s || home.g !== ctx.sim.g || ctx.world.flags.launchFrom !== m.from) return [];
+            if (m.state !== 'active' || home.s !== ctx.sim.s || home.g !== ctx.sim.g || !ctx.world.flags.launchFrom) return [];
+            // launching from any dock of the home system starts the job; the ship still leaves the dock where the job was taken
+            const from = ST.galaxy.parseId(ctx.world.flags.launchFrom);
+            if (!from || from.g !== home.g || from.s !== home.s) return [];
             const dest = m.to ? { kind: 'body', id: m.to } : { kind: 'jump', id: ST.galaxy.parseId(m.targetSystem).s };
             return [specOf(m, 'escortee', {
                 role: 'trader', hull: escorteeHull(m.reward), faction: m.faction, at: { kind: 'dock', id: m.from, dist: 0 },

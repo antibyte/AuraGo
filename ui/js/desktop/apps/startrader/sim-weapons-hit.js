@@ -397,7 +397,8 @@
 
     function resolveDeaths(sim, world, r) {
         const p = sim.ents[0];
-        if (p.hp <= 0 && !sim.end) killPlayer(sim, p);
+        // a jump or docking that completed earlier in this tick does not save a player who died in the same tick
+        if (p.hp <= 0 && (!sim.end || sim.end.kind !== 'death')) killPlayer(sim, p);
         const list = sim.ents.slice();
         for (let i = 1; i < list.length; i++) {
             if (list[i].hp <= 0 && !list[i].flags.remove) killEnt(sim, world, list[i], r);

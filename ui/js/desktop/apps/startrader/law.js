@@ -610,6 +610,9 @@
                 delete flags[name];
                 delete flags['forged.' + name.slice(10)];
             } else if (name.indexOf('bribe.') === 0 && Number(flags[name]) < window - 1) delete flags[name];
+            // Short-lived families only matter on the day they were written (rumour.<dock> "day:count", stsim.pk.<system> day*100+count).
+            else if (name.indexOf('rumour.') === 0 && Number(String(flags[name]).split(':')[0]) < Math.floor(world.day)) delete flags[name];
+            else if (name.indexOf('stsim.pk.') === 0 && Math.floor(Number(flags[name]) / 100) < Math.floor(world.day)) delete flags[name];
         });
     }
 

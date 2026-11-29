@@ -177,6 +177,32 @@
         H().emit(sim, { type: 'fire', id: e.id, mount: mi, kind: 'bolt', item: m.item, x: mz.x, y: mz.y, heading: dir, color: w.color });
     }
 
+    // Entry point of the segment (x0,y0)+t*(dx,dy), t in 0..1, into the first star, planet or station on its way; gates do not block
+    // and a segment that starts inside a body is not stopped by that body. Returns -1 for a free line.
+    function bodyBlock(sim, x0, y0, dx, dy) {
+        const a = dx * dx + dy * dy;
+        let best = -1;
+        if (!(a > 0) || !sim.bodies) return best;
+        for (let i = 0; i < sim.bodies.length; i++) {
+            const b = sim.bodies[i];
+            if (b.kind === 'gate') continue;
+            const fx = x0 - b.x;
+            const fy = y0 - b.y;
+            const c = fx * fx + fy * fy - b.r * b.r;
+            if (c <= 0) continue;
+            const bb = fx * dx + fy * dy;
+            const disc = bb * bb - a * c;
+            if (disc < 0) continue;
+            const t = (-bb - Math.sqrt(disc)) / a;
+            if (t >= 0 && t <= 1 && (best < 0 || t < best)) best = t;
+        }
+        return best;
+    }
+
+    function bodyInLine(sim, x, y, angle, dist) {
+        return bodyBlock(sim, x, y, Math.cos(angle) * dist, Math.sin(angle) * dist) >= 0;
+    }
+
     function rayHit(sim, e, ox, oy, dir, range) {
         const dx = Math.cos(dir);
         const dy = Math.sin(dir);
@@ -195,6 +221,8 @@
             const t = along - Math.sqrt(rr - perp2);
             if (t < bestT) { bestT = Math.max(0, t); best = o; }
         }
+        const bt = bodyBlock(sim, ox, oy, dx * range, dy * range);
+        if (bt >= 0 && bt * range < bestT) { bestT = bt * range; best = null; }
         return { ent: best, t: bestT };
     }
 
@@ -351,7 +379,7 @@
         m.aim = ST.util.clamp(m.aim + ST.util.clamp(ST.util.wrapAngle(want - m.aim), -tr * DT, tr * DT), -lim, lim);
         if (!tgt || m.cool > 0 || e.energy < w.energy || Math.abs(ST.util.wrapAngle(L - e.heading - m.aim)) >= 0.05) return;
         const dist = Math.hypot(tx - mz.x, ty - mz.y);
-        if (dist > w.range || friendlyInLine(sim, e, mz, L, dist, m.pd ? null : tgt)) return;
+        if (dist > w.range || friendlyInLine(sim, e, mz, L, dist, m.pd ? null : tgt) || (!m.pd && bodyInLine(sim, mz.x, mz.y, L, dist))) return;
         fireBolt(sim, e, mi, m, w, e.heading + m.aim + sigmaOf(sim, e, r), mz);
     }
 
@@ -513,6 +541,12 @@
             const t = segmentHit(x0, y0, dx, dy, o.x, o.y, o.stats.radius + s.r);
             if (t >= 0 && t < bestT) { bestT = t; best = o; }
         }
+        const bt = bodyBlock(sim, x0, y0, dx, dy);
+        if (bt >= 0 && bt < bestT) {
+            // a body stops the shot; a missile bursts on it
+            if (w.blast > 0 && !w.pd) areaDamage(sim, world, s, x0 + dx * bt, y0 + dy * bt, w.blast);
+            return false;
+        }
         if (best) {
             hitEntity(sim, world, s, w, best, bestT, x0, y0, dx, dy);
             return false;
@@ -544,6 +578,7 @@
         leadAngle: leadAngle,
         muzzle: muzzle,
         shotHostileTo: shotHostileTo,
-        friendlyInLine: friendlyInLine
+        friendlyInLine: friendlyInLine,
+        bodyInLine: bodyInLine
     };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -22,6 +22,8 @@
     function setState(sim, ent, state, opts) {
         const o = opts || {};
         if (state === 'wait' && ent.ai.state !== 'wait') ent.flags.prevAi = ent.ai.state;
+        // a patrol pulled out of its scan (distress, reinforcement) no longer holds the system's single scan slot
+        if (ent.ai.state === 'scan' && state !== 'scan' && sim.flags && sim.flags.scanBusy === ent.id) sim.flags.scanBusy = 0;
         ent.ai.state = state;
         if (o.target !== undefined) ent.ai.target = o.target;
         if (o.dest !== undefined) ent.ai.dest = o.dest;
@@ -161,6 +163,8 @@
             data.strafeT = t + r.range(2.5, 4);
         }
         e.ctl.turn = 0;
+        // a planet or station on the line holds the fire (shots stop at bodies); the strafing and break moves free the line again
+        const blocked = ST.simWeapons.bodyInLine(sim, e.x, e.y, L, d);
         if (data.breakT > t) {
             e.ctl.face = L + 2.4 * data.strafe;
             e.ctl.thrust = 1;
@@ -176,10 +180,10 @@
             e.ctl.thrust = 0.5;
         }
         const err = Math.abs(ST.util.wrapAngle(L - e.heading));
-        e.ctl.fire = err < 6 * DEG && d < info.range && !ST.simWeapons.friendlyInLine(sim, e, e, L, d, tgt);
+        e.ctl.fire = err < 6 * DEG && d < info.range && !blocked && !ST.simWeapons.friendlyInLine(sim, e, e, L, d, tgt);
         e.ctl.fire2 = false;
         e.flags.secKind = null;
-        if (t - (data.f2 === undefined ? -99 : data.f2) < 3 || !e.mounts.some(function (m) { return m.slot === 'secondary'; })) return;
+        if (blocked || t - (data.f2 === undefined ? -99 : data.f2) < 3 || !e.mounts.some(function (m) { return m.slot === 'secondary'; })) return;
         const mw = t - (data.f2 === undefined ? -99 : data.f2) >= 6 ? missileMount(e) : null;
         const shieldLow = tgt.maxShield <= 0 || tgt.shield < 0.5 * tgt.maxShield;
         if (mw && d < 0.9 * mw.range && (shieldLow || e.role === 'hunter' || e.role === 'navy') &&

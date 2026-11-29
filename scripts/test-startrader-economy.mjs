@@ -9,7 +9,7 @@ const check = async (name, fn) => {
     await kitCheck(name, fn);
     if (process.env.ST_TIME) console.log('  ' + name + ' ' + Number((process.hrtime.bigint() - t0) / 1000000n) + ' ms');
 };
-const ST = loadCore([], { need: ['core', 'rng', 'names', 'data-goods', 'data-hulls', 'data-equipment', 'data-species', 'galaxy', 'ships', 'economy', 'economy-trade', 'events', 'npc', 'player', 'player-services', 'world'] });
+const ST = loadCore([], { need: ['core', 'rng', 'names', 'data-goods', 'data-hulls', 'data-equipment', 'data-species', 'galaxy', 'ships', 'economy', 'economy-trade', 'events', 'npc', 'player', 'player-services', 'world', 'save-clamp'] });
 const { util, rng: RNG, goods: G, hulls: H, equipment: EQ, species: SP } = ST;
 const SLOTS = ['primary', 'secondary', 'turret', 'utility'];
 const R = H.RULES;
@@ -1292,6 +1292,75 @@ await check('wpc-core-hygiene', () => {
     });
     const frag = readFragment('c');
     Object.values(frag).forEach((v) => assert.equal(typeof v, 'string'));
+});
+
+await check('review-economy-fixes', () => {
+    // C8: prototype names are not mission ids in a loaded cargo hold
+    const hold = fresh();
+    hold.player.cargo = { grain: { qty: 6, cost: 60, hot: 0, mission: JSON.parse('{"constructor":3,"toString":1,"hasOwnProperty":1,"mX":2}') } };
+    const back = ST.save.clamp(jsonClone(hold));
+    assert.equal(back.player.cargo.grain.mission, undefined, 'no mission mark survives without an active mission');
+    assert.equal(ST.player.cargoQty(back, 'grain'), 6);
+    // M5: a sale never takes goods whose proceeds would be cut by the credit cap
+    const w = bigWorld();
+    const CAP = ST.player.K.CREDIT_CAP;
+    let found = null;
+    for (const d of DOCKS.slice(0, 80)) {
+        dockAt(w, d);
+        w.player.credits = 0;
+        w.player.cargo = { water: { qty: 20, cost: 0, hot: 0 } };
+        const q = ST.economy.quote(w, d, 'water', 2, 'sell');
+        if (q.ok) { found = { d, one: ST.economy.quote(w, d, 'water', 1, 'sell').total }; break; }
+    }
+    assert.ok(found, 'a dock buys water');
+    const d = found.d;
+    w.player.credits = CAP - Math.floor(1.5 * found.one);
+    w.player.cargo = { water: { qty: 20, cost: 0, hot: 0 } };
+    const over = ST.economy.quote(w, d, 'water', 2, 'sell');
+    assert.equal(over.ok, false);
+    assert.equal(over.reason, 'credit_cap');
+    assert.equal(over.max, 1);
+    const refused = ST.economy.trade(w, d, 'water', 2, 'sell');
+    assert.equal(refused.ok, false);
+    assert.equal(w.player.cargo.water.qty, 20, 'no goods leave the hold');
+    assert.equal(ST.economy.trade(w, d, 'water', 1, 'sell').ok, true);
+    assert.equal(w.player.cargo.water.qty, 19);
+    assert.ok(w.player.credits <= CAP);
+    // M6: an entry that is more than one unit off the untouched curve is not dropped (the price would snap)
+    const p = fresh();
+    let dk = null;
+    let wide = null;
+    for (const cand of DOCKS) {
+        const cx = ctxFor(p, cand.id);
+        const top = G.LIST.map((c) => ({ id: c.id, S: core.goodState(cx, c).S })).sort((a, b) => b.S - a.S)[0];
+        if (top.S > 120) { dk = cand; wide = top; break; }
+    }
+    assert.ok(dk, 'a deep market exists');
+    const ctx = ctxFor(p, dk.id);
+    const stock = {};
+    G.LIST.forEach((c) => { stock[c.id] = Math.round(core.untouchedStock(ctx, core.goodState(ctx, c))); });
+    stock[wide.id] += 2;
+    p.markets = { [dk.id]: { day: p.day, stock } };
+    core.pruneMarkets(p, p.day);
+    assert.ok(p.markets[dk.id], 'a two-unit deviation (three percent of a deep market) is kept');
+    G.LIST.forEach((c) => { stock[c.id] = Math.round(core.untouchedStock(ctx, core.goodState(ctx, c))); });
+    core.pruneMarkets(p, p.day);
+    assert.equal(p.markets[dk.id], undefined, 'a converged entry is dropped');
+    // M6 (round 2): in a shallow market (stock about 3) half a unit is a visible step, so the entry is kept
+    let shallow = null;
+    for (const cand of DOCKS) {
+        const cx = ctxFor(p, cand.id);
+        const hit = G.LIST.map((c) => ({ id: c.id, u: core.untouchedStock(cx, core.goodState(cx, c)) })).find((r) => r.u > 1.5 && r.u < 5);
+        if (hit) { shallow = { dock: cand, good: hit.id }; break; }
+    }
+    assert.ok(shallow, 'a shallow market exists');
+    const cx2 = ctxFor(p, shallow.dock.id);
+    const st2 = {};
+    G.LIST.forEach((c) => { st2[c.id] = core.untouchedStock(cx2, core.goodState(cx2, c)); });
+    st2[shallow.good] += 0.5;
+    p.markets = { [shallow.dock.id]: { day: p.day, stock: st2 } };
+    core.pruneMarkets(p, p.day);
+    assert.ok(p.markets[shallow.dock.id], 'a half-unit deviation in a shallow market is kept');
 });
 
 summary();

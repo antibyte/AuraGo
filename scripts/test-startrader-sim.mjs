@@ -1814,4 +1814,172 @@ await check('sim.callForHelp', () => {
     assert.equal(ST.sim.callForHelp(full.sim, full.world).reason, 'full');
 });
 
+// ---- final review fixes (core) -----------------------------------------------------------------------------------------------
+
+await check('review.scan.slot.released', () => {
+    // C1: a patrol pulled out of its scan frees the single scan slot
+    const f = shooter();
+    const owner = f.sim.info.owner;
+    const cop = addEnt(f.sim, f.world, { role: 'police', hull: 'lancer', faction: owner, at: atPoint(f.p.x + 9000, f.p.y), ai: { state: 'scan', target: 1 } });
+    f.sim.flags.scanBusy = cop.id;
+    ST.simAi.setState(f.sim, cop, 'pursue', { target: 1 });
+    assert.equal(f.sim.flags.scanBusy, 0, 'leaving the scan state frees the slot');
+    // a stale flag whose ship is no longer scanning never blocks the next patrol
+    const f2 = mk();
+    Object.assign(f2.p, { x: 0, y: 0, vx: 0, vy: 0 });
+    f2.p.hp = f2.p.maxHp = 1e9;
+    f2.p.shield = f2.p.maxShield = 1e9;
+    const a = addEnt(f2.sim, f2.world, { role: 'police', hull: 'lancer', faction: owner, at: atPoint(1500, 0), ai: { state: 'patrol', dest: null } });
+    f2.sim.flags.scanBusy = a.id;
+    const b = addEnt(f2.sim, f2.world, { role: 'police', hull: 'lancer', faction: owner, at: atPoint(1200, 300), ai: { state: 'patrol', dest: null } });
+    let scanned = false;
+    for (let i = 0; i < 60000 && !f2.sim.end && !scanned; i++) {
+        ST.sim.step(f2.sim, f2.world, IDLE);
+        ST.sim.drain(f2.sim);
+        if (a.ai.state === 'scan' || b.ai.state === 'scan') scanned = true;
+    }
+    assert.ok(scanned, 'a scan starts although the flag names a patrol that is not scanning');
+});
+
+function wall(f, x, y, r) {
+    const body = { id: 'wall', kind: 'station', x, y, r, land: r + 100, dock: false };
+    f.sim.bodies.push(body);
+    return body;
+}
+
+await check('review.weapons.bodies.block', () => {
+    const shotAt = (offY, fit) => {
+        const f = shooter(fit ? { setup: (w) => { ST.ships.fit(w.player.ship, 'primary', 0, 'beam_laser'); } } : {});
+        const t = addEnt(f.sim, f.world, { role: 'trader', hull: 'sparrow', fit: UNARMED, stance: 'neutral', at: atPoint(f.p.x + 300, f.p.y), ai: { state: 'idle' } });
+        t.hp = t.maxHp = 5000;
+        t.shield = 0;
+        wall(f, f.p.x + 150, f.p.y + offY, 60);
+        ST.sim.setTarget(f.sim, t.id);
+        const ev = run(f.sim, f.world, 60, { ...IDLE, fire: true });
+        return { f, t, ev, hits: ofType(ev, 'hit').filter((e) => e.target === t.id).length };
+    };
+    const blocked = shotAt(0);
+    assert.equal(blocked.hits, 0, 'a station between the ships stops the bolts');
+    assert.equal(blocked.f.sim.shots.filter((s) => s.x > blocked.f.p.x + 250).length, 0, 'no bolt flies on behind the station');
+    assert.ok(shotAt(400).hits > 0, 'control: with the station off the line the bolts hit');
+    const beam = shotAt(0, true);
+    assert.equal(beam.t.hp, 5000, 'a beam does not reach through a body');
+    const m = beam.f.p.mounts[0];
+    assert.ok(m.beam > 40 && m.beam < 140, 'the beam is clipped at the body surface: ' + m.beam);
+    assert.ok(shotAt(400, true).t.hp < 5000, 'control: the beam hits when the line is free');
+    // a shot that starts inside a body is not stopped by that body
+    const g = shooter();
+    wall(g, g.p.x, g.p.y, 40);
+    assert.equal(ST.simWeapons.bodyInLine(g.sim, g.p.x, g.p.y, 0, 600), false, 'a line that starts inside a body is free of that body');
+    // the AI holds fire while a body is on the line
+    const h = shooter();
+    const pirate = addEnt(h.sim, h.world, { role: 'pirate', hull: 'corsair', tier: 1, faction: h.sim.info.clans[0], at: atPoint(h.p.x - 600, h.p.y), ai: { state: 'attack', target: 1 } });
+    pirate.heading = 0;
+    const w2 = wall(h, h.p.x - 300, h.p.y, 80);
+    let fired = 0;
+    run(h.sim, h.world, 10, IDLE, () => { if (pirate.ctl.fire) fired += 1; return false; });
+    assert.equal(fired, 0, 'no fire order while a station blocks the line');
+    h.sim.bodies.splice(h.sim.bodies.indexOf(w2), 1);
+    pirate.x = h.p.x - 400;
+    pirate.y = h.p.y;
+    pirate.heading = 0;
+    pirate.vx = pirate.vy = 0;
+    let fired2 = 0;
+    run(h.sim, h.world, 30, IDLE, () => { if (pirate.ctl.fire) fired2 += 1; return false; });
+    assert.ok(fired2 > 0, 'control: the pirate fires on a free line');
+});
+
+await check('review.jump.dock.death', () => {
+    // M1: a hit that kills the player in the tick a jump or docking completes is a death
+    const realShots = ST.simWeapons.shots;
+    const lethal = { shots: (sim, world, r) => { realShots(sim, world, r); if (sim.end && sim.end.kind !== 'death') ST.simHit.damage(sim, world, sim.ents[0], 1e9, 0, 99, 'bolt'); } };
+    withProps(ST.simWeapons, lethal, () => {
+        const f = shooter();
+        const toS = ST.routes.neighbors(GAL, SYS, f.p.stats)[0].to;
+        const jp = ST.sim.jumpPoint(f.sim, toS);
+        park(f.sim, jp.x, jp.y, 0);
+        assert.equal(ST.sim.requestJump(f.sim, f.world, toS).ok, true);
+        f.sim.jump.charge = C.JUMP_CHARGE - 1e-6;
+        run(f.sim, f.world, 2, IDLE);
+        assert.equal(f.sim.end && f.sim.end.kind, 'death', 'jump');
+        assert.ok(f.p.hp <= 0);
+        const d = mk();
+        const b = d.sim.bodies.find((x) => x.id === d.dockId);
+        park(d.sim, b.x + b.land - 100, b.y, Math.PI);
+        const res = withProps(ST.law || (ST.law = standaloneLaw()), { canDock: () => ({ ok: true, reason: null, warn: null }) }, () => ST.sim.requestDock(d.sim, d.world));
+        assert.equal(res.ok, true);
+        d.p.flags.docking.t = C.DOCK_TIME - 1e-6;
+        run(d.sim, d.world, 2, IDLE);
+        assert.equal(d.sim.end && d.sim.end.kind, 'death', 'dock');
+    });
+});
+
+await check('review.help.busy', () => {
+    // M2: no helper is spawned and no cooldown starts while docking or charging
+    const d = mk();
+    const b = d.sim.bodies.find((x) => x.id === d.dockId);
+    park(d.sim, b.x + b.land - 100, b.y, Math.PI);
+    d.world.player.ship.fuel = 1;
+    withProps(ST.law || (ST.law = standaloneLaw()), { canDock: () => ({ ok: true, reason: null, warn: null }) }, () => ST.sim.requestDock(d.sim, d.world));
+    assert.ok(d.p.flags.docking, 'docking');
+    const n = d.sim.ents.length;
+    eq(ST.sim.callForHelp(d.sim, d.world), { ok: false, reason: 'busy' });
+    assert.equal(d.sim.ents.length, n);
+    assert.ok(!d.sim.flags.helpCool, 'no cooldown was used');
+    const f = shooter();
+    const toS = ST.routes.neighbors(GAL, SYS, f.p.stats)[0].to;
+    const jp = ST.sim.jumpPoint(f.sim, toS);
+    park(f.sim, jp.x, jp.y, 0);
+    assert.equal(ST.sim.requestJump(f.sim, f.world, toS).ok, true);
+    f.world.player.ship.fuel = 0.5;
+    const m = f.sim.ents.length;
+    eq(ST.sim.callForHelp(f.sim, f.world), { ok: false, reason: 'busy' });
+    assert.equal(f.sim.ents.length, m);
+    assert.ok(!f.sim.flags.helpCool);
+});
+
+await check('review.gate.charge.cancels', () => {
+    // M3: a gate charge ends when the ship leaves the gate range or exceeds the gate speed
+    const gate = GAL.gates[0];
+    const make = () => {
+        const f = mk({ system: gate.s });
+        const body = f.sim.bodies.find((x) => x.kind === 'gate');
+        f.world.player.passes.gate = true;
+        f.sim.ents.length = 1;
+        park(f.sim, body.x + 400, body.y, Math.PI);
+        assert.equal(ST.sim.requestJump(f.sim, f.world, null).ok, true);
+        return { f, body };
+    };
+    const far = make();
+    run(far.f.sim, far.f.world, 30, IDLE);
+    assert.ok(far.f.sim.jump, 'the charge runs while the ship holds still');
+    far.f.p.x = far.body.x + 4000;
+    const ev = run(far.f.sim, far.f.world, 2, IDLE);
+    assert.equal(far.f.sim.jump, null);
+    assert.ok(ofType(ev, 'charge').some((e) => e.state === 'cancel' && e.reason === 'gate_far'));
+    const fast = make();
+    fast.f.p.vx = C.GATE_SPEED * 3;
+    run(fast.f.sim, fast.f.world, 2, IDLE);
+    assert.equal(fast.f.sim.jump, null);
+    assert.equal(fast.f.sim.end, null);
+});
+
+await check('review.jump.strain.option', () => {
+    // M7: a lane jump with too little fuel starts only when the caller asks for the strained jump
+    const f = shooter();
+    f.world.player.ship.fuel = 0;
+    let to = null;
+    ST.routes.neighbors(GAL, SYS, f.p.stats).forEach((n) => {
+        const c = ST.routes.check(GAL, SYS, n.to, f.p.stats, 0);
+        if (to === null && c.reason === 'fuel' && c.lane) to = n.to;
+    });
+    assert.ok(to !== null, 'a lane neighbour that needs fuel');
+    assert.equal(ST.sim.requestJump(f.sim, f.world, to).reason, 'fuel');
+    assert.equal(ST.sim.requestJump(f.sim, f.world, to, { strain: true }).ok, true);
+    assert.equal(f.sim.jump.strain, true);
+    f.sim.jump.charge = C.JUMP_CHARGE - 1e-6;
+    run(f.sim, f.world, 2, IDLE);
+    eq(f.sim.end, { kind: 'jump', toS: to, strain: true });
+});
+
 summary();

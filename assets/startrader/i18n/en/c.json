@@ -14,6 +14,7 @@
   "startrader.reason.service": "That service is not offered here.",
   "startrader.reason.stock": "It is not in stock right now.",
   "startrader.reason.saturated": "The market cannot absorb any more of that.",
+  "startrader.reason.credit_cap": "Your account cannot hold the proceeds of that sale.",
   "startrader.reason.slot": "That does not fit into this slot.",
   "startrader.reason.index": "There is no such slot.",
   "startrader.reason.item": "Unknown equipment.",

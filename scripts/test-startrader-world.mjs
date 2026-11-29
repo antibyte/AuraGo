@@ -335,6 +335,18 @@ await check('world-jump-strain', () => {
     assert.equal(ST.world.jump(far, null, t, { strain: true }).reason, 'range');
 });
 
+await check('world-jump-strain-from-sim-end', () => {
+    // M7: the flow calls world.jump(world, sim, toS) without opts; the strain flag of the sim's end must be enough
+    const mk = () => { const w = UNDOCKED(); const to = lanePartner(w); const c = ST.routes.check(ST.world.galaxy(w), w.loc.s, to, ST.ships.stats(w.player.ship), 1e9); w.player.ship.fuel = c.fuel * 0.25; return { w, to }; };
+    const a = mk();
+    assert.equal(ST.world.jump(a.w, { end: { kind: 'jump', toS: a.to } }, a.to).reason, 'fuel');
+    const b = mk();
+    const r = ST.world.jump(b.w, { end: { kind: 'jump', toS: b.to, strain: true } }, b.to);
+    assert.equal(r.ok, true);
+    assert.equal(r.strained, true);
+    assert.equal(b.w.player.ship.fuel, 0);
+});
+
 await check('world-gate-jump', () => {
     const gate = gal27.gates[0];
     const make = () => { const w = fresh(); w.loc = { g: 27, s: gate.s, dock: null, pos: null }; w.known[27].visited.push(gate.s); return w; };
@@ -1036,7 +1048,7 @@ function inRange(w) {
     assert.ok(p.name.length >= 1 && p.name.length <= 24);
     int(p.credits, 0, 2e9, 'credits');
     int(p.debt, 0, 5e6, 'debt');
-    assert.ok(p.insurance >= 0 && p.insurance <= w.day + 30);
+    assert.ok(p.insurance >= 0 && p.insurance <= 1e7);
     const st = ST.ships.stats(p.ship);
     assert.ok(p.ship.hp >= 1 && p.ship.hp <= st.hp && p.ship.fuel >= 0 && p.ship.fuel <= st.fuel);
     Object.keys(p.ship.ammo).forEach((id) => int(p.ship.ammo[id], 0, st.ammoCap[id], 'ammo'));
@@ -1056,7 +1068,7 @@ function inRange(w) {
     Object.keys(p.claims).forEach((k) => int(p.claims[k], 0, 1e7, 'claim'));
     Object.keys(p.stats).forEach((k) => assert.ok(Number.isInteger(p.stats[k]) && Math.abs(p.stats[k]) <= 1e12));
     assert.ok(Object.keys(w.diplo).length <= 8);
-    assert.ok(Object.keys(w.markets).length <= 120 && Object.keys(w.merchants).length <= 80 && Object.keys(w.known).length <= 16);
+    assert.ok(Object.keys(w.markets).length <= 120 && Object.keys(w.merchants).length <= 80 && Object.keys(w.known).length <= 64);
     Object.values(w.markets).forEach((m) => Object.values(m.stock).forEach((v) => assert.ok(v >= 0 && v <= 100000)));
     Object.values(w.merchants).forEach((m) => assert.ok(m.mood >= -1 && m.mood <= 1));
     Object.values(w.known).forEach((k) => { assert.ok(k.visited.length <= 110 && new Set(k.visited).size === k.visited.length); assert.ok(Object.keys(k.prices).length <= 40); });
@@ -1317,7 +1329,7 @@ await check('save-slot-size-limits', () => {
     const idxKey = 'aurago.desktop.startrader.saves.v1';
     const good = store.get(idxKey);
     assert.ok(good.length < 10000);
-    // a huge slot text is not parsed for its summary: the slot reads as empty and the import limit still applies
+    // a huge slot text is not parsed for its summary: the slot reads as broken and the import limit still applies
     const big = 'x'.repeat(ST.save.K.MAX_IMPORT + 1);
     store.set('aurago.desktop.startrader.save.2.v1', big);
     let parsed = 0;
@@ -1325,7 +1337,8 @@ await check('save-slot-size-limits', () => {
     JSON.parse = function (t, r) { if (typeof t === 'string' && t.length > ST.save.K.MAX_IMPORT) parsed++; return parse.call(JSON, t, r); };
     try {
         const slots = ST.save.slots(store);
-        assert.equal(slots.find((s) => s.slot === '2').exists, false);
+        assert.equal(slots.find((s) => s.slot === '2').exists, true, 'a huge slot is broken, not empty');
+        assert.equal(slots.find((s) => s.slot === '2').broken, true);
         store.set(idxKey, big);
         const again = ST.save.slots(store);
         assert.equal(again.find((s) => s.slot === '1').exists, true, 'a huge index is ignored and rebuilt');
@@ -1333,4 +1346,104 @@ await check('save-slot-size-limits', () => {
     assert.equal(parsed, 0, 'no stored string above the import limit reaches JSON.parse');
 });
 
+// ---- final review fixes (core) --------------------------------------------------------------------
+
+await check('review-tradein-damage-fraction', () => {
+    // C3: a damaged ship keeps its damage fraction when a hull-point multiplier is moved to the new ship
+    const w = at(fresh(), SHIPYARD);
+    money(w, 1e8);
+    const tradeIn = (frac) => {
+        const old = ST.ships.create('bastion', { fit: 'default', name: 'Old' });
+        old.hp = Math.round(frac * ST.ships.stats(old).hp);
+        w.player.ship = old;
+        return ST.player.shipOffer(w, SHIPYARD, 'argosy');
+    };
+    const full = tradeIn(1);
+    assert.ok(full.moved.some((m) => EQ.get(m.item).stats && EQ.get(m.item).stats.hpMul), 'a hull-point item moves along');
+    const worn = tradeIn(0.3);
+    const expect = Math.round(H.get('bastion').price * 0.6 * 0.5 * 0.7);
+    near(full.tradeIn - worn.tradeIn, expect, 3, 'the damage costs 70 percent of the hull half of the value');
+});
+
+await check('review-insurance-survives-save', () => {
+    // C6: stacked insurance is not cut back on load
+    const adm = at(fresh(), DOCKS.find((d) => d.services.admin && d.tech >= 6));
+    const A = ST.world.dock(adm);
+    adm.day = 3300;
+    adm.player.credits = 1e6;
+    ST.player.insure(adm, A);
+    ST.player.insure(adm, A);
+    assert.equal(adm.player.insurance, 3360);
+    adm.day = 3310;
+    const back = ST.save.import(ST.save.export(adm, { now: 1 })).world;
+    assert.equal(back.player.insurance, 3360);
+});
+
+await check('review-known-all-galaxies', () => {
+    // C7: every galaxy of the universe keeps its exploration through a load
+    const w = fresh();
+    for (let g = 0; g < 64; g++) w.known[g] = { visited: [0, 1, 2], prices: {} };
+    w.known[27].visited = [0, 1, 2, 3];
+    const back = ST.save.import(ST.save.export(w, { now: 1 })).world;
+    assert.equal(Object.keys(back.known).length, 64);
+    eq(back.known[40].visited, [0, 1, 2]);
+    eq(back.known[27].visited, [0, 1, 2, 3]);
+    const hi = fresh();
+    hi.known[63] = { visited: [0, 1, 2], prices: {} };
+    const gate = ST.galaxy.galaxy(SEED, 63);
+    assert.ok(gate.systems.length > 2);
+    eq(ST.save.clamp(jsonClone(hi)).known[63].visited, [0, 1, 2]);
+});
+
+await check('review-save-broken-slot', () => {
+    // M12: a slot with unreadable text is reported as broken, never as empty
+    const store = fakeStorage();
+    const key = 'aurago.desktop.startrader.save.1.v1';
+    store.set(key, '{broken');
+    const row = ST.save.slots(store).find((s) => s.slot === '1');
+    assert.equal(row.exists, true);
+    assert.equal(row.broken, true);
+    assert.equal(ST.save.slots(store).find((s) => s.slot === '2').exists, false);
+    assert.equal(ST.save.write(store, '1', at(fresh(), SHIPYARD)).ok, true);
+    const ok = ST.save.slots(store).find((s) => s.slot === '1');
+    assert.equal(ok.exists, true);
+    assert.equal(ok.broken, undefined, 'a rewritten slot is no longer broken');
+});
+
+await check('review-death-evicts-diplo', () => {
+    // M11: moving to the last dock keeps at most 8 galaxy states
+    const w = fresh();
+    w.settings.difficulty = 'easy';
+    [1, 2, 3, 4, 5, 6, 7].forEach((g) => ST.world.diplo(w, g));
+    assert.equal(Object.keys(w.diplo).length, 8);
+    const g2 = ST.galaxy.galaxy(SEED, 40);
+    let target = null;
+    g2.systems.forEach((s) => s.bodies.forEach((b) => { if (!target && b.dock) target = b.dock; }));
+    w.flags.lastDock = target.id;
+    ST.world.death(w, null);
+    assert.ok(Object.keys(w.diplo).length <= 8, 'diplo cache ' + Object.keys(w.diplo).length);
+    assert.ok(w.diplo[40], 'the arrival galaxy is kept');
+});
+
+await check('review-clamp-flags-and-names', () => {
+    // M13: short-lived flag families go first on load, a story flag stays
+    const w = fresh();
+    for (let i = 0; i < 300; i++) w.flags['rumour.g27-s' + i + '-b0'] = '3200:1';
+    for (let i = 0; i < 100; i++) w.flags['stsim.pk.g27-s' + i] = 320000 + 1;
+    w.flags['story.keep'] = 'ok';
+    w.flags['diploSeen.5'] = 3100;
+    w.flags.mainFlag = true;
+    const back = ST.save.clamp(jsonClone(w));
+    assert.ok(Object.keys(back.flags).length <= 256);
+    assert.equal(back.flags['story.keep'], 'ok');
+    assert.equal(back.flags['diploSeen.5'], 3100);
+    assert.equal(back.flags.mainFlag, true);
+    // M14: a ship name gets the same filter as the player name
+    const n = fresh();
+    n.player.ship.name = 'Bad\x07\u202ename  x';
+    assert.equal(ST.save.clamp(jsonClone(n)).player.ship.name, ST.player.cleanName('Bad\x07\u202ename  x').slice(0, 24));
+    assert.ok(!/[\x00-\x1f\u202a-\u202e]/.test(ST.save.clamp(jsonClone(n)).player.ship.name));
+});
+
 summary();
+

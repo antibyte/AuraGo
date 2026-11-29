@@ -88,7 +88,7 @@ function finish(world, m) {
             docked(world, m.to);
             break;
         case 'pirate_raid':
-            ev(world, { type: 'kill', id: 9, killer: 1, byPlayer: false, role: 'trader', hull: 'packhorse', faction: null, size: 2, bounty: 0, flags: flags('convoy_lead') });
+            ev(world, { type: 'kill', id: 9, killer: 1, byPlayer: true, role: 'trader', hull: 'packhorse', faction: null, size: 2, bounty: 0, flags: flags('convoy_lead') });
             docked(world, m.to);
             break;
         default: throw new Error('no driver for ' + m.type);
@@ -562,7 +562,9 @@ await check('missions-privateer', () => {
     ST.diplomacy.deed = function (state, kind, a, b) { calls.push([kind, a, b]); return 0; };
     try { docked(w, m.to); } finally { ST.diplomacy.deed = real; }
     assert.equal(m.state, 'done');
-    assert.equal(m.reward, m.reward);
+    assert.equal(w.player.marque[owner], undefined, 'completion ends the granted marque');
+    ev(w, { type: 'kill', id: 9, killer: 1, byPlayer: true, role: 'trader', hull: 'mule', faction: foe, size: 1, bounty: 0, flags: {} });
+    assert.equal(w.player.claims && w.player.claims[owner], undefined, 'no prize claim after the job');
     assert.ok(ST.player.rep(w, foe) <= rep0 - 10 + 1e-9, 'the enemy faction cools by 10');
     deq(calls, [['privateer_done', owner, foe]]);
     // failure removes the granted marque
@@ -2035,6 +2037,79 @@ await check('wp-d-core-rules', () => {
     });
     const src = fs.readFileSync(path.join(ROOT_DIR, APP_DIR, 'dialogue.js'), 'utf8');
     assert.equal(/ST\.simHails/.test(src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), false, 'dialogue never names ST.simHails');
+});
+
+await check('review-mission-fixes', () => {
+    // M8: a pirate raid is ready only when the player kills the convoy lead; any other kill ends the job
+    const w0 = worldWith('marauder', (x) => { x.player.credits = 1e5; });
+    const f = findOffer(w0, (m) => m.type === 'pirate_raid', { windows: 80 });
+    assert.ok(f, 'a pirate raid offer');
+    const snapshot = JSON.stringify(w0);
+    const lead = (byPlayer, id) => ({ type: 'kill', id: 9, killer: byPlayer ? 1 : 5, byPlayer, role: 'trader', hull: 'packhorse', faction: null, size: 2, bounty: 0, flags: { mission: id, mrole: 'convoy_lead' } });
+    let w = JSON.parse(snapshot);
+    let m = accepted(w, f.dock, ST.missions.board(w, f.dock).find((x) => x.id === f.mission.id));
+    ev(w, lead(false, m.id));
+    assert.equal(m.state, 'failed', 'a kill by somebody else fails the raid');
+    w = JSON.parse(snapshot);
+    m = accepted(w, f.dock, ST.missions.board(w, f.dock).find((x) => x.id === f.mission.id));
+    ev(w, lead(true, m.id));
+    assert.equal(m.state, 'ready');
+    // M10: an escort ship appears when the player launches from any dock of the home system
+    const e0 = worldWith('marauder');
+    const fe = findOffer(e0, (m2) => m2.type === 'escort' && m2.data.foes);
+    assert.ok(fe, 'an escort offer');
+    const we = JSON.parse(JSON.stringify(e0));
+    const me = accepted(we, fe.dock, ST.missions.board(we, fe.dock).find((x) => x.id === fe.mission.id));
+    const home = ST.galaxy.parseId(me.from);
+    const sim = { g: home.g, s: home.s, tick: 0, playerId: 1, bodies: [], ents: [] };
+    we.flags.launchFrom = 'g' + home.g + '-s' + home.s + '-b' + (home.b === 7 ? 6 : 7);
+    assert.ok(we.flags.launchFrom !== me.from);
+    const specs = ST.missions.spawnFor(we, sim).filter((x) => x.flags.mission === me.id);
+    assert.equal(specs.length, 1, 'the escort ship spawns when launching from another dock of the system');
+    assert.equal(specs[0].at.id, me.from);
+    we.flags.launchFrom = 'g' + home.g + '-s' + ((home.s + 1) % GAL.systems.length) + '-b0';
+    assert.equal(ST.missions.spawnFor(we, sim).filter((x) => x.flags.mission === me.id).length, 0, 'a launch from another system spawns nothing');
+});
+
+await check('review-dialogue-fixes', () => {
+    // C5: ending the call after the scan has run is not a refusal
+    let found = null;
+    for (let v = 0; v < 400 && !found; v++) {
+        const run = policeRun(v, (x) => { x.player.ship = ST.ships.create('drifter', { fit: 'default' }); x.player.cargo = { dreamdust: { qty: 4, cost: 0, hot: 0 } }; });
+        ST.dialogue.choose(run.w, run.sim, run.convo, 'comply');
+        if (run.convo.vars.scanOutcome === 'found' && !run.convo.done) found = run;
+    }
+    assert.ok(found, 'a scan that finds goods');
+    const fine0 = ST.law.status(found.w, OWNER).fine;
+    const rep0 = ST.player.rep(found.w, OWNER);
+    const rows = ST.dialogue.close(found.w, found.sim, found.convo);
+    assert.ok(!rows.some((r) => r.kind === 'attack'), 'no attack after the scan');
+    assert.equal(ST.law.status(found.w, OWNER).fine, fine0, 'no refusal fine');
+    assert.equal(ST.player.rep(found.w, OWNER), rep0, 'no refusal reputation loss');
+    // before the scan the refusal still counts
+    const early = policeRun(2);
+    const rows2 = ST.dialogue.close(early.w, early.sim, early.convo);
+    assert.ok(rows2.some((r) => r.kind === 'attack'), 'ending the call before the scan still ends in an attack');
+    assert.ok(ST.law.status(early.w, OWNER).fine > 0, 'and a refusal fine');
+    // M9: the smuggler's package always fits the free hold space
+    let granted = 0;
+    for (let v = 0; v < 60; v++) {
+        const w = variantWorld(v);
+        const cargo = ST.ships.stats(w.player.ship).cargo;
+        w.player.cargo = { water: { qty: Math.max(1, cargo - 4), cost: 0, hot: 0 } };
+        GAL.clans.forEach((c) => ST.player.setRep(w, c.key, 100));
+        const sc = SCENARIOS.smuggler_offer(w, v);
+        const sim = makeSim(w, sc.partner);
+        sim.tick = 100 + v;
+        const convo = ST.dialogue.open(w, sim, sc.hail);
+        const carry = convo.choices && convo.choices.find((c) => c.id === 'carry');
+        if (!carry || !carry.enabled) continue;
+        ST.dialogue.choose(w, sim, convo, 'carry');
+        assert.equal(convo.vars.lastOk, true, 'variant ' + v + ': an offered package is handed over');
+        assert.ok(ST.ships.cargoFree(w.player, w) >= 0, 'the hold is not over-full');
+        granted += 1;
+    }
+    assert.ok(granted > 0, 'the carry choice was offered');
 });
 
 summary();

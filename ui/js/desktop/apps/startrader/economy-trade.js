@@ -97,6 +97,11 @@
             const sp2 = sellPrices(ctx, gs, stock, sp, plan, Math.min(k.QTY_MAX, plan.unmarked));
             prices = sp2.prices;
             kinds = sp2.kinds;
+            // credits are capped: never take goods whose proceeds would be discarded
+            let room = 0;
+            let run = 0;
+            while (room < max && credits + run + prices[room] <= ST.player.K.CREDIT_CAP) run += prices[room++];
+            max = room;
         }
         const detail = { ctx: ctx, gs: gs, stock: stock, sp: sp, prices: prices, kinds: kinds };
         const fail = function (reason) { return { quote: failed(side, qty, reason, max), detail: detail }; };
@@ -115,6 +120,7 @@
             if (gs.noDemand) return fail('no_demand');
             if (qty > plan.unmarked) return fail(plan.marked > 0 && qty <= plan.held ? 'mission_cargo' : 'no_cargo');
             if (stock + qty > k.SATURATION_MUL * gs.S + k.SATURATION_ADD) return fail('saturated');
+            if (qty > max) return fail('credit_cap');
         }
         const total = sum(prices, qty);
         let hotQty = 0;

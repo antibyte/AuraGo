@@ -424,7 +424,11 @@
         const list = ST.goods.LIST;
         for (let i = 0; i < list.length; i++) {
             const gs = goodState(ctx, list[i]);
-            if (Math.abs(stockNow(ctx, gs) - untouchedStock(ctx, gs)) > Math.max(1, 0.03 * gs.S)) return false;
+            // dropping the entry snaps the price back to the untouched curve: one unit of stock is one price step, which is
+            // large in a shallow market (about 25% at stock 3), so the tolerance grows with the depth: 0.25 unit up to 0.75
+            const u = untouchedStock(ctx, gs);
+            const tol = Math.min(0.75, Math.max(0.25, 0.05 * u));
+            if (Math.abs(stockNow(ctx, gs) - u) > tol) return false;
         }
         return true;
     }
