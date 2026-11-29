@@ -45,8 +45,27 @@
         return e;
     }
 
+    // cutTimes(cam, fps): the scene-local times > 0 of the zero-length zoom, cx and cy segments (a cut, an automatic cut or a
+    // camera beat with duration 0), ascending, one per frame (one per instant without fps), at most 64.
+    var MAX_CUTS = 64;
+    function cutTimes(cam, fps) {
+        var all = [];
+        [cam.zoom, cam.cx, cam.cy].forEach(function (track) {
+            track.segs.forEach(function (s) { if (s.t1 === s.t0 && s.t0 > 0) all.push(s.t0); });
+        });
+        all.sort(function (a, b) { return a - b; });
+        var out = [], lastKey = null;
+        for (var i = 0; i < all.length && out.length < MAX_CUTS; i++) {
+            var key = fps > 0 ? Math.round(all[i] * fps) : Math.round(all[i] * 1e6);
+            if (key === lastKey) continue;
+            lastKey = key;
+            out.push(all[i]);
+        }
+        return out;
+    }
+
     SM.camera = {
         FRAMING: FRAMING, MAX_ZOOM: MAX_ZOOM, create: create, clampZoom: clampZoom, addZoom: addZoom, addPan: addPan,
-        addShake: addShake, at: at, end: end
+        addShake: addShake, at: at, end: end, cutTimes: cutTimes, MAX_CUTS: MAX_CUTS
     };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

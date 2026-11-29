@@ -137,7 +137,10 @@
                 tf: plan.tf, transition: plan.transition, requested_transition: plan.requested, env: envEntry, variant: variant,
                 narration: n, entities: built.entities, camera: built.camera, framing: built.framing,
                 code: codeInfo ? { error: codeInfo.error || null, duration: codeInfo.duration || null } : null, stages: {},
-                codeLayout: codeInfo && codeInfo.blocks ? SM.blocks.revive(codeInfo.blocks, cat) : null
+                codeLayout: codeInfo && codeInfo.blocks ? SM.blocks.revive(codeInfo.blocks, cat) : null,
+                // worker only (never in the report or the schedule): the camera cuts and the beat times that checks and the layout read
+                cuts: SM.camera.cutTimes(built.camera, fps),
+                beatTimes: (built.log || []).map(function (l) { return { j: l.j, do: l.kind, start: l.start, end: l.end }; })
             };
             scenes.push(scene);
             if (i === 0) firstScene = { id: sc.id, narrated: n.words > 0, log: built.log || [] };

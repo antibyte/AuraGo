@@ -83,3 +83,24 @@ check('a cut closer than 0.5 s to the previous cut or the narration start is dro
     const ok = compile(film({}, { beats: [{ do: 'camera', op: 'medium', cue: 1 }, { do: 'camera', op: 'close', cue: 1, delay: 0.5 }] }));
     assert.equal(sceneOf(ok).camera.zoom.segs.length, 2, 'exactly 0.5 s apart stays');
 });
+
+check('cutTimes lists the scene-local zero-length camera segments; the compiled scene keeps cuts and beatTimes', () => {
+    const cam = SM.camera.create(1, 960, 540);
+    SM.camera.addZoom(cam, 0, 0, 1.2, 'linear');              // a segment at 0 is the start, not a cut
+    SM.camera.addZoom(cam, 2, 2, 1.9, 'linear'); SM.camera.addPan(cam, 2, 2, 10, 20, 'linear');
+    SM.camera.addZoom(cam, 3, 4, 1.2, 'ease-in-out');         // a tween is no cut
+    SM.camera.addPan(cam, 1, 1, 5, 5, 'linear');
+    assert.deepEqual(Array.from(SM.camera.cutTimes(cam)), [1, 2]);
+    const many = SM.camera.create(1, 0, 0);
+    for (let k = 1; k <= 100; k++) SM.camera.addZoom(many, k, k, 1.3, 'linear');
+    assert.equal(SM.camera.cutTimes(many).length, 64, 'at most 64');
+    assert.equal(SM.camera.cutTimes(many, 30).length, 64);
+
+    const out = compile(film({}, { beats: [{ do: 'camera', op: 'close', cue: 1 }, { do: 'camera', op: 'zoom', amount: 1.2, duration: 0, cue: 2 }, { do: 'wait', seconds: 1 }] }));
+    const sc = sceneOf(out);
+    assert.equal(sc.cuts.length, 2, 'a cut beat and an old zero-duration camera beat both count');
+    near(sc.cuts[0], cueT(out, 1), 1e-9); near(sc.cuts[1], cueT(out, 2), 1e-9);
+    assert.equal(sc.beatTimes.map(b => b.j + b.do).join(), '0camera,1camera,2wait');
+    near(sc.beatTimes[0].start, cueT(out, 1), 1e-9);
+    assert.ok(!JSON.stringify(out.report).includes('beatTimes') && !JSON.stringify(out.schedule).includes('beatTimes'), 'not in the report or the schedule');
+});
