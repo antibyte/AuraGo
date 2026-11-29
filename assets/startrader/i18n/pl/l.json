@@ -5,6 +5,7 @@
   "startrader.music.unavailable": "Muzyka jest niedostępna",
   "startrader.music.error": "Muzyka zatrzymana: {message}",
   "startrader.sfx.test": "Test dźwięku",
+  "startrader.flow.view3dSlow": "Widok 3D działa na tym urządzeniu zbyt wolno: przełączono na widok taktyczny.",
   "startrader.flow.launching": "Przygotowanie lotu...",
   "startrader.flow.launchingHint": "Wczytywanie statków i stacji. Chwila.",
   "startrader.flow.strainTitle": "Przeciążyć napęd?",

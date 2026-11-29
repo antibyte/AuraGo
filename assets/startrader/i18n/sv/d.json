@@ -277,7 +277,7 @@
   "startrader.dlg.derelict.reported": "Du lämnar en anmälan. Myndigheterna tackar.",
   "startrader.dlg.derelict.left": "Du lämnar vraket att driva.",
   "startrader.dlg.boarded.aboard.generous": "Du stiger ombord. Lastrummet rymmer {cargo}. Ta vad du behöver.",
-  "startrader.dlg.boarded.aboard.greedy": "Jackpotttt. Lastrummet har {cargo}. Allt är ditt.",
+  "startrader.dlg.boarded.aboard.greedy": "Jackpot. Lastrummet har {cargo}. Allt är ditt.",
   "startrader.dlg.boarded.aboard.shrewd": "Inventering: {cargo}. Ta det som lönar sig.",
   "startrader.dlg.boarded.aboard.naive": "Skeppet är tomt på besättning. Det finns {cargo} ombord. Ska vi verkligen ta det?",
   "startrader.dlg.boarded.aboard.hothead": "Lastutrymme: {cargo}. Rafsa åt dig innan någon dyker upp!",

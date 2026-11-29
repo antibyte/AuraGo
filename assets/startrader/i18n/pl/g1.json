@@ -77,7 +77,7 @@
   "startrader.outfit.replace_ammo": "Wymienić {old} na {new}? Pełny magazynek kosztuje {ammo} więcej. Zwrot {refund}.",
   "startrader.outfit.install_ammo_note": "Zawiera {ammo} na pełny magazynek.",
   "startrader.outfit.remove_title": "Zdjąć wyposażenie?",
-  "startrader.outfit.remove_confirm": "Zdjąć {item}? Zwrot {credits}.",
+  "startrader.outfit.remove_confirm": "Zdjąć sprzęt: {item}? Zwrot {credits}.",
   "startrader.outfit.ammo_less": "Mniej amunicji",
   "startrader.outfit.ammo_more": "Więcej amunicji",
   "startrader.outfit.if_installed": "Po montażu",

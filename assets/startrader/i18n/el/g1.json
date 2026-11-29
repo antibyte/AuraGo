@@ -77,7 +77,7 @@
   "startrader.outfit.replace_ammo": "Να αντικατασταθεί {old} με {new}; Ο γεμάτος γεμιστήρας κοστίζει {ammo} επιπλέον. Επιστροφή {refund}.",
   "startrader.outfit.install_ammo_note": "Περιλαμβάνει {ammo} για γεμάτο γεμιστήρα.",
   "startrader.outfit.remove_title": "Αφαίρεση εξαρτήματος;",
-  "startrader.outfit.remove_confirm": "Να αφαιρεθεί {item}; Επιστροφή {credits}.",
+  "startrader.outfit.remove_confirm": "Αφαίρεση: {item}; Επιστροφή {credits}.",
   "startrader.outfit.ammo_less": "Λιγότερα βλήματα",
   "startrader.outfit.ammo_more": "Περισσότερα βλήματα",
   "startrader.outfit.if_installed": "Αν τοποθετηθεί",

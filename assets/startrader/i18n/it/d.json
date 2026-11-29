@@ -279,7 +279,7 @@
   "startrader.dlg.boarded.aboard.generous": "Sali a bordo. La stiva contiene {cargo}. Prendi quello che ti serve.",
   "startrader.dlg.boarded.aboard.greedy": "Colpo grosso. La stiva contiene {cargo}. Tutto tuo.",
   "startrader.dlg.boarded.aboard.shrewd": "Inventario: {cargo}. Prendi ciò che rende.",
-  "startrader.dlg.boarded.aboard.naive": "La nave è priva di equipaggio. A bordo c'è {cargo}. Dobbiamo davvero prenderlo?",
+  "startrader.dlg.boarded.aboard.naive": "La nave è priva di equipaggio. A bordo: {cargo}. Dobbiamo davvero prenderlo?",
   "startrader.dlg.boarded.aboard.hothead": "Stiva: {cargo}. Afferralo prima che arrivi qualcuno!",
   "startrader.dlg.boarded.aboard.jovial": "Una stiva allegra, la tua: {cargo}. Serviti pure!",
   "startrader.dlg.boarded.aboard.c.take_all": "Prendi tutto",
