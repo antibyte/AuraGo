@@ -100,5 +100,67 @@
     // phase(c): the position in the cycle, 0 up to 1.
     function phase(c) { return c - Math.floor(c); }
 
-    SM.walk = { FALLBACK_STRIDE: FALLBACK_STRIDE, strideOf: strideOf, planner: planner, walkAt: walkAt, START: START, SETTLE: SETTLE, cycles: cycles, weight: weight, phase: phase };
+    var MAX_FOOTFALLS = 40;     // at most this many steps for one walking beat (the Go sfxEventBound pins the same number)
+    var FOOT_AFTER = 0.05;      // seconds: a footfall falls strictly after the start of the walk plus this
+    var FOOT_LEAD = 0.03;       // seconds: a footstep sound starts this much before the contact, less its impact
+    var NO_STEP_EASES = { 'back-out': true, 'bounce-out': true };   // these eases overshoot or bounce: the distance is not monotone
+
+    // ranOver(track, iv): true when a segment of the track inside the walk uses an ease that does not move the actor on.
+    function ranOver(track, iv) {
+        var segs = track && track.segs ? track.segs : [];
+        for (var i = 0; i < segs.length; i++) if (NO_STEP_EASES[segs[i].ease] && segs[i].t1 > iv.t0 && segs[i].t0 < iv.t1) return true;
+        return false;
+    }
+
+    // footfalls(scene, entity, iv, cat): the steps of one walking interval, [{t, k}] in scene time with k the footfall index.
+    // A foot lands wherever the cycles cross n + c for a contact c of the character (its walk.contacts, else 0 and 0.5) and
+    // n = 0, 1, ...: strictly after t0 + 0.05 s, up to t1, while the actor is visible (alpha > 0.05), at most MAX_FOOTFALLS.
+    // The time is found by bisection (40 steps) on the distance |P(t) - P(t0)|, which is monotone for the eases that remain
+    // (back-out and bounce-out give no steps). scene is the compiled scene; the clock only needs the entity and the interval.
+    function footfalls(scene, entity, iv, cat) {
+        var out = [];
+        if (!entity || !iv || !hasStride(iv) || !(iv.t1 > iv.t0) || ranOver(entity.x, iv) || ranOver(entity.y, iv)) return out;
+        var stride = iv.data.stride, total = distance(entity, iv, iv.t1) / stride;
+        var ch = cat && cat.byId ? cat.byId[entity.character] : null;
+        var contacts = ch && ch.walk && Array.isArray(ch.walk.contacts) && ch.walk.contacts.length ? ch.walk.contacts.slice() : [0, 0.5];
+        contacts.sort(function (a, b) { return a - b; });
+        for (var n = 0; n <= total && out.length < MAX_FOOTFALLS; n++) {
+            for (var i = 0; i < contacts.length && out.length < MAX_FOOTFALLS; i++) {
+                var target = n + contacts[i];
+                if (target > total) break;
+                var lo = iv.t0, hi = iv.t1;
+                for (var it = 0; it < 40; it++) {
+                    var mid = (lo + hi) / 2;
+                    if (distance(entity, iv, mid) / stride >= target) hi = mid; else lo = mid;
+                }
+                if (hi <= iv.t0 + FOOT_AFTER) continue;
+                if (SM.scene.evalEntity(entity, hi).alpha <= 0.05) continue;
+                out.push({ t: hi, k: out.length });
+            }
+        }
+        return out;
+    }
+
+    // stepEvents(o): the step sounds of a storyboard scene, [{ref, t, take}] in scene time. o = {sceneId, scene, log, entry,
+    // cat, lastTake}: entry is the catalog entry of sfx.step-<surface>, log the scene's beat log. Each enter, exit and walk
+    // beat of a v3 actor has the walking interval that starts with it; its footfalls give one event each, at the footfall minus
+    // 0.03 s minus the impact of the take (never before 0).
+    function stepEvents(o) {
+        var out = [];
+        o.log.forEach(function (row) {
+            var e = row.tgt;
+            if (row.kind !== 'enter' && row.kind !== 'exit' && row.kind !== 'walk') return;
+            if (!e || e.type !== 'actor' || !e.v3 || !e.walks) return;
+            var iv = null;
+            for (var i = 0; i < e.walks.list.length; i++) if (Math.abs(e.walks.list[i].t0 - row.start) < 1e-9) iv = e.walks.list[i];
+            if (!iv) return;
+            footfalls(o.scene, e, iv, o.cat).forEach(function (f) {
+                var pick = SM.motion.pickTake(o.sceneId, row.j, o.entry, f.k, o.lastTake);
+                out.push({ ref: o.entry.id, t: Math.max(0, f.t - FOOT_LEAD - pick.impact), take: pick.take });
+            });
+        });
+        return out;
+    }
+
+    SM.walk = { FALLBACK_STRIDE: FALLBACK_STRIDE, strideOf: strideOf, planner: planner, walkAt: walkAt, START: START, SETTLE: SETTLE, cycles: cycles, weight: weight, phase: phase, MAX_FOOTFALLS: MAX_FOOTFALLS, footfalls: footfalls, stepEvents: stepEvents };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

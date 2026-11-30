@@ -551,6 +551,9 @@
 
         var popEntry = c.story && c.story.style && c.story.style.auto_sfx === true ? S.sfxEntry(cat, 'sfx.pop') : null;
         if (popEntry) sfxEvents = sfxEvents.concat(SM.motion.autoSfxEvents({ sceneId: sid, log: log, beats: beats, entry: popEntry, lastTake: lastTake }));
+        // composition v3 with Auto-SFX: the footsteps of every walk on a floor that has a surface (SM.walk.footfalls)
+        var stepEntry = composeV3 && c.story.style && c.story.style.auto_sfx === true && c.env && c.env.surface ? S.sfxEntry(cat, 'sfx.step-' + c.env.surface) : null;
+        if (stepEntry) sfxEvents = sfxEvents.concat(SM.walk.stepEvents({ sceneId: sid, scene: scene, log: log, entry: stepEntry, cat: cat, lastTake: lastTake }));
 
         // composition v2: a scene without its own camera pushes in slowly onto the speaker (or the hero prop)
         // composition v3: the automatic cut plan (medium on the speaker while they talk, then wide) replaces the push-in

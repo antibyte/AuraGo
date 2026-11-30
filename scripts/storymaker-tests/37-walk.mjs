@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import path from 'node:path';
 import * as THREE from 'three';
 import { loadSkeleton } from '../pet-skeleton.mjs';
-import { loadPlayer, readJSON, root } from '../storymaker-test-support.mjs';
+import { loadPlayer, plain, readJSON, root } from '../storymaker-test-support.mjs';
 import { t } from '../storymaker-test-context.mjs';
 
 const { check, near, catalog, firewall, bundleScene } = t;
@@ -222,4 +222,95 @@ check('the three 3D characters carry a measured walk (stride_px, two contacts) i
     }
     assert.equal(SM.walk.strideOf(real.entries.find(e => e.id === 'char.hoodie'), { speed: 16, period: 1 }, 0.5, 2), 313);
     near(SM.walk.strideOf({}, { speed: 16, period: 1 }, 1, 1), 307.2, 1e-9);
+});
+
+// ---- footsteps: SM.walk.footfalls and the step sounds of a v3 story with auto_sfx on a floor with a surface
+function stepCatalog(surface, stride) {
+    const c = JSON.parse(JSON.stringify(catalog));
+    const env = c.entries.find(e => e.id === 'env.plain-stage');
+    if (surface) env.surface = surface; else delete env.surface;
+    const pop = c.entries.find(e => e.id === 'sfx.pop');
+    for (const s of ['wood', 'concrete', 'carpet', 'grass']) {
+        const e = JSON.parse(JSON.stringify(pop));
+        Object.assign(e, { id: 'sfx.step-' + s, name: 'sfx.step-' + s, file: 'sfx/step-' + s + '_1.wav', impact_ms: 2.5, takes: [1, 2, 3, 4].map(n => ({ file: 'sfx/step-' + s + '_' + n + '.wav', dur_ms: 120, onset_ms: 0, peak_ms: n, impact_ms: n, l50_lufs: -18, true_peak_dbtp: -3 })) });
+        c.entries.push(e);
+    }
+    c.entries.find(e => e.id === 'char.office-woman-1').walk = { stride_px: stride || 200, contacts: [0.1, 0.6] };
+    return c;
+}
+const stepsOf = (out, id) => plain(out.report.audio_events).filter(e => e.kind === 'sfx' && e.ref.startsWith('sfx.step-') && (!id || e.ref === id));
+const BO_WALK = [{ do: 'walk', who: 'bo', to: 'left', ease: 'linear' }];
+
+check('footfalls: strictly increasing, one per crossing of n + contact, at the right distance; none before t0 + 0.05 s', () => {
+    const raw = stepCatalog('wood'), cat = SM.scene.indexCatalog(raw), out = SM.compile(film('v3', BO_WALK, { auto_sfx: true }), {}, raw);
+    const bo = actor(out, 'bo'), iv = bo.walks.list[0], stride = iv.data.stride;
+    const ff = SM.walk.footfalls(sceneOf(out), bo, iv, cat);
+    const total = Math.hypot(bo.x.at(iv.t1) - bo.x.at(iv.t0), bo.y.at(iv.t1) - bo.y.at(iv.t0)) / stride;
+    // a linear walk covers `total` cycles evenly: the contact at cycle n + c falls at t0 + (n + c) / total x (t1 - t0)
+    const expect = []; for (let n = 0; n <= total; n++) for (const c of [0.1, 0.6]) if (n + c <= total && iv.t0 + (n + c) / total * (iv.t1 - iv.t0) > iv.t0 + 0.05) expect.push(n + c);
+    assert.ok(expect.length >= 4, 'the walk has several steps: ' + expect.length);
+    assert.equal(ff.length, expect.length);
+    ff.forEach((f, i) => {
+        assert.equal(f.k, i);
+        if (i) assert.ok(f.t > ff[i - 1].t);
+        assert.ok(f.t > iv.t0 + 0.05 && f.t <= iv.t1 + 1e-9);
+        near(Math.hypot(bo.x.at(f.t) - bo.x.at(iv.t0), bo.y.at(f.t) - bo.y.at(iv.t0)) / stride, expect[i], 1e-6, 'cycles at footfall ' + i);
+    });
+    // without a measured walk the contacts are 0 and 0.5; the cycle 0 contact falls at t0 and is dropped (not after t0 + 0.05)
+    const plainRaw = JSON.parse(JSON.stringify(raw)); delete plainRaw.entries.find(e => e.id === 'char.office-woman-1').walk;
+    const out2 = SM.compile(film('v3', BO_WALK, { auto_sfx: true }), {}, plainRaw), bo2 = actor(out2, 'bo'), iv2 = bo2.walks.list[0];
+    const ff2 = SM.walk.footfalls(null, bo2, iv2, SM.scene.indexCatalog(plainRaw));
+    near(Math.hypot(bo2.x.at(ff2[0].t) - bo2.x.at(iv2.t0), bo2.y.at(ff2[0].t) - bo2.y.at(iv2.t0)) / iv2.data.stride % 1, 0.5, 1e-6, 'the first footfall is the 0.5 contact');
+    // an actor that is not visible does not step
+    bo.alpha.add(iv.t0, iv.t0, 0, 'linear');
+    assert.equal(SM.walk.footfalls(null, bo, iv, cat).length, 0, 'invisible');
+});
+
+check('footsteps: sfx.step-<surface> events at footfall - 0.03 s - impact, takes rotate, one per footfall', () => {
+    for (const [surface, ref] of [['wood', 'sfx.step-wood'], ['grass', 'sfx.step-grass']]) {
+        const raw = stepCatalog(surface), out = SM.compile(film('v3', BO_WALK, { auto_sfx: true }), {}, raw);
+        const bo = actor(out, 'bo'), iv = bo.walks.list[0], ff = SM.walk.footfalls(null, bo, iv, SM.scene.indexCatalog(raw));
+        const ev = stepsOf(out);
+        assert.equal(ev.length, ff.length);
+        assert.ok(ev.every(e => e.ref === ref && e.scene_id === 's1'));
+        ev.forEach((e, i) => {
+            near(e.start_ms, Math.max(0, ff[i].t - 0.03 - (e.take + 1) / 1000) * 1000, 1, 'event ' + i);
+            if (i) assert.notEqual(e.take, ev[i - 1].take, 'takes rotate');
+        });
+    }
+});
+
+check('footsteps: at most 40 per walking beat', () => {
+    const raw = stepCatalog('wood', 25), cat = SM.scene.indexCatalog(raw), beats = [{ do: 'walk', who: 'bo', to: 'left', ease: 'linear', duration: 6 }];
+    const out = SM.compile(film('v3', beats, { auto_sfx: true }), {}, raw), bo = actor(out, 'bo'), iv = bo.walks.list[0];
+    assert.equal(SM.walk.MAX_FOOTFALLS, 40);
+    const total = Math.hypot(bo.x.at(iv.t1) - bo.x.at(iv.t0), bo.y.at(iv.t1) - bo.y.at(iv.t0)) / iv.data.stride;
+    assert.ok(total * 2 > 41, 'the walk has more than 40 steps: ' + total * 2);
+    assert.equal(SM.walk.footfalls(null, bo, iv, cat).length, 40);
+    assert.equal(stepsOf(out).length, 40);
+});
+
+check('footsteps: none without v3, auto_sfx or a surface, none on a back-out walk', () => {
+    const run = (compose, style, surface, beats) => stepsOf(SM.compile(film(compose, beats || BO_WALK, style), {}, stepCatalog(surface))).length;
+    assert.ok(run('v3', { auto_sfx: true }, 'wood') > 0);
+    assert.equal(run('v2', { auto_sfx: true }, 'wood'), 0, 'v2');
+    assert.equal(run(undefined, { auto_sfx: true }, 'wood'), 0, 'no compose');
+    assert.equal(run('v3', {}, 'wood'), 0, 'auto_sfx off');
+    assert.equal(run('v3', { auto_sfx: false }, 'wood'), 0, 'auto_sfx false');
+    assert.equal(run('v3', { auto_sfx: true }, null), 0, 'no surface');
+    assert.equal(run('v3', { auto_sfx: true }, 'wood', [{ do: 'walk', who: 'bo', to: 'left', ease: 'back-out' }]), 0, 'back-out');
+    assert.equal(run('v3', { auto_sfx: true }, 'wood', [{ do: 'walk', who: 'bo', to: 'left', ease: 'bounce-out' }]), 0, 'bounce-out');
+    // enter and exit step too; a plain move does not walk
+    assert.ok(run('v3', { auto_sfx: true }, 'wood', [{ do: 'enter', who: 'anna', to: 'left' }]) > 0, 'enter');
+    assert.ok(run('v3', { auto_sfx: true }, 'wood', [{ do: 'exit', who: 'bo' }]) > 0, 'exit');
+    assert.equal(run('v3', { auto_sfx: true }, 'wood', [{ do: 'move', target: 'bo', to: 'left' }]), 0, 'move');
+});
+
+check('footsteps: the real catalog gives a v3 walk in the office carpet steps with the measured contacts of the character', () => {
+    const story = film('v3', BO_WALK, { auto_sfx: true });
+    story.cast[1].character = 'char.hoodie'; story.scenes[0].environment = 'env.office';
+    const out = SM.compile(story, {}, real), ev = stepsOf(out);
+    assert.ok(ev.length >= 4 && ev.every(e => e.ref === 'sfx.step-carpet'), 'steps on the office carpet: ' + ev.length);
+    story.scenes[0].environment = 'env.abstract-tech';
+    assert.equal(stepsOf(SM.compile(story, {}, real)).length, 0, 'abstract-tech is silent');
 });
