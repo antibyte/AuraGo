@@ -103,3 +103,69 @@ check('pop: a timeline without cuts, beat times or captions is judged too', () =
     delete tl.scenes; delete tl.captions;
     assert.equal(pops(probe({ 40: 0.3 }), tl).length, 1);
 });
+
+// ---- shot lints: small v3 fixtures through the real compile.
+const NARRATION = 'Eine Firewall prueft jedes Paket am {1}Eingang und leitet es dann weiter, wenn die Regeln es erlauben.';
+function scene(id, extra = {}) {
+    return {
+        id, environment: 'env.plain-stage', narration: NARRATION, speaker: 'anna',
+        actors: [{ cast: 'anna', at: 'left', pose: 'stand' }, { cast: 'bo', at: 'right', pose: 'stand' }], beats: [], ...extra
+    };
+}
+function story(scenes, compose = 'v3') {
+    return {
+        schema: 'storymaker/1', title: 'Shots', format: { aspect: '16:9', fps: 30 },
+        style: { palette: 'sunny', font: 'default', captions: true, compose },
+        cast: [{ id: 'anna', name: 'Anna', character: 'char.office-woman-1' }, { id: 'bo', name: 'Bo', character: 'char.office-woman-1' }],
+        scenes
+    };
+}
+const compile = s => SM.compile(s, {}, t.catalog);
+const codes = (out, code) => out.report.issues.filter(i => i.code === code);
+// a one-actor scene: the automatic cut plan needs two actors, so it has no cuts of its own
+const flat = (id, extra = {}) => scene(id, { actors: [{ cast: 'anna', at: 'left', pose: 'stand' }], ...extra });
+
+check('shot_monotony: five equal shots give one minor finding at /scenes naming the longest scene (s2: s1 has no entry overlap) and a cue phrase of its middle words', () => {
+    const scenes = [flat('s1'), flat('s2'), flat('s3'), flat('s4'), flat('s5')];
+    const list = codes(compile(story(scenes)), 'shot_monotony');
+    assert.equal(list.length, 1, JSON.stringify(list));
+    assert.equal(list[0].severity, 'minor');
+    assert.equal(list[0].path, '/scenes');
+    assert.match(list[0].fix, /^In scene s2 cut closer in the middle of the narration: add \{"do":"camera","op":"medium","target":"anna","cue_phrase":"und leitet"\} with patch_scene/);
+    assert.match(list[0].fix, /Mix short shots \(1 to 2 s\) with long ones \(4 to 6 s\)\.$/);
+});
+
+check('shot_monotony: the longest scene is named, and a varied film, four shots and a v2 film have none', () => {
+    const scenes = [flat('s1'), flat('s2'), flat('s3'), flat('s4'), flat('s5')];
+    scenes[2].narration = NARRATION + ' Dazu kommt eine zweite Pruefung der Ziele {2}und es gibt noch viel mehr zu sagen hier.';
+    const out = compile(story(scenes));
+    assert.equal(codes(out, 'shot_monotony').length, 0, 'one long shot breaks the monotony');
+    const same = [flat('s1'), flat('s2'), flat('s3'), flat('s4')];
+    assert.equal(codes(compile(story(same)), 'shot_monotony').length, 0, 'four shots');
+    const five = [flat('s1'), flat('s2'), flat('s3'), flat('s4'), flat('s5')];
+    assert.equal(codes(compile(story(five, 'v2')), 'shot_monotony').length, 0, 'v2');
+    assert.equal(codes(compile(story(five, '')), 'shot_monotony').length, 0, 'no compose level');
+});
+
+check('shot_monotony: the cut that the fix names makes the film varied', () => {
+    const scenes = [flat('s1'), flat('s2'), flat('s3'), flat('s4'), flat('s5')];
+    scenes[0].beats = [{ do: 'camera', op: 'medium', target: 'anna', cue: 1 }];
+    assert.equal(codes(compile(story(scenes)), 'shot_monotony').length, 0);
+});
+
+check('establishing_missing: a first shot that is not wide in a new place, with a cut, is minor at /scenes/i/camera; none at v2', () => {
+    const cut = { do: 'camera', op: 'close', target: 'anna', cue: 1 };
+    const scenes = [
+        scene('s1', { camera: { framing: 'medium' }, beats: [cut] }),
+        scene('s2', { camera: { framing: 'medium' }, beats: [cut] }),
+        scene('s3', { environment: 'env.office', camera: { framing: 'medium' }, beats: [cut] }),
+        scene('s4', { environment: 'env.office', camera: { framing: 'wide' }, beats: [cut] }),
+        flat('s5', { environment: 'env.plain-stage', camera: { framing: 'medium' } })
+    ];
+    const list = codes(compile(story(scenes)), 'establishing_missing');
+    assert.deepEqual(plain(list.map(i => i.path)), ['/scenes/0/camera', '/scenes/2/camera'], 'new places only: the first scene and the office; s2 shares the stage, s4 is wide, s5 has no cut');
+    assert.equal(list[0].severity, 'minor');
+    assert.equal(list[0].scene_id, 's1');
+    assert.equal(list[0].fix, 'Show the new place whole before the first cut: patch_scene with {"camera":{"framing":"wide"}}. Keep the cut beats.');
+    assert.equal(codes(compile(story(scenes, 'v2')), 'establishing_missing').length, 0);
+});

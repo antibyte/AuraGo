@@ -5078,6 +5078,9 @@
     var DEAD_STRETCH_SECONDS = 3, HOOK_SECONDS = 0.5, FONT_FLOOR = 0.026, MONOTONY_SHOWS = 3, MAX_TRANSITION_KINDS = 5, EPSILON = 1e-6;
     var SECONDARY_STYLES = { caption: true, label: true };
 
+    // Shot lints (v3 only): a film of at least MONOTONY_SHOTS shots whose lengths all lie within MONOTONY_BAND of the median.
+    var MONOTONY_SHOTS = 5, MONOTONY_BAND = 0.2, WIDE_ZOOM = 1.1;
+
     function seconds(v) { return v.toFixed(1); }
 
     function landingOf(entry) { return entry.landing === null || entry.landing === undefined ? entry.start : entry.landing; }
@@ -5155,7 +5158,70 @@
         return out;
     }
 
-    // film(c): c = {scenesIn, plans, first}. first = {id, narrated, log} describes scene 1 (its schedule log is empty for a code
+    // shots(scenes, fps) = every shot of the film as {scene, from, to} in seconds: from a scene's settled frame, or from a cut, to
+    // the next cut or to the next scene's start frame (the film end for the last one).
+    function shots(scenes, fps) {
+        var out = [], sched = { scenes: scenes };
+        scenes.forEach(function (sc, i) {
+            var from = SM.schedule.settledFrame(sched, i) / fps, end = (i + 1 < scenes.length ? scenes[i + 1].start_frame : sc.end_frame) / fps;
+            var marks = [from];
+            (sc.cuts || []).forEach(function (t) {
+                var abs = sc.start_frame / fps + t;
+                if (abs > marks[marks.length - 1] + EPSILON && abs < end - EPSILON) marks.push(abs);
+            });
+            marks.push(end);
+            for (var k = 0; k + 1 < marks.length; k++) out.push({ scene: i, from: marks[k], to: marks[k + 1] });
+        });
+        return out;
+    }
+
+    // middleWords(text) = the two middle words of a narration with its cue markers and punctuation stripped, or '' under two words.
+    function middleWords(text) {
+        var words = String(text || '').replace(/\{\/?\d+\}/g, ' ').split(/[^\p{L}\p{N}\p{M}]+/u).filter(Boolean);
+        if (words.length < 2) return '';
+        var mid = Math.floor(words.length / 2);
+        return words[mid - 1] + ' ' + words[mid];
+    }
+
+    // shotLints(c) = shot_monotony and establishing_missing; c = {scenesIn, scenes (compiled), fps}.
+    function shotLints(c) {
+        var out = [], fps = c.fps, list = shots(c.scenes, fps);
+        if (list.length >= MONOTONY_SHOTS) {
+            var lengths = list.map(function (s) { return s.to - s.from; }).sort(function (a, b) { return a - b; });
+            var mid = lengths.length >> 1, median = lengths.length % 2 ? lengths[mid] : (lengths[mid - 1] + lengths[mid]) / 2;
+            if (lengths.every(function (v) { return Math.abs(v - median) <= MONOTONY_BAND * median + EPSILON; })) {
+                var pick = null;
+                c.scenes.forEach(function (sc, i) {
+                    var src = c.scenesIn[i], actors = src && src.kind !== 'code' && src.actors || [];
+                    if (!actors.length || !middleWords(src.narration)) return;
+                    if (!pick || sc.end_frame - sc.start_frame > pick.frames) {
+                        var speaker = actors.some(function (a) { return a.cast === src.speaker; }) ? src.speaker : actors[0].cast;
+                        pick = { id: sc.id, frames: sc.end_frame - sc.start_frame, actor: speaker, phrase: middleWords(src.narration) };
+                    }
+                });
+                if (pick) {
+                    out.push(SM.plan.issue('minor', null, '/scenes', 'shot_monotony', 'All ' + list.length + ' shots of the film are about ' + seconds(median) + ' s long.',
+                        { fix: 'In scene ' + pick.id + ' cut closer in the middle of the narration: add {"do":"camera","op":"medium","target":"' + pick.actor + '","cue_phrase":"' + pick.phrase + '"} with patch_scene and the whole beats list. Mix short shots (1 to 2 s) with long ones (4 to 6 s).' }));
+                }
+            }
+        }
+        var envPrev = null;
+        c.scenes.forEach(function (sc, i) {
+            var src = c.scenesIn[i];
+            if (!src || src.kind === 'code') return;
+            var envId = src.environment || envPrev || 'env.plain-stage', fresh = i === 0 || envId !== envPrev;
+            envPrev = envId;
+            if (!fresh || !(sc.cuts || []).length || !sc.camera) return;
+            var first = SM.schedule.settledFrame({ scenes: c.scenes }, i) / fps - sc.start_frame / fps;
+            if (SM.camera.at(sc.camera, first).zoom >= WIDE_ZOOM) {
+                out.push(SM.plan.issue('minor', sc.id, '/scenes/' + i + '/camera', 'establishing_missing', 'The first shot of this new place is not wide.',
+                    { fix: 'Show the new place whole before the first cut: patch_scene with {"camera":{"framing":"wide"}}. Keep the cut beats.' }));
+            }
+        });
+        return out;
+    }
+
+    // film(c): c = {scenesIn, plans, first, scenes, fps, v3}. first = {id, narrated, log} describes scene 1 (its schedule log is empty for a code
     // scene). The first scene plays no transition (plan.js transitionFor), so it does not count as a kind.
     function film(c) {
         var out = [], entries = [], kinds = {};
@@ -5187,10 +5253,11 @@
         if (count > MAX_TRANSITION_KINDS) {
             out.push(SM.plan.issue('minor', null, '/scenes', 'transition_variety', 'The film uses ' + count + ' transition kinds; ' + MAX_TRANSITION_KINDS + ' or fewer read as a style.'));
         }
+        if (c.v3 && c.scenes) out.push.apply(out, shotLints({ scenesIn: c.scenesIn, scenes: c.scenes, fps: c.fps }));
         return out;
     }
 
-    SM.lint = { scene: scene, film: film };
+    SM.lint = { scene: scene, film: film, shots: shots };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 
 ;
@@ -5596,7 +5663,7 @@
         });
         if (scenes.some(function (s) { return s.kind === 'code'; }) && catalog && catalog.rig && catalog.rig.file) needs['catalog:' + catalog.rig.file] = true;
 
-        issues.push.apply(issues, SM.lint.film({ scenesIn: scenesIn, plans: plans, first: firstScene }));
+        issues.push.apply(issues, SM.lint.film({ scenesIn: scenesIn, plans: plans, first: firstScene, scenes: scenes, fps: fps, v3: SM.compose.isV3(story) }));
 
         var frameCount = 0;
         scenes.forEach(function (s) { if (s.end_frame > frameCount) frameCount = s.end_frame; });
