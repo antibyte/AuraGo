@@ -231,6 +231,7 @@ func packetFill(ctx context.Context, packet map[string]any, story *Story, sceneI
 		"words":       WordCount(StripMarkers(sc.Narration)),
 		"word_budget": packetWordBudget(project.Template, job.TargetSeconds, len(story.Scenes)),
 	}
+	packetPlan(packet, project, sc.ID)
 	if index > 0 {
 		packet["previous_environment"] = story.Scenes[index-1].Environment
 		packet["previous_scene"] = packetPreviousScene(&story.Scenes[index-1])
@@ -264,6 +265,17 @@ func packetFill(ctx context.Context, packet map[string]any, story *Story, sceneI
 	return nil
 }
 
+// packetPlan adds the plan of the outline: the logline at the top level and the intent of this scene. Both are left out when the
+// outline gave none, so a project without a plan gets the packet it always had.
+func packetPlan(packet map[string]any, project Project, sceneID string) {
+	if project.Logline != "" {
+		packet["logline"] = project.Logline
+	}
+	if intent := project.Intents[sceneID]; intent != "" {
+		packet["scene"].(map[string]any)["intent"] = intent
+	}
+}
+
 const packetFreeNoVoiceNote = "No voice is ready, so viewers may read instead of listen. Still write the narration, and draw one short text line in each scene."
 
 // packetFreeFill adds the fields of one scene's fill loop in a free project: the narration and its neighbours. There is no
@@ -292,6 +304,7 @@ func packetFreeFill(ctx context.Context, packet map[string]any, story *Story, sc
 		"words":       WordCount(StripMarkers(sc.Narration)),
 		"word_budget": packetWordBudget(project.Template, job.TargetSeconds, len(story.Scenes)),
 	}
+	packetPlan(packet, project, sc.ID)
 	if index > 0 {
 		prev := &story.Scenes[index-1]
 		packet["previous_scene"] = map[string]any{

@@ -107,3 +107,57 @@ func TestProjectWithoutPlanFieldsStillLoads(t *testing.T) {
 		t.Errorf("empty plan fields must stay out of project.json: %s (%v)", b, err)
 	}
 }
+
+func planPacketBytes(t *testing.T, s *Studio, compact bool) (int, map[string]any) {
+	t.Helper()
+	packet, err := s.Packet(context.Background(), compact)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := json.Marshal(packet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return len(b), packet
+}
+
+func TestFillPacketsCarryLoglineAndIntentWithinBudget(t *testing.T) {
+	ctx := context.Background()
+	latinLogline, latinIntent := strings.Repeat("a", 160), strings.Repeat("b", 80)
+	cjkLogline, cjkIntent := strings.Repeat("映", 160), strings.Repeat("画", 80)
+	rigs := map[string]func(*testing.T) (*Studio, *ProjectStore, string){
+		"catalog": func(t *testing.T) (*Studio, *ProjectStore, string) {
+			s, ps, id := newStudioWriteRig(t, nil)
+			saveFixture(t, ps, id, "agent-firewall-run")
+			return s, ps, id
+		},
+		"free": newFreeStudioRig,
+	}
+	for name, rig := range rigs {
+		for _, compact := range []bool{false, true} {
+			s, ps, id := rig(t)
+			s.SetPhase(PhaseFill, "s1")
+			before, plain := planPacketBytes(t, s, compact)
+			if _, has := plain["logline"]; has {
+				t.Errorf("%s: a project without a plan must not get a logline key", name)
+			}
+			if scene, _ := plain["scene"].(map[string]any); scene["intent"] != nil {
+				t.Errorf("%s: a project without a plan must not get an intent key", name)
+			}
+			for _, c := range []struct{ label, logline, intent string }{{"latin", latinLogline, latinIntent}, {"cjk", cjkLogline, cjkIntent}} {
+				if err := ps.SetAgentPlan(ctx, id, c.logline, map[string]string{"s1": c.intent, "s2": "other scene"}); err != nil {
+					t.Fatal(err)
+				}
+				after, packet := planPacketBytes(t, s, compact)
+				scene, _ := packet["scene"].(map[string]any)
+				if packet["logline"] != c.logline || scene["intent"] != c.intent {
+					t.Fatalf("%s %s compact=%v: logline %v, intent %v", name, c.label, compact, packet["logline"] != nil, scene["intent"] != nil)
+				}
+				t.Logf("%s %s compact=%v: +%d bytes", name, c.label, compact, after-before)
+				if grow := after - before; grow <= 0 || grow > 800 {
+					t.Errorf("%s %s compact=%v: packet grew by %d bytes, the cap is 800", name, c.label, compact, grow)
+				}
+			}
+		}
+	}
+}
