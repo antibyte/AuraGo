@@ -793,6 +793,22 @@
                 const pick = sp && { id: sp.id, s: sp.s, x: sp.x, y: sp.y, psi: sp.psi, lateral: sp.lateral, dir: sp.dir, state: sp.state, speed: sp.speed, Lh: sp.Lh, o: sp.o, onHalf: sp.onHalf, hitAt: sp.hitAt };
                 return { spot: AD.spiderSpot(race.track), feature: pick || null, render: rs && rs.spider || null };
             },
+            /* The simulated zombie and the renderer's state for it. */
+            zombie() {
+                if (!race) return null;
+                const z = race.features && race.features.zombies && race.features.zombies[0];
+                const rs = renderer && renderer.stats ? renderer.stats() : null;
+                const pick = z && { id: z.id, s: z.s, side: z.side, lat: z.lat, x: z.x, y: z.y, z: z.z, psi: z.psi, phase: z.phase, state: z.state, gait: z.gait, clip: z.clip, speed: z.speed, hitAt: z.hitAt };
+                return { spot: AD.zombieSpot(race.track), feature: pick || null, render: rs && rs.zombie || null };
+            },
+            /* Player metresBefore on the track before the zombie spot (default 120 m), speed in m/s (default 0). */
+            warpToZombie(metresBefore, speed) {
+                const spot = race ? AD.zombieSpot(race.track) : null;
+                if (spot === null) return false;
+                debug.warp((spot - (metresBefore === undefined ? 120 : metresBefore)) / race.track.length);
+                race.cars[0].v.vx = speed || 0;
+                return true;
+            },
             /* Player metresBefore on the track before the spider spot (default 120 m), speed in m/s (default 0). */
             warpToSpider(metresBefore, speed) {
                 const spot = race ? AD.spiderSpot(race.track) : null;
@@ -1002,6 +1018,8 @@
             warp(fraction) { const d = currentDebug(); if (d) d.warp(fraction); },
             landmarks() { const d = currentDebug(); return d ? d.landmarks() : null; },
             spider() { const d = currentDebug(); return d ? d.spider() : null; },
+            zombie() { const d = currentDebug(); return d ? d.zombie() : null; },
+            warpToZombie(metresBefore, speed) { const d = currentDebug(); return d ? d.warpToZombie(metresBefore, speed) : false; },
             warpToSpider(metresBefore, speed) { const d = currentDebug(); return d ? d.warpToSpider(metresBefore, speed) : false; },
             give(id) { const d = currentDebug(); if (d) d.give(id); },
             fire() { const d = currentDebug(); if (d) d.fire(); },

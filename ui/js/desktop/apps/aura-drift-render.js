@@ -688,9 +688,9 @@
                 c.beginPath(); c.arc(1.4 * k, 0, 0.45 * k, 0, Math.PI * 2); c.fill();
                 c.restore();
             }
-            for (const sp of fs.spiders || []) {
-                const [sx, sy] = worldToScreen(sp.x, sp.y, cam);
-                if (onScreen(sx, sy, 90) && AD.drawSpider2D) { c.save(); c.translate(sx, sy); c.rotate(sp.psi || 0); AD.drawSpider2D(c, k); c.restore(); }
+            for (const sp of (fs.spiders || []).concat(fs.zombies || [])) {
+                const [sx, sy] = worldToScreen(sp.x, sp.y, cam), draw = sp.kind === 'zombie' ? AD.drawZombie2D : AD.drawSpider2D;
+                if (onScreen(sx, sy, 90) && draw) { c.save(); c.translate(sx, sy); c.rotate(sp.psi || 0); draw(c, k); c.restore(); }
             }
             for (const crossing of fs.crossings) {
                 const [sx, sy] = worldToScreen(crossing.x, crossing.y, cam);

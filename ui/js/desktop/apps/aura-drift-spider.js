@@ -29,6 +29,7 @@
         g.setIndex(idx);
         return g;
     }
+    AD.mergeGeometryParts = mergeParts;
 
     function buildStandIn(T) {
         const parts = [], up = new T.Vector3(0, 1, 0);

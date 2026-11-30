@@ -137,7 +137,7 @@
         let baseSunPower = 3, baseEnv = 1, wxDim = 0, wxGlare = 0;
         const baseSunCol = new T.Color(0xffffff), baseFogCol = new T.Color(0xd9c8b4), flashCol = new T.Color('#bcd8ff');
         let actors = null, carLights = null, terrain = null, road = null, sky = null, props = null, envFx = null, fx = null, fallback = null;
-        let post = null, realPost = null, petDecor = null, landmarks = null, spider = null, roadside = null, shows = [];
+        let post = null, realPost = null, petDecor = null, landmarks = null, spider = null, zombie = null, roadside = null, shows = [];
         let shadowMode = '', discoCount = 0;
 
         AD.assets.acquire();
@@ -304,9 +304,9 @@
         /* ---- per-track objects ------------------------------------------- */
         function stop(mod) { if (mod && typeof mod.dispose === 'function') { try { mod.dispose(); } catch (_) { /* partial module */ } } }
         function disposeTrack() {
-            stop(actors); stop(carLights); stop(terrain); stop(road); stop(sky); stop(props); stop(envFx); stop(fx); stop(fallback); stop(petDecor); stop(landmarks); stop(spider); stop(roadside);
+            stop(actors); stop(carLights); stop(terrain); stop(road); stop(sky); stop(props); stop(envFx); stop(fx); stop(fallback); stop(petDecor); stop(landmarks); stop(spider); stop(zombie); stop(roadside);
             for (const m of [terrain, road]) if (m && m.group) m.group.removeFromParent();
-            actors = carLights = terrain = road = sky = props = envFx = fx = fallback = petDecor = landmarks = spider = roadside = null;
+            actors = carLights = terrain = road = sky = props = envFx = fx = fallback = petDecor = landmarks = spider = zombie = roadside = null;
             wetness = 0; discoCount = 0;
         }
         function buildTrack() {
@@ -329,6 +329,7 @@
             if (typeof AD.createPetDecor === 'function') petDecor = AD.createPetDecor(T, scene, track, glq, terrain && terrain.group);
             if (typeof AD.createLandmarks === 'function') landmarks = AD.createLandmarks(T, scene, track, glq, terrain && terrain.group);
             if (typeof AD.createSpider === 'function') spider = AD.createSpider(T, scene, track, glq, terrain && terrain.group);
+            if (typeof AD.createZombieView === 'function') zombie = AD.createZombieView(T, scene, track, glq);
             if (AD.createRoadsideShow) roadside = AD.createRoadsideShow(T, scene, shows, terrain?.group);
             if (!terrain && !sky) fallback = makeFallback();
             actors = AD.createActors(T, scene, glq);
@@ -572,6 +573,7 @@
                 if (petDecor) petDecor.setQuality(glq);
                 if (landmarks) landmarks.setQuality(glq);
                 if (spider) spider.setQuality(glq);
+                if (zombie) zombie.setQuality(glq);
                 if (carLights) carLights.setQuality(glq);
                 if (show) show.rig && show.rig.setGl(glq);
                 if (realPost) realPost.setQuality(glq);
@@ -631,6 +633,7 @@
                 if (petDecor) petDecor.update(pose, r, dt, reduced);
                 if (landmarks) landmarks.update(pose, r, dt, reduced);
                 if (spider) spider.update(pose, r, dt, reduced);
+                if (zombie) zombie.update(pose, r, dt, reduced);
                 if (roadside) roadside.update(pose.eye, reduced ? 0 : r.time);
                 if (fx && fx.setReducedMotion) fx.setReducedMotion(reduced);
                 if (fx && fx.update) fx.update(dt, pose);
@@ -700,7 +703,7 @@
                     standIns: AD.assets.stats().standIns + (ps && ps.standIns ? ps.standIns : 0),
                     wetness: wetness, chunks: ts ? ts.chunks || 0 : 0, projection: projection, tier: tier,
                     petDecor: petDecor ? petDecor.stats() : null,
-                    landmarks: landmarks ? landmarks.stats() : null, spider: spider ? spider.stats() : null
+                    landmarks: landmarks ? landmarks.stats() : null, spider: spider ? spider.stats() : null, zombie: zombie ? zombie.stats() : null
                 };
             },
             /* Draw-call accounting for tuning: visible meshes per scene child, main pass and shadow pass. */
