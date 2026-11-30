@@ -327,6 +327,7 @@ func studioOutline(ctx context.Context, s *Studio, args map[string]any) StudioRe
 	s.template = template
 	// The story is the checkpoint and this is only a record, so like touch a failure is not reported.
 	_ = s.deps.Projects.SetAgentMeta(ctx, s.job.ProjectID, target, s.job.Audience, template)
+	_ = s.deps.Projects.SetAgentPlan(ctx, s.job.ProjectID, logline, intents)
 
 	warnings := studioNonErrors(found)
 	if over {
@@ -347,7 +348,6 @@ func studioOutline(ctx context.Context, s *Studio, args map[string]any) StudioRe
 		answer["clipped"] = clips
 		answer["clipped_note"] = outlineClipNote
 	}
-	_, _ = logline, intents
 	answer["next_action"] = "The outline is saved. This phase is done: stop."
 	return studioOK(answer)
 }

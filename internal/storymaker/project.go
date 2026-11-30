@@ -66,16 +66,18 @@ func ETag(data []byte) string { return desktop.NoteVersion(data) }
 
 // Project is the project record in project.json and in the API.
 type Project struct {
-	ID            string    `json:"id"`
-	Title         string    `json:"title"`
-	Aspect        string    `json:"aspect"`
-	FPS           int       `json:"fps"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
-	TargetSeconds int       `json:"target_seconds,omitempty"`
-	Audience      string    `json:"audience,omitempty"`
-	Template      string    `json:"template,omitempty"`
-	Mode          string    `json:"mode,omitempty"` // "free" or empty (catalog); set at creation only
+	ID            string            `json:"id"`
+	Title         string            `json:"title"`
+	Aspect        string            `json:"aspect"`
+	FPS           int               `json:"fps"`
+	CreatedAt     time.Time         `json:"created_at"`
+	UpdatedAt     time.Time         `json:"updated_at"`
+	TargetSeconds int               `json:"target_seconds,omitempty"`
+	Audience      string            `json:"audience,omitempty"`
+	Template      string            `json:"template,omitempty"`
+	Logline       string            `json:"logline,omitempty"` // the film in one sentence, from the latest accepted outline
+	Intents       map[string]string `json:"intents,omitempty"` // scene id to intent (feeling and camera), from the same outline
+	Mode          string            `json:"mode,omitempty"`    // "free" or empty (catalog); set at creation only
 }
 
 // CodeSceneStatus is the bundle state of one code scene.
@@ -272,6 +274,30 @@ func (p *ProjectStore) touch(ctx context.Context, id string, story []byte) {
 			return
 		}
 	}
+}
+
+// SetAgentPlan records the logline and the scene intents of the latest accepted outline in project.json. It replaces both, so an
+// outline that plans nothing clears them. It retries a write that lost a race.
+func (p *ProjectStore) SetAgentPlan(ctx context.Context, id, logline string, intents map[string]string) error {
+	if len(intents) == 0 {
+		intents = nil
+	}
+	for attempt := 0; attempt < 3; attempt++ {
+		pr, etag, err := p.readProject(ctx, id)
+		if err != nil {
+			return err
+		}
+		pr.Logline, pr.Intents = logline, intents
+		b, err := encodeProject(pr)
+		if err != nil {
+			return err
+		}
+		_, err = p.st.WriteFile(ctx, p.file(id, "project.json"), b, etag)
+		if !errors.Is(err, ErrConflict) {
+			return err
+		}
+	}
+	return ErrConflict
 }
 
 // SetAgentMeta records the agent's length target, audience and template in project.json. These
