@@ -535,9 +535,10 @@
                 issues.push(P.issue('warning', sid, beatPath(j, 'cue'), 'cue_late', 'The previous beat on this target still runs at marker {' + b.cue + '}; this beat lands at ' + (start + lead).toFixed(2) + ' s.', { at_seconds: start + lead }));
             }
             if (b.do === 'say') { start = sayStart(b, j, start); end = start + dur; }
+            var walks0 = tgt && tgt.walks ? tgt.walks.list.length : 0;
             spec.run(b, j, start, dur, tgt);
             if (tgt) lastEnd.set(tgt, Math.max(lastEnd.get(tgt) || 0, end));
-            var me = { j: j, kind: b.do, tgt: tgt, start: start, dur: dur, end: end, landing: SM.motion.isArrival(b) ? start + lead : null, cued: cueT !== undefined };
+            var me = { j: j, kind: b.do, tgt: tgt, start: start, dur: dur, end: end, landing: SM.motion.isArrival(b) ? start + lead : null, cued: cueT !== undefined, walk: tgt && tgt.walks && tgt.walks.list.length > walks0 ? tgt.walks.list[tgt.walks.list.length - 1] : null };
             log.push(me);
             cursor = byPrev ? Math.max(cursor, end) : end;
             if (!byPrev || end >= anchor.end) anchor = me;

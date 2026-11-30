@@ -2275,7 +2275,7 @@
 
     // stepEvents(o): the step sounds of a storyboard scene, [{ref, t, take}] in scene time. o = {sceneId, scene, log, entry,
     // cat, lastTake}: entry is the catalog entry of sfx.step-<surface>, log the scene's beat log. Each enter, exit and walk
-    // beat of a v3 actor has the walking interval that starts with it; its footfalls give one event each, at the footfall minus
+    // beat of a v3 actor has the walking interval that it added (row.walk); its footfalls give one event each, at the footfall minus
     // 0.03 s minus the impact of the take (never before 0).
     function stepEvents(o) {
         var out = [];
@@ -2283,8 +2283,7 @@
             var e = row.tgt;
             if (row.kind !== 'enter' && row.kind !== 'exit' && row.kind !== 'walk') return;
             if (!e || e.type !== 'actor' || !e.v3 || !e.walks) return;
-            var iv = null;
-            for (var i = 0; i < e.walks.list.length; i++) if (Math.abs(e.walks.list[i].t0 - row.start) < 1e-9) iv = e.walks.list[i];
+            var iv = row.walk;   // the interval that the beat's run added (beats.js), not looked up by its start
             if (!iv) return;
             footfalls(o.scene, e, iv, o.cat).forEach(function (f) {
                 var pick = SM.motion.pickTake(o.sceneId, row.j, o.entry, f.k, o.lastTake);
@@ -5037,9 +5036,10 @@
                 issues.push(P.issue('warning', sid, beatPath(j, 'cue'), 'cue_late', 'The previous beat on this target still runs at marker {' + b.cue + '}; this beat lands at ' + (start + lead).toFixed(2) + ' s.', { at_seconds: start + lead }));
             }
             if (b.do === 'say') { start = sayStart(b, j, start); end = start + dur; }
+            var walks0 = tgt && tgt.walks ? tgt.walks.list.length : 0;
             spec.run(b, j, start, dur, tgt);
             if (tgt) lastEnd.set(tgt, Math.max(lastEnd.get(tgt) || 0, end));
-            var me = { j: j, kind: b.do, tgt: tgt, start: start, dur: dur, end: end, landing: SM.motion.isArrival(b) ? start + lead : null, cued: cueT !== undefined };
+            var me = { j: j, kind: b.do, tgt: tgt, start: start, dur: dur, end: end, landing: SM.motion.isArrival(b) ? start + lead : null, cued: cueT !== undefined, walk: tgt && tgt.walks && tgt.walks.list.length > walks0 ? tgt.walks.list[tgt.walks.list.length - 1] : null };
             log.push(me);
             cursor = byPrev ? Math.max(cursor, end) : end;
             if (!byPrev || end >= anchor.end) anchor = me;

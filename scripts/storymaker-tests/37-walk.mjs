@@ -336,3 +336,18 @@ check('chained walks keep the legs: the weight starts at the carried settle weig
     near(ev(w2.t0).walkWeight, 0, 1e-12, 'starts at weight 0');
     near(ev(w2.t0 + 0.05).walkCycles * w2.data.stride, Math.hypot(ev(w2.t0 + 0.05).x - ev(w2.t0).x, ev(w2.t0 + 0.05).y - ev(w2.t0).y), 1e-6, 'counts from its own start');
 });
+
+check('footsteps: two walking beats of one actor that start together each keep their own footfalls', () => {
+    for (const beats of [
+        [{ do: 'enter', who: 'anna', to: 'left' }, { do: 'walk', who: 'anna', to: 'right', with: 'prev' }],
+        [{ do: 'walk', who: 'bo', to: 'left' }, { do: 'exit', who: 'bo', with: 'prev' }]
+    ]) {
+        const out = SM.compile(film('v3', beats.concat([{ do: 'wait', seconds: 4 }]), { auto_sfx: true }), {}, stepCatalog('wood')); // a wait keeps every step inside the film
+        const e = actor(out, beats[0].who), [a, b] = e.walks.list;
+        assert.equal(e.walks.list.length, 2);
+        assert.ok(Math.abs(a.t0 - b.t0) < 1e-9, 'the walks start together');
+        const want = [a, b].map(iv => SM.walk.footfalls(sceneOf(out), e, iv, SM.scene.indexCatalog(stepCatalog('wood'))).length);
+        assert.ok(want[0] > 0 && want[1] > 0 && want[0] !== want[1], 'the two walks differ: ' + want);
+        assert.equal(stepsOf(out).length, want[0] + want[1], 'each walk gives its own steps: ' + want);
+    }
+});
