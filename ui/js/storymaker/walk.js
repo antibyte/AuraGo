@@ -81,19 +81,34 @@
         return Math.sqrt(dx * dx + dy * dy);
     }
 
-    // cycles(entity, t): the cycles walked since the start of the walk, |P(t) - P(t0)| / stride, or null when no walk shapes
-    // the legs at t. While the actor settles after the walk, the cycle holds its phase at t1.
-    function cycles(entity, t) {
-        var w = walkAt(entity, t);
-        return w ? distance(entity, w.iv, w.settling ? w.iv.t1 : t) / w.iv.data.stride : null;
+    // carryOf(entity, iv): what a walk takes over from the walk before it, {cycles, weight}. The walk before is the one that
+    // ended last at or before t0 and less than SETTLE ago. The legs of a chain of walks then neither dip to idle nor jump:
+    // the cycle count goes on from the held phase, the weight starts at the weight the settle had reached.
+    function carryOf(entity, iv) {
+        var list = entity.walks.list, prev = null;
+        for (var i = 0; i < list.length; i++) {
+            var it = list[i];
+            if (it !== iv && hasStride(it) && it.t0 < iv.t0 && it.t1 <= iv.t0 + 1e-9 && iv.t0 < it.t1 + SETTLE && (!prev || it.t1 >= prev.t1)) prev = it;
+        }
+        if (!prev) return { cycles: 0, weight: 0 };
+        var c = carryOf(entity, prev), held = Math.max(smooth((prev.t1 - prev.t0) / START), c.weight);
+        return { cycles: c.cycles + distance(entity, prev, prev.t1) / prev.data.stride, weight: held * (1 - smooth((iv.t0 - prev.t1) / SETTLE)) };
     }
 
-    // weight(entity, t): how much of the walk the legs show, 0 to 1. It rises over the first START seconds of a walk, stays 1,
-    // and falls to 0 over SETTLE seconds after the walk. The end of a walk has no blend of its own in the walk.
+    // cycles(entity, t): the cycles walked since the start of the walk, |P(t) - P(t0)| / stride, plus what a walk just before
+    // carries over, or null when no walk shapes the legs at t. While the actor settles after the walk, the cycle holds its phase at t1.
+    function cycles(entity, t) {
+        var w = walkAt(entity, t);
+        return w ? carryOf(entity, w.iv).cycles + distance(entity, w.iv, w.settling ? w.iv.t1 : t) / w.iv.data.stride : null;
+    }
+
+    // weight(entity, t): how much of the walk the legs show, 0 to 1. It rises over the first START seconds of a walk (never
+    // below the weight carried over from the walk before), stays 1, and falls to 0 over SETTLE seconds after the walk.
+    // The end of a walk has no blend of its own in the walk.
     function weight(entity, t) {
         var w = walkAt(entity, t);
         if (!w) return 0;
-        var iv = w.iv, rise = function (at) { return smooth((at - iv.t0) / START); };
+        var iv = w.iv, c = carryOf(entity, iv).weight, rise = function (at) { return Math.max(smooth((at - iv.t0) / START), c); };
         return w.settling ? rise(iv.t1) * (1 - smooth((t - iv.t1) / SETTLE)) : rise(t);
     }
 

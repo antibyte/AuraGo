@@ -121,7 +121,7 @@ check('v3 walk clock: walkCycles x stride is the distance covered, for ramp, lin
             assert.ok(e.walks.list.length >= 1 && e.walks.list.every(w => w.data.stride > 0), 'every walking interval carries a stride');
             for (const w of e.walks.list) for (let k = 0; k <= 8; k++) {
                 const at = w.t0 + (w.t1 - w.t0) * k / 8 - (k === 8 ? 1e-9 : 0), s = SM.scene.evalEntity(e, at);
-                near(s.walkCycles * w.data.stride, dist(e, w.t0, at), 1e-6, id + ' distance at ' + at);
+                near((s.walkCycles - SM.scene.evalEntity(e, w.t0).walkCycles) * w.data.stride, dist(e, w.t0, at), 1e-6, id + ' distance since the start of the walk at ' + at);
                 assert.ok(s.walkWeight >= 0 && s.walkWeight <= 1);
             }
         }
@@ -196,8 +196,8 @@ check('walkWeight: rises over 0.18 s, stays 1 while the legs run, settles 1 to 0
     assert.ok(w2.t0 > w1.t1 && w2.t0 < w1.t1 + 0.35, 'the second walk starts inside the settle: ' + (w2.t0 - w1.t1));
     const e1 = SM.scene.evalEntity(chain, (w1.t1 + w2.t0) / 2), e2 = SM.scene.evalEntity(chain, w2.t0 + 0.05);
     near(e1.walkCycles, SM.scene.evalEntity(chain, w1.t1).walkCycles, 1e-12, 'still the first walk');
-    near(e2.walkCycles * w2.data.stride, Math.hypot(chain.x.at(w2.t0 + 0.05) - chain.x.at(w2.t0), chain.y.at(w2.t0 + 0.05) - chain.y.at(w2.t0)), 1e-6, 'the new walk counts from its own start');
-    assert.ok(e2.walkWeight < 0.5);
+    near(e2.walkCycles, SM.scene.evalEntity(chain, w1.t1).walkCycles + Math.hypot(chain.x.at(w2.t0 + 0.05) - chain.x.at(w2.t0), chain.y.at(w2.t0 + 0.05) - chain.y.at(w2.t0)) / w2.data.stride, 1e-6, 'the new walk continues the phase of the first');
+    assert.ok(e2.walkWeight > 0.5, 'and keeps the carried weight');
     // the settle adds no scene time
     const plain = compile(film('v3', [{ do: 'walk', who: 'bo', to: 'left' }]));
     assert.equal(SM.scene.entityEnd(actor(plain, 'bo')), actor(plain, 'bo').walks.list[0].t1);
@@ -313,4 +313,26 @@ check('footsteps: the real catalog gives a v3 walk in the office carpet steps wi
     assert.ok(ev.length >= 4 && ev.every(e => e.ref === 'sfx.step-carpet'), 'steps on the office carpet: ' + ev.length);
     story.scenes[0].environment = 'env.abstract-tech';
     assert.equal(stepsOf(SM.compile(story, {}, real)).length, 0, 'abstract-tech is silent');
+});
+
+check('chained walks keep the legs: the weight starts at the carried settle weight, the phase is continuous over the join, a gap of SETTLE or more starts clean', () => {
+    const join = delay => {
+        const e = actor(compile(film('v3', [{ do: 'walk', who: 'bo', to: 'left', ease: 'linear' }, { do: 'walk', who: 'bo', to: 'right', ease: 'linear', delay }])), 'bo');
+        return { e, w1: e.walks.list[0], w2: e.walks.list[1], ev: s => SM.scene.evalEntity(e, s) };
+    };
+    for (const delay of [0, 0.15, 0.3]) {
+        const { w1, w2, ev } = join(delay), before = ev(w2.t0 - 1e-7), at = ev(w2.t0);
+        assert.ok(w2.t0 >= w1.t1 - 1e-9 && w2.t0 < w1.t1 + 0.35, 'inside the settle: ' + (w2.t0 - w1.t1));
+        assert.ok(before.walkWeight > 0.05, 'the first walk is still settling: ' + before.walkWeight);
+        assert.ok(at.walkWeight >= before.walkWeight - 1e-6, 'weight at the join ' + at.walkWeight + ' keeps ' + before.walkWeight + ' (delay ' + delay + ')');
+        near(at.walkCycles, before.walkCycles, 1e-6, 'the phase does not jump at the join (delay ' + delay + ')');
+        let last = at.walkWeight;
+        for (let s = w2.t0; s <= w2.t0 + 0.4; s += 1 / 30) { const e = ev(s); assert.ok(e.walkWeight >= last - 1e-9 || e.walkWeight >= 0.999, 'no dip after the join'); last = e.walkWeight; }
+        const adv = ev(w2.t0 + 1 / 30).walkCycles - at.walkCycles;
+        assert.ok(adv >= 0 && adv < 0.2, 'the next frame advances by a frame: ' + adv);
+    }
+    const { w1, w2, ev } = join(0.5);
+    assert.ok(w2.t0 >= w1.t1 + 0.35, 'a gap of SETTLE or more');
+    near(ev(w2.t0).walkWeight, 0, 1e-12, 'starts at weight 0');
+    near(ev(w2.t0 + 0.05).walkCycles * w2.data.stride, Math.hypot(ev(w2.t0 + 0.05).x - ev(w2.t0).x, ev(w2.t0 + 0.05).y - ev(w2.t0).y), 1e-6, 'counts from its own start');
 });
