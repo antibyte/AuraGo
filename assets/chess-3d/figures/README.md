@@ -15,6 +15,12 @@ The figures walk across the board, strike and fall. The runtime is
 localStorage key `aurago.desktop.chess.pieceSet`, whose values are `classic`
 and `figures`. The built pack is `ui/3d/chess/figures-v1/`.
 
+**Victory celebration.** When a side wins in the living-figures 3D view
+(checkmate, resignation or time), every figure of that side plays `cheer` then
+`cheer_loop` (staggered start, slight speed variation, about 9 s). The cheer
+sound plays, and the result dialog appears about 3 s later. Draws do not
+celebrate. Reduced motion skips it.
+
 These figures are not MIT licensed. See `ui/3d/chess/figures-v1/NOTICE.txt`.
 
 ## Pipeline
@@ -41,9 +47,20 @@ These figures are not MIT licensed. See `ui/3d/chess/figures-v1/NOTICE.txt`.
    | walk         | `feminine_walk_looping`            | queens                   |
    | fall         | `hit_fall`                         | all figures              |
    | attack       | `sword_slash`, frames 1-40         | pawn, rook, knight, king |
+   | cheer        | `cheer`                            | all figures              |
+   | cheer_loop   | `cheer`, frames 44-103             | all figures              |
 
    Bishops and queens have no attack clip. No gesture in the catalog suited
    robed figures.
+
+   `cheer` is VARCO's victory celebration (arms raised and waving, small hops),
+   played once when the figure's side wins. `cheer_loop` is its seamless
+   arms-up section, found by the smallest pose distance between two arms-up
+   frames (frames 44 and 103 at 24 fps, 0.027 summed quaternion distance). It
+   loops after `cheer` until the celebration ends. Animate cost 0 points. One
+   probe compared `cheer`, `arm_wave_dance`, `wave_hand_looping` and
+   `jump_in_place` on the white pawn first. `cheer` was the only one with both
+   arms raised and waving.
 
 5. assemble.py (Blender). Builds `<figure>/source.blend` from the raw VARCO
    rig GLB and one GLB per animation. Each clip becomes an NLA track and the
@@ -143,14 +160,15 @@ go test ./ui/ -run TestDesktopChess
 ```
 
 The pack must stay under its 12 MiB budget (12,582,912 bytes). `build.py`
-stops with an error if it does not. At the time of writing the pack is about
-10 MB, or 0.75 to 0.92 MB per figure.
+stops with an error if it does not. At the time of writing the pack is
+11,543,129 of 12,582,912 bytes (was 10,340,068), or about 0.85 to 1.0 MB per
+figure.
 
 ## Sounds
 
-The figures make sounds: footsteps, sword swings, hits and falls. The runtime
-files are in `ui/3d/chess/figures-v1/sounds/`: 22 Ogg Vorbis files, mono,
-48 kHz, about 287 KB. Each file is named `<kind>-<n>.ogg`.
+The figures make sounds: footsteps, sword swings, hits, falls and victory
+cheers. The runtime files are in `ui/3d/chess/figures-v1/sounds/`: 25 Ogg
+Vorbis files, mono, 48 kHz, about 413 KB in total. Each file is named `<kind>-<n>.ogg`.
 
 | Kind       | Files | Figure steps or body                                   |
 | ---------- | ----- | ------------------------------------------------------ |
@@ -162,6 +180,7 @@ files are in `ui/3d/chess/figures-v1/sounds/`: 22 Ogg Vorbis files, mono,
 | hit-cloth  | 3     | hit on a victim with `body` cloth                      |
 | fall-armor | 2     | fall of a victim with `body` armor                     |
 | fall-cloth | 2     | fall of a victim with `body` cloth                     |
+| cheer      | 3     | victory cheer of one army, played once, centred, about 0.5 s into the celebration |
 
 Mapping of figures to kinds:
 
@@ -192,6 +211,15 @@ Mapping of figures to kinds:
   bank "swipe/cloth".
 - fall-cloth: Kenney "impactPunch_heavy_000" (CC0), pitched down three times,
   plus synthesized floor thumps and the earshot bank "swipe/velvet".
+- cheer: real CC0 recordings, not synthesized. A bed of BigSoundBank "Shouts
+  and Applauses of Teens #1" and "#2" (teens shouting "yeah" while clapping),
+  with a -6 dB high shelf at 4 kHz to tame the claps, since the figures wave
+  rather than clap. Single CC0 shouts are mixed on top from OpenGameArt
+  "Female Warrior Cheer" (SkyRae) and "Voice Clip Pack - Male Adventurer RPG"
+  (wolfwoot / Brandon Song; "yes0", also re-pitched x0.84 and x1.09). Single
+  shouts were not used on their own because earshot heard them as ambiguous (a
+  lone shout read as a fear scream or a groan). The kind's playback gain is
+  0.578 (target -19 LUFS).
 
 Synthesized parts were preferred. CC0 recordings were used only where the
 synthesized version measured clearly less real. The licence record is
@@ -210,9 +238,15 @@ The scripts are in `assets/chess-3d/figures/sounds/`:
   libvorbis at quality 4, and writes `gains.json` and `sounds.json`.
 - `gains.json` holds the gain per kind, from integrated loudness targets.
 - `sounds.json` holds each file's source take, byte size and loudness.
+- `cheer_cut.py` trims the downloaded cheer recordings.
+- `cheer_mix.py` mixes the three cheer takes. A limiter at -1.9 dBFS, no
+  makeup gain.
+- The cheer downloads are pinned in `sounds/sounds.json` by URL, bytes and
+  SHA-256. `package.py` encodes the cheer takes with the other kinds.
 
 Rebuild order: `synth.py`, then `evaluate.py`, then `package.py`, then
-`build.py`.
+`build.py`. The cheer takes come from `cheer_cut.py` and `cheer_mix.py`, which
+run before `package.py`.
 
 ### Events
 
@@ -231,8 +265,8 @@ Current values: steps about every 0.58 s (queens about 0.63 s), `attack_hit`
 1.042 s and `fall_impact` 0.933 s.
 
 `build.py` writes the `sounds` list from the files present and `sound_gain`
-from `gains.json` into the manifest. The pack total includes the sounds: about
-10.3 MB of the 12 MiB budget.
+from `gains.json` into the manifest. The pack total includes the sounds:
+11,543,129 of 12,582,912 bytes (was 10,340,068).
 
 ### Measurements
 
@@ -250,6 +284,9 @@ kind's order.
 - step-soft: `p_real` 0.92 to 0.97.
 - step-boots: `p_real` 0.69 to 0.87.
 - step-armor: `p_real` up to 0.84.
+- cheer: `z` 4.38, 4.81 and 4.66 for "a group of people cheering and shouting
+  with joy". Forced choice against "applause only" 0.80, 0.63 and 0.73.
+  `p_real` 0.98, 0.96 and 0.97.
 
 No human listening test has been done yet. These numbers are model
 measurements only.
