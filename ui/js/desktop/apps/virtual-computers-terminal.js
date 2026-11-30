@@ -42,11 +42,11 @@
                 </div>
             </div>
             <div class="vc-terminal-body">
-                <div class="vc-terminal-stage" data-role="terminal-stage"></div>
+                <div class="vc-terminal-stage" data-role="terminal-stage"><div class="vc-terminal-canvas" data-role="terminal-canvas"></div></div>
                 <div class="vc-terminal-message" data-role="terminal-message" role="alert" hidden><p data-role="terminal-message-text"></p><button type="button" class="vc-terminal-tool" data-terminal-action="retry">${esc(t('desktop.retry'))}</button></div>
             </div>`;
 
-        const stage = container.querySelector('[data-role="terminal-stage"]');
+        const canvas = container.querySelector('[data-role="terminal-canvas"]');
         const status = container.querySelector('[data-role="terminal-status"]');
         const message = container.querySelector('[data-role="terminal-message"]');
         const messageText = container.querySelector('[data-role="terminal-message-text"]');
@@ -213,7 +213,7 @@
             connect();
         }
 
-        if (!stage || !settings.url || !window.Terminal || !window.FitAddon || !window.FitAddon.FitAddon || !window.WebSocket || typeof ResizeObserver !== 'function') {
+        if (!canvas || !settings.url || !window.Terminal || !window.FitAddon || !window.FitAddon.FitAddon || !window.WebSocket || typeof ResizeObserver !== 'function') {
             const message = t('desktop.virtual_computers_terminal_unavailable');
             setStatus('desktop.virtual_computers_terminal_unavailable', 'error');
             notify(message, 'error');
@@ -231,14 +231,16 @@
             });
             fitAddon = new window.FitAddon.FitAddon();
             terminal.loadAddon(fitAddon);
-            terminal.open(stage);
+            terminal.open(canvas);
             terminal.attachCustomKeyEventHandler(handleTerminalKey);
             dataSubscription = terminal.onData(data => {
                 if (!socket || socket.readyState !== window.WebSocket.OPEN) return;
                 socket.send(encoder.encode(data));
             });
             resizeObserver = new ResizeObserver(scheduleFit);
-            resizeObserver.observe(container);
+            // Watch the box the terminal actually fills, not the session frame: the console
+            // area can shrink (toolbar wrap, window resize) while the session stays the same.
+            resizeObserver.observe(canvas);
             reconnectButton?.addEventListener('click', handleReconnect);
             retryButton?.addEventListener('click', handleReconnect);
             disconnectButton?.addEventListener('click', handleDisconnect);

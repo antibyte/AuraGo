@@ -1288,6 +1288,7 @@ function testVirtualComputersTerminalBinaryLifecycle() {
   let terminalDisposed = 0;
   let terminalInstance = null;
   let observerDisconnected = 0;
+  let observerInstance = null;
   let onCloseCalls = 0;
 
   class MockNode {
@@ -1304,6 +1305,7 @@ function testVirtualComputersTerminalBinaryLifecycle() {
   }
   const nodes = new Map([
     ['[data-role="terminal-stage"]', new MockNode()],
+    ['[data-role="terminal-canvas"]', new MockNode()],
     ['[data-role="terminal-status"]', new MockNode()],
     ['[data-terminal-action="reconnect"]', new MockNode()],
     ['[data-terminal-action="disconnect"]', new MockNode()]
@@ -1340,7 +1342,7 @@ function testVirtualComputersTerminalBinaryLifecycle() {
     close() { this.closed = true; this.readyState = 3; }
   }
   class MockResizeObserver {
-    constructor(callback) { this.callback = callback; }
+    constructor(callback) { this.callback = callback; observerInstance = this; }
     observe(node) { this.node = node; }
     disconnect() { observerDisconnected += 1; }
   }
@@ -1375,6 +1377,9 @@ function testVirtualComputersTerminalBinaryLifecycle() {
   assert.deepEqual(Object.keys(session).sort(), ['disconnect', 'fit', 'reconnect']);
   assert.equal(sockets.length, 1);
   assert.equal(sockets[0].binaryType, 'arraybuffer');
+  const canvasNode = nodes.get('[data-role="terminal-canvas"]');
+  assert.equal(terminalInstance.node, canvasNode, 'xterm must mount into the padding-free canvas so the fit addon measures the box the terminal fills');
+  assert.equal(observerInstance?.node, canvasNode, 'the resize observer must watch the canvas, not the session frame');
 
   sockets[0].readyState = MockWebSocket.OPEN;
   sockets[0].emit('open');

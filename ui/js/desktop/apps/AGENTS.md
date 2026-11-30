@@ -2944,6 +2944,11 @@ buttons and menu popovers remain excluded from those gestures.
 - People KG toggle, active label, and card badge use
   `desktop.people_kg`. Do not hardcode `KG` there.
 - The Virtual Computers bundle concatenates the view, controls and operations sources in that order. Keep the workspace, terminal and VNC dependencies ahead of the bundle in the module loader.
+- The Virtual Computers terminal mounts xterm into `.vc-terminal-canvas`, a box without
+  padding. The fit addon measures the border-box height of the terminal's direct parent
+  while the terminal only receives its content box, so padding on that parent fits one row
+  too many and clips the last console line. Keep the resize observer on that canvas: the
+  console area can shrink while the session frame keeps its size.
 - Virtual Computers duration and expiry-day labels use
   `desktop.virtual_computers_duration_*` and
   `desktop.virtual_computers_expiry_days`. Volume TTL options use

@@ -291,6 +291,10 @@
 .vc-terminal-tool { flex: 0 0 auto; min-height: 44px; padding: 0 11px; color: var(--vd-mat-btn-text, inherit); background: var(--vd-mat-btn, var(--vd-theme-control-bg)); }
 .vc-terminal-body { position: relative; display: flex; flex: 1; min-width: 0; min-height: 0; }
 .vc-terminal-stage { flex: 1; min-width: 0; min-height: 0; overflow: hidden; padding: 10px; background: var(--vc-console-bg); }
+/* The xterm element lives in its own padding-free box. The fit addon measures the border-box
+   height of the terminal's direct parent while the terminal only receives the content box, so
+   padding on that parent fits one row too many and clips the last console line. */
+.vc-terminal-canvas { width: 100%; height: 100%; min-width: 0; min-height: 0; }
 .vc-terminal-stage .xterm { height: 100%; }
 .vc-terminal-stage .xterm-viewport { scrollbar-width: thin; }
 

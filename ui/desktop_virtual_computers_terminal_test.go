@@ -107,6 +107,43 @@ func TestVirtualComputersTerminalLifecycleAndMachineGating(t *testing.T) {
 	}
 }
 
+func TestVirtualComputersTerminalFitsWithoutClippedLastRow(t *testing.T) {
+	t.Parallel()
+
+	controller := normalizeAssetText(mustReadUIFile(t, "js/desktop/apps/virtual-computers-terminal.js"))
+	for _, want := range []string{
+		`<div class="vc-terminal-canvas" data-role="terminal-canvas"></div>`,
+		`const canvas = container.querySelector('[data-role="terminal-canvas"]');`,
+		`terminal.open(canvas);`,
+		`resizeObserver.observe(canvas);`,
+	} {
+		if !strings.Contains(controller, want) {
+			t.Errorf("virtual computers terminal controller missing %q", want)
+		}
+	}
+
+	// The fit addon measures the border-box height of the terminal's direct parent while the
+	// terminal only receives its content box. Padding on that parent fits one row too many and
+	// clips the last console line, so the xterm host must stay padding-free.
+	css := normalizeAssetText(mustReadUIFile(t, "css/desktop-app-virtual-computers.css"))
+	canvasRule := ""
+	for _, line := range strings.Split(css, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), ".vc-terminal-canvas {") {
+			canvasRule = line
+			break
+		}
+	}
+	if canvasRule == "" {
+		t.Fatal("virtual computers terminal needs a .vc-terminal-canvas rule")
+	}
+	if strings.Contains(canvasRule, "padding") {
+		t.Errorf("virtual computers terminal canvas must stay padding-free: %s", canvasRule)
+	}
+	if !strings.Contains(css, ".vc-terminal-stage { flex: 1; min-width: 0; min-height: 0; overflow: hidden; padding: 10px;") {
+		t.Error("virtual computers terminal stage must keep the console inset")
+	}
+}
+
 func TestVirtualComputersTerminalTranslations(t *testing.T) {
 	t.Parallel()
 
