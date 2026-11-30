@@ -137,6 +137,7 @@
   "startrader.mission.lock.rep": "Je wordt voor dit werk nog niet genoeg vertrouwd.",
   "startrader.mission.lock.space": "Niet genoeg vrije laadruimte voor dit werk.",
   "startrader.mission.lock.gone": "Dit aanbod is niet meer beschikbaar.",
+  "startrader.mission.lock.collateral": "Je kunt de borgsom van {collateral} niet dekken.",
   "startrader.mission.ui.collateral": "Borgsom {amount} (in rekening bij verlies van de lading)",
   "startrader.mission.risk.0": "Rustig",
   "startrader.mission.risk.1": "Laag",
@@ -446,5 +447,9 @@
   "startrader.port.official.bribe_ok": "Het dossier lijkt verdwenen.",
   "startrader.port.official.bribe_fail": "Ik doe alsof ik dat niet gehoord heb.",
   "startrader.port.official.no_need": "Er valt niets te regelen.",
-  "startrader.port.official.bye": "Goedendag."
+  "startrader.port.official.bye": "Goedendag.",
+  "startrader.dlg.pirate_demand.flee_ok": "Te snel voor ons. Vooruit, mars.",
+  "startrader.dlg.log.pirate_demand.flee_ok": "Aan een piratenvordering ontsnapt.",
+  "startrader.dlg.distress.coming": "Dank je! We staan gemarkeerd op je navigatie. Haast je, alsjeblieft.",
+  "startrader.dlg.log.distress.coming": "Een noodoproep beantwoord."
 }

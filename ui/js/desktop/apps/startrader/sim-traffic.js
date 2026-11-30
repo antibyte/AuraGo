@@ -203,10 +203,88 @@
         return H().starterProtected(sim) && (role === 'pirate' || role === 'hunter') ? Math.min(t, 1) : t;
     }
 
+    // ---- pirate strength scales with the player (T x player strength, T from the system security) ----------------------------
+
+    const FIT_CACHE = new Map();
+
+    function clone(o) {
+        return JSON.parse(JSON.stringify(o));
+    }
+
+    function fitStrength(hullId, fit) {
+        return ST.missionsGen.playerStrength({ player: { ship: { hull: hullId, fit: fit } } });
+    }
+
+    function blank(list) {
+        return list.map(function () { return null; });
+    }
+
+    // Loadout variants of one hull: light ones (a single primary, no shield booster, no missile) and the tiered standard fits.
+    function fitVariants(hullId) {
+        let list = FIT_CACHE.get(hullId);
+        if (list) return list;
+        list = [];
+        const add = function (tier, fit) {
+            if (fit) list.push({ tier: tier, fit: fit, str: fitStrength(hullId, fit) });
+        };
+        const base = ST.ships.loadout(hullId, 'pirate', 0, ST.rng.stream('pirate-fit', hullId, 'base'));
+        const bare = clone(base);
+        bare.secondary = blank(bare.secondary);
+        bare.utility = blank(bare.utility);
+        const light = clone(bare);
+        let seen = false;
+        light.primary = light.primary.map(function (id) {
+            if (id && !seen) { seen = true; return id; }
+            return null;
+        });
+        const noMissile = clone(base);
+        noMissile.secondary = blank(noMissile.secondary);
+        const lightShield = clone(base);
+        lightShield.secondary = blank(lightShield.secondary);
+        lightShield.primary = clone(light.primary);
+        add(0, light);
+        add(0, lightShield);
+        add(0, bare);
+        add(0, noMissile);
+        for (let t = 0; t <= 3; t++) add(t, ST.ships.loadout(hullId, 'pirate', t, ST.rng.stream('pirate-fit', hullId, t)));
+        FIT_CACHE.set(hullId, list);
+        return list;
+    }
+
+    // Target ratio of the pirate strength to the player's: 0.8 at security 5 up to 2.0 at security 0.
+    function pirateRatio(security) {
+        return 0.8 + 1.2 * (5 - ST.util.clamp(Number(security) || 0, 0, 5)) / 5;
+    }
+
+    function pirateChoice(sim, world, r, tier) {
+        if (!ST.missionsGen || !world || !world.player || !world.player.ship) return null;
+        const P = ST.missionsGen.playerStrength(world);
+        if (!(P > 0)) return null;
+        const target = pirateRatio(sim.info.security) * P;
+        const protect = H().starterProtected(sim);
+        const hulls = ['sparrow'];
+        Object.keys(HULL_WEIGHTS.pirate).forEach(function (id) {
+            if (ST.hulls.get(id) && !(id === 'marauder' && protect)) hulls.push(id);
+        });
+        const rows = [];
+        hulls.forEach(function (id) {
+            const w = id === 'sparrow' ? 1 : Math.max(0.2, weightOf(HULL_WEIGHTS.pirate[id], tier));
+            fitVariants(id).forEach(function (v) {
+                if (protect && v.tier > 1) return;
+                const lr = Math.log(Math.max(1, v.str) / target);
+                rows.push({ hull: id, v: v, w: w * Math.exp(-lr * lr / (2 * 0.22 * 0.22)) + 1e-6 * w });
+            });
+        });
+        return r.weighted(rows, function (row) { return row.w; }) || null;
+    }
+
     function pirateSpec(sim, world, r, at) {
         const tier = tierFor(sim, 'pirate');
-        const hull = hullFor(sim, 'pirate', tier, r);
-        return { role: 'pirate', hull: hull, tier: tier, at: at, bounty: pirateBounty(sim, world, hull, r), bountyFaction: bountyFaction(sim, r) };
+        const choice = pirateChoice(sim, world, r, tier);
+        const hull = choice ? choice.hull : hullFor(sim, 'pirate', tier, r);
+        const spec = { role: 'pirate', hull: hull, tier: choice ? choice.v.tier : tier, at: at, bounty: pirateBounty(sim, world, hull, r), bountyFaction: bountyFaction(sim, r) };
+        if (choice) spec.fit = clone(choice.v.fit);
+        return spec;
     }
 
     function placeTravellers(sim, world, r, role, n) {
@@ -549,6 +627,7 @@
         backup: backup,
         danger: danger,
         pirateSpec: pirateSpec,
+        pirateRatio: pirateRatio,
         HULL_WEIGHTS: HULL_WEIGHTS
     };
 })(typeof window !== 'undefined' ? window : globalThis);

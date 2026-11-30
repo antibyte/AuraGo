@@ -137,6 +137,7 @@
   "startrader.mission.lock.rep": "Du åtnjuter inte tillräckligt förtroende för det här jobbet.",
   "startrader.mission.lock.space": "Inte nog med ledigt lastutrymme för det här jobbet.",
   "startrader.mission.lock.gone": "Erbjudandet finns inte kvar.",
+  "startrader.mission.lock.collateral": "Du kan inte täcka säkerhetsinsatsen på {collateral}.",
   "startrader.mission.ui.collateral": "Säkerhetsinsats {amount} (debiteras om lasten går förlorad)",
   "startrader.mission.risk.0": "Lugnt",
   "startrader.mission.risk.1": "Låg",
@@ -446,5 +447,9 @@
   "startrader.port.official.bribe_ok": "Akten verkar ha försvunnit.",
   "startrader.port.official.bribe_fail": "Jag låtsas att jag inte hörde det.",
   "startrader.port.official.no_need": "Det finns inget att göra upp.",
-  "startrader.port.official.bye": "Goddag."
+  "startrader.port.official.bye": "Goddag.",
+  "startrader.dlg.pirate_demand.flee_ok": "För snabb för oss. Okej, stick.",
+  "startrader.dlg.log.pirate_demand.flee_ok": "Slapp undan ett piratkrav.",
+  "startrader.dlg.distress.coming": "Tack! Vi är markerade på din navigering. Skynda dig, snälla.",
+  "startrader.dlg.log.distress.coming": "Svarade på ett nödanrop."
 }

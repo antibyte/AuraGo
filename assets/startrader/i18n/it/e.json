@@ -74,5 +74,10 @@
   "startrader.sim.stance.hostile": "Ostile",
   "startrader.sim.stance.neutral": "Neutrale",
   "startrader.sim.stance.friendly": "Amichevole",
-  "startrader.sim.travel.resume": "Viaggio rapido interrotto. Premi P per proseguire."
+  "startrader.sim.travel.resume": "Viaggio rapido interrotto. Premi P per proseguire.",
+  "startrader.sim.rescue.accept": "Vola verso la nave in avaria; è segnata sulla tua navigazione.",
+  "startrader.sim.rescue.done": "Equipaggio soccorso. +{cr}",
+  "startrader.sim.rescue.trap": "Era una trappola!",
+  "startrader.sim.rescue.left": "Hai lasciato la nave in avaria alle tue spalle.",
+  "startrader.sim.travel.enc.hunter": "Intercettati: un cacciatore di taglie!"
 }

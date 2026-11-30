@@ -74,5 +74,10 @@
   "startrader.sim.stance.hostile": "Εχθρική",
   "startrader.sim.stance.neutral": "Ουδέτερη",
   "startrader.sim.stance.friendly": "Φιλική",
-  "startrader.sim.travel.resume": "Το γρήγορο ταξίδι διακόπηκε. Πάτα P για να συνεχίσεις."
+  "startrader.sim.travel.resume": "Το γρήγορο ταξίδι διακόπηκε. Πάτα P για να συνεχίσεις.",
+  "startrader.sim.rescue.accept": "Πέτα προς το ναυάγιο· είναι σημειωμένο στην πλοήγησή σου.",
+  "startrader.sim.rescue.done": "Το πλήρωμα σώθηκε. +{cr}",
+  "startrader.sim.rescue.trap": "Ήταν παγίδα!",
+  "startrader.sim.rescue.left": "Άφησες πίσω το ναυάγιο.",
+  "startrader.sim.travel.enc.hunter": "Αναχαίτιση: κυνηγός επικηρυγμένων!"
 }

@@ -137,6 +137,7 @@
   "startrader.mission.lock.rep": "你还不够受信任，接不了这活。",
   "startrader.mission.lock.space": "货舱空位不足，接不了这活。",
   "startrader.mission.lock.gone": "这个委托已不存在。",
+  "startrader.mission.lock.collateral": "你付不起{collateral}的押金。",
   "startrader.mission.ui.collateral": "押金{amount}（货物丢失时扣除）",
   "startrader.mission.risk.0": "平静",
   "startrader.mission.risk.1": "低",
@@ -446,5 +447,9 @@
   "startrader.port.official.bribe_ok": "档案似乎不见了。",
   "startrader.port.official.bribe_fail": "我就当没听见。",
   "startrader.port.official.no_need": "没有需要了结的事。",
-  "startrader.port.official.bye": "再见。"
+  "startrader.port.official.bye": "再见。",
+  "startrader.dlg.pirate_demand.flee_ok": "我们追不上。算了，滚吧。",
+  "startrader.dlg.log.pirate_demand.flee_ok": "摆脱了海盗的勒索。",
+  "startrader.dlg.distress.coming": "谢谢！我们已标记在你的导航上。请快点。",
+  "startrader.dlg.log.distress.coming": "回应了一次求救。"
 }

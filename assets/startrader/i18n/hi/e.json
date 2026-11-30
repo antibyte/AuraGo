@@ -74,5 +74,10 @@
   "startrader.sim.stance.hostile": "शत्रुतापूर्ण",
   "startrader.sim.stance.neutral": "तटस्थ",
   "startrader.sim.stance.friendly": "मित्रवत",
-  "startrader.sim.travel.resume": "त्वरित यात्रा रुकी। जारी रखने के लिए P दबाएँ।"
+  "startrader.sim.travel.resume": "त्वरित यात्रा रुकी। जारी रखने के लिए P दबाएँ।",
+  "startrader.sim.rescue.accept": "संकटग्रस्त जहाज़ तक उड़ें; वह आपके नेविगेशन पर चिह्नित है।",
+  "startrader.sim.rescue.done": "चालक दल बचाया गया। +{cr}",
+  "startrader.sim.rescue.trap": "यह जाल था!",
+  "startrader.sim.rescue.left": "आपने संकटग्रस्त जहाज़ को पीछे छोड़ दिया।",
+  "startrader.sim.travel.enc.hunter": "रोका गया: इनामी शिकारी!"
 }

@@ -137,6 +137,7 @@
   "startrader.mission.lock.rep": "Na tuto práci ti zatím nedůvěřují dost.",
   "startrader.mission.lock.space": "Na tuto práci nemáš dost volného místa v nákladu.",
   "startrader.mission.lock.gone": "Tato nabídka už neplatí.",
+  "startrader.mission.lock.collateral": "Nemáš na krytí záruky {collateral}.",
   "startrader.mission.ui.collateral": "Záruka {amount} (strhne se při ztrátě nákladu)",
   "startrader.mission.risk.0": "Klid",
   "startrader.mission.risk.1": "Nízké",
@@ -446,5 +447,9 @@
   "startrader.port.official.bribe_ok": "Spis jako by se vypařil.",
   "startrader.port.official.bribe_fail": "Budu dělat, že jsem to neslyšel.",
   "startrader.port.official.no_need": "Není co vyrovnávat.",
-  "startrader.port.official.bye": "Dobrý den."
+  "startrader.port.official.bye": "Dobrý den.",
+  "startrader.dlg.pirate_demand.flee_ok": "Příliš rychlý pro nás. Dobře, jeď.",
+  "startrader.dlg.log.pirate_demand.flee_ok": "Unikl jsi pirátskému požadavku.",
+  "startrader.dlg.distress.coming": "Děkujeme! Jsme označeni na tvé navigaci. Pospěš si, prosím.",
+  "startrader.dlg.log.distress.coming": "Odpovězeno na nouzové volání."
 }

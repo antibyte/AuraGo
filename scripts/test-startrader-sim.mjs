@@ -943,12 +943,12 @@ const OUTCOMES = {
     release: {}, leave: { calm: true }, attack: { delay: 1 }, flee: {}, hold: { seconds: 2 }, despawn: {}, loot: {}, escort: {}, rescue: {},
     stance: { stance: 'friendly', calm: false }, jettison: { from: 'partner', cargo: { grain: 1 }, hot: false },
     cargo: { dir: 'toPartner', cargo: { grain: 1 } }, credits: { n: 5 }, crime: { crime: 'assault', value: 10 },
-    damage: { target: 'partner', amount: 1, frac: 0.01, ion: false }, spawn: { specs: [] }, ambush: {}, reinforce: { role: 'police', n: 2 },
+    damage: { target: 'partner', amount: 1, frac: 0.01, ion: false }, spawn: { specs: [] }, ambush: {}, beacon: { trap: false, reward: 1, specs: [], owner: '' }, reinforce: { role: 'police', n: 2 },
     ultimatum: { seconds: 5, radius: 2000 }, warn: { text: { key: 'startrader.dlg.log.test', params: {} }, level: 'warn' }, close: { cool: 3 }
 };
 
 await check('sim.hails.kinds', () => {
-    assert.equal(ST.simHails.KINDS.length, 21);
+    assert.equal(ST.simHails.KINDS.length, 22);
     assert.ok(Object.isFrozen(ST.simHails.KINDS));
     assert.deepEqual(Object.keys(OUTCOMES), Array.from(ST.simHails.KINDS));
     const fresh = () => {
@@ -2102,7 +2102,7 @@ await check('sim.travel.roll', () => {
     assert.equal(ST.simTravel.chance(f.sim, f.world, 3), 0, 'lowered right after an encounter');
 });
 
-await check('sim.travel.encounter', () => {
+await check('sim.travel.encounter', () => withProps(ST.law, { scanChance: () => 1 }, () => {
     ST.simTravel.KINDS.forEach((kind) => {
         const f = trip();
         f.sim.flags.travelForce = kind;
@@ -2117,12 +2117,12 @@ await check('sim.travel.encounter', () => {
         assert.ok(frac > 0.25 && frac < 0.75, 'caught at 30 to 70 percent of the route: ' + frac);
         const nearest = Math.min(...f.sim.ents.slice(1).map((e) => dist(e, f.p)));
         assert.ok(nearest >= 700 && nearest <= 2500, kind + ' appears near but not on top of the ship: ' + nearest);
-        if (kind === 'pirate') assert.ok(f.sim.ents.slice(1).some((e) => e.stance === 'hostile'));
+        if (kind === 'pirate') assert.ok(f.sim.ents.slice(1).some((e) => e.role === 'pirate'), 'a normal pirate, the flight rules decide');
         assert.equal(f.sim.flags.travelLastEnc, 1);
         const msgs = ofType(events, 'msg').map((e) => e.text.key);
         assert.ok(msgs.includes('startrader.sim.travel.enc.' + kind), 'the drop-out names the reason');
     });
-});
+}));
 
 await check('sim.dock.prompt', () => {
     const { sim, world, dockId } = mk();
@@ -2279,6 +2279,334 @@ await check('sim.flight.cruise_near_gate', () => {
     sim.ents[0].x = b.x + b.land - 300;
     sim.ents[0].y = b.y;
     assert.equal(ST.simFlight.cruiseAllowed(sim, sim.ents[0]).reason, 'gravity', 'a planet still blocks');
+});
+
+// ---- rebalance: pirates scale with the player, fleeing is a roll, distress is a flight goal, quick travel follows the flight rules ----------
+
+function pirateRatios(f, security, n = 300) {
+    f.sim.info.security = security;
+    f.sim.flags.starter = false;
+    const P = ST.missionsGen.playerStrength(f.world);
+    const r = ST.rng.stream('t-pirates', security, f.world.player.ship.hull);
+    const out = [];
+    for (let i = 0; i < n; i++) {
+        const spec = ST.simTraffic.pirateSpec(f.sim, f.world, r, null);
+        out.push(ST.missionsGen.playerStrength({ player: { ship: { hull: spec.hull, fit: spec.fit } } }) / P);
+    }
+    return out.sort((a, b) => a - b);
+}
+
+await check('sim.pirates.scale', () => {
+    const f = mk();
+    assert.equal(f.world.player.ship.hull, 'sparrow');
+    near(ST.simTraffic.pirateRatio(5), 0.8, 1e-9);
+    near(ST.simTraffic.pirateRatio(0), 2.0, 1e-9);
+    const med = {};
+    [5, 3, 0].forEach((s) => { const r = pirateRatios(f, s); med[s] = r[Math.floor(r.length / 2)]; });
+    console.log('NOTE pirate strength vs a fresh Sparrow, median: security 5 ' + med[5].toFixed(2) + ', 3 ' + med[3].toFixed(2) + ', 0 ' + med[0].toFixed(2));
+    assert.ok(med[5] <= 1.2, 'safe space: the weakest tier ' + med[5]);
+    assert.ok(med[3] >= 0.9 && med[3] <= 1.8, 'security 3: ' + med[3]);
+    assert.ok(med[0] >= 1.6 && med[0] <= 2.8, 'security 0: ' + med[0]);
+    assert.ok(med[5] < med[3] && med[3] < med[0], 'more danger, stronger pirates');
+    // the old Corsair (2 lasers, missile, shield booster) was about 4.5 times a Sparrow: no longer the usual pirate
+    const r3 = pirateRatios(f, 3);
+    assert.ok(r3[Math.floor(r3.length * 0.9)] < 3, 'security 3: nine in ten are under 3x');
+    // lightest tier: one primary, no shield booster, no missile
+    f.sim.info.security = 5;
+    const rr = ST.rng.stream('t-light', 1);
+    let light = 0;
+    for (let i = 0; i < 100; i++) {
+        const fit = ST.simTraffic.pirateSpec(f.sim, f.world, rr, null).fit;
+        if (fit.primary.filter(Boolean).length <= 1 && !fit.utility.some(Boolean) && !fit.secondary.some(Boolean)) light += 1;
+    }
+    assert.ok(light >= 90, 'security 5: light loadouts ' + light);
+    // a strong player still meets strong pirates
+    const strong = mk({ hull: 'warden' });
+    const rs = pirateRatios(strong, 0);
+    const rw = pirateRatios(f, 0);
+    const Ps = ST.missionsGen.playerStrength(strong.world);
+    const Pw = ST.missionsGen.playerStrength(f.world);
+    assert.ok(Ps > 3 * Pw);
+    assert.ok(rs[150] * Ps > 3 * rw[150] * Pw, 'a Warden meets much stronger pirates than a Sparrow');
+    // the spawned ship is the spec: hull and fit
+    const spec = ST.simTraffic.pirateSpec(f.sim, f.world, ST.rng.stream('t-spawn'), { kind: 'point', x: 20000, y: 0 });
+    const e = ST.sim.spawn(f.sim, f.world, Object.assign({ minDist: 0 }, spec));
+    assert.ok(e && e.hull === spec.hull);
+    assert.ok(e.mounts.length > 0);
+});
+
+await check('sim.pirates.flee_chance', () => {
+    const f = pirateHail({}, { hull: 'corsair' });
+    untilHail(f);
+    f.world.player.cargo = { water: { qty: 8, cost: 60, hot: 0 } };
+    const p = f.sim.ents[0];
+    const pp = ST.dialogueVars.pFlee(f.world, f.sim, f.pirate);
+    const ratio = p.stats.speed * Math.max(1, p.stats.boost || 0) / (f.pirate.stats.speed * Math.max(1, f.pirate.stats.boost || 0));
+    near(pp, Math.min(0.85, Math.max(0.1, 0.15 + 0.6 * (ratio - 0.6))), 1e-9, 'formula with a loaded hold');
+    assert.ok(pp < 0.4, 'a Sparrow cannot outrun a Corsair easily: ' + pp);
+    f.world.player.cargo = {};
+    const empty = ST.dialogueVars.pFlee(f.world, f.sim, f.pirate);
+    near(empty - pp, 0.1, 1e-9, 'an empty hold helps');
+    // an afterburner counts
+    const keep = [p.stats.boost, p.stats.speed];
+    p.stats.boost = 1.6;
+    assert.ok(ST.dialogueVars.pFlee(f.world, f.sim, f.pirate) > empty + 0.2);
+    p.stats.speed = 1000;
+    assert.equal(ST.dialogueVars.pFlee(f.world, f.sim, f.pirate), 0.85, 'capped');
+    p.stats.speed = 10;
+    p.stats.boost = 0;
+    assert.equal(ST.dialogueVars.pFlee(f.world, f.sim, f.pirate), 0.1, 'floor');
+    p.stats.boost = keep[0];
+    p.stats.speed = keep[1];
+    const convo = ST.dialogue.open(f.world, f.sim, f.sim.hail);
+    near(convo.vars.pFlee, ST.dialogueVars.pFlee(f.world, f.sim, f.pirate), 1e-9, 'the conversation carries it');
+});
+
+for (const win of [true, false]) {
+    await check('sim.pirates.flee_' + (win ? 'success' : 'failure'), () => {
+        const f = pirateHail({}, { hull: 'corsair' });
+        untilHail(f);
+        const convo = ST.dialogue.open(f.world, f.sim, f.sim.hail);
+        convo.vars.pFlee = win ? 1 : 0;
+        ST.dialogue.choose(f.world, f.sim, convo, 'flee');
+        assert.equal(convo.node, win ? 'flee_ok' : 'fled');
+        const rows = ST.dialogue.close(f.world, f.sim, convo);
+        const attack = rows.find((r) => r.kind === 'attack');
+        if (win) {
+            assert.ok(!attack, 'no attack row');
+            assert.ok(rows.some((r) => r.kind === 'stance' && r.stance === 'neutral' && r.calm === true));
+        } else {
+            assert.equal(attack.delay, 0, 'at once');
+        }
+        ST.simHails.applyAll(f.sim, f.world, rows);
+        if (win) {
+            assert.notEqual(f.pirate.stance, 'hostile');
+            assert.equal(f.pirate.flags.calm, true);
+            run(f.sim, f.world, 60 * 5);
+            assert.ok(!(f.pirate.ai.state === 'attack' && f.pirate.ai.target === 1), 'the pirate does not attack');
+        } else {
+            assert.equal(f.pirate.stance, 'hostile');
+            assert.equal(f.pirate.ai.state, 'attack');
+        }
+    });
+}
+
+function distressScene(trap) {
+    const f = mk();
+    f.sim.flags.starter = false;
+    const ship = addEnt(f.sim, f.world, { role: 'civ', hull: 'mule', disabled: 1e9, flags: { distress: { trap } }, at: atPoint(f.p.x + 2000, f.p.y), ai: { state: 'idle' } });
+    f.ship = ship;
+    open(f.sim, f.world, ship, 'distress', { trap });
+    const convo = ST.dialogue.open(f.world, f.sim, f.sim.hail);
+    convo.vars.reward = 700;
+    ST.dialogue.choose(f.world, f.sim, convo, 'help');
+    assert.equal(convo.node, 'coming');
+    ST.simHails.applyAll(f.sim, f.world, ST.dialogue.close(f.world, f.sim, convo));
+    return f;
+}
+
+await check('sim.distress.accept_sets_nav', () => {
+    const f = distressScene(false);
+    const credits0 = f.world.player.credits;
+    assert.equal(f.sim.nav.kind, 'ship');
+    assert.equal(f.sim.nav.id, f.ship.id);
+    near(f.sim.nav.x, f.ship.x, 1e-9);
+    assert.equal(f.ship.flags.rescuePending, true);
+    assert.ok(f.ship.disabled > 0, 'still disabled');
+    assert.notEqual(f.ship.ai.state, 'leave');
+    const ev = run(f.sim, f.world, 60 * 5);
+    assert.ok(!msgKeys(ev).includes('startrader.sim.rescue.done'));
+    assert.equal(f.world.player.credits, credits0, 'no reward on the accept');
+    assert.ok(f.ship.disabled > 0 && f.ship.flags.distress && f.ship.flags.distress.pending, 'the ship stays until the player is there');
+    assert.ok(!f.ship.flags.fleeing);
+    assert.equal(f.sim.nav.kind, 'ship');
+});
+
+await check('sim.distress.arrival_pays_once', () => {
+    const f = distressScene(false);
+    const credits0 = f.world.player.credits;
+    // close but too fast: nothing yet
+    park(f.sim, f.ship.x - 150, f.ship.y, 0, 120, 0);
+    const none = run(f.sim, f.world, 2);
+    assert.ok(!msgKeys(none).includes('startrader.sim.rescue.done'), 'above 60 u/s it does not count');
+    assert.equal(f.world.player.credits, credits0);
+    park(f.sim, f.ship.x - 200, f.ship.y, 0, 0, 0);
+    const ev = run(f.sim, f.world, 3);
+    assert.ok(msgKeys(ev).includes('startrader.sim.rescue.done'));
+    assert.equal(f.world.player.credits - credits0, 700);
+    assert.equal(f.sim.nav.kind, null, 'the navigation point is cleared');
+    assert.equal(f.ship.disabled, 0);
+    assert.equal(f.ship.ai.state, 'leave', 'the rescued ship flies away');
+    assert.ok(f.world.news.some((x) => x.kind === 'dlg.news'));
+    run(f.sim, f.world, 60 * 3);
+    assert.equal(f.world.player.credits - credits0, 700, 'paid once');
+});
+
+await check('sim.distress.rescue_rep_and_deed', () => {
+    const f = distressScene(false);
+    const owner = f.sim.info.owner;
+    assert.ok(new RegExp('^g\\d+-f\\d+$').test(owner), 'the test system has a major owner: ' + owner);
+    const calls = [];
+    withProps(ST.diplomacy, { deed: (state, kind, a, b) => { calls.push([kind, a]); return 0; } }, () => {
+        const rep0 = ST.player.rep(f.world, owner);
+        park(f.sim, f.ship.x - 200, f.ship.y, 0, 0, 0);
+        run(f.sim, f.world, 3);
+        assert.ok(ST.player.rep(f.world, owner) - rep0 >= 3.99, 'plus 4 reputation: ' + (ST.player.rep(f.world, owner) - rep0));
+    });
+    eq(calls, [['rescue', owner]]);
+});
+
+await check('sim.distress.left_behind', () => {
+    const f = distressScene(false);
+    const credits0 = f.world.player.credits;
+    f.sim.end = { kind: 'jump', toS: 1 };
+    ST.simHails.rescueTick(f.sim, f.world); // the tick in which the jump completes
+    const keys = msgKeys(ST.sim.drain(f.sim));
+    assert.ok(keys.includes('startrader.sim.rescue.left'), 'the player is told');
+    assert.equal(f.sim.nav.kind, null);
+    assert.equal(f.ship.flags.distress.pending, false);
+    assert.equal(f.world.player.credits, credits0);
+});
+
+await check('sim.distress.trap_springs_on_arrival', () => {
+    const f = distressScene(true);
+    const credits0 = f.world.player.credits;
+    const n0 = f.sim.ents.length;
+    run(f.sim, f.world, 60 * 3);
+    assert.equal(f.sim.ents.length, n0, 'no ambush on the accept');
+    park(f.sim, f.ship.x - 200, f.ship.y, 0, 0, 0);
+    const ev = run(f.sim, f.world, 3);
+    assert.ok(msgKeys(ev).includes('startrader.sim.rescue.trap'));
+    assert.ok(f.sim.ents.length > n0, 'the pirates appear');
+    assert.ok(f.sim.ents.slice(n0).every((e) => e.role === 'pirate'));
+    assert.equal(f.world.player.credits, credits0, 'no reward');
+    assert.equal(f.sim.nav.kind, null);
+});
+
+await check('sim.alert.neutral_pirate_far', () => {
+    const f = mk();
+    park(f.sim, 0, 0);
+    const far = addEnt(f.sim, f.world, { role: 'pirate', hull: 'wasp', stance: 'neutral', at: atPoint(5000, 0), ai: { state: 'idle' } });
+    run(f.sim, f.world, 120);
+    assert.ok(f.sim.alert < 0.2, 'a neutral pirate 5000 u away raises no alert: ' + f.sim.alert);
+    assert.equal(ST.sim.warpBlock(f.sim), null, 'time warp stays possible');
+    far.x = 2500;
+    run(f.sim, f.world, 120);
+    assert.ok(f.sim.alert >= 0.25, 'within 3000 u it does: ' + f.sim.alert);
+    const h = mk();
+    park(h.sim, 0, 0);
+    addEnt(h.sim, h.world, { role: 'pirate', hull: 'wasp', stance: 'hostile', at: atPoint(5500, 0), ai: { state: 'idle' } });
+    run(h.sim, h.world, 120);
+    assert.ok(h.sim.alert >= 0.25, 'a hostile pirate in sensor range does');
+});
+
+await check('sim.travel.pirate_follows_flight_rules', () => {
+    const f = trip();
+    f.sim.flags.travelForce = 'pirate';
+    assert.equal(ST.sim.quickTravel(f.sim, f.world).ok, true);
+    run(f.sim, f.world, 60 * 4, IDLE, () => !f.sim.travel);
+    const pirates = f.sim.ents.slice(1).filter((e) => e.role === 'pirate');
+    assert.ok(pirates.length >= 1);
+    pirates.forEach((e) => {
+        assert.ok(!(e.flags.stanceSet && e.flags.stanceSet.spec), 'no forced stance');
+        assert.notEqual(e.ai.state, 'attack', 'not attacking at once');
+    });
+    // a friend of the clan is passed by
+    const g = trip();
+    g.sim.info.clans.forEach((c) => { g.world.player.rep[c] = 80; });
+    g.sim.flags.travelForce = 'pirate';
+    assert.equal(ST.sim.quickTravel(g.sim, g.world).ok, true);
+    run(g.sim, g.world, 60 * 4, IDLE, () => !g.sim.travel);
+    const ev = run(g.sim, g.world, 60 * 40);
+    assert.ok(!g.sim.ents.some((e) => e.role === 'pirate' && e.ai.state === 'attack' && e.ai.target === 1), 'high reputation: no attack');
+    assert.ok(!ofType(ev, 'hail').some((e) => e.kind === 'pirate'), 'and no demand');
+    // a stranger's pirate comes and makes its demand, even at a strength ratio the flight rule would not engage
+    const h = trip();
+    h.sim.info.security = 5;
+    h.sim.flags.travelForce = 'pirate';
+    assert.equal(ST.sim.quickTravel(h.sim, h.world).ok, true);
+    run(h.sim, h.world, 60 * 4, IDLE, () => !h.sim.travel);
+    const ev2 = run(h.sim, h.world, 60 * 60, IDLE, () => !!h.sim.hail);
+    assert.ok(ofType(ev2, 'hail').some((e) => e.kind === 'pirate'), 'the encounter pirate hails');
+    assert.equal(h.sim.hail.data.reason, 'demand');
+});
+
+await check('sim.alert.idle_pirate_that_would_not_engage', () => {
+    const f = mk();
+    park(f.sim, 0, 0);
+    f.sim.flags.starter = false;
+    const e = addEnt(f.sim, f.world, { role: 'pirate', hull: 'wasp', stance: 'neutral', at: atPoint(2500, 0), ai: { state: 'idle' } });
+    // a far stronger player: the pirate would not engage and raises no alert
+    f.sim.ents[0].hp = 9999;
+    f.sim.ents[0].shield = 9999;
+    run(f.sim, f.world, 120);
+    assert.ok(f.sim.alert < 0.2, 'no alert from a pirate that keeps out of it: ' + f.sim.alert);
+    e.ai.target = 1;
+    run(f.sim, f.world, 120);
+    assert.ok(f.sim.alert >= 0.25, 'but one that targets the player does');
+});
+
+await check('sim.travel.police_scan_gate', () => {
+    const scanned = (setup, chance) => {
+        const f = trip();
+        f.sim.flags.travelForce = 'police';
+        if (setup) setup(f);
+        return withProps(ST.law, { scanChance: () => chance }, () => {
+            assert.equal(ST.sim.quickTravel(f.sim, f.world).ok, true);
+            const ev = run(f.sim, f.world, 60 * 4, IDLE, () => !f.sim.travel);
+            return ofType(ev, 'hail').some((e) => e.kind === 'police') || !!f.sim.hail;
+        });
+    };
+    assert.equal(scanned(null, 1), true, 'scan chance 1: it scans');
+    assert.equal(scanned(null, 0), false, 'scan chance 0: no scan');
+    assert.equal(scanned((f) => { f.sim.flags.scanned[f.sim.info.owner] = true; }, 1), false, 'already scanned this visit: no scan');
+    // no scan means no encounter: the trip goes on to its target
+    const f = trip();
+    f.sim.flags.travelForce = 'police';
+    f.sim.flags.scanned[f.sim.info.owner] = true;
+    assert.equal(ST.sim.quickTravel(f.sim, f.world).ok, true);
+    const ev = run(f.sim, f.world, 60 * 6, IDLE, () => !f.sim.travel);
+    const drop = ofType(ev, 'travel').find((e) => e.state === 'drop');
+    assert.equal(drop.enc, null, 'no interruption');
+    assert.ok(!msgKeys(ev).includes('startrader.sim.travel.enc.police'));
+    assert.ok(!f.sim.ents.some((e) => e.role === 'police'));
+});
+
+await check('sim.travel.hunter_weight_when_wanted', () => {
+    const count = (setup) => {
+        const f = trip();
+        f.sim.flags.travelLastEnc = undefined;
+        if (setup) setup(f);
+        const n = {};
+        for (let i = 1; i <= 600; i++) {
+            const r = ST.simTravel.roll(f.sim, f.world, i * 3);
+            if (r.enc) n[r.kind] = (n[r.kind] || 0) + 1;
+        }
+        return n;
+    };
+    const clean = count(null);
+    assert.ok(!clean.hunter, 'a clean record meets no hunter');
+    const wanted = count((f) => { f.world.player.legal[f.sim.info.owner] = { fine: 0, bounty: 6000, crimes: 4, last: f.world.day }; });
+    assert.ok(wanted.hunter > 5, 'a wanted ship does: ' + JSON.stringify(wanted));
+    // and the encounter spawns the hunter
+    const f = trip();
+    f.sim.flags.travelForce = 'hunter';
+    assert.equal(ST.sim.quickTravel(f.sim, f.world).ok, true);
+    run(f.sim, f.world, 60 * 4, IDLE, () => !f.sim.travel);
+    assert.ok(f.sim.ents.some((e) => e.role === 'hunter'));
+});
+
+await check('sim.travel.chance_scales_with_distance', () => {
+    const f = trip();
+    f.sim.flags.travelLastEnc = undefined;
+    f.sim.info.security = 5;
+    const c = (d) => ST.simTravel.chance(f.sim, f.world, 3, d);
+    assert.ok(c(8000) > 0 && c(16000) <= ST.simTravel.T.CHANCE_CAP);
+    near(c(2000) / c(8000), 0.5, 1e-9, 'short trips: half');
+    near(c(16000) / c(8000), 1.5, 1e-9, 'long trips: one and a half');
+    near(c(4000) / c(8000), 0.5, 1e-9, 'clamped at half');
+    near(c(12000) / c(8000), 1.5, 1e-9);
+    assert.equal(ST.simTravel.chance(f.sim, f.world, 3), c(8000), 'without a distance the old value');
 });
 
 summary();

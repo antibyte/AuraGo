@@ -11,6 +11,7 @@
  "startrader.hud.nav_none": "No destination",
  "startrader.hud.nav_jump": "Jump point",
  "startrader.hud.nav_gate": "Gate",
+ "startrader.hud.nav_ship": "Stricken ship",
  "startrader.hud.nav_noport": "no port",
  "startrader.hud.land_ready": "LAND [L] · {name}",
  "startrader.hud.land_auto": "LAND [L] · {name} · docking computer",

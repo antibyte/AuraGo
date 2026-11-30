@@ -74,5 +74,10 @@
   "startrader.sim.stance.hostile": "Feindlich",
   "startrader.sim.stance.neutral": "Neutral",
   "startrader.sim.stance.friendly": "Freundlich",
-  "startrader.sim.travel.resume": "Schnellreise unterbrochen. Drücke P zum Fortfahren."
+  "startrader.sim.travel.resume": "Schnellreise unterbrochen. Drücke P zum Fortfahren.",
+  "startrader.sim.rescue.accept": "Flieg zum havarierten Schiff; es ist auf deiner Navigation markiert.",
+  "startrader.sim.rescue.done": "Besatzung gerettet. +{cr}",
+  "startrader.sim.rescue.trap": "Es war eine Falle!",
+  "startrader.sim.rescue.left": "Du hast das havarierte Schiff zurückgelassen.",
+  "startrader.sim.travel.enc.hunter": "Abgefangen: ein Kopfgeldjäger!"
 }

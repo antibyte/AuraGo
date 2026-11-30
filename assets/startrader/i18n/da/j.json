@@ -77,5 +77,6 @@
   "startrader.view.canvas": "Taktisk visning af systemet",
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
-  "startrader.hud.nav_jump_clear": "Fri til spring om {dist}"
+  "startrader.hud.nav_jump_clear": "Fri til spring om {dist}",
+  "startrader.hud.nav_ship": "Havareret skib"
 }

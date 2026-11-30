@@ -77,5 +77,6 @@
   "startrader.view.canvas": "Vista tattica del sistema",
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
-  "startrader.hud.nav_jump_clear": "Salto libero tra {dist}"
+  "startrader.hud.nav_jump_clear": "Salto libero tra {dist}",
+  "startrader.hud.nav_ship": "Nave in avaria"
 }

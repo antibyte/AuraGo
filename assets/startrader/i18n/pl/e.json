@@ -74,5 +74,10 @@
   "startrader.sim.stance.hostile": "Wrogi",
   "startrader.sim.stance.neutral": "Neutralny",
   "startrader.sim.stance.friendly": "Przyjazny",
-  "startrader.sim.travel.resume": "Szybka podróż przerwana. Naciśnij P, aby kontynuować."
+  "startrader.sim.travel.resume": "Szybka podróż przerwana. Naciśnij P, aby kontynuować.",
+  "startrader.sim.rescue.accept": "Leć do uszkodzonego statku; jest zaznaczony na twojej nawigacji.",
+  "startrader.sim.rescue.done": "Załoga uratowana. +{cr}",
+  "startrader.sim.rescue.trap": "To była pułapka!",
+  "startrader.sim.rescue.left": "Uszkodzony statek został za tobą.",
+  "startrader.sim.travel.enc.hunter": "Zatrzymani: łowca nagród!"
 }

@@ -384,7 +384,7 @@ await check('missions-courier-supply-smuggle', () => {
     assert.equal(ST.player.cargoQty(w2, sm.cargo), 1, 'exactly qty units were taken');
     assert.equal(w2.player.credits - before, sm.reward);
     // smuggling: given cargo is marked, unsellable and priced as collateral
-    const w3 = worldWith('sparrow');
+    const w3 = worldWith('sparrow', (x) => { x.player.credits = 500000; });
     const q = findOffer(w3, (x) => x.type === 'smuggling_run');
     const best = ST.galaxy.dockables(GAL.systems[ST.galaxy.parseId(q.mission.to).s])[0];
     w3.known[G] = { visited: [], prices: {} };
@@ -405,14 +405,14 @@ await check('missions-courier-supply-smuggle', () => {
     assert.equal(w3.player.cargo[sm3.cargo], undefined, 'marked units were delivered');
     assert.equal(w3.player.credits - pay0, sm3.reward);
     // collateral before accepting uses the best known price at generation
-    const w4 = worldWith('sparrow');
+    const w4 = worldWith('sparrow', (x) => { x.player.credits = 500000; });
     const q4 = findOffer(w4, (x) => x.type === 'smuggling_run');
     assert.equal(q4.mission.data.collateral, round10(1.5 * q4.mission.qty * ST.goods.get(q4.mission.cargo).base));
     assert.equal(ST.missions.describe(w4, q4.mission).collateral, q4.mission.data.collateral);
 });
 
 await check('missions-collateral-debt', () => {
-    const w = worldWith('sparrow');
+    const w = worldWith('sparrow', (x) => { x.player.credits = 500000; });
     const q = findOffer(w, (x) => x.type === 'smuggling_run');
     const m = accepted(w, q.dock, q.mission);
     w.player.credits = 0;
@@ -430,7 +430,7 @@ await check('missions-collateral-debt', () => {
     assert.equal(w.missions.active.length, 0);
     assert.ok(w.log.some((l) => l.text.key === 'startrader.mission.log.fail'));
     // losing the cargo is noticed at a dock and on arrival, too
-    const w2 = worldWith('sparrow');
+    const w2 = worldWith('sparrow', (x) => { x.player.credits = 500000; });
     const q2 = findOffer(w2, (x) => x.type === 'smuggling_run');
     const m2 = accepted(w2, q2.dock, q2.mission);
     w2.player.cargo[m2.cargo].mission[m2.id] -= 1;
@@ -438,7 +438,7 @@ await check('missions-collateral-debt', () => {
     ev(w2, { type: 'arrived', systemId: 'g27-s1', firstVisit: false });
     assert.equal(m2.state, 'failed');
     // a deadline failure removes the remaining marked units
-    const w3 = worldWith('sparrow');
+    const w3 = worldWith('sparrow', (x) => { x.player.credits = 500000; });
     const q3 = findOffer(w3, (x) => x.type === 'smuggling_run');
     const m3 = accepted(w3, q3.dock, q3.mission);
     w3.day = m3.deadline + 1;
@@ -1136,7 +1136,7 @@ function checkRows(rows, treeId) {
 await check('dialogue-validate-empty', () => {
     deq(ST.dialogue.validate(), []);
     deq(jsonClone(ST.dialogue.ACTIONS), ['release', 'leave', 'attack', 'flee', 'hold', 'despawn', 'loot', 'escort', 'rescue']);
-    assert.equal(ST.dialogue.OUTCOME_KEYS.length, 21);
+    assert.equal(ST.dialogue.OUTCOME_KEYS.length, 22);
     deq(ST.dialogue.CANCEL_IDS, ['bye', 'leave', 'decline', 'ignore', 'back']);
     // the checker is not blind: a broken copy of the data is reported
     const data = ST.dialogueData;
@@ -1876,7 +1876,7 @@ await check('dialogue-distress-trap-rate', () => {
             assert.equal(convo.vars.trap, forced);
         }
     }
-    // helping: a real rescue pays and files a deed; a trap springs the ambush rows
+    // helping only sets a beacon (reward, trap specs and owner ride along); nothing is paid or spawned until the arrival (sim.rescue.* tests)
     const calls = [];
     const real = ST.diplomacy.deed;
     ST.diplomacy.deed = function (state, kind, a, b) { calls.push([kind, a, b]); return 0; };
@@ -1886,21 +1886,25 @@ await check('dialogue-distress-trap-rate', () => {
         const credits0 = w.player.credits;
         const rep0 = ST.player.rep(w, OWNER);
         ST.dialogue.choose(w, sim, good, 'help');
-        assert.equal(good.node, 'rescued');
-        assert.equal(w.player.credits - credits0, good.vars.reward);
+        assert.equal(good.node, 'coming');
+        assert.equal(w.player.credits, credits0, 'no reward yet');
+        assert.equal(ST.player.rep(w, OWNER), rep0, 'no reputation yet');
+        deq(calls, []);
         assert.ok(good.vars.reward >= 400 && good.vars.reward <= 1200);
-        assert.equal(ST.player.rep(w, OWNER) - rep0 >= 4 - 1e-9, true);
-        deq(calls, [['rescue', OWNER, OTHER]]);
-        assert.ok(w.news.some((x) => x.kind === 'dlg.news'));
         const out = ST.dialogue.close(w, sim, good);
-        assert.ok(out.some((r) => r.kind === 'rescue'));
+        const beacon = out.find((r) => r.kind === 'beacon');
+        assert.equal(beacon.reward, good.vars.reward);
+        assert.equal(beacon.trap, false);
+        assert.ok(!out.some((r) => r.kind === 'rescue' || r.kind === 'ambush'));
         const trapped = ST.dialogue.open(w, sim, { from: 2, kind: 'distress', state: 'open', data: { trap: true, group: [2] } });
         const credits1 = w.player.credits;
         ST.dialogue.choose(w, sim, trapped, 'help');
-        assert.equal(trapped.node, 'trap');
+        assert.equal(trapped.node, 'coming');
         assert.equal(w.player.credits, credits1);
         const trows = ST.dialogue.close(w, sim, trapped);
-        const amb = trows.find((r) => r.kind === 'ambush');
+        assert.ok(!trows.some((r) => r.kind === 'ambush'));
+        const amb = trows.find((r) => r.kind === 'beacon');
+        assert.equal(amb.trap, true);
         assert.ok(amb.specs.length >= 1 && amb.specs.length <= 3);
         amb.specs.forEach((s) => { assert.equal(s.stance, 'hostile'); assert.equal(s.flags.mrole, 'trap'); assert.equal(s.at.kind, 'near'); assert.equal(s.at.dist, 1500); assert.ok(ST.hulls.get(s.hull)); });
         assert.ok(trows.some((r) => r.kind === 'release'));
@@ -2162,6 +2166,7 @@ await check('review-dialogue-fixes', () => {
     let granted = 0;
     for (let v = 0; v < 60; v++) {
         const w = variantWorld(v);
+        w.player.credits = 500000;
         const cargo = ST.ships.stats(w.player.ship).cargo;
         w.player.cargo = { water: { qty: Math.max(1, cargo - 4), cost: 0, hot: 0 } };
         GAL.clans.forEach((c) => ST.player.setRep(w, c.key, 100));
@@ -2177,6 +2182,112 @@ await check('review-dialogue-fixes', () => {
         granted += 1;
     }
     assert.ok(granted > 0, 'the carry choice was offered');
+});
+
+// Goods pay = 1.1 x qty x base x clamp(price level at the destination, 0.8, 1.3); no remembered price enters.
+const goodsBounds = (m) => { const b = m.qty * ST.goods.get(m.cargo).base; return [1.1 * 0.8 * b, 1.1 * 1.3 * b]; };
+
+await check('supply-reward-goods-at-value', () => {
+    assert.equal(ST.missionsData.TEMPLATES.cargo_supply.reward.perUnit, 0, 'the goods are not part of the multiplied service fee');
+    let seen = 0;
+    const w = worldWith('sparrow');
+    for (let k = 0; k < 12 && seen < 6; k++) {
+        for (const d of SERVICED) {
+            ST.missions.board(w, d).filter((m) => m.type === 'cargo_supply').forEach((m) => {
+                const [lo, hi] = goodsBounds(m);
+                const lvl = ST.economy.priceLevel(w, dockById(m.to), m.cargo);
+                assert.ok(lvl && isFinite(lvl.level), 'a price level exists at the destination');
+                assert.ok(m.reward >= lo - 10, 'the reward covers the goods at a bounded value: ' + m.reward + ' vs ' + lo);
+                assert.ok(m.reward - hi <= 15000, 'the service part stays a fee: ' + (m.reward - hi));
+                // buying at the market value leaves a profit below half the goods value plus the fee ceiling
+                assert.ok(m.reward - m.qty * ST.goods.get(m.cargo).base <= 0.5 * m.qty * ST.goods.get(m.cargo).base + 15000 + 10,
+                    'a supply job is no jackpot: ' + m.cargo + ' x' + m.qty + ' pays ' + m.reward);
+                seen++;
+            });
+        }
+        w.day += 5;
+    }
+    assert.ok(seen > 0, 'saw supply jobs');
+});
+
+await check('supply-pay-ignores-remembered-spike', () => {
+    const w = worldWith('sparrow');
+    const f = findOffer(w, (m) => m.type === 'cargo_supply' && !m.data.chain);
+    assert.ok(f, 'a supply offer');
+    const before = f.mission.reward;
+    const id = f.mission.id;
+    // a huge remembered sell price for that good elsewhere must not move the payout
+    w.known[G] = w.known[G] || { visited: [], prices: {} };
+    const spikeDock = SERVICED.find((d) => d.id !== f.mission.to) || SERVICED[0];
+    w.known[G].prices[spikeDock.id] = { day: w.day, buy: {}, sell: { [f.mission.cargo]: ST.goods.get(f.mission.cargo).base * 50 } };
+    w.missions.boards = {};
+    const again = ST.missions.board(w, f.dock).find((x) => x.id === id);
+    assert.ok(again, 'the same offer regenerates');
+    assert.equal(again.reward, before, 'a remembered spike does not raise the pay');
+});
+
+await check('collateral-lock-and-honest-minrep', () => {
+    const T = ST.missionsData.TEMPLATES;
+    ['courier', 'cargo_supply', 'passenger'].forEach((t) => assert.equal(T[t].minRep, -15, t + ' stays open to a slightly disliked captain'));
+    const w = worldWith('sparrow');
+    const f = findOffer(w, (m) => m.type === 'smuggling_run');
+    assert.ok(f, 'a smuggling offer');
+    const offer = ST.missions.board(w, f.dock).find((x) => x.id === f.mission.id);
+    const cover = () => Math.max(0, w.player.credits) + ST.player.loanLimit(w);
+    // broke captain: collateral above credits + loan headroom locks the job with the collateral reason
+    w.player.credits = 0;
+    offer.data.collateral = cover() + 10;
+    assert.equal(key(ST.missions.describe(w, offer).lock), 'startrader.mission.lock.collateral');
+    const refused = ST.missions.accept(w, f.dock, offer.id);
+    assert.equal(refused.ok, false);
+    assert.equal(key(refused.reason), 'startrader.mission.lock.collateral');
+    // the same job is open when the collateral fits, and for a rich captain
+    offer.data.collateral = cover();
+    assert.equal(ST.missions.describe(w, offer).lock, null, 'covered collateral does not lock');
+    w.player.credits = 500000;
+    offer.data.collateral = 118940;
+    assert.equal(ST.missions.describe(w, offer).lock, null, 'a rich captain can cover it');
+});
+
+await check('collateral-jobs-fit-the-captain', () => {
+    const w = ST.world.create({ seed: BASE.seed, scenario: 'smuggler', name: 'S' });
+    const gal = ST.world.galaxy(w, w.loc.g);
+    const st = ST.ships.stats(w.player.ship);
+    const systems = [w.loc.s].concat(ST.routes.neighbors(gal, w.loc.s, st).map((n) => n.to));
+    const cover = Math.max(0, w.player.credits) + ST.player.loanLimit(w);
+    let smug = 0;
+    let open = 0;
+    for (const s of systems) {
+        for (const d of ST.galaxy.dockables(gal.systems[s])) {
+            for (const m of ST.missions.board(w, d.id)) {
+                if (m.data && m.data.collateral) assert.ok(m.qty <= 1 || m.data.collateral <= cover, m.type + ' x' + m.qty + ' collateral ' + m.data.collateral + ' exceeds cover ' + cover);
+                if (m.type !== 'smuggling_run') continue;
+                smug++;
+                if (!ST.missions.describe(w, m).lock) open++;
+            }
+        }
+    }
+    assert.ok(smug > 0 && open > 0, 'a fresh smuggler has an open smuggling job within one jump: ' + open + ' of ' + smug);
+});
+
+await check('supply-chain-step-pays-goods-on-top', () => {
+    // relic_hunt step 1 is a cargo_supply step with a fixed service reward; the goods are paid on top of it
+    const step = ST.missionsData.CHAINS.relic_hunt.steps[0];
+    assert.equal(step.type, 'cargo_supply');
+    const w = strongChainWorld();
+    let hit = null;
+    for (let k = 0; k < 160 && !hit; k++) {
+        for (const d of SERVICED) {
+            const m = ST.missions.board(w, d).find((x) => x.data.chain && x.data.chain.id === 'relic_hunt' && x.type === 'cargo_supply');
+            if (m) { hit = m; break; }
+        }
+        w.day += 5;
+    }
+    assert.ok(hit, 'a relic_hunt supply offer exists');
+    const [lo, hi] = goodsBounds(hit);
+    assert.ok(hit.reward >= round10(step.reward + lo) - 10 && hit.reward <= round10(step.reward + hi) + 10, 'fixed service fee + bounded goods: ' + hit.reward);
+    // the other steps deliver given goods or no goods and keep their fixed reward
+    ST.missionsData.CHAINS.relic_hunt.steps.slice(1).forEach((s) => assert.notEqual(s.type, 'cargo_supply'));
 });
 
 summary();

@@ -137,6 +137,7 @@
   "startrader.mission.lock.rep": "Man vertraut dir für diesen Auftrag nicht genug.",
   "startrader.mission.lock.space": "Nicht genug freier Laderaum für diesen Auftrag.",
   "startrader.mission.lock.gone": "Dieses Angebot gibt es nicht mehr.",
+  "startrader.mission.lock.collateral": "Du kannst die Kaution von {collateral} nicht aufbringen.",
   "startrader.mission.ui.collateral": "Kaution {amount} (fällig, wenn die Ladung verloren geht)",
   "startrader.mission.risk.0": "Ruhig",
   "startrader.mission.risk.1": "Gering",
@@ -446,5 +447,9 @@
   "startrader.port.official.bribe_ok": "Die Akte scheint verschwunden zu sein.",
   "startrader.port.official.bribe_fail": "Ich tue so, als hätte ich das nicht gehört.",
   "startrader.port.official.no_need": "Es gibt nichts zu begleichen.",
-  "startrader.port.official.bye": "Guten Tag."
+  "startrader.port.official.bye": "Guten Tag.",
+  "startrader.dlg.pirate_demand.flee_ok": "Zu schnell für uns. Na gut, zieh ab.",
+  "startrader.dlg.log.pirate_demand.flee_ok": "Einer Piratenforderung entkommen.",
+  "startrader.dlg.distress.coming": "Danke! Wir sind auf deiner Navigation markiert. Bitte beeil dich.",
+  "startrader.dlg.log.distress.coming": "Einen Notruf beantwortet."
 }

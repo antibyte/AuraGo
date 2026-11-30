@@ -165,6 +165,7 @@
             const nv = sim && sim.nav;
             if (!nv || !nv.kind) return null;
             if (nv.kind === 'gate') return T('startrader.hud.nav_gate');
+            if (nv.kind === 'ship') return T('startrader.hud.nav_ship');
             if (nv.kind === 'jump') {
                 const sys = safe(function () { return ST.galaxy.system(w.seed, w.loc.g, nv.id); }, null);
                 return sys && sys.name ? sys.name : T('startrader.hud.nav_jump');

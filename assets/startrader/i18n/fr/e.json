@@ -74,5 +74,10 @@
   "startrader.sim.stance.hostile": "Hostile",
   "startrader.sim.stance.neutral": "Neutre",
   "startrader.sim.stance.friendly": "Amical",
-  "startrader.sim.travel.resume": "Voyage rapide interrompu. Appuie sur P pour continuer."
+  "startrader.sim.travel.resume": "Voyage rapide interrompu. Appuie sur P pour continuer.",
+  "startrader.sim.rescue.accept": "Rejoins le vaisseau en détresse ; il est marqué sur ta navigation.",
+  "startrader.sim.rescue.done": "Équipage secouru. +{cr}",
+  "startrader.sim.rescue.trap": "C’était un piège !",
+  "startrader.sim.rescue.left": "Tu as laissé le vaisseau en détresse derrière toi.",
+  "startrader.sim.travel.enc.hunter": "Interception : un chasseur de primes !"
 }

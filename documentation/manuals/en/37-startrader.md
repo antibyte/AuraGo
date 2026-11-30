@@ -92,7 +92,9 @@ market shows the merchant, the goods with their prices and stock, the trade bar,
 
 Prices follow the goods' base price, the port's economy and tech level, the stock, events and the
 merchant. The game's own help says it briefly: a price rises as the stock runs low and falls as it fills
-up. Your own trades move the stock, so no route stays profitable forever.
+up. Your own trades move the stock, so no route stays profitable forever. Markets are deep. A large lot moves the price less than it did before, so a
+bigger hold pays: one run with a full freighter earns clearly more than a run with a small shuttle. Expensive goods,
+high tech and luxury, are scarce, and their price moves quickly when you buy or sell many units.
 
 - **Spread.** The price you pay for a unit is above the mid price and the price you get is below it. At most
   ports this spread is about 2 per cent on each side; a greedy or shrewd merchant in a bad mood, or a poor
@@ -268,8 +270,11 @@ the view, the time warp, hail, dock, jump, autopilot, cruise, board, target and 
 
 - **Quick travel (P)** flies you in a short flash to the selected body, the gate or the jump point. Now and then an
   encounter interrupts it on the way (a trader, a patrol, a pirate, a distress call or a derelict). The game says so.
-  Press P again to go on. Quick travel is refused while a hostile ship is near, while a pirate is within your sensor range (about
-  6 000 units), during a hail, a docking or a jump charge. Then P lets the autopilot fly instead. On arrival, press L
+  Press P again to go on. Encounters on the way follow the same rules as in normal flight: a pirate may first demand
+  a toll, a patrol scans you at most once per visit to a faction's space, and wanted captains may meet bounty
+  hunters. Longer trips meet more encounters than short ones. Only pirates that are hostile, chase you or are close
+  (about 3 000 units) stop quick travel and time warp. Quick travel is refused while a hostile ship is near, during a
+  hail, a docking or a jump charge. Then P lets the autopilot fly instead. On arrival, press L
   to land.
 - **Cruise (C)** multiplies your speed by eight while no hostile is within the mass-lock range of about 1 500 units.
   Cruise stops when a hostile comes near, when you dock, when you jump or when your ship is disabled. When cruise
@@ -332,6 +337,14 @@ allowance; turrets track on their own. Missiles follow their target.
 - **Hail (H)** opens the comm panel. A pirate, police officer, trader or distress caller may offer you a
   choice: pay, comply, bluff, run or fight. The game pauses while the panel is open. Hailing works within about
   5 000 units.
+- **Pirates** match their strength to yours and to the security of the system. In well-policed space a beginner
+  meets weak raiders; in lawless space, strong ones. When a pirate demands a toll or cargo, **Run for it** is a chance,
+  not a certainty. The faster your ship is compared to the pirate's (engine boosters and an afterburner count), and
+  the emptier your hold, the better your chance. If it fails, the pirate opens fire at once.
+- **Distress calls.** If you answer a distress call with **Go to their aid**, the stricken ship is marked as your navigation
+  point. Fly to it and slow down next to it: within about 250 units, below 60 units per second. Only then are the
+  crew rescued and you get the reward. Or you find out that it was a trap, and pirates appear. **P** (quick travel)
+  and the autopilot can take you there.
 - **Call for help (G)** works while your tank is not full and no hostile ship is near. A trader about 2 200 units
   away answers and opens a conversation at once. Its greeting offers fuel at three times the fuel price of your
   last port, and you pay for the fuel you take. If your credits do not cover it, the rest goes on your debt. The
@@ -403,7 +416,12 @@ the faction that issued the letter.
 
 The cantina mission board offers contracts from the bartender. Each one has a giver, a destination, a reward,
 a deadline and a reputation effect. Rewards grow with the distance, the danger and the deadline. You can
-carry six missions at a time.
+carry six missions at a time. Supply contracts pay the goods you deliver at their value plus a premium, and a fee
+for the trip. They are a safe, modest income, not a jackpot. Smuggling runs and blockade runs hold a collateral that you lose
+when the job fails. If you cannot cover the collateral with your credits and what the bank would still lend you, the
+job is locked and the card says so; such jobs are sized to what you can cover, so a poor captain gets small loads.
+Simple courier, supply and passenger jobs are offered even when your standing with their faction is slightly negative
+(down to -15), so you can work your way back.
 
 Each card on the board shows the trip from where you are with your current ship: the number of jumps and the
 estimated days. Deadlines are set from the route your ship has to fly. If your ship cannot make it in time, the

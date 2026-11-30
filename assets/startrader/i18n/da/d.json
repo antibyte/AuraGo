@@ -137,6 +137,7 @@
   "startrader.mission.lock.rep": "Du er ikke betroet nok til dette job.",
   "startrader.mission.lock.space": "Ikke nok ledig lastplads til dette job.",
   "startrader.mission.lock.gone": "Dette tilbud findes ikke længere.",
+  "startrader.mission.lock.collateral": "Du kan ikke dække kautionen på {collateral}.",
   "startrader.mission.ui.collateral": "Kaution {amount} (opkræves, hvis lasten går tabt)",
   "startrader.mission.risk.0": "Rolig",
   "startrader.mission.risk.1": "Lav",
@@ -446,5 +447,9 @@
   "startrader.port.official.bribe_ok": "Sagsmappen ser ud til at være forsvundet.",
   "startrader.port.official.bribe_fail": "Jeg lader, som om jeg ikke hørte det.",
   "startrader.port.official.no_need": "Der er intet at afgøre.",
-  "startrader.port.official.bye": "Goddag."
+  "startrader.port.official.bye": "Goddag.",
+  "startrader.dlg.pirate_demand.flee_ok": "For hurtig til os. Fint, stik af.",
+  "startrader.dlg.log.pirate_demand.flee_ok": "Slap væk fra et piratkrav.",
+  "startrader.dlg.distress.coming": "Tak! Vi er markeret på din navigation. Skynd dig.",
+  "startrader.dlg.log.distress.coming": "Besvarede et nødkald."
 }

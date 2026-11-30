@@ -74,5 +74,10 @@
   "startrader.sim.stance.hostile": "Fientlig",
   "startrader.sim.stance.neutral": "Neutral",
   "startrader.sim.stance.friendly": "Vänlig",
-  "startrader.sim.travel.resume": "Snabbresan avbröts. Tryck på P för att fortsätta."
+  "startrader.sim.travel.resume": "Snabbresan avbröts. Tryck på P för att fortsätta.",
+  "startrader.sim.rescue.accept": "Flyg till det havererade skeppet; det är markerat på din navigering.",
+  "startrader.sim.rescue.done": "Besättningen räddad. +{cr}",
+  "startrader.sim.rescue.trap": "Det var en fälla!",
+  "startrader.sim.rescue.left": "Du lämnade det havererade skeppet bakom dig.",
+  "startrader.sim.travel.enc.hunter": "Avbruten: en prisjägare!"
 }

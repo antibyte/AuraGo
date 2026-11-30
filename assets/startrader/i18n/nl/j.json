@@ -77,5 +77,6 @@
   "startrader.view.canvas": "Tactisch beeld van het stelsel",
   "startrader.view.unit_u": "eh",
   "startrader.view.unit_ku": "ku",
-  "startrader.hud.nav_jump_clear": "Sprong vrij over {dist}"
+  "startrader.hud.nav_jump_clear": "Sprong vrij over {dist}",
+  "startrader.hud.nav_ship": "Schip in nood"
 }

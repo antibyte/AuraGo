@@ -361,6 +361,13 @@
         return o.id === 1 ? cargoValue(world.player.cargo) : cargoValue(o.cargo);
     }
 
+    // Would this pirate go for the player: reputation, calm, earlier demand and the strength ratio (the player branch of chooseTarget).
+    function engagesPlayer(sim, world, e, P) {
+        const p = sim.ents[0];
+        if (!(H().repOf(world, e.faction) < 20) || e.flags.calm || e.flags.hailed.pirate || sim.t < (e.flags.quietUntil || 0)) return false;
+        return ST.simAi.ratio(sim, e, p) >= 1.1 * P.pirateNerve;
+    }
+
     function chooseTarget(sim, world, e, P) {
         let best = null;
         let bestScore = 0;
@@ -533,6 +540,7 @@
         FLEE_HP: FLEE_HP,
         FLEE_RATIO: FLEE_RATIO,
         startFlee: startFlee,
+        engagesPlayer: engagesPlayer,
         lurkPoint: lurkPoint,
         armed: armed
     };

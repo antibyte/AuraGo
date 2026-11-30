@@ -137,6 +137,7 @@
   "startrader.mission.lock.rep": "Ainda não gozas de confiança para este trabalho.",
   "startrader.mission.lock.space": "Não há espaço livre suficiente no porão para este trabalho.",
   "startrader.mission.lock.gone": "Esta oferta já não está disponível.",
+  "startrader.mission.lock.collateral": "Não podes cobrir a caução de {collateral}.",
   "startrader.mission.ui.collateral": "Caução {amount} (cobrada se a carga se perder)",
   "startrader.mission.risk.0": "Calmo",
   "startrader.mission.risk.1": "Baixo",
@@ -446,5 +447,9 @@
   "startrader.port.official.bribe_ok": "O processo parece ter desaparecido.",
   "startrader.port.official.bribe_fail": "Vou fingir que não ouvi isso.",
   "startrader.port.official.no_need": "Não há nada a saldar.",
-  "startrader.port.official.bye": "Bom dia."
+  "startrader.port.official.bye": "Bom dia.",
+  "startrader.dlg.pirate_demand.flee_ok": "Demasiado rápido para nós. Está bem, segue.",
+  "startrader.dlg.log.pirate_demand.flee_ok": "Escapaste à exigência de piratas.",
+  "startrader.dlg.distress.coming": "Obrigado! Estamos marcados na tua navegação. Despacha-te, por favor.",
+  "startrader.dlg.log.distress.coming": "Respondeste a um pedido de socorro."
 }

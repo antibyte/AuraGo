@@ -77,5 +77,6 @@
   "startrader.view.canvas": "Widok taktyczny układu",
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
-  "startrader.hud.nav_jump_clear": "Skok możliwy za {dist}"
+  "startrader.hud.nav_jump_clear": "Skok możliwy za {dist}",
+  "startrader.hud.nav_ship": "Statek w niebezpieczeństwie"
 }

@@ -137,6 +137,7 @@
   "startrader.mission.lock.rep": "Δεν σε εμπιστεύονται αρκετά για αυτή τη δουλειά.",
   "startrader.mission.lock.space": "Δεν υπάρχει αρκετός ελεύθερος χώρος φορτίου για αυτή τη δουλειά.",
   "startrader.mission.lock.gone": "Αυτή η προσφορά δεν είναι πια διαθέσιμη.",
+  "startrader.mission.lock.collateral": "Δεν μπορείς να καλύψεις την εγγύηση των {collateral}.",
   "startrader.mission.ui.collateral": "Εγγύηση {amount} (χρεώνεται αν χαθεί το φορτίο)",
   "startrader.mission.risk.0": "Ήρεμο",
   "startrader.mission.risk.1": "Χαμηλός",
@@ -446,5 +447,9 @@
   "startrader.port.official.bribe_ok": "Ο φάκελος φαίνεται να έχει εξαφανιστεί.",
   "startrader.port.official.bribe_fail": "Θα κάνω ότι δεν το άκουσα.",
   "startrader.port.official.no_need": "Δεν υπάρχει τίποτα να τακτοποιηθεί.",
-  "startrader.port.official.bye": "Καλή μέρα."
+  "startrader.port.official.bye": "Καλή μέρα.",
+  "startrader.dlg.pirate_demand.flee_ok": "Πολύ γρήγορος για μας. Εντάξει, φύγε.",
+  "startrader.dlg.log.pirate_demand.flee_ok": "Ξέφυγες από απαίτηση πειρατών.",
+  "startrader.dlg.distress.coming": "Ευχαριστούμε! Είμαστε σημειωμένοι στην πλοήγησή σου. Βιάσου, σε παρακαλούμε.",
+  "startrader.dlg.log.distress.coming": "Απάντησες σε σήμα κινδύνου."
 }

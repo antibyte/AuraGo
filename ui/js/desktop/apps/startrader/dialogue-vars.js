@@ -161,6 +161,19 @@
 
     function pBluffOf(ratio, temper) { return clamp(0.15 + 0.3 * (ratio - 1) + (BLUFF[temper] || 0), 0.05, 0.85); }
 
+    // Chance to shake a pirate: the speed ratio player / pirate (afterburner counted), a little better with an almost empty hold.
+    function fleeChanceOf(world, sim, ent) {
+        const me = playerEnt(sim);
+        if (!me || !ent || !me.stats || !ent.stats) return 0.1;
+        const mine = me.stats.speed * Math.max(1, me.stats.boost || 0);
+        const theirs = Math.max(1, ent.stats.speed * Math.max(1, ent.stats.boost || 0));
+        let p = 0.15 + 0.6 * (mine / theirs - 0.6);
+        const used = ST.ships.cargoUsed(world.player, world);
+        const cap = used + ST.ships.cargoFree(world.player, world);
+        if (cap > 0 && used <= 0.1 * cap) p += 0.1;
+        return clamp(p, 0.1, 0.85);
+    }
+
     function policeNear(world, sim) {
         const me = playerEnt(sim);
         if (!me) return false;
@@ -169,7 +182,7 @@
         });
     }
 
-    function pirateVars(world, sim, v, npc) {
+    function pirateVars(world, sim, v, npc, ent) {
         const temper = npc ? npc.temper : '';
         const mult = temper === 'greedy' ? 1.4 : (temper === 'generous' ? 0.7 : 1);
         v.toll = round10(clamp(0.15 * world.player.credits, 150, 6000) * mult);
@@ -179,6 +192,7 @@
         v.demandCargo = v.cargoMode ? takeUpTo(lots, (SHARE[temper] || 0.4) * value) : [];
         v.demandValue = lotsValue(v.demandCargo);
         v.pBluff = pBluffOf(v.ratio, temper);
+        v.pFlee = fleeChanceOf(world, sim, ent);
         v.pHelp = clamp(0.15 * v.security + (policeNear(world, sim) ? 0.3 : 0), 0, 0.9);
         v.reinforceN = 1 + Math.floor(v.security / 2);
         v.reinforceDelay = Math.max(6, 25 - 3 * v.security);
@@ -269,7 +283,7 @@
         const treeId = tree.id;
         const npc = treeId === 'derelict' || !ent ? null : (ent.npc || ST.npc.forEnt(world.seed, sim.g, sim.s, ent));
         const v = commonVars(world, sim, hail, ent, treeId);
-        if (treeId === 'pirate_demand') pirateVars(world, sim, v, npc);
+        if (treeId === 'pirate_demand') pirateVars(world, sim, v, npc, ent);
         else if (treeId === 'hail_pirate') { v.toll = round10(clamp(0.15 * world.player.credits, 150, 6000)); v.pBluff = pBluffOf(v.ratio, npc ? npc.temper : ''); }
         else if (treeId === 'hunter') {
             const b = highestBounty(world);
@@ -605,6 +619,7 @@
         paramOf: paramOf,
         entOf: entOf,
         playerEnt: playerEnt,
-        pBluff: pBluffOf
+        pBluff: pBluffOf,
+        pFlee: fleeChanceOf
     };
 })(typeof window !== 'undefined' ? window : globalThis);

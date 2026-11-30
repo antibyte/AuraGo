@@ -137,6 +137,7 @@
   "startrader.mission.lock.rep": "Du er ikke betrodd nok til dette oppdraget.",
   "startrader.mission.lock.space": "Ikke nok ledig lasterom til dette oppdraget.",
   "startrader.mission.lock.gone": "Dette tilbudet er ikke lenger tilgjengelig.",
+  "startrader.mission.lock.collateral": "Du kan ikke dekke sikkerheten på {collateral}.",
   "startrader.mission.ui.collateral": "Sikkerhet {amount} (trekkes hvis lasten går tapt)",
   "startrader.mission.risk.0": "Rolig",
   "startrader.mission.risk.1": "Lav",
@@ -446,5 +447,9 @@
   "startrader.port.official.bribe_ok": "Mappen ser ut til å ha forsvunnet.",
   "startrader.port.official.bribe_fail": "Jeg later som jeg ikke hørte det.",
   "startrader.port.official.no_need": "Det er ingenting å gjøre opp.",
-  "startrader.port.official.bye": "God dag."
+  "startrader.port.official.bye": "God dag.",
+  "startrader.dlg.pirate_demand.flee_ok": "For rask for oss. Greit, stikk av.",
+  "startrader.dlg.log.pirate_demand.flee_ok": "Slapp unna et pirat-krav.",
+  "startrader.dlg.distress.coming": "Takk! Vi er markert på navigasjonen din. Skynd deg, er du snill.",
+  "startrader.dlg.log.distress.coming": "Svarte på et nødanrop."
 }

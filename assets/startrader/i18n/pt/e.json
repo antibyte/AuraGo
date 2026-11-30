@@ -74,5 +74,10 @@
   "startrader.sim.stance.hostile": "Hostil",
   "startrader.sim.stance.neutral": "Neutro",
   "startrader.sim.stance.friendly": "Amigável",
-  "startrader.sim.travel.resume": "Viagem rápida interrompida. Prime P para continuar."
+  "startrader.sim.travel.resume": "Viagem rápida interrompida. Prime P para continuar.",
+  "startrader.sim.rescue.accept": "Voa até à nave sinistrada; está marcada na tua navegação.",
+  "startrader.sim.rescue.done": "Tripulação resgatada. +{cr}",
+  "startrader.sim.rescue.trap": "Era uma armadilha!",
+  "startrader.sim.rescue.left": "Deixaste para trás a nave sinistrada.",
+  "startrader.sim.travel.enc.hunter": "Intercetado: um caçador de recompensas!"
 }

@@ -77,5 +77,6 @@
   "startrader.view.canvas": "Taktický pohled na systém",
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
-  "startrader.hud.nav_jump_clear": "Volno ke skoku za {dist}"
+  "startrader.hud.nav_jump_clear": "Volno ke skoku za {dist}",
+  "startrader.hud.nav_ship": "Postižená loď"
 }

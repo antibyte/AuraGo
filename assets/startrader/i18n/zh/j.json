@@ -77,5 +77,6 @@
   "startrader.view.canvas": "星系战术视图",
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
-  "startrader.hud.nav_jump_clear": "{dist}后可跳跃"
+  "startrader.hud.nav_jump_clear": "{dist}后可跳跃",
+  "startrader.hud.nav_ship": "遇险船"
 }

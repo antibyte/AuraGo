@@ -529,20 +529,25 @@ await check('eco-bulk-impact', () => {
     const w = bigWorld();
     const d = DOCKS[10];
     dockAt(w, d);
+    let tested = 0;
     ['grain', 'machinery', 'spirits'].forEach((cid) => {
         const row = ST.economy.market(w, d).goods[cid];
         if (!row.available || row.stock < 60) return;
         const one = ST.economy.quote(w, d, cid, 1, 'buy');
-        const fifty = ST.economy.quote(w, d, cid, 50, 'buy');
+        const n = Math.floor(Math.min(50 * ST.economy.K.MARKET_SCALE, row.stock, 200));
+        const fifty = ST.economy.quote(w, d, cid, n, 'buy');
         assert.ok(one.ok && fifty.ok);
-        assert.ok(fifty.total > 50 * one.total, cid + ': the total for 50 units exceeds 50 x the price of one');
+        assert.ok(fifty.total > n * one.total, cid + ': the total for a big lot exceeds n x the price of one (markets are 5x deeper)');
         assert.ok(fifty.last > fifty.first, 'later units cost more');
+        tested++;
     });
+    assert.ok(tested >= 1, 'at least one bulk good was actually tested');
     const dear = ST.economy.market(w, d).rows.filter((r) => r.available && r.stock >= 12 && G.get(r.id).base >= 1000)[0];
     if (dear) {
         const a = ST.economy.quote(w, d, dear.id, 1, 'buy');
-        const b = ST.economy.quote(w, d, dear.id, 10, 'buy');
-        assert.ok(b.total > 10 * a.total * 1.05, 'luxuries move their price strongly');
+        const lot = Math.floor(Math.min(dear.stock, 10 * ST.economy.K.MARKET_SCALE));
+        const b = ST.economy.quote(w, d, dear.id, lot, 'buy');
+        assert.ok(b.total > lot * a.total * 1.05, 'luxuries move their price strongly');
     }
 });
 
@@ -1471,6 +1476,25 @@ await check('first-steps-and-charter-checks', () => {
     eq(checks.map((c) => c.key), ['tech', 'rep', 'legal', 'debt', 'no_credits']);
     assert.equal(checks[3].ok, true, 'no debt at the start');
     assert.equal(checks[4].ok, w.player.credits >= ST.player.K.CHARTER);
+});
+
+await check('eco-market-depth-constants', () => {
+    const K = ST.economy.K;
+    assert.equal(K.MARKET_SCALE, 5);
+    const w = fresh();
+    const d = DOCKS[10];
+    const P = ctxFor(w, d).P;
+    assert.equal(ctxFor(w, d).size, (20 + 16 * P) * K.MARKET_SCALE, 'ctxOf uses the scale');
+    const eqNow = ST.economy.equilibrium(SEED, d);
+    const gs = goodAt(w, d, 'grain').gs;
+    assert.equal(eqNow.grain, gs.S0, 'equilibrium() and ctxOf() agree on the depth');
+});
+
+await check('eco-hold-size-pays', () => {
+    const w = fresh();
+    const a = bestRun(w, 'sparrow', 1e9, 40).profit;
+    const b = bestRun(w, 'argosy', 1e9, 40).profit;
+    assert.ok(b >= 1.5 * a, 'a 220 hold earns clearly more than a 10 hold: ' + b + ' vs ' + a);
 });
 
 summary();

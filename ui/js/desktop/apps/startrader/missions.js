@@ -85,10 +85,13 @@
         if (ST.player.rep(world, m.faction) < templateOf(m).minRep) return 'rep';
         const need = (m.data.reserve || 0) + (GIVEN_TYPES.indexOf(m.type) >= 0 ? m.qty : 0);
         if (ST.ships.cargoFree(world.player, world) < need) return 'space';
+        // a job whose collateral the captain could not cover (credits plus loan headroom) stays locked
+        const coll = (m.data && m.data.collateral) || 0;
+        if (coll > 0 && coll > Math.max(0, world.player.credits) + Math.max(0, ST.player.loanLimit(world))) return 'collateral';
         return null;
     }
 
-    function lockText(key) { return key ? text('startrader.mission.lock.' + key) : null; }
+    function lockText(key, params) { return key ? text('startrader.mission.lock.' + key, params) : null; }
 
     function viewParams(world, m) {
         const d = m.data || {};
@@ -124,7 +127,7 @@
         let brief = text(ck ? ck + 'brief' : base + (m.data.vip ? 'vip' : 'brief'), params);
         if (!brief) brief = text(base + 'brief', params);
         const objKey = ck ? ck + 'objective' : base + 'objective.' + (ready && READY_TYPES.indexOf(m.type) >= 0 ? 'ready' : 'active');
-        const lock = m.state === 'offered' ? lockText(lockKey(world, m, false)) : null;
+        const lock = m.state === 'offered' ? lockText(lockKey(world, m, false), params) : null;
         return {
             title: text(ck ? ck + 'title' : base + 'title', params), brief: brief, objective: text(objKey, params),
             giver: m.giver, art: t.art, reward: m.reward, collateral: m.data.collateral || 0, deadline: m.deadline,
@@ -167,7 +170,7 @@
         return text(ck ? ck + 'title' : 'startrader.mission.' + m.type + '.title', { to: p.to, system: p.system, cargo: p.cargo });
     }
 
-    function reasonOf(key) { return text('startrader.mission.lock.' + key); }
+    function reasonOf(key, params) { return text('startrader.mission.lock.' + key, params); }
 
     function accept(world, dockArg, missionId) {
         const dock = typeof dockArg === 'string' ? ST.galaxy.dock(world.seed, dockArg) : dockArg;
@@ -176,7 +179,7 @@
         const m = offers.find(function (o) { return o.id === missionId; });
         if (!m || hasOwn(missions.taken, missionId)) return { ok: false, reason: reasonOf('gone'), mission: null };
         const lock = lockKey(world, m, false);
-        if (lock) return { ok: false, reason: reasonOf(lock), mission: null };
+        if (lock) return { ok: false, reason: reasonOf(lock, viewParams(world, m)), mission: null };
         const stored = missions.boards[dock.id];
         stored.offers = stored.offers.filter(function (o) { return o.id !== missionId; });
         missions.taken[missionId] = world.day;
@@ -188,7 +191,7 @@
         const missions = ensure(world);
         if (!m || !D().TEMPLATES[m.type]) return { ok: false, reason: reasonOf('gone') };
         const lock = lockKey(world, m, false);
-        if (lock) return { ok: false, reason: reasonOf(lock) };
+        if (lock) return { ok: false, reason: reasonOf(lock, viewParams(world, m)) };
         const stamp = Math.floor(world.day * 24);
         let n = 0;
         const used = function (id) { return hasOwn(missions.taken, id) || missions.active.some(function (a) { return a.id === id; }); };

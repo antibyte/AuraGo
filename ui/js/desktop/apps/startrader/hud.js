@@ -630,7 +630,7 @@
                     }
                 }
             } else {
-                name = t(nv.kind === 'gate' ? 'startrader.hud.nav_gate' : 'startrader.hud.nav_jump');
+                name = t(nv.kind === 'gate' ? 'startrader.hud.nav_gate' : (nv.kind === 'ship' ? 'startrader.hud.nav_ship' : 'startrader.hud.nav_jump'));
             }
             setText(nav.name, name);
             const sb = nv.kind === 'body' ? sim.bodies.find((b) => b.id === nv.id) : null;
@@ -696,7 +696,7 @@
 
         function navLabel(nv, world) {
             if (nv.kind === 'body') return bodyName(world, nv.id) || t('startrader.hud.unknown');
-            return t(nv.kind === 'gate' ? 'startrader.hud.nav_gate' : 'startrader.hud.nav_jump');
+            return t(nv.kind === 'gate' ? 'startrader.hud.nav_gate' : (nv.kind === 'ship' ? 'startrader.hud.nav_ship' : 'startrader.hud.nav_jump'));
         }
 
         // The landing prompt: LAND [L] inside the range of a port, the reason when it is blocked, and a body without a port.

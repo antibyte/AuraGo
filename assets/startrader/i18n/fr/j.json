@@ -77,5 +77,6 @@
   "startrader.view.canvas": "Vue tactique du système",
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
-  "startrader.hud.nav_jump_clear": "Saut possible dans {dist}"
+  "startrader.hud.nav_jump_clear": "Saut possible dans {dist}",
+  "startrader.hud.nav_ship": "Vaisseau en détresse"
 }

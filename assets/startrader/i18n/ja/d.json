@@ -137,6 +137,7 @@
   "startrader.mission.lock.rep": "この仕事を任されるほどの信用がありません。",
   "startrader.mission.lock.space": "この仕事には貨物スペースが足りません。",
   "startrader.mission.lock.gone": "この依頼はもう受けられません。",
+  "startrader.mission.lock.collateral": "弁償の {collateral} を用意できません。",
   "startrader.mission.ui.collateral": "弁償 {amount}（積荷を失うと請求）",
   "startrader.mission.risk.0": "平穏",
   "startrader.mission.risk.1": "低い",
@@ -446,5 +447,9 @@
   "startrader.port.official.bribe_ok": "記録が消えたようですね。",
   "startrader.port.official.bribe_fail": "今のは聞かなかったことにします。",
   "startrader.port.official.no_need": "清算するものはありません。",
-  "startrader.port.official.bye": "ごきげんよう。"
+  "startrader.port.official.bye": "ごきげんよう。",
+  "startrader.dlg.pirate_demand.flee_ok": "速すぎて手に負えん。いいだろう、行け。",
+  "startrader.dlg.log.pirate_demand.flee_ok": "海賊の要求から逃げ切った。",
+  "startrader.dlg.distress.coming": "ありがとう！ そちらのナビに位置が表示されているはずだ。急いでくれ。",
+  "startrader.dlg.log.distress.coming": "遭難信号に応答した。"
 }

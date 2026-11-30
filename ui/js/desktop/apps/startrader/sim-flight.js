@@ -178,6 +178,9 @@
         let body = null;
         if (nav.kind === 'jump') {
             dest = { kind: 'jump', id: nav.id, x: nav.x, y: nav.y };
+        } else if (nav.kind === 'ship') {
+            dest = { kind: 'point', x: nav.x, y: nav.y };
+            stop = 180;
         } else {
             body = H().body(sim, nav.id);
             if (!body) {
@@ -202,6 +205,11 @@
             H().msg(sim, 'startrader.sim.ap.arrived');
             const res = requestJump(sim, world, null);
             if (!res.ok) H().msg(sim, 'startrader.sim.reason.' + res.reason, {}, 'warn');
+        } else if (nav.kind === 'ship') {
+            if (d <= stop + 20 && speed <= 40) {
+                sim.autopilot = false;
+                H().msg(sim, 'startrader.sim.ap.arrived');
+            }
         } else if (d <= stop && speed <= 40) {
             sim.autopilot = false;
             H().msg(sim, 'startrader.sim.ap.arrived');

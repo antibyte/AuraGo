@@ -137,6 +137,7 @@
   "startrader.mission.lock.rep": "Jeszcze ci nie ufają na tyle, by dać to zlecenie.",
   "startrader.mission.lock.space": "Za mało wolnego miejsca w ładowni na to zlecenie.",
   "startrader.mission.lock.gone": "Ta oferta jest już nieaktualna.",
+  "startrader.mission.lock.collateral": "Nie stać cię na kaucję w wysokości {collateral}.",
   "startrader.mission.ui.collateral": "Kaucja {amount} (pobierana, jeśli ładunek przepadnie)",
   "startrader.mission.risk.0": "Spokojnie",
   "startrader.mission.risk.1": "Niskie",
@@ -446,5 +447,9 @@
   "startrader.port.official.bribe_ok": "Akta chyba gdzieś przepadły.",
   "startrader.port.official.bribe_fail": "Udam, że tego nie słyszałem.",
   "startrader.port.official.no_need": "Nie ma czego regulować.",
-  "startrader.port.official.bye": "Dobrego dnia."
+  "startrader.port.official.bye": "Dobrego dnia.",
+  "startrader.dlg.pirate_demand.flee_ok": "Za szybki dla nas. Dobra, leć.",
+  "startrader.dlg.log.pirate_demand.flee_ok": "Umknięto przed żądaniem piratów.",
+  "startrader.dlg.distress.coming": "Dziękujemy! Jesteśmy zaznaczeni na twojej nawigacji. Pospiesz się, proszę.",
+  "startrader.dlg.log.distress.coming": "Odpowiedziano na wezwanie pomocy."
 }

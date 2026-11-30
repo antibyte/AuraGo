@@ -11,7 +11,7 @@
         MAX_SHIPS: 40, MAX_SHOTS: 300, MAX_PODS: 60, MAX_EVENTS: 400, POD_LIFE: 90, POD_LIFE_MISSION: 120,
         DECIDE: 15, HAIL_COOL: 20, HAIL_INCOMING: 1.0, HAIL_CANCEL_RANGE: 6000,
         SPAWN_EVERY: 4, SPAWN_MIN: 3000, SPAWN_MIN_HOSTILE: 4000, DESPAWN_FAR: 18000, LAUNCH_GRACE: 10,
-        STARTER_GRACE: 120, BOUNTY_SOFT_KILLS: 3, BOUNTY_SOFT_MUL: 0.25, PIRATE_PAUSE: 60, DAY_SECONDS: 144,
+        STARTER_GRACE: 120, RESCUE_RANGE: 250, RESCUE_SPEED: 60, BOUNTY_SOFT_KILLS: 3, BOUNTY_SOFT_MUL: 0.25, PIRATE_PAUSE: 60, DAY_SECONDS: 144,
         CRUISE_CLEAR: 3000, CRUISE_HOLD: 3, HELP_DIST: 2200, HELP_COOL: 240, GATE_RANGE: 600, GATE_SPEED: 120, BOARD_GAP: 60, BOARD_SPEED: 30, CLOAK_REVEAL: 400
     });
 
@@ -663,6 +663,10 @@
             const gate = gateBody(sim);
             if (!gate) return null;
             sim.nav = { kind: 'gate', id: gate.id, x: gate.x, y: gate.y };
+        } else if (nav.kind === 'ship') {
+            const e = sim.ents.find(function (x) { return x.id === nav.id && x.hp > 0; });
+            if (!e) return null;
+            sim.nav = { kind: 'ship', id: e.id, x: e.x, y: e.y };
         } else if (nav.kind === 'jump') {
             if (typeof nav.id !== 'number' || nav.id === sim.s) return null;
             const p = jumpPoint(sim, nav.id);
@@ -767,7 +771,7 @@
 
     // ---- step -----------------------------------------------------------------------------------------------------
 
-    function alertTarget(sim) {
+    function alertTarget(sim, world) {
         const p = sim.ents[0];
         const R = scanRange(p);
         let a = 0;
@@ -781,7 +785,7 @@
             const hostileNow = e.stance === 'hostile' || (e.ai.state === 'attack' && e.ai.target === 1);
             if (hostileNow && d <= 3000 && e.ai.state === 'attack' && e.ai.target === 1) return 1;
             if (hostileNow && d <= 5000) a = Math.max(a, 0.6);
-            if (e.role === 'pirate' && d <= R) a = Math.max(a, 0.3);
+            if (e.role === 'pirate' && d <= R && (hostileNow || e.ai.target === 1 || (d <= 3000 && ST.simAiRoles.engagesPlayer(sim, world, e, ST.simAi.params(sim.info.difficulty))))) a = Math.max(a, 0.3);
         }
         return a;
     }
@@ -790,7 +794,7 @@
         const p = sim.ents[0];
         ST.simHit.flushPending(sim, world);
         if (sim.tick % 60 === 0) recompute(sim, world, null);
-        const target = alertTarget(sim);
+        const target = alertTarget(sim, world);
         const prev = sim.alert;
         sim.alert = ST.util.clamp(prev + ST.util.clamp(target - prev, -0.25 * C.DT, C.DT), 0, 1);
         if (prev < 0.6 && sim.alert >= 0.6) emit(sim, { type: 'alarm', level: 'warn', reason: 'hostile' });

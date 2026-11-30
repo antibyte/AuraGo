@@ -9,7 +9,7 @@
         SPOOL: 0.6, TRAVEL: 1.4, DROP: 0.5, STAND: 0.85, GATE_STAND: 350, MIN_TRIP: 2500, DROP_SPEED: 40,
         ENC_MIN: 0.3, ENC_MAX: 0.7, CHANCE_BASE: 0.14, CHANCE_PER_SEC: 0.062, CHANCE_CAP: 0.5, CLEAR: 800
     });
-    const KINDS = Object.freeze(['pirate', 'police', 'trader', 'distress', 'derelict']);
+    const KINDS = Object.freeze(['pirate', 'police', 'trader', 'distress', 'derelict', 'hunter']);
     const DERELICT_HULLS = ['mule', 'packhorse', 'caravel'];
 
     function clamp(v, lo, hi) {
@@ -47,6 +47,10 @@
         let out = null;
         if (nav.kind === 'jump') {
             out = { x: nav.x, y: nav.y, heading: Math.atan2(nav.y - p.y, nav.x - p.x), kind: 'jump' };
+        } else if (nav.kind === 'ship') {
+            // drops out short of the stricken ship; the last stretch is flown
+            const a = Math.atan2(p.y - nav.y, p.x - nav.x);
+            out = { x: nav.x + Math.cos(a) * 700, y: nav.y + Math.sin(a) * 700, heading: a + Math.PI, kind: 'ship' };
         } else {
             const b = H().body(sim, nav.id);
             if (!b) return null;
@@ -71,7 +75,8 @@
 
     // ---- the encounter roll -----------------------------------------------------------------------------------------------
 
-    function chance(sim, world, trip) {
+    // dist: the length of the trip (optional); a longer trip meets more traffic, x clamp(dist / 8000, 0.5, 1.5).
+    function chance(sim, world, trip, dist) {
         const info = sim.info;
         const last = sim.flags.travelLastEnc;
         if (last !== undefined && trip - last <= 1) return 0;
@@ -83,6 +88,7 @@
         if (law === 'wanted' || law === 'fugitive') p += 0.12;
         p += Math.min(0.08, cargoValue(world.player && world.player.cargo) / 200000);
         p *= info.difficulty === 'easy' ? 0.8 : (info.difficulty === 'hard' ? 1.2 : 1);
+        if (Number.isFinite(dist)) p *= clamp(dist / 8000, 0.5, 1.5);
         if (sim.flags.starter && sim.t < K().STARTER_GRACE) p *= 0.5;
         return clamp(p, 0, T.CHANCE_CAP);
     }
@@ -96,15 +102,16 @@
             ['police', info.owner && info.security >= 1 ? 0.6 * info.security * (wanted ? 2 : 1) : 0],
             ['trader', 1 + 0.6 * (info.traffic || 0)],
             ['distress', 0.5],
-            ['derelict', 0.4]
+            ['derelict', 0.4],
+            ['hunter', law === 'fugitive' ? 2 : (wanted ? 1.2 : 0)]
         ];
     }
 
     // The roll of one trip: deterministic from the sim seed, the system, the minute of the world clock and the trip counter.
-    function roll(sim, world, trip) {
+    function roll(sim, world, trip, dist) {
         const r = ST.rng.stream(sim.info.seed, 'travel', sim.info.systemId, Math.floor(world.day * 1440), trip);
         const forced = sim.flags.travelForce;
-        const hit = r.next() < chance(sim, world, trip);
+        const hit = r.next() < chance(sim, world, trip, dist);
         const f = r.range(T.ENC_MIN, T.ENC_MAX);
         const pick = r.weighted(weights(sim, world), function (row) { return row[1]; });
         const kind = pick ? pick[0] : 'trader';
@@ -132,13 +139,19 @@
                 const n = info.danger >= 2 ? 2 : 1;
                 for (let i = 0; i < n; i++) {
                     const spec = nearSpec(ST.simTraffic.pirateSpec(sim, world, r, null), 1900 + 300 * i);
-                    spec.stance = 'hostile';
-                    spec.ai = { state: 'attack', target: 1 };
+                    spec.ai = { state: 'pursue', target: 1 }; // it always comes and makes its demand (a friend of the clan is passed by)
                     go(spec);
                 }
             } else if (kind === 'police') {
-                const e = go(nearSpec({ role: 'police', ai: { state: 'patrol' } }, 800));
-                if (e) ST.simHails.request(sim, world, e, 'police', { faction: e.faction, reason: 'scan' });
+                // the flight rule: a faction scans at most once per visit and only by its scan chance; otherwise the patrol passes
+                // no scan, no encounter: the trip simply goes on
+                const f = info.owner;
+                if (f && !sim.flags.scanned[f] && r.chance(ST.law && typeof ST.law.scanChance === 'function' ? ST.law.scanChance(world, f, info.security) : 0.5)) {
+                    const e = go(nearSpec({ role: 'police', ai: { state: 'patrol' } }, 800));
+                    if (e) ST.simHails.request(sim, world, e, 'police', { faction: e.faction, reason: 'scan' });
+                }
+            } else if (kind === 'hunter') {
+                go(nearSpec({ role: 'hunter', ai: { state: 'pursue', target: 1 } }, 2200));
             } else if (kind === 'trader') {
                 const e = go(nearSpec({ role: 'trader' }, 1000));
                 if (e && ST.simHails.request(sim, world, e, 'trader', { reason: 'greet' })) sim.flags.lastGreet = sim.t;
@@ -187,7 +200,7 @@
         sim.flags.travelIntrAt = null;
         const trip = (sim.flags.trips || 0) + 1;
         sim.flags.trips = trip;
-        const res = roll(sim, world, trip);
+        const res = roll(sim, world, trip, Math.hypot(a.x - p.x, a.y - p.y));
         const total = T.SPOOL + T.TRAVEL + T.DROP;
         sim.travel = {
             phase: 'spool', to: sim.nav.id, t: 0, total: total, from: { x: p.x, y: p.y }, at: { x: a.x, y: a.y },
@@ -243,7 +256,7 @@
         if (kind) {
             sim.flags.travelLastEnc = tv.trip;
             sim.flags.travelIntrAt = sim.t;
-            H().msg(sim, 'startrader.sim.travel.enc.' + kind, {}, kind === 'pirate' ? 'alert' : 'warn');
+            H().msg(sim, 'startrader.sim.travel.enc.' + kind, {}, kind === 'pirate' || kind === 'hunter' ? 'alert' : 'warn');
         }
         tv.landed = kind === null;
         H().emit(sim, { type: 'travel', id: 1, state: 'drop', x: x, y: y, heading: heading, enc: kind });

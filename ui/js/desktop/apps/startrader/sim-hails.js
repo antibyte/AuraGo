@@ -6,7 +6,7 @@
     const H = function () { return ST.sim.H; };
     const K = function () { return ST.sim.C; };
     const KINDS = Object.freeze(['release', 'leave', 'attack', 'flee', 'hold', 'despawn', 'loot', 'escort', 'rescue', 'stance', 'jettison',
-        'cargo', 'credits', 'crime', 'damage', 'spawn', 'ambush', 'reinforce', 'ultimatum', 'warn', 'close']);
+        'cargo', 'credits', 'crime', 'damage', 'spawn', 'ambush', 'beacon', 'reinforce', 'ultimatum', 'warn', 'close']);
     const HAIL_KINDS = ['pirate', 'police', 'trader', 'distress', 'derelict', 'smuggler', 'hunter', 'navy', 'player'];
     const GROUP_DEFAULT = { release: true, leave: true, attack: true, flee: true, stance: true };
     const STANCES = ['hostile', 'neutral', 'friendly'];
@@ -288,6 +288,18 @@
                 spawnAll(sim, world, o.specs && o.specs.length ? o.specs : defaultAmbush());
                 if (live && live.flags.distress) live.flags.distress = { trap: false };
                 return true;
+            case 'beacon':
+                // Help for a distress call: the ship is marked and put on the navigation; the reward (or the trap) waits for the arrival.
+                if (live) {
+                    live.flags.distress = {
+                        trap: !!o.trap, pending: true, reward: Math.max(0, Math.round(Number(o.reward) || 0)),
+                        specs: Array.isArray(o.specs) ? o.specs : [], owner: typeof o.owner === 'string' ? o.owner : ''
+                    };
+                    live.flags.rescuePending = true;
+                    ST.sim.setNav(sim, { kind: 'ship', id: live.id });
+                    H().msg(sim, 'startrader.sim.rescue.accept', {}, 'info');
+                }
+                return true;
             case 'reinforce':
                 if (['police', 'pirate', 'navy'].indexOf(o.role) < 0 || !(o.n >= 1 && o.n <= 3)) return false;
                 return reinforce(sim, world, hail, o, live);
@@ -356,6 +368,72 @@
         spawnAll(sim, world, defaultAmbush());
     }
 
+    // ---- distress: the reward (or the trap) comes on the arrival at the stricken ship -----------------------------------------
+
+    function clearShipNav(sim, e) {
+        if (sim.nav && sim.nav.kind === 'ship' && sim.nav.id === e.id) ST.sim.setNav(sim, null);
+    }
+
+    function finishRescue(sim, world, e) {
+        const d = e.flags.distress;
+        const text = ST.util.text;
+        e.flags.rescuePending = false;
+        clearShipNav(sim, e);
+        if (d.trap) {
+            e.flags.distress = { trap: false };
+            spawnAll(sim, world, d.specs && d.specs.length ? d.specs : defaultAmbush());
+            H().msg(sim, 'startrader.sim.rescue.trap', {}, 'alert');
+            ST.player.log(world, text('startrader.dlg.log.distress.trap', {}));
+            return;
+        }
+        const owner = d.owner || '';
+        ST.player.addCredits(world, d.reward, 'dialogue');
+        if (/^g\d+-[fc]\d+$/.test(owner)) ST.player.addRep(world, owner, 4);
+        if (/^g\d+-f\d+$/.test(owner)) ST.law.deed(world, 'rescue', owner, null);
+        const f = owner ? ST.factions.get(world.seed, owner) : null;
+        ST.events.pushNews(world, { kind: 'dlg.news', text: text('startrader.dlg.news.rescue', { name: world.player.name, faction: f ? f.name : '' }), art: 'distress' });
+        ST.player.log(world, text('startrader.dlg.log.distress.rescued', {}));
+        H().msg(sim, 'startrader.sim.rescue.done', { cr: { cr: d.reward } }, 'info');
+        e.disabled = 0;
+        e.flags.ionLoad = 0;
+        delete e.flags.distress;
+        leaveShip(sim, e, false);
+    }
+
+    function rescueTick(sim, world) {
+        const p = sim.ents[0];
+        if (sim.end && sim.end.kind !== 'death') {
+            // leaving the system (jump, gate, dock) drops a pending rescue
+            let left = false;
+            sim.ents.forEach(function (e) {
+                if (e.flags.distress && e.flags.distress.pending) {
+                    e.flags.distress.pending = false;
+                    e.flags.rescuePending = false;
+                    left = true;
+                }
+            });
+            if (left) {
+                ST.sim.setNav(sim, null);
+                H().msg(sim, 'startrader.sim.rescue.left', {}, 'warn');
+            }
+            return;
+        }
+        for (let i = 1; i < sim.ents.length; i++) {
+            const e = sim.ents[i];
+            const d = e.flags.distress;
+            if (!d || !d.pending) continue;
+            if (e.hp <= 0 || e.flags.remove) {
+                clearShipNav(sim, e);
+                continue;
+            }
+            if (sim.nav && sim.nav.kind === 'ship' && sim.nav.id === e.id) {
+                sim.nav.x = e.x;
+                sim.nav.y = e.y;
+            }
+            if (p.hp > 0 && !p.flags.docking && !sim.jump && dist(e, p) <= K().RESCUE_RANGE && Math.hypot(p.vx, p.vy) <= K().RESCUE_SPEED) finishRescue(sim, world, e);
+        }
+    }
+
     function triggers(sim, world, r) {
         const p = sim.ents[0];
         for (let i = 1; i < sim.ents.length && !sim.hail; i++) {
@@ -378,6 +456,7 @@
     }
 
     function tick(sim, world, r) {
+        rescueTick(sim, world);
         if (sim.hail) {
             advance(sim, world);
             return;
@@ -390,6 +469,7 @@
         request: request,
         open: open,
         tick: tick,
+        rescueTick: rescueTick,
         apply: apply,
         applyAll: applyAll
     };

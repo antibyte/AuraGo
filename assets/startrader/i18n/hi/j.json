@@ -77,5 +77,6 @@
   "startrader.view.canvas": "तंत्र का रणनीतिक दृश्य",
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
-  "startrader.hud.nav_jump_clear": "{dist} में जंप के लिए रास्ता साफ़"
+  "startrader.hud.nav_jump_clear": "{dist} में जंप के लिए रास्ता साफ़",
+  "startrader.hud.nav_ship": "संकटग्रस्त जहाज़"
 }

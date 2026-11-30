@@ -77,5 +77,6 @@
   "startrader.view.canvas": "Vista táctica del sistema",
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
-  "startrader.hud.nav_jump_clear": "Vía libre para saltar en {dist}"
+  "startrader.hud.nav_jump_clear": "Vía libre para saltar en {dist}",
+  "startrader.hud.nav_ship": "Nave siniestrada"
 }

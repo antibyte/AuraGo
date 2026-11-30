@@ -74,5 +74,10 @@
   "startrader.sim.stance.hostile": "Fjendtlig",
   "startrader.sim.stance.neutral": "Neutral",
   "startrader.sim.stance.friendly": "Venlig",
-  "startrader.sim.travel.resume": "Hurtigrejse afbrudt. Tryk P for at fortsætte."
+  "startrader.sim.travel.resume": "Hurtigrejse afbrudt. Tryk P for at fortsætte.",
+  "startrader.sim.rescue.accept": "Flyv til det havarerede skib; det er markeret på din navigation.",
+  "startrader.sim.rescue.done": "Besætning reddet. +{cr}",
+  "startrader.sim.rescue.trap": "Det var en fælde!",
+  "startrader.sim.rescue.left": "Du forlod det havarerede skib.",
+  "startrader.sim.travel.enc.hunter": "Opbragt: en dusørjæger!"
 }

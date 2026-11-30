@@ -8,6 +8,7 @@
     const TAKEN_CAP = 200;
     const REWARD_MIN = 100;
     const REWARD_MAX = 250000;
+    const SUPPLY_GOODS_MUL = 1.1;
     // Honest work has to compete with trading (a sparrow trader makes about 350 credits a day): the lawful job types pay
     // this much more than their template rows say. Smuggling and pirate jobs keep their rows, so crime does not gain.
     const LEGAL_PAY = { courier: 3.0, cargo_supply: 2.6, passenger: 2.6, recon: 2.0, rescue: 1.7, escort: 1.7, bounty_hunt: 1.5, blockade_run: 1.3, privateer: 1.3 };
@@ -442,9 +443,20 @@
         const danger = 1 + 0.1 * (5 - sec) + 0.3 * front;
         const rush = slackUsed === null ? 1 : 1 + 0.25 * (3 - slackUsed);
         const repMul = 1 + ST.util.clamp(ST.player.rep(cx.world, faction), 0, 100) / 250;
-        const raw = raw0 * danger * rush * repMul * rng.range(0.92, 1.08) * (Object.prototype.hasOwnProperty.call(LEGAL_PAY, tpl.type) ? LEGAL_PAY[tpl.type] : 1);
+        const service = raw0 * danger * rush * repMul * rng.range(0.92, 1.08) * (Object.prototype.hasOwnProperty.call(LEGAL_PAY, tpl.type) ? LEGAL_PAY[tpl.type] : 1);
         data.danger = ST.util.clamp(Math.round(0.5 * (5 - sec) + 2 * (data.ratio || 0)) + front, 0, 5);
-        return ST.util.clamp(round10(raw), REWARD_MIN, REWARD_MAX);
+        return ST.util.clamp(round10(service + supplyGoodsPay(cx.world, tpl, plan)), REWARD_MIN, REWARD_MAX);
+    }
+
+    // Supply jobs pay the goods at a current, bounded reference price (base x the destination's price level, clamped) plus a
+    // small premium; this part is never multiplied and no remembered price enters.
+    function supplyGoodsPay(world, tpl, plan) {
+        if (tpl.type !== 'cargo_supply' || !plan.cargo || !plan.qty) return 0;
+        const base = ST.goods.get(plan.cargo).base;
+        const dock = plan.to ? ST.galaxy.dock(world.seed, plan.to) : null;
+        const pl = dock && ST.economy && ST.economy.priceLevel ? ST.economy.priceLevel(world, dock, plan.cargo) : null;
+        const level = pl && isFinite(pl.level) ? pl.level : 1;
+        return SUPPLY_GOODS_MUL * plan.qty * base * ST.util.clamp(level, 0.8, 1.3);
     }
 
     function collateralOf(world, cargo, qty) {
@@ -452,6 +464,16 @@
         const best = ST.economy && ST.economy.bestKnown ? ST.economy.bestKnown(world, cargo, 'sell') : [];
         const k = best && best[0] ? best[0].price : 0;
         return round10(1.5 * qty * Math.max(ST.goods.get(cargo).base, k));
+    }
+
+    // Jobs with collateral are cut down to what the captain can cover now (credits plus loan headroom), at least one unit;
+    // only a single unit that cannot be covered either stays a locked offer.
+    function fitCollateral(world, plan) {
+        if (!plan.cargo || !plan.qty) return;
+        const cover = Math.max(0, world.player.credits) + Math.max(0, ST.player.loanLimit(world));
+        let qty = Math.min(plan.qty, Math.max(1, Math.floor(cover / Math.max(1, collateralOf(world, plan.cargo, 1)))));
+        while (qty > 1 && collateralOf(world, plan.cargo, qty) > cover) qty--;
+        plan.qty = qty;
     }
 
     function strip(data) {
@@ -462,6 +484,7 @@
     function assemble(cx, rng, tpl, id, over, prev, opts) {
         const plan = PLANS[tpl.type](cx, rng, tpl, over, prev);
         if (!plan) return null;
+        if (tpl.collateral) fitCollateral(cx.world, plan);
         const faction = opts.faction || factionFor(cx, tpl);
         if (!faction) return null;
         const data = Object.assign({ tpl: tpl.type, accepted: null, reserve: 0, collateral: 0, given: 0 }, plan.data);
@@ -476,7 +499,8 @@
         const days = Math.max(tpl.minDays, trip.days * factor * (slackUsed || 1));
         const deadline = round1(cx.day + days);
         let reward = rewardOf(cx, tpl, over, plan, data, hops, slackUsed, rng, faction);
-        if (opts.fixedReward) reward = ST.util.clamp(opts.fixedReward, REWARD_MIN, REWARD_MAX);
+        // A chain step's fixed reward is the service part; supply steps add the goods the player has to buy on top.
+        if (opts.fixedReward) reward = ST.util.clamp(round10(opts.fixedReward + supplyGoodsPay(cx.world, tpl, plan)), REWARD_MIN, REWARD_MAX);
         if (tpl.type === 'bounty_hunt' && data.foes) data.bounty = ST.law.npcBounty(rng, 'pirate', data.foes[0]) * 3;
         if (tpl.collateral) data.collateral = collateralOf(cx.world, plan.cargo, plan.qty);
         if (tpl.type === 'smuggling_run' || tpl.type === 'blockade_run') data.given = plan.qty;

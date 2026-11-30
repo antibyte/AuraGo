@@ -137,6 +137,7 @@
   "startrader.mission.lock.rep": "इस काम के लिए आप पर अभी पर्याप्त भरोसा नहीं।",
   "startrader.mission.lock.space": "इस काम के लिए माल की जगह कम है।",
   "startrader.mission.lock.gone": "यह प्रस्ताव अब उपलब्ध नहीं है।",
+  "startrader.mission.lock.collateral": "आप {collateral} की ज़मानत नहीं भर सकते।",
   "startrader.mission.ui.collateral": "ज़मानत {amount} (माल खोने पर कटेगी)",
   "startrader.mission.risk.0": "शांत",
   "startrader.mission.risk.1": "कम",
@@ -446,5 +447,9 @@
   "startrader.port.official.bribe_ok": "फ़ाइल कहीं गुम हो गई लगती है।",
   "startrader.port.official.bribe_fail": "मैं मान लूँगा कि मैंने यह सुना ही नहीं।",
   "startrader.port.official.no_need": "चुकाने को कुछ नहीं है।",
-  "startrader.port.official.bye": "नमस्कार।"
+  "startrader.port.official.bye": "नमस्कार।",
+  "startrader.dlg.pirate_demand.flee_ok": "हमारे लिए बहुत तेज़ हो। ठीक है, जाओ।",
+  "startrader.dlg.log.pirate_demand.flee_ok": "लुटेरों की माँग से बच निकले।",
+  "startrader.dlg.distress.coming": "धन्यवाद! हम आपके नेविगेशन पर चिह्नित हैं। कृपया जल्दी आइए।",
+  "startrader.dlg.log.distress.coming": "संकट-पुकार का जवाब दिया।"
 }

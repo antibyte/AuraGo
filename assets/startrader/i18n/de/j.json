@@ -77,5 +77,6 @@
   "startrader.view.canvas": "Taktische Ansicht des Systems",
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
-  "startrader.hud.nav_jump_clear": "Sprung frei in {dist}"
+  "startrader.hud.nav_jump_clear": "Sprung frei in {dist}",
+  "startrader.hud.nav_ship": "Havariertes Schiff"
 }

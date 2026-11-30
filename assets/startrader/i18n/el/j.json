@@ -77,5 +77,6 @@
   "startrader.view.canvas": "Τακτική προβολή του συστήματος",
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
-  "startrader.hud.nav_jump_clear": "Ελεύθερο για άλμα σε {dist}"
+  "startrader.hud.nav_jump_clear": "Ελεύθερο για άλμα σε {dist}",
+  "startrader.hud.nav_ship": "Πλοίο σε κίνδυνο"
 }

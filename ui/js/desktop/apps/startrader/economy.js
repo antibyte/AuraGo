@@ -13,7 +13,7 @@
     }
 
     const K = deepFreeze({
-        VALUE_REF: 150,
+        VALUE_REF: 150, MARKET_SCALE: 5, VALUE_EXP: 0.8, VF_MIN: 0.05, VF_MAX: 4.5,
         TAX: { democracy: 0.03, corporate: 0.02, monarchy: 0.05, theocracy: 0.04, military: 0.04, commune: 0.01, anarchy: 0, pirate: 0 },
         TAX_CAP: 0.12, SPREAD_MIN: 0.02, HAGGLE_FLOOR: 0.005, SPREAD_MAX: 0.18, BACK_ROOM: 0.04, QTY_MAX: 999,
         STALE_DAYS: 20, KNOWN_PER_GALAXY: 40, KNOWN_GALAXIES: 4, MARKET_TTL: 60, MARKETS_SOFT: 80, MARKETS_HARD: 120,
@@ -160,7 +160,7 @@
             st: st, owner: jur.owner, jgov: jur.government, repOwner: repOwner, entry: entry, merch: merch, mood: mood,
             haggled: mer && mer.haggled ? mer.haggled : {}, table: contrabandTable(world, jur.owner, jur.government),
             lawTable: lawTableOf(world, jur.owner, jur.government),
-            fx: effectsOf(world, dock), P: P, T: dock.tech, e: dock.economy, size: 20 + 16 * P,
+            fx: effectsOf(world, dock), P: P, T: dock.tech, e: dock.economy, size: (20 + 16 * P) * K.MARKET_SCALE,
             tax: taxOf(dock, repOwner, st, jur.owner, world), backRoom: !!(dock.services && dock.services.blackMarket),
             spreadRaw: info.spread - 0.015 * mood - 0.0002 * repOwner
         };
@@ -181,7 +181,7 @@
         const forb = state === 'restricted' && (stateOverride ? ctx.lawTable : ctx.table)[c.id] === 'restricted';
         const room = roomOf(state, dock, forb, ctx.jgov);
         const spec = specialtyOf(dock, c.id);
-        const vf = clamp(Math.sqrt(K.VALUE_REF / c.base), 0.25, 2.5);
+        const vf = clamp(Math.pow(K.VALUE_REF / c.base, K.VALUE_EXP), K.VF_MIN, K.VF_MAX);
         const stocked = ctx.T >= c.techMin - 3 && room !== 'none';
         const share = 0.35 + 0.55 * prodW * techOk + 0.10 * consW;
         const S0 = stocked ? Math.max(3, Math.round(ctx.size * share * (spec ? K.SPECIALTY_MUL : 1) * vf)) : 0;
@@ -341,7 +341,7 @@
         const gov = governmentOf(seed, dock.systemId);
         const owner = ST.diplomacy.ownerKey(seed, diploOf(stub, pg.g), pg.s);
         const ctx = {
-            dock: dock, e: dock.economy, T: dock.tech, size: 20 + 16 * P, repOwner: 0, table: {}, fx: null, jgov: gov,
+            dock: dock, e: dock.economy, T: dock.tech, size: (20 + 16 * P) * K.MARKET_SCALE, repOwner: 0, table: {}, fx: null, jgov: gov,
             lawTable: lawTableOf(stub, owner, gov)
         };
         const out = {};

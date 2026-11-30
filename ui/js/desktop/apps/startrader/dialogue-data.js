@@ -28,6 +28,14 @@
         ];
     }
 
+    // Running from a pirate demand is a roll on the speed ratio (pFlee): the pirate breaks off, or attacks at once.
+    function fleeChoice() {
+        return choice('flee', {
+            text: 'c.flee',
+            roll: okFail('pFlee', [out('stance', { stance: 'neutral', calm: true }), out('release')], 'flee_ok', [attack(0)], 'fled')
+        });
+    }
+
     // The five choices every pirate demand shares (pay is node specific, the rest is the same text).
     function pirateChoices(withSurrender, payTo) {
         const list = [choice('pay', {
@@ -40,13 +48,13 @@
                 enable: { security: [1, 5] }, hint: 'no_police',
                 roll: okFail('pHelp', [REINFORCE, attack(0)], 'help_coming', [attack(0)], 'help_none')
             }),
-            choice('flee', { text: 'c.flee', effects: [attack(3)], to: 'fled' }),
+            fleeChoice(),
             choice('fight', { text: 'c.fight', effects: [attack(0)], to: 'fight' })
         );
         return list;
     }
 
-    const PIRATE_VARS = ['toll', 'cargoMode', 'demandCargo', 'demandValue', 'pBluff', 'pHelp', 'reinforceN', 'reinforceDelay'];
+    const PIRATE_VARS = ['toll', 'cargoMode', 'demandCargo', 'demandValue', 'pBluff', 'pHelp', 'pFlee', 'reinforceN', 'reinforceDelay'];
     const OFFER_VARS = ['offerGood', 'offerPrice', 'offerMax', 'offerList'];
 
     const TREES = {};
@@ -67,11 +75,11 @@
                 choices: [
                     choice('pay', { enable: { credits: 'toll' }, hint: 'no_credits', effects: [{ pay: 'toll' }, { rep: 1, who: 'clan' }], to: 'paid' }),
                     choice('fight', { text: 'c.fight', effects: [attack(0)], to: 'fight' }),
-                    choice('flee', { text: 'c.flee', effects: [attack(3)], to: 'fled' })
+                    fleeChoice()
                 ]
             }),
             surrendered: node(1), bluff_ok: node(2), bluff_fail: node(3), help_coming: node(1), help_none: node(3),
-            fled: node(3), fight: node(3)
+            flee_ok: node(2), fled: node(3), fight: node(3)
         }
     };
 
@@ -212,11 +220,9 @@
 
     // ---- distress call ------------------------------------------------------------------------
 
+    // Help only marks the ship on the navigation; the reward (or the trap) comes when the player reaches it (sim-hails rescueTick).
     const HELP = choice('help', {
-        pick: [
-            { w: 1, if: ifVar('trap'), effects: [out('ambush', { specs: '$trapSpecs' }), out('release')], to: 'trap' },
-            { w: 1, if: ifNot(ifVar('trap')), effects: [{ gain: 'reward' }, { rep: 4, who: 'owner' }, { deed: 'rescue' }, { news: 'rescue' }, out('rescue')], to: 'rescued' }
-        ]
+        effects: [out('beacon', { trap: '$trap', reward: '$reward', specs: '$trapSpecs', owner: '$owner' }), out('release')], to: 'coming'
     });
     const IGNORE = choice('ignore', { effects: [out('release')], to: 'ignored' });
 
@@ -241,7 +247,7 @@
             }),
             scanned_ok: node(1, { choices: [HELP, IGNORE] }),
             scanned_trap: node(3, { choices: [HELP, IGNORE] }),
-            rescued: node(2), trap: node(3), ignored: node(0)
+            coming: node(2), ignored: node(0)
         }
     };
 

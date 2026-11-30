@@ -77,5 +77,6 @@
   "startrader.view.canvas": "Taktisk visning av systemet",
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
-  "startrader.hud.nav_jump_clear": "Fri for hopp om {dist}"
+  "startrader.hud.nav_jump_clear": "Fri for hopp om {dist}",
+  "startrader.hud.nav_ship": "Havarert skip"
 }

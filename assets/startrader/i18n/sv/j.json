@@ -77,5 +77,6 @@
   "startrader.view.canvas": "Taktisk vy över systemet",
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
-  "startrader.hud.nav_jump_clear": "Fritt för hopp om {dist}"
+  "startrader.hud.nav_jump_clear": "Fritt för hopp om {dist}",
+  "startrader.hud.nav_ship": "Havererat skepp"
 }

@@ -74,5 +74,10 @@
   "startrader.sim.stance.hostile": "敵対",
   "startrader.sim.stance.neutral": "中立",
   "startrader.sim.stance.friendly": "友好",
-  "startrader.sim.travel.resume": "クイックトラベルが中断されました。Pキーで再開します。"
+  "startrader.sim.travel.resume": "クイックトラベルが中断されました。Pキーで再開します。",
+  "startrader.sim.rescue.accept": "遭難船へ向かえ。ナビに表示されている。",
+  "startrader.sim.rescue.done": "乗組員を救助した。+{cr}",
+  "startrader.sim.rescue.trap": "罠だった！",
+  "startrader.sim.rescue.left": "遭難船を後にした。",
+  "startrader.sim.travel.enc.hunter": "拿捕された：賞金稼ぎだ！"
 }

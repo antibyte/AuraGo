@@ -74,5 +74,10 @@
   "startrader.sim.stance.hostile": "敌对",
   "startrader.sim.stance.neutral": "中立",
   "startrader.sim.stance.friendly": "友好",
-  "startrader.sim.travel.resume": "快速旅行已中断。按P继续。"
+  "startrader.sim.travel.resume": "快速旅行已中断。按P继续。",
+  "startrader.sim.rescue.accept": "飞往遇险船只，它已标记在你的导航上。",
+  "startrader.sim.rescue.done": "船员已获救。+{cr}",
+  "startrader.sim.rescue.trap": "是陷阱！",
+  "startrader.sim.rescue.left": "你把遇险船只抛在了身后。",
+  "startrader.sim.travel.enc.hunter": "遭到拦截：赏金猎人！"
 }

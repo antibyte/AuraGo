@@ -908,7 +908,7 @@ for (const [scenario, index] of careers) {
         const startNet = c.series[0][2];
         c.series.filter((x) => x[0] <= 20).forEach((x) => assert.ok(x[2] <= startNet + 60000, scenario + ' ' + index + ' got rich within ' + x[0] + ' days: ' + x[2]));
         s.deaths.filter((d) => !d.reckless && !d.wanted && !d.job && d.danger <= 1 && scenario === 'trader').forEach((d) => assert.fail('a trader died in safe space without provoking it: ' + JSON.stringify(d)));
-        assert.ok(c.dead || s.trades + p.stats.missions + s.kills > 0, scenario + ' ' + index + ' found no way to earn');
+        assert.ok(c.dead || s.trades + p.stats.missions + s.kills > 0, scenario + ' ' + index + ' found no way to earn: trades ' + s.trades + ' missions ' + p.stats.missions + ' kills ' + s.kills + ' days ' + days.toFixed(1) + ' dead ' + c.dead);
         console.log('NOTE ' + scenario + ':' + index + ' ' + c.difficulty + ' days ' + days.toFixed(1) + ' credits ' + p.credits + ' net ' + ST.player.netWorth(w) +
             ' ticks ' + s.ticks + ' ' + (Date.now() - t0) + ' ms');
     });

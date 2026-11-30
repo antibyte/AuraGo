@@ -74,5 +74,10 @@
   "startrader.sim.stance.hostile": "Fiendtlig",
   "startrader.sim.stance.neutral": "Nøytral",
   "startrader.sim.stance.friendly": "Vennlig",
-  "startrader.sim.travel.resume": "Hurtigreisen ble avbrutt. Trykk P for å fortsette."
+  "startrader.sim.travel.resume": "Hurtigreisen ble avbrutt. Trykk P for å fortsette.",
+  "startrader.sim.rescue.accept": "Fly til det havarerte skipet; det er markert på navigasjonen din.",
+  "startrader.sim.rescue.done": "Mannskap reddet. +{cr}",
+  "startrader.sim.rescue.trap": "Det var en felle!",
+  "startrader.sim.rescue.left": "Du forlot det havarerte skipet.",
+  "startrader.sim.travel.enc.hunter": "Stoppet: en dusørjeger!"
 }

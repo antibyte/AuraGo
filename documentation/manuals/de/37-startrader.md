@@ -94,7 +94,9 @@ Markt zeigt den Händler, die Waren mit Preis und Bestand, die Handelsleiste, de
 Preise richten sich nach dem Grundpreis der Ware, der Wirtschaft und dem Techniklevel des Hafens, dem Bestand,
 den Ereignissen und dem Händler. Die Hilfe des Spiels sagt es kurz: Ein Preis steigt, wenn der Bestand knapp wird,
 und fällt, wenn er sich füllt. Deine eigenen Geschäfte verschieben den Bestand, deshalb wird keine Route auf Dauer
-profitabel bleiben.
+profitabel bleiben. Märkte sind tief. Eine große Partie bewegt den Preis weniger als früher, deshalb lohnt sich ein
+größerer Laderaum: Eine Fahrt mit einem vollen Frachter bringt deutlich mehr als eine mit einem kleinen Shuttle.
+Teure Waren, Hightech und Luxus, sind knapp, und ihr Preis bewegt sich schnell, wenn du viele Einheiten kaufst oder verkaufst.
 
 - **Spanne.** Was du für eine Einheit zahlst, liegt über dem Mittelpreis, was du dafür bekommst, darunter. In den
   meisten Häfen beträgt die Spanne etwa 2 % auf jeder Seite; ein gieriger oder schlauer Händler in schlechter Laune
@@ -272,8 +274,11 @@ die zwei Feuertasten.
 
 - **Schnellreise (P)** fliegt dich in einem kurzen Aufblitzen zum gewählten Körper, zum Tor oder zum Sprungpunkt.
   Ab und zu unterbricht eine Begegnung den Flug unterwegs (ein Händler, eine Patrouille, ein Pirat, ein Notruf oder
-  ein Wrack); das Spiel sagt es dir, und danach drückst du P erneut. Schnellreise wird verweigert, solange ein feindliches Schiff in der Nähe
-  ist, solange ein Pirat innerhalb deiner Sensorreichweite (etwa 6 000 Einheiten) ist, während eines Anfunkens, eines
+  ein Wrack); das Spiel sagt es dir, und danach drückst du P erneut. Begegnungen unterwegs folgen denselben Regeln wie im normalen Flug: Ein Pirat kann zuerst einen
+  Wegzoll verlangen, eine Patrouille scannt dich höchstens einmal pro Besuch im Raum einer Fraktion, und gesuchte
+  Kapitäne können auf Kopfgeldjäger treffen. Längere Reisen treffen auf mehr Begegnungen als kurze. Nur Piraten, die
+  feindlich sind, dich verfolgen oder nah sind (etwa 3 000 Einheiten), stoppen die Schnellreise und den Zeitraffer.
+  Schnellreise wird verweigert, solange ein feindliches Schiff in der Nähe ist, während eines Anfunkens, eines
   Andockens oder eines Sprungaufladens. Dann lässt P stattdessen den Autopiloten fliegen. Bei der Ankunft drückst du
   L, um zu landen.
 - **Reisegeschwindigkeit (C)** multipliziert deine Geschwindigkeit mit acht, solange kein Feind innerhalb der
@@ -339,6 +344,15 @@ verfolgen selbst. Raketen folgen ihrem Ziel.
 - **Anfunken (H)** öffnet das Kommunikationsfenster. Ein Pirat, ein Polizist, ein Händler oder ein Notrufer kann dir eine
   Wahl anbieten, zum Beispiel zu zahlen, sich zu fügen, zu bluffen, zu fliehen oder zu kämpfen. Das Spiel pausiert, solange
   das Fenster offen ist. Anfunken klappt innerhalb von etwa 5 000 Einheiten.
+- **Piraten** passen ihre Stärke deiner eigenen und der Sicherheit des Systems an. Im gut bewachten Raum trifft ein
+  Anfänger auf schwache Räuber; im gesetzlosen Raum auf starke. Verlangt ein Pirat einen Wegzoll oder Fracht, ist
+  **Abhauen** eine Chance, keine Gewissheit. Je schneller dein Schiff im Vergleich zum Piraten ist (Triebwerksschub und
+  Nachbrenner zählen), und je leerer dein Laderaum ist, desto besser ist deine Chance. Misslingt die Flucht, eröffnet
+  der Pirat sofort das Feuer.
+- **Notrufe.** Wenn du einen Notruf mit **Zu Hilfe eilen** beantwortest, wird das angeschlagene Schiff als dein
+  Navigationspunkt markiert. Flieg hin und werde neben ihm langsam: innerhalb von etwa 250 Einheiten und unter 60
+  Einheiten pro Sekunde. Erst dann wird die Besatzung gerettet, und du bekommst die Belohnung. Oder du merkst, dass es
+  eine Falle war, und Piraten tauchen auf. **P** (Schnellreise) und der Autopilot können dich dorthin bringen.
 - **Hilfe rufen (G)** klappt, solange dein Tank nicht voll ist und kein feindliches Schiff in der Nähe ist. Ein Händler
   etwa 2 200 Einheiten entfernt antwortet und öffnet sofort ein Gespräch. Seine Begrüßung bietet Treibstoff zum
   Dreifachen des Treibstoffpreises deines letzten Hafens an, und du zahlst für das, was du nimmst. Reicht dein Kredit
@@ -411,7 +425,12 @@ Fraktion, die den Brief ausgestellt hat.
 
 Das Auftragsbrett der Kantine bietet Verträge vom Barkeeper an. Jeder hat einen Auftraggeber, ein Ziel, eine Belohnung, eine
 Frist und eine Wirkung auf deinen Ruf. Die Belohnung steigt mit Entfernung, Gefahr und Frist. Du kannst höchstens sechs Aufträge
-gleichzeitig tragen.
+gleichzeitig tragen. Lieferverträge zahlen die Waren, die du lieferst, zu ihrem Wert plus einen Aufschlag und eine
+Gebühr für die Reise. Sie sind ein sicheres, bescheidenes Einkommen, kein Jackpot. Schmuggelfahrten und Blockadedurchbrüche verlangen eine Kaution, die du verlierst, wenn der Auftrag
+scheitert. Kannst du die Kaution nicht mit deinen Credits und dem, was die Bank dir noch leihen würde, decken, ist der
+Auftrag gesperrt, und die Karte sagt es; solche Aufträge sind auf das abgestimmt, was du decken kannst, deshalb bekommt
+ein armer Kapitän kleine Ladungen. Einfache Kurier-, Versorgungs- und Passagieraufträge werden auch angeboten, wenn dein
+Ruf bei ihrer Fraktion leicht negativ ist (bis −15), damit du dich wieder hocharbeiten kannst.
 
 Jede Karte am Brett zeigt die Reise von deinem Standort aus mit deinem aktuellen Schiff: die Zahl der Sprünge und die
 geschätzten Tage. Fristen richten sich nach der Route, die dein Schiff fliegen muss. Kann dein Schiff die Frist nicht

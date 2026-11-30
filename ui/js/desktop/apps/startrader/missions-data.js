@@ -37,16 +37,16 @@
 
     const TEMPLATES = {
         courier: tpl('courier', 'cantina', 10, 0, {
-            hops: [1, 5], reward: rw({ base: 300, perHop: 260 }), slack: [1.6, 2.6], minDays: 3, rep: { ok: 2, fail: -4 }
+            hops: [1, 5], reward: rw({ base: 300, perHop: 260 }), slack: [1.6, 2.6], minDays: 3, minRep: -15, rep: { ok: 2, fail: -4 }
         }),
         cargo_supply: tpl('cargo_supply', 'cantina', 8, 1, {
             allow: ['clean', 'offender', 'wanted'], hops: [1, 4], qty: [5, 40], qtyKind: 'units',
-            reward: rw({ base: 200, perHop: 150, perUnit: 1.25 }), slack: [2.0, 3.5], minDays: 4, rep: { ok: 3, fail: -5 }
+            reward: rw({ base: 200, perHop: 150 }), slack: [2.0, 3.5], minDays: 4, minRep: -15, rep: { ok: 3, fail: -5 }
         }),
         passenger: tpl('passenger', 'cantina', 7, 2, {
             hops: [1, 6], qty: [1, 4], qtyKind: 'persons', reserve: 2, minPop: 3,
             reward: rw({ base: 400, perHop: 300, perPerson: 150, perFoe: 400 }), slack: [1.4, 2.4], minDays: 3,
-            rep: { ok: 2, fail: -5 }, vip: { chance: 0.2, mul: 1.5 },
+            minRep: -15, rep: { ok: 2, fail: -5 }, vip: { chance: 0.2, mul: 1.5 },
             threat: { pool: 'pirate', min: 1, max: 2, maxRatio: 2.0, when: 'vip' }
         }),
         bounty_hunt: tpl('bounty_hunt', 'admin', 6, 2, {
