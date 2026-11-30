@@ -642,6 +642,7 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 	desktopSFTPDownload := desktop.HandleSFTPDownload(s.InventoryDB, s.Vault, s.Logger, filesOpts)
 	mux.HandleFunc("/api/desktop/sftp/download", withDesktopRemoteGuard(s, "desktop_sftp_download", "", desktopSFTPDownload))
 	mux.HandleFunc("/api/desktop/sftp/hostkey", withDesktopRemoteGuard(s, "desktop_sftp_hostkey_trust", "", desktop.HandleSFTPHostKeyTrust(s.InventoryDB, s.Vault, s.Logger, filesOpts)))
+	registerDesktopRemoteAgentRoutes(mux, s)
 	mux.HandleFunc("/api/desktop/looper/presets", handleLooperPresets(s))
 	mux.HandleFunc("/api/desktop/looper/presets/", handleLooperPresetByID(s))
 	mux.HandleFunc("/api/desktop/looper/runs", handleLooperRuns(s))

@@ -86,6 +86,7 @@ const desktopMainParts = [
   'ui/js/desktop/apps/editor-filemenu.js',
   'ui/js/desktop/apps/planning-gallery-music.js',
   'ui/js/desktop/apps/quickconnect-files.js',
+  'ui/js/desktop/apps/quickconnect-remote-agent.js',
   'ui/js/desktop/apps/quickconnect-launchpad-chat.js',
   'ui/js/desktop/core/sdk-events-bootstrap.js'
 ];

@@ -124,6 +124,92 @@ restrictions are still saved for later use. AgoDesk path settings remain local.
 - CPU, memory, disk and uptime come from gopsutil. `metrics_available` identifies
   measured values; unavailable metrics are JSON `null`, rather than zero.
 
+## Install from Quick Connect
+
+Quick Connect can install AuraGo Remote on an SSH device. Right-click the device
+and choose **Install Remote Control…**. The dialog first checks the device over
+SSH with its stored credentials and shows:
+
+- **System**: operating system and architecture.
+- **Rights**: what the SSH account may do on the device.
+- **Installed**: whether AuraGo Remote is already present.
+- **Server address**: the address the agent will use to connect.
+
+Click **Install**, or **Update** when the agent is already installed. An update
+keeps the device's existing Remote Control identity.
+
+### Requirements
+
+- Remote Control is enabled in Config.
+- AuraGo is reachable over HTTPS/WSS. This is the same rule as for the
+  personalized download: with connection mode `auto`, TLS is required; otherwise
+  set a manual or Tailscale `wss://` URL.
+- The binary for the target is in `deploy/`, named `aurago-remote_<os>_<arch>`
+  (`linux`, `darwin` or `windows`; `amd64` or `arm64`).
+- The browser session is an administrator session. The routes are admin-only.
+
+### What the install does
+
+1. Uploads the matching binary, personalized with a one-time enrollment token
+   that is valid for one hour.
+2. Runs `aurago-remote --install` on the device.
+3. Deletes the uploaded temporary file.
+4. Waits up to 20 seconds for the device to connect to Remote Control.
+
+| Platform | Installed as | Privileges |
+| --- | --- | --- |
+| Linux | systemd service `aurago-remote`, binary `/usr/local/bin/aurago-remote` | Root SSH user: direct. Other users: `sudo -n` if passwordless, otherwise sudo with the device's stored SSH password or a sudo password typed into the dialog. |
+| macOS | LaunchAgent for the SSH user | None. No sudo is used. |
+| Windows (OpenSSH) | Service `AuraGoRemote` | The SSH account must be an administrator. |
+
+Passwords are sent to sudo only through stdin, never on a command line. A sudo
+password typed into the dialog is used once and is not stored.
+
+### Host keys
+
+An unknown host key is shown with its fingerprint, and the dialog offers
+**Trust and continue**. The key is stored in the same trust store as the Files
+tab. A changed host key blocks the install until the entry in the AuraGo host's
+known_hosts file is corrected.
+
+### Errors
+
+| Code | Meaning |
+| --- | --- |
+| `remote_control_disabled` | Remote Control is off in Config. |
+| `supervisor_not_wss` | AuraGo is not reachable over WSS for the agent. |
+| `not_ssh_device` | The device is not an SSH device. |
+| `ssh_credentials_missing` | The device has no stored SSH credentials. |
+| `unknown_host_key` | The host key is not trusted yet. |
+| `host_key_changed` | The stored host key no longer matches. |
+| `ssh_auth_failed` | The SSH login was rejected. |
+| `ssh_unreachable` | The device could not be reached over SSH, or it does not offer SFTP. |
+| `detect_failed` | The operating system could not be detected over SSH. |
+| `unsupported_platform` | AuraGo Remote does not support this platform. |
+| `binary_missing` | The binary for the target is not in `deploy/`. |
+| `sudo_unavailable` | sudo is not available for the SSH account. |
+| `sudo_password_required` | sudo needs a password that has not been supplied. |
+| `sudo_password_wrong` | The supplied sudo password was rejected. |
+| `windows_admin_required` | The Windows SSH account is not an administrator. |
+| `install_in_progress` | An install for this device is already running. |
+| `personalize_failed` | The server could not prepare the personalized binary. |
+| `install_failed` | The installer on the device returned an error. |
+
+Successful and failed installs are recorded in the audit log as
+`desktop_remote_agent_installed` and `desktop_remote_agent_install_failed`.
+
+### API
+
+- `POST /api/desktop/remote-agent/probe?device_id=ID`: runs the check.
+- `POST /api/desktop/remote-agent/install?device_id=ID`: installs or updates.
+  The optional body is `{"sudo_password": "..."}`.
+
+### Limits
+
+- Tested only against a simulated Linux SSH host.
+- sudoers configurations with `requiretty` are not supported.
+- On macOS, the LaunchAgent runs only while its user has a session.
+
 ## Verification boundaries
 
 Local unit, transport, browser and cross-compilation checks do not establish

@@ -440,6 +440,9 @@
                 { label: device.is_template ? t('desktop.qc_add_server') : t('desktop.qc_connect'), icon: device.is_template ? 'server' : (device.protocol === 'vnc' || device.protocol === 'rdp' ? 'monitor' : 'terminal'), fallback: 'T', action: () => device.is_template ? showServerModal(device) : connectToDevice(device.id) },
                 { label: t('desktop.qc_edit'), icon: 'edit', fallback: 'E', action: () => showServerModal(device) }
             ];
+            if (QuickConnectRemoteAgent.canInstall(device)) {
+                items.push({ label: t('desktop.qc_remote_agent_menu'), icon: 'download', fallback: 'R', action: () => QuickConnectRemoteAgent.open(device, { api, t, esc, iconMarkup, showNotify, mount: quickRoot, openDialog: QuickConnectConsole.openDialog }) });
+            }
             if (!device.is_template) {
                 items.push({ separator: true }, { label: t('desktop.qc_delete'), icon: 'trash', fallback: 'X', danger: true, action: () => confirmDeleteDevice(device) });
             }

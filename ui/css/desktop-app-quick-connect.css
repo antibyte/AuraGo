@@ -2246,3 +2246,70 @@ body[data-animations="false"] .vd-qc-notify {
 .vd-quick-connect .vd-qc-file-access .vd-qc-hint { display: block; margin-top: 6px; }
 .vd-quick-connect .vd-qc-files-notice { flex-direction: column; }
 .vd-quick-connect .vd-qc-sftp-smb .vd-qc-sftp-col-perms { display: none; }
+
+/* Remote agent install dialog (SSH devices). */
+.vd-quick-connect .vd-qc-ra { width: min(480px, calc(100% - 24px)); }
+.vd-quick-connect .vd-qc-ra-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow-y: auto; }
+.vd-quick-connect .vd-qc-ra-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--qc-text-dim);
+}
+.vd-quick-connect .vd-qc-ra-spinner {
+    flex: 0 0 auto;
+    width: 12px;
+    height: 12px;
+    box-sizing: border-box;
+    border: 2px solid var(--qc-line-strong);
+    border-top-color: var(--qc-warn);
+    border-radius: 50%;
+    animation: vd-qc-ra-spin 0.9s linear infinite;
+}
+@keyframes vd-qc-ra-spin { to { transform: rotate(360deg); } }
+.vd-quick-connect .vd-qc-ra-rows { display: grid; gap: 0; margin: 0; border: 1px solid var(--qc-line); border-radius: var(--qc-r); }
+.vd-quick-connect .vd-qc-ra-row {
+    display: grid;
+    grid-template-columns: minmax(80px, 34%) minmax(0, 1fr);
+    gap: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+}
+.vd-quick-connect .vd-qc-ra-row + .vd-qc-ra-row { border-top: 1px solid var(--qc-line); }
+.vd-quick-connect .vd-qc-ra-row dt { color: var(--qc-text-dim); }
+.vd-quick-connect .vd-qc-ra-row dd { margin: 0; color: var(--qc-text); overflow-wrap: anywhere; }
+.vd-quick-connect .vd-qc-ra-mono { font-family: var(--qc-font-mono); }
+.vd-quick-connect .vd-qc-ra-notice {
+    padding: 8px 10px;
+    border: 1px solid var(--qc-line-strong);
+    border-left-width: 3px;
+    border-radius: var(--qc-r);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--qc-text);
+    overflow-wrap: anywhere;
+}
+.vd-quick-connect .vd-qc-ra-notice-err { border-color: var(--qc-err); }
+.vd-quick-connect .vd-qc-ra-notice-ok { border-color: var(--qc-ok); }
+.vd-quick-connect .vd-qc-ra-hint { font-size: 12px; color: var(--qc-text-dim); }
+.vd-quick-connect .vd-qc-ra-output summary { cursor: pointer; font-size: 12px; color: var(--qc-text-dim); }
+.vd-quick-connect .vd-qc-ra-output pre {
+    max-height: 200px;
+    margin: 6px 0 0;
+    padding: 8px;
+    overflow: auto;
+    border: 1px solid var(--qc-line);
+    border-radius: var(--qc-r);
+    background: var(--qc-bg-0);
+    font-family: var(--qc-font-mono);
+    font-size: 11px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+    .vd-quick-connect .vd-qc-ra-row { grid-template-columns: 1fr; gap: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .vd-quick-connect .vd-qc-ra-spinner { animation: none; border-top-color: var(--qc-warn); }
+}

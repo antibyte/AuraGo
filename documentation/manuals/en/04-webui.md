@@ -328,6 +328,7 @@ Details: the [Retro-Net deep dive](../../retro-net.md) and [chapter 8](08-integr
 - **Find and connect:** press `/` to move to the search field. Arrow Down moves into the list, the arrow keys select a row, and Home and End jump to the first and last row. Enter in the search field connects the first matching device, and Enter on a selected row connects that device. Escape clears a non-empty search field and closes dialogs.
 - **Status bar:** under the session it shows the connection state, the protocol, the target (for example `user@host:22`), the session time once online and, for SSH, the terminal size.
 - **Phosphor switch:** the button at the right end of the status bar cycles **Auto → Green → Amber → Ice**. Auto takes the accent colour of the desktop theme; Green, Amber and Ice stay the same in every theme. The choice is saved in this browser, and open terminals change at once.
+- **Install Remote Control…:** right-click an SSH device to install AuraGo Remote on it, or update an existing installation. The dialog checks the device over SSH first and shows its system, rights and server address. Details: [Remote Control, Install from Quick Connect](../../remote-control.md#install-from-quick-connect).
 
 Serial connections are described in [Quick Connect serial access](../../quick-connect-serial.md).
 
