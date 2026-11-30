@@ -183,10 +183,10 @@
       if (view) view.sync();
     },
     /* Resolves true when the winning figures cheer (the result may follow), false otherwise. */
-    celebrate: function (state, winner) {
+    celebrate: function (state, winner, onStart) {
       const view = views.get(state);
       if (!view || typeof view.celebrate !== 'function') return Promise.resolve(false);
-      return view.celebrate(winner);
+      return view.celebrate(winner, onStart);
     },
     silence: function (state) {
       const view = views.get(state);

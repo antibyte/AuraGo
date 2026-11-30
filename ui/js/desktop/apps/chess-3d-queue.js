@@ -32,10 +32,16 @@
 
   /* hooks: getFigures() -> figure set | null, ready() -> bool, prepare() -> bool (the board is built),
      isDrawn() -> bool (the final move has been shown and nothing walks). start(winner 'w'|'b')
-     resolves true ~3.2 s after the cheer began, false when none started or it was stopped early. */
+     calls onStart(cheerAudible) when the cheer begins and resolves true ~3.2 s later, false when none started or it was stopped early. */
   function celebration(hooks) {
     let current = null;
     let side = '';
+    const timers = (c) => {
+      if (c.raf) window.cancelAnimationFrame(c.raf);
+      if (c.wait) window.clearTimeout(c.wait);
+      c.raf = 0;
+      c.wait = 0;
+    };
 
     function stop() {
       const c = current;
@@ -44,35 +50,38 @@
       const figures = hooks.getFigures();
       if (figures) figures.stopCelebration();
       if (!c) return;
-      if (c.raf) window.cancelAnimationFrame(c.raf);
+      timers(c);
       if (c.timer) window.clearTimeout(c.timer);
       c.resolve(false);
     }
 
-    function start(winner) {
+    function start(winner, onStart) {
       if (!hooks.ready()) return Promise.resolve(false);
       stop();
       if (!hooks.prepare() || !hooks.ready()) return Promise.resolve(false);
       const wanted = winner === 'b' ? 'black' : 'white';
       return new Promise((resolve) => {
-        const c = { resolve: resolve, raf: 0, timer: 0 };
+        const c = { resolve: resolve, raf: 0, wait: 0, timer: 0 };
         current = c;
         const begun = window.performance.now();
         const poll = () => {
-          c.raf = 0;
+          timers(c);
           if (current !== c) return;
           if (!hooks.ready()) { stop(); return; }
           const drawn = hooks.isDrawn();
-          if (!drawn && window.performance.now() - begun <= WAIT_MS) { c.raf = window.requestAnimationFrame(poll); return; }
+          if (!drawn && window.performance.now() - begun <= WAIT_MS) { again(); return; }
           if (!drawn || !hooks.getFigures().celebrate(wanted)) { stop(); return; }
           side = wanted;
+          if (onStart) onStart(!!hooks.getFigures().cheerAudible());
           c.timer = window.setTimeout(() => {
             if (current !== c) return;
             c.timer = 0;
             c.resolve(true);
           }, RESULT_MS);
         };
-        c.raf = window.requestAnimationFrame(poll);
+        /* A hidden tab runs no animation frames; the timeout keeps the cap and the result alive. */
+        const again = () => { c.raf = window.requestAnimationFrame(poll); c.wait = window.setTimeout(poll, 250); };
+        again();
       });
     }
 

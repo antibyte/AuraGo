@@ -109,12 +109,12 @@
 
     /* One hit of `key`, `delay` seconds from now, panned by the figure's place on the board. */
     function play(key, holder, delay) {
-      if (disposed || isMuted()) return;
+      if (disposed || isMuted()) return false;
       if (!decoded) decode();
       const list = buffers[key];
-      if (!list || !list.length) return;
+      if (!list || !list.length) return false;
       const out = output();
-      if (!out) return;
+      if (!out) return false;
       const ctx = out.ctx;
       const src = ctx.createBufferSource();
       src.buffer = list[Math.floor(Math.random() * list.length)];
@@ -138,7 +138,8 @@
         live.delete(entry);
         nodes.forEach((node) => { try { node.disconnect(); } catch (e) {} });
       };
-      try { src.start(ctx.currentTime + Math.max(0, delay || 0)); } catch (e) { src.onended(); }
+      try { src.start(ctx.currentTime + Math.max(0, delay || 0)); } catch (e) { src.onended(); return false; }
+      return true;
     }
 
     /* Called every frame: fires "step-<kind>" when the walk clip passes a foot-down time. */
@@ -175,9 +176,9 @@
       play('fall-' + bodyOf(v), v.holder, at);
     }
 
-    /* A group cheer of the winning side, centred, when the arms go up. */
+    /* A group cheer of the winning side, centred, when the arms go up. True when it was scheduled. */
     function cheer() {
-      play('cheer', null, CHEER_LEAD_S);
+      return play('cheer', null, CHEER_LEAD_S);
     }
 
     function dispose() {

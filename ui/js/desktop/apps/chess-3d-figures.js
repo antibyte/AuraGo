@@ -205,6 +205,7 @@
     const figs = new Set();
     const running = new Set();
     const celebrants = new Set();
+    let cheerHeard = false;
     const promos = new Map();
     let manifest = {};
     let pending = null;
@@ -213,7 +214,7 @@
     let warned = false;
     const sound = window.ChessFigureSound
       ? window.ChessFigureSound.create({ base: BASE, getAudio: ctx.getAudio, isMuted: ctx.isMuted, panOf: ctx.panOf })
-      : { load() {}, active: () => false, tickWalk() {}, attack() {}, fall() {}, cheer() {}, stopCheer() {}, silence() {}, dispose() {} };
+      : { load() {}, active: () => false, tickWalk() {}, attack() {}, fall() {}, cheer: () => false, stopCheer() {}, silence() {}, dispose() {} };
 
     function warnOnce(error) {
       if (warned) return;
@@ -442,7 +443,7 @@
           since: 0
         };
       });
-      if (celebrants.size) sound.cheer();
+      cheerHeard = celebrants.size ? !!sound.cheer() : false;
       return celebrants.size;
     }
 
@@ -716,6 +717,7 @@
       celebrate: celebrate,
       stopCelebration: stopCelebration,
       celebrating: () => celebrants.size,
+      cheerAudible: () => cheerHeard,
       soundActive: () => !ctx.reduced && sound.active(),
       silence: () => sound.silence(),
       dispose: dispose

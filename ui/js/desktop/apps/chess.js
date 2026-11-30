@@ -725,12 +725,21 @@
        the jingle and the result dialog wait until the cheer is under way. */
     function finishGameOver(state, winner, sound, overlay) {
         const token = ++state.endToken;
+        let jingled = false;
+        const jingle = () => {
+            if (jingled) return;
+            jingled = true;
+            window.ChessChrome?.playGameOverSound?.(state, sound);
+        };
+        /* The jingle only steps aside when the crowd is really audible. */
         const cheer = winner && state.viewMode === '3d' && state.view3d && window.ChessView3D?.celebrate
-            ? window.ChessView3D.celebrate(state, winner) : null;
+            ? window.ChessView3D.celebrate(state, winner, (audible) => {
+                if (!audible && token === state.endToken && !state.disposed) jingle();
+            }) : null;
         updateAll(state);
         const show = (started) => {
             if (state.disposed || token !== state.endToken || !state.gameOver) return;
-            if (!started) window.ChessChrome?.playGameOverSound?.(state, sound);
+            if (!started) jingle();
             showResultOverlay(state, overlay);
         };
         if (!cheer) { show(false); return; }
@@ -976,7 +985,6 @@
         if (!state.game) return;
         const total = state.game.history().length;
         if (idx < 0 || idx >= total) { clearReview(state); updateAll(state); return; }
-        state.endToken++;
         state.reviewActive = true;
         state.reviewIndex = idx;
         const tempGame = new state.vendor.Chess();
