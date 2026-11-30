@@ -170,8 +170,11 @@ edge, clear of furniture and mascots, and cannot be hit. Glacier and Big City ha
 A track with a straight of 2600 m or more gets a second landmark at least 600 m further on. Each
 landmark faces the approaching driver. The bob and breathe motions stop with reduced motion.
 
-Every track has one giant spider, with a leg span of 20 m. It sits in the middle of a straight of
-at least 240 m, away from the start line, the animal crossings, ramps and pads. It crosses the road
+Every track has one giant spider, with a leg span of 20 m, except where both verges of every long
+straight cannot hold it: on Neon Harbour the sea touches one road edge along the whole track, so
+the harbour has no spider (the sea serpent is its landmark). The spider sits in the middle of a
+straight of at least 240 m, away from the start line, the animal crossings, ramps and pads, and
+both of its waiting spots are on dry ground. It crosses the road
 the way the animal herds do, but it is one large hazard:
 
 - It walks across the whole road, waits at the far verge, turns round and walks back. The HUD
@@ -182,7 +185,9 @@ the way the animal herds do, but it is one large hazard:
   "spider hit" and the camera shakes. A bubble shield absorbs the hit. Jumping over it is safe.
   The same car is not hit again for 1.6 s.
 - A hit adds a "spider hits" line to the results.
-- The ghost car does not collide with the spider and makes no warning or sound.
+- The ghost car is braked by the spider exactly like the recorded run (same physics, so the
+  replay stays true), but it makes no warning, sound or tally.
+- Landmarks keep clear of the spider's walking lane.
 - Modes that switch animals off also remove the spider.
 - With reduced motion the spider still walks across the road, but its legs stop animating.
 
