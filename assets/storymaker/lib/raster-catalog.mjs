@@ -83,13 +83,13 @@ export function buildRasterOutputs({prototype=false}={}){
     const rig={...legacy.rig,bodies:structuredClone(legacy.rig.bodies),variants:{},slots:[]};
     put('rig/human.json',rig); // Retained motion vocabulary and v1 project compatibility.
     for(const character of MODEL_CHARACTERS){
-        const {id,aliases,tags}=character,model='models/'+id+'.glb',motions='models/'+id+'-motions.json';
+        const {id,aliases,tags,walk}=character,model='models/'+id+'.glb',motions='models/'+id+'-motions.json';
         for(const file of [model,motions,'models/'+id+'-provenance.json'])put(file,fs.readFileSync(path.join(root,'assets/storymaker',file)));
         for(const name of ['NOTICE.txt','LICENSE-CC0.txt','LICENSE-MIT.txt'])put('models/'+id+'-'+name,fs.readFileSync(path.join(root,'ui/3d/pets',id,name)));
         const file='characters/'+id+'.json';
         put(file,{schema:'storymaker-character-3d/1',model,motions});
         const bitmap=decodePNG(fs.readFileSync(path.join(root,'ui/3d/pets',id,'thumbnail.png')));
-        entries.push(entry('char.'+id,'character',{params:{...original('char.office-man-1').params},file,resources:[model,motions],aliases:aliases.map(a=>'char.'+a),tags:[...tags,...NAMES['char.'+id]],
+        entries.push(entry('char.'+id,'character',{params:{...original('char.office-man-1').params},file,resources:[model,motions],aliases:aliases.map(a=>'char.'+a),tags:[...tags,...NAMES['char.'+id]],...(walk?{walk:structuredClone(walk)}:{}),
             thumb:thumb('char.'+id,bitmap,[0,0,bitmap.width,bitmap.height]),usage_example:{character:'char.'+id}}));
     }
     for(const [pack,ids]of Object.entries(PROP_PACKS)){

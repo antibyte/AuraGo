@@ -146,6 +146,12 @@ test('the raster build validator refuses changed resources and invalid joint cal
   assert.ok(validateRasterOutputs(built).some(p=>p.includes('Unlisted model: char.hoodie')));
   built.entries[0].aliases.push('char.professor');
   assert.ok(validateRasterOutputs(built).some(p=>p.includes('Duplicate entry: char.professor')));
+  // walk (stride_px design px per cycle at depth 1, two ascending clip phases): the three model characters carry it
+  const punk=built.entries.find(e=>e.id==='char.punk');
+  assert.ok(['hoodie','professor','punk'].every(id=>built.entries.find(e=>e.id==='char.'+id).walk.contacts.length===2));
+  for(const walk of [{stride_px:313,contacts:[0.6,0.2]},{stride_px:5,contacts:[0.2,0.6]},{stride_px:313,contacts:[0.2,1]},{stride_px:313,contacts:[0.2,0.6],speed:1}]){
+    punk.walk=walk;assert.ok(validateRasterOutputs(built).some(p=>p.includes('Invalid walk: char.punk')),JSON.stringify(walk));
+  }
 
 });
 

@@ -39,6 +39,7 @@ export function validateRasterOutputs({files,manifest,entries,rig}){
    check(e.resources.includes(d.model)&&e.resources.includes(d.motions),`Missing model dependencies: ${e.id}`);
    const motions=json(d.motions);check(motions.schema==='storymaker-model-motions/1',`Bad motion schema: ${e.id}`);
    for(const pose of entries.filter(e=>e.kind==='pose'))check(!!motions.poses[pose.name],`Missing model pose: ${e.id}/${pose.name}`);
+   if(e.walk!==undefined){const w=e.walk;check(w&&typeof w==='object'&&Object.keys(w).every(k=>k==='stride_px'||k==='contacts')&&Number.isFinite(w.stride_px)&&w.stride_px>=50&&w.stride_px<=1000&&Array.isArray(w.contacts)&&w.contacts.length===2&&w.contacts.every(c=>Number.isFinite(c)&&c>=0&&c<1)&&w.contacts[0]<w.contacts[1],`Invalid walk: ${e.id}`);}
    for(const alias of e.aliases||[]){check(/^char\.[a-z0-9-]+$/.test(alias)&&!ids.has(alias),`Invalid character alias: ${alias}`);ids.add(alias);}
   }
   if(e.kind==='prop')region(json(e.file).image,e.id);

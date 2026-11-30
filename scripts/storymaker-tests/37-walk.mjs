@@ -129,8 +129,14 @@ check('v3 walk clock: walkCycles x stride is the distance covered, for ramp, lin
     // the speed of the legs stays today's: a linear walk at the default speed makes one cycle per second (decision 9)
     const lin = actor(compile(film('v3', [{ do: 'walk', who: 'bo', to: 'left', ease: 'linear' }])), 'bo'), w = lin.walks.list[0];
     for (const k of [0.25, 0.5, 0.9]) near(SM.scene.evalEntity(lin, w.t0 + (w.t1 - w.t0) * k).walkCycles, (w.t1 - w.t0) * k, 1e-6, 'one cycle per second at k=' + k);
-    // the stride is the catalog's cycle (16 % of 1920 px x 1 s = 307.2 px) at the mean depth scale of the walk
-    assert.ok(w.data.stride > 150 && w.data.stride <= 307.2, 'stride ' + w.data.stride);
+    // the stride is the character's walk.stride_px at the mean depth scale of the walk; without it the cycle's 16 % of 1920 px x 1 s
+    const withWalk = JSON.parse(JSON.stringify(catalog)), char = withWalk.entries.find(e => e.id === 'char.office-woman-1');
+    assert.equal(char.walk, undefined, 'the mini catalog has no walk field: the fallback applies above');
+    char.walk = { stride_px: 200, contacts: [0.1, 0.6] };
+    const own = actor(SM.compile(film('v3', [{ do: 'walk', who: 'bo', to: 'left', ease: 'linear' }]), {}, withWalk), 'bo').walks.list[0].data.stride;
+    const cyc = catalog.entries.find(e => e.id === 'cycle.walk'), cycle = cyc.speed / 100 * 1920 * cyc.period;
+    near(own / w.data.stride, 200 / cycle, 1e-9, 'the character walk.stride_px replaces the cycle fallback at the same depth');
+    assert.ok(w.data.stride / cycle > 0.6 && w.data.stride / cycle <= 1.05, 'fallback: the cycle speed x 1920 x period at the mean depth scale ' + w.data.stride / cycle);
     // ramp: the legs stand at both ends of the walk and run faster in between
     const ramp = actor(compile(film('v3', [{ do: 'walk', who: 'bo', to: 'left' }])), 'bo'), r = ramp.walks.list[0], d = r.t1 - r.t0;
     const c = k => SM.scene.evalEntity(ramp, r.t0 + d * k).walkCycles;
@@ -205,4 +211,15 @@ check('v3 turning follows the weight: the 2D view switches at 0.5, the 3D yaw is
     assert.equal(JSON.stringify(rs(0).offsets), JSON.stringify(core.render.rigState(Object.assign({}, base, { walkTime: null, walkCycles: null, walkWeight: 0 }), 0, rc, {}).offsets), 'weight 0 is the idle');
     assert.equal(rs(0.5).idleView, 'three_quarter');
     assert.ok(Math.abs(rs(0.5).offsets.upper_leg_l) < Math.abs(rs(1).offsets.upper_leg_l), 'half the amplitude');
+});
+
+const real = readJSON('ui/img/storymaker/catalog.json');
+check('the three 3D characters carry a measured walk (stride_px, two contacts) in the catalog', () => {
+    for (const id of ['hoodie', 'professor', 'punk']) {
+        const w = real.entries.find(e => e.id === 'char.' + id).walk;
+        assert.ok(w.stride_px >= 200 && w.stride_px <= 400, id + ' stride ' + w.stride_px);
+        assert.ok(w.contacts.length === 2 && w.contacts[0] >= 0 && w.contacts[0] < w.contacts[1] && w.contacts[1] < 1, id + ' contacts');
+    }
+    assert.equal(SM.walk.strideOf(real.entries.find(e => e.id === 'char.hoodie'), { speed: 16, period: 1 }, 0.5, 2), 313);
+    near(SM.walk.strideOf({}, { speed: 16, period: 1 }, 1, 1), 307.2, 1e-9);
 });
