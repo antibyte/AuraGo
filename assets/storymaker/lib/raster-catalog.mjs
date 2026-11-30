@@ -171,6 +171,6 @@ export function buildRasterOutputs({prototype=false}={}){
     const total=manifest.files.reduce((n,f)=>n+f.bytes,0);
     if(total>256*1048576)throw new Error(`Delivered catalog exceeds 256 MiB: ${total}`);
     for(const file of manifest.files)if(file.bytes>8*1048576)throw new Error(`Delivery file exceeds 8 MiB: ${file.path}`);
-    manifest.version=versionOf(files);put('catalog.json',manifest);
+    manifest.version='';put('catalog.json',manifest);manifest.version=versionOf(files);put('catalog.json',manifest);
     return {files,manifest,entries,rig};
 }

@@ -252,6 +252,12 @@ func smCheckRasterInventory(t *testing.T) {
 	version := sha256.New()
 	for _, file := range paths {
 		if file == "catalog.json" {
+			// the manifest counts with its version field blanked (assets/storymaker/lib/catalog.mjs versionOf)
+			manifest, err := os.ReadFile(filepath.Join(storymakerCatalogDir, "catalog.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			version.Write(smLF(bytes.Replace(manifest, []byte(`"version":"`+c.Version+`"`), []byte(`"version":""`), 1)))
 			continue
 		}
 		meta, ok := files[file]

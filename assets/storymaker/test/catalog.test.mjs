@@ -311,3 +311,14 @@ test('env.board is a drawn environment with a full, a top and a board spot, both
   assert.equal(built.manifest.entries.filter((e) => e.kind === 'environment').length, ENVIRONMENT_IDS.length + 1);
   assert.deepEqual(validateRasterOutputs(built), []);
 });
+
+test('versionOf includes catalog.json with its version field blanked: a metadata-only change changes the version', () => {
+  const manifest = (version, surface) => `{"schema":"storymaker-catalog/2","version":"${version}","entries":[{"id":"env.office","surface":"${surface}"}]}\n`;
+  const withManifest = (text) => new Map([['rig/human.json', '{}\n'], ['catalog.json', text]]);
+  const a = versionOf(withManifest(manifest('', 'carpet'))), b = versionOf(withManifest(manifest('', 'wood')));
+  assert.notEqual(a, b, 'a surface change moves the version');
+  assert.equal(versionOf(withManifest(manifest('aaaaaaaaaaaa', 'carpet'))), a, 'the stored version itself is not hashed');
+  const built = buildOutputs();
+  assert.equal(built.manifest.version, versionOf(built.files));
+  assert.ok(built.files.get('catalog.json').includes(`"version":"${built.manifest.version}"`));
+});

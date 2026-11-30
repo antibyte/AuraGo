@@ -351,11 +351,13 @@ export function sameOutput(onDisk, expected) {
   return Buffer.isBuffer(expected) ? onDisk.equals(expected) : lf(onDisk.toString('utf8')) === expected;
 }
 
-/** sha256 over every output except catalog.json in sorted path order, text LF-normalised and Buffers raw, first 12 hex. */
+/** sha256 over every output in sorted path order, text LF-normalised and Buffers raw, first 12 hex. catalog.json counts with its
+ *  "version" field blanked (so the hash is not self-referential): a change of metadata alone moves the version. */
 export function versionOf(files) {
   const h = crypto.createHash('sha256');
-  for (const p of [...files.keys()].filter((k) => k !== 'catalog.json').sort()) {
-    const content = files.get(p);
+  for (const p of [...files.keys()].sort()) {
+    let content = files.get(p);
+    if (p === 'catalog.json') content = (Buffer.isBuffer(content) ? content.toString('utf8') : content).replace(/"version":"[^"]*"/, '"version":""');
     h.update(Buffer.isBuffer(content) ? content : Buffer.from(lf(content), 'utf8'));
   }
   return h.digest('hex').slice(0, 12);
@@ -390,7 +392,7 @@ export function buildOutputs() {
   files.set('glyphs.json', glyphsText(buildGlyphs()));
   const manifest = {
     schema: 'storymaker-catalog/1',
-    version: versionOf(files),
+    version: '',
     stage: STAGE,
     rig: { id: 'rig.human/1', file: 'rig/human.json' },
     glyphs: { file: 'glyphs.json' },
@@ -398,6 +400,8 @@ export function buildOutputs() {
     palettes: buildPalettes(),
     entries,
   };
+  files.set('catalog.json', manifestText(manifest));
+  manifest.version = versionOf(files);
   files.set('catalog.json', manifestText(manifest));
   return { files, manifest, rig, entries };
 }
