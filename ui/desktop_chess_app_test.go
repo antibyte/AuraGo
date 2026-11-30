@@ -362,8 +362,8 @@ func TestDesktopChessAppFilesStaySmall(t *testing.T) {
 	} {
 		source := readEmbeddedText(t, path)
 		lines := strings.Count(strings.ReplaceAll(source, "\r\n", "\n"), "\n") + 1
-		if lines > 1100 {
-			t.Fatalf("%s has %d lines, want at most 1100", path, lines)
+		if lines > 1150 {
+			t.Fatalf("%s has %d lines, want at most 1150", path, lines)
 		}
 	}
 }

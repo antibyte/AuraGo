@@ -4,6 +4,9 @@
  * of the same game (the engine answers a few milliseconds after the player).
  * Only a change that is exactly one legal-looking move qualifies; anything
  * else (review, undo, new game, jumps) is drawn at once by chess-3d.js.
+ *
+ * It also times the victory cheer: the winning figures start once the last
+ * move has been drawn, and the caller hears back a moment later.
  */
 (function () {
   'use strict';
@@ -24,5 +27,57 @@
     return changed >= 2 && changed <= 4;
   }
 
-  window.ChessMoveQueue = { isNextMove: isNextMove };
+  const WAIT_MS = 8000;
+  const RESULT_MS = 3200;
+
+  /* hooks: getFigures() -> figure set | null, ready() -> bool, prepare() -> bool (the board is built),
+     isDrawn() -> bool (the final move has been shown and nothing walks). start(winner 'w'|'b')
+     resolves true ~3.2 s after the cheer began, false when none started or it was stopped early. */
+  function celebration(hooks) {
+    let current = null;
+    let side = '';
+
+    function stop() {
+      const c = current;
+      current = null;
+      side = '';
+      const figures = hooks.getFigures();
+      if (figures) figures.stopCelebration();
+      if (!c) return;
+      if (c.raf) window.cancelAnimationFrame(c.raf);
+      if (c.timer) window.clearTimeout(c.timer);
+      c.resolve(false);
+    }
+
+    function start(winner) {
+      if (!hooks.ready()) return Promise.resolve(false);
+      stop();
+      if (!hooks.prepare() || !hooks.ready()) return Promise.resolve(false);
+      const wanted = winner === 'b' ? 'black' : 'white';
+      return new Promise((resolve) => {
+        const c = { resolve: resolve, raf: 0, timer: 0 };
+        current = c;
+        const begun = window.performance.now();
+        const poll = () => {
+          c.raf = 0;
+          if (current !== c) return;
+          if (!hooks.ready()) { stop(); return; }
+          const drawn = hooks.isDrawn();
+          if (!drawn && window.performance.now() - begun <= WAIT_MS) { c.raf = window.requestAnimationFrame(poll); return; }
+          if (!drawn || !hooks.getFigures().celebrate(wanted)) { stop(); return; }
+          side = wanted;
+          c.timer = window.setTimeout(() => {
+            if (current !== c) return;
+            c.timer = 0;
+            c.resolve(true);
+          }, RESULT_MS);
+        };
+        c.raf = window.requestAnimationFrame(poll);
+      });
+    }
+
+    return { start: start, stop: stop, side: () => side };
+  }
+
+  window.ChessMoveQueue = { isNextMove: isNextMove, celebration: celebration };
 })();

@@ -317,7 +317,71 @@ try {
         assert.equal(errors.length, 0, `chess page errors: ${errors.join(' | ')}`);
         await page.close();
     }
-    console.log('Chess browser: sidebar fits, panels stay exclusive, plates and rim follow the board, captures fill the trays, 2D square and 3D wide board passed.');
+    /* Fool's mate in the living-figures set: the winning black side cheers, the result dialog follows later. */
+    {
+        const page = await browser.newPage({viewport: {width: 1100, height: 700}});
+        const errors = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.goto(origin);
+        await page.addStyleTag({url: `${origin}/css/desktop-shell.bundle.css`});
+        await page.addStyleTag({url: `${origin}/css/cm-chessboard.css`});
+        await page.addStyleTag({url: `${origin}/css/desktop-app-chess.css`});
+        for (const file of ['vendor/three.min.js', 'vendor/GLTFLoader.min.js', 'vendor/OrbitControls.min.js', 'desktop/apps/chess-engine.js', 'desktop/apps/chess-agent.js', 'desktop/apps/chess-commentary.js', 'desktop/apps/chess-fx.js', 'desktop/apps/chess-table.js', 'desktop/apps/chess-3d-stage.js', 'desktop/apps/chess-3d-sound.js', 'desktop/apps/chess-3d-queue.js', 'desktop/apps/chess-3d-figures.js', 'desktop/apps/chess-3d.js', 'desktop/apps/chess-3d-mode.js', 'desktop/apps/chess.js']) {
+            await page.addScriptTag({url: `${origin}/js/${file}`});
+        }
+        await page.evaluate(words => {
+            const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+            document.body.className = 'desktop-body';
+            document.body.dataset.theme = 'standard';
+            document.body.dataset.scheme = 'dark';
+            window.ChessApp.render(document.querySelector('#host'), 'chess', {
+                t: key => words[key] || key,
+                esc,
+                iconMarkup: (key, fallback, cls) => `<span class="${esc(cls || '')}">${esc(fallback || key || '')}</span>`,
+                api: async () => ({}),
+                notify: () => {},
+                setWindowMenus: () => {},
+                clearWindowMenus: () => {}
+            }, {});
+        }, words);
+        await page.locator('.vd-chess-3d-canvas').waitFor({state: 'attached', timeout: 15000});
+        const view = fn => page.evaluate(`(() => { const v = document.querySelector('.vd-chess-3d-canvas').chessView; return (${fn})(v); })()`);
+        /* The figures load asynchronously; the board is ready once they stand on it. */
+        await page.waitForFunction(() => { const v = document.querySelector('.vd-chess-3d-canvas').chessView; return v && v.figureSoundActive !== undefined && v.drawn() && v.celebrating() === 0 && document.querySelector('.vd-chess-3d-canvas').chessView.squareScreen('e2').x > 0; }, null, {timeout: 20000});
+        await page.waitForTimeout(2500);
+        await page.evaluate(() => {
+            const mode = document.querySelector('[data-mode]');
+            mode.value = 'local';
+            mode.dispatchEvent(new Event('change', {bubbles: true}));
+        });
+        await page.waitForTimeout(1500);
+        const play = async (from, to) => {
+            await page.waitForFunction(() => document.querySelector('.vd-chess-3d-canvas').chessView.drawn(), null, {timeout: 15000});
+            for (const name of [from, to]) {
+                const at = await view(`v => v.squareScreen('${name}')`);
+                await page.mouse.click(at.x, at.y);
+                await page.waitForTimeout(250);
+            }
+        };
+        await play('f2', 'f3');
+        await play('e7', 'e5');
+        await play('g2', 'g4');
+        assert.equal(await view('v => v.celebrating()'), 0, 'nobody cheers before the game is decided');
+        await play('d8', 'h4');
+        const modal = page.locator('.vd-chess-result-modal');
+        await page.waitForFunction(() => document.querySelector('.vd-chess-3d-canvas').chessView.celebrating() > 0, null, {timeout: 15000});
+        assert.equal(await view('v => v.celebratingSide()'), 'black', 'the side that won celebrates');
+        assert.equal(await view('v => v.celebrating()'), 16, 'all sixteen black figures cheer');
+        assert.equal(await modal.count(), 0, 'the result dialog waits while the cheer starts');
+        await modal.waitFor({state: 'attached', timeout: 8000});
+        assert(await view('v => v.celebrating()') > 0, 'the figures still cheer when the result dialog appears');
+        await modal.locator('[data-result="primary"]').click();
+        assert.equal(await view('v => v.celebrating()'), 0, 'a new game stops the celebration');
+        assert.equal(await modal.count(), 0, 'a new game closes the result dialog');
+        assert.equal(errors.length, 0, `chess page errors: ${errors.join(' | ')}`);
+        await page.close();
+    }
+    console.log('Chess browser: sidebar fits, panels stay exclusive, plates and rim follow the board, captures fill the trays, 2D square, 3D wide board and the victory cheer passed.');
 } finally {
     await browser.close();
     server.close();

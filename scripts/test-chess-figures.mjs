@@ -208,6 +208,8 @@ for (const name of figureNames) {
   const animations = json.animations ?? [];
   assert.deepEqual(animations.map(a => a.name).sort(), clipKeys.slice().sort(), `${name}: animation names must match manifest clips`);
   for (const required of ['idle', 'walk', 'fall']) assert.ok(clipKeys.includes(required), `${name}: missing ${required} clip`);
+  for (const required of ['cheer', 'cheer_loop']) assert.ok(entry.clips[required] > 0, `${name}: missing or empty ${required} clip`);
+  assert.ok(entry.clips.cheer_loop < entry.clips.cheer, `${name}: cheer_loop must be shorter than cheer`);
   assert.equal(clipKeys.includes('attack'), withAttack.has(piece), `${name}: attack clip presence wrong for ${piece}`);
   for (const animation of animations) {
     const duration = animationDuration(json, animation);
@@ -246,10 +248,10 @@ for (const side of sides) {
   }
 }
 
-// Sounds: footsteps, swings, hits and falls (Ogg Vorbis), and the per-figure timings that drive them.
-const soundKinds = ['step-armor', 'step-boots', 'step-soft', 'swing', 'hit-armor', 'hit-cloth', 'fall-armor', 'fall-cloth'];
-assert.deepEqual(Object.keys(manifest.sounds ?? {}).sort(), soundKinds.slice().sort(), 'manifest must list all 8 sound kinds');
-assert.deepEqual(Object.keys(manifest.sound_gain ?? {}).sort(), soundKinds.slice().sort(), 'sound_gain must cover all 8 sound kinds');
+// Sounds: footsteps, swings, hits, falls and the victory cheer (Ogg Vorbis), and the per-figure timings that drive them.
+const soundKinds = ['step-armor', 'step-boots', 'step-soft', 'swing', 'hit-armor', 'hit-cloth', 'fall-armor', 'fall-cloth', 'cheer'];
+assert.deepEqual(Object.keys(manifest.sounds ?? {}).sort(), soundKinds.slice().sort(), 'manifest must list all 9 sound kinds');
+assert.deepEqual(Object.keys(manifest.sound_gain ?? {}).sort(), soundKinds.slice().sort(), 'sound_gain must cover all 9 sound kinds');
 const listedSounds = new Set();
 let soundBytes = 0;
 for (const kind of soundKinds) {

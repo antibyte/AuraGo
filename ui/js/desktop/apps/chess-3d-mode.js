@@ -182,6 +182,12 @@
       const view = views.get(state);
       if (view) view.sync();
     },
+    /* Resolves true when the winning figures cheer (the result may follow), false otherwise. */
+    celebrate: function (state, winner) {
+      const view = views.get(state);
+      if (!view || typeof view.celebrate !== 'function') return Promise.resolve(false);
+      return view.celebrate(winner);
+    },
     silence: function (state) {
       const view = views.get(state);
       if (view && view.silence) view.silence();

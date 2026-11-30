@@ -28,6 +28,11 @@
   const EXIT_SINK = 0.01;
   const SPAWN_S = 0.3;
   const EPS = 1e-5;
+  const CHEER_FADE_S = 0.25;
+  const CHEER_LOOP_LEAD_S = 0.3;
+  const CHEER_TOTAL_S = 9;
+  const CHEER_BACK_S = 0.4;
+  const CHEER_STAGGER_S = 0.35;
 
   /* ---- setting ---------------------------------------------------------- */
 
@@ -199,6 +204,7 @@
     const protos = new Map();
     const figs = new Set();
     const running = new Set();
+    const celebrants = new Set();
     const promos = new Map();
     let manifest = {};
     let pending = null;
@@ -207,7 +213,7 @@
     let warned = false;
     const sound = window.ChessFigureSound
       ? window.ChessFigureSound.create({ base: BASE, getAudio: ctx.getAudio, isMuted: ctx.isMuted, panOf: ctx.panOf })
-      : { load() {}, active: () => false, tickWalk() {}, attack() {}, fall() {}, silence() {}, dispose() {} };
+      : { load() {}, active: () => false, tickWalk() {}, attack() {}, fall() {}, cheer() {}, stopCheer() {}, silence() {}, dispose() {} };
 
     function warnOnce(error) {
       if (warned) return;
@@ -283,6 +289,15 @@
       if (!actions.idle) {
         if (actions.walk) actions.idle = actions.walk;
       }
+      ['cheer', 'cheer_loop'].forEach((clipName) => {
+        const clip = findClip(proto.clips, clipName);
+        if (clip) actions[clipName] = mixer.clipAction(clip);
+      });
+      if (actions.cheer) {
+        actions.cheer.setLoop(THREE.LoopOnce, 1);
+        actions.cheer.clampWhenFinished = true;
+      }
+      if (actions.cheer_loop) actions.cheer_loop.setLoop(THREE.LoopRepeat, Infinity);
       ['fall', 'attack'].forEach((once) => {
         if (!actions[once]) return;
         actions[once].setLoop(THREE.LoopOnce, 1);
@@ -331,6 +346,7 @@
       if (!f || !figs.has(f)) return;
       figs.delete(f);
       running.delete(f);
+      celebrants.delete(f);
       f.seq = null;
       if (f.holder.parent) f.holder.parent.remove(f.holder);
       f.mixer.stopAllAction();
@@ -407,7 +423,66 @@
       running.delete(f);
     }
 
+    /* ---- celebration ---- */
+
+    /* Every living figure of the winning side cheers: arms up, waving, then
+       back to idle. The figures are tracked apart from `running`, so the move
+       queue (busy) never waits for them. Returns how many figures cheer. */
+    function celebrate(side) {
+      stopCelebration();
+      if (disposed || ctx.reduced) return 0;
+      figs.forEach((f) => {
+        if (f.key.indexOf(side + '-') !== 0 || !f.actions.cheer) return;
+        if (f.keep || f.hold || f.faded || f.seq || !f.holder.visible || f === pending) return;
+        celebrants.add(f);
+        f.celeb = {
+          t: -Math.random() * CHEER_STAGGER_S,
+          rate: 0.94 + Math.random() * 0.12,
+          phase: 'wait',
+          since: 0
+        };
+      });
+      if (celebrants.size) sound.cheer();
+      return celebrants.size;
+    }
+
+    function tickCelebrant(f, dt) {
+      const c = f.celeb;
+      if (!c) { celebrants.delete(f); return; }
+      c.t += dt;
+      if (c.t < 0) return;
+      if (c.phase === 'wait') {
+        play(f, 'cheer', CHEER_FADE_S, c.rate);
+        c.phase = 'cheer';
+        c.since = 0;
+      }
+      c.since += dt;
+      if (c.t >= CHEER_TOTAL_S) {
+        endCelebrant(f, CHEER_BACK_S);
+        return;
+      }
+      if (c.phase === 'cheer' && f.actions.cheer_loop
+        && c.since >= clipSeconds(f, 'cheer') / c.rate - CHEER_LOOP_LEAD_S) {
+        play(f, 'cheer_loop', CHEER_FADE_S, c.rate);
+        c.phase = 'loop';
+      }
+    }
+
+    function endCelebrant(f, fade) {
+      celebrants.delete(f);
+      f.celeb = null;
+      if (!figs.has(f)) return;
+      play(f, 'idle', fade);
+    }
+
+    function stopCelebration() {
+      if (!celebrants.size) return;
+      sound.stopCheer();
+      Array.from(celebrants).forEach((f) => endCelebrant(f, 0));
+    }
+
     function finishAll() {
+      stopCelebration();
       Array.from(running).forEach(finishFig);
       if (pending) { removeFig(pending); pending = null; }
       promos.clear();
@@ -416,6 +491,7 @@
     function update(dt) {
       if (disposed || ctx.reduced) return;
       Array.from(running).forEach((f) => tickFig(f, dt));
+      Array.from(celebrants).forEach((f) => tickCelebrant(f, dt));
       Array.from(figs).forEach((f) => { f.mixer.update(dt); sound.tickWalk(f); });
     }
 
@@ -615,6 +691,7 @@
 
     function dispose() {
       if (disposed) return;
+      stopCelebration();
       disposed = true;
       Array.from(figs).forEach(removeFig);
       sound.dispose();
@@ -636,6 +713,9 @@
       update: update,
       finishAll: finishAll,
       busy: busy,
+      celebrate: celebrate,
+      stopCelebration: stopCelebration,
+      celebrating: () => celebrants.size,
       soundActive: () => !ctx.reduced && sound.active(),
       silence: () => sound.silence(),
       dispose: dispose

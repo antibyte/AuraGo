@@ -14,6 +14,7 @@
   'use strict';
 
   const SWING_LEAD_S = 0.12;
+  const CHEER_LEAD_S = 0.5;
   const WALK_WEIGHT_MIN = 0.35;
   const DEFAULT_GAIN = 0.5;
   const RATE_MIN = 0.94;
@@ -96,6 +97,16 @@
       live.clear();
     }
 
+    /* Stops only the cheering crowd (the celebration ends early). */
+    function stopCheer() {
+      Array.from(live).forEach((entry) => {
+        if (entry.key !== 'cheer') return;
+        try { entry.src.onended = null; entry.src.stop(); } catch (e) {}
+        entry.nodes.forEach((node) => { try { node.disconnect(); } catch (e) {} });
+        live.delete(entry);
+      });
+    }
+
     /* One hit of `key`, `delay` seconds from now, panned by the figure's place on the board. */
     function play(key, holder, delay) {
       if (disposed || isMuted()) return;
@@ -121,7 +132,7 @@
         tail = panner;
       }
       tail.connect(out.bus || ctx.destination);
-      const entry = { src: src, nodes: nodes };
+      const entry = { src: src, nodes: nodes, key: key };
       live.add(entry);
       src.onended = () => {
         live.delete(entry);
@@ -164,6 +175,11 @@
       play('fall-' + bodyOf(v), v.holder, at);
     }
 
+    /* A group cheer of the winning side, centred, when the arms go up. */
+    function cheer() {
+      play('cheer', null, CHEER_LEAD_S);
+    }
+
     function dispose() {
       if (disposed) return;
       disposed = true;
@@ -172,7 +188,7 @@
       raw = {};
     }
 
-    return { load: load, active: active, play: play, tickWalk: tickWalk, attack: attack, fall: fall, silence: silence, dispose: dispose };
+    return { load: load, active: active, play: play, tickWalk: tickWalk, attack: attack, fall: fall, cheer: cheer, stopCheer: stopCheer, silence: silence, dispose: dispose };
   }
 
   window.ChessFigureSound = { create: create };

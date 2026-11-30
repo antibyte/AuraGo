@@ -29,7 +29,7 @@
             lastMove: null, reviewIndex: -1, reviewActive: false, reviewFen: '', reviewMove: null,
             hintMove: null, selectedSquare: null, clockTimer: null, whiteTime: 0, blackTime: 0, lastTickSecond: -1,
             activeTab: 'moves', captured: { w: [], b: [] }, prevCapturedCounts: { w: 0, b: 0 },
-            materialScore: 0, gameOver: false, endedReason: '', refs: {}
+            materialScore: 0, gameOver: false, endToken: 0, endedReason: '', refs: {}
         };
         instances.set(windowId, state);
         container.innerHTML = window.renderChessTemplate
@@ -347,6 +347,7 @@
 
     function startNewGame(state) {
         if (!state.vendor || state.disposed) return;
+        state.endToken++;
         state.searchToken++;
         state.hintToken++;
         state.game = new state.vendor.Chess();
@@ -608,6 +609,7 @@
 
     function undoMove(state) {
         if (!state.game || state.busy || state.game.history().length === 0 || state.reviewActive) return;
+        state.endToken++;
         state.searchToken++;
         state.hintToken++;
         undoSingleHalfMove(state);
@@ -715,18 +717,33 @@
             message = state.ctx.t('desktop.chess_title');
         }
         setStatus(state, message);
-        window.ChessChrome?.playGameOverSound?.(state, draw ? 'draw' : win);
+        const winner = (reason === 'resign' || reason === 'time') ? (loserSide === 'w' ? 'b' : 'w') : null;
+        finishGameOver(state, winner, draw ? 'draw' : win, { title: message, detail: '', win, draw });
+    }
+
+    /* The game just ended: when the living figures of the winner cheer in 3D,
+       the jingle and the result dialog wait until the cheer is under way. */
+    function finishGameOver(state, winner, sound, overlay) {
+        const token = ++state.endToken;
+        const cheer = winner && state.viewMode === '3d' && state.view3d && window.ChessView3D?.celebrate
+            ? window.ChessView3D.celebrate(state, winner) : null;
         updateAll(state);
-        showResultOverlay(state, { title: message, detail: '', win, draw });
+        const show = (started) => {
+            if (state.disposed || token !== state.endToken || !state.gameOver) return;
+            if (!started) window.ChessChrome?.playGameOverSound?.(state, sound);
+            showResultOverlay(state, overlay);
+        };
+        if (!cheer) { show(false); return; }
+        cheer.then(show, () => show(false));
     }
 
     function handleGameOver(state) {
         state.gameOver = true;
         stopClock(state);
         state.fx?.setThinking(false);
-        let message, detail = '', win = false, draw = false;
+        let message, detail = '', win = false, draw = false, winner = null;
         if (callBool(state.game, 'isCheckmate', 'in_checkmate')) {
-            const winner = state.game.turn() === 'w' ? 'b' : 'w';
+            winner = state.game.turn() === 'w' ? 'b' : 'w';
             message = state.ctx.t('desktop.chess_checkmate');
             detail = winner === 'w' ? state.ctx.t('desktop.chess_white_wins') : state.ctx.t('desktop.chess_black_wins');
             if (state.mode !== 'local') {
@@ -747,9 +764,7 @@
         }
         state.endedReason = 'gameover';
         setStatus(state, message + (detail ? ' — ' + detail : ''));
-        window.ChessChrome?.playGameOverSound?.(state, draw ? 'draw' : win);
-        updateAll(state);
-        showResultOverlay(state, { title: message, detail, win, draw });
+        finishGameOver(state, winner, draw ? 'draw' : win, { title: message, detail, win, draw });
     }
 
     function showResultOverlay(state, opts) {
@@ -961,6 +976,7 @@
         if (!state.game) return;
         const total = state.game.history().length;
         if (idx < 0 || idx >= total) { clearReview(state); updateAll(state); return; }
+        state.endToken++;
         state.reviewActive = true;
         state.reviewIndex = idx;
         const tempGame = new state.vendor.Chess();

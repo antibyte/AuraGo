@@ -379,7 +379,19 @@
       rebuildCoordinates(palette.coord, orientationSide);
     }
 
+    /* The victory cheer of the winning figures (chess-3d-queue.js). */
+    const cheer = window.ChessMoveQueue.celebration({
+      getFigures: () => state.figures,
+      ready: () => !state.disposed && !reduced && !!state.figures && state.loaded,
+      /* Make sure the mating move itself is on its way, then ask whether it has been drawn. */
+      prepare: () => { sync(); return state.built; },
+      isDrawn: () => { const current = snapshot(); return !!current && !current.review && current.fen === state.fen && !state.queue.length && !state.figures.busy(); }
+    });
+    const stopCelebrate = cheer.stop;
+    const celebrate = cheer.start;
+
     function clearPieceSet() {
+      stopCelebrate();
       state.loadToken += 1;
       state.queue.length = 0;
       state.tail = null;
@@ -538,6 +550,7 @@
     }
 
     function syncPieces(position, lastMove) {
+      stopCelebrate();
       if (state.figures) { state.figures.finishAll(); state.figures.begin(position); }
       const previous = state.pieces;
       const next = new Map();
@@ -697,6 +710,7 @@
       if (Math.abs(orientation - state.orientation) > 0.001) {
         turned = true;
         state.orientation = orientation;
+        stopCelebrate();
         if (reduced) {
           boardGroup.rotation.y = orientation;
         } else {
@@ -1023,13 +1037,28 @@
     sync();
     state.frame = window.requestAnimationFrame(render);
 
-    return {
+    const view = {
       sync: sync,
       resetCamera: resetCamera,
       figureSoundActive: function () { return !!(state.figures && state.loaded && state.built && state.figures.soundActive()); },
       silence: function () { if (state.figures) state.figures.silence(); },
+      celebrate: celebrate,
+      /* Inspection hooks for the browser test: where a square is on screen, and whether the board has caught up. */
+      squareScreen: function (name) {
+        const point = squarePosition(name);
+        point.y = 0;
+        boardGroup.updateMatrixWorld(true);
+        camera.updateMatrixWorld(true);
+        const ndc = boardGroup.localToWorld(point).project(camera);
+        const rect = renderer.domElement.getBoundingClientRect();
+        return { x: rect.left + (ndc.x + 1) / 2 * rect.width, y: rect.top + (1 - ndc.y) / 2 * rect.height };
+      },
+      drawn: function () { return !state.queue.length && !(state.figures && state.figures.busy()); },
+      celebrating: function () { return state.figures ? state.figures.celebrating() : 0; },
+      celebratingSide: cheer.side,
       dispose: function () {
         if (state.disposed) return;
+        stopCelebrate();
         state.disposed = true;
         window.cancelAnimationFrame(state.frame);
         window.removeEventListener('resize', resize);
@@ -1068,6 +1097,8 @@
         if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
       }
     };
+    renderer.domElement.chessView = view;
+    return view;
   }
 
   /* A failure while the view is built must not leave a renderer or canvas behind. */
