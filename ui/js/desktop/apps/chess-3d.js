@@ -549,8 +549,9 @@
       return null;
     }
 
-    function syncPieces(position, lastMove) {
-      stopCelebrate();
+    /* keepCheer: the next queued move of the same game must not cancel a pending victory cheer. */
+    function syncPieces(position, lastMove, keepCheer) {
+      if (!keepCheer) stopCelebrate();
       if (state.figures) { state.figures.finishAll(); state.figures.begin(position); }
       const previous = state.pieces;
       const next = new Map();
@@ -778,7 +779,7 @@
     function advanceQueue() {
       const item = state.queue.shift();
       state.queueWait = 0;
-      syncPieces(item.position, item.lastMove);
+      syncPieces(item.position, item.lastMove, true);
       state.shown = { lastMove: item.lastMove, checkSquare: item.checkSquare };
       const current = snapshot();
       if (current) renderMarkers(current);
@@ -1053,6 +1054,7 @@
         const rect = renderer.domElement.getBoundingClientRect();
         return { x: rect.left + (ndc.x + 1) / 2 * rect.width, y: rect.top + (1 - ndc.y) / 2 * rect.height };
       },
+      queued: function () { return state.queue.length; },
       drawn: function () { return !state.queue.length && !(state.figures && state.figures.busy()); },
       celebrating: function () { return state.figures ? state.figures.celebrating() : 0; },
       celebratingSide: cheer.side,

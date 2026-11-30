@@ -378,6 +378,26 @@ try {
         await modal.locator('[data-result="primary"]').click();
         assert.equal(await view('v => v.celebrating()'), 0, 'a new game stops the celebration');
         assert.equal(await modal.count(), 0, 'a new game closes the result dialog');
+        /* The mating move is made while the previous figure still walks, so it is queued. */
+        await page.waitForFunction(() => document.querySelector('.vd-chess-3d-canvas').chessView.drawn(), null, {timeout: 15000});
+        const click = async name => {
+            const at = await view(`v => v.squareScreen('${name}')`);
+            await page.mouse.click(at.x, at.y);
+            await page.waitForTimeout(60);
+        };
+        await play('f2', 'f3');
+        await play('e7', 'e5');
+        await play('g2', 'g4');
+        let queued = 0;
+        for (let i = 0; i < 40 && !queued; i++) {
+            await click('d8'); await click('h4');
+            queued = await view('v => v.queued()');
+            if (!queued && await view('v => v.drawn()')) break;
+        }
+        assert(queued > 0, 'the mating move was queued behind the walking figure');
+        await page.waitForFunction(() => document.querySelector('.vd-chess-3d-canvas').chessView.celebrating() > 0, null, {timeout: 15000});
+        assert.equal(await view('v => v.celebrating()'), 16, 'all sixteen black figures cheer after a queued mate');
+        await modal.waitFor({state: 'attached', timeout: 8000});
         assert.equal(errors.length, 0, `chess page errors: ${errors.join(' | ')}`);
         await page.close();
     }
