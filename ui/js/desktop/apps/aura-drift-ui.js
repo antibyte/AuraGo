@@ -538,6 +538,7 @@
             if (tally.animalHits > 0) tallyLines.push(line('aura_drift.result.animals', tally.animalHits));
             if (tally.smashed > 0) tallyLines.push(line('aura_drift.result.smashed', tally.smashed));
             if (tally.spiderHits > 0) tallyLines.push(line('aura_drift.result.spider', tally.spiderHits));
+            if (tally.zombieHits > 0) tallyLines.push(line('aura_drift.result.zombie', tally.zombieHits));
             if (tallyLines.length) {
                 const list = el('ul', 'agdrift-tally');
                 tallyLines.forEach(text => list.appendChild(el('li', null, text)));

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "synth": "2646fd7dfe35942a68149e3dc2b251fbf7b5b4cbe2c0ad9abd1e031c16f6cf0b",
+  "synth": "8f91b4301f1aa9f85f94e668576edb11e2d831265eb2b4379246242ccb54a50a",
   "sfx": {
     "impact.light": [
       "sfx/impact-light-1.ogg",
@@ -84,6 +84,16 @@
       "sfx/spider-hit-1.ogg",
       "sfx/spider-hit-2.ogg",
       "sfx/spider-hit-3.ogg"
+    ],
+    "zombie.groan": [
+      "sfx/zombie-groan-1.ogg",
+      "sfx/zombie-groan-2.ogg",
+      "sfx/zombie-groan-3.ogg"
+    ],
+    "zombie.hit": [
+      "sfx/zombie-hit-1.ogg",
+      "sfx/zombie-hit-2.ogg",
+      "sfx/zombie-hit-3.ogg"
     ],
     "amb.wind": [
       "sfx/amb-wind-1.ogg"
@@ -811,6 +821,12 @@
     {"path":"sfx/spider-hit-1.ogg","bytes":13553,"sha256":"977203ed593aa8f6e1be775e57dea5d8bd48e09179f958888eb392418c473e25","seconds":1.2,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/spider-hit-2.ogg","bytes":13491,"sha256":"7a777e94fb0dd6ba7c5944c69cb65329caeb3baba2d716a96de7062cd6320873","seconds":1.2,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/spider-hit-3.ogg","bytes":13478,"sha256":"aaf7055d22e7f287af2ba4c1b9ee1b248d26dbcc7f5ae1590601b666415cd96c","seconds":1.2,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/zombie-groan-1.ogg","bytes":15764,"sha256":"eb9ec89651691d408fd42412dc9cdba8f0374d93667b8d15ada17501564b9a9c","seconds":1.6,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/zombie-groan-2.ogg","bytes":19235,"sha256":"b9ddd1dfba8a2a51eeceb2e413865b201cf38a10e018f6bae4543d5cd889519f","seconds":2.05,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/zombie-groan-3.ogg","bytes":22710,"sha256":"0e27672ff19af5c83e7eee0cab7ade5cf6a2a12e57d3dbf64880285733fff1fd","seconds":2.5,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/zombie-hit-1.ogg","bytes":8804,"sha256":"2bc54c9cb13755b2151e3fe9af8592f74fe42f28e0df8b7ebfd18fa3257f507c","seconds":1,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/zombie-hit-2.ogg","bytes":9200,"sha256":"7a975131ebf7e7ff69bce74c4c1c4485889d77dc98eed6daeb9366061d56e4af","seconds":1,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/zombie-hit-3.ogg","bytes":8849,"sha256":"524b9fe71ed1b7f2fed8997496a96aba44b9d1d9ce66642c3c3461ea513a5e53","seconds":1,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/amb-wind-1.ogg","bytes":57417,"sha256":"566f037d57fd27f061d55533b040524e35c4e2a07bd02099a9a3d3ab14b5ff18","seconds":6,"channels":1,"loop":true,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/amb-sea-1.ogg","bytes":64029,"sha256":"e0831de3f779943bcfcb0a9890fe12aa9a24dbb31eb86b369fc28b8388f75cdb","seconds":6.5,"channels":1,"loop":true,"origin":"bsb-0265","member":"0265.ogg","license":"CC0-1.0"},
     {"path":"sfx/amb-forest-1.ogg","bytes":50218,"sha256":"8fd3ad4265936a2620a8fc9992f285d81f24ebcff6e155f00560df340c276110","seconds":5,"channels":1,"loop":true,"origin":"bsb-0100","member":"0100.ogg","license":"CC0-1.0"},

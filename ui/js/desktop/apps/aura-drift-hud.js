@@ -779,6 +779,7 @@
                     if (animalWarn.length > 4) animalWarn.shift();
                     break;
                 }
+                case 'zombie_hit': if (me) say(tr('hud.zombie_hit'), '#a3e635', 52, '+' + kit.number(evt.points || 0)); break;
                 case 'spider_hit': if (me) { hitFlash = 0.8; say(tr('hud.spider_hit'), '#f87171', 56, '', 1.6); } break;
                 case 'animal_hit': if (me) say(tr('hud.cow_bowling'), '#f8fafc', 52, '+' + kit.number(evt.points || 0)); break;
                 case 'strike': if (me) say(tr('hud.strike'), '#ffd66b', 78, 'x' + evt.count, 2.0); break;

@@ -235,6 +235,7 @@
                     case 'hit': if (mine) cam.addShake(evt.heavy ? 0.7 : 0.4); break;
                     case 'near_miss': if (mine) cam.addShake(0.18); break;
                     case 'spider_hit': if (mine) cam.addShake(0.75); break;
+                    case 'zombie_hit': if (mine) cam.addShake(0.35); break;
                     case 'turbo_burst': case 'boost_pad': if (mine) cam.kick(1); break;
                     case 'landing':
                         if (mine) {

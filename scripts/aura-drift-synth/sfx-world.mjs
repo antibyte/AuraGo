@@ -187,6 +187,31 @@ def('spider.hit', 3, (v, r) => {
     const voice = mk(n); add(voice, s, start, 0.75); parts.push(voice);
     return [monoReverb(filter(softClip(sum(n, parts), 1.4), 'lp', 9000), { size: 0.35, wet: 0.1 })];
 });
+// ---- zombie ----
+def('zombie.groan', 3, (v, r) => {
+    // a low throaty moan: rough glottal source through slowly moving o/aw/u formants, breath and a wavering pitch
+    const dur = 1.6 + 0.45 * v, n = secs(dur), f0b = 78 + v * 9;
+    const wobble = slowRand(r, 0.9), amp = i => { const t = i / SR, k = t / dur; return Math.min(1, t / 0.4) * Math.pow(Math.sin(Math.PI * Math.min(1, k * 0.97)), 0.8) * (0.8 + 0.2 * Math.sin(TAU * 4.5 * t)); };
+    const voice = formantVoice(n, i => { const t = i / SR, k = t / dur; return f0b * (1.18 - 0.3 * k) * (1 + 0.035 * wobble(t)); },
+        i => { const k = i / n; return mixVowel(k < 0.5 ? 'o' : 'aw', k < 0.5 ? 'aw' : 'u', (k < 0.5 ? k * 2 : (k - 0.5) * 2) * 0.9, 0.85).map(([f, q, g]) => [f, q * 0.8, g]); },
+        r, { jitter: 0.05, shimmer: 0.2, breath: 0.35, amp, tilt: 1700 });
+    const rasp = svf(white(n, r), 'bp', 520 + v * 60, 1.6), grit = mk(n);
+    for (let i = 0; i < n; i++) grit[i] = rasp[i] * amp(i) * (0.25 + 0.2 * Math.sin(TAU * 31 * i / SR));
+    return [monoReverb(filter(softClip(sum(n, [scale(voice, 0.9), grit]), 2.1), 'lp', 4200), { size: 0.3, wet: 0.1 })];
+});
+def('zombie.hit', 3, (v, r) => {
+    // a wet, meaty thud with a squelch, then a short startled grunt
+    const dur = 1.0, n = secs(dur), thudF = 70 + v * 10;
+    const thud = thump(0.3, thudF * 1.9, thudF * 0.7, 0.05, 0.09, 1.3);
+    const wet = noiseBurst(r, 0.22, 0.05, { lp: 1500 + v * 200 }), squelch = mk(wet.length);
+    for (let i = 0; i < wet.length; i++) squelch[i] = wet[i] * (0.5 + 0.5 * Math.sin(TAU * (22 + 8 * v) * i / SR));
+    const parts = [scale(thud, 0.95), scale(squelch, 0.9), scale(noiseBurst(r, 0.03, 0.006, { hp: 1200 }), 0.45)];
+    for (let k = 0; k < 8; k++) add(parts[0], noiseBurst(r, 0.03, 0.008, { bp: 500 + 900 * r(), q: 2 }), 0.04 + 0.2 * Math.pow(r(), 1.4), 0.3 * r());
+    const gn = secs(0.55), start = 0.1, grunt = formantVoice(gn, i => (150 + v * 15) * (1.25 - 0.55 * i / gn), i => mixVowel('aw', 'o', Math.min(1, i / gn * 1.5), 0.9),
+        r, { jitter: 0.06, shimmer: 0.2, breath: 0.3, amp: i => Math.min(1, i / SR / 0.04) * Math.pow(1 - i / gn, 1.2), tilt: 2000 });
+    const voice = mk(n); add(voice, grunt, start, 0.7); parts.push(voice);
+    return [monoReverb(filter(softClip(sum(n, parts), 1.5), 'lp', 7000), { size: 0.3, wet: 0.08 })];
+});
 // ---- ambience (seamless loops) ----
 const finishLoop = (x, xf) => [loopify(x, xf)];
 def('amb.wind', 1, (v, r) => {

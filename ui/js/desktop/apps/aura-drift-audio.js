@@ -14,7 +14,7 @@
         'impact.light', 'impact.heavy', 'impact.metal', 'scrape.metal', 'tyre.squeal', 'explosion.small', 'explosion.big', 'crate.break',
         'prop.hay', 'prop.cone', 'prop.barrel', 'prop.tyres', 'crowd.cheer', 'crowd.aww',
         'animal.cow', 'animal.sheep', 'animal.penguin', 'animal.llama', 'animal.crab',
-        'spider.cross', 'spider.hit',
+        'spider.cross', 'spider.hit', 'zombie.hit', 'zombie.groan',
         'amb.wind', 'amb.sea', 'amb.forest', 'amb.machinery', 'amb.city', 'amb.snow', 'amb.desert',
         'weapon.oil', 'weapon.mine_drop', 'weapon.emp_charge', 'weapon.emp_pulse', 'weapon.rocket_fire', 'weapon.rocket_lock', 'weapon.mg', 'weapon.shield_on', 'weapon.shield_hit',
         'weapon.duck_launch', 'weapon.duck_quack', 'weapon.rail_charge', 'weapon.rail_fire', 'weapon.flame_loop', 'weapon.frost_throw', 'weapon.frost_burst', 'weapon.horn_blast',
@@ -358,6 +358,8 @@
                 case 'animal_cross': P('animal.' + evt.kind, sp, { gain: 0.6 }); break;
                 case 'spider_cross': P('spider.cross', sp, { gain: 0.8 }); break;
                 case 'spider_hit': P('spider.hit', sp); break;
+                case 'zombie_hit': P('zombie.hit', sp); break;
+                case 'zombie_groan': P('zombie.groan', sp, { gain: 0.85 }); break;
                 case 'animal_hit':
                     P('animal.' + evt.kind, sp);
                     if (evt.kind === 'cow') P('sting.moo', sp, { delay: 0.05 });
