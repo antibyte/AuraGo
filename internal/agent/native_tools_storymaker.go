@@ -204,8 +204,10 @@ func storymakerOutlineProperties() map[string]interface{} {
 	scene := schema(map[string]interface{}{
 		"id":        storymakerTyped("string"),
 		"narration": storymakerTyped("string"),
+		"intent":    prop("string", "feeling and camera (wide, medium or close), at most 80 characters"),
 	}, "id", "narration")
 	return map[string]interface{}{
+		"logline":        prop("string", "the film in one sentence, at most 160 characters"),
 		"template":       storymakerEnum("product_explainer", "how_to", "concept_explainer", "dialogue_story", "data_story", "onboarding"),
 		"target_seconds": storymakerTyped("integer"),
 		"scenes":         map[string]interface{}{"type": "array", "minItems": 2, "maxItems": 24, "items": scene},

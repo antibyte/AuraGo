@@ -174,12 +174,57 @@ func studioGet(ctx context.Context, s *Studio, args map[string]any) StudioResult
 // the job binds and the model cannot stretch the film.
 type outlineInput struct {
 	Template string         `json:"template"`
+	Logline  string         `json:"logline"`
 	Scenes   []outlineScene `json:"scenes"`
 }
 
 type outlineScene struct {
 	ID        string `json:"id"`
 	Narration string `json:"narration"`
+	Intent    string `json:"intent"`
+}
+
+// Limits of the planning text of an outline, in characters. Longer text is clipped, never refused.
+const (
+	outlineLoglineRunes = 160
+	outlineIntentRunes  = 80
+	outlineClipNote     = "Text over its limit was cut at a word. Keep the logline to one short sentence and each intent to a few words."
+)
+
+// outlineClip is one planning text that was cut: the field, its limit and the length it had.
+type outlineClip struct {
+	Field string `json:"field"`
+	Limit int    `json:"limit"`
+	Was   int    `json:"was"`
+}
+
+// clipAtWord trims the blanks of text and cuts it to at most n characters, at the last blank when it cuts inside a word.
+// A text of a single word longer than n is cut at n.
+func clipAtWord(text string, n int) string {
+	text = strings.TrimSpace(text)
+	runes := []rune(text)
+	if len(runes) <= n {
+		return text
+	}
+	if unicode.IsSpace(runes[n]) {
+		return strings.TrimSpace(string(runes[:n]))
+	}
+	for i := n - 1; i > 0; i-- {
+		if unicode.IsSpace(runes[i]) {
+			return strings.TrimSpace(string(runes[:i]))
+		}
+	}
+	return string(runes[:n])
+}
+
+// outlinePlanText cuts one optional planning text to its limit and notes the cut.
+func outlinePlanText(text, field string, limit int, clips *[]outlineClip) string {
+	text = strings.TrimSpace(text)
+	if n := len([]rune(text)); n > limit {
+		*clips = append(*clips, outlineClip{Field: field, Limit: limit, Was: n})
+		return clipAtWord(text, limit)
+	}
+	return text
 }
 
 type outlineRow struct {
@@ -207,6 +252,9 @@ func studioOutline(ctx context.Context, s *Studio, args map[string]any) StudioRe
 		return studioRefused("invalid_data", fmt.Sprintf("The outline has %d scenes; it needs %d to %d.", n, outlineMinScenes, outlineMaxScenes),
 			"Send data in this form: "+outlineExample)
 	}
+	var clips []outlineClip
+	logline := outlinePlanText(in.Logline, "logline", outlineLoglineRunes, &clips)
+	intents := map[string]string{}
 	scenes := make([]Scene, 0, len(in.Scenes))
 	seen := map[string]bool{}
 	for _, row := range in.Scenes {
@@ -220,6 +268,9 @@ func studioOutline(ctx context.Context, s *Studio, args map[string]any) StudioRe
 			return studioRefused("invalid_data", fmt.Sprintf("The scene %q has no narration in letters or digits.", id), "Write the narration of every scene in real words, not dots or placeholders.")
 		}
 		seen[id] = true
+		if intent := outlinePlanText(row.Intent, id+".intent", outlineIntentRunes, &clips); intent != "" {
+			intents[id] = intent
+		}
 		sc := Scene{ID: id, Narration: s.repairText(strings.TrimSpace(row.Narration))}
 		if s.job.Mode == ModeFree {
 			// A free film starts on the drawn board; ApplyDefaults passes it on to scenes that name no environment.
@@ -292,6 +343,11 @@ func studioOutline(ctx context.Context, s *Studio, args map[string]any) StudioRe
 	fixes := s.takeRepairs()
 	s.countRepairs(fixes)
 	noteRepairs(answer, fixes)
+	if len(clips) > 0 {
+		answer["clipped"] = clips
+		answer["clipped_note"] = outlineClipNote
+	}
+	_, _ = logline, intents
 	answer["next_action"] = "The outline is saved. This phase is done: stop."
 	return studioOK(answer)
 }

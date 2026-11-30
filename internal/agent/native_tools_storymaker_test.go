@@ -147,6 +147,10 @@ func TestStorymakerPhaseSchemasFollowThePhaseTable(t *testing.T) {
 		t.Errorf("outline scenes bounds = %v", storymakerSchemaAt(outline, "data", "scenes"))
 	}
 
+	if outline := storymakerToolParams(StorymakerPhaseToolSchemas(storymaker.PhaseOutline, true, names), storymaker.ToolStory); storymakerSchemaAt(outline, "data", "logline") == nil || storymakerSchemaAt(outline, "data", "scenes", "[]", "intent") == nil {
+		t.Errorf("outline schema lacks logline or intent: %v", storymakerSchemaAt(outline, "data"))
+	}
+
 	for _, compact := range []bool{false, true} {
 		fill := StorymakerPhaseToolSchemas(storymaker.PhaseFill, compact, names)
 		story := storymakerToolParams(fill, storymaker.ToolStory)
