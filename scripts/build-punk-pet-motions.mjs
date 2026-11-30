@@ -49,8 +49,17 @@ for(const motion of input.animations){
     clips.push({id:motion.id,name:motion.name,loop:motion.loop,source_sha256:file.hash,clip:THREE.AnimationClip.toJSON(baked)});
 }
 const tentacleSource=tentacleRig?createHash('sha256').update(await readFile(path.join(root,'scripts/vampire-pet-motions.mjs'))).update(await readFile(path.join(root,'assets/desktop-pets/vampire/rig.json'))).digest('hex'):null;
-const body=JSON.stringify({version:1,repository:input.repository,revision:input.revision,license:tentacleRig?'CC0-1.0 AND GPL-3.0-only':'CC0-1.0',skeleton_sha256:src.hash,model_sha256:target.hash,...(tentacleRig?{tentacle_layer:{license:'GPL-3.0-only',source_sha256:tentacleSource}}:{}),clips},(k,v)=>typeof v==='number'?Math.round(v*1e5)/1e5:v)+'\n';
+let pack={version:1,repository:input.repository,revision:input.revision,license:tentacleRig?'CC0-1.0 AND GPL-3.0-only':'CC0-1.0',skeleton_sha256:src.hash,model_sha256:target.hash,...(tentacleRig?{tentacle_layer:{license:'GPL-3.0-only',source_sha256:tentacleSource}}:{}),clips};
+let body=JSON.stringify(pack,(k,v)=>typeof v==='number'?Math.round(v*1e5)/1e5:v)+'\n';
+let manifest=JSON.stringify({revision:input.revision,skeleton_sha256:src.hash,clips:clips.map(({id,name,loop,source_sha256,clip})=>({id,name,loop,source_sha256,duration:clip.duration})),bytes:Buffer.byteLength(body),sha256:createHash('sha256').update(body).digest('hex')},null,2)+'\n';
+if(pet==='zombert'){
+    // Seven VARCO zombie clips and the behaviour pools ride along; their retarget lives in build-zombert-varco-motions.mjs.
+    const varco=await import('./build-zombert-varco-motions.mjs');
+    const merged=await varco.mergeVarco(JSON.parse(body),JSON.parse(manifest),target);
+    body=merged.body;manifest=merged.manifest;
+    await mkdir(path.dirname(varco.gameFile),{recursive:true});await writeFile(varco.gameFile,merged.game);
+}
 assert.ok(Buffer.byteLength(body)<10*1024*1024);
 await writeFile(path.join(out,'motions.json'),body);
-await writeFile(path.join(out,'motions-manifest.json'),JSON.stringify({revision:input.revision,skeleton_sha256:src.hash,clips:clips.map(({id,name,loop,source_sha256,clip})=>({id,name,loop,source_sha256,duration:clip.duration})),bytes:Buffer.byteLength(body),sha256:createHash('sha256').update(body).digest('hex')},null,2)+'\n');
-console.log(`${pet} pet: ${clips.length} retargeted Mesh2Motion clips, ${Buffer.byteLength(body)} bytes`);
+await writeFile(path.join(out,'motions-manifest.json'),manifest);
+console.log(`${pet} pet: ${clips.length} retargeted Mesh2Motion clips${pet==='zombert'?' + 7 VARCO zombie clips':''}, ${Buffer.byteLength(body)} bytes`);

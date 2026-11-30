@@ -93,7 +93,7 @@ if(pet==='vampire'){
 }
 for(const image of doc.images||[]){const view=doc.bufferViews[image.bufferView],bytes=binary.subarray(view.byteOffset,view.byteOffset+view.byteLength);assert.equal(bytes.toString('ascii',1,4),'PNG');assert.ok(bytes.readUInt32BE(16)<=1024&&bytes.readUInt32BE(20)<=1024,'Runtime textures must actually be resized');}
 const pack=JSON.parse(readFileSync(resolve(ui,'3d/pets',pet,'motions.json'),'utf8'));
-assert.equal(pack.clips.length,30);
+assert.equal(pack.clips.length,pet==='zombert'?37:30);
 assert.equal(pack.model_sha256,createHash('sha256').update(model).digest('hex'));
 if(pet==='vampire'){
     const digest=createHash('sha256').update(readFileSync(resolve(root,'scripts/vampire-pet-motions.mjs'))).update(readFileSync(resolve(root,'assets/desktop-pets/vampire/rig.json'))).digest('hex');
@@ -103,7 +103,7 @@ if(pet==='vampire'){
 }
 
 if(humanoid){
-    for(const item of pack.clips){const source=readFileSync(resolve(root,'assets/desktop-pets/mesh2motion/animations',item.id+'.glb'));assert.equal(item.source_sha256,createHash('sha256').update(source).digest('hex'));}
+    for(const item of pack.clips.filter(c=>!(pet==='zombert'&&c.id.startsWith('zombie-')))){const source=readFileSync(resolve(root,'assets/desktop-pets/mesh2motion/animations',item.id+'.glb'));assert.equal(item.source_sha256,createHash('sha256').update(source).digest('hex'));}
 }else{
     assert.equal(pack.procedural,true);assert.equal(pack.license,'GPL-3.0-only');
     assert.equal(pack.source_sha256,createHash('sha256').update(readFileSync(resolve(root,'scripts/build-creature-pet-motions.mjs'))).update(readFileSync(resolve(root,'assets/desktop-pets',pet,'rig.json'))).digest('hex'));
@@ -181,7 +181,7 @@ try{
     await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port});await loaded;
     await call('Page.bringToFront');
     const initial=await evaluate(`(async()=>{await until(()=>window.PetRuntime&&PetRuntime.inspect3D()?.frames>3,'3D load');return PetRuntime.inspect3D();})()`);
-    assert.equal(initial.bones,jointCount);assert.equal(initial.clips,30);assert.ok(initial.triangles>40000&&initial.triangles<=60000);
+    assert.equal(initial.bones,jointCount);assert.equal(initial.clips,pet==='zombert'?37:30);assert.ok(initial.triangles>40000&&initial.triangles<=60000);
     const checkLayering=async()=>{
         for(const theme of ['standard','fruity'])for(const onTop of [false,true,false]){
             await evaluate(`document.body.dataset.theme=${JSON.stringify(theme)};PetRuntime.syncBootstrap({settings:{'pet.always_on_top':'${onTop}'}});PetRuntime.load();`);

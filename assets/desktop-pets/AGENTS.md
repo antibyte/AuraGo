@@ -115,3 +115,4 @@ Run Blender with `--background --factory-startup --python-exit-code 1 --python a
 ## Child DOX Index
 
 None.
+- Zombert's seven VARCO zombie clips: sources in `zombert/varco-motions/`, retarget and `pools` in `scripts/build-zombert-varco-motions.mjs` (merged by `build-punk-pet-motions.mjs --pet=zombert`, which needs an esbuild that may write; or run the standalone script, which patches `motions.json` in place). `pet-3d.js` merges `pack.pools` over its defaults. Checks: `scripts/test-zombert-varco-motions.mjs`, `scripts/check-zombert-varco-retarget.mjs`.

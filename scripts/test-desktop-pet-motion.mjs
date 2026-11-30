@@ -167,4 +167,6 @@ for (const model of [false, true]) {
     onActivityCb('celebrating');
     assert.equal(lastState, 'celebrating', '3D petting/activity callback must trigger the requested motion');
 }
+// Zombert's VARCO clips, pools and the other pets' unchanged packs.
+await import('./test-zombert-varco-motions.mjs');
 console.log('Desktop pet roaming: sprite and 3D cadence, refresh continuity, preferences, settings and teardown passed.');

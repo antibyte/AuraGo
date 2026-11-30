@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    const choices = {
+    const defaultChoices = {
         idle: ['idle-a', 'idle-talking', 'idle-foldarms', 'idle-listening', 'idle-subtle'],
         waving: ['greeting'], review: ['confused', 'idle-foldarms'],
         waiting: ['idle-listening', 'tired-hunched', 'shiver'], running: ['interact', 'idle-talking'],
@@ -15,7 +15,7 @@
         error: ['reject', 'confused'], celebrating: ['victory-fist-pump', 'dance-arm-pump'],
         dragging: ['ledge-hang'], falling: ['freefall'], landing: ['jump-land']
     };
-    const idleRestClips = ['idle-a', 'idle-talking', 'idle-foldarms', 'idle-listening', 'idle-subtle'];
+    const defaultIdleRest = ['idle-a', 'idle-talking', 'idle-foldarms', 'idle-listening', 'idle-subtle'];
     const activeIdleBeats = ['greeting', 'head-nod', 'yes', 'clapping', 'victory-fist-pump', 'confused', 'interact', 'dab', 'dance-simple', 'jump-2'];
     const quietIdleBeats = ['dance-simple', 'dance-arm-pump', 'dab', 'guitar-playing', 'jump-2', 'victory-fist-pump', 'clapping', 'fixing-kneeling', 'interact', 'sit-ground-idle', 'confused', 'tired-hunched'];
     const arrivalBeats = ['head-nod', 'yes', 'victory-fist-pump', 'clapping', 'dab', 'greeting', 'confused', 'dance-simple', 'guitar-playing', 'interact'];
@@ -60,6 +60,17 @@
         const pack = JSON.parse(new TextDecoder().decode(motionBytes));
         if (pack.version !== 1 || !Array.isArray(pack.clips) || pack.clips.length > 64) throw new Error('Invalid pet motion pack');
         const clips = new Map(pack.clips.map(item => [item.id, { clip: T.AnimationClip.parse(item.clip), loop: item.loop }]));
+        // Optional pack.pools replace the default clip pools (repetition = weight); other pets ship none.
+        const choices = { ...defaultChoices };
+        let idleRestClips = defaultIdleRest, walkPool = null;
+        for (const [key, list] of Object.entries(pack.pools && typeof pack.pools === 'object' ? pack.pools : {})) {
+            const valid = Array.isArray(list) ? list.filter(id => clips.has(id)) : [];
+            if (!valid.length) continue;
+            if (key === 'idleRest') idleRestClips = valid;
+            else if (Object.hasOwn(defaultChoices, key)) choices[key] = valid;
+            if (key === 'running-left') walkPool = valid;
+        }
+        const groundSpeeds = new Map(pack.clips.filter(item => item.groundSpeed > 0).map(item => [item.id, item.groundSpeed]));
         const gltf = await new T.GLTFLoader().parseAsync(binary, '');
         if (signal.aborted) { disposeModel(gltf.scene); signal.throwIfAborted(); }
         let renderer;
@@ -424,7 +435,12 @@
                 const r = Math.random();
                 let clip = 'walk-female', distance = 110, speed = 85, direction = -1, desiredY = startY;
                 if (r > 0) {
-                    if (r < .42) {
+                    if (walkPool) {
+                        // Pooled gaits walk at their measured in-place foot speed (the view is 2.2 m tall in 208 px).
+                        clip = pickClip(walkPool, false);
+                        speed = groundSpeeds.has(clip) ? groundSpeeds.get(clip) * 94.5 : 92;
+                        distance = Math.min(randRange(110, 195), speed * 3.2);
+                    } else if (r < .42) {
                         clip = Math.random() < .5 ? 'walk-female' : 'walk-happy';
                         distance = randRange(110, 195); speed = 92;
                     } else if (r < .76) {

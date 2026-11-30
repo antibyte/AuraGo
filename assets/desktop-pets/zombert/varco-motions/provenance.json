@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "character": "Zombert",
+  "service": "VARCO Animate",
+  "flow_id": "6cc0097b-0373-4a90-9078-f52942bc5941",
+  "rig_node_id": "55770698-9113-4d83-a435-56212a53d15d",
+  "rig_task_id": "ddb3ca22-c646-433c-818a-ae90f8a5aa5a",
+  "tier": "PLUS",
+  "points": 0,
+  "license": "PRIVATE",
+  "raw_files_committed": false,
+  "animations": {
+    "zombie_stiff_idle_looping": {
+      "clip_id": "zombie-idle",
+      "node_id": "f5b286ce-e5b0-466c-a257-5cb3badbe2da",
+      "task_id": "455ae560-cdb6-4aba-8163-4bbb9608d7a5",
+      "raw_sha256": "6b249a687d5655e4f3f967ce13dfcb0ce260167c83c9e98dfb92f8a9ec355fa4",
+      "raw_bytes": 24757440,
+      "source_json_sha256": "4f787aeb1a2055da1ebaf3a8727edf1cba497c0e758b396b65d8feafdaaf0c08",
+      "source_json_bytes": 90927
+    },
+    "zombie_walk_looping": {
+      "clip_id": "zombie-walk",
+      "node_id": "878c3090-1ec6-4f00-bee4-3791339468aa",
+      "task_id": "2f7cedd4-790e-40d3-b508-185a0904c0e7",
+      "raw_sha256": "26d64f119faab04707f070bce8df9fd81975083973a094e61e450c3a794130f6",
+      "raw_bytes": 24719076,
+      "source_json_sha256": "d40c37d05e2187bb58109fc4a9214f90fad2eeeb23d1ab151980c364b82d7944",
+      "source_json_bytes": 61178
+    },
+    "zombie_slow_walk_looping": {
+      "clip_id": "zombie-slow-walk",
+      "node_id": "668a6288-7ab8-4856-874b-935f394849d2",
+      "task_id": "787e035d-e478-447f-a5ae-7121f1fcf007",
+      "raw_sha256": "4161cc8a284fa6fec259469ee5d5d977bb79aca903c3051f65d50485f6f0be30",
+      "raw_bytes": 24793312,
+      "source_json_sha256": "a7409774b8dd04ede619606f13bdc26a53ba07e7568a57cc38c5b74df0a1c42f",
+      "source_json_bytes": 116224
+    },
+    "zombie_twitch_walk_looping": {
+      "clip_id": "zombie-twitch-walk",
+      "node_id": "643706f1-c9b5-472d-ac01-335425de809d",
+      "task_id": "348b4c62-a40d-4212-a624-4a8f7c1f8d6a",
+      "raw_sha256": "e11872a38d584b0a107fbbd36caf6beffcddde4ea273ab32fc6f84f7a44875dd",
+      "raw_bytes": 24733496,
+      "source_json_sha256": "1458f9784163cdf0774ebaf785ba39ebaee4684e3f54a8617ba2ad550beeba04",
+      "source_json_bytes": 72564
+    },
+    "zombie_drag_run_1": {
+      "clip_id": "zombie-drag-run",
+      "node_id": "24e5f21d-2e98-4f96-81da-ba523e8cc195",
+      "task_id": "a85a30da-280b-4c2b-9853-f095f0bb9084",
+      "raw_sha256": "afe1936788565845d94cb6c691ef5ea0bbc0d72c20c1a24ed47fca73aa842494",
+      "raw_bytes": 24685676,
+      "source_json_sha256": "270336c873dbee82d2e226fdd3346115190481e9062eb87744b7b2f399f9b7d2",
+      "source_json_bytes": 38329
+    },
+    "falling_motion": {
+      "clip_id": "zombie-fall",
+      "node_id": "d879c4aa-7742-488d-ae5d-308569131903",
+      "task_id": "6f5d0825-a384-4f75-8109-d8186814fe34",
+      "raw_sha256": "77f9c1d52a7c586a5697d32732bb7453d2b2357e664341d88a52770b069ee66b",
+      "raw_bytes": 24725808,
+      "source_json_sha256": "74f9e4cc6ef34d69104510fc4104b16ca55b2b3ff647793f0a3441d66b965ffc",
+      "source_json_bytes": 67612
+    },
+    "supine_get_up": {
+      "clip_id": "zombie-get-up",
+      "node_id": "10ae6542-fd43-4dc0-b6a5-d6f67e6e676d",
+      "task_id": "14ff15b5-f488-449f-9ed5-c5cac435233f",
+      "raw_sha256": "6f10ddf06401b319bb63d02412d84add668318b0756f44534eeee638aad953db",
+      "raw_bytes": 24701852,
+      "source_json_sha256": "0b3e433984e0e6a487c74ebd1b2facb67a804671d72c4d2707a3a16076a2f677",
+      "source_json_bytes": 52578
+    }
+  }
+}

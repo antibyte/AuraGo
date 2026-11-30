@@ -6,3 +6,6 @@ Animations: retargeted Mesh2Motion human motion data (CC0-1.0). LICENSE-CC0.txt 
 Upstream repository, revision and input hashes are retained in motions.json and motions-manifest.json.
 
 Retargeting code: Mesh2Motion offline retargeting software (MIT). LICENSE-MIT.txt applies only to that software, not to the character geometry or motion data.
+
+Zombie animations (zombie-*): seven VARCO Animate clips (PLUS tier, 0 points, license PRIVATE), retargeted onto this skeleton. Compact sources and
+provenance (raw SHA-256, VARCO flow, rig, animate node and task ids): assets/desktop-pets/zombert/varco-motions/. LICENSE-CC0.txt does not cover them.
