@@ -169,3 +169,16 @@ check('establishing_missing: a first shot that is not wide in a new place, with 
     assert.equal(list[0].fix, 'Show the new place whole before the first cut: patch_scene with {"camera":{"framing":"wide"}}. Keep the cut beats.');
     assert.equal(codes(compile(story(scenes, 'v2')), 'establishing_missing').length, 0);
 });
+
+check('shot_monotony: the example beat of the fix stays parseable JSON when the cast id carries a quote', () => {
+    const id = 'an"na';
+    const st = story([flat('s1'), flat('s2'), flat('s3'), flat('s4'), flat('s5')].map(s => ({ ...s, speaker: id, actors: [{ cast: id, at: 'left', pose: 'stand' }] })));
+    st.cast[0].id = id;
+    const list = codes(compile(st), 'shot_monotony');
+    assert.equal(list.length, 1, JSON.stringify(list));
+    const example = /add (\{.*\}) with patch_scene/.exec(list[0].fix);
+    assert.ok(example, list[0].fix);
+    const beat = JSON.parse(example[1]);
+    assert.equal(beat.target, id);
+    assert.equal(beat.do, 'camera');
+});

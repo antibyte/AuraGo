@@ -275,7 +275,9 @@ func packetPlan(packet map[string]any, project Project, sceneID string) {
 		packet["logline"] = project.Logline
 	}
 	if intent := project.Intents[sceneID]; intent != "" {
-		packet["scene"].(map[string]any)["intent"] = intent
+		if scene, ok := packet["scene"].(map[string]any); ok {
+			scene["intent"] = intent
+		}
 	}
 }
 

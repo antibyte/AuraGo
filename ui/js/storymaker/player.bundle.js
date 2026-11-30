@@ -5216,7 +5216,7 @@
                 });
                 if (pick) {
                     out.push(SM.plan.issue('minor', null, '/scenes', 'shot_monotony', 'All ' + list.length + ' shots of the film are about ' + seconds(median) + ' s long.',
-                        { fix: 'In scene ' + pick.id + ' cut closer in the middle of the narration: add {"do":"camera","op":"medium","target":"' + pick.actor + '","cue_phrase":"' + pick.phrase + '"} with patch_scene and the whole beats list. Mix short shots (1 to 2 s) with long ones (4 to 6 s).' }));
+                        { fix: 'In scene ' + pick.id + ' cut closer in the middle of the narration: add ' + JSON.stringify({ do: 'camera', op: 'medium', target: pick.actor, cue_phrase: pick.phrase }) + ' with patch_scene and the whole beats list. Mix short shots (1 to 2 s) with long ones (4 to 6 s).' }));
                 }
             }
         }
