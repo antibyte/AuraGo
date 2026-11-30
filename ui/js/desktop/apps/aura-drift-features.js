@@ -25,7 +25,7 @@
     const ANIMAL_HIT_Z = 2.2;
     const TROT_TIME = 2.5;
     /* The giant spider: walks across the road, waits at the verge, turns around and walks back. */
-    const SPIDER = { speed: 6, wait: 6, turn: 1.6, margin: 13, bodyLength: 15.86, bodyRadius: 2.93, cooldown: 1.6, jump: 3.2 };
+    const SPIDER = { speed: 6, slow: 4, fast: 16, trigger: 450, turn: 1.6, margin: 13, bodyLength: 15.86, bodyRadius: 2.93, cooldown: 1.6, jump: 3.2 };
     const SMALL_ANIMALS = { sheep: true, penguin: true, crab: true };
     const ANIMALS = AD.ANIMAL_FOR_BIOME || {
         alpine: 'cow', desert: 'llama', harbour: 'crab', salt: 'cow',
@@ -194,14 +194,12 @@
             if (spot !== null) {
                 const p = AD.pointAt(track, spot);
                 const half = p.halfWidth + SPIDER.margin;
-                const walk = 2 * half / SPIDER.speed;
-                const period = 2 * (walk + SPIDER.wait);
                 const sp = {
                     id: 0, type: 'spider', kind: 'spider', s: spot, ax: p.x, ay: p.y, nx: p.nx, ny: p.ny, x: p.x, y: p.y,
-                    half: half, walk: walk, wait: SPIDER.wait, turn: SPIDER.turn, period: period, phase: fs.rng() * period,
-                    lateral: -half, dir: 1, psi: Math.atan2(p.ny, p.nx), state: 'idle', speed: 0, hitAt: -99, hitBy: {}, segment: -1
+                    half: half, road: p.halfWidth, seedKey: base + '/spider/', count: 0, armed: true, met: false, turnT: 0, lastT: -1,
+                    side: 1, meet: 0, lateral: 0, dir: 1, psi: 0, state: 'idle', speed: 0, hitAt: -99, hitBy: {}
                 };
-                poseSpider(sp, 0);
+                settleSpider(sp, AD.hashString(base + '/spider') % 2 ? 1 : -1);
                 fs.spiders.push(add(sp));
             }
         }
@@ -288,26 +286,61 @@
         return spot;
     };
 
-    /* Spider pose: a pure function of race time (walk across, wait and turn, walk back, wait and turn). */
-    function poseSpider(sp, t) {
-        const W = sp.walk, half = sp.half, run = W + sp.wait;
-        const tt = (((t + sp.phase) % sp.period) + sp.period) % sp.period;
-        const back = tt >= run, local = back ? tt - run : tt, dir = back ? -1 : 1;
-        const heading = Math.atan2(sp.ny, sp.nx) + (back ? Math.PI : 0);
-        if (local < W) {
-            sp.lateral = dir * (-half + 2 * half * local / W);
-            sp.state = 'walk'; sp.speed = SPIDER.speed; sp.psi = AD.wrapAngle(heading);
-        } else {
-            const k = clamp((local - W) / sp.turn, 0, 1);
-            sp.lateral = dir * half;
-            sp.state = local - W < sp.turn ? 'turn' : 'idle'; sp.speed = 0;
-            sp.psi = AD.wrapAngle(heading + Math.PI * k * k * (3 - 2 * k));
-        }
-        sp.dir = dir;
+    /* The spider is a small state machine advanced by the trigger car (the human player of race.features, or
+       the ghost of its own fs): idle at a verge facing the road -> walk across -> turn 180 degrees -> idle on the
+       other side. It starts walking so that it meets the approaching trigger car on the road. */
+    const smooth = k => k * k * (3 - 2 * k);
+    const heading = (sp, dir) => Math.atan2(sp.ny, sp.nx) + (dir < 0 ? Math.PI : 0);
+    function placeSpider(sp) {
         sp.x = sp.ax + sp.nx * sp.lateral;
         sp.y = sp.ay + sp.ny * sp.lateral;
     }
-    AD.poseSpider = poseSpider;
+    /* A new waiting spot: idle on `side`, facing the road, with the offset where the next crossing will meet the car. */
+    function settleSpider(sp, side) {
+        sp.side = side; sp.dir = -side; sp.lateral = side * sp.half; sp.state = 'idle'; sp.speed = 0;
+        sp.psi = AD.wrapAngle(heading(sp, sp.dir));
+        const rng = AD.rng(AD.hashString(sp.seedKey + sp.count));
+        sp.meet = (rng() * 2 - 1) * 0.35 * sp.road;
+        placeSpider(sp);
+    }
+    function isTrigger(race, actor, fs) {
+        if (fs !== race.features) return !!actor.ghost;
+        if (actor.ghost) return false;
+        const human = race.cars && race.cars.find(c => c.isPlayer);
+        return actor === (human || (race.cars && race.cars[0]));
+    }
+    function stepSpider(race, sp, car) {
+        if (race.time === sp.lastT) return;
+        const dt = sp.lastT < 0 ? AD.STEP : clamp(race.time - sp.lastT, 0, 0.1);
+        sp.lastT = race.time;
+        const track = race.track, v = car.v, length = track.length;
+        const ds = ((sp.s - AD.sampleTrack(track, v.x, v.y).s) % length + length) % length;
+        const moving = !v.out && v.vx > 1;
+        const eta = ds / Math.max(v.vx, 8);
+        if (!sp.armed && ds > length * 0.5) sp.armed = true;
+        if (sp.state === 'idle') {
+            if (!sp.armed || !moving || ds <= 0 || ds >= SPIDER.trigger) return;
+            if (eta > Math.abs(sp.meet - sp.lateral) / SPIDER.speed) return;
+            sp.armed = false; sp.state = 'walk'; sp.speed = SPIDER.speed; sp.met = false;
+            AD.emit(race, 'spider_cross', { x: sp.x, y: sp.y, feature: sp.id });
+        } else if (sp.state === 'walk') {
+            if (!sp.met) {
+                const remain = (sp.meet - sp.lateral) * sp.dir;
+                if (remain <= 0.01) sp.met = true;
+                else if (moving && ds > 0 && ds < SPIDER.trigger) sp.speed = clamp(remain / Math.max(eta, 0.1), SPIDER.slow, SPIDER.fast);
+            }
+            sp.lateral += sp.dir * sp.speed * dt;
+            if ((-sp.side * sp.half - sp.lateral) * sp.dir <= 0) {
+                sp.lateral = -sp.side * sp.half; sp.state = 'turn'; sp.speed = 0; sp.turnT = 0;
+            }
+            placeSpider(sp);
+        } else {
+            sp.turnT += dt;
+            const k = clamp(sp.turnT / SPIDER.turn, 0, 1);
+            sp.psi = AD.wrapAngle(heading(sp, sp.dir) + Math.PI * smooth(k));
+            if (k >= 1) { sp.count++; settleSpider(sp, -sp.side); }
+        }
+    }
 
     /* Animal pose before any hit: a pure function of race time. */
     function poseAnimal(track, crossing, a, t) {
@@ -374,13 +407,6 @@
                 AD.emit(race, 'animal_cross', { kind: c.kind, x: c.x, y: c.y, crossing: c.id });
             }
             c.segment = segment;
-        }
-
-        for (const sp of fs.spiders) {
-            poseSpider(sp, t);
-            const segment = Math.floor((t + sp.phase + 3) / (sp.period / 2));
-            if (sp.segment >= 0 && segment !== sp.segment) AD.emit(race, 'spider_cross', { x: sp.x, y: sp.y, feature: sp.id });
-            sp.segment = segment;
         }
 
         for (const sp of fs.setpieces) {
@@ -572,6 +598,7 @@
         if (!fs) return;
         advance(race, fs);
         const v = actor.v;
+        if (fs.spiders.length && isTrigger(race, actor, fs)) for (const sp of fs.spiders) stepSpider(race, sp, actor);
         if (v.out) return;
         if (v.airborne && v.onRamp >= 0) v.onRamp = -1;
         if (v.onRamp >= 0) {
@@ -614,11 +641,11 @@
         for (const sp of fs.spiders) {
             const ds = ((sp.s - sample.s) % length + length) % length;
             if (ds < 20 || ds > 90) continue;
-            /* Where the spider will be when the car gets there. */
-            const then = { ax: sp.ax, ay: sp.ay, nx: sp.nx, ny: sp.ny, half: sp.half, walk: sp.walk, wait: sp.wait, turn: sp.turn, period: sp.period, phase: sp.phase };
-            poseSpider(then, race.time + ds / Math.max(12, v.vx));
-            if (Math.abs(then.lateral) > sample.halfWidth + 4) continue;
-            const gap = then.lateral - sample.offset;
+            /* Where the spider will be when the car gets there: it keeps walking at its current speed. */
+            let lateral = sp.lateral;
+            if (sp.state === 'walk') lateral = clamp(sp.lateral + sp.dir * sp.speed * ds / Math.max(12, v.vx), -sp.half, sp.half);
+            if (Math.abs(lateral) > sample.halfWidth + 4) continue;
+            const gap = lateral - sample.offset;
             if (Math.abs(gap) < 8) push += (gap >= 0 ? -1 : 1) * 3;
         }
         for (let n = 0; n <= 3; n++) {

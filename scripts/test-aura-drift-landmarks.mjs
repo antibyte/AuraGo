@@ -105,21 +105,7 @@ for (const track of authored) {
     check(track.id + ' spider does not depend on the seed', AD.createFeatures(track, 1, {}).spiders[0].s === AD.createFeatures(track, 2, {}).spiders[0].s);
 }
 
-/* pure pose */
-{
-    const track = authored[0], fs = AD.createFeatures(track, 1, {}), sp = fs.spiders[0];
-    AD.poseSpider(sp, 123.4); const first = [sp.x, sp.y, sp.psi, sp.state];
-    AD.poseSpider(sp, 5); AD.poseSpider(sp, 123.4);
-    check('spider pose is a pure function of race time', JSON.stringify(first) === JSON.stringify([sp.x, sp.y, sp.psi, sp.state]));
-    const states = new Set(), lat = [];
-    for (let t = 0; t < sp.period * 2; t += 0.1) { AD.poseSpider(sp, t); states.add(sp.state); lat.push(sp.lateral); }
-    check('spider walks, turns and idles', ['walk', 'turn', 'idle'].every(s => states.has(s)), [...states].join(','));
-    check('spider crosses the whole corridor and never leaves it', Math.min(...lat) <= -sp.half + 0.01 && Math.max(...lat) >= sp.half - 0.01 &&
-        lat.every(l => Math.abs(l) <= sp.half + 1e-6));
-    check('period is two walks and two waits', Math.abs(sp.period - 2 * (sp.walk + sp.wait)) < 1e-9 && sp.half === AD.pointAt(track, sp.s).halfWidth + 13);
-}
-
-/* collision and friends */
+/* ---- the spider state machine ----------------------------------------------------------- */
 function race(track, rules) {
     const r = { track, time: 0, cars: [], standings: [], rng: AD.rng(3), weapons: true, rules: {}, events: [], muteEvents: false };
     r.features = AD.createFeatures(track, 1, rules || {});
@@ -127,19 +113,98 @@ function race(track, rules) {
 }
 function actor(x, y, extra) {
     const a = { index: 0, v: AD.createVehicle(x, y, 0, AD.carIndex('vektor')), tally: { animalHits: 0, smashed: 0, spiderHits: 0, hitsTaken: 0 },
-        style: AD.createStyleState(), tricks: AD.createTrickState(), weapon: null, weaponLock: 0 };
+        style: AD.createStyleState(), tricks: AD.createTrickState(), weapon: null, weaponLock: 0, isPlayer: true };
     return Object.assign(a, extra || {});
 }
-/* A moment when the spider stands still mid-road would not exist; use the middle of a walk instead. */
-function atWalk(r) {
+/* The spider stands in the road at `lateral` (walking pose, not moving), as the collision checks need it. */
+function putSpider(r, lateral) {
     const sp = r.features.spiders[0];
-    for (let t = 0; t < sp.period; t += 0.05) { AD.poseSpider(sp, t); if (sp.state === 'walk' && Math.abs(sp.lateral) < 2) return t; }
-    return null;
+    sp.state = 'walk'; sp.speed = 0; sp.met = true; sp.armed = false; sp.side = -1; sp.dir = 1; sp.lateral = lateral;
+    sp.psi = Math.atan2(sp.ny, sp.nx); sp.x = sp.ax + sp.nx * lateral; sp.y = sp.ay + sp.ny * lateral;
+    return sp;
+}
+/* Drives straight down the middle at a constant speed from `from` metres before the spot. observe(s, spider) runs
+   after each step; the car is not slowed by the spider (position and speed are set every step). */
+function drive(r, car, speed, from, seconds, observe, fsOf) {
+    const track = r.track, spot = r.features.spiders[0].s, fs = fsOf || r.features;
+    let s = spot - from;
+    for (let i = 0; i < Math.round(seconds / AD.STEP); i++) {
+        s += speed * AD.STEP;
+        const p = AD.pointAt(track, s);
+        car.v.x = p.x; car.v.y = p.y; car.v.psi = Math.atan2(p.ty, p.tx); car.v.vx = speed; car.v.vy = 0;
+        r.time += AD.STEP;
+        AD.updateActorFeatures(r, car, fs, AD.STEP);
+        AD.updateFeatures(r, fs, AD.STEP);
+        if (observe) observe(s, fs.spiders[0]);
+    }
 }
 {
-    const track = authored[1];
-    const r = race(track), sp = r.features.spiders[0];
-    r.time = atWalk(r); AD.updateFeatures(r, r.features, AD.STEP);
+    const track = authored[1], sp = AD.createFeatures(track, 1, {}).spiders[0];
+    check('the spider starts idle at a verge, facing the road', sp.state === 'idle' && Math.abs(Math.abs(sp.lateral) - sp.half) < 1e-9 && sp.half === AD.pointAt(track, sp.s).halfWidth + 13 && sp.dir === -sp.side);
+    const quiet = race(track), car = actor(0, 0); quiet.cars = [car];
+    drive(quiet, car, 0, 600, 10);
+    check('a car far away (more than 450 m) does not wake the spider', quiet.features.spiders[0].state === 'idle' && !quiet.events.some(e => e.type === 'spider_cross'));
+}
+const meetErrors = {};
+for (const speed of [20, 45, 75]) {
+    let worst = 0, onRoad = true, count = 0, waits = 0;
+    for (const track of authored.filter(t => t.biomeId !== 'harbour')) {
+        const r = race(track), car = actor(0, 0), sp = r.features.spiders[0]; r.cars = [car];
+        const road = AD.pointAt(track, sp.s).halfWidth;
+        let met = null, prevS = -Infinity;
+        drive(r, car, speed, 400, 400 / speed + 2, (s, spider) => {
+            if (met === null && s >= sp.s && prevS < sp.s) met = { lateral: spider.lateral, meet: spider.meet, state: spider.state };
+            prevS = s;
+        });
+        count++;
+        if (met === null) { onRoad = false; continue; }
+        worst = Math.max(worst, Math.abs(met.lateral - met.meet));
+        if (Math.abs(met.lateral) > road) onRoad = false;
+        if (met.state !== 'walk') waits++;
+    }
+    meetErrors[speed] = worst;
+    check('a car at ' + speed + ' m/s from 400 m meets the spider on the road, within 3 m of the meet offset on all ' + count + ' tracks',
+        onRoad && worst <= 3 && waits === 0, 'worst error ' + worst.toFixed(2) + ' m, ' + waits + ' arrivals at a waiting spider');
+}
+console.log('  info meet error (worst over tracks): ' + Object.entries(meetErrors).map(([k, v]) => k + ' m/s ' + v.toFixed(2) + ' m').join(', '));
+{
+    const timeline = () => {
+        const r = race(authored[1]), car = actor(0, 0); r.cars = [car];
+        const tl = [];
+        drive(r, car, 45, 400, 24, (s, sp) => tl.push([sp.state, sp.lateral, sp.psi, sp.speed].join(',')));
+        return { tl, events: r.events.filter(e => e.type === 'spider_cross').length };
+    };
+    const a = timeline(), b = timeline();
+    check('two identical simulations give identical spider timelines', a.tl.join('|') === b.tl.join('|') && a.events === 1);
+    const hasAll = ['idle', 'walk', 'turn'].every(st => a.tl.some(row => row.startsWith(st + ',')));
+    check('the crossing goes idle, walk, turn and back to idle on the other side', hasAll && a.tl[a.tl.length - 1].startsWith('idle,'));
+    /* The ghost replays the same path through its own fs and must reproduce the player's crossing. */
+    const g = race(authored[1]), gv = actor(0, 0, { ghost: true, tally: null, style: null, isPlayer: false });
+    g.ghost = { fs: AD.createFeatures(authored[1], 1, { crates: false }), v: gv.v };
+    g.cars = [];
+    const gl = [];
+    drive(g, gv, 45, 400, 24, (s, sp) => gl.push([sp.state, sp.lateral, sp.psi, sp.speed].join(',')), g.ghost.fs);
+    check('the ghost fs, triggered by the ghost, reproduces the recorded crossing', gl.join('|') === a.tl.join('|'));
+    check('the main fs is not triggered by the ghost', g.features.spiders[0].state === 'idle');
+}
+{
+    const track = authored[1], r = race(track), car = actor(0, 0); r.cars = [car];
+    const starts = [];
+    let lastState = r.features.spiders[0].state;
+    drive(r, car, 40, 400, track.length / 40 * 1.3, (s, spider) => {
+        if (lastState === 'idle' && spider.state === 'walk') starts.push(spider.side);
+        lastState = spider.state;
+    });
+    check('the spider crosses once per approach and back from the other side on the next lap', starts.length === 2 && starts[0] === -starts[1], JSON.stringify(starts));
+    check('spider_cross is emitted once per crossing', r.events.filter(e => e.type === 'spider_cross').length === 2);
+    check('rules.spider === false removes the spider', AD.createFeatures(authored[1], 1, { spider: false }).spiders.length === 0 &&
+        AD.createFeatures(authored[1], 1, { animals: false }).spiders.length === 0 && AD.createFeatures(authored[1], 1, { animals: false, spider: true }).spiders.length === 1);
+}
+
+/* collision and friends */
+{
+    const r = race(authored[1]), sp = putSpider(r, 0);
+    r.time = 3; AD.updateFeatures(r, r.features, AD.STEP);
     const a = actor(sp.x, sp.y); r.cars = [a]; a.v.vx = 40;
     AD.updateActorFeatures(r, a, r.features, AD.STEP);
     const hit = r.events.find(e => e.type === 'spider_hit');
@@ -149,60 +214,46 @@ function atWalk(r) {
     check('the car is moved out of the body', near > 3, near.toFixed(2));
     r.events.length = 0;
     a.v.x = sp.x; a.v.y = sp.y; a.v.vx = 40; r.time += 0.5; AD.updateFeatures(r, r.features, AD.STEP);
-    sp.x = a.v.x; sp.y = a.v.y;
     AD.updateActorFeatures(r, a, r.features, AD.STEP);
     check('no second hit within 1.6 s', !r.events.some(e => e.type === 'spider_hit') && a.v.vx === 40);
 }
 {
-    const r = race(authored[1]), sp = r.features.spiders[0];
-    r.time = atWalk(r); AD.updateFeatures(r, r.features, AD.STEP);
+    const r = race(authored[1]), sp = putSpider(r, 0);
     const a = actor(sp.x, sp.y); r.cars = [a]; a.v.vx = 40; a.v.z = 4;
     AD.updateActorFeatures(r, a, r.features, AD.STEP);
     check('jumping over the spider is not a hit', a.v.vx === 40 && !r.events.some(e => e.type === 'spider_hit'));
 }
 {
-    const r = race(authored[1]), sp = r.features.spiders[0];
-    r.time = atWalk(r); AD.updateFeatures(r, r.features, AD.STEP);
+    const r = race(authored[1]), sp = putSpider(r, 0);
     const a = actor(sp.x, sp.y); r.cars = [a]; a.v.vx = 40; a.v.shield = 3;
     AD.updateActorFeatures(r, a, r.features, AD.STEP);
     check('a shield absorbs the spider', a.v.vx === 40 && a.tally.spiderHits === 0 && !r.events.some(e => e.type === 'spider_hit'));
 }
 {
-    const r = race(authored[1]), sp = r.features.spiders[0];
-    r.time = atWalk(r); AD.updateFeatures(r, r.features, AD.STEP);
-    const a = actor(sp.x, sp.y, { ghost: true, tally: null, style: null }); r.cars = [a]; r.muteEvents = true; a.v.vx = 40;
+    const r = race(authored[1]), sp = putSpider(r, 0);
+    const a = actor(sp.x, sp.y, { ghost: true, tally: null, style: null, isPlayer: false }); r.cars = [a]; r.muteEvents = true; a.v.vx = 40;
     AD.updateActorFeatures(r, a, r.features, AD.STEP);
     check('a ghost makes no events and no tally', r.events.length === 0);
-    const away = race(authored[1]), edge = away.features.spiders[0];
-    away.time = atWalk(away); AD.updateFeatures(away, away.features, AD.STEP);
+    const away = race(authored[1]), edge = putSpider(away, 0);
     const b = actor(edge.x + 30 * Math.cos(edge.psi + Math.PI / 2), edge.y + 30 * Math.sin(edge.psi + Math.PI / 2)); away.cars = [b]; b.v.vx = 40;
     AD.updateActorFeatures(away, b, away.features, AD.STEP);
     check('passing the legs at a distance is no hit', b.v.vx === 40);
 }
 {
-    const warn = race(authored[1]), sp = warn.features.spiders[0];
-    let crosses = 0;
-    for (let i = 0; i < Math.round(sp.period * 2 / AD.STEP); i++) { warn.time += AD.STEP; AD.updateFeatures(warn, warn.features, AD.STEP); }
-    crosses = warn.events.filter(e => e.type === 'spider_cross').length;
-    check('spider_cross is announced once before each walk (four in two periods)', crosses === 4, String(crosses));
-    check('rules.spider === false removes the spider', AD.createFeatures(authored[1], 1, { spider: false }).spiders.length === 0 &&
-        AD.createFeatures(authored[1], 1, { animals: false }).spiders.length === 0 && AD.createFeatures(authored[1], 1, { animals: false, spider: true }).spiders.length === 1);
-}
-{
-    const track = authored[0], r = race(track), sp = r.features.spiders[0];
+    const track = authored[0], r = race(track), sp = putSpider(r, 0);
     const sample = AD.pointAt(track, sp.s - 50);
-    r.time = atWalk(r);
     const car = { v: AD.createVehicle(sample.x, sample.y, 0, AD.carIndex('vektor')), ai: { targetSpeed: 40 } }; car.v.vx = 40;
     const bias = AD.featureLaneBias(r, car, { s: sp.s - 50, offset: 0, halfWidth: sample.halfWidth });
-    check('AI lane bias reacts to a spider ahead', Number.isFinite(bias));
+    check('AI lane bias steers away from a spider in the road ahead', Number.isFinite(bias) && bias !== 0);
+    putSpider(r, sp.half);
+    check('AI lane bias ignores a spider waiting at the verge', AD.featureLaneBias(r, car, { s: sp.s - 50, offset: 0, halfWidth: sample.halfWidth }) === 0);
 }
 
 /* ghost parity and the corridor clamp */
 {
     const make = ghost => {
-        const r = race(authored[1]), sp = r.features.spiders[0];
-        r.time = atWalk(r); AD.updateFeatures(r, r.features, AD.STEP);
-        const a = actor(sp.x, sp.y, ghost ? { ghost: true, tally: null, style: null } : {});
+        const r = race(authored[1]), sp = putSpider(r, 0);
+        const a = actor(sp.x, sp.y, ghost ? { ghost: true, tally: null, style: null, isPlayer: false } : {});
         r.cars = [a]; a.v.vx = 40; r.muteEvents = ghost;
         AD.updateActorFeatures(r, a, r.features, AD.STEP);
         return a;
@@ -211,21 +262,14 @@ function atWalk(r) {
     check('ghost and player end the spider hit with identical physics', player.v.vx <= 20 && JSON.stringify(player.v) === JSON.stringify(ghost.v));
 }
 {
-    const track = authored[1], r = race(track), sp = r.features.spiders[0];
-    const half = AD.pointAt(track, sp.s).halfWidth;
-    let clamped = false, detail = '';
-    for (let t = 0; t < sp.period && !clamped; t += 0.02) {
-        AD.poseSpider(sp, t);
-        if (sp.state !== 'walk' || Math.abs(Math.abs(sp.lateral) - (half - 3)) > 0.3) continue;
-        r.time = t; AD.updateFeatures(r, r.features, AD.STEP);
-        const side = Math.sign(sp.lateral), n = AD.pointAt(track, sp.s);
-        const a = actor(sp.x + n.nx * side * 6.6, sp.y + n.ny * side * 6.6); r.cars = [a]; a.v.vx = 30;
-        AD.updateActorFeatures(r, a, r.features, AD.STEP);
-        const at = AD.sampleTrack(track, a.v.x, a.v.y);
-        detail = 'hits ' + a.tally.spiderHits + ' offset ' + at.offset.toFixed(2) + ' limit ' + (at.halfWidth - a.v.car.radius).toFixed(2);
-        clamped = a.tally.spiderHits === 1 && Math.abs(at.offset) <= at.halfWidth - a.v.car.radius + 0.01;
-    }
-    check('a hit at the capsule end near the road edge leaves the car inside the corridor', clamped, detail);
+    const track = authored[1], r = race(track), sp0 = r.features.spiders[0];
+    const n = AD.pointAt(track, sp0.s), half = n.halfWidth;
+    const sp = putSpider(r, half - 3);
+    const a = actor(sp.x + n.nx * 6.6, sp.y + n.ny * 6.6); r.cars = [a]; a.v.vx = 30;
+    AD.updateActorFeatures(r, a, r.features, AD.STEP);
+    const at = AD.sampleTrack(track, a.v.x, a.v.y);
+    check('a hit at the capsule end near the road edge leaves the car inside the corridor',
+        a.tally.spiderHits === 1 && Math.abs(at.offset) <= at.halfWidth - a.v.car.radius + 0.01, 'hits ' + a.tally.spiderHits + ' offset ' + at.offset.toFixed(2));
 }
 
 /* placements */

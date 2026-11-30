@@ -70,32 +70,29 @@ func TestDesktopAuraDriftLandmarksBrowser(t *testing.T) {
 	}
 	shot("spider-waiting")
 
-	// Real collision: wait for a walk towards the road centre, then drive into it at speed.
+	// Real collision: the approaching player wakes the spider, which crosses to meet the car on the road.
 	result = page.MustEval(`async()=>{
         const d=AuraDriftApp.debug, AD=AuraDriftCore, race=d.race(), car=race.cars[0];
         d.freeze(true);
         const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-        let tc=-1;
-        for(let i=0;i<1200&&tc<0;i++){
-            d.fastForward(0.1,{renderEvery:100000});
-            const f=d.spider().feature, ahead=-f.lateral*f.dir;
-            if(f.state==='walk'&&ahead>3&&ahead<9)tc=ahead/6;
-        }
-        if(tc<0)return 'spider never walked towards the middle of the road';
-        const speed=30;
-        d.warpToSpider(speed*tc,speed);
+        if(!d.warpToSpider(130,30))return 'warpToSpider failed';
         race.playerInput.throttle=1;race.playerInput.steer=0;
         window.__events.length=0;
         let prev=car.v.vx,drop=null,mid=null;
-        for(let i=0;i<Math.round(4/AD.STEP)&&!drop;i++){
+        for(let i=0;i<Math.round(8/AD.STEP)&&!drop;i++){
+            /* The test car holds its line (the road bends slightly) on the offset where the spider will meet it. */
+            const at=AD.sampleTrack(race.track,car.v.x,car.v.y),road=AD.pointAt(race.track,at.s),meet=d.spider().feature.meet;
+            car.v.x+=road.nx*(meet-at.offset);car.v.y+=road.ny*(meet-at.offset);car.v.psi=Math.atan2(road.ty,road.tx);car.v.vy=0;car.v.r=0;
             prev=car.v.vx;
             d.fastForward(AD.STEP,{renderEvery:100000});
             if(window.__events.some(e=>e.type==='spider_hit')){drop={before:prev,after:car.v.vx,lateral:d.spider().feature.lateral};}
         }
         race.playerInput.throttle=0;
-        if(!drop)return 'no spider_hit while driving into the spider: '+JSON.stringify(d.spider().feature);
+        if(!drop)return 'no spider_hit while driving into the spider: '+JSON.stringify({spider:d.spider().feature,car:{x:car.v.x,y:car.v.y,vx:car.v.vx,out:car.v.out,s:AD.sampleTrack(race.track,car.v.x,car.v.y).s},time:race.time});
         if(drop.after>drop.before*0.5)return 'speed only dropped '+JSON.stringify(drop);
         if(!(car.tally.spiderHits>=1))return 'tally missed the hit';
+        const kinds=window.__events.map(e=>e.type);
+        if(kinds.indexOf('spider_cross')<0||kinds.indexOf('spider_cross')>kinds.indexOf('spider_hit'))return 'spider_cross must announce the crossing before the hit: '+kinds.join(',');
         const hit=window.__events.find(e=>e.type==='spider_hit').data;
         if(typeof hit.car!=='number'||!Number.isFinite(hit.x)||!Number.isFinite(hit.y)||typeof hit.heavy!=='boolean')return 'spider_hit payload '+JSON.stringify(hit);
         d.fastForward(0.3,{renderEvery:10});
