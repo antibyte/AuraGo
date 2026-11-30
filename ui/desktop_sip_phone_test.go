@@ -147,6 +147,39 @@ func TestDesktopSIPPhoneComfortAndPrivacyContracts(t *testing.T) {
 		`<p aria-live="polite">`,
 		"blockers.includes('outbound_disabled')",
 		"text(instance, 'unavailable', 'Calling is unavailable')",
+		"function captureViewState(instance)",
+		"function restoreViewState(instance, state, snapshot)",
+		"data-sip-focus-key=",
+		"setSelectionRange(state.selection.start",
+		"scrollTop = state.scrollTop",
+		"function syncVolumeInput(input, value, instance)",
+		"function setVolumeInput(instance, input)",
+		"suppressVolumeRender",
+		"input.setAttribute('aria-valuetext'",
+		"window.SipPhoneRuntime.setVolume(value)",
+		`role="tablist"`,
+		`role="tab" aria-selected=`,
+		`aria-controls="${instance.domID}-panel"`,
+		`tabindex="${id === active ? '0' : '-1'}"`,
+		"'ArrowLeft'",
+		"'ArrowRight'",
+		"'Home'",
+		"'End'",
+		"const preparing = snapshot.phase === 'preparing'",
+		"async function answerCall(instance)",
+		`aria-busy="${preparing}"`,
+		`aria-disabled="${preparing || !!disabled}"`,
+		"data-sip-contacts-state=",
+		"data-sip-contact-retry",
+		"data-sip-contact-clear",
+		`aria-busy="${loading}"`,
+		"text(instance, 'contacts_empty'",
+		"text(instance, 'contacts_no_results'",
+		"sharedText(instance, 'clear'",
+		"sharedText(instance, 'retry'",
+		`aria-pressed="${snapshot.muted}"`,
+		`aria-expanded="${instance.keypadOpen}"`,
+		"call ? renderActiveCall(instance, snapshot) : renderViews(instance, snapshot, capabilities, status)",
 	} {
 		if !strings.Contains(app, marker) {
 			t.Fatalf("SIP phone app missing comfort contract %q", marker)
@@ -196,14 +229,57 @@ func TestDesktopSIPPhoneReloadObserverCanEndCall(t *testing.T) {
 		t.Fatal("an observer created by a page reload must still be able to end the active call")
 	}
 
-	for _, marker := range []string{
-		`data-sip-phone-action="mute" class="${snapshot.muted ? 'is-active' : ''}" ${snapshot.observer ? 'disabled' : ''}`,
-		`data-sip-phone-action="toggle-keypad" ${snapshot.observer ? 'disabled' : ''}`,
-		`data-sip-phone="volume" min="0" max="1" step="0.05" value="${Number(snapshot.preferences.volume || 0)}" ${snapshot.observer ? 'disabled' : ''}`,
-	} {
-		if !strings.Contains(app, marker) {
-			t.Fatalf("observer must not regain browser media control after reload; missing contract %q", marker)
+	controlLine := func(marker string) string {
+		t.Helper()
+		at := strings.Index(app, marker)
+		if at < 0 {
+			t.Fatalf("SIP phone is missing control %q", marker)
 		}
+		start := strings.LastIndexByte(app[:at], '\n') + 1
+		end := strings.IndexByte(app[at:], '\n')
+		if end < 0 {
+			return app[start:]
+		}
+		return app[start : at+end]
+	}
+	for _, marker := range []string{
+		`data-sip-phone-action="mute"`,
+		`data-sip-phone-action="toggle-keypad"`,
+		`<input type="range" data-sip-phone="volume"`,
+	} {
+		line := controlLine(marker)
+		if !strings.Contains(line, "snapshot.observer") || !strings.Contains(line, "disabled") {
+			t.Fatalf("observer must not regain browser media control after reload; missing observer disable on %q", marker)
+		}
+	}
+	if !strings.Contains(app, "call ? renderActiveCall(instance, snapshot) : renderViews(instance, snapshot, capabilities, status)") {
+		t.Fatal("mute, keypad and volume controls must belong only to the active-call surface")
+	}
+	for _, action := range []string{"mute", "toggle-keypad"} {
+		marker := `querySelector('[data-sip-phone-action="` + action + `"]')?.addEventListener`
+		at := strings.Index(app, marker)
+		if at < 0 {
+			t.Fatalf("SIP phone is missing the %s click handler", action)
+		}
+		handler := app[at:]
+		if end := strings.Index(handler, "});"); end >= 0 {
+			handler = handler[:end]
+		}
+		if !strings.Contains(handler, "instance.snapshot.call") || !strings.Contains(handler, "snapshot.observer") || !strings.Contains(handler, "return") {
+			t.Fatalf("%s must ignore events without an active non-observer call", action)
+		}
+	}
+	dtmfAt := strings.Index(app, "runtime.sendDTMF(digit)")
+	if dtmfAt < 0 {
+		t.Fatal("SIP phone is missing its DTMF dispatch")
+	}
+	clickAt := strings.LastIndex(app[:dtmfAt], "button.addEventListener('click'")
+	if clickAt < 0 {
+		t.Fatal("SIP phone is missing the keypad click handler")
+	}
+	dtmfHandler := app[clickAt : dtmfAt+len("runtime.sendDTMF(digit)")]
+	if !strings.Contains(dtmfHandler, "instance.snapshot.call") || !strings.Contains(dtmfHandler, "snapshot.observer") || !strings.Contains(dtmfHandler, "return") {
+		t.Fatal("DTMF must ignore events without an active non-observer call")
 	}
 }
 

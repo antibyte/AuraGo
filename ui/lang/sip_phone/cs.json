@@ -88,5 +88,6 @@
   "desktop.sip_phone_contacts_empty": "Zatím žádné kontakty s telefonním číslem.",
   "desktop.sip_phone_contacts_search": "Hledat kontakty",
   "desktop.sip_phone_phone_label": "Telefon",
+  "desktop.sip_phone_contacts_no_results": "Žádné kontakty neodpovídají vašemu hledání.",
   "desktop.sip_phone_mobile_label": "Mobil"
 }

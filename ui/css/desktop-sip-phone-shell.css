@@ -17,6 +17,13 @@
     box-sizing: border-box;
     transform: translateX(-50%);
     backdrop-filter: blur(18px);
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.vd-sip-incoming:hover,
+.vd-sip-incoming:focus-within {
+    border-color: color-mix(in srgb, #31c7bd 58%, var(--vd-window-border, rgba(255, 255, 255, 0.12)));
+    background: color-mix(in srgb, var(--vd-window-bg, #111b29) 90%, transparent);
 }
 
 .vd-sip-incoming-icon {
@@ -72,6 +79,20 @@
     cursor: pointer;
     font: inherit;
     font-size: 0.71rem;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.vd-sip-incoming-actions button:hover {
+    background: color-mix(in srgb, var(--vd-window-bg, #111b29) 68%, white 12%);
+}
+
+.vd-sip-incoming-actions button:active {
+    transform: scale(0.96);
+}
+
+.vd-sip-incoming-actions button:focus-visible {
+    outline: 2px solid var(--vd-accessibility-focus, #7cc7ff);
+    outline-offset: 2px;
 }
 
 .vd-sip-incoming-actions button.is-answer {
@@ -80,12 +101,17 @@
     background: #31c7bd;
 }
 
+.vd-sip-incoming-actions button.is-answer:hover {
+    background: #45d4cb;
+}
+
 .vd-sip-incoming-actions button.is-reject {
     border-color: color-mix(in srgb, #ef6c67 62%, transparent);
-    color: #ffd6d4;
+    color: var(--ds-color-danger-fg, #ffd6d4);
 }
 
 .vd-sip-call-pill {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -98,6 +124,22 @@
     color: var(--text-primary, #f3f5fa);
     background: color-mix(in srgb, #31c7bd 9%, var(--vd-taskbar-bg, #111b29));
     cursor: pointer;
+    font: inherit;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.vd-sip-call-pill:hover {
+    border-color: color-mix(in srgb, #31c7bd 72%, transparent);
+    background: color-mix(in srgb, #31c7bd 15%, var(--vd-taskbar-bg, #111b29));
+}
+
+.vd-sip-call-pill:active {
+    transform: scale(0.97);
+}
+
+.vd-sip-call-pill:focus-visible {
+    outline: 2px solid var(--vd-accessibility-focus, #7cc7ff);
+    outline-offset: 2px;
 }
 
 .vd-sip-call-pill-icon {
@@ -160,8 +202,55 @@
     }
 
     .vd-sip-call-pill > span:last-child {
-        display: none;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
     }
+}
+
+@media (pointer: coarse) {
+    .vd-sip-incoming-actions button {
+        min-height: 44px;
+        padding-inline: 16px;
+    }
+
+    .vd-sip-call-pill {
+        min-width: 44px;
+        min-height: 44px;
+        height: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    body:not([data-animations="false"]) .vd-sip-incoming {
+        animation: vd-sip-incoming-in 0.18s ease-out;
+    }
+
+    body:not([data-animations="false"]) .vd-sip-call-pill {
+        animation: vd-sip-call-pill-in 0.16s ease-out;
+    }
+}
+
+@keyframes vd-sip-incoming-in {
+    from { opacity: 0; transform: translate(-50%, -8px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes vd-sip-call-pill-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+body[data-animations="false"] .vd-sip-incoming,
+body[data-animations="false"] .vd-sip-call-pill {
+    transition: none !important;
+    animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

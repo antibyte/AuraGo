@@ -88,5 +88,6 @@
   "desktop.sip_phone_contacts_empty": "अभी तक फ़ोन नंबर वाला कोई संपर्क नहीं है।",
   "desktop.sip_phone_contacts_search": "संपर्क खोजें",
   "desktop.sip_phone_phone_label": "फ़ोन",
+  "desktop.sip_phone_contacts_no_results": "आपकी खोज से मेल खाने वाले कोई संपर्क नहीं हैं।",
   "desktop.sip_phone_mobile_label": "मोबाइल"
 }

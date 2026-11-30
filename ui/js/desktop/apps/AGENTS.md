@@ -5457,7 +5457,17 @@ registration lives in `internal/desktop/types.go`.
   `window.SipPhoneRuntime`; the app
   must keep the `data-sip-phone*` hooks, observer-disabled controls, and the
   always-enabled hangup control asserted in `ui/desktop_sip_phone_test.go`,
-  and must not introduce voicemail/mailbox UI.
+  and must not introduce voicemail/mailbox UI. Runtime repaints preserve
+  host-owned focus, text selection and view scroll only within the same tab or
+  call; volume writes update the existing range in place without replacing the
+  screen. Tabs keep tablist/tab/tabpanel semantics and roving keyboard focus.
+  Contacts requests are per-instance generation-fenced and expose loading,
+  initial error with retry, retained-row refresh error, empty and filtered
+  no-results states. Preparing actions use busy/aria-disabled guards, native
+  disabled remains for capability blockers, and media controls follow the real
+  active-call/observer state. Copy and favorite feedback reuse shared translated
+  Desktop strings; decorative duplicates stay aria-hidden and motion honors the
+  Desktop animation setting.
 - The floating phone gadget (`ui/js/desktop/core/sip-phone-gadget-runtime.js`,
   part of the desktop main bundle) mounts the same app windowless on a
   fixed, draggable layer inside `#vd-workspace` (sibling of

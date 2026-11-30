@@ -88,5 +88,6 @@
   "desktop.sip_phone_contacts_empty": "Δεν υπάρχουν ακόμη επαφές με αριθμό τηλεφώνου.",
   "desktop.sip_phone_contacts_search": "Αναζήτηση επαφών",
   "desktop.sip_phone_phone_label": "Τηλέφωνο",
+  "desktop.sip_phone_contacts_no_results": "Δεν υπάρχουν επαφές που να ταιριάζουν με την αναζήτησή σου.",
   "desktop.sip_phone_mobile_label": "Κινητό"
 }

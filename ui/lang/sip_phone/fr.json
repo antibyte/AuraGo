@@ -88,5 +88,6 @@
   "desktop.sip_phone_contacts_empty": "Aucun contact avec un numéro de téléphone pour le moment.",
   "desktop.sip_phone_contacts_search": "Rechercher des contacts",
   "desktop.sip_phone_phone_label": "Téléphone",
+  "desktop.sip_phone_contacts_no_results": "Aucun contact ne correspond à votre recherche.",
   "desktop.sip_phone_mobile_label": "Mobile"
 }

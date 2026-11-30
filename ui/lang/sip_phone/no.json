@@ -88,5 +88,6 @@
   "desktop.sip_phone_contacts_empty": "Ingen kontakter med telefonnummer ennå.",
   "desktop.sip_phone_contacts_search": "Søk i kontakter",
   "desktop.sip_phone_phone_label": "Telefon",
+  "desktop.sip_phone_contacts_no_results": "Ingen kontakter samsvarer med søket ditt.",
   "desktop.sip_phone_mobile_label": "Mobil"
 }

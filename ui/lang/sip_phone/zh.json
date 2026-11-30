@@ -88,5 +88,6 @@
   "desktop.sip_phone_contacts_empty": "暂无包含电话号码的联系人。",
   "desktop.sip_phone_contacts_search": "搜索联系人",
   "desktop.sip_phone_phone_label": "电话",
+  "desktop.sip_phone_contacts_no_results": "没有符合搜索条件的联系人。",
   "desktop.sip_phone_mobile_label": "手机"
 }
