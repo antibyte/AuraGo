@@ -24,7 +24,7 @@
         return {
             wallHits: 0, brakeSeconds: 0, airTime: 0, drifts: 0, driftSeconds: 0, reverseSeconds: 0,
             tricks: 0, crashLandings: 0, perfectLandings: 0, animalHits: 0, smashed: 0, weaponsFired: 0,
-            hitsDealt: 0, hitsTaken: 0, sausageHits: 0, discoFired: 0, carHits: 0, respawns: 0, spiderHits: 0
+            hitsDealt: 0, hitsTaken: 0, sausageHits: 0, discoFired: 0, carHits: 0, respawns: 0, spiderHits: 0, zombieHits: 0
         };
     }
 

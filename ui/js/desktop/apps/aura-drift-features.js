@@ -58,7 +58,7 @@
         const fs = {
             rng: AD.rng(AD.hashString(base)),
             rules: rules,
-            crates: [], ramps: [], pads: [], destructibles: [], animals: [], crossings: [], setpieces: [], spiders: [],
+            crates: [], ramps: [], pads: [], destructibles: [], animals: [], crossings: [], setpieces: [], spiders: [], zombies: [],
             buckets: [], stamp: -1, padAt: {}, herdHits: {}, lastT: 0
         };
         for (let i = 0; i < BUCKETS; i++) fs.buckets.push([]);
@@ -204,6 +204,11 @@
             }
         }
 
+        if (rules.zombie !== undefined ? rules.zombie : rules.animals !== false) {
+            const zombieAt = typeof AD.zombieSpot === 'function' ? AD.zombieSpot(track) : null;
+            if (zombieAt !== null) fs.zombies.push(AD.createZombie(track, zombieAt, base + '/zombie'));
+        }
+
         if (rules.destructibles !== false) {
             const rng = AD.rng(AD.hashString(base + '/destructibles'));
             const clusters = Math.max(1, Math.round(6 * length / 1000));
@@ -218,6 +223,7 @@
                 if (fs.pads.some(p => wrapDist(p.s, s, length) < 40)) continue;
                 if (fs.crossings.some(x => wrapDist(x.s, s, length) < 60)) continue;
                 if (fs.spiders.some(x => wrapDist(x.s, s, length) < x.Lh + x.o + 15)) continue;
+                if (fs.zombies.some(x => wrapDist(x.s, s, length) < 60)) continue;
                 if (placed.some(p => wrapDist(p, s, length) < 40)) continue;
                 placed.push(s);
                 const kind = DESTRUCT_KINDS[Math.floor(rng() * DESTRUCT_KINDS.length)];
@@ -290,7 +296,7 @@
     };
     function findSpiderSpot(track) {
         const length = track.length;
-        const fs = AD.createFeatures(track, track.seed, { spider: false, crates: false, destructibles: false });
+        const fs = AD.createFeatures(track, track.seed, { spider: false, zombie: false, crates: false, destructibles: false });
         const furniture = typeof AD.furnitureProps === 'function' ? AD.furnitureProps(track) : [];
         const clear = s => wrapDist(s, 0, length) >= 150 &&
             fs.crossings.every(c => wrapDist(c.s, s, length) >= 200) &&
@@ -365,6 +371,7 @@
         const t = race.time, track = race.track;
 
         for (const sp of fs.spiders) poseSpider(track, sp, t);
+        for (const z of fs.zombies) AD.stepZombie(race, z, t, dt);
 
         for (const d of fs.destructibles) {
             if (d.state !== 'flying') continue;
@@ -595,7 +602,10 @@
         if (!fs) return;
         advance(race, fs);
         const v = actor.v;
-        if (fs.spiders.length && isTrigger(race, actor, fs)) for (const sp of fs.spiders) warnSpider(race, sp, actor);
+        if ((fs.spiders.length || fs.zombies.length) && isTrigger(race, actor, fs)) {
+            for (const sp of fs.spiders) warnSpider(race, sp, actor);
+            for (const z of fs.zombies) AD.zombieAmbience(race, z, actor);
+        }
         if (v.out) return;
         if (v.airborne && v.onRamp >= 0) v.onRamp = -1;
         if (v.onRamp >= 0) {
@@ -604,6 +614,7 @@
         }
         const track = race.track;
         for (const sp of fs.spiders) spiderStep(race, actor, sp);
+        for (const z of fs.zombies) AD.zombieHit(race, actor, z);
         const sample = AD.sampleTrack(track, v.x, v.y);
         const centre = bucketOf(track, sample.s);
         for (let n = -1; n <= 1; n++) {
@@ -643,6 +654,7 @@
             const gap = lateral - sample.offset;
             if (Math.abs(gap) < 8) push += (gap >= 0 ? -1 : 1) * 3;
         }
+        if (!free) for (const z of fs.zombies) push += AD.zombieLaneBias(race, z, sample, length);
         for (let n = 0; n <= 3; n++) {
             const list = fs.buckets[(first + n) % BUCKETS];
             for (const f of list) {
@@ -667,7 +679,7 @@
     AD.validateFeatures = function (track, fs) {
         const reasons = [];
         const length = track.length;
-        const all = [].concat(fs.crates, fs.ramps, fs.pads, fs.destructibles, fs.crossings, fs.setpieces, fs.spiders);
+        const all = [].concat(fs.crates, fs.ramps, fs.pads, fs.destructibles, fs.crossings, fs.setpieces, fs.spiders, fs.zombies);
         for (const f of all) {
             if (!isFinite(f.x) || !isFinite(f.y)) reasons.push(f.kind + ' ' + f.id + ' has no position');
             if (f.kind !== 'ufo' && wrapDist(f.s, 0, length) < 40) reasons.push(f.kind + ' ' + f.id + ' within 40 m of the line');

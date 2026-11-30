@@ -60,7 +60,7 @@
     function featuresFor(track) {
         if (featureCache.has(track)) return featureCache.get(track);
         let fs = null;
-        try { if (typeof AD.createFeatures === 'function') fs = AD.createFeatures(track, track.seed, { crates: false }); } catch (_) { fs = null; }
+        try { if (typeof AD.createFeatures === 'function') fs = AD.createFeatures(track, track.seed, { crates: false, spider: false, zombie: false }); } catch (_) { fs = null; }
         featureCache.set(track, fs);
         return fs;
     }

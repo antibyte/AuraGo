@@ -12,7 +12,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const SIM_MODULES = [
     'core', 'physics', 'track', 'style', 'conditions', 'tricks',
-    'features', 'weapons', 'projectiles', 'modes', 'ai', 'race'
+    'features', 'zombie', 'weapons', 'projectiles', 'modes', 'ai', 'race'
 ].map(name => 'ui/js/desktop/apps/aura-drift-' + name + '.js');
 
 /* extra: more module names (for example 'camera') loaded after the simulation. */
