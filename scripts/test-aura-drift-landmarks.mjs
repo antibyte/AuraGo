@@ -90,6 +90,11 @@ const manifestProps = JSON.parse(readFileSync(path.join(root, 'ui/3d/aura-drift/
 /* spider spot */
 for (const track of authored) {
     const spot = AD.spiderSpot(track), fs = AD.createFeatures(track, 9, {});
+    if (track.biomeId === 'harbour') {
+        /* The sea touches the road edge on one side along the whole harbour track: no dry waiting spot exists. */
+        check(track.id + ' has no spider (the spider never stands in the sea)', spot === null && fs.spiders.length === 0);
+        continue;
+    }
     check(track.id + ' has a spider spot', spot !== null && fs.spiders.length === 1);
     if (spot === null) continue;
     check(track.id + ' spot is clear of the line, crossings, ramps and pads',
@@ -192,6 +197,37 @@ function atWalk(r) {
     check('AI lane bias reacts to a spider ahead', Number.isFinite(bias));
 }
 
+/* ghost parity and the corridor clamp */
+{
+    const make = ghost => {
+        const r = race(authored[1]), sp = r.features.spiders[0];
+        r.time = atWalk(r); AD.updateFeatures(r, r.features, AD.STEP);
+        const a = actor(sp.x, sp.y, ghost ? { ghost: true, tally: null, style: null } : {});
+        r.cars = [a]; a.v.vx = 40; r.muteEvents = ghost;
+        AD.updateActorFeatures(r, a, r.features, AD.STEP);
+        return a;
+    };
+    const player = make(false), ghost = make(true);
+    check('ghost and player end the spider hit with identical physics', player.v.vx <= 20 && JSON.stringify(player.v) === JSON.stringify(ghost.v));
+}
+{
+    const track = authored[1], r = race(track), sp = r.features.spiders[0];
+    const half = AD.pointAt(track, sp.s).halfWidth;
+    let clamped = false, detail = '';
+    for (let t = 0; t < sp.period && !clamped; t += 0.02) {
+        AD.poseSpider(sp, t);
+        if (sp.state !== 'walk' || Math.abs(Math.abs(sp.lateral) - (half - 3)) > 0.3) continue;
+        r.time = t; AD.updateFeatures(r, r.features, AD.STEP);
+        const side = Math.sign(sp.lateral), n = AD.pointAt(track, sp.s);
+        const a = actor(sp.x + n.nx * side * 6.6, sp.y + n.ny * side * 6.6); r.cars = [a]; a.v.vx = 30;
+        AD.updateActorFeatures(r, a, r.features, AD.STEP);
+        const at = AD.sampleTrack(track, a.v.x, a.v.y);
+        detail = 'hits ' + a.tally.spiderHits + ' offset ' + at.offset.toFixed(2) + ' limit ' + (at.halfWidth - a.v.car.radius).toFixed(2);
+        clamped = a.tally.spiderHits === 1 && Math.abs(at.offset) <= at.halfWidth - a.v.car.radius + 0.01;
+    }
+    check('a hit at the capsule end near the road edge leaves the car inside the corridor', clamped, detail);
+}
+
 /* placements */
 for (const track of all) {
     const L = AD.landmarkPlacements(track);
@@ -210,6 +246,7 @@ for (const track of all) {
     }));
     if (track.biomeId === 'harbour') check(track.id + ' serpent stands in the water', L.every(l => l.water && l.z === AD.HARBOUR_WATER_Y - 0.3 && AD.propSide(track, 'harbour', l.x, l.y) === 'water'));
     if (authoredTrack && L.length > 1) check(track.id + ' second landmark is 600 m or more further', wrap(L[0].s, L[1].s, track.length) >= 600);
+    check(track.id + ' landmarks keep clear of the spider spot', L.every(l => { const spot = AD.spiderSpot(track); return spot === null || wrap(l.s, spot, track.length) >= l.r + 25; }));
     const props = AD.scatterProps(track, track.biomeId, manifestProps[track.biomeId] || {});
     check(track.id + ' scatter leaves the landmark footprints free', props.every(p => L.every(o => Math.hypot(o.x - p.x, o.y - p.y) >= o.r + p.r * 0.5)));
     const sites = AD.roadsideSites(track), plants = AD.vergePlants(track);
@@ -221,7 +258,7 @@ check('placements are deterministic', JSON.stringify(AD.landmarkPlacements(AD.bu
 console.log('\nAuthored track placements:');
 for (const track of authored) {
     const spot = AD.spiderSpot(track), L = AD.landmarkPlacements(track);
-    console.log('  ' + track.id + ': spider s=' + spot.toFixed(0) + '; landmarks ' +
+    console.log('  ' + track.id + ': spider ' + (spot === null ? 'none' : 's=' + spot.toFixed(0)) + '; landmarks ' +
         (L.map(l => l.id + ' s=' + l.s.toFixed(0) + ' side=' + l.side + ' (' + l.x.toFixed(0) + ',' + l.y.toFixed(0) + ')').join(', ') || 'none'));
 }
 

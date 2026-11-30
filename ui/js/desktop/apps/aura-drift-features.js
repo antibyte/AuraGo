@@ -264,7 +264,17 @@
         const clear = s => wrapDist(s, 0, length) >= 150 &&
             fs.crossings.every(c => wrapDist(c.s, s, length) >= 200) &&
             fs.ramps.every(r => wrapDist(r.s, s, length) >= 150) &&
-            fs.pads.every(p => wrapDist(p.s, s, length) >= 80);
+            fs.pads.every(p => wrapDist(p.s, s, length) >= 80) && dry(s);
+        /* On the harbour the spider must never stand in the sea: both waiting spots and the footprint around them. */
+        const dry = s => {
+            if (track.biomeId !== 'harbour' || typeof AD.propSide !== 'function') return true;
+            const p = AD.pointAt(track, s), half = p.halfWidth + SPIDER.margin;
+            for (const side of [-1, 1]) for (const d of [-10, 0, 10]) for (const e of [-10, 0, 10]) {
+                const off = side * (half + e), x = p.x + p.nx * off + p.tx * d, y = p.y + p.ny * off + p.ty * d;
+                if (AD.propSide(track, 'harbour', x, y) === 'water') return false;
+            }
+            return true;
+        };
         const windows = AD.straightWindows(track, 240).sort((a, b) => (b.to - b.from) - (a.to - a.from));
         let spot = null;
         for (const w of windows) {
@@ -535,12 +545,24 @@
         const nx = dist > 0.01 ? dx / dist : -si, ny = dist > 0.01 ? dy / dist : c;
         const heavy = v.car.quirk === 'heavy';
         const side = Math.cos(v.psi) * (sp.y - v.y) - Math.sin(v.psi) * (sp.x - v.x) > 0 ? -1 : 1;
+        /* The ghost replays the recorded inputs, so it must be braked exactly like the player: applyHit
+           refuses ghosts, hence the flag is lifted for this one call (events are muted by the race). */
+        const wasGhost = actor.ghost;
+        actor.ghost = false;
         const landed = AD.applyHit(race, actor, {
             by: -1, x: px, y: py, weapon: 'spider', speed: heavy ? 0.55 : 0.35, disable: 1.0, spin: side * 1.2,
             push: { x: nx, y: ny, m: 6 }, quiet: true
         });
+        actor.ghost = wasGhost;
         if (!landed) return;
-        v.x = px + nx * (reach + 0.4); v.y = py + ny * (reach + 0.4);
+        /* Move the car out of the body, but never out of the road corridor. */
+        let ox = px + nx * (reach + 0.4), oy = py + ny * (reach + 0.4);
+        const at = AD.sampleTrack(race.track, ox, oy), limit = at.halfWidth - v.car.radius;
+        if (Math.abs(at.offset) > limit) {
+            const p = AD.pointAt(race.track, at.s), shift = Math.sign(at.offset) * limit - at.offset;
+            ox += p.nx * shift; oy += p.ny * shift;
+        }
+        v.x = ox; v.y = oy;
         sp.hitAt = race.time;
         if (actor.tally) actor.tally.spiderHits++;
         AD.emit(race, 'spider_hit', { car: actor.index, x: px, y: py, feature: sp.id, heavy: heavy });

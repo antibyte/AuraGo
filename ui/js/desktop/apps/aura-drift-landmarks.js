@@ -47,7 +47,10 @@
         const length = track.length, taken = others(track);
         const windows = AD.straightWindows(track, 100).sort((a, b) => (b.to - b.from) - (a.to - a.from));
         const R = spec.radius;
+        const spiderAt = typeof AD.spiderSpot === 'function' ? AD.spiderSpot(track) : null;
         function tryAt(s) {
+            /* The spider sweeps the road and both verges around its spot. */
+            if (spiderAt !== null && wrapDist(s, spiderAt, length) < R + 25) return null;
             const p = AD.pointAt(track, s), q = AD.pointAt(track, s + 60);
             const turn = p.tx * q.ty - p.ty * q.tx;
             const outer = turn > 0 ? -1 : 1;
