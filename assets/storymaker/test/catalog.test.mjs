@@ -118,7 +118,7 @@ test('the sfx entries follow the frozen shape', () => {
   for (const s of ['wood', 'concrete', 'carpet', 'grass']) { // Kenney recordings, hit without a dip
     const e = sfx.find((x) => x.id === 'sfx.step-' + s);
     assert.deepEqual(e.source, { kind: 'recording', basis: `Kenney Impact Sounds footstep_${s}_00N`, url: 'https://kenney.nl/assets/impact-sounds' });
-    assert.equal(e.hit.dip_db, 0);
+    assert.equal(e.hit, undefined); // plain sfx reference, narration -12 LU, like typing
     assert.equal(e.align, 'peak');
   }
   const byId = Object.fromEntries(sfx.map((e) => [e.id, e]));

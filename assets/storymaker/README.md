@@ -52,7 +52,7 @@ the 16: a footstep is a sharp transient, so they stay below -18 LUFS like the cl
 of the peak, peak and impact are the largest sample (align peak).
 
 `step-carpet_2.wav` and `step-carpet_3.wav` are byte-identical, because the upstream files `footstep-carpet-001.ogg` and `-002.ogg` are.
-The `hit` of the step sounds is `{over_db: 4.5, dip_db: 0}`: `over_db` is borrowed from pop and must be confirmed by ear with earshot.
+The step sounds have no `hit`: like the repeated `typing` sounds they sit at the plain sfx reference, narration -12 LU.
 
 `test/sfx.test.mjs` compares the files with this table.
 
