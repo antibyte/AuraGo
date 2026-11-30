@@ -24,6 +24,8 @@
     const GRAVITY = 18;
     const ANIMAL_HIT_Z = 2.2;
     const TROT_TIME = 2.5;
+    /* The giant spider: walks across the road, waits at the verge, turns around and walks back. */
+    const SPIDER = { speed: 6, wait: 6, turn: 1.6, margin: 13, bodyLength: 9, bodyRadius: 3, cooldown: 1.6, jump: 3.2 };
     const SMALL_ANIMALS = { sheep: true, penguin: true, crab: true };
     const ANIMALS = AD.ANIMAL_FOR_BIOME || {
         alpine: 'cow', desert: 'llama', harbour: 'crab', salt: 'cow',
@@ -56,7 +58,7 @@
         const fs = {
             rng: AD.rng(AD.hashString(base)),
             rules: rules,
-            crates: [], ramps: [], pads: [], destructibles: [], animals: [], crossings: [], setpieces: [],
+            crates: [], ramps: [], pads: [], destructibles: [], animals: [], crossings: [], setpieces: [], spiders: [],
             buckets: [], stamp: -1, padAt: {}, herdHits: {}, lastT: 0
         };
         for (let i = 0; i < BUCKETS; i++) fs.buckets.push([]);
@@ -187,6 +189,23 @@
             }
         }
 
+        if (rules.spider !== undefined ? rules.spider : rules.animals !== false) {
+            const spot = AD.spiderSpot(track);
+            if (spot !== null) {
+                const p = AD.pointAt(track, spot);
+                const half = p.halfWidth + SPIDER.margin;
+                const walk = 2 * half / SPIDER.speed;
+                const period = 2 * (walk + SPIDER.wait);
+                const sp = {
+                    id: 0, type: 'spider', kind: 'spider', s: spot, ax: p.x, ay: p.y, nx: p.nx, ny: p.ny, x: p.x, y: p.y,
+                    half: half, walk: walk, wait: SPIDER.wait, turn: SPIDER.turn, period: period, phase: fs.rng() * period,
+                    lateral: -half, dir: 1, psi: Math.atan2(p.ny, p.nx), state: 'idle', speed: 0, hitAt: -99, hitBy: {}, segment: -1
+                };
+                poseSpider(sp, 0);
+                fs.spiders.push(add(sp));
+            }
+        }
+
         if (rules.destructibles !== false) {
             const rng = AD.rng(AD.hashString(base + '/destructibles'));
             const clusters = Math.max(1, Math.round(6 * length / 1000));
@@ -200,6 +219,7 @@
                 if (fs.ramps.some(r => wrapDist(r.s, s, length) < 70)) continue;
                 if (fs.pads.some(p => wrapDist(p.s, s, length) < 40)) continue;
                 if (fs.crossings.some(x => wrapDist(x.s, s, length) < 60)) continue;
+                if (fs.spiders.some(x => wrapDist(x.s, s, length) < 30)) continue;
                 if (placed.some(p => wrapDist(p, s, length) < 40)) continue;
                 placed.push(s);
                 const kind = DESTRUCT_KINDS[Math.floor(rng() * DESTRUCT_KINDS.length)];
@@ -233,6 +253,51 @@
         }
         return fs;
     };
+
+    /* Where the spider lives: the middle of a straight of 240 m or more, clear of the line and of
+       every crossing, ramp and pad. Track-only (no seed); null when the track has no such straight. */
+    const spotCache = new WeakMap();
+    AD.spiderSpot = function (track) {
+        if (spotCache.has(track)) return spotCache.get(track);
+        const length = track.length;
+        const fs = AD.createFeatures(track, track.seed, { spider: false, crates: false, destructibles: false });
+        const clear = s => wrapDist(s, 0, length) >= 150 &&
+            fs.crossings.every(c => wrapDist(c.s, s, length) >= 200) &&
+            fs.ramps.every(r => wrapDist(r.s, s, length) >= 150) &&
+            fs.pads.every(p => wrapDist(p.s, s, length) >= 80);
+        const windows = AD.straightWindows(track, 240).sort((a, b) => (b.to - b.from) - (a.to - a.from));
+        let spot = null;
+        for (const w of windows) {
+            const mid = (w.from + w.to) / 2, reach = (w.to - w.from) / 2 - 40;
+            for (let k = 0; k <= reach && spot === null; k += 10) {
+                for (const d of k ? [k, -k] : [0]) if (spot === null && clear(mid + d)) spot = mid + d;
+            }
+            if (spot !== null) break;
+        }
+        spotCache.set(track, spot);
+        return spot;
+    };
+
+    /* Spider pose: a pure function of race time (walk across, wait and turn, walk back, wait and turn). */
+    function poseSpider(sp, t) {
+        const W = sp.walk, half = sp.half, run = W + sp.wait;
+        const tt = (((t + sp.phase) % sp.period) + sp.period) % sp.period;
+        const back = tt >= run, local = back ? tt - run : tt, dir = back ? -1 : 1;
+        const heading = Math.atan2(sp.ny, sp.nx) + (back ? Math.PI : 0);
+        if (local < W) {
+            sp.lateral = dir * (-half + 2 * half * local / W);
+            sp.state = 'walk'; sp.speed = SPIDER.speed; sp.psi = AD.wrapAngle(heading);
+        } else {
+            const k = clamp((local - W) / sp.turn, 0, 1);
+            sp.lateral = dir * half;
+            sp.state = local - W < sp.turn ? 'turn' : 'idle'; sp.speed = 0;
+            sp.psi = AD.wrapAngle(heading + Math.PI * k * k * (3 - 2 * k));
+        }
+        sp.dir = dir;
+        sp.x = sp.ax + sp.nx * sp.lateral;
+        sp.y = sp.ay + sp.ny * sp.lateral;
+    }
+    AD.poseSpider = poseSpider;
 
     /* Animal pose before any hit: a pure function of race time. */
     function poseAnimal(track, crossing, a, t) {
@@ -299,6 +364,13 @@
                 AD.emit(race, 'animal_cross', { kind: c.kind, x: c.x, y: c.y, crossing: c.id });
             }
             c.segment = segment;
+        }
+
+        for (const sp of fs.spiders) {
+            poseSpider(sp, t);
+            const segment = Math.floor((t + sp.phase + 3) / (sp.period / 2));
+            if (sp.segment >= 0 && segment !== sp.segment) AD.emit(race, 'spider_cross', { x: sp.x, y: sp.y, feature: sp.id });
+            sp.segment = segment;
         }
 
         for (const sp of fs.setpieces) {
@@ -449,6 +521,31 @@
         }
     }
 
+    function spiderStep(race, actor, sp) {
+        const v = actor.v;
+        if (v.z >= SPIDER.jump || race.time - (sp.hitBy[actor.index] === undefined ? -99 : sp.hitBy[actor.index]) < SPIDER.cooldown) return;
+        /* A capsule along the heading: the body, not the legs, hurts. */
+        const hs = Math.max(0, SPIDER.bodyLength / 2 - SPIDER.bodyRadius), c = Math.cos(sp.psi), si = Math.sin(sp.psi);
+        const along = clamp((v.x - sp.x) * c + (v.y - sp.y) * si, -hs, hs);
+        const px = sp.x + c * along, py = sp.y + si * along;
+        const dx = v.x - px, dy = v.y - py, dist = Math.hypot(dx, dy);
+        const reach = SPIDER.bodyRadius + v.car.radius * 0.6;
+        if (dist >= reach) return;
+        sp.hitBy[actor.index] = race.time;
+        const nx = dist > 0.01 ? dx / dist : -si, ny = dist > 0.01 ? dy / dist : c;
+        const heavy = v.car.quirk === 'heavy';
+        const side = Math.cos(v.psi) * (sp.y - v.y) - Math.sin(v.psi) * (sp.x - v.x) > 0 ? -1 : 1;
+        const landed = AD.applyHit(race, actor, {
+            by: -1, x: px, y: py, weapon: 'spider', speed: heavy ? 0.55 : 0.35, disable: 1.0, spin: side * 1.2,
+            push: { x: nx, y: ny, m: 6 }, quiet: true
+        });
+        if (!landed) return;
+        v.x = px + nx * (reach + 0.4); v.y = py + ny * (reach + 0.4);
+        sp.hitAt = race.time;
+        if (actor.tally) actor.tally.spiderHits++;
+        AD.emit(race, 'spider_hit', { car: actor.index, x: px, y: py, feature: sp.id, heavy: heavy });
+    }
+
     AD.updateActorFeatures = function (race, actor, fs, dt) {
         if (!fs) return;
         advance(race, fs);
@@ -471,6 +568,7 @@
                     case 'pad': padStep(race, actor, f, fs); break;
                     case 'crate': crateStep(race, actor, f); break;
                     case 'animal': animalStep(race, actor, fs, f); break;
+                    case 'spider': spiderStep(race, actor, f); break;
                     case 'destructible': smashStep(race, actor, f); break;
                 }
             }
@@ -491,6 +589,16 @@
         const first = bucketOf(race.track, sample.s);
         let pull = 0, pullAt = Infinity, push = 0;
         const free = v.car.quirk === 'sturdy' || v.car.quirk === 'heavy';
+        for (const sp of fs.spiders) {
+            const ds = ((sp.s - sample.s) % length + length) % length;
+            if (ds < 20 || ds > 90) continue;
+            /* Where the spider will be when the car gets there. */
+            const then = { ax: sp.ax, ay: sp.ay, nx: sp.nx, ny: sp.ny, half: sp.half, walk: sp.walk, wait: sp.wait, turn: sp.turn, period: sp.period, phase: sp.phase };
+            poseSpider(then, race.time + ds / Math.max(12, v.vx));
+            if (Math.abs(then.lateral) > sample.halfWidth + 4) continue;
+            const gap = then.lateral - sample.offset;
+            if (Math.abs(gap) < 8) push += (gap >= 0 ? -1 : 1) * 3;
+        }
         for (let n = 0; n <= 3; n++) {
             const list = fs.buckets[(first + n) % BUCKETS];
             for (const f of list) {
@@ -515,7 +623,7 @@
     AD.validateFeatures = function (track, fs) {
         const reasons = [];
         const length = track.length;
-        const all = [].concat(fs.crates, fs.ramps, fs.pads, fs.destructibles, fs.crossings, fs.setpieces);
+        const all = [].concat(fs.crates, fs.ramps, fs.pads, fs.destructibles, fs.crossings, fs.setpieces, fs.spiders);
         for (const f of all) {
             if (!isFinite(f.x) || !isFinite(f.y)) reasons.push(f.kind + ' ' + f.id + ' has no position');
             if (f.kind !== 'ufo' && wrapDist(f.s, 0, length) < 40) reasons.push(f.kind + ' ' + f.id + ' within 40 m of the line');
