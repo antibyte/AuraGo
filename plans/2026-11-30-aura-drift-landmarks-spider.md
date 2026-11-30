@@ -9,6 +9,9 @@ User approved 10 VARCO Generate3D runs (2000 points) and spider variant B.
 billed). The user decided "lass die anderen modelle weg": `snowman`, `lucky_cat` and `cocoon_car` are dropped, so
 glacier and metro get no landmark and there is no cocoon decor. The shipped set is the spider plus six landmarks.
 Struck rows below are kept for the record; everything about cocoons in sections 2–5 no longer applies.
+Review fixes changed two rules: the ghost gets the same spider physics as the recorded run (only events and tally
+stay off), and the spider needs dry ground at both waiting spots, so Neon Harbour (sea along one road edge on the
+whole track) has no spider; its highlight is the sea serpent.
 
 ## 1. Models (7 shipped, 3 dropped)
 
