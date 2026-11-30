@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "synth": "4dccb605dd1b3dcf6775b919d4081ce7476d0a5c680e283678a110db8798a133",
+  "synth": "2646fd7dfe35942a68149e3dc2b251fbf7b5b4cbe2c0ad9abd1e031c16f6cf0b",
   "sfx": {
     "impact.light": [
       "sfx/impact-light-1.ogg",
@@ -74,6 +74,16 @@
     "animal.crab": [
       "sfx/animal-crab-1.ogg",
       "sfx/animal-crab-2.ogg"
+    ],
+    "spider.cross": [
+      "sfx/spider-cross-1.ogg",
+      "sfx/spider-cross-2.ogg",
+      "sfx/spider-cross-3.ogg"
+    ],
+    "spider.hit": [
+      "sfx/spider-hit-1.ogg",
+      "sfx/spider-hit-2.ogg",
+      "sfx/spider-hit-3.ogg"
     ],
     "amb.wind": [
       "sfx/amb-wind-1.ogg"
@@ -795,6 +805,12 @@
     {"path":"sfx/animal-llama-2.ogg","bytes":11728,"sha256":"0770fcdda05964a3f93aeb6d58c9984eb15d94c45e8280351cdb1a17133559a3","seconds":1.25,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/animal-crab-1.ogg","bytes":8810,"sha256":"7f7ccc47b80b6e7d5e00a9cd2fa98682208119cf9e126bad9d65a0380157f244","seconds":1,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/animal-crab-2.ogg","bytes":7882,"sha256":"ea0904a064310d23f419f66e166e00e1a4626503d658a163940c73c0834be57f","seconds":1,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-cross-1.ogg","bytes":17843,"sha256":"5ad006d1a497805e168d07b1f113271deca922cbeaf906c514daab41736b4f75","seconds":1.5,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-cross-2.ogg","bytes":17647,"sha256":"d0255c311c14cdd2e0f91773ca2c44730ea76dcdde304862639a6b8a778e7adb","seconds":1.5,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-cross-3.ogg","bytes":17918,"sha256":"2e3ecfab7ed3909d2f47401ebbde4b21e14c0b829b1d3f6f3f116296877c2ae1","seconds":1.5,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-hit-1.ogg","bytes":13553,"sha256":"977203ed593aa8f6e1be775e57dea5d8bd48e09179f958888eb392418c473e25","seconds":1.2,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-hit-2.ogg","bytes":13491,"sha256":"7a777e94fb0dd6ba7c5944c69cb65329caeb3baba2d716a96de7062cd6320873","seconds":1.2,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-hit-3.ogg","bytes":13478,"sha256":"aaf7055d22e7f287af2ba4c1b9ee1b248d26dbcc7f5ae1590601b666415cd96c","seconds":1.2,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/amb-wind-1.ogg","bytes":57417,"sha256":"566f037d57fd27f061d55533b040524e35c4e2a07bd02099a9a3d3ab14b5ff18","seconds":6,"channels":1,"loop":true,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/amb-sea-1.ogg","bytes":64029,"sha256":"e0831de3f779943bcfcb0a9890fe12aa9a24dbb31eb86b369fc28b8388f75cdb","seconds":6.5,"channels":1,"loop":true,"origin":"bsb-0265","member":"0265.ogg","license":"CC0-1.0"},
     {"path":"sfx/amb-forest-1.ogg","bytes":50218,"sha256":"8fd3ad4265936a2620a8fc9992f285d81f24ebcff6e155f00560df340c276110","seconds":5,"channels":1,"loop":true,"origin":"bsb-0100","member":"0100.ogg","license":"CC0-1.0"},

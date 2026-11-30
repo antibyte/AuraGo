@@ -155,6 +155,38 @@ def('animal.crab', 2, (v, r) => {
     }
     return [o];
 });
+// ---- giant spider ----
+const hissNoise = (r, n, lo, hi, q = 0.8) => filter(filter(white(n, r), 'bp', (lo + hi) / 2, q), 'hp', lo * 0.6);
+def('spider.cross', 3, (v, r) => {
+    const dur = 1.5, n = secs(dur), o = mk(n);
+    // many legs tapping fast on asphalt: dry ticks, denser and louder as the spider closes in
+    let t = 0.02; const base = 0.058 - v * 0.004;
+    while (t < dur - 0.25) {
+        const k = t / dur, g = 0.12 + 0.88 * Math.pow(k, 1.4), f = 2600 + 3200 * r() + 1200 * k;
+        addWrap(o, sum(secs(0.03), [noiseBurst(r, 0.014, 0.0016, { bp: f, q: 4 }), modal(1500 + 1400 * r(), [[1, 0.7, 0.008], [2.4, 0.3, 0.005]], secs(0.025))]), secs(t), g * (0.5 + 0.5 * r()));
+        if (r() < 0.55) addWrap(o, noiseBurst(r, 0.01, 0.0012, { bp: 3800 + 2500 * r(), q: 5 }), secs(t + 0.006 + 0.012 * r()), g * 0.5);
+        t += base * (1.15 - 0.55 * k) * (0.6 + 0.8 * r());
+    }
+    const hiss = hissNoise(r, n, 1800, 5200), thr = svf(white(n, r), 'bp', 190 + v * 25, 1.4), body = mk(n);
+    for (let i = 0; i < n; i++) { const tt = i / SR, k = tt / dur, e = Math.pow(Math.sin(Math.PI * Math.min(1, k * 0.95)), 1.3) * Math.min(1, tt / 0.15); body[i] = hiss[i] * e * (0.18 + 0.25 * k) * (0.7 + 0.3 * Math.sin(TAU * 7 * tt)) + thr[i] * e * 0.35; }
+    return [monoReverb(fadeEdges(sum(n, [scale(o, 0.9), body]), 0.004, 0.06), { size: 0.3, wet: 0.08 })];
+});
+def('spider.hit', 3, (v, r) => {
+    const dur = 1.2, n = secs(dur);
+    // hollow chitin thud and crunch
+    const thudF = 80 + v * 12, thud = thump(0.35, thudF * 1.8, thudF * 0.7, 0.05, 0.1, 1.4);
+    const shell = modal(210 + v * 30, [[1, 0.7, 0.07], [1.9, 0.5, 0.05], [3.1, 0.35, 0.04], [5.2, 0.2, 0.03]], n, { jitter: 0.02, r });
+    const raw = noiseBurst(r, 0.25, 0.05, { lp: 4200 }), crunch = mk(raw.length); let amp = 1;
+    for (let i = 0; i < raw.length; i++) { if (i % 200 === 0) amp = 0.2 + 0.8 * r(); crunch[i] = raw[i] * amp; }
+    const parts = [scale(thud, 0.9), scale(shell, 0.4), scale(crunch, 0.9), scale(noiseBurst(r, 0.03, 0.005, { hp: 1500 }), 0.7)];
+    for (let k = 0; k < 14; k++) add(parts[0], noiseBurst(r, 0.02, 0.004, { bp: 1500 + 3500 * r(), q: 3 }), 0.03 + 0.25 * Math.pow(r(), 1.5), 0.3 * r());
+    // angry hiss-screech falling in pitch
+    const sn = secs(0.85), start = 0.12, fS = 2900 + v * 300, fE = 1000 + v * 80, noise = white(sn, r);
+    const screech = svf(noise, 'bp', i => { const k = i / sn; return fS + (fE - fS) * Math.pow(k, 0.7); }, 3.5), hiss = hissNoise(r, sn, 2000, 6500, 0.6), s = mk(sn);
+    for (let i = 0; i < sn; i++) { const tt = i / SR, k = i / sn, e = Math.min(1, tt / 0.05) * Math.pow(1 - k, 1.3) * (0.75 + 0.25 * Math.sin(TAU * 38 * tt)); s[i] = (screech[i] * 1.3 + hiss[i] * 0.35) * e; }
+    const voice = mk(n); add(voice, s, start, 0.75); parts.push(voice);
+    return [monoReverb(filter(softClip(sum(n, parts), 1.4), 'lp', 9000), { size: 0.35, wet: 0.1 })];
+});
 // ---- ambience (seamless loops) ----
 const finishLoop = (x, xf) => [loopify(x, xf)];
 def('amb.wind', 1, (v, r) => {
