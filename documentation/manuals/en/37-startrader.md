@@ -172,7 +172,12 @@ The admin office belongs to the faction that owns the system. Its tabs cover:
 
 - **Legal standing**: your fines and bounties with this faction, and the fine you can pay here (see The law).
 - **Reputation**: your standing with each faction and pirate clan, from hated to allied.
-- **Bank**: your debt, the credit available, a loan and repayments. The interest is 0.4 per cent of the debt for every day, compounded.
+- **Bank**: your debt, the credit available, a loan and repayments. The interest is variable. It is charged every day on your whole debt.
+  The rate depends on the bank that holds your debt. Corporate and commune banks are cheapest, military banks dearest. It also depends on how heavily
+  you are in debt compared with what you own, on your trade rank, on your standing with that bank's faction, on war and on your notoriety.
+  A bank whose faction is at war charges more. The rate is usually between about 0.1 and 0.6 per cent per day (limits 0.08 to 1.2 per cent).
+  The bank card shows your current rate, **Your rate**, and the lender. It also shows the rate this bank would charge you, **Rate here**.
+  Borrowing at a bank moves your whole debt to it. If another bank offers a lower rate, **Refinance here** moves your debt there without a fee.
 - **Bounties**: collect the bounties of the pirates you brought down.
 - **Letters of marque**: offered only while this faction is at war.
 - **Insurance**: a policy for 30 days (see Death and insurance).
@@ -387,7 +392,8 @@ survives.
 
 ### Scans, fines and bounties
 
-- Police scan ships in their space. If you carry contraband, it can be found. You may comply, bribe them, run or
+- Police scan ships in their space. If you carry contraband, it can be found. Police scan you more often when your notoriety is high.
+  Goods under embargo count as contraband in a scan, just like illegal goods. You may comply, bribe them, run or
   fight. Refusing a scan is itself a crime. Hidden compartments can hide some contraband.
 - **Fines** are paid at the admin office of the faction. When you are wanted by a faction, paying there also
   settles 1.25 times the bounty. Paying at another faction's office costs 10 per cent more.
@@ -439,9 +445,21 @@ Each faction and each pirate clan has its own reputation for you, from −100 to
 faction raises your reputation with it; crimes and attacks lower it. Reputation changes the prices of a port's
 shipyard and decides which hulls you may buy.
 
+**Notoriety** is how well the law knows your name. It rises with crimes that have witnesses: piracy most, then murder and attacks on police, and a little for assault. Open bounties raise it too. It fades slowly, by one point every ten days.
+
+Notoriety has advantages. Pirates respect you and attack you less often, and their tolls are lower. Bluffing works better. Traders give in sooner when you demand their cargo. Fences pay more for stolen goods in a back room.
+
+It has costs too. Police scan you more often. Bounty hunters find you more often; from a high notoriety they find you even when you are only an offender. Loans cost more.
+
+The Ship tab shows your notoriety, its level (from unknown up to infamous) and the effects with their size.
+
 The factions are at peace, at war or somewhere between: hostile, friendly, allied and so on. Every ten days a
 faction may declare war, make peace, sign a trade pact or an alliance, or lose a border system to its enemy. War
 changes the prices of the goods it needs. The news tells you about each change.
+
+**Wars** now affect you directly. At ports of a faction at war, fuel costs 20 per cent more, repairs 25 per cent more and insurance 50 per cent more. The hub header shows **At war with ...** for the port's faction. A port turns you away in two cases. The first is when you carry a letter of marque against its faction. The second is when you are allied with its enemy (a standing of 60 or more) while your standing with the port's faction is below 20.
+
+A privateer contract ends when its war ends. You are paid for the kills you made, the contract's letter of marque is withdrawn, and there is no penalty.
 
 Your ranks follow your career: the trade rank grows with your lifetime profit, and the combat rank with your
 kills. The Ship tab shows both, and the log records what happened.
@@ -486,7 +504,7 @@ days. Buying again while it is in force adds 30 days.
 ## Money: loans, gate pass and the charter
 
 - **Loans** from the admin bank: at least 100 credits, up to a limit that depends on your net worth and your trade
-  rank. The interest is 0.4 per cent of the debt for every day. You can repay part of the debt or all of it.
+  rank. The interest is variable and charged every day on your whole debt. It is usually between about 0.1 and 0.6 per cent per day. The rate depends on the bank that holds your debt, on your debt compared with what you own, on your trade rank, on your standing with that bank's faction, on war and on your notoriety. Details are under Bank in the admin office. You can repay part of the debt or all of it.
 - **Gate pass**: 150 000 credits, bought at an admin office of a port with tech level 6 or higher.
 - **Trade Dynasty charter**: 25 000 000 credits, bought at an admin office of a port with tech level 8 or higher, or
   of a faction's capital. You need a reputation of at least zero with the faction that owns the system, a clean or

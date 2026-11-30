@@ -66,7 +66,6 @@
   "startrader.admin.bank": "Bank",
   "startrader.admin.debt": "Schulden",
   "startrader.admin.loan_limit": "Verfügbares Darlehen",
-  "startrader.admin.interest_label": "Zinsen",
   "startrader.admin.interest": "{pct} % pro Tag",
   "startrader.admin.loan": "Darlehen aufnehmen",
   "startrader.admin.loaned": "Darlehen über {amount} ausgezahlt.",
@@ -133,5 +132,18 @@
   "startrader.admin.cond_rep": "Ansehen beim Systemeigner mindestens 0",
   "startrader.admin.cond_legal": "Kein Haftbefehl gegen dich",
   "startrader.admin.cond_debt": "Keine Schulden",
-  "startrader.admin.cond_no_credits": "Credits: {cr}"
+  "startrader.admin.cond_no_credits": "Credits: {cr}",
+  "startrader.cantina.route_one": "Reise: 1 Sprung, {days} T",
+  "startrader.admin.rate_now": "Dein Zins",
+  "startrader.admin.lender": "Kreditgeber",
+  "startrader.admin.rate_here": "Zins hier",
+  "startrader.admin.rate_drivers": "Bestimmt durch: {list}",
+  "startrader.admin.rate_drv_leverage": "Schuldenlast",
+  "startrader.admin.rate_drv_rank": "Handelsrang",
+  "startrader.admin.rate_drv_rep": "Ansehen",
+  "startrader.admin.rate_drv_war": "Krieg",
+  "startrader.admin.rate_drv_notoriety": "Bekanntheit",
+  "startrader.admin.rate_moves": "Ein Darlehen hier verlegt deine gesamten Schulden zu dieser Bank.",
+  "startrader.admin.refinance": "Hier umschulden",
+  "startrader.admin.refinanced": "Schulden zu dieser Bank verlegt: {pct} % pro Tag."
 }

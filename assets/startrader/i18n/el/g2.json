@@ -66,7 +66,6 @@
   "startrader.admin.bank": "Τράπεζα",
   "startrader.admin.debt": "Χρέος",
   "startrader.admin.loan_limit": "Διαθέσιμη πίστωση",
-  "startrader.admin.interest_label": "Τόκος",
   "startrader.admin.interest": "{pct} % την ημέρα",
   "startrader.admin.loan": "Λήψη δανείου",
   "startrader.admin.loaned": "Εκταμιεύτηκε δάνειο {amount}.",
@@ -133,5 +132,18 @@
   "startrader.admin.cond_rep": "Υπόληψη στον ιδιοκτήτη του συστήματος τουλάχιστον 0",
   "startrader.admin.cond_legal": "Κανένα ένταλμα εναντίον σου",
   "startrader.admin.cond_debt": "Κανένα χρέος",
-  "startrader.admin.cond_no_credits": "Πιστώσεις: {cr}"
+  "startrader.admin.cond_no_credits": "Πιστώσεις: {cr}",
+  "startrader.cantina.route_one": "Ταξίδι: 1 άλμα, {days} ημ.",
+  "startrader.admin.rate_now": "Το επιτόκιό σου",
+  "startrader.admin.lender": "Δανειστής",
+  "startrader.admin.rate_here": "Επιτόκιο εδώ",
+  "startrader.admin.rate_drivers": "Καθορίζεται από: {list}",
+  "startrader.admin.rate_drv_leverage": "βάρος χρέους",
+  "startrader.admin.rate_drv_rank": "εμπορικός βαθμός",
+  "startrader.admin.rate_drv_rep": "υπόληψη",
+  "startrader.admin.rate_drv_war": "πόλεμος",
+  "startrader.admin.rate_drv_notoriety": "φήμη",
+  "startrader.admin.rate_moves": "Αν δανειστείς εδώ, όλο σου το χρέος μεταφέρεται σε αυτή την τράπεζα.",
+  "startrader.admin.refinance": "Αναχρηματοδότηση εδώ",
+  "startrader.admin.refinanced": "Το χρέος μεταφέρθηκε σε αυτή την τράπεζα με {pct} % την ημέρα."
 }

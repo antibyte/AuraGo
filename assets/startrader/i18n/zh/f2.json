@@ -44,6 +44,8 @@
   "startrader.hub.tabShort.status": "飞船",
   "startrader.hub.launch": "起飞",
   "startrader.hub.tech": "科技 {n}",
+  "startrader.hub.at_war": "与{faction}交战中",
+  "startrader.hub.at_war_more": "与{faction}交战中 +{n}",
   "startrader.hub.unclaimed": "无主",
   "startrader.hub.closed": "本港口已关闭",
   "startrader.hub.cargo": "货物",

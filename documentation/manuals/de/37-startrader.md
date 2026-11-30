@@ -176,7 +176,13 @@ Das Verwaltungsbüro gehört der Fraktion, der das System gehört. Seine Reiter 
 
 - **Rechtsstatus**: deine Bußgelder und Kopfgelder bei dieser Fraktion und das Bußgeld, das du hier bezahlen kannst (siehe Das Gesetz).
 - **Ruf**: dein Ansehen bei jeder Fraktion und jedem Piratenclan, von verhasst bis verbündet.
-- **Bank**: deine Schulden, der verfügbare Kredit, ein Darlehen und Rückzahlungen. Die Zinsen betragen täglich 0,4 % der Schulden, mit Zinseszins.
+- **Bank**: deine Schulden, der verfügbare Kredit, ein Darlehen und Rückzahlungen. Die Zinsen sind veränderlich. Sie werden jeden Tag
+  auf deine ganze Schuld berechnet. Der Satz hängt von der Bank ab, die deine Schulden hält: Banken der Konzerne und der Kommunen sind am
+  günstigsten, Militärbanken am teuersten. Er hängt außerdem davon ab, wie stark du verschuldet bist im Vergleich zu dem, was du besitzt, von
+  deinem Handelsrang, von deinem Ruf bei der Fraktion dieser Bank, vom Krieg und von deiner Bekanntheit. Eine Bank, deren Fraktion im Krieg
+  ist, verlangt mehr. Der Satz liegt meist bei etwa 0,1 bis 0,6 % pro Tag (Grenzen 0,08 bis 1,2 %). Die Bankkarte zeigt deinen aktuellen
+  Zinssatz und den Geldgeber. Sie zeigt auch den Satz, den diese Bank dir berechnen würde. Ein Darlehen bei einer Bank verschiebt deine
+  ganze Schuld zu ihr. Bietet eine andere Bank einen niedrigeren Satz, schiebt ein Knopf dort deine Schulden ohne Gebühr dorthin.
 - **Kopfgelder**: Hol dir die Kopfgelder der Piraten, die du erledigt hast.
 - **Kaperbriefe**: nur angeboten, solange diese Fraktion im Krieg ist.
 - **Versicherung**: eine Police für 30 Tage (siehe Tod und Versicherung).
@@ -396,7 +402,8 @@ wenn das Opfer überlebt.
 
 ### Kontrollen, Bußgelder und Kopfgelder
 
-- Die Polizei kontrolliert Schiffe in ihrem Raum. Hast du Schmuggelware dabei, kann sie gefunden werden. Du kannst dich fügen,
+- Die Polizei kontrolliert Schiffe in ihrem Raum. Hast du Schmuggelware dabei, kann sie gefunden werden. Bei hoher Bekanntheit kontrolliert die Polizei dich häufiger.
+  Waren unter Embargo gelten bei einer Kontrolle als Schmuggelware, genau wie illegale Waren. Du kannst dich fügen,
   die Polizei bestechen, fliehen oder kämpfen. Eine verweigerte Kontrolle ist selbst eine Straftat. Versteckte Laderäume können
   manche Schmuggelware verbergen.
 - **Bußgelder** zahlst du im Verwaltungsbüro der Fraktion. Bist du bei einer Fraktion gesucht, deckt die Zahlung dort auch das
@@ -448,9 +455,21 @@ Jede Fraktion und jeder Piratenclan hat ihren eigenen Ruf bei dir, von −100 bi
 bei ihr; Verbrechen und Angriffe senken ihn. Der Ruf verändert die Preise der Werft eines Hafens und bestimmt, welche Rümpfe du
 kaufen darfst.
 
+**Bekanntheit** ist, wie gut das Gesetz deinen Namen kennt. Sie steigt mit Verbrechen, die Zeugen haben: am meisten durch Piraterie, dann durch Mord und Angriffe auf Polizisten, ein wenig durch Körperverletzung. Auch offene Kopfgelder erhöhen sie. Sie verblasst langsam, um einen Punkt alle zehn Tage.
+
+Bekanntheit hat Vorteile. Piraten respektieren dich und greifen dich seltener an, und ihre Wegzölle sind niedriger. Bluffen gelingt öfter. Händler geben schneller nach, wenn du ihre Fracht verlangst. Hehler zahlen im Hinterraum mehr für gestohlene Waren.
+
+Sie hat aber auch Nachteile. Die Polizei kontrolliert dich häufiger. Kopfgeldjäger finden dich öfter; bei hoher Bekanntheit finden sie dich auch, wenn du nur Bußgeldschuldner bist. Darlehen kosten mehr.
+
+Der Reiter Schiff zeigt deine Bekanntheit, ihre Stufe (von kaum bekannt bis zum berüchtigtsten Grad) und die Wirkungen mit ihrer Stärke.
+
 Die Fraktionen sind im Frieden, im Krieg oder dazwischen: feindselig, freundlich, verbündet und so weiter. Alle zehn Tage kann eine
 Fraktion den Krieg erklären, Frieden schließen, einen Handelspakt oder ein Bündnis schließen oder ein Grenzsystem an ihren Feind
 verlieren. Krieg verändert die Preise der Waren, die er braucht. Die Nachrichten berichten über jede Änderung.
+
+**Kriege** wirken sich jetzt direkt auf dich aus. In Häfen einer Fraktion, die im Krieg ist, kostet Treibstoff 20 % mehr, Reparaturen 25 % mehr und Versicherung 50 % mehr. Die Kopfzeile des Hafens zeigt, dass die Fraktion des Hafens im Krieg ist, und mit wem. Ein Hafen weist dich in zwei Fällen ab: wenn du einen Kaperbrief gegen seine Fraktion trägst, oder wenn du mit ihrem Feind verbündet bist (Ruf 60 oder mehr), während dein Ruf bei der Fraktion des Hafens unter 20 liegt.
+
+Ein Kaperauftrag endet, wenn sein Krieg endet. Du wirst für die Abschüsse bezahlt, die du gemacht hast, der Kaperbrief des Auftrags wird zurückgezogen, und es gibt keine Strafe.
 
 Deine Ränge folgen deiner Karriere: Der Handelsrang wächst mit deinem Gesamtgewinn, der Kampfrang mit deinen Abschüssen. Der
 Reiter Schiff zeigt beide, und das Logbuch hält fest, was passiert ist.
@@ -495,7 +514,7 @@ du sie erneut, während sie gilt, kommen 30 Tage hinzu.
 ## Geld: Darlehen, Torpass und Charter
 
 - **Darlehen** bei der Verwaltungsbank: mindestens 100 Kredit, bis zu einer Grenze, die von deinem Nettovermögen und deinem Handelsrang
-  abhängt. Die Zinsen betragen täglich 0,4 % der Schulden. Du kannst einen Teil oder alles zurückzahlen.
+  abhängt. Die Zinsen sind veränderlich und werden jeden Tag auf deine ganze Schuld berechnet. Meist liegen sie bei etwa 0,1 bis 0,6 % pro Tag. Der Satz hängt von der Bank ab, die deine Schulden hält, von deiner Schuld im Vergleich zu deinem Besitz, von deinem Handelsrang, von deinem Ruf bei der Fraktion der Bank, vom Krieg und von deiner Bekanntheit. Details stehen unter Bank im Reiter Verwaltung. Du kannst einen Teil oder alles zurückzahlen.
 - **Torpass**: 150 000 Kredit, gekauft im Verwaltungsbüro eines Hafens mit Techniklevel 6 oder höher.
 - **Handelsdynastie-Charter**: 25 000 000 Kredit, gekauft im Verwaltungsbüro eines Hafens mit Techniklevel 8 oder höher oder im
   Verwaltungsbüro der Hauptstadt einer Fraktion. Du brauchst einen Ruf von mindestens null bei der Fraktion, der das System gehört,

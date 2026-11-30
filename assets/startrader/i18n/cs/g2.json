@@ -66,7 +66,6 @@
   "startrader.admin.bank": "Banka",
   "startrader.admin.debt": "Dluh",
   "startrader.admin.loan_limit": "Dostupný úvěr",
-  "startrader.admin.interest_label": "Úrok",
   "startrader.admin.interest": "{pct} % denně",
   "startrader.admin.loan": "Vzít půjčku",
   "startrader.admin.loaned": "Půjčka {amount} vyplacena.",
@@ -133,5 +132,18 @@
   "startrader.admin.cond_rep": "Postavení u vlastníka systému alespoň 0",
   "startrader.admin.cond_legal": "Žádný zatykač na tebe",
   "startrader.admin.cond_debt": "Žádný dluh",
-  "startrader.admin.cond_no_credits": "Kredity: {cr}"
+  "startrader.admin.cond_no_credits": "Kredity: {cr}",
+  "startrader.cantina.route_one": "Cesta: 1 skok, {days} d",
+  "startrader.admin.rate_now": "Tvůj úrok",
+  "startrader.admin.lender": "Věřitel",
+  "startrader.admin.rate_here": "Úrok zde",
+  "startrader.admin.rate_drivers": "Určuje: {list}",
+  "startrader.admin.rate_drv_leverage": "zadluženost",
+  "startrader.admin.rate_drv_rank": "obchodní hodnost",
+  "startrader.admin.rate_drv_rep": "reputace",
+  "startrader.admin.rate_drv_war": "válka",
+  "startrader.admin.rate_drv_notoriety": "pověst",
+  "startrader.admin.rate_moves": "Půjčka zde převede celý tvůj dluh k této bance.",
+  "startrader.admin.refinance": "Refinancovat zde",
+  "startrader.admin.refinanced": "Dluh převeden k této bance za {pct} % denně."
 }

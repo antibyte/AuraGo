@@ -377,14 +377,18 @@
         const info = sim.info;
         let p = 0;
         let fugitive = false;
+        const noto = ST.player && typeof ST.player.notoriety === 'function' ? ST.player.notoriety(world) : 0;
+        let offender = 0;
         ST.factions.list(info.seed, sim.g).forEach(function (f) {
             const st = H().lawState(world, f.key);
+            if (st === 'offender' && noto >= 50) offender = 0.08;
             if (st !== 'wanted' && st !== 'fugitive') return;
             const rec = (world.player.legal && world.player.legal[f.key]) || {};
             p += (st === 'fugitive' ? 2 : 1) * 0.15 + (rec.bounty || 0) / 20000;
             if (st === 'fugitive') fugitive = true;
         });
-        p = Math.min(0.6, p);
+        // notoriety x(1 + n/50) for a wanted player; from n >= 50 a mere offender draws a small flat chance
+        p = Math.min(0.6, p * (1 + noto / 50) + offender);
         if (!(p > 0) || !r.chance(p)) return;
         const n = fugitive && info.danger >= 2 ? 2 : 1;
         for (let i = 0; i < n; i++) {

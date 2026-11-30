@@ -66,7 +66,6 @@
   "startrader.admin.bank": "Bank",
   "startrader.admin.debt": "Debt",
   "startrader.admin.loan_limit": "Credit available",
-  "startrader.admin.interest_label": "Interest",
   "startrader.admin.interest": "{pct} % per day",
   "startrader.admin.loan": "Take a loan",
   "startrader.admin.loaned": "Loan of {amount} paid out.",
@@ -133,5 +132,18 @@
   "startrader.admin.cond_rep": "Standing with the system owner 0 or better",
   "startrader.admin.cond_legal": "No warrant against you",
   "startrader.admin.cond_debt": "No debt",
-  "startrader.admin.cond_no_credits": "Credits: {cr}"
+  "startrader.admin.cond_no_credits": "Credits: {cr}",
+  "startrader.cantina.route_one": "Trip: 1 jump, {days} d",
+  "startrader.admin.rate_now": "Your rate",
+  "startrader.admin.lender": "Lender",
+  "startrader.admin.rate_here": "Rate here",
+  "startrader.admin.rate_drivers": "Set by: {list}",
+  "startrader.admin.rate_drv_leverage": "debt load",
+  "startrader.admin.rate_drv_rank": "trade rank",
+  "startrader.admin.rate_drv_rep": "standing",
+  "startrader.admin.rate_drv_war": "war",
+  "startrader.admin.rate_drv_notoriety": "notoriety",
+  "startrader.admin.rate_moves": "Borrowing here moves your whole debt to this bank.",
+  "startrader.admin.refinance": "Refinance here",
+  "startrader.admin.refinanced": "Debt moved to this bank at {pct} % per day."
 }

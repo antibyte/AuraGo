@@ -44,6 +44,8 @@
   "startrader.hub.tabShort.status": "Skepp",
   "startrader.hub.launch": "Starta",
   "startrader.hub.tech": "Tek {n}",
+  "startrader.hub.at_war": "I krig med {faction}",
+  "startrader.hub.at_war_more": "I krig med {faction} +{n}",
   "startrader.hub.unclaimed": "Oägd",
   "startrader.hub.closed": "Stängt i den här hamnen",
   "startrader.hub.cargo": "Last",

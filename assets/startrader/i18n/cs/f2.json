@@ -44,6 +44,8 @@
   "startrader.hub.tabShort.status": "Loď",
   "startrader.hub.launch": "Vzlétnout",
   "startrader.hub.tech": "Tech {n}",
+  "startrader.hub.at_war": "Ve válce s frakcí {faction}",
+  "startrader.hub.at_war_more": "Ve válce s frakcí {faction} +{n}",
   "startrader.hub.unclaimed": "Bez vlastníka",
   "startrader.hub.closed": "V tomto přístavu zavřeno",
   "startrader.hub.cargo": "Náklad",

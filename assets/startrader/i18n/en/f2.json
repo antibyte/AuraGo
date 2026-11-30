@@ -44,6 +44,8 @@
   "startrader.hub.tabShort.status": "Ship",
   "startrader.hub.launch": "Launch",
   "startrader.hub.tech": "Tech {n}",
+  "startrader.hub.at_war": "At war with {faction}",
+  "startrader.hub.at_war_more": "At war with {faction} +{n}",
   "startrader.hub.unclaimed": "Unclaimed",
   "startrader.hub.closed": "Closed at this port",
   "startrader.hub.cargo": "Cargo",

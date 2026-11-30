@@ -44,6 +44,8 @@
   "startrader.hub.tabShort.status": "Statek",
   "startrader.hub.launch": "Start",
   "startrader.hub.tech": "Tech {n}",
+  "startrader.hub.at_war": "Wojna z {faction}",
+  "startrader.hub.at_war_more": "Wojna z {faction} +{n}",
   "startrader.hub.unclaimed": "Niczyje",
   "startrader.hub.closed": "Zamknięte w tym porcie",
   "startrader.hub.cargo": "Ładunek",

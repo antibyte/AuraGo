@@ -393,6 +393,7 @@
   "startrader.log.gate": "Πέρασες την πύλη προς το {system}.",
   "startrader.log.charter": "Αγόρασες το Μεγάλο Καταστατικό. Η εμπορική σου αυτοκρατορία ολοκληρώθηκε.",
   "startrader.log.loan": "Πήρες δάνειο {cr}.",
+  "startrader.log.refinanced": "Μετέφερες το χρέος σου σε φθηνότερη τράπεζα με {rate} % την ημέρα.",
   "startrader.log.repay": "Εξόφλησες {cr} από το χρέος σου.",
   "startrader.log.insured": "Αγόρασες ασφαλιστήριο πλοίου για {cr}.",
   "startrader.log.ship_bought": "Αγορά νέου πλοίου: {hull}.",

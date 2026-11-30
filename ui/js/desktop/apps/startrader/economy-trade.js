@@ -31,8 +31,16 @@
             rest -= n;
         });
         if (rest > 0) segs.push({ kind: 'clean', n: rest, f: 1 });
-        if (hot > 0) segs.push({ kind: 'hot', n: hot, f: core().hotFactor(ctx, gs) });
+        if (hot > 0) segs.push({ kind: 'hot', n: hot, f: hotSaleFactor(ctx, gs, world) });
         return { segs: segs, unmarked: unmarked, marked: marked, held: e.qty };
+    }
+
+    // The fence in a back room pays 0.9 for hot goods, up to +0.08 more for a notorious seller (n/100); the front counter never.
+    function hotSaleFactor(ctx, gs, world) {
+        const f = core().hotFactor(ctx, gs);
+        const k = ST.economy && ST.economy.K;
+        if (!k || f !== k.HOT_BACK || !ST.player || typeof ST.player.notoriety !== 'function') return f;
+        return f + 0.08 * ST.player.notoriety(world) / 100;
     }
 
     function buyPrices(ctx, gs, stock, sp, count) {
@@ -258,6 +266,7 @@
         quote: quote,
         trade: trade,
         haggle: haggle,
-        legality: legality
+        legality: legality,
+        hotSaleFactor: hotSaleFactor
     });
 })(typeof window !== 'undefined' ? window : globalThis);

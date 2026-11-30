@@ -393,6 +393,7 @@
   "startrader.log.gate": "Durch das Tor nach {system} geflogen.",
   "startrader.log.charter": "Du hast die Große Charta gekauft. Dein Handelsimperium ist vollendet.",
   "startrader.log.loan": "Ein Darlehen von {cr} aufgenommen.",
+  "startrader.log.refinanced": "Schulden zu einer günstigeren Bank verlegt: {rate} % pro Tag.",
   "startrader.log.repay": "{cr} deiner Schuld zurückgezahlt.",
   "startrader.log.insured": "Eine Schiffsversicherung für {cr} abgeschlossen.",
   "startrader.log.ship_bought": "Ein neues Schiff gekauft: {hull}.",

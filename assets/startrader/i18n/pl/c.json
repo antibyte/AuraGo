@@ -393,6 +393,7 @@
   "startrader.log.gate": "Przejście przez bramę do {system}.",
   "startrader.log.charter": "Kupiono Kartę Dynastii Handlowej. Twoje imperium handlowe jest kompletne.",
   "startrader.log.loan": "Zaciągnięto pożyczkę: {cr}.",
+  "startrader.log.refinanced": "Twój dług został przeniesiony do tańszego banku: {rate} % dziennie.",
   "startrader.log.repay": "Spłacono {cr} długu.",
   "startrader.log.insured": "Wykupiono polisę na statek za {cr}.",
   "startrader.log.ship_bought": "Kupiono nowy statek: {hull}.",

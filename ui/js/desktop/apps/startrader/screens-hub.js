@@ -233,6 +233,24 @@
             return row;
         }
 
+        // "At war with X" (+N more) when the port's owner fights; null in peace or without an owner.
+        function warBadge(d) {
+            const m = /^g(\d+)-f(\d+)$/.exec(d.ownerKey || '');
+            if (!m) return null;
+            const state = safe(() => ST.world.diplo(d.world, Number(m[1])), null);
+            const enemies = state ? safe(() => ST.diplomacy.enemiesOf(state, Number(m[2])), []) : [];
+            if (!enemies || !enemies.length) return null;
+            const first = safe(() => ST.factions.get(d.world.seed, 'g' + m[1] + '-f' + enemies[0]), null);
+            const name = first && first.name ? first.name : 'g' + m[1] + '-f' + enemies[0];
+            const label = enemies.length > 1
+                ? fill('startrader.hub.at_war_more', { faction: name, n: enemies.length - 1 })
+                : fill('startrader.hub.at_war', { faction: name });
+            const node = kit.badge(label, 'bad');
+            node.classList.add('stt-hub__war');
+            node.title = label;
+            return node;
+        }
+
         function factionBlock(d) {
             const block = el('div', { className: 'stt-hub__faction' });
             const f = d.faction;
@@ -250,6 +268,8 @@
             badges.appendChild(kit.badge(t('startrader.law.status.' + state), LAW_TONE[state] || 'neutral'));
             const rep = safe(() => ST.player.rep(d.world, d.ownerKey), 0);
             badges.appendChild(kit.badge(fmt.signed(rep), rep > 0 ? 'good' : (rep < 0 ? 'bad' : 'neutral')));
+            const war = warBadge(d);
+            if (war) badges.appendChild(war);
             info.appendChild(badges);
             block.appendChild(info);
             return block;

@@ -1497,4 +1497,92 @@ await check('eco-hold-size-pays', () => {
     assert.ok(b >= 1.5 * a, 'a 220 hold earns clearly more than a 10 hold: ' + b + ' vs ' + a);
 });
 
+// ---- variable loans and war costs --------------------------------------------------------------
+
+const capGov = (key) => ST.galaxy.dock(SEED, ST.factions.get(SEED, key).capitalDock).government;
+const peaceOf = (w) => { const st = ST.world.diplo(w, 27); st.wars = []; return w; };
+
+await check('eco-loan-rate-formula', () => {
+    const w = peaceOf(fresh());
+    const p = w.player;
+    const key = 'g27-f0';
+    assert.equal(capGov(key), 'corporate');
+    p.debt = 0;
+    p.credits = 1000;
+    p.rep[key] = 0;
+    near(ST.player.loanRate(w, key), 0.2 * (1 + ST.player.ranks(w).notoriety / 200) * (1 - 0.04 * ST.player.ranks(w).trade.index), 0.002, 'corporate base without debt');
+    // base by government
+    const base = (k) => ST.player.loanQuote(w, k).rate;
+    assert.ok(base('g27-f0') < base('g27-f2') && base('g27-f2') < base('g27-f6'), 'corporate < democracy < monarchy');
+    assert.equal(capGov('g27-f3'), 'military');
+    assert.ok(base('g27-f3') > base('g27-f6'), 'military asks the most at peace');
+    assert.equal(ST.player.loanRate(w, null), base(null), 'a neutral bank uses the other base');
+    // leverage raises the rate
+    const r0 = base(key);
+    p.debt = 50000;
+    p.credits = 200000;
+    const r1 = base(key);
+    assert.ok(r1 > r0, 'debt raises the rate');
+    const lev = 50000 / (50000 + Math.max(0, ST.player.netWorth(w)));
+    near(ST.player.loanQuote(w, key).factors.leverage, 1 + 1.5 * lev, 1e-9);
+    // standing and rank lower it
+    p.rep[key] = 50;
+    assert.ok(base(key) < r1, 'standing lowers the rate');
+    near(ST.player.loanQuote(w, key).factors.rep, 1 - 50 / 250, 1e-9);
+    p.rep[key] = 0;
+    p.stats.profit = 1e9;
+    assert.ok(ST.player.ranks(w).trade.index > 0);
+    near(ST.player.loanQuote(w, key).factors.rank, 1 - 0.04 * ST.player.ranks(w).trade.index, 1e-9);
+    p.stats.profit = 0;
+    // notoriety raises it
+    p.heat = 80;
+    near(ST.player.loanQuote(w, key).factors.notoriety, 1 + (ST.player.notoriety ? ST.player.notoriety(w) : ST.player.ranks(w).notoriety) / 200, 1e-9);
+    assert.ok(base(key) > r1, 'notoriety raises the rate');
+    p.heat = 0;
+    // clamps
+    p.debt = 0;
+    p.rep[key] = 100;
+    p.stats.profit = 1e12;
+    assert.ok(base(key) >= 0.08);
+    p.rep[key] = -100;
+    p.debt = 2e8;
+    p.credits = 0;
+    p.heat = 100;
+    p.stats.profit = 0;
+    assert.equal(base('g27-f3'), 1.2, 'upper clamp');
+});
+
+await check('eco-loan-rate-war', () => {
+    const w = peaceOf(fresh());
+    w.player.debt = 1000;
+    const calm = ST.player.loanRate(w, 'g27-f3');
+    ST.world.diplo(w, 27).wars = [{ a: 3, b: 1, since: 1, exhaustion: 10 }];
+    near(ST.player.loanRate(w, 'g27-f3') / calm, 1.25, 0.01, 'the lender at war asks 25 % more');
+    near(ST.player.loanQuote(w, 'g27-f3').factors.war, 1.25, 1e-9);
+    assert.equal(ST.player.loanQuote(w, 'g27-f0').factors.war, 1, 'a lender at peace is unaffected');
+});
+
+await check('eco-war-surcharges', () => {
+    const dock = DOCKS.find((d) => d.clan === null && d.services.admin && d.services.shipyard >= 1 && ST.diplomacy.ownerKey(SEED, ST.world.diplo(fresh(), 27), ST.galaxy.parseId(d.systemId).s) === 'g27-f3');
+    assert.ok(dock, 'a dock of the military faction with a shipyard and an admin office');
+    const w = fresh();
+    dockAt(w, dock);
+    const st = ST.world.diplo(w, 27);
+    st.wars = [{ a: 3, b: 1, since: 1, exhaustion: 10 }];
+    w.player.ship.hp = 1;
+    const war = ST.player.prices(w, dock);
+    st.wars = [];
+    const peace = ST.player.prices(w, dock);
+    assert.ok(war.fuel > peace.fuel, 'fuel costs more in war: ' + war.fuel + ' vs ' + peace.fuel);
+    near(war.fuel, peace.fuel * 1.2, 1.1, 'x1.2 up to the two roundings');
+    near(war.repair / peace.repair, 1.25, 0.01, 'repairs 25 % more');
+    near(war.insurance / peace.insurance, 1.5, 0.01, 'insurance 50 % more');
+});
+
+await check('eco-cantina-route-one', () => {
+    const g2 = readFragment('g2');
+    assert.equal(g2['startrader.cantina.route_one'], 'Trip: 1 jump, {days} d');
+    assert.ok(g2['startrader.cantina.route'].includes('jumps'));
+});
+
 summary();

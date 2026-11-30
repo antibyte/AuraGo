@@ -1721,6 +1721,13 @@
     color: var(--stt-g-ink-dim);
 }
 
+.stt-app .stt-status .stt-status-effects {
+    margin: 4px 0 0;
+    padding: 0 0 0 16px;
+    font-size: 11px;
+    color: var(--stt-g-ink-dim);
+}
+
 .stt-app .stt-status .stt-status-career {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

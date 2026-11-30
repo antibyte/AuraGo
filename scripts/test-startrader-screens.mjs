@@ -717,6 +717,10 @@ await gate('cantina-card', ['screens-cantina'], async () => {
     card = ST.screens.cantina.card(there, m);
     assert.deepStrictEqual(asked, ['g1-s2', 'g1-s9']);
     assert.deepStrictEqual({ ...card.trip }, { here: false, jumps: 7, days: 12.3, late: false });
+    assert.equal(ST.screens.cantina.routeKey(card.trip), 'startrader.cantina.route');
+    need = { jumps: 1, days: 4.3, ok: true };
+    assert.equal(ST.screens.cantina.routeKey(ST.screens.cantina.card(there, m).trip), 'startrader.cantina.route_one', 'one jump has its own line');
+    need = { jumps: 7, days: 12.34, ok: true };
     view.daysLeft = 10;
     assert.equal(ST.screens.cantina.card(there, m).trip.late, true);
     // round trip: the warning needs twice the one-way days
@@ -1418,6 +1422,42 @@ await gate('hub-refresh-waits-for-release', CORE.concat(['screens-hub']), async 
     assert.equal(refreshed, 2, 'one refresh runs after the release');
     hub.dispose();
     ctx.abort();
+});
+
+// The faction block of the hub head names the war of the port's owner: one enemy by name, several as "+N", none in peace.
+await gate('hub-war-badge', CORE.concat(['screens-hub']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-hub']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    const dock = ST.world.dock(world);
+    const st = ST.world.diplo(world);
+    const ownerKey = ST.diplomacy.ownerKey(world.seed, st, world.loc.s);
+    assert.ok(ownerKey, 'the start port has an owner');
+    const me = Number(/-f(\d+)$/.exec(ownerKey)[1]);
+    const g = world.loc.g;
+    const nameOf = (i) => ST.factions.get(world.seed, 'g' + g + '-f' + i).name;
+    const others = st.owners.filter((o, i, a) => o >= 0 && o !== me && a.indexOf(o) === i);
+    assert.ok(others.length >= 2, 'two other factions exist');
+    const badge = (setup) => {
+        setup();
+        const ctx = screenCtx(H, world, dock, {
+            screen: () => ({ root: H.doc.createElement('div'), show() {}, hide() {}, refresh() {}, key() { return false; } }),
+            actions: { tab() {}, launch() {}, nextHop: () => null, changed() {}, isActive: () => true }
+        });
+        const hub = ST.screens.hub.create(ctx);
+        hub.show({ tab: 'market' });
+        const node = hub.root.querySelector('.stt-hub__war');
+        const out = node ? node.textContent : null;
+        hub.dispose();
+        ctx.abort();
+        return out;
+    };
+    const war = (list) => { st.wars = list.map((o) => ({ a: me, b: o, since: st.epoch, exhaustion: 0 })); };
+    assert.equal(badge(() => war([])), null, 'no badge in peace');
+    assert.equal(badge(() => war([others[0]])), 'At war with ' + nameOf(others[0]));
+    const two = badge(() => war([others[0], others[1]]));
+    assert.ok(/^At war with .+ \+1$/.test(two), 'several wars show +N: ' + two);
 });
 
 // A refresh and a resize that keeps the layout leave the nodes of the tab row, the news ticker and the Launch button alone, so a

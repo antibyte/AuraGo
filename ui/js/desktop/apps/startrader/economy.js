@@ -297,12 +297,21 @@
         };
     }
 
+    // A port whose owner faction is at war pays more for fuel.
+    function ownerAtWar(world, owner) {
+        const idx = ownerIndex(owner);
+        if (idx < 0) return false;
+        const g = Number(/^g(\d+)/.exec(owner)[1]);
+        return ST.diplomacy.enemiesOf(diploOf(world, g), idx).length > 0;
+    }
+
     function fuelOf(ctx) {
         const c = ST.goods.get('fuel_gas');
         const gs = goodState(ctx, c);
         let price = clamp(Math.round(0.2 * midAt(gs, stockNow(ctx, gs), gs.ev)), 2, 60);
         if (ROUGH[ctx.dock.government]) price *= 1.25;
         if (ctx.T >= 5) price *= 0.9;
+        if (ctx.owner && ownerAtWar(ctx.world, ctx.owner)) price *= 1.2;
         return Math.max(2, Math.round(price));
     }
 

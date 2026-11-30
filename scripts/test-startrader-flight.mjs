@@ -1867,7 +1867,8 @@ await check('flight-file-lines', MY_FILES, () => {
         const lines = lineCount(file);
         assert.ok(lines < 1000, f + ' has ' + lines + ' lines');
         const text = fs.readFileSync(file, 'utf8');
-        const first = text.split('\n')[0];
+        // a Windows checkout (core.autocrlf) gives CRLF working files; the header check ignores the line ending
+        const first = text.split('\n')[0].replace(/\r$/, '');
         assert.ok(/^\/\* StarTrader [a-z0-9-]+: .*\*\/$/.test(first), f + ' header');
         assert.ok(text.includes("const ST = root.StarTrader = root.StarTrader || {};"), f + ' IIFE');
         const rules = [[/\.innerHTML\b/, 'innerHTML'], [/insertAdjacentHTML/, 'insertAdjacentHTML'], [/document\.write/, 'document.write'], [/\beval\s*\(/, 'eval'],

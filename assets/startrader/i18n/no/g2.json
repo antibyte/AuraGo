@@ -66,7 +66,6 @@
   "startrader.admin.bank": "Bank",
   "startrader.admin.debt": "Gjeld",
   "startrader.admin.loan_limit": "Tilgjengelig kreditt",
-  "startrader.admin.interest_label": "Rente",
   "startrader.admin.interest": "{pct} % per dag",
   "startrader.admin.loan": "Ta opp lån",
   "startrader.admin.loaned": "Lån på {amount} utbetalt.",
@@ -133,5 +132,18 @@
   "startrader.admin.cond_rep": "Anseelse hos systemets eier på 0 eller bedre",
   "startrader.admin.cond_legal": "Ingen arrestordre mot deg",
   "startrader.admin.cond_debt": "Ingen gjeld",
-  "startrader.admin.cond_no_credits": "Kreditter: {cr}"
+  "startrader.admin.cond_no_credits": "Kreditter: {cr}",
+  "startrader.cantina.route_one": "Tur: 1 hopp, {days} d",
+  "startrader.admin.rate_now": "Renten din",
+  "startrader.admin.lender": "Långiver",
+  "startrader.admin.rate_here": "Rente her",
+  "startrader.admin.rate_drivers": "Fastsatt av: {list}",
+  "startrader.admin.rate_drv_leverage": "gjeldsbyrde",
+  "startrader.admin.rate_drv_rank": "handelsrang",
+  "startrader.admin.rate_drv_rep": "anseelse",
+  "startrader.admin.rate_drv_war": "krig",
+  "startrader.admin.rate_drv_notoriety": "beryktethet",
+  "startrader.admin.rate_moves": "Tar du opp lån her, flyttes hele gjelden din til denne banken.",
+  "startrader.admin.refinance": "Refinansier her",
+  "startrader.admin.refinanced": "Gjeld flyttet til denne banken til {pct} % per dag."
 }

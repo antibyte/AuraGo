@@ -44,6 +44,8 @@
   "startrader.hub.tabShort.status": "Nave",
   "startrader.hub.launch": "Partir",
   "startrader.hub.tech": "Téc. {n}",
+  "startrader.hub.at_war": "Em guerra com {faction}",
+  "startrader.hub.at_war_more": "Em guerra com {faction} +{n}",
   "startrader.hub.unclaimed": "Sem dono",
   "startrader.hub.closed": "Fechado neste porto",
   "startrader.hub.cargo": "Carga",

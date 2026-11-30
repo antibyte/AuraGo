@@ -2609,4 +2609,114 @@ await check('sim.travel.chance_scales_with_distance', () => {
     assert.equal(ST.simTravel.chance(f.sim, f.world, 3), c(8000), 'without a distance the old value');
 });
 
+// ---- notoriety: advantages and disadvantages ------------------------------------------------------------------------
+
+const setHeat = (world, h) => { world.player.heat = h; };
+
+await check('sim.notoriety.pirate_perception', () => {
+    const f = pirateHail({}, { hull: 'corsair' });
+    const ratio = ST.simAi.ratio(f.sim, f.pirate, f.p);
+    const P = { pirateNerve: ratio / 1.1 * 0.95 };
+    f.pirate.flags.hailed = f.pirate.flags.hailed || {};
+    f.pirate.flags.hailed.pirate = false;
+    f.pirate.flags.quietUntil = 0;
+    f.pirate.flags.calm = false;
+    f.world.player.rep[f.clan] = 0;
+    setHeat(f.world, 0);
+    assert.equal(ST.simAiRoles.engagesPlayer(f.sim, f.world, f.pirate, P), true, 'a nobody is a target');
+    setHeat(f.world, 4);
+    assert.equal(ST.simAiRoles.engagesPlayer(f.sim, f.world, f.pirate, P), true, 'a small name changes little: ratio / 1.02');
+    setHeat(f.world, 100);
+    assert.equal(ST.simAiRoles.engagesPlayer(f.sim, f.world, f.pirate, P), false, 'an infamous captain looks 1.5 times as strong');
+    setHeat(f.world, 50);
+    assert.equal(ST.simAiRoles.engagesPlayer(f.sim, f.world, f.pirate, { pirateNerve: ratio / 1.1 / 1.25 * 0.99 }), true, 'n = 50 divides the ratio by 1.25');
+    assert.equal(ST.simAiRoles.engagesPlayer(f.sim, f.world, f.pirate, { pirateNerve: ratio / 1.1 / 1.25 * 1.01 }), false);
+});
+
+await check('sim.notoriety.pirate_demand_vars', () => {
+    const f = pirateHail({}, { hull: 'sparrow' });
+    untilHail(f);
+    f.world.player.credits = 20000;
+    const vars = (h) => { setHeat(f.world, h); return ST.dialogue.open(f.world, f.sim, f.sim.hail).vars; };
+    const v0 = vars(0);
+    const v50 = vars(50);
+    const v100 = vars(100);
+    assert.ok(v0.toll > 0);
+    near(v50.toll, Math.round(v0.toll * (1 - 50 / 300) / 10) * 10, 10, 'toll x(1 - n/300) at 50');
+    near(v100.toll, Math.round(v0.toll * (1 - 100 / 300) / 10) * 10, 10, 'toll at 100');
+    assert.ok(v100.toll < v50.toll && v50.toll < v0.toll);
+    assert.ok(v50.pBluff > v0.pBluff && v100.pBluff >= v50.pBluff, 'bluff chance rises with notoriety: ' + [v0.pBluff, v50.pBluff, v100.pBluff]);
+    near(ST.dialogueVars.pBluff(1, '', 0) + 0.2, ST.dialogueVars.pBluff(1, '', 50), 1e-9, 'exported pBluff takes n');
+});
+
+await check('sim.notoriety.trader_comply', () => {
+    const f = shooter();
+    const t = addEnt(f.sim, f.world, { role: 'trader', hull: 'mule', fit: UNARMED, stance: 'neutral', at: atPoint(f.p.x + 600, f.p.y), ai: { state: 'idle' } });
+    const hail = { from: t.id, kind: 'trader', state: 'open', data: { reason: 'greet', group: [t.id] } };
+    const comply = (h) => { setHeat(f.world, h); return ST.dialogue.open(f.world, f.sim, hail).vars.pComply; };
+    const p0 = comply(0);
+    const p25 = comply(25);
+    const p100 = comply(100);
+    assert.ok(p0 > 0.05 && p25 < 0.95, 'not clamped: ' + p0 + ' ' + p25);
+    near(p25 - p0, 0.125, 1e-9, 'comply + n/200 at 25');
+    assert.ok(p100 >= p25, 'capped at 0.95 at most');
+});
+
+await check('sim.notoriety.fence_back_room', () => {
+    const w0 = ST.world.create({ seed: SEED, scenario: 'trader', name: 'Fence' });
+    const gal = ST.galaxy.galaxy(SEED, 27);
+    let rough = null;
+    let lawful = null;
+    for (const sys of gal.systems) for (const d of ST.galaxy.dockables(sys)) {
+        if (rough && lawful) break;
+        const jur = ST.law.jurisdiction(w0, d.systemId);
+        if (!rough && ['anarchy', 'pirate'].includes(jur.government) && d.pop >= 3) rough = d;
+        if (!lawful && jur.factionKey && !['anarchy', 'pirate'].includes(jur.government) && d.pop >= 5) lawful = d;
+    }
+    assert.ok(rough && lawful, 'docks found');
+    const price = (dock, hot, heat) => {
+        const w = jsonClone(w0);
+        w.player.ship = ST.ships.create('argosy', { fit: 'default', name: 'T' });
+        w.player.credits = 1e8;
+        w.loc.g = 27; w.loc.s = ST.galaxy.parseId(dock.id).s; w.loc.dock = dock.id;
+        setHeat(w, heat);
+        const cid = ST.economy.market(w, dock).rows.find((r) => r.canSell && r.room === 'front' && r.sell > 40).id;
+        w.player.cargo = { [cid]: { qty: 20, cost: 0, hot: hot ? 20 : 0 } };
+        return ST.economy.quote(w, dock, cid, 1, 'sell').total;
+    };
+    const r0 = price(rough, true, 0) / price(rough, false, 0);
+    const r100 = price(rough, true, 100) / price(rough, false, 100);
+    near(r0, 0.9, 0.06, 'back room 0.9 at n = 0');
+    near(r100, 0.98, 0.06, 'back room 0.98 at n = 100');
+    assert.ok(price(rough, true, 100) > price(rough, true, 0), 'a notorious seller gets more for hot goods');
+    assert.equal(price(lawful, true, 100), price(lawful, true, 0), 'the front counter factor never changes');
+    assert.equal(price(rough, false, 100), price(rough, false, 0), 'clean goods are untouched');
+});
+
+await check('sim.notoriety.hunter_weights', () => {
+    const f = mk();
+    const owner = f.sim.info.owner;
+    assert.ok(owner);
+    const hunterW = () => ST.simTravel.weights(f.sim, f.world).find((r) => r[0] === 'hunter')[1];
+    f.world.player.legal = {};
+    setHeat(f.world, 0);
+    assert.equal(hunterW(), 0, 'clean');
+    setHeat(f.world, 60);
+    assert.equal(hunterW(), 0, 'clean stays 0 even when notorious');
+    f.world.player.legal[owner] = { fine: 500, bounty: 0, crimes: 1, last: f.world.day };
+    setHeat(f.world, 49);
+    assert.equal(hunterW(), 0, 'offender under n = 50: no hunters');
+    setHeat(f.world, 50);
+    assert.equal(hunterW(), 0.6, 'offender at n = 50: modest weight');
+    f.world.player.legal[owner] = { fine: 0, bounty: 3000, crimes: 1, last: f.world.day };
+    setHeat(f.world, 0);
+    const n3 = ST.player.notoriety(f.world);
+    near(hunterW(), 1.2 * (1 + n3 / 50), 1e-9, 'wanted at bounty 3000');
+    setHeat(f.world, 47);
+    near(hunterW(), 1.2 * (1 + 50 / 50), 1e-9, 'wanted at n = 50: x2');
+    f.world.player.legal[owner] = { fine: 0, bounty: 20000, crimes: 3, last: f.world.day };
+    setHeat(f.world, 30);
+    near(hunterW(), 2 * (1 + 50 / 50), 1e-9, 'fugitive at n = 50: x2');
+});
+
 summary();

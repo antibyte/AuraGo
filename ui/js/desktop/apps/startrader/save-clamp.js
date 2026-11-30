@@ -210,6 +210,8 @@
             out.stats[k] = k === 'profit' ? clampInt(st[k], -1e12, 1e12, 0) : clampInt(st[k], 0, 1e12, 0);
         });
         out.passes = { gate: !!(isObj(p.passes) && p.passes.gate === true) };
+        if (p.debtLender !== undefined) out.debtLender = typeof p.debtLender === 'string' && FKEY_RE.test(p.debtLender) ? p.debtLender : null;
+        if (fin(p.heat)) out.heat = clampNum(p.heat, 0, 100, 0);
         return out;
     }
 

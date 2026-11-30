@@ -44,6 +44,8 @@
   "startrader.hub.tabShort.status": "Schip",
   "startrader.hub.launch": "Vertrekken",
   "startrader.hub.tech": "Tech {n}",
+  "startrader.hub.at_war": "In oorlog met {faction}",
+  "startrader.hub.at_war_more": "In oorlog met {faction} +{n}",
   "startrader.hub.unclaimed": "Onopgeëist",
   "startrader.hub.closed": "Gesloten in deze haven",
   "startrader.hub.cargo": "Lading",

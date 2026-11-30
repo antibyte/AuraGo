@@ -152,7 +152,15 @@
         if (ST.law && typeof ST.law.decay === 'function') ST.law.decay(world, days);
         if (ST.missions && typeof ST.missions.tick === 'function') ST.missions.tick(world);
         const whole = Math.floor(world.day) - Math.floor(from);
-        if (whole > 0 && p.debt > 0) p.debt = Math.min(ST.player.K.DEBT_CAP, Math.ceil(p.debt * Math.pow(1 + ST.player.K.INTEREST, whole)));
+        if (p.debt <= 0) {
+            if (world.flags.interestCarry) world.flags.interestCarry = 0;
+        } else if (whole > 0) {
+            const grown = p.debt * Math.pow(1 + ST.player.loanRate(world) / 100, whole) - p.debt + (Number(world.flags.interestCarry) || 0);
+            const add = Math.floor(grown + 1e-9);
+            p.debt = Math.min(ST.player.K.DEBT_CAP, p.debt + add);
+            const left = p.debt >= ST.player.K.DEBT_CAP ? 0 : ST.util.round(Math.max(0, grown - add), 4);
+            if (left !== 0 || world.flags.interestCarry) world.flags.interestCarry = left;
+        }
         const k = Math.floor(world.day / K.REP_DRIFT_DAYS) - Math.floor(from / K.REP_DRIFT_DAYS);
         if (k > 0) {
             Object.keys(p.rep).forEach(function (key) {

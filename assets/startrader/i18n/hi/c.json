@@ -393,6 +393,7 @@
   "startrader.log.gate": "गेट से होकर {system} पहुँचे।",
   "startrader.log.charter": "आपने ग्रैंड चार्टर ख़रीदा। आपका व्यापार साम्राज्य पूरा हुआ।",
   "startrader.log.loan": "{cr} का ऋण लिया।",
+  "startrader.log.refinanced": "आपका कर्ज़ {rate} % प्रतिदिन वाले सस्ते बैंक में ले जाया गया।",
   "startrader.log.repay": "कर्ज़ का {cr} चुकाया।",
   "startrader.log.insured": "{cr} में जहाज़ बीमा पॉलिसी ख़रीदी।",
   "startrader.log.ship_bought": "नया जहाज़ ख़रीदा: {hull}।",

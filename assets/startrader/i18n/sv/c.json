@@ -393,6 +393,7 @@
   "startrader.log.gate": "Passerade porten till {system}.",
   "startrader.log.charter": "Du köpte handelsdynastistadgan. Ditt handelsimperium är fullbordat.",
   "startrader.log.loan": "Tog ett lån på {cr}.",
+  "startrader.log.refinanced": "Din skuld har flyttats till en billigare bank med {rate} % per dag.",
   "startrader.log.repay": "Betalade av {cr} av din skuld.",
   "startrader.log.insured": "Tecknade en skeppsförsäkring för {cr}.",
   "startrader.log.ship_bought": "Köpte ett nytt skepp: {hull}.",

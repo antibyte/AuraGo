@@ -44,6 +44,8 @@
   "startrader.hub.tabShort.status": "Skip",
   "startrader.hub.launch": "Avgang",
   "startrader.hub.tech": "Tek {n}",
+  "startrader.hub.at_war": "I krig med {faction}",
+  "startrader.hub.at_war_more": "I krig med {faction} +{n}",
   "startrader.hub.unclaimed": "Herreløs",
   "startrader.hub.closed": "Stengt i denne havnen",
   "startrader.hub.cargo": "Last",

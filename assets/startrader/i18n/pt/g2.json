@@ -66,7 +66,6 @@
   "startrader.admin.bank": "Banco",
   "startrader.admin.debt": "Dívida",
   "startrader.admin.loan_limit": "Crédito disponível",
-  "startrader.admin.interest_label": "Juros",
   "startrader.admin.interest": "{pct} % por dia",
   "startrader.admin.loan": "Pedir empréstimo",
   "startrader.admin.loaned": "Empréstimo de {amount} pago.",
@@ -133,5 +132,18 @@
   "startrader.admin.cond_rep": "Reputação 0 ou melhor junto do dono do sistema",
   "startrader.admin.cond_legal": "Sem mandado contra ti",
   "startrader.admin.cond_debt": "Sem dívidas",
-  "startrader.admin.cond_no_credits": "Créditos: {cr}"
+  "startrader.admin.cond_no_credits": "Créditos: {cr}",
+  "startrader.cantina.route_one": "Viagem: 1 salto, {days} d",
+  "startrader.admin.rate_now": "A tua taxa",
+  "startrader.admin.lender": "Credor",
+  "startrader.admin.rate_here": "Taxa aqui",
+  "startrader.admin.rate_drivers": "Definida por: {list}",
+  "startrader.admin.rate_drv_leverage": "carga da dívida",
+  "startrader.admin.rate_drv_rank": "posto comercial",
+  "startrader.admin.rate_drv_rep": "reputação",
+  "startrader.admin.rate_drv_war": "guerra",
+  "startrader.admin.rate_drv_notoriety": "notoriedade",
+  "startrader.admin.rate_moves": "Pedir um empréstimo aqui transfere toda a tua dívida para este banco.",
+  "startrader.admin.refinance": "Refinanciar aqui",
+  "startrader.admin.refinanced": "Dívida transferida para este banco a {pct} % por dia."
 }

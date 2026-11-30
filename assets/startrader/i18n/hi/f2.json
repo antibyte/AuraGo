@@ -44,6 +44,8 @@
   "startrader.hub.tabShort.status": "जहाज़",
   "startrader.hub.launch": "निकलें",
   "startrader.hub.tech": "तकनीक {n}",
+  "startrader.hub.at_war": "{faction} से युद्ध में",
+  "startrader.hub.at_war_more": "{faction} से युद्ध में +{n}",
   "startrader.hub.unclaimed": "दावारहित",
   "startrader.hub.closed": "इस बंदरगाह पर बंद",
   "startrader.hub.cargo": "माल",

@@ -97,13 +97,16 @@
         const info = sim.info;
         const law = H().lawState(world, info.owner);
         const wanted = law === 'wanted' || law === 'fugitive';
+        // A notorious player draws hunters: x(1 + n/50) when wanted, and from n >= 50 even an offender gets a modest weight.
+        const n = ST.player && typeof ST.player.notoriety === 'function' ? ST.player.notoriety(world) : 0;
+        const hunter = (law === 'fugitive' ? 2 : (wanted ? 1.2 : (law === 'offender' && n >= 50 ? 0.6 : 0))) * (wanted ? 1 + n / 50 : 1);
         return [
             ['pirate', 0.5 + 0.8 * (5 - clamp(info.security, 0, 5)) + (info.haven ? 1.5 : 0)],
             ['police', info.owner && info.security >= 1 ? 0.6 * info.security * (wanted ? 2 : 1) : 0],
             ['trader', 1 + 0.6 * (info.traffic || 0)],
             ['distress', 0.5],
             ['derelict', 0.4],
-            ['hunter', law === 'fugitive' ? 2 : (wanted ? 1.2 : 0)]
+            ['hunter', hunter]
         ];
     }
 
@@ -330,6 +333,7 @@
         block: block,
         arrival: arrival,
         chance: chance,
+        weights: weights,
         roll: roll,
         start: start,
         cancel: cancel,

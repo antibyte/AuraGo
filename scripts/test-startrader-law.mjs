@@ -564,6 +564,54 @@ await check('law-forge', () => {
     assert.equal(cr.bounty, Math.round((round10(1.5 * 3000) + 2000) * 1.1));
 });
 
+const isMajorKey = (k) => typeof k === 'string' && /^g\d+-f\d+$/.test(k);
+await check('law-candock-wartime', () => {
+    const w = fresh();
+    const lawful = ['democracy', 'corporate', 'monarchy', 'theocracy', 'military', 'commune'];
+    const d = findDock(w, (x, jur) => lawful.includes(x.government) && jur.factionKey);
+    assert.ok(d, 'a lawful port');
+    const owner = ST.law.jurisdiction(w, d.systemId).factionKey;
+    const [foe, other] = majors(w).filter((k) => k !== owner);
+    const st = w.diplo[G];
+    st.wars = [];
+    place(w, d);
+    const reasons = (r) => key(r.reason);
+    assert.equal(ST.law.canDock(w, d).ok, true, 'peace');
+    // an ally of the owner's enemy
+    declareWar(w, owner, foe);
+    ST.player.setRep(w, foe, 70);
+    ST.player.setRep(w, owner, 0);
+    assert.equal(reasons(ST.law.canDock(w, d)), 'startrader.law.deny.enemy_friend');
+    ST.player.setRep(w, owner, 20);
+    assert.equal(ST.law.canDock(w, d).ok, true, 'standing 20 with the owner is enough');
+    ST.player.setRep(w, owner, 0);
+    ST.player.setRep(w, foe, 59);
+    assert.equal(ST.law.canDock(w, d).ok, true, 'standing 59 is not allied');
+    ST.player.setRep(w, foe, 70);
+    st.wars = [];
+    assert.equal(ST.law.canDock(w, d).ok, true, 'no war, no refusal');
+    // a letter of marque against the owner
+    ST.player.setRep(w, foe, 0);
+    declareWar(w, foe, owner);
+    w.player.marque[foe] = { vs: owner, until: w.day + 30 };
+    assert.equal(reasons(ST.law.canDock(w, d)), 'startrader.law.deny.marque');
+    w.player.marque[foe] = { vs: other, until: w.day + 30 };
+    assert.equal(ST.law.canDock(w, d).ok, true, 'a marque against someone else does not matter');
+    w.player.marque[foe] = { vs: owner, until: w.day + 30 };
+    st.wars = [];
+    assert.equal(ST.law.canDock(w, d).ok, true, 'a marque without a war is void');
+    // pirate havens ignore wars
+    const haven = findDock(w, (x, jur) => x.government === 'pirate' && x.clan && isMajorKey(jur.factionKey)) || findDock(w, (x) => x.government === 'pirate' && x.clan);
+    assert.ok(haven, 'a pirate haven exists');
+    const hOwner = ST.law.jurisdiction(w, haven.systemId).factionKey || majors(w)[0];
+    const raider = majors(w).find((k) => k !== hOwner);
+    declareWar(w, raider, hOwner);
+    w.player.marque[raider] = { vs: hOwner, until: w.day + 30 };
+    ST.player.setRep(w, raider, 0);
+    ST.player.setRep(w, haven.clan, 0);
+    assert.equal(ST.law.canDock(w, haven).ok, true, 'haven unaffected');
+});
+
 await check('law-candock-matrix', () => {
     const w = fresh();
     const lawful = ['democracy', 'corporate', 'monarchy', 'theocracy', 'military', 'commune'];
@@ -948,6 +996,104 @@ await check('law-json', () => {
     });
     assertJsonSafe(ST.law.scan(w, owner, 'democracy', seededRng('j', 1), {}));
     assertJsonSafe(ST.law.canDock(w, dock));
+});
+
+await check('law-heat-notoriety', () => {
+    const w = fresh();
+    const k = majors(w)[0];
+    const bountyOf = () => Object.values(w.player.legal).reduce((a, e) => a + (e.bounty || 0), 0);
+    assert.equal(ST.player.heat(w), 0);
+    const heatAfter = (type, extra) => {
+        const before = ST.player.heat(w);
+        const res = ST.law.crime(w, k, type, Object.assign({ witnessed: true, value: 100 }, extra || {}));
+        assert.equal(res.counted, true, type + ' counted');
+        return ST.player.heat(w) - before;
+    };
+    assert.equal(heatAfter('piracy'), 4);
+    assert.equal(heatAfter('murder'), 3);
+    assert.equal(heatAfter('attack_police'), 3);
+    assert.equal(heatAfter('assault'), 1);
+    assert.equal(heatAfter('smuggling'), 0, 'a quiet crime adds no heat');
+    ST.law.crime(w, k, 'piracy', { witnessed: false, value: 100 });
+    assert.equal(ST.player.heat(w), 11, 'an unwitnessed crime is not counted');
+    // the half-charge of a victim faction does not add heat twice
+    const home = findDock(w, (d, jur) => !!jur.factionKey);
+    place(w, home);
+    const homeKey = ST.law.jurisdiction(w).factionKey;
+    const other = majors(w).find((m) => m !== homeKey);
+    const before = ST.player.heat(w);
+    const evs = ST.law.onSimEvent(w, { type: 'crime', crime: 'assault', victimFaction: other, witnessed: true, victimSurvived: true });
+    assert.equal(evs.filter((r) => r.counted).length, 2, 'primary charge plus the half charge of the victim faction');
+    assert.equal(ST.player.heat(w) - before, 1, 'exactly one assault of heat, the half charge adds none');
+    // fades 1 per 10 days
+    w.player.heat = 11;
+    w.flags.lawDecayCarry = 0;
+    w.day = 1010;
+    ST.law.decay(w, 10);
+    assert.equal(w.player.heat, 10, '10 days: -1');
+    w.day = 1015;
+    ST.law.decay(w, 5);
+    assert.equal(w.player.heat, 10, '5 days with no multiple of ten: unchanged');
+    w.day = 1020;
+    ST.law.decay(w, 5);
+    assert.equal(w.player.heat, 9, 'the day 1020 tick');
+    w.day = 1120;
+    ST.law.decay(w, 100);
+    assert.equal(w.player.heat, 0, '100 days remove at most 10 and floor at 0');
+    // notoriety = heat + bounty / 1000
+    w.player.legal = {};
+    w.player.heat = 30;
+    assert.equal(ST.player.notoriety(w), 30);
+    w.player.legal[k] = { fine: 0, bounty: 7500, crimes: 1, last: w.day };
+    assert.equal(ST.player.notoriety(w), 37);
+    assert.equal(ST.player.ranks(w).notoriety, 37);
+    w.player.heat = 100;
+    assert.equal(ST.player.notoriety(w), 100, 'capped');
+    void bountyOf;
+    // a legacy save without heat starts at 4 per piracy, at most 30
+    const old = fresh();
+    delete old.player.heat;
+    old.player.stats.piracy = 6;
+    assert.equal(ST.player.notoriety(old), 24);
+    assert.equal(old.player.heat, 24);
+    delete old.player.heat;
+    old.player.stats.piracy = 40;
+    assert.equal(ST.player.notoriety(old), 30, 'a veteran pirate loads at 30, not infamous');
+});
+
+await check('law-scan-chance-notoriety-embargo', () => {
+    const w = fresh();
+    const k = majors(w)[0];
+    w.player.cargo = {};
+    w.player.legal = {};
+    w.player.heat = 0;
+    const base = ST.law.scanChance(w, k, 2);
+    w.player.heat = 50;
+    near(ST.law.scanChance(w, k, 2), base + 50 / 250, 1e-9, 'n = 50 adds 0.2');
+    w.player.heat = 100;
+    near(ST.law.scanChance(w, k, 2), base + 0.4, 1e-9, 'n = 100 adds 0.4');
+    w.player.heat = 100;
+    assert.ok(ST.law.scanChance(w, k, 5) <= 0.9, 'still capped at 0.9');
+    w.player.legal[k] = { fine: 0, bounty: 10, crimes: 1, last: w.day };
+    assert.equal(ST.law.scanChance(w, k, 2), 1, 'wanted is always scanned');
+    // an embargoed good counts like an illegal one
+    w.player.legal = {};
+    w.player.heat = 0;
+    let found = null;
+    for (const d of allDocks(w)) {
+        const jur = ST.law.jurisdiction(w, d.systemId);
+        if (!jur.factionKey) continue;
+        const table = ST.law.contraband(w, jur.factionKey, jur.government);
+        const cid = Object.keys(table).find((c) => table[c] === 'embargo');
+        if (cid) { found = { d, jur, cid }; break; }
+    }
+    assert.ok(found, 'some dock has an embargoed good');
+    place(w, found.d);
+    setCargo(w, { [found.cid]: 3 });
+    assert.equal(ST.law.carriesContraband(w, found.jur.factionKey), true, 'embargo counts as contraband');
+    near(ST.law.scanChance(w, found.jur.factionKey, 2), 0.15 + 0.16 + 0.3, 1e-9, 'embargo bonus at security 2');
+    setCargo(w, {});
+    assert.equal(ST.law.carriesContraband(w, found.jur.factionKey), false);
 });
 
 await check('law-keys-in-en', () => {

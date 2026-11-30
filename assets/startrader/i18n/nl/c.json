@@ -393,6 +393,7 @@
   "startrader.log.gate": "Door de poort naar {system} gevlogen.",
   "startrader.log.charter": "Je hebt het charter van de handelsdynastie gekocht. Je handelsrijk is compleet.",
   "startrader.log.loan": "Een lening van {cr} afgesloten.",
+  "startrader.log.refinanced": "Je schuld is verplaatst naar een goedkopere bank tegen {rate} % per dag.",
   "startrader.log.repay": "{cr} van je schuld afgelost.",
   "startrader.log.insured": "Een scheepsverzekering gekocht voor {cr}.",
   "startrader.log.ship_bought": "Een nieuw schip gekocht: {hull}.",

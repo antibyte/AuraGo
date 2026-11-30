@@ -106,6 +106,29 @@
         return rows;
     }
 
+    // What moves the daily rate the most: the factor names of the quote, strongest first (at most three).
+    function rateDrivers(quote) {
+        return Object.keys(quote.factors).map(function (k) { return { k: k, d: Math.abs(quote.factors[k] - 1) }; })
+            .filter(function (x) { return x.d >= 0.03; })
+            .sort(function (a, b) { return b.d - a.d || byKey(a.k, b.k); })
+            .slice(0, 3).map(function (x) { return x.k; });
+    }
+
+    function bankModel(world, dock, ownerKey, prices) {
+        const player = world.player;
+        const debt = player.debt | 0;
+        const quote = ST.player.loanQuote(world, ownerKey);
+        const lenderKey = debt > 0 ? ST.player.debtLender(world) : null;
+        const lender = lenderKey ? ST.factions.get(world.seed, lenderKey) : null;
+        const rateNow = debt > 0 ? ST.player.loanRate(world) : null;
+        return {
+            debt: debt, loanLimit: ST.player.loanLimit(world), credits: player.credits | 0,
+            interest: prices.interest, rateHere: quote.rate, rateNow: rateNow, lender: lender ? lender.name : null,
+            drivers: rateDrivers(quote), moves: debt > 0 && lenderKey !== ownerKey,
+            cheaper: debt > 0 && quote.rate < rateNow
+        };
+    }
+
     function ownerKeyOf(world, dock) {
         const k = (dock && dock.clan) || ST.diplomacy.ownerKey(world.seed, ST.world.diplo(world), world.loc.s);
         return k || null;
@@ -130,10 +153,7 @@
             refused: !!owner && ST.law.status(world, owner.key).state === 'fugitive',
             legal: legalRows(world, owner),
             rep: repRows(world),
-            bank: {
-                debt: player.debt | 0, loanLimit: ST.player.loanLimit(world), credits: player.credits | 0,
-                interest: prices.interest
-            },
+            bank: bankModel(world, dock, ownerKey, prices),
             insurance: { active: active, until: active ? until : null, price: prices.insurance },
             marque: marqueRows(world, dock, owner),
             gate: { owned: !!(player.passes && player.passes.gate), price: prices.gatePass },
@@ -421,6 +441,8 @@
             return card('rep', 'startrader.admin.rep', [el('div', { className: 'stt-adm__rows stt-scroll' }, rows)]);
         }
 
+        function pct(v) { return ST.util.round(v, 2).toFixed(2); }
+
         function bankCard(m) {
             const b = m.bank;
             const loans = LOANS.map(function (n) {
@@ -456,8 +478,19 @@
                 el('div', { className: 'stt-adm__stats' }, [
                     kv('startrader.admin.debt', credits(b.debt)),
                     kv('startrader.admin.loan_limit', credits(b.loanLimit)),
-                    kv('startrader.admin.interest_label', fill('startrader.admin.interest', { pct: ST.util.round(b.interest, 2).toFixed(2) }))
-                ]),
+                    b.debt > 0 && b.rateNow !== null ? kv('startrader.admin.rate_now', fill('startrader.admin.interest', { pct: pct(b.rateNow) })) : null,
+                    b.debt > 0 && b.lender ? kv('startrader.admin.lender', b.lender) : null,
+                    kv('startrader.admin.rate_here', fill('startrader.admin.interest', { pct: pct(b.rateHere) }))
+                ].filter(Boolean)),
+                b.drivers.length ? note(fill('startrader.admin.rate_drivers', { list: b.drivers.map(function (k) { return t('startrader.admin.rate_drv_' + k); }).join(', ') }), 'stt-adm__dim') : null,
+                b.moves ? note(t('startrader.admin.rate_moves'), 'stt-adm__dim') : null,
+                b.cheaper ? kit.button({
+                    labelKey: 'startrader.admin.refinance', kind: 'secondary', size: 'sm',
+                    onClick: function () {
+                        const res = ST.player.refinance(ctx.world(), ctx.world().loc.dock);
+                        done(res, 'startrader.admin.refinanced', { pct: pct(res && res.rate !== undefined ? res.rate : b.rateHere) }, 'buy', 'admin');
+                    }
+                }) : null,
                 el('div', { className: 'stt-adm__label' }, [el('span', { className: 'stt-label', text: t('startrader.admin.loan') })]),
                 el('div', { className: 'stt-adm__btnrow' }, loans),
                 el('div', { className: 'stt-adm__label' }, [el('span', { className: 'stt-label', text: t('startrader.admin.repay') })]),

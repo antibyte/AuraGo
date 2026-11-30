@@ -66,7 +66,6 @@
   "startrader.admin.bank": "银行",
   "startrader.admin.debt": "债务",
   "startrader.admin.loan_limit": "可用额度",
-  "startrader.admin.interest_label": "利息",
   "startrader.admin.interest": "每日{pct}%",
   "startrader.admin.loan": "申请贷款",
   "startrader.admin.loaned": "贷款{amount}已发放。",
@@ -133,5 +132,18 @@
   "startrader.admin.cond_rep": "与星系所有者的声望不低于0",
   "startrader.admin.cond_legal": "没有针对你的通缉令",
   "startrader.admin.cond_debt": "没有债务",
-  "startrader.admin.cond_no_credits": "信用点：{cr}"
+  "startrader.admin.cond_no_credits": "信用点：{cr}",
+  "startrader.cantina.route_one": "航程：1次跃迁，{days}天",
+  "startrader.admin.rate_now": "你的利率",
+  "startrader.admin.lender": "贷款方",
+  "startrader.admin.rate_here": "此处利率",
+  "startrader.admin.rate_drivers": "决定因素：{list}",
+  "startrader.admin.rate_drv_leverage": "债务负担",
+  "startrader.admin.rate_drv_rank": "贸易等级",
+  "startrader.admin.rate_drv_rep": "声望",
+  "startrader.admin.rate_drv_war": "战争",
+  "startrader.admin.rate_drv_notoriety": "恶名",
+  "startrader.admin.rate_moves": "在此借款会把你的全部债务转到这家银行。",
+  "startrader.admin.refinance": "在此转贷",
+  "startrader.admin.refinanced": "债务已转到这家银行，每日{pct}%。"
 }

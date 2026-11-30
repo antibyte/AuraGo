@@ -393,6 +393,7 @@
   "startrader.log.gate": "Passerte gaten til {system}.",
   "startrader.log.charter": "Du kjøpte handelsdynasti-brevet. Handelsimperiet ditt er fullendt.",
   "startrader.log.loan": "Tok opp et lån på {cr}.",
+  "startrader.log.refinanced": "Gjelden din er flyttet til en billigere bank til {rate} % per dag.",
   "startrader.log.repay": "Betalte ned {cr} av gjelden din.",
   "startrader.log.insured": "Kjøpte en skipsforsikring for {cr}.",
   "startrader.log.ship_bought": "Kjøpte et nytt skip: {hull}.",

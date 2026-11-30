@@ -494,6 +494,23 @@
             ]);
         }
 
+        // Tier name and the non-zero effects of the notoriety n (numbers match the sim, dialogue, law, economy and loan rules).
+        function notorietyEffects(n) {
+            const f = function (key, v) { return ctx.fill(key, { n: String(v) }); };
+            const out = [];
+            if (n <= 0) return out;
+            out.push(f('startrader.status.noto_fx_pirates', Math.round(n / 2)));
+            out.push(f('startrader.status.noto_fx_toll', Math.round(n / 3)));
+            out.push(f('startrader.status.noto_fx_bluff', Math.round(0.4 * n)));
+            out.push(f('startrader.status.noto_fx_traders', Math.round(n / 2)));
+            if (Math.round(0.08 * n) > 0) out.push(f('startrader.status.noto_fx_fence', Math.round(0.08 * n)));
+            out.push(f('startrader.status.noto_fx_police', Math.round(0.4 * n)));
+            out.push(f('startrader.status.noto_fx_hunters', (1 + n / 50).toFixed(1).replace(/\.0$/, '')));
+            if (n >= 50) out.push(ctx.t('startrader.status.noto_fx_hunters_offender'));
+            if (Math.round(n / 2) > 0) out.push(f('startrader.status.noto_fx_loans', Math.round(n / 2)));
+            return out;
+        }
+
         function renderRanks(world) {
             const r = ST.player.ranks(world);
             const player = world.player;
@@ -507,7 +524,9 @@
                     h('span', { className: 'stt-status-ranklabel', text: ctx.t('startrader.status.notoriety') }),
                     h('strong', { className: 'stt-status-rankname', text: ctx.fmt.num(notoriety) }),
                     h('div', { className: 'stt-g-bar' }, [nfill]),
-                    h('span', { className: 'stt-status-ranknext', text: ctx.t('startrader.status.notoriety_note') })
+                    h('span', { className: 'stt-status-ranknext', text: ctx.t(notoriety >= 80 ? 'startrader.status.noto_tier_3' : notoriety >= 50 ? 'startrader.status.noto_tier_2' : notoriety >= 20 ? 'startrader.status.noto_tier_1' : 'startrader.status.noto_tier_0') }),
+                    h('span', { className: 'stt-status-ranknext', text: ctx.t('startrader.status.notoriety_note') }),
+                    h('ul', { className: 'stt-status-effects' }, notorietyEffects(notoriety).map(function (t) { return h('li', { text: t }); }))
                 ])
             ]);
             const counts = visitedCounts(world);

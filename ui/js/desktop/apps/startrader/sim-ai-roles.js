@@ -361,11 +361,18 @@
         return o.id === 1 ? cargoValue(world.player.cargo) : cargoValue(o.cargo);
     }
 
+    // Strength ratio as a pirate sees it: a notorious player looks stronger by n/200 (pirates respect a name).
+    function perceivedRatio(sim, world, e, o) {
+        const ratio = ST.simAi.ratio(sim, e, o);
+        if (o !== sim.ents[0] || !ST.player || typeof ST.player.notoriety !== 'function') return ratio;
+        return ratio / (1 + ST.player.notoriety(world) / 200);
+    }
+
     // Would this pirate go for the player: reputation, calm, earlier demand and the strength ratio (the player branch of chooseTarget).
     function engagesPlayer(sim, world, e, P) {
         const p = sim.ents[0];
         if (!(H().repOf(world, e.faction) < 20) || e.flags.calm || e.flags.hailed.pirate || sim.t < (e.flags.quietUntil || 0)) return false;
-        return ST.simAi.ratio(sim, e, p) >= 1.1 * P.pirateNerve;
+        return perceivedRatio(sim, world, e, p) >= 1.1 * P.pirateNerve;
     }
 
     function chooseTarget(sim, world, e, P) {
@@ -375,7 +382,7 @@
         const rep = H().repOf(world, e.faction);
         const consider = function (o) {
             if (o.hp <= 0 || o.disabled > 0 || o.cloaked || o.flags.docking || o.ai.state === 'dock' || dist(o, e) > 3500) return;
-            const ratio = ST.simAi.ratio(sim, e, o);
+            const ratio = perceivedRatio(sim, world, e, o);
             if (ratio < 1.1 * P.pirateNerve) return;
             const score = candidateValue(sim, world, o) * ratio;
             if (score > bestScore) { bestScore = score; best = o; }

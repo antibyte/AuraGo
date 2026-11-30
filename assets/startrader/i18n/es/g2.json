@@ -66,7 +66,6 @@
   "startrader.admin.bank": "Banco",
   "startrader.admin.debt": "Deuda",
   "startrader.admin.loan_limit": "Crédito disponible",
-  "startrader.admin.interest_label": "Interés",
   "startrader.admin.interest": "{pct} % diario",
   "startrader.admin.loan": "Pedir préstamo",
   "startrader.admin.loaned": "Préstamo de {amount} desembolsado.",
@@ -133,5 +132,18 @@
   "startrader.admin.cond_rep": "Reputación 0 o mejor con el dueño del sistema",
   "startrader.admin.cond_legal": "Sin orden de arresto contra ti",
   "startrader.admin.cond_debt": "Sin deudas",
-  "startrader.admin.cond_no_credits": "Créditos: {cr}"
+  "startrader.admin.cond_no_credits": "Créditos: {cr}",
+  "startrader.cantina.route_one": "Viaje: 1 salto, {days} d",
+  "startrader.admin.rate_now": "Tu interés",
+  "startrader.admin.lender": "Prestamista",
+  "startrader.admin.rate_here": "Interés aquí",
+  "startrader.admin.rate_drivers": "Determinado por: {list}",
+  "startrader.admin.rate_drv_leverage": "carga de deuda",
+  "startrader.admin.rate_drv_rank": "rango comercial",
+  "startrader.admin.rate_drv_rep": "reputación",
+  "startrader.admin.rate_drv_war": "guerra",
+  "startrader.admin.rate_drv_notoriety": "mala fama",
+  "startrader.admin.rate_moves": "Pedir un préstamo aquí traslada toda tu deuda a este banco.",
+  "startrader.admin.refinance": "Refinanciar aquí",
+  "startrader.admin.refinanced": "Deuda trasladada a este banco al {pct} % diario."
 }

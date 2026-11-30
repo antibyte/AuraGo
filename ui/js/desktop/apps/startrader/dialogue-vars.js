@@ -159,7 +159,13 @@
         return Object.assign(v, lawVars(world, lawKey, jur));
     }
 
-    function pBluffOf(ratio, temper) { return clamp(0.15 + 0.3 * (ratio - 1) + (BLUFF[temper] || 0), 0.05, 0.85); }
+    // n = the player's notoriety 0..100: a name that pirates know makes a bluff easier (+n/250).
+    function pBluffOf(ratio, temper, n) { return clamp(0.15 + 0.3 * (ratio - 1) + (BLUFF[temper] || 0) + (Number(n) || 0) / 250, 0.05, 0.85); }
+
+    function notorietyOf(world) { return ST.player && typeof ST.player.notoriety === 'function' ? ST.player.notoriety(world) : 0; }
+
+    // The toll a pirate asks: 15 % of the credits, cut by n/300 for a notorious player.
+    function tollOf(world, mult) { return round10(clamp(0.15 * world.player.credits, 150, 6000) * mult * (1 - notorietyOf(world) / 300)); }
 
     // Chance to shake a pirate: the speed ratio player / pirate (afterburner counted), a little better with an almost empty hold.
     function fleeChanceOf(world, sim, ent) {
@@ -185,13 +191,13 @@
     function pirateVars(world, sim, v, npc, ent) {
         const temper = npc ? npc.temper : '';
         const mult = temper === 'greedy' ? 1.4 : (temper === 'generous' ? 0.7 : 1);
-        v.toll = round10(clamp(0.15 * world.player.credits, 150, 6000) * mult);
+        v.toll = tollOf(world, mult);
         const lots = playerLots(world);
         const value = lotsValue(lots);
         v.cargoMode = value >= 300;
         v.demandCargo = v.cargoMode ? takeUpTo(lots, (SHARE[temper] || 0.4) * value) : [];
         v.demandValue = lotsValue(v.demandCargo);
-        v.pBluff = pBluffOf(v.ratio, temper);
+        v.pBluff = pBluffOf(v.ratio, temper, notorietyOf(world));
         v.pFlee = fleeChanceOf(world, sim, ent);
         v.pHelp = clamp(0.15 * v.security + (policeNear(world, sim) ? 0.3 : 0), 0, 0.9);
         v.reinforceN = 1 + Math.floor(v.security / 2);
@@ -217,7 +223,7 @@
         v.wantsHelp = rng.chance(0.2) && v.helpKind !== '';
         v.helpReward = round10(rng.range(300, 900));
         const temper = npc ? npc.temper : '';
-        v.pComply = clamp(0.2 + 0.25 * (v.ratio - 1) + (COMPLY[temper] || 0), 0.05, 0.95);
+        v.pComply = clamp(0.2 + 0.25 * (v.ratio - 1) + (COMPLY[temper] || 0) + notorietyOf(world) / 200, 0.05, 0.95);
         const comply = rng.chance(v.pComply);
         v.reaction = comply ? 'comply' : ((v.ratio < 0.6 || (temper === 'hothead' && v.ratio < 1.0)) ? 'fight' : 'flee');
         v.robCargo = takeUpTo(lots, 0.5 * lotsValue(lots));
@@ -284,7 +290,7 @@
         const npc = treeId === 'derelict' || !ent ? null : (ent.npc || ST.npc.forEnt(world.seed, sim.g, sim.s, ent));
         const v = commonVars(world, sim, hail, ent, treeId);
         if (treeId === 'pirate_demand') pirateVars(world, sim, v, npc, ent);
-        else if (treeId === 'hail_pirate') { v.toll = round10(clamp(0.15 * world.player.credits, 150, 6000)); v.pBluff = pBluffOf(v.ratio, npc ? npc.temper : ''); }
+        else if (treeId === 'hail_pirate') { v.toll = tollOf(world, 1); v.pBluff = pBluffOf(v.ratio, npc ? npc.temper : '', notorietyOf(world)); }
         else if (treeId === 'hunter') {
             const b = highestBounty(world);
             v.bounty = b;

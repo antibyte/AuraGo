@@ -66,7 +66,6 @@
   "startrader.admin.bank": "Bank",
   "startrader.admin.debt": "Schuld",
   "startrader.admin.loan_limit": "Beschikbaar krediet",
-  "startrader.admin.interest_label": "Rente",
   "startrader.admin.interest": "{pct} % per dag",
   "startrader.admin.loan": "Lening afsluiten",
   "startrader.admin.loaned": "Lening van {amount} uitbetaald.",
@@ -133,5 +132,18 @@
   "startrader.admin.cond_rep": "Aanzien bij de systeemeigenaar 0 of beter",
   "startrader.admin.cond_legal": "Geen arrestatiebevel tegen je",
   "startrader.admin.cond_debt": "Geen schuld",
-  "startrader.admin.cond_no_credits": "Credits: {cr}"
+  "startrader.admin.cond_no_credits": "Credits: {cr}",
+  "startrader.cantina.route_one": "Reis: 1 sprong, {days} d",
+  "startrader.admin.rate_now": "Jouw rente",
+  "startrader.admin.lender": "Kredietverstrekker",
+  "startrader.admin.rate_here": "Rente hier",
+  "startrader.admin.rate_drivers": "Bepaald door: {list}",
+  "startrader.admin.rate_drv_leverage": "schuldenlast",
+  "startrader.admin.rate_drv_rank": "handelsrang",
+  "startrader.admin.rate_drv_rep": "aanzien",
+  "startrader.admin.rate_drv_war": "oorlog",
+  "startrader.admin.rate_drv_notoriety": "beruchtheid",
+  "startrader.admin.rate_moves": "Als je hier leent, gaat je hele schuld naar deze bank.",
+  "startrader.admin.refinance": "Hier herfinancieren",
+  "startrader.admin.refinanced": "Schuld verplaatst naar deze bank tegen {pct} % per dag."
 }

@@ -393,6 +393,7 @@
   "startrader.log.gate": "已穿过星门，抵达{system}。",
   "startrader.log.charter": "你买下了贸易王朝特许状。你的贸易帝国就此完成。",
   "startrader.log.loan": "借入{cr}。",
+  "startrader.log.refinanced": "你的债务已转到利率更低的银行，每日{rate}%。",
   "startrader.log.repay": "已偿还债务{cr}。",
   "startrader.log.insured": "花{cr}购买了飞船保险。",
   "startrader.log.ship_bought": "购入新飞船：{hull}。",

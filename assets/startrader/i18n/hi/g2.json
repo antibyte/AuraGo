@@ -66,7 +66,6 @@
   "startrader.admin.bank": "बैंक",
   "startrader.admin.debt": "कर्ज़",
   "startrader.admin.loan_limit": "उपलब्ध उधार",
-  "startrader.admin.interest_label": "ब्याज",
   "startrader.admin.interest": "{pct} % प्रतिदिन",
   "startrader.admin.loan": "ऋण लें",
   "startrader.admin.loaned": "{amount} का ऋण दिया गया।",
@@ -133,5 +132,18 @@
   "startrader.admin.cond_rep": "सिस्टम मालिक के साथ साख 0 या बेहतर",
   "startrader.admin.cond_legal": "आपके विरुद्ध कोई वारंट नहीं",
   "startrader.admin.cond_debt": "कोई कर्ज़ नहीं",
-  "startrader.admin.cond_no_credits": "क्रेडिट: {cr}"
+  "startrader.admin.cond_no_credits": "क्रेडिट: {cr}",
+  "startrader.cantina.route_one": "यात्रा: 1 जंप, {days} दिन",
+  "startrader.admin.rate_now": "आपकी दर",
+  "startrader.admin.lender": "ऋणदाता",
+  "startrader.admin.rate_here": "यहाँ की दर",
+  "startrader.admin.rate_drivers": "तय करने वाले: {list}",
+  "startrader.admin.rate_drv_leverage": "कर्ज़ का बोझ",
+  "startrader.admin.rate_drv_rank": "व्यापार रैंक",
+  "startrader.admin.rate_drv_rep": "साख",
+  "startrader.admin.rate_drv_war": "युद्ध",
+  "startrader.admin.rate_drv_notoriety": "बदनामी",
+  "startrader.admin.rate_moves": "यहाँ से ऋण लेने पर आपका पूरा कर्ज़ इस बैंक में चला जाता है।",
+  "startrader.admin.refinance": "यहाँ पुनर्वित्त करें",
+  "startrader.admin.refinanced": "कर्ज़ इस बैंक में {pct} % प्रतिदिन पर ले जाया गया।"
 }

@@ -637,6 +637,95 @@ await check('missions-privateer', () => {
     assert.equal(key(locked.reason), 'startrader.mission.lock.rep');
 });
 
+await check('missions-privateer-ceasefire', () => {
+    const dock = SERVICED.find((d) => d.services.admin && d.tech >= 2 && ST.law.jurisdiction(BASE, d.systemId).factionKey);
+    const owner = ST.law.jurisdiction(BASE, dock.systemId).factionKey;
+    const foe = MAJORS.find((k) => k !== owner);
+    const w0 = worldWith('sparrow', (x) => { declareWar(x, owner, foe); x.player.credits = 1e5; ST.player.setRep(x, owner, 50); });
+    const f = findOffer(w0, (m) => m.type === 'privateer' && m.data.targets >= 2, { docks: [dock], windows: 80 });
+    assert.ok(f, 'a privateer offer');
+    const w = JSON.parse(JSON.stringify(w0));
+    const m = accepted(w, f.dock, ST.missions.board(w, f.dock).find((x) => x.id === f.mission.id));
+    const kill = (faction) => ev(w, { type: 'kill', id: 9, killer: 1, byPlayer: true, role: 'trader', hull: 'mule', faction, size: 1, bounty: 0, flags: {} });
+    kill(foe);
+    assert.equal(m.data.kills, 1);
+    ST.missions.tick(w);
+    assert.equal(m.state, 'active', 'the war goes on');
+    const credits = w.player.credits;
+    const rep = ST.player.rep(w, owner);
+    const news = w.news.length;
+    const log = w.log.length;
+    w.diplo[G].wars = [];
+    ST.missions.tick(w);
+    assert.equal(m.state, 'ended');
+    assert.equal(ST.missions.active(w).some((x) => x.id === m.id), false);
+    assert.equal(w.player.credits - credits, round10(m.reward * 1 / m.data.targets), 'pro rata pay');
+    assert.equal(w.player.marque[owner], undefined, 'the marque is revoked');
+    assert.equal(ST.player.rep(w, owner), rep, 'no reputation penalty');
+    assert.ok(w.log.length > log, 'a log line');
+    assert.ok(w.news.length > news, 'a news line');
+    kill(foe);
+    assert.equal(m.data.kills, 1, 'a later kill does not count');
+    ST.missions.tick(w);
+    assert.equal(w.player.credits - credits, round10(m.reward / m.data.targets), 'paid once');
+    // a kill on the day of the ceasefire, before the tick, ends the contract instead of counting
+    const w2 = JSON.parse(JSON.stringify(w0));
+    const m2 = accepted(w2, f.dock, ST.missions.board(w2, f.dock).find((x) => x.id === f.mission.id));
+    w2.diplo[G].wars = [];
+    ev(w2, { type: 'kill', id: 9, killer: 1, byPlayer: true, role: 'trader', hull: 'mule', faction: foe, size: 1, bounty: 0, flags: {} });
+    assert.equal(m2.state, 'ended');
+    assert.equal(m2.data.kills, 0);
+    assert.equal(w2.player.marque[owner], undefined);
+});
+
+await check('missions-privateer-evicted-diplomacy', () => {
+    // An evicted diplomacy state is rebuilt with its wars: a war that goes on is no ceasefire.
+    const nat = BASE.diplo[G].wars[0];
+    assert.ok(nat, 'the sample world has a natural war');
+    const a = 'g' + G + '-f' + nat.a;
+    const b = 'g' + G + '-f' + nat.b;
+    const dock = SERVICED.find((d) => d.services.admin && d.tech >= 2 && ST.law.jurisdiction(BASE, d.systemId).factionKey);
+    const owner = ST.law.jurisdiction(BASE, dock.systemId).factionKey;
+    const foe = MAJORS.find((k) => k !== owner);
+    const w0 = worldWith('sparrow', (x) => { declareWar(x, owner, foe); x.player.credits = 1e5; ST.player.setRep(x, owner, 50); });
+    const f = findOffer(w0, (m) => m.type === 'privateer', { docks: [dock], windows: 80 });
+    assert.ok(f, 'a privateer offer');
+    const w = JSON.parse(JSON.stringify(w0));
+    const m = accepted(w, f.dock, ST.missions.board(w, f.dock).find((x) => x.id === f.mission.id));
+    delete w.player.marque[owner];
+    m.faction = a;
+    m.data.vs = b;
+    m.data.kills = 1;
+    w.player.marque[a] = { vs: b, until: m.deadline };
+    const credits = w.player.credits;
+    delete w.diplo[G];
+    ST.missions.tick(w);
+    assert.equal(m.state, 'active', 'no false ceasefire after the eviction');
+    assert.equal(w.player.credits, credits);
+    assert.deepEqual(jsonClone(w.player.marque[a]), { vs: b, until: m.deadline });
+    assert.ok(w.diplo[G], 'the state was stored again');
+});
+
+await check('missions-privateer-marque-ownership', () => {
+    const dock = SERVICED.find((d) => d.services.admin && d.tech >= 2 && ST.law.jurisdiction(BASE, d.systemId).factionKey);
+    const owner = ST.law.jurisdiction(BASE, dock.systemId).factionKey;
+    const foe = MAJORS.find((k) => k !== owner);
+    const w0 = worldWith('sparrow', (x) => { declareWar(x, owner, foe); x.player.credits = 1e5; ST.player.setRep(x, owner, 50); });
+    const f = findOffer(w0, (m) => m.type === 'privateer', { docks: [dock], windows: 80 });
+    const w = JSON.parse(JSON.stringify(w0));
+    const m = accepted(w, f.dock, ST.missions.board(w, f.dock).find((x) => x.id === f.mission.id));
+    assert.equal(m.data.marqueGranted, true);
+    // the office refuses a second marque while the contract's one is running
+    place(w, dock);
+    const q = ST.law.marqueQuote(w, dock, foe);
+    assert.equal(q.ok, false);
+    assert.equal(key(q.reason), 'startrader.law.deny.contract_marque');
+    // a marque that replaced it (other target or expiry) survives the contract's end
+    w.player.marque[owner] = { vs: foe, until: m.deadline + 40 };
+    ST.missions.abandon(w, m.id);
+    assert.deepEqual(jsonClone(w.player.marque[owner]), { vs: foe, until: m.deadline + 40 });
+});
+
 await check('missions-deeds', () => {
     const calls = [];
     const pairs = new Map();
@@ -1391,7 +1480,7 @@ await check('dialogue-pirate-pay-surrender', () => {
         const credits = run.w.player.credits;
         const temper = run.convo.npc.temper;
         const mult = temper === 'greedy' ? 1.4 : (temper === 'generous' ? 0.7 : 1);
-        assert.equal(run.convo.vars.toll, round10(Math.min(6000, Math.max(150, 0.15 * credits)) * mult), 'toll v' + v);
+        assert.equal(run.convo.vars.toll, round10(Math.min(6000, Math.max(150, 0.15 * credits)) * mult * (1 - ST.player.notoriety(run.w) / 300)), 'toll v' + v);
         const value = Object.keys(run.w.player.cargo).reduce((s, id) => s + run.w.player.cargo[id].qty * ST.goods.get(id).base, 0);
         assert.equal(run.convo.vars.cargoMode, value >= 300);
         assert.equal(run.convo.node, ST.player.rep(run.w, CLAN) >= 30 ? 'friendly' : (value >= 300 ? 'demand' : 'toll'));

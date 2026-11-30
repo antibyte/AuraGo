@@ -32,6 +32,26 @@
 
     function textOf(key, params) { return ST.util.text(key, params || {}); }
 
+    // ---- war and bank context -----------------------------------------------------------------
+
+    // True when the major faction owns a war partner right now (clans and null never are at war).
+    function atWarOwner(world, owner) {
+        const m = typeof owner === 'string' ? /^g(\d+)-f(\d+)$/.exec(owner) : null;
+        if (!m || !ST.diplomacy || !ST.world || typeof ST.world.diplo !== 'function') return false;
+        const st = ST.world.diplo(world, Number(m[1]));
+        return !!st && ST.diplomacy.enemiesOf(st, Number(m[2])).length > 0;
+    }
+
+    // The faction behind the admin office or port of one dock: its clan, else the system owner.
+    function officeOwner(world, dock) {
+        if (!dock) return null;
+        if (dock.clan) return dock.clan;
+        const parsed = ST.galaxy.parseId(dock.systemId);
+        if (!parsed || !ST.world || typeof ST.world.diplo !== 'function') return null;
+        const st = ST.world.diplo(world, parsed.g);
+        return st ? ST.diplomacy.ownerKey(world.seed, st, parsed.s) : null;
+    }
+
     // ---- stock lists --------------------------------------------------------------------------
 
     function yardEntries(world, dock) {
@@ -338,6 +358,7 @@
         let unit = ST.ships.repairPerHp(world.player.ship.hull);
         if (dock.tech >= 7) unit *= 0.9;
         if (dock.services.shipyard < 1) unit *= 1.2;
+        if (atWarOwner(world, site(world, dock).owner)) unit *= 1.25;
         return unit;
     }
 
@@ -432,6 +453,55 @@
 
     // ---- loans, insurance, passes, charter ----------------------------------------------------
 
+    const LOAN_BASE = { corporate: 0.20, commune: 0.22, democracy: 0.25, monarchy: 0.30, theocracy: 0.30, military: 0.35 };
+    const LOAN_MIN_RATE = 0.08;
+    const LOAN_MAX_RATE = 1.2;
+
+    // The owner of the start system, for a debt the career begins with.
+    function startLender(world) {
+        const id = ST.galaxy.startDock(world.seed, world.player.scenario);
+        const dock = typeof id === 'string' ? ST.galaxy.dock(world.seed, id) : id;
+        return dock ? officeOwner(world, dock) : null;
+    }
+
+    // The faction key that holds the debt, or null (a neutral bank). A debt without a recorded lender is the start debt.
+    function lenderOf(world) {
+        const p = world.player;
+        if (p.debtLender === undefined) {
+            if (!(p.debt > 0)) return null;
+            p.debtLender = startLender(world) || null;
+        }
+        return typeof p.debtLender === 'string' ? p.debtLender : null;
+    }
+
+    // Rule: the base follows the government of the lender's capital port (neutral banks and clans: 0.30).
+    function lenderBase(world, key) {
+        const f = key ? ST.factions.get(world.seed, key) : null;
+        const dock = f && f.capitalDock ? ST.galaxy.dock(world.seed, f.capitalDock) : null;
+        const gov = dock ? dock.government : null;
+        return gov && Object.prototype.hasOwnProperty.call(LOAN_BASE, gov) ? LOAN_BASE[gov] : 0.30;
+    }
+
+    // The daily interest in percent a lender asks of the player now: { rate, factors } with the multiplier of each driver.
+    function loanQuote(world, lenderArg) {
+        const p = world.player;
+        const key = lenderArg === undefined ? lenderOf(world) : lenderArg;
+        const nw = Math.max(0, P().netWorth(world));
+        const leverage = p.debt / Math.max(1, p.debt + nw);
+        const noto = typeof P().notoriety === 'function' ? P().notoriety(world) : P().ranks(world).notoriety;
+        const factors = {
+            leverage: 1 + 1.5 * leverage,
+            rank: 1 - 0.04 * P().ranks(world).trade.index,
+            rep: 1 - P().rep(world, key) / 250,
+            war: atWarOwner(world, key) ? 1.25 : 1,
+            notoriety: 1 + noto / 200
+        };
+        const raw = lenderBase(world, key) * factors.leverage * factors.rank * factors.rep * factors.war * factors.notoriety;
+        return { rate: ST.util.round(ST.util.clamp(raw, LOAN_MIN_RATE, LOAN_MAX_RATE), 4), lender: key, factors: factors };
+    }
+
+    function loanRate(world, lenderArg) { return loanQuote(world, lenderArg).rate; }
+
     function loanLimit(world) {
         const p = world.player;
         const base = ST.util.clamp(2000 + Math.floor(0.5 * Math.max(0, P().netWorth(world) + p.debt)) + 2500 * P().ranks(world).trade.index, 2000, 2e6);
@@ -450,9 +520,25 @@
         if (!Number.isInteger(amount) || amount < K().LOAN_MIN) return fail('qty', none);
         if (amount > loanLimit(world)) return fail('limit', none);
         world.player.debt += amount;
+        world.player.debtLender = officeOwner(world, dock);
         P().addCredits(world, amount, 'loan');
         P().log(world, textOf('startrader.log.loan', { cr: { cr: amount } }));
         return { ok: true, reason: null, debt: world.player.debt };
+    }
+
+    // Moves the whole debt to the bank of this office when it asks less interest than the current lender; no fee.
+    function refinance(world, dockArg) {
+        const none = { debt: world.player.debt };
+        const gate = adminGate(world, dockArg, none);
+        if (gate.fail) return gate.fail;
+        if (world.player.debt <= 0) return fail('debt', none);
+        const owner = officeOwner(world, gate.dock);
+        const now = loanRate(world);
+        const here = loanRate(world, owner);
+        if (!(here < now)) return fail('rate', none);
+        world.player.debtLender = owner;
+        P().log(world, textOf('startrader.log.refinanced', { rate: ST.util.round(here, 2).toFixed(2) }));
+        return { ok: true, reason: null, debt: world.player.debt, rate: here, was: now };
     }
 
     function repay(world, amount) {
@@ -468,7 +554,9 @@
     }
 
     function insuranceCost(world) {
-        return Math.max(200, Math.round(0.05 * ST.hulls.listPrice(world.player.ship.hull)));
+        let cost = Math.max(200, Math.round(0.05 * ST.hulls.listPrice(world.player.ship.hull)));
+        if (atWarOwner(world, officeOwner(world, currentDock(world)))) cost = Math.round(cost * 1.5);
+        return cost;
     }
 
     function adminGate(world, dockArg, none) {
@@ -539,7 +627,7 @@
         const missing = Math.max(0, ST.ships.stats(ship).hp - ship.hp);
         return {
             paint: K().PAINT_PER_SIZE * ST.hulls.get(ship.hull).size, insurance: insuranceCost(world), gatePass: K().GATE_PASS,
-            charter: K().CHARTER, loanMax: loanLimit(world), interest: K().INTEREST * 100,
+            charter: K().CHARTER, loanMax: loanLimit(world), interest: loanRate(world, officeOwner(world, dock)),
             repair: Math.ceil(missing * perHpEffective(world, dock)), fuel: ST.economy.fuelPrice(world, dock)
         };
     }
@@ -595,6 +683,11 @@
         buyCharter: buyCharter,
         prices: prices,
         loanLimit: loanLimit,
+        loanRate: loanRate,
+        loanQuote: loanQuote,
+        debtLender: lenderOf,
+        officeOwner: officeOwner,
+        refinance: refinance,
         insuranceCost: insuranceCost
     });
 })(typeof window !== 'undefined' ? window : globalThis);

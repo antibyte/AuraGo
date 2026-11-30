@@ -66,7 +66,6 @@
   "startrader.admin.bank": "銀行",
   "startrader.admin.debt": "借金",
   "startrader.admin.loan_limit": "借入可能額",
-  "startrader.admin.interest_label": "利息",
   "startrader.admin.interest": "1日 {pct} %",
   "startrader.admin.loan": "借り入れる",
   "startrader.admin.loaned": "{amount}が融資されました。",
@@ -133,5 +132,18 @@
   "startrader.admin.cond_rep": "星系の支配者との評判が0以上",
   "startrader.admin.cond_legal": "あなたへの手配がない",
   "startrader.admin.cond_debt": "借金がない",
-  "startrader.admin.cond_no_credits": "クレジット: {cr}"
+  "startrader.admin.cond_no_credits": "クレジット: {cr}",
+  "startrader.cantina.route_one": "航程：1ジャンプ、{days}日",
+  "startrader.admin.rate_now": "あなたの金利",
+  "startrader.admin.lender": "貸し手",
+  "startrader.admin.rate_here": "ここの金利",
+  "startrader.admin.rate_drivers": "決定要因：{list}",
+  "startrader.admin.rate_drv_leverage": "債務の重さ",
+  "startrader.admin.rate_drv_rank": "交易ランク",
+  "startrader.admin.rate_drv_rep": "評判",
+  "startrader.admin.rate_drv_war": "戦争",
+  "startrader.admin.rate_drv_notoriety": "悪名",
+  "startrader.admin.rate_moves": "ここで借りると、借金全額がこの銀行に移ります。",
+  "startrader.admin.refinance": "ここで借り換え",
+  "startrader.admin.refinanced": "借金をこの銀行に移しました（1日 {pct} %）。"
 }

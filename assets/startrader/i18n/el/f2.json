@@ -44,6 +44,8 @@
   "startrader.hub.tabShort.status": "Πλοίο",
   "startrader.hub.launch": "Αναχώρηση",
   "startrader.hub.tech": "Τεχν. {n}",
+  "startrader.hub.at_war": "Σε πόλεμο με τη φατρία {faction}",
+  "startrader.hub.at_war_more": "Σε πόλεμο με τη φατρία {faction} +{n}",
   "startrader.hub.unclaimed": "Αδέσποτο",
   "startrader.hub.closed": "Κλειστό σε αυτό το λιμάνι",
   "startrader.hub.cargo": "Φορτίο",

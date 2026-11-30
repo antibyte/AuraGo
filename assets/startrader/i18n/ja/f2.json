@@ -44,6 +44,8 @@
   "startrader.hub.tabShort.status": "船",
   "startrader.hub.launch": "出港",
   "startrader.hub.tech": "技術 {n}",
+  "startrader.hub.at_war": "{faction}と交戦中",
+  "startrader.hub.at_war_more": "{faction}と交戦中 +{n}",
   "startrader.hub.unclaimed": "無主",
   "startrader.hub.closed": "この港では閉鎖中",
   "startrader.hub.cargo": "貨物",

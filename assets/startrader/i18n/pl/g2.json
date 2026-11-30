@@ -66,7 +66,6 @@
   "startrader.admin.bank": "Bank",
   "startrader.admin.debt": "Dług",
   "startrader.admin.loan_limit": "Dostępny kredyt",
-  "startrader.admin.interest_label": "Odsetki",
   "startrader.admin.interest": "{pct} % dziennie",
   "startrader.admin.loan": "Weź pożyczkę",
   "startrader.admin.loaned": "Wypłacono pożyczkę: {amount}.",
@@ -133,5 +132,18 @@
   "startrader.admin.cond_rep": "Pozycja u właściciela układu co najmniej 0",
   "startrader.admin.cond_legal": "Brak nakazu aresztowania wobec ciebie",
   "startrader.admin.cond_debt": "Brak długu",
-  "startrader.admin.cond_no_credits": "Kredyty: {cr}"
+  "startrader.admin.cond_no_credits": "Kredyty: {cr}",
+  "startrader.cantina.route_one": "Podróż: 1 skok, {days} d",
+  "startrader.admin.rate_now": "Twoje oprocentowanie",
+  "startrader.admin.lender": "Pożyczkodawca",
+  "startrader.admin.rate_here": "Oprocentowanie tutaj",
+  "startrader.admin.rate_drivers": "Ustalają: {list}",
+  "startrader.admin.rate_drv_leverage": "zadłużenie",
+  "startrader.admin.rate_drv_rank": "ranga handlowa",
+  "startrader.admin.rate_drv_rep": "reputacja",
+  "startrader.admin.rate_drv_war": "wojna",
+  "startrader.admin.rate_drv_notoriety": "zła sława",
+  "startrader.admin.rate_moves": "Pożyczka tutaj przenosi cały twój dług do tego banku.",
+  "startrader.admin.refinance": "Refinansuj tutaj",
+  "startrader.admin.refinanced": "Dług przeniesiony do tego banku: {pct} % dziennie."
 }

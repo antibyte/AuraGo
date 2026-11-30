@@ -44,6 +44,8 @@
   "startrader.hub.tabShort.status": "Vaisseau",
   "startrader.hub.launch": "Départ",
   "startrader.hub.tech": "Tech {n}",
+  "startrader.hub.at_war": "En guerre avec {faction}",
+  "startrader.hub.at_war_more": "En guerre avec {faction} +{n}",
   "startrader.hub.unclaimed": "Espace libre",
   "startrader.hub.closed": "Fermé dans ce port",
   "startrader.hub.cargo": "Cargaison",

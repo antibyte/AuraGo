@@ -393,6 +393,7 @@
   "startrader.log.gate": "Passed through the gate to {system}.",
   "startrader.log.charter": "You bought the Grand Charter. Your trading empire is complete.",
   "startrader.log.loan": "Took a loan of {cr}.",
+  "startrader.log.refinanced": "Moved your debt to a cheaper bank at {rate} % per day.",
   "startrader.log.repay": "Repaid {cr} of your debt.",
   "startrader.log.insured": "Bought a ship insurance policy for {cr}.",
   "startrader.log.ship_bought": "Bought a new ship: {hull}.",

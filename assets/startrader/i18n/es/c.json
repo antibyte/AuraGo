@@ -393,6 +393,7 @@
   "startrader.log.gate": "Cruzada la puerta hacia {system}.",
   "startrader.log.charter": "Has comprado la carta de Dinastía Comercial. Tu imperio comercial está completo.",
   "startrader.log.loan": "Pediste un préstamo de {cr}.",
+  "startrader.log.refinanced": "Has trasladado tu deuda a un banco más barato al {rate} % diario.",
   "startrader.log.repay": "Devueltos {cr} de tu deuda.",
   "startrader.log.insured": "Contratado un seguro de nave por {cr}.",
   "startrader.log.ship_bought": "Comprada una nave nueva: {hull}.",

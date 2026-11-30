@@ -314,7 +314,7 @@
             if (c.trip) {
                 meta.push(el('span', { className: 'stt-mcard__route stt-num', text: c.trip.here
                     ? t('startrader.cantina.route_here')
-                    : fill('startrader.cantina.route', { jumps: c.trip.jumps, days: ctx.fmt.num(c.trip.days, 1) }) }));
+                    : fill(routeKey(c.trip), { jumps: c.trip.jumps, days: ctx.fmt.num(c.trip.days, 1) }) }));
                 if (c.trip.late) meta.push(kit.badge(t('startrader.cantina.route_late'), 'warn'));
             }
 
@@ -483,7 +483,14 @@
         };
     }
 
+    // The key of the route line of a trip: one jump has its own singular text.
+    function routeKey(trip) {
+        if (trip && trip.here) return 'startrader.cantina.route_here';
+        return trip && trip.jumps === 1 ? 'startrader.cantina.route_one' : 'startrader.cantina.route';
+    }
+
     ST.screens.cantina = {
+        routeKey: routeKey,
         create: create,
         room: room,
         bartender: bartender,

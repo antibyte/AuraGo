@@ -44,6 +44,8 @@
   "startrader.hub.tabShort.status": "Schiff",
   "startrader.hub.launch": "Starten",
   "startrader.hub.tech": "Tech {n}",
+  "startrader.hub.at_war": "Im Krieg mit {faction}",
+  "startrader.hub.at_war_more": "Im Krieg mit {faction} +{n}",
   "startrader.hub.unclaimed": "Herrenlos",
   "startrader.hub.closed": "Geschlossen",
   "startrader.hub.cargo": "Fracht",

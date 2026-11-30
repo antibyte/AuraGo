@@ -217,13 +217,19 @@
         });
     }
 
+    // Only the marque this contract granted (same target, same expiry) goes; one bought later or replaced stays.
+    function dropMarque(world, m) {
+        const held = world.player.marque ? world.player.marque[m.faction] : null;
+        if (m.data.marqueGranted && held && held.vs === m.data.vs && held.until === m.deadline) delete world.player.marque[m.faction];
+    }
+
     function fail(world, m, abandoned) {
         const r = repOf(m);
         const fine = m.data.collateral || 0;
         ST.player.addRep(world, m.faction, r.fail);
         if (fine > 0) ST.player.addCredits(world, -fine, 'collateral', { overdraft: 'debt' });
         dropMarked(world, m);
-        if (m.data.marqueGranted && world.player.marque) delete world.player.marque[m.faction];
+        dropMarque(world, m);
         m.state = 'failed';
         remove(world, m);
         ST.player.log(world, text('startrader.mission.log.' + (abandoned ? 'abandon' : 'fail'), { title: describeTitle(world, m), amount: { cr: fine } }));
@@ -262,7 +268,7 @@
         ST.player.addRep(world, m.faction, repOf(m).ok);
         ST.player.record(world, 'missions', 1);
         payExtras(world, m);
-        if (m.data.marqueGranted && world.player.marque) delete world.player.marque[m.faction];
+        dropMarque(world, m);
         m.state = 'done';
         m.progress = 1;
         remove(world, m);
@@ -307,12 +313,38 @@
         return GIVEN_TYPES.indexOf(m.type) >= 0 && m.data.given > 0 && held(world, m.cargo, m.id) < m.data.given;
     }
 
+    // A privateer contract only lives while its issuer is at war with its target; unknown diplomacy counts as still at war.
+    function warOver(world, m) {
+        if (m.type !== 'privateer' || !m.data.vs) return false;
+        const a = /^g(\d+)-f(\d+)$/.exec(m.faction || '');
+        const b = /^g(\d+)-f(\d+)$/.exec(m.data.vs);
+        if (!a || !b || a[1] !== b[1] || !ST.diplomacy) return false;
+        // ST.world.diplo re-advances an evicted state; economy.diploOf would answer from an unadvanced init state with no wars.
+        const state = ST.world && typeof ST.world.diplo === 'function' ? ST.world.diplo(world, Number(a[1])) : null;
+        return !!state && !ST.diplomacy.atWar(state, m.faction, m.data.vs);
+    }
+
+    // The war is over: pay the kills made so far, drop the marque the contract granted, no reputation penalty.
+    function ceasefire(world, m) {
+        const kills = Math.max(0, Math.min(m.data.kills || 0, m.data.targets || 0));
+        const pay = round10(m.reward * kills / Math.max(1, m.data.targets || 1));
+        if (pay > 0) ST.player.addCredits(world, pay, 'mission');
+        dropMarque(world, m);
+        m.state = 'ended';
+        remove(world, m);
+        const params = { faction: factionName(world, m.faction), amount: { cr: pay }, kills: kills };
+        ST.player.log(world, text('startrader.mission.log.ceasefire', params));
+        ST.events.pushNews(world, { kind: 'mission.ceasefire', text: text('startrader.mission.news.ceasefire', params), art: 'convoy' });
+    }
+
     function tick(world) {
         const failed = [];
         ensure(world).active.slice().forEach(function (m) {
             if (world.day > m.deadline || lostCargo(world, m)) {
                 fail(world, m, false);
                 failed.push(m);
+            } else if (m.state === 'active' && warOver(world, m)) {
+                ceasefire(world, m);
             }
         });
         return failed;
@@ -358,6 +390,7 @@
 
     function onKill(world, m, ev, res) {
         if (m.type === 'privateer' && ev.byPlayer === true && ev.faction && ev.faction === m.data.vs && m.state === 'active') {
+            if (warOver(world, m)) { ceasefire(world, m); res.changed.push(m); return; }
             m.data.kills += 1;
             m.progress = Math.min(1, m.data.kills / Math.max(1, m.data.targets));
             if (m.data.kills >= m.data.targets) markReady(world, m, res.msgs);

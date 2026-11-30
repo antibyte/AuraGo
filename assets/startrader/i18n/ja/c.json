@@ -393,6 +393,7 @@
   "startrader.log.gate": "ゲートを抜けて{system}へ。",
   "startrader.log.charter": "交易王朝の特許状を購入した。交易帝国は完成した。",
   "startrader.log.loan": "{cr}を借り入れた。",
+  "startrader.log.refinanced": "借金を1日 {rate} %のより安い銀行へ移しました。",
   "startrader.log.repay": "借金のうち{cr}を返済した。",
   "startrader.log.insured": "{cr}で船舶保険に加入した。",
   "startrader.log.ship_bought": "新しい船を購入した：{hull}。",

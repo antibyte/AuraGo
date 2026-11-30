@@ -44,6 +44,8 @@
   "startrader.hub.tabShort.status": "Nave",
   "startrader.hub.launch": "Decolla",
   "startrader.hub.tech": "Tecn. {n}",
+  "startrader.hub.at_war": "In guerra con {faction}",
+  "startrader.hub.at_war_more": "In guerra con {faction} +{n}",
   "startrader.hub.unclaimed": "Non reclamato",
   "startrader.hub.closed": "Chiuso in questo porto",
   "startrader.hub.cargo": "Carico",

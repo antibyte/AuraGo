@@ -142,7 +142,9 @@
     color: var(--stt-cream);
 }
 
-.stt-app .stt-hub__badges { display: inline-flex; gap: 6px; }
+.stt-app .stt-hub__badges { display: inline-flex; gap: 6px; max-width: 100%; min-width: 0; }
+.stt-app .stt-hub__war { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.stt-app.stt-w-compact .stt-hub__war { max-width: 140px; }
 
 .stt-app .stt-hub__band { height: 6px; border-radius: 0; }
 

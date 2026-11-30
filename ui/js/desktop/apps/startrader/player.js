@@ -58,7 +58,7 @@
         return {
             name: name, scenario: scenario, credits: def.credits, debt: def.debt, insurance: 0,
             ship: ST.ships.create(def.hull, { fit: 'default', name: shipName, scenario: scenario }),
-            cargo: {}, rep: {}, legal: {}, marque: {}, claims: {}, stats: emptyStats(), passes: { gate: false }
+            cargo: {}, rep: {}, legal: {}, marque: {}, claims: {}, stats: emptyStats(), passes: { gate: false }, heat: 0
         };
     }
 
@@ -277,13 +277,40 @@
 
     function ranks(world) {
         const p = world.player;
-        let bounty = 0;
-        Object.keys(p.legal).forEach(function (fk) { bounty += p.legal[fk].bounty || 0; });
         return {
             trade: rankOf('trade', Math.max(0, p.stats.profit)),
             combat: rankOf('combat', p.stats.kills),
-            notoriety: ST.util.clamp(4 * p.stats.piracy + Math.floor(bounty / 1000), 0, 100)
+            notoriety: notoriety(world)
         };
+    }
+
+    // ---- heat and notoriety -------------------------------------------------------------------
+
+    // How hot the player is (0..100): rises with crimes, fades 1 per 10 days. A save without it starts at 4 per piracy, at most 30 (a veteran does not load as infamous).
+    function heat(world) {
+        const p = world && world.player;
+        if (!p) return 0;
+        if (typeof p.heat !== 'number' || !Number.isFinite(p.heat)) {
+            p.heat = ST.util.clamp(4 * ((p.stats && p.stats.piracy) || 0), 0, 30);
+        }
+        return p.heat;
+    }
+
+    function addHeat(world, n) {
+        if (!world || !world.player) return 0;
+        const d = Number(n);
+        const cur = heat(world);
+        world.player.heat = ST.util.clamp(cur + (Number.isFinite(d) ? d : 0), 0, 100);
+        return world.player.heat;
+    }
+
+    // Notoriety 0..100: heat plus one per 1000 credits of bounty on the player's head.
+    function notoriety(world) {
+        const p = world && world.player;
+        if (!p) return 0;
+        let bounty = 0;
+        Object.keys(p.legal || {}).forEach(function (fk) { bounty += (p.legal[fk] && p.legal[fk].bounty) || 0; });
+        return ST.util.clamp(Math.round(heat(world)) + Math.floor(bounty / 1000), 0, 100);
     }
 
     function netWorth(world) {
@@ -329,6 +356,9 @@
         rep: rep,
         setRep: setRep,
         ranks: ranks,
+        heat: heat,
+        addHeat: addHeat,
+        notoriety: notoriety,
         rankOf: rankOf,
         netWorth: netWorth,
         log: log,

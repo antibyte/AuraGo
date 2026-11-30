@@ -26,6 +26,8 @@
         murder: { type: 'murder', witness: true, rep: -20 },
         attack_police: { type: 'attack_police', witness: true, rep: -15 }
     });
+    // heat a counted crime adds to the player's notoriety (the primary charge only; fades 1 per 10 days in decay)
+    const HEAT = Object.freeze({ piracy: 4, murder: 3, attack_police: 3, assault: 1 });
     const EXEMPT = ['assault', 'piracy', 'murder'];
     const FUGITIVE_AT = 15000;
     const PERMIT_REP = 40;
@@ -83,8 +85,9 @@
     function diploFor(world, g) {
         if (g < 0) return null;
         if (world.diplo && world.diplo[g]) return world.diplo[g];
-        if (ST.economy && typeof ST.economy.diploOf === 'function') return ST.economy.diploOf(world, g);
-        return ST.world && typeof ST.world.diplo === 'function' && world.diplo ? ST.world.diplo(world, g) : null;
+        // ST.world.diplo advances and stores the state; economy.diploOf would answer a war question from an unadvanced init state.
+        if (ST.world && typeof ST.world.diplo === 'function' && world.diplo) return ST.world.diplo(world, g);
+        return ST.economy && typeof ST.economy.diploOf === 'function' ? ST.economy.diploOf(world, g) : null;
     }
 
     function topDock(sys) {
@@ -195,6 +198,7 @@
         e.bounty = Math.min(RECORD_CAP, posInt(e.bounty) + bounty);
         e.crimes = posInt(e.crimes) + 1;
         e.last = world.day;
+        if (mult >= 1 && hasOwn(HEAT, type)) ST.player.addHeat(world, HEAT[type]);
         ST.player.addRep(world, key, vals.rep);
         const state = status(world, key).state;
         const name = factionName(world, key);
@@ -419,6 +423,21 @@
 
     // ---- docking ------------------------------------------------------------------------------
 
+    // Wartime refusals of a major faction's port: a marque against the owner, or friendship with the owner's enemy.
+    function wartimeDeny(world, owner) {
+        const m = MAJOR_RE.exec(owner || '');
+        if (!m) return null;
+        const marque = world.player && world.player.marque ? world.player.marque : {};
+        const held = Object.keys(marque).some(function (k) { return hasMarque(world, k, owner); });
+        if (held) return text('startrader.law.deny.marque', { faction: factionName(world, owner) });
+        const state = diploFor(world, Number(m[1]));
+        if (!state || !ST.diplomacy) return null;
+        if (ST.player.rep(world, owner) >= 20) return null;
+        const g = Number(m[1]);
+        const friend = ST.diplomacy.enemiesOf(state, Number(m[2])).some(function (idx) { return ST.player.rep(world, 'g' + g + '-f' + idx) >= 60; });
+        return friend ? text('startrader.law.deny.enemy_friend', { faction: factionName(world, owner) }) : null;
+    }
+
     function canDock(world, dockArg) {
         const dock = dockOf(world, dockArg);
         if (!dock) return { ok: true, reason: null, warn: null };
@@ -439,6 +458,8 @@
         const name = factionName(world, owner);
         if (st.state === 'fugitive') return { ok: false, reason: text('startrader.law.deny.fugitive', { faction: name, bounty: { cr: st.bounty } }), warn: null };
         if (P.rep(world, owner) <= -50) return { ok: false, reason: text('startrader.law.deny.hostile', { faction: name }), warn: null };
+        const warReason = wartimeDeny(world, owner);
+        if (warReason) return { ok: false, reason: warReason, warn: null };
         if (st.state === 'wanted') {
             if (jur.security >= 3) return { ok: false, reason: text('startrader.law.deny.wanted', { faction: name, bounty: { cr: st.bounty } }), warn: null };
             return { ok: true, reason: null, warn: text('startrader.law.warn.wanted', { faction: name, bounty: { cr: st.bounty } }) };
@@ -520,7 +541,7 @@
     // Whether the hold carries goods of the table; with onlyIllegal the merely restricted goods do not count.
     function holdsContraband(world, table, onlyIllegal) {
         return Object.keys(world.player.cargo).some(function (cid) {
-            return table[cid] && (!onlyIllegal || table[cid] === 'illegal') && world.player.cargo[cid].qty > 0;
+            return table[cid] && (!onlyIllegal || table[cid] === 'illegal' || table[cid] === 'embargo') && world.player.cargo[cid].qty > 0;
         });
     }
 
@@ -533,7 +554,7 @@
     function scanChance(world, key, security) {
         const st = status(world, key);
         if (st.state === 'wanted' || st.state === 'fugitive') return 1;
-        let p = 0.15 + 0.08 * security + (st.state === 'offender' ? 0.2 : 0) + (st.crimes >= 3 ? 0.1 : 0);
+        let p = 0.15 + 0.08 * security + (st.state === 'offender' ? 0.2 : 0) + (st.crimes >= 3 ? 0.1 : 0) + ST.player.notoriety(world) / 250;
         if (security >= 1) {
             // a patrol looks harder at a ship that rides low and heavy with forbidden goods, most of all in well policed space
             const jur = jurisdiction(world);
@@ -641,6 +662,7 @@
         const legal = legalMap(world);
         for (let i = 1; i <= n; i++) {
             const dd = world.day - n + i;
+            if (Math.floor(dd) % 10 === 0 && ST.player.heat(world) > 0) ST.player.addHeat(world, -1);
             Object.keys(legal).forEach(function (key) {
                 const e = legal[key];
                 if (!e || typeof e !== 'object') { delete legal[key]; return; }
@@ -678,6 +700,9 @@
         if (!isMajor(vsKey) || vsKey === owner || !state || !ST.diplomacy.atWar(state, owner, vsKey)) return bad('deny.not_at_war', price);
         if (ST.player.rep(world, owner) < 20) return bad('deny.rep', price);
         if (status(world, owner).state !== 'clean') return bad('deny.not_clean', price);
+        const held = world.player.marque && world.player.marque[owner];
+        const running = ST.missions && typeof ST.missions.active === 'function' ? ST.missions.active(world) : [];
+        if (held && running.some(function (m) { return m.type === 'privateer' && m.faction === owner && m.data && m.data.marqueGranted === true; })) return bad('deny.contract_marque', price);
         if (world.player.credits < price) return bad('deny.no_credits', price);
         return { ok: true, price: price, reason: null };
     }

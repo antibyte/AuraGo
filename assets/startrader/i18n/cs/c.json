@@ -393,6 +393,7 @@
   "startrader.log.gate": "Průlet bránou do systému {system}.",
   "startrader.log.charter": "Koupil jsi Velkou listinu. Tvé obchodní impérium je dokonáno.",
   "startrader.log.loan": "Vzata půjčka {cr}.",
+  "startrader.log.refinanced": "Dluh převeden k levnější bance za {rate} % denně.",
   "startrader.log.repay": "Splaceno {cr} dluhu.",
   "startrader.log.insured": "Sjednáno pojištění lodi za {cr}.",
   "startrader.log.ship_bought": "Koupena nová loď: {hull}.",

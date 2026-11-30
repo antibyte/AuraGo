@@ -179,8 +179,9 @@ await check('world-rep-drift', () => {
 await check('world-loan-interest', () => {
     const w = fresh();
     w.player.debt = 12345;
+    const rate = ST.player.loanRate(w);
     ST.world.advance(w, 10);
-    assert.equal(w.player.debt, Math.ceil(12345 * Math.pow(1.004, 10)));
+    assert.ok(Math.abs(w.player.debt - 12345 * Math.pow(1 + rate / 100, 10)) <= 1, 'the variable rate of the lender');
     const v = fresh();
     v.player.debt = 4999999;
     ST.world.advance(v, 30);
@@ -867,9 +868,16 @@ await check('player-ranks-networth', () => {
     eq({ i: ST.player.ranks(w).combat.index, n: ST.player.ranks(w).combat.next }, { i: 9, n: null });
     w.player.stats.piracy = 3;
     w.player.legal = { 'g27-f0': { fine: 0, bounty: 5500, crimes: 1, last: 0 }, 'g27-f1': { fine: 0, bounty: 2600, crimes: 1, last: 0 } };
+    w.player.heat = 12;
     assert.equal(ST.player.ranks(w).notoriety, 12 + 8);
-    w.player.stats.piracy = 99;
+    w.player.heat = 99;
     assert.equal(ST.player.ranks(w).notoriety, 100);
+    // a legacy world without heat starts at 4 x piracy
+    delete w.player.heat;
+    assert.equal(ST.player.ranks(w).notoriety, 12 + 8);
+    delete w.player.heat;
+    w.player.stats.piracy = 99;
+    assert.equal(ST.player.ranks(w).notoriety, 30 + 8, 'legacy start capped at 30, plus the bounty part');
     const n = fresh();
     n.player.credits = 1000;
     n.player.debt = 400;
@@ -1558,6 +1566,132 @@ await check('course-after-buy-ship-with-course-module', () => {
     assert.equal(S.world.death(b.w, null).outcome, 'pod');
     assert.equal(b.w.player.ship.hull, 'sparrow');
     assert.equal(flyable(b.w), true, 'after the pod the course fits the sparrow');
+});
+
+// ---- variable loans ----------------------------------------------------------------------------
+
+await check('loan-interest-uses-variable-rate', () => {
+    const w = jsonClone(base);
+    ST.world.diplo(w, 27).wars = [];
+    w.player.debt = 100000;
+    w.player.debtLender = 'g27-f0';
+    w.player.credits = 0;
+    const rate = ST.player.loanRate(w);
+    const day = Math.floor(w.day);
+    const res = ST.world.advance(w, 1);
+    assert.equal(res.wholeDays, 1);
+    assert.equal(Math.floor(w.day), day + 1);
+    assert.equal(w.player.debt, 100000 + Math.floor(100000 * rate / 100 + 1e-9), 'one day at the quoted rate, whole credits only');
+    assert.notEqual(rate, ST.player.K.INTEREST * 100, 'not the old fixed rate');
+    // a thousand credits over 100 days grow by the compounded amount, within one credit (the carry keeps the fractions)
+    const v = jsonClone(base);
+    ST.world.diplo(v, 27).wars = [];
+    v.player.debt = 1000;
+    v.player.debtLender = 'g27-f0';
+    v.player.credits = 1e9;
+    v.player.heat = 0;
+    const r = ST.player.loanRate(v) / 100;
+    let want = 1000;
+    for (let i = 0; i < 100; i++) { ST.world.advance(v, 1); }
+    want = 1000 * Math.pow(1 + r, 100);
+    assert.ok(Math.abs(v.player.debt - want) <= 1.5, 'compounded: ' + v.player.debt + ' vs ' + want);
+    // a small debt at a low rate does not gain a credit every day
+    const s = jsonClone(base);
+    ST.world.diplo(s, 27).wars = [];
+    s.player.debt = 100;
+    s.player.debtLender = 'g27-f0';
+    s.player.rep['g27-f0'] = 100;
+    s.player.stats.profit = 1e12;
+    s.player.credits = 1e6;
+    const low = ST.player.loanRate(s);
+    assert.ok(low < 0.2, 'a low rate: ' + low);
+    ST.world.advance(s, 1);
+    assert.equal(s.player.debt, 100, 'a fraction of a credit is not charged');
+    for (let i = 0; i < 99; i++) ST.world.advance(s, 1);
+    assert.ok(s.player.debt <= 100 + Math.ceil(100 * (low / 100) * 100) + 1 && s.player.debt >= 100, 'about ' + (low) + ' % a day: ' + s.player.debt);
+    assert.ok(s.player.debt < 100 + 100, 'not one credit a day');
+    // no debt: no interest, no carry
+    const z = jsonClone(base);
+    z.flags.interestCarry = 0.5;
+    ST.world.advance(z, 5);
+    assert.equal(z.player.debt, 0);
+    assert.ok(!z.flags.interestCarry);
+    // the carry survives a save
+    const c = jsonClone(base);
+    c.flags.interestCarry = 0.25;
+    assert.equal(ST.save.clamp(jsonClone(c)).flags.interestCarry, 0.25);
+});
+
+await check('loan-lender-set-and-refinance', () => {
+    const dockOwned = (key) => DOCKS.find((d) => d.clan === null && d.services.admin && ST.player.officeOwner(base, d) === key);
+    const w = jsonClone(base);
+    ST.world.diplo(w, 27).wars = [];
+    const a = dockOwned('g27-f0');
+    const b = dockOwned('g27-f3');
+    assert.ok(a && b, 'admin offices of two factions');
+    const at = (d) => { w.loc.g = 27; w.loc.s = ST.galaxy.parseId(d.id).s; w.loc.dock = d.id; };
+    at(b);
+    w.player.rep['g27-f3'] = 0;
+    w.player.rep['g27-f0'] = 0;
+    assert.equal(ST.player.loan(w, 1000).ok, true);
+    assert.equal(w.player.debtLender, 'g27-f3', 'the lender is the owner of the office');
+    // the military bank asks more than the corporate one: refinance there
+    at(b);
+    assert.equal(ST.player.refinance(w, b.id).reason, 'rate', 'not cheaper at the same bank');
+    at(a);
+    const before = w.player.debt;
+    const r = ST.player.refinance(w, a.id);
+    assert.equal(r.ok, true, r.reason);
+    assert.equal(w.player.debtLender, 'g27-f0');
+    assert.equal(w.player.debt, before, 'no fee and no new money');
+    assert.equal(ST.player.refinance(w, a.id).ok, false, 'no second move');
+    // a free debt cannot be refinanced
+    w.player.debt = 0;
+    assert.equal(ST.player.refinance(w, a.id).reason, 'debt');
+    // a loan elsewhere moves the whole debt
+    w.player.debt = 500;
+    w.player.debtLender = 'g27-f0';
+    w.player.credits = 0;
+    at(b);
+    assert.equal(ST.player.loan(w, 1000).ok, true);
+    assert.equal(w.player.debtLender, 'g27-f3');
+    assert.equal(w.player.debt, 1500);
+});
+
+await check('loan-start-lender-smuggler', () => {
+    const w = ST.world.create({ seed: SEED, scenario: 'smuggler', name: 'T' });
+    assert.ok(w.player.debt > 0);
+    const id = ST.galaxy.startDock(SEED, 'smuggler');
+    const dock = typeof id === 'string' ? ST.galaxy.dock(SEED, id) : id;
+    assert.equal(ST.player.debtLender(w), ST.player.officeOwner(w, dock) || null);
+    assert.ok(ST.player.loanRate(w) >= 0.08);
+    const t = jsonClone(base);
+    t.player.debt = 100;
+    delete t.player.debtLender;
+    assert.equal(ST.player.debtLender(t), ST.player.officeOwner(t, ST.galaxy.dock(SEED, ST.galaxy.startDock(SEED, 'trader'))) || null);
+});
+
+await check('loan-save-keeps-lender-and-heat', () => {
+    const w = jsonClone(base);
+    w.player.debt = 700;
+    w.player.debtLender = 'g27-f2';
+    w.player.heat = 37.5;
+    const back = ST.save.clamp(jsonClone(w));
+    assert.equal(back.player.debtLender, 'g27-f2');
+    assert.equal(back.player.heat, 37.5);
+    const bad = jsonClone(w);
+    bad.player.debtLender = 'nonsense';
+    bad.player.heat = 900;
+    const c = ST.save.clamp(bad);
+    assert.equal(c.player.debtLender, null);
+    assert.equal(c.player.heat, 100);
+    const old = jsonClone(w);
+    delete old.player.debtLender;
+    delete old.player.heat;
+    const o = ST.save.clamp(old);
+    assert.ok(o.player.debtLender === undefined || o.player.debtLender === null, 'an old save has no lender');
+    assert.ok(!('heat' in o.player) || typeof o.player.heat === 'number');
+    assert.ok(ST.player.loanRate(o) >= 0.08);
 });
 
 summary();
