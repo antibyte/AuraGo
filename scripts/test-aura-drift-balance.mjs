@@ -322,6 +322,10 @@ console.log('Opponent pace: physics ceiling and full-throttle reference');
         const track = AD.buildTrack(AD.trackById(id), 90210);
         const race = AD.createRace({ track: track, mode: 'quick', laps: 1, opponents: 5,
             weapons: false, seed: 90210, showGhost: false });
+        /* Boost pads are taken out: a never-lifting car that happens to hit a super pad gains up to 15 m/s which the
+           AI skips on purpose, so the peak comparison depended on traffic luck (any new hazard reshuffled it). */
+        race.features.pads.length = 0;
+        for (const bucket of race.features.buckets) for (let k = bucket.length - 1; k >= 0; k--) if (bucket[k].kind === 'pad') bucket.splice(k, 1);
         race.countdown = 0;
         race.state = 'running';
         for (const car of race.cars) car.isPlayer = false;
