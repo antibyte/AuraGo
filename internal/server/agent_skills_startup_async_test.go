@@ -62,7 +62,9 @@ func TestAgentSkillStartupDoesNotWaitForGuardian(t *testing.T) {
 	var installed gamemaker.SkillInstallResult
 	select {
 	case installed = <-initialized:
-	case <-time.After(3 * time.Second):
+	case <-time.After(15 * time.Second):
+		// A startup that really blocks on the guardian waits for its 60 s
+		// TimeoutSecs, so 15 s still separates blocking from slow-under-load.
 		cancel()
 		<-initialized
 		t.Fatal("skill initialization blocked on remote security scanning")

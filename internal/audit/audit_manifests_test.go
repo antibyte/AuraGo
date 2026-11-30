@@ -2100,8 +2100,53 @@ func readRepoFile(t *testing.T, path string) string {
 	return string(raw)
 }
 
+// gitListedGoFiles returns absolute paths of tracked and untracked-but-not-ignored
+// .go files under root, sorted. ok is false when git is unavailable or fails.
+func gitListedGoFiles(root string) (files []string, ok bool) {
+	cmd := exec.Command("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.go")
+	cmd.Dir = root
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, false
+	}
+	seen := map[string]bool{}
+	for _, rel := range strings.Split(string(out), "\x00") {
+		if rel == "" || seen[rel] {
+			continue
+		}
+		seen[rel] = true
+		skip := false
+		for _, seg := range strings.Split(rel, "/") {
+			switch seg {
+			case ".git", ".kilo", ".worktrees", ".claude", ".codex", ".gitnexus", "graft", "bin", "deploy", "disposable", "node_modules", "reports":
+				skip = true
+			}
+		}
+		if skip {
+			continue
+		}
+		files = append(files, filepath.Join(root, filepath.FromSlash(rel)))
+	}
+	slices.Sort(files)
+	return files, true
+}
+
 func walkGoFiles(t *testing.T, root string, visit func(path string, content string)) {
 	t.Helper()
+	if files, ok := gitListedGoFiles(root); ok {
+		for _, readPath := range files {
+			path := filepath.ToSlash(readPath)
+			if rel, relErr := filepath.Rel(repoPath("."), readPath); relErr == nil {
+				path = filepath.ToSlash(rel)
+			}
+			raw, readErr := os.ReadFile(readPath)
+			if readErr != nil {
+				continue
+			}
+			visit(path, string(raw))
+		}
+		return
+	}
 	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return nil

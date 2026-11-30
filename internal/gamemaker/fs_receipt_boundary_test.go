@@ -95,7 +95,11 @@ func TestFilesystemReceiptPublicationAcceptsRelativeWorkspace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	root, err := filepath.Rel(wd, t.TempDir())
+	tmp := t.TempDir()
+	if !strings.EqualFold(filepath.VolumeName(wd), filepath.VolumeName(tmp)) {
+		t.Skipf("temp dir %s is on another volume than %s; a relative workspace path is impossible", tmp, wd)
+	}
+	root, err := filepath.Rel(wd, tmp)
 	if err != nil {
 		t.Fatal(err)
 	}

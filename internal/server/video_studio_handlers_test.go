@@ -194,6 +194,9 @@ func TestGetDesktopServiceReusesCanonicalConfigWithRelativeDefaults(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
+	if !strings.EqualFold(filepath.VolumeName(workingDir), filepath.VolumeName(root)) {
+		t.Skipf("temp dir %s is on another volume than %s; a relative path is impossible", root, workingDir)
+	}
 	workspace, err := filepath.Rel(workingDir, filepath.Join(root, "workspace"))
 	if err != nil {
 		t.Fatal(err)
