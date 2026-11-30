@@ -253,6 +253,9 @@ func packetFill(ctx context.Context, packet map[string]any, story *Story, sceneI
 	packet["environments"] = packetEnvironments(deps.Catalog)
 	packet["open_issues"] = packetIssues(story, deps, sc.ID, job.Mode)
 	direction := DirectionPlan(story, project.Template, deps.Catalog)[index]
+	if framing := intentFraming(project.Intents[sc.ID]); framing != "" {
+		direction.Framing = framing // the outline's camera word beats the role; DirectionPlan and the craft lint keep the role plan
+	}
 	dirPacket := direction.packet()
 	if block := SuggestedBlock(sc.Narration, job.Language); block != "" {
 		dirPacket["suggested_block"] = block

@@ -161,3 +161,67 @@ func TestFillPacketsCarryLoglineAndIntentWithinBudget(t *testing.T) {
 		}
 	}
 }
+
+func TestIntentFraming(t *testing.T) {
+	cases := map[string]string{
+		"worried; close on Anna":          "close",
+		"CLOSE on the lock":               "close",
+		"Wide shot, calm":                 "wide",
+		"medium, then relief":             "medium",
+		"close, close":                    "close",
+		"wide then close":                 "",
+		"calm and curious":                "",
+		"disclosed enclosure widely":      "",
+		"closer to the screen":            "",
+		"":                                "",
+		"geschlossen, close.":             "close",
+		"weit und medium-nah":             "medium",
+		"nah (close) \u00e4ngstlich wide": "",
+	}
+	for intent, want := range cases {
+		if got := intentFraming(intent); got != want {
+			t.Errorf("intentFraming(%q) = %q, want %q", intent, got, want)
+		}
+	}
+}
+
+func TestFillPacketFramingFollowsTheIntent(t *testing.T) {
+	ctx := context.Background()
+	s, ps, id := newStudioWriteRig(t, nil)
+	saveFixture(t, ps, id, "agent-firewall-run")
+	framingOf := func(scene string) (string, map[string]any) {
+		s.SetPhase(PhaseFill, scene)
+		packet, err := s.Packet(ctx, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		dir, _ := packet["direction"].(map[string]any)
+		example, _ := packet["example"].(map[string]any)
+		return dir["framing"].(string), example
+	}
+	plain, _ := framingOf("s1")
+	if plain != "medium" {
+		t.Fatalf("s1 is the hook, which the role plan frames as medium: %q", plain)
+	}
+	for _, c := range []struct{ intent, want string }{{"worried; close on Anna", "close"}, {"calm, wide", "wide"}, {"wide then close", plain}, {"just calm", plain}} {
+		if err := ps.SetAgentPlan(ctx, id, "", map[string]string{"s1": c.intent}); err != nil {
+			t.Fatal(err)
+		}
+		got, example := framingOf("s1")
+		if got != c.want {
+			t.Errorf("intent %q: framing %q, want %q", c.intent, got, c.want)
+		}
+		camera, _ := example["camera"].(map[string]any)
+		switch {
+		case c.want == "wide" && camera != nil, c.want != "wide" && camera["framing"] != c.want:
+			t.Errorf("intent %q: the example camera is %v, want framing %q", c.intent, example["camera"], c.want)
+		}
+	}
+	// The hint belongs to one scene and the role-based plan stays as it was.
+	if err := ps.SetAgentPlan(ctx, id, "", map[string]string{"s1": "close"}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := framingOf("s2"); got == "" {
+		t.Error("s2 must keep its role-based framing")
+	}
+}

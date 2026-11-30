@@ -69,6 +69,22 @@ func (d SceneDirection) packet() map[string]any {
 	return out
 }
 
+// intentFraming reads the camera word of a scene intent: wide, medium or close as a whole ASCII word in any case. It returns
+// "" when the intent names none or names more than one of them. The same word twice counts once.
+func intentFraming(intent string) string {
+	found := ""
+	for _, word := range strings.FieldsFunc(intent, func(r rune) bool { return (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') }) {
+		switch w := strings.ToLower(word); w {
+		case "wide", "medium", "close":
+			if found != "" && found != w {
+				return ""
+			}
+			found = w
+		}
+	}
+	return found
+}
+
 // DirectionPlan computes the direction of every scene of the story. It is a pure function of the title, the narrations, the
 // cast, the template and the catalog, so every fill packet of one film sees the same plan. A film of at least 3 environments
 // gets three: the best match goes to the middle act (solution and how), the second best to the first act (hook and
