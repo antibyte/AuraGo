@@ -158,6 +158,13 @@ test('the raster build validator refuses changed resources and invalid joint cal
   for(const walk of [{stride_px:313,contacts:[0.6,0.2]},{stride_px:5,contacts:[0.2,0.6]},{stride_px:313,contacts:[0.2,1]},{stride_px:313,contacts:[0.2,0.6],speed:1}]){
     punk.walk=walk;assert.ok(validateRasterOutputs(built).some(p=>p.includes('Invalid walk: char.punk')),JSON.stringify(walk));
   }
+  // surface (the floor of an environment, for the footsteps): carpet, wood, concrete or grass; env.abstract-tech and env.board have none
+  assert.deepEqual(Object.fromEntries(built.entries.filter(e=>e.kind==='environment').map(e=>[e.id,e.surface])),{'env.plain-stage':'wood','env.office':'carpet','env.home-office':'wood','env.abstract-tech':undefined,'env.server-room':'concrete','env.classroom':'wood','env.laboratory':'concrete','env.workshop':'concrete','env.medical-office':'concrete','env.living-room':'wood','env.city-street':'concrete','env.park':'grass','env.board':undefined});
+  assert.ok(!('surface' in built.entries.find(e=>e.id==='env.board'))&&!('surface' in built.entries.find(e=>e.id==='env.abstract-tech')));
+  const office=built.entries.find(e=>e.id==='env.office');
+  for(const surface of ['marble','',null,7]){office.surface=surface;assert.ok(validateRasterOutputs(built).some(p=>p.includes('Invalid surface: env.office')),String(surface));}
+  delete office.surface;assert.ok(!validateRasterOutputs(built).some(p=>p.includes('Invalid surface')));
+  office.surface='carpet';
 
 });
 

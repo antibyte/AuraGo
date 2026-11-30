@@ -58,6 +58,8 @@ function boardThumbnail(bg,fg){
 }
 export const CHARACTER_IDS=MODEL_CHARACTERS.map(c=>c.id);
 export const ENVIRONMENT_IDS=['plain-stage','office','home-office','abstract-tech','server-room','classroom','laboratory','workshop','medical-office','living-room','city-street','park'];
+// The floor an environment has for the footsteps of v3 films; abstract-tech and board have none (silent).
+export const SURFACES={office:'carpet','plain-stage':'wood','home-office':'wood',classroom:'wood','living-room':'wood','server-room':'concrete',laboratory:'concrete',workshop:'concrete','medical-office':'concrete','city-street':'concrete',park:'grass'};
 export function buildRasterOutputs({prototype=false}={}){
     const legacy=buildOutputs(),files=new Map(), images=new Map(),entries=[];
     const put=(name,value)=>files.set(name,Buffer.isBuffer(value)?value:JSON.stringify(value)+'\n');
@@ -127,7 +129,7 @@ export function buildRasterOutputs({prototype=false}={}){
         // stage. The near-camera foreground layer of an environment moves its left pair of spots to the right of itself.
         const spots={...old.spots,...(FOREGROUND_SPOTS[id]||{})};
         const file=`environments/${id}.json`;put(file,{viewbox:[0,0,1920,1080],variants,tokens});
-        entries.push(entry('env.'+id,'environment',{file,resources,thumb:thumb('env.'+id,day,[0,0,day.width,day.height]),spots,floor:old.floor,variants:['day','night'],aspects:old.aspects,usage_example:{environment:'env.'+id}}));
+        entries.push(entry('env.'+id,'environment',{file,resources,thumb:thumb('env.'+id,day,[0,0,day.width,day.height]),spots,floor:old.floor,variants:['day','night'],aspects:old.aspects,...(SURFACES[id]?{surface:SURFACES[id]}:{}),usage_example:{environment:'env.'+id}}));
     }
     // env.board is a drawn environment: it has no bitmap, the player paints a calm board (light paper by day, dark slate by night)
     // behind full-frame blocks. It sits after the bitmap environments and is not part of ENVIRONMENT_IDS.
