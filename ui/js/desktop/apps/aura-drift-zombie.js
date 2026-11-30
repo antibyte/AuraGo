@@ -10,7 +10,7 @@
     /* Ground speed (m/s at the model's 1.75 m, in place clips) comes from the clip pack zombert.json; the game
        scales the zombie to about 2.6 m and moves it at speed * scale so no foot slides. */
     const ZOMBIE = {
-        height: 2.6, modelHeight: 1.75, stretch: 20, radius: 0.9, jump: 1.6, brake: 0.6, brakeHeavy: 0.8,
+        height: 2.6, modelHeight: 1.75, stretch: 20, radius: 0.9, jump: 1.6, minSpeed: 5, brake: 0.6, brakeHeavy: 0.8,
         turn: 1.4, flightUp: 7, gravity: 18, down: 1.0, getUpClip: 5.46, getUpRate: 1.5, trot: 2.0, groan: 80,
         gaits: { 'zombie-walk': 0.22, 'zombie-slow-walk': 0.347, 'zombie-twitch-walk': 0.662, 'zombie-drag-run': 1.339 },
         weights: [['zombie-walk', 0.2], ['zombie-slow-walk', 0.25], ['zombie-twitch-walk', 0.3], ['zombie-drag-run', 0.25]]
@@ -158,6 +158,9 @@
         const dx = z.x - v.x, dy = z.y - v.y, dist = Math.hypot(dx, dy);
         if (dist >= v.car.radius * 0.6 + ZOMBIE.radius) return;
         const w = worldVel(v);
+        /* A parked or crawling car does not fling it: the car must close in on the zombie at 5 m/s or more. */
+        const zs = z.phase === 'none' ? z.speed : 0;
+        if (Math.hypot(w[0] - zs * Math.cos(z.psi), w[1] - zs * Math.sin(z.psi)) < ZOMBIE.minSpeed) return;
         const nx = dist > 0.01 ? dx / dist : Math.cos(v.psi), ny = dist > 0.01 ? dy / dist : Math.sin(v.psi);
         z.phase = 'flying'; z.phaseT = race.time; z.z = 0.05; z.vz = ZOMBIE.flightUp; z.tumble = 0;
         z.vx = w[0] * 0.8 + nx * 4; z.vy = w[1] * 0.8 + ny * 4; z.spin = (z.side > 0 ? 1 : -1) * 8;

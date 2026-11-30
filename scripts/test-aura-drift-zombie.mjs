@@ -95,7 +95,7 @@ function stepTo(r, a, fs, t) {
 function hitSetup(extra, vx) {
     const r = race(authored[1]), z = r.features.zombies[0];
     r.time = 20; AD.updateFeatures(r, r.features, AD.STEP);
-    const a = actor(z.x, z.y, extra); r.cars = [a]; a.v.vx = vx || 40;
+    const a = actor(z.x, z.y, extra); r.cars = [a]; a.v.vx = vx === undefined ? 40 : vx;
     const p = AD.pointAt(r.track, z.s); a.v.psi = Math.atan2(p.ty, p.tx);
     return { r, z, a };
 }
@@ -138,6 +138,14 @@ function hitSetup(extra, vx) {
     lying.a.v.vx = 40; lying.a.v.x = lying.z.x; lying.a.v.y = lying.z.y; lying.r.events.length = 0;
     AD.updateActorFeatures(lying.r, lying.a, lying.r.features, AD.STEP);
     check('a flung zombie cannot be hit again in flight', !lying.r.events.some(e => e.type === 'zombie_hit') && lying.a.v.vx === 40);
+    for (const [name, speed, ghost] of [['parked', 0, false], ['crawling at 4 m/s', 4, false], ['ghost parked', 0, true]]) {
+        const slow = hitSetup(ghost ? { ghost: true, tally: null, style: null, isPlayer: false } : {}, speed);
+        slow.r.muteEvents = ghost;
+        AD.updateActorFeatures(slow.r, slow.a, slow.r.features, AD.STEP);
+        check('a ' + name + ' car does not fling the zombie: no hit, no brake, no points', slow.z.phase === 'none' && slow.a.v.vx === speed && !slow.r.events.some(e => e.type === 'zombie_hit') && (ghost || (slow.a.tally.zombieHits === 0 && slow.a.style.banked === 0)));
+    }
+    const brisk = hitSetup({}, 6); AD.updateActorFeatures(brisk.r, brisk.a, brisk.r.features, AD.STEP);
+    check('a car closing in at 6 m/s does fling it', brisk.z.phase === 'flying');
     const far = hitSetup(); far.a.v.x += 20;
     AD.updateActorFeatures(far.r, far.a, far.r.features, AD.STEP);
     check('passing at a distance is no hit', far.a.v.vx === 40);
