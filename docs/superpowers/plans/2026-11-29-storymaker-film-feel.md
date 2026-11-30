@@ -93,7 +93,7 @@ npm run test:storymaker
 node --test assets/storymaker/test/*.test.mjs
 npm run check:ui
 node scripts/build-storymaker-catalog.mjs --check
-AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/storymaker/render -run "TestFilmFeelRealRun|TestCompileCheckRealRunsHaveNoPop" -count=1 -timeout 25m
+AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/storymaker/render -run "TestFilmFeelRealRun|TestCompileCheckRealRunsPopOnlyAtTheStamp" -count=1 -timeout 25m
 ```
 
 The final state on the drafting chain (smf-f):

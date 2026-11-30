@@ -338,11 +338,11 @@ import (
 	"aurago/internal/storymaker"
 )
 
-// TestCompileCheckRealRunsHaveNoPop is the calibration of the pop rule (film feel part C): the two real agent stories, at
+// TestCompileCheckRealRunsPopOnlyAtTheStamp is the calibration of the pop rule (film feel part C): the two real agent stories, at
 // composition v2 and v3, move smoothly, so the frame probe must report no pop on them. At the time of writing the largest
 // non-exempt frame difference of a scene was 0.019 (varied) and the largest spike ratio 2.3 at a difference of 0.005, far from
 // the thresholds of 0.025 and 3 times both neighbours.
-func TestCompileCheckRealRunsHaveNoPop(t *testing.T) {
+func TestCompileCheckRealRunsPopOnlyAtTheStamp(t *testing.T) {
 	chrome := browserSmoke(t)
 	fx := newRealFixture(t, chrome)
 	fx.rebuild(t)
@@ -386,12 +386,12 @@ func TestCompileCheckRealRunsHaveNoPop(t *testing.T) {
 
 - [ ] **Step 2: Run it and see it fail**
 
-Run: `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/storymaker/render -run TestCompileCheckRealRunsHaveNoPop -count=1`
+Run: `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/storymaker/render -run TestCompileCheckRealRunsPopOnlyAtTheStamp -count=1`
 Expected: n/a (calibration; the test passes on the unchanged rule)
 
 - [ ] **Step 3: Run the test and see it pass**
 
-Run: `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/storymaker/render -run TestCompileCheckRealRunsHaveNoPop -count=1`
+Run: `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/storymaker/render -run TestCompileCheckRealRunsPopOnlyAtTheStamp -count=1`
 Expected: PASS (87 s)
 
 - [ ] **Step 4: Commit**

@@ -10,11 +10,12 @@ import (
 	"aurago/internal/storymaker"
 )
 
-// TestCompileCheckRealRunsHaveNoPop is the calibration of the pop rule (film feel part C): the two real agent stories, at
-// composition v2 and v3, move smoothly, so the frame probe must report no pop on them. At the time of writing the largest
-// non-exempt frame difference of a scene was 0.019 (varied) and the largest spike ratio 2.3 at a difference of 0.005, far from
-// the thresholds of 0.025 and 3 times both neighbours.
-func TestCompileCheckRealRunsHaveNoPop(t *testing.T) {
+// TestCompileCheckRealRunsPopOnlyAtTheStamp is the calibration of the pop rule (film feel part C) on the two real agent
+// stories at composition v2 and v3. The real runs contain exactly one true positive: the "ABGEWIESEN" stamp with entry none in
+// agent-firewall-run scene s5 (about 3.0 s into the scene), which really jumps by one frame. No false positive was found in
+// full-film probes (50 s deadline) of firewall and varied at v2 and v3. The default 20 s probe deadline may stop before s5 on a
+// slower machine; the run then carries flash_unverified and the stamp may be missing, which is accepted.
+func TestCompileCheckRealRunsPopOnlyAtTheStamp(t *testing.T) {
 	chrome := browserSmoke(t)
 	fx := newRealFixture(t, chrome)
 	fx.rebuild(t)
@@ -47,10 +48,23 @@ func TestCompileCheckRealRunsHaveNoPop(t *testing.T) {
 		if !got.Available {
 			t.Fatalf("%s %s: the check was not available", tc.story, tc.compose)
 		}
+		stamp, unverified := false, false
 		for _, is := range got.Issues {
-			if is.Code == storymaker.CodePop {
-				t.Errorf("%s %s: pop in %s: %s", tc.story, tc.compose, is.SceneID, is.Message)
+			if is.Code == storymaker.CodeFlashUnverified {
+				unverified = true
 			}
+			if is.Code != storymaker.CodePop {
+				continue
+			}
+			if tc.story != "agent-firewall-run" || is.SceneID != "s5" || (is.AtSeconds != nil && (*is.AtSeconds < 2.9 || *is.AtSeconds > 3.1)) {
+				t.Errorf("%s %s: pop in %s: %s", tc.story, tc.compose, is.SceneID, is.Message)
+				continue
+			}
+			stamp = true
 		}
+		if tc.story == "agent-firewall-run" && !stamp && !unverified {
+			t.Errorf("%s %s: the probe covered s5 and missed the known stamp", tc.story, tc.compose)
+		}
+		t.Logf("%s %s: s5 pop seen=%v flash_unverified=%v", tc.story, tc.compose, stamp, unverified)
 	}
 }
