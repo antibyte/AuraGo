@@ -19,6 +19,14 @@ own feature set, the ghost) approaches, then starts so it meets the player at a 
 half width, adapting its speed (4–16 m/s); `spider_cross` fires at the start; it re-arms once the player has passed.
 The "pure function of race time" and "3 s before each walking phase" rules of section 3 no longer apply.
 
+**Second play-test change (same evening):** "lasse die spinne so laufen das sie immer auf einer straßenhälfte mit
+einem teil ihres körpers ist, auf der straße ein stück langlaufen dann umdrehen und auf der anderen straßenhälfte zurück
+in einer schleife" — the trigger was replaced again: the spider walks a closed loop along the road at its spot (one
+half at lateral +o for about 110 m, a U-turn across the middle, back at -o, U-turn), o = clamp(0.55 * halfWidth, 4,
+halfWidth - 2), at 6 m/s as a pure function of race time (ghost identical by construction). The capsule now lies
+along the road, the other half stays free. `spider_cross` is the approach warning, once per lap. Because the loop
+never leaves the road, the dry-verge rule is gone and Neon Harbour has a spider again (all eight authored tracks).
+
 ## 1. Models (7 shipped, 3 dropped)
 
 | id | role | biome / where | target size | runtime motion |

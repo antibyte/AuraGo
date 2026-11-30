@@ -4344,10 +4344,9 @@ buttons and menu popovers remain excluded from those gestures.
   Placements keep clear of the road, furniture and pet decor, and the harbour serpent stands in the water.
   `aura-drift-spider.js` (`AD.createSpider`) renders `race.features.spiders` with the `walk`, `idle` and
   `rear` clips and a procedural stand-in until the GLB is ready or when it fails. The simulation
-  (`AD.spiderSpot`, the `stepSpider` state machine stepped by the trigger car — the human player for
-  `race.features`, the ghost for its own feature set — and `spiderStep` in `aura-drift-features.js`)
-  owns position, warning and collision; the spider starts across when the trigger car approaches so it
-  meets it on the road. The renderer only follows it. Models, licence and budgets belong to
+  (`AD.spiderSpot`, the loop pose — a pure function of race time: along one road half, U-turn, back on
+  the other half — the approach warning stepped by the trigger car, and `spiderStep` in
+  `aura-drift-features.js`) owns position, warning and collision. The renderer only follows it. Models, licence and budgets belong to
   `../../../../assets/aura-drift/landmarks/AGENTS.md` and `../../../3d/aura-drift/landmarks-v1/AGENTS.md`.
   Verify `node scripts/test-aura-drift-landmarks.mjs` and `TestDesktopAuraDriftLandmarksBrowser`.
 - Audio: `aura-drift-audio-bank.js` plays the Ogg pack under `ui/3d/aura-drift/audio`

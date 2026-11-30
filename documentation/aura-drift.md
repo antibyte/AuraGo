@@ -170,21 +170,19 @@ edge, clear of furniture and mascots, and cannot be hit. Glacier and Big City ha
 A track with a straight of 2600 m or more gets a second landmark at least 600 m further on. Each
 landmark faces the approaching driver. The bob and breathe motions stop with reduced motion.
 
-Every track has one giant spider, with a leg span of 20 m, except where both verges of every long
-straight cannot hold it: on Neon Harbour the sea touches one road edge along the whole track, so
-the harbour has no spider (the sea serpent is its landmark). The spider sits in the middle of a
-straight of at least 240 m, away from the start line, the animal crossings, ramps and pads, and
-both of its waiting spots are on dry ground. It crosses the road
-the way the animal herds do, but it is one large hazard:
+Every track has one giant spider, with a leg span of 20 m. It lives in the middle of a straight of
+at least 240 m that holds its whole loop, away from the start line, the animal crossings, ramps,
+pads and trackside furniture. It is one large hazard that never leaves the road (on Neon Harbour
+its outer legs reach over the sea wall when it walks the water-side half):
 
-- It waits at one verge until the player approaches, then starts across so that it is on the road
-  when the player gets there: it aims at a meeting point between the middle and about a third of
-  the road to either side (it varies from crossing to crossing) and walks faster, up to 16 m/s,
-  when the player is fast. The HUD warning slot shows "spider ahead" with the distance as soon as
-  it sets off. It reaches the far verge, turns round and waits there for the next approach, so on
-  the next lap it comes back from the other side. AI cars do not trigger it; the ghost triggers
-  its own spider exactly as the recorded run did.
-  The AI steers away from it when it is 20 to 90 m ahead.
+- It walks a loop along the road: a stretch of about 110 m down one half of the road with part of
+  its body on that half, a U-turn across the middle at the end, the same stretch back on the other
+  half, another U-turn, and so on at a steady walk. The other half stays free, so the player can
+  get past by picking the free side; at the U-turns the spider sweeps across the middle for a few
+  seconds. Its position is a fixed function of race time, so the ghost meets it exactly as the
+  recorded run did.
+- The HUD warning slot shows "spider ahead" with the distance when the player approaches the loop,
+  once per lap. The AI steers to the free half when the spider is 20 to 90 m ahead.
 - Driving into its body slows the car sharply (to about a third of its speed, or half for a heavy
   car), disables the car for about a second and spins it. The car is pushed clear, a popup shows
   "spider hit" and the camera shakes. A bubble shield absorbs the hit. Jumping over it is safe.
@@ -194,7 +192,7 @@ the way the animal herds do, but it is one large hazard:
   replay stays true), but it makes no warning, sound or tally.
 - Landmarks keep clear of the spider's walking lane.
 - Modes that switch animals off also remove the spider.
-- With reduced motion the spider still walks across the road, but its legs stop animating.
+- With reduced motion the spider still walks its loop, but its legs stop animating.
 
 Landmarks are 3D only. If a model cannot load, it is left out; a missing spider model is replaced
 by a simple stand-in shape. The Canvas 2D view draws the spider as a top-down shape.
