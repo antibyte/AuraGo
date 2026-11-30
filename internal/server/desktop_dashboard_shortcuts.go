@@ -150,7 +150,8 @@ func (s *Server) addDashboardShortcut(r *http.Request, svc *desktop.Service, id 
 	}
 	sc, err := svc.AddDesktopDashboardShortcut(ctx, id, name, desktop.SourceUser)
 	if err != nil {
-		return desktop.Shortcut{}, http.StatusInternalServerError, err
+		s.logDashboardShortcutError("Could not create the dashboard shortcut", id, err)
+		return desktop.Shortcut{}, http.StatusInternalServerError, errors.New("could not create the shortcut")
 	}
 	// The dashboard may have been deleted meanwhile; its delete hook ran before the row existed.
 	if again, err := hd.store.DashboardNames(ctx, []string{id}); err == nil {

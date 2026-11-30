@@ -54,6 +54,35 @@ func TestTubeWatchStrictDecodeRejectsUnknownAndTrailing(t *testing.T) {
 	}
 }
 
+func TestTubeWatchSettingsPutRejectsEmptyBody(t *testing.T) {
+	s, _, writeToken := testDesktopPermissionServer(t)
+	s.Cfg.VirtualDesktop.Enabled = true
+	svc, err := tubewatch.New(tubewatch.Options{Path: filepath.Join(t.TempDir(), "tubewatch.db"), ThumbDir: filepath.Join(t.TempDir(), "thumbs"), Fetcher: tubeWatchTestFetcher{},
+		Policy: func() tubewatch.Policy { return tubewatch.Policy{Enabled: true} }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer svc.Close()
+	s.TubeWatch = svc
+	do := func(method, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, "/api/desktop/tubewatch/settings", strings.NewReader(body))
+		r.Header.Set("Authorization", "Bearer "+writeToken)
+		w := httptest.NewRecorder()
+		s.handleTubeWatch(w, r)
+		return w
+	}
+	if w := do("PUT", `{"poll_minutes":15}`); w.Code != http.StatusOK {
+		t.Fatalf("seed settings -> %d %s", w.Code, w.Body.String())
+	}
+	if w := do("PUT", ""); w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), `"invalid_input"`) {
+		t.Fatalf("empty PUT -> %d %s", w.Code, w.Body.String())
+	}
+	st, err := svc.Settings(context.Background())
+	if err != nil || st.PollMinutes != 15 {
+		t.Fatalf("settings after empty PUT = %+v, %v; want poll_minutes 15", st, err)
+	}
+}
+
 func TestTubeWatchErrorLoggingServerSideOnly(t *testing.T) {
 	var buf bytes.Buffer
 	s := &Server{Logger: slog.New(slog.NewTextHandler(&buf, nil))}

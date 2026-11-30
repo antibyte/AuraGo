@@ -330,7 +330,7 @@ func (kg *KnowledgeGraph) searchNodesFTS(tx *sql.Tx, query string) ([]Node, erro
 func lexicalLikeScore(query string, columns ...string) (string, []interface{}) {
 	terms := strings.Fields(strings.ToLower(query))
 	if strings.HasPrefix(query, `"`) && strings.HasSuffix(query, `"`) {
-		terms = []string{strings.Trim(query, `"`)}
+		terms = []string{strings.ToLower(strings.Trim(query, `"`))}
 	}
 	scores := make([]string, 0, len(terms))
 	var args []interface{}

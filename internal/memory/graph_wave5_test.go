@@ -449,6 +449,25 @@ func TestKGLexicalQuotedEmptyTermDoesNotMatchEverything(t *testing.T) {
 	}
 }
 
+func TestKGLexicalQuotedTermIsCaseInsensitive(t *testing.T) {
+	kg := newTestKG(t)
+	if err := kg.AddNode("alpha", "Alpha Centauri", nil); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := kg.db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	nodes, err := kg.searchNodesLike(tx, `"Alpha Centauri"`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(nodes) != 1 || nodes[0].ID != "alpha" {
+		t.Fatalf("quoted capitalised LIKE search = %v; want node alpha", nodes)
+	}
+}
+
 func TestKGExploreKeepsLIKEResultsAndReportsFTSFailure(t *testing.T) {
 	kg := newTestKG(t)
 	if err := kg.AddNode("alice", "Alice Smith", nil); err != nil {

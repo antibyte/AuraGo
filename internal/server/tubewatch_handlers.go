@@ -105,11 +105,20 @@ func tubeWatchBodyErr(err error) error {
 }
 
 func tubeWatchDecode(w http.ResponseWriter, r *http.Request, dst any) error {
+	return tubeWatchDecodeBody(w, r, dst, false)
+}
+
+// tubeWatchDecodeBody decodes a JSON body; when required is set an empty body
+// is rejected instead of leaving dst at its zero value.
+func tubeWatchDecodeBody(w http.ResponseWriter, r *http.Request, dst any, required bool) error {
 	r.Body = http.MaxBytesReader(w, r.Body, tubeWatchJSONLimit)
 	d := json.NewDecoder(r.Body)
 	d.DisallowUnknownFields()
 	if err := d.Decode(dst); err != nil {
 		if errors.Is(err, io.EOF) {
+			if required {
+				return tubewatch.ErrInvalidInput
+			}
 			return nil
 		}
 		return tubeWatchBodyErr(err)
@@ -174,13 +183,14 @@ func (s *Server) handleTubeWatch(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, path := r.Context(), strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/desktop/tubewatch/"), "/")
 	parts := strings.Split(path, "/")
-	decode := func(dst any) bool {
-		if err := tubeWatchDecode(w, r, dst); err != nil {
+	decodeWith := func(dst any, required bool) bool {
+		if err := tubeWatchDecodeBody(w, r, dst, required); err != nil {
 			s.tubeWatchError(w, err)
 			return false
 		}
 		return true
 	}
+	decode := func(dst any) bool { return decodeWith(dst, false) }
 	get, post := r.Method == http.MethodGet, r.Method == http.MethodPost
 	switch {
 	case get && path == "state":
@@ -250,7 +260,7 @@ func (s *Server) handleTubeWatch(w http.ResponseWriter, r *http.Request) {
 		s.tubeWatchReply(w, http.StatusOK, st, err)
 	case r.Method == http.MethodPut && path == "settings":
 		var in tubewatch.Settings
-		if decode(&in) {
+		if decodeWith(&in, true) {
 			st, err := svc.UpdateSettings(ctx, in)
 			s.tubeWatchReply(w, http.StatusOK, st, err)
 		}
