@@ -156,6 +156,19 @@ Ein Agenten-Auftrag hat kein eigenes Token-Limit. Seine Kosten sind begrenzt dur
 Auftragsprotokolle liegen in `data/storymaker/agent/`: `jobs.json`, `usage.json` und `events/<job id>.jsonl`; sie
 enthalten Werkzeugnamen, Szenen-IDs, Token-Zahlen und Status, aber keine Werkzeugargumente und keinen Modelltext.
 
+### Filmgefühl (v3)
+
+Neue Filme des KI-Autors nutzen die Gestaltungsstufe `v3`. Sie bringt Schnitte, Gehen mit festen Füßen und Schrittgeräusche. Filme in `v2` und Filme, die im Editor entstanden sind, spielen wie bisher. Eine Überarbeitung ändert die Stufe eines Projekts nie.
+
+- **Schnitte.** Die Kamera kann zwischen Totale, Halbnah und Nah sofort auf derselben Bühne schneiden. In einer Szene mit zwei oder mehr Personen wird ein langer Redeabschnitt aus der Sicht der sprechenden Person gezeigt: Der Player schneidet zu Beginn des Abschnitts auf die Sprecherin oder den Sprecher und am Ende zurück auf die Totale. Kürzere Abschnitte behalten die langsame Kamerafahrt.
+- **Gehen.** Ein Gang richtet sich nach der zurückgelegten Strecke, damit die Füße am Boden bleiben. Danach stehen die Beine 0,35 s lang still. Ein- und Austritte dauern je nach Strecke 0,6 bis 2,0 s.
+- **Schritte.** Mit eingeschalteten automatischen Soundeffekten (`auto_sfx`) hört man Schritte bei Gängen auf Teppich, Holz, Beton und Gras von selbst. Szenen mit abstrakter Technik und die Tafel bleiben still.
+- **Hinweise.** Die Prüfung und die Problemliste nennen drei zusätzliche Hinweis-Codes. Keiner davon blockiert einen Film:
+  - `pop`: Das Bild springt innerhalb eines Bildes, ohne Schnitt. Lass die Änderung mindestens 0,3 s laufen oder verstecke sie hinter einem Schnitt.
+  - `shot_monotony`: Alle Einstellungen des Films sind etwa gleich lang. Mische kurze und lange Einstellungen.
+  - `establishing_missing`: Eine Szene mit Schnitt beginnt an einem neuen Ort ohne Totale. Zeige den neuen Ort zuerst ganz.
+- **Logline und Absicht.** Die Gliederung kann eine Logline tragen, einen Satz mit höchstens 160 Zeichen, und für jede Szene eine Absicht mit höchstens 80 Zeichen. Beides ist optional. Die Wörter wide, medium oder close in einer Absicht lenken die Einstellung dieser Szene. Zu langer Text wird am Wortende gekürzt, und die Antwort sagt es.
+
 ## Stimme und Sprechtext
 
 Das Stimmen-Panel wählt Anbieter, Stimme und Sprache. **Diese Stimme verwenden** schreibt sie in die Geschichte;

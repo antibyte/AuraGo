@@ -26,7 +26,7 @@ Go types: `internal/storymaker/model.go`. Keys are snake_case. A key that is not
 Story       {schema:"storymaker/1", title:string 1..120, format:Format, style:Style, voice:Voice|null,
              music:Music|null, cast:[CastMember], scenes:[Scene]}
 Format      {aspect:"16:9"|"9:16"|"1:1", fps:24|25|30}
-Style       {palette:string, font:string, captions:bool, rhythm?:"calm"|"standard"|"lively", auto_sfx?:bool, compose?:"v2"}
+Style       {palette:string, font:string, captions:bool, rhythm?:"calm"|"standard"|"lively", auto_sfx?:bool, compose?:"v2"|"v3"}
 Voice       {provider:VoiceProvider, voice:string, language:string}   // provider and voice id are checked, see the notes
 Music       {mode:"none"|"generated"|"file", mood?, prompt?, file?, track?, volume?:0..1}
 CastMember  {id:slug, name?:string, character:assetId, voice?:Voice|null}
@@ -65,6 +65,9 @@ Notes on the shape:
 - `music.track` is a positive decimal media id and excludes `music.file`. `style.auto_sfx`, like `style.rhythm`, is not written when absent.
 - `style.rhythm` is not written when absent.
 - `style.compose` is not written when absent. `"v2"` switches on the composition rules of the player: with captions on, the feet line of the base spots stands at 74 percent of the height instead of 88 in 16:9 and 1:1 (the depth scale of the old line is kept), the first cue-bound show of a scene with an item is enlarged to about 24 percent of the frame height unless it has a `scale`, and a scene without its own camera zooms from 1.0 to 1.08 (1.04 for rhythm calm). A story without `compose` renders exactly as before. Only agent-created projects carry it.
+- `style.compose: "v3"` is v2 plus film feel: the walk clock and ramp, the settle after a walk, enter and exit lengths from the walk distance, the automatic cut plan, footsteps under `auto_sfx`, and the shot lints (see "Film feel (v3 only)" in section 6). The agent creates new projects with `"v3"`. A project saved as `"v2"` stays v2, and a revise job never upgrades it. The validator accepts `""`, `"v2"` and `"v3"` only.
+- Camera ops `wide`, `medium` and `close` are instant cuts, not moves. A cut is a `camera` beat on the same stage, for example `{"do":"camera","op":"close","target":"anna","cue_phrase":"..."}`. Its zoom is the framing zoom (wide 1.0, medium 1.35, close 1.9). A cut has no `duration` and no `amount`; a value above 0 gives a warning (`invalid_value`) and is ignored. Cut ops are valid at every compose level. The ops `zoom`, `pan`, `focus` and `shake` are unchanged.
+- The outline fields `logline` (at most 160 characters) and `intent` per scene (at most 80 characters) are stored in `project.json` (`Project.Logline`, `Project.Intents`), not in the story. The story format does not change.
 - `Prop.id` is not defaulted. `show` beats get an instance id (see "Defaults").
 
 ### Closed name sets
@@ -78,6 +81,7 @@ Notes on the shape:
 | transitions | cut fade slide-left slide-right slide-up slide-down wipe zoom iris whip |
 | eases | linear ease-in ease-out ease-in-out back-out bounce-out |
 | beat kinds | enter exit walk move pose gesture emote look say show hide highlight camera chart sfx wait |
+| camera ops | zoom pan focus shake wide medium close (`wide`, `medium` and `close` are instant cuts, see the notes after `compose`) |
 
 Pose, expression, gesture, palette, text style, transition and ease values are bare names. The validator also accepts the prefixed form (`pose.typing`, `expr.`, `gesture.`, `trans.`, `palette.`, `ease.`, `text.`), rewrites it to the bare name and reports a `canonicalised` minor issue.
 
@@ -155,7 +159,7 @@ Issue codes (fixed; the desktop app has a localised heading for each):
 | `too_large` | error | Go decode: story over the size limit |
 | `limit_exceeded` | error | Go Validate: scenes, items, beats, narration, say text, scene duration, summed durations, chart entries |
 | `missing_field` | error | Go Validate: title, scenes, ids, per-beat required fields, voice provider and language, music file, `/music/mood` |
-| `invalid_value` | error or warning | Go Validate: enums, ranges, slugs, positions, asset kind, voice and music shape, the voice provider `"active"`. Warning: a code scene with actors, props or beats (ignored); `with: "prev"` on the first beat; a variant the environment lacks. Player: a duration shorter than the speech, narration or a say block (warning). |
+| `invalid_value` | error or warning | Go Validate: enums, ranges, slugs, positions, asset kind, voice and music shape, the voice provider `"active"`. Warning: a code scene with actors, props or beats (ignored); `with: "prev"` on the first beat; a variant the environment lacks; a cut (`camera` with op `wide`, `medium` or `close`) with a `duration` or `amount` above 0 (ignored). Player: a duration shorter than the speech, narration or a say block (warning). |
 | `duplicate_id` | error | Go Validate: scene ids, cast ids, instance ids of props and show beats, one cast member twice in a scene |
 | `unknown_name` | error | Go Validate: pose, gesture, expression, transition, ease, palette, font, text style, beat kind, target, voice provider (not one of the `VoiceProvider` ids). Player: warning, with a tolerant fallback. |
 | `unknown_asset` | error | Go Validate: asset id not in the catalog (alternatives by tag and edit distance) |
@@ -178,6 +182,9 @@ Issue codes (fixed; the desktop app has a localised heading for each):
 | `flash_unverified` | warning | Player compile report `checks` (frame probe): the probe did not reach every frame within its 20 s deadline. Open check (`ready_unverified`); never blocks. |
 | `slow_hook` | warning | Player compile report (film lint of scene 1): scene 1 has no narration, or its first show beat lands after 0.5 s. Advice only. |
 | `entry_monotony`, `transition_variety` | minor | Player compile report |
+| `pop` | warning | Player compile report `checks` (frame probe, catalog and free mode). Advisory: one optional fix loop, never blocks, never an open check. |
+| `shot_monotony` | minor | Player compile report (film lint), v3 storyboard films with at least 5 shots. Advisory. |
+| `establishing_missing` | minor | Player compile report (scene lint), v3 storyboard scene with a cut whose first shot is not wide in a new place. Advisory. |
 
 Go constants are `Code<CamelCase>` (for example `CodeInvalidValue`). `DecodeStory` failures always return at least one issue, so a 422 response carries `issues`.
 
@@ -230,9 +237,9 @@ Common fields: `{id, kind, name, name_key, tags:[string], thumb, usage_example:o
 
 | Kind | Fields |
 | --- | --- |
-| `character` | `params`: `body`, `skin`, `hair`, `hair_color`, `eyes`, `brows`, `facial_hair`, `glasses`, `outfit`, `accessory` (all non-empty) |
+| `character` | `params`: `body`, `skin`, `hair`, `hair_color`, `eyes`, `brows`, `facial_hair`, `glasses`, `outfit`, `accessory` (all non-empty), `walk?` `{stride_px, contacts}` (v3 walk clock: `stride_px` is the design px the ground moves per clip cycle at depth 1 and scale 1; `contacts` are the two heel-strike phases in 0 to 1; absent means the walk cycle's speed x period and contacts `[0, 0.5]`) |
 | `prop` | `file` (`props/<name>.json`), `size.h` (fraction of the stage height at depth 1, greater than 0), `anchor` `{x, y}` (0 to 1 of the bounding box), `hold` (optional bool) |
-| `environment` | `file` (`environments/<name>.json`), `spots` `{<name>: {x, y, depth?, face?}}` (the five base spots `far-left`, `left`, `center`, `right`, `far-right` are required; x and y are 0 to 100 in the design frame), `floor` `{y_near, y_far, scale_near, scale_far}`, `variants` `["day", "night"]`, `aspects?` (keys `9:16` and `1:1` only: `{focus_x, spots?}`) |
+| `environment` | `file` (`environments/<name>.json`), `spots` `{<name>: {x, y, depth?, face?}}` (the five base spots `far-left`, `left`, `center`, `right`, `far-right` are required; x and y are 0 to 100 in the design frame), `floor` `{y_near, y_far, scale_near, scale_far}`, `variants` `["day", "night"]`, `aspects?` (keys `9:16` and `1:1` only: `{focus_x, spots?}`), `surface?` (`carpet`, `wood`, `concrete` or `grass`: the floor of the v3 footsteps; absent means silent) |
 | `pose` | `bones` `{<bone>: degrees}`, `hands?` `{l?, r?}` (`open`, `fist`, `point`, `hold`), `view?` (`front`, `three_quarter`, `profile`: the best view for the pose), `seated?` (bool), `offset_y?` (rig units, positive is down) |
 | `gesture` | `keys` `[{t: 0..1, bones, hands?}]` (at least two; the last key has t = 1), `duration` (seconds, greater than 0) |
 | `expression` | `eyes`, `brows`, `mouth`: names of the variants in `rig/human.json` |
@@ -264,6 +271,8 @@ The tests and the mini fixture rely on these IDs.
 | sfx | 7 | `sfx.whoosh` `sfx.pop` `sfx.click` `sfx.ding` `sfx.success` `sfx.error` `sfx.typing` |
 
 The catalog has 86 entries (4 + 23 + 4 + 10 + 9 + 10 + 7 + 2 + 6 + 4 + 7) and 2 palettes.
+
+The film feel package (v3) adds four footstep sounds, `sfx.step-wood`, `sfx.step-concrete`, `sfx.step-carpet` and `sfx.step-grass`, four takes each (16 WAV files `assets/storymaker/sfx/step-<surface>_<1..4>.wav`). They are not in the phase 1 list above. Their `source` field names the recording.
 
 Text styles use these usage examples: `title` as in the mini fixture; `caption` and `label` add `"style"` to the `show` beat, so the validator accepts `style` on `show` beats with `text`.
 
@@ -833,7 +842,7 @@ No template string with data, no `innerHTML` and no `eval` in the player source.
 
 - `end_frame` is exclusive. `frame_count` is the largest `end_frame`. `duration_ms = round(frame_count × 1000 / fps)`.
 - Transitions overlap: `start_frame[i] < end_frame[i-1]` is allowed.
-- `checks` lists the frame probe's findings from `checks.js`: `flash`, `flash_unverified`, and the code-scene `dead_stretch` and `first_frame_empty`. The probe runs only when the compile run sets `boot.layout`; otherwise `checks` is empty. It has a 20 s deadline (`PROBE_DEADLINE_MS`) inside the compile deadline. Go keeps only those four codes from `checks`, forces them to severity `warning`, caps the list and does not pass on a `probe_error` field: a non-empty one becomes one `flash_unverified` warning, unless `checks` already holds one. `unverified` holds one minor `layout_unverified` per code scene. `captions` is always filled, measured or estimated. Compile drops audio events at or past `duration_ms` and cuts captions at it.
+- `checks` lists the frame probe's findings from `checks.js`: `flash`, `flash_unverified`, `pop`, and the code-scene `dead_stretch` and `first_frame_empty`. The probe runs only when the compile run sets `boot.layout`; otherwise `checks` is empty. It has a 20 s deadline (`PROBE_DEADLINE_MS`) inside the compile deadline. Go keeps only those five codes from `checks`, forces them to severity `warning`, caps the list and does not pass on a `probe_error` field: a non-empty one becomes one `flash_unverified` warning, unless `checks` already holds one. `unverified` holds one minor `layout_unverified` per code scene. `captions` is always filled, measured or estimated. Compile drops audio events at or past `duration_ms` and cuts captions at it.
 - `issues` holds the player's issues (`narration_missing`, `not_supported_yet`, `unknown_cue`, `unknown_spot`, `unknown_cast`, `unknown_asset`, `unknown_name`, `missing_field`, `duplicate_id`, `invalid_value` (warnings, tolerant fallbacks), `slow_hook` (warning), and `code_error` or `deadline` (errors)). An error issue blocks the render job.
 - `audio_events` has one entry per piece and one per sound; Go owns the gain, so there is no `gain` field. For `sfx`, `ref` is the catalog id and `take` is a 0-based index into its `takes`. `start_ms` is always film-global: for `sfx` it is `Math.round((sceneBase + eventTime)*1000)`, where `eventTime` is scene-local, the `start` of scheduling step 7 for a plain sfx and the key's event time for a typing key. `cue_precision` is the share of cues placed by a span, or null without cues. `scenes[].cues[].at_ms` is scene-local.
 
@@ -844,10 +853,10 @@ No template string with data, no `innerHTML` and no `eval` in the player source.
 - Automatic scene length is the largest of: narration end plus 0.4 s, last dialogue block end plus 0.4 s, the end of the last beat, the end of the last text hold, and 1.0 s for a scene without speech. A code scene without `api.duration` takes its last motion plus 0.5 s; with narration, it takes the larger of that and this automatic length.
 - An explicit `duration` is the total local length, entry transition included. Narration or a say block that runs past an explicit duration is one `warning` at `/scenes/<i>/duration`: the speech overlaps the next scene or is cut at the film end.
 - Scene boundaries are whole frames: `start_frame[i] = max(start_frame[i-1] + 1, end_frame[i-1] - tf[i])`, where `tf = round(duration × fps)`.
-- Beat defaults, scaled by the rhythm factor unless explicit: enter and exit 0.6 s (they walk); walk distance at `cycle.walk.speed`, at least 0.3 s; move 0.8 s; pose 0.3 s; gesture = catalog duration × `count`; emote 0.25 s; look 0.3 s; show 0.5 s (0 with `entry: "none"`); hide 0.35 s; camera 0.8 s (shake 0.5 s); highlight 0.8 s; say the block length; sfx 0 (a pattern `default_duration_ms`). `wait` is `seconds` (default 1), never scaled.
+- Beat defaults, scaled by the rhythm factor unless explicit: enter and exit 0.6 s (they walk; in v3 `clamp(walk time, 0.6, 2.0)` s); walk distance at `cycle.walk.speed`, at least 0.3 s; move 0.8 s; pose 0.3 s; gesture = catalog duration × `count`; emote 0.25 s; look 0.3 s; show 0.5 s (0 with `entry: "none"`); hide 0.35 s; camera 0.8 s (shake 0.5 s; a cut 0 s); highlight 0.8 s; say the block length; sfx 0 (a pattern `default_duration_ms`). `wait` is `seconds` (default 1), never scaled.
 - Scheduling, in beat order. State: `cursor = T`, `prev`, `anchor`, the last end per target instance, `beatsEnd`. `f` is the rhythm factor.
   1. A non-object is skipped. An unknown kind, `chart`, or a show with `icon` or `chart` gets its minor issue and leaves the state untouched.
-  2. A beat's target is the resolved instance of `who`, else `target`. A show's target is the instance it creates. `wait`, `sfx`, `chart`, a camera without a target, and a string that resolves to no instance (a camera on a spot) have none. Targets compare as instances, never as strings.
+  2. A beat's target is the resolved instance of `who`, else `target`. A show's target is the instance it creates. `wait`, `sfx`, `chart`, a cut, a camera without a target, and a string that resolves to no instance (a camera on a spot) have none. Targets compare as instances, never as strings.
   3. `floor` is the end of the last beat on the same target, else 0.
   4. `dur`: an explicit `duration` wins. `wait` is `seconds`, else 1, never scaled. Otherwise it is the default above times `f`. `walk` is `max(0.3, distance ÷ speed) × f`, with the distance from the target's position at `max(floor, 0)`.
   5. An arrival (`enter`, `walk`, `move`, a show with an entry other than `none`, camera `focus`, camera `zoom` with a target) has `lead = leadFraction(ease) × dur`: the share of the duration until the ease first reaches 0.9, or for the pop spring until it first crosses 1. Every other beat has lead 0.
@@ -855,13 +864,26 @@ No template string with data, no `innerHTML` and no `eval` in the player source.
   7. Rules a, c, d: `start = max(0, floor, t)`. Rule b: `start = max(0, t)`, with no floor, so a `with: "prev"` beat stays together with the previous beat, also on the same target. A cued beat held back by its target gets a `cue_late` warning at `<beat>/cue` with `at_seconds = start + lead`. A clamp at 0 never warns.
   8. `landing = start + lead` for an arrival, else none. `end = start + dur`. `cursor`: rule b gives `max(cursor, end)`, the others give `end`. `anchor`: under rule b it moves only when `end` reaches the anchor's end, otherwise it is this beat. `prev` is always this beat.
   9. After the loop, `holdsEnd` is the largest `landing + scaled hold` of a text that no `hide` removes. A show with entry `none` has no landing and holds from its `start`. A hold is `0.5 + 0.3 × words`, at least 1.2 s for a caption or label in a scene that shows a title, and `max(1, f)` times that when scaled.
+- Cut beats (`camera` with op `wide`, `medium` or `close`): duration 0, lead 0, no scheduling target. A cue puts the cut on its marker; `with: "prev"` puts it at the previous beat's start; otherwise it sits at the cursor, and the next beat starts at the cut. A cut less than 0.5 s after the narration start, or after the previous cut, is dropped with an `invalid_value` warning. Its subject is `target`, else the speaker on stage, else the first actor, else the stage centre; `wide` ignores the target.
 - Impact (`sfx`): `impact = chosen take impact_ms/1000`, 0 when the catalog has no such entry. The take comes from `seed.takeIndex` with `lastTake.get(sound)`, and `lastTake` is updated. A cued sfx uses `t = cueTime + delay - lead - impact`. An sfx with `with:"prev"` uses `(prev.landing ?? prev.start) + delay - impact`.
 - Typing: `prng = seed.random(sceneId+':'+j+':'+sound)`; `x` starts at the beat's start plus the first take's impact; key events sit at event time `x - impact` of that key's take, with `x` advancing by `90+50*prng()` ms while `x < start+dur`; the take comes from `seed.takeIndex`.
-- Auto-SFX, when `style.auto_sfx`: each show with entry `pop` gets a `sfx.pop` event with its impact on the landing, unless an sfx beat has the same `cue` or runs `with:"prev"` on it.
+- Auto-SFX, when `style.auto_sfx`: each show with entry `pop` gets a `sfx.pop` event with its impact on the landing, unless an sfx beat has the same `cue` or runs `with:"prev"` on it. In v3, footsteps follow the same switch (see "Film feel (v3 only)").
 - `say` with text starts at the later of its scheduled start and the previous block's end, sets the new block end, and emits one `dialogue` event per piece. An estimated say with text gets a warning `narration_missing` at `/scenes/<i>/beats/<j>/text`. It adds the bubble and, with measured levels, a `speech` interval on `who`. When the actor is off stage the events stay, and there is no bubble and no interval. `say` without text keeps its start, lasts 0 and leaves the block end, the cursor and the target's last end unchanged. Its bubble stays until the end of the scene narration, with the 0.12 s fades, and its lines come from `SM.captions.at` at each time. A start at or after that end draws no bubble, and a silent scene draws none.
-- Camera framings: wide 1.0, medium 1.35, close 1.9. `zoom` multiplies the current zoom (default 1.25). `focus` zooms to `amount` (default 1.6) on a target. `pan` moves to a target or by `amount` percent of the width. `shake` is `amount` design pixels (default 14).
+- Camera framings: wide 1.0, medium 1.35, close 1.9. A cut sets the window at once on the same stage; a camera move that crosses a cut is overridden from the cut on. `zoom` multiplies the current zoom (default 1.25). `focus` zooms to `amount` (default 1.6) on a target. `pan` moves to a target or by `amount` percent of the width. `shake` is `amount` design pixels (default 14).
 - `show` text uses the `title` style at the upper third. Text is drawn in screen space; camera movement does not move it. Bubbles and burned captions are drawn by the player; bubbles follow the camera.
 - A `show` instance id is `<item slug>-<n>` (per item and scene; props first) unless `id` is given. `hide` with `target` names an instance id; without one it hides the latest instance of the item.
+
+### Film feel (v3 only)
+
+Only a story with `style.compose` `"v3"` gets these rules. A v2 or older story keeps its timing, its leg clock and its push-in.
+
+- **Automatic cut plan** (storyboard scenes): the plan applies when the scene has no own camera (a framing of `wide` is the default and does not count; a non-wide framing, a target or a camera beat does), a placed speaker, at least two placed actors, and no block or chart. The talking stretch is the longest interval inside [T + 2.5 s, narration end - 1.0 s] that overlaps no window [start, end + 0.3 s] of a show, hide, enter, exit, walk, move, highlight, camera or say beat. If it is at least 3 s long, the scene cuts to medium on the speaker at its start and back to wide at its end, instead of the push-in. The plan is a pure function of the beat log.
+- **Walk clock:** a walking interval carries `stride`, the character's `walk.stride_px` (else `cycle.walk.speed / 100 x 1920 x cycle.walk.period`, 307 px in the starter catalog). `walkCycles = |P(t) - P(t0)| / stride` drives the legs, so a stance foot moves with the ground at any speed, ease or rhythm. Without v3 the clock is the time, as in v2.
+- **Ramp:** the default ease of enter, exit and walk is the internal `ramp` (accelerate over the first 14 %, decelerate over the last 14 %). It is not a story value; an explicit `ease` wins.
+- **Enter and exit length:** `clamp(walk time, 0.6, 2.0) x f` in v3. A walk keeps `walk time x f`.
+- **Weights:** the leg weight rises over the first 0.18 s of a walk. After the walk the cycle holds its phase at t1, and the weight falls to 0 over 0.35 s while the actor stands. A new walk wins. The settle adds no scene time. Everything is a pure function of t and the tracks, so frames do not depend on order.
+- **Footsteps:** a v3 story with `style.auto_sfx` true, in a scene whose environment has a `surface`. A footfall falls where `walkCycles` crosses n + c for a contact c (`walk.contacts`, else 0 and 0.5), strictly after the walk start + 0.05 s, up to the walk end, while the actor is visible (alpha above 0.05). Eases back-out and bounce-out get none. The sound is `sfx.step-<surface>`, with the take from `pickTake`. The event starts 0.03 s before the contact, less the take's impact, and never before 0. At most 40 per walking beat. Go's `sfxEventBound` adds 40 per enter, exit and walk beat of a v3 story with auto_sfx, and a test pins that number against `walk.js`. Code scenes emit no footsteps.
+- **Shot lints:** `shot_monotony` and `establishing_missing` are v3 only. `pop` is not, and applies to every story (see the issue table).
 
 ### Deadlines
 

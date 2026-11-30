@@ -225,6 +225,19 @@ AAC track in the MP4 differs slightly, about 23 dB below the mix.
 - `bed_gap`: the music drops suddenly by 12 dB or more, so the change is heard as a cut. Choose a music file without abrupt endings.
 - `mix_clipped`: the mixed sound was too loud at least once and was cut. A quieter music file usually helps.
 
+## Film feel (v3)
+
+New films made by the AI author use composition level `v3`. It adds cuts, walks with planted feet and footsteps. Films made with `v2`, and films made in the editor, play as they did before. A revise never changes the level of a project.
+
+- **Cuts.** The camera can cut at once between wide, medium and close shots, on the same stage. In a scene with two or more people, a long talking stretch is shown from the speaker: the player cuts to the speaker when the stretch starts and back to the wide shot when it ends. Shorter stretches keep the slow push-in.
+- **Walks.** A walk is paced by the distance covered, so the feet stay on the ground. After a walk the legs settle for 0.35 seconds. Enters and exits take 0.6 to 2.0 seconds, depending on the distance.
+- **Footsteps.** With automatic sound effects switched on (`auto_sfx`), walks on carpet, wood, concrete and grass play footsteps by themselves. Abstract-tech scenes and the board stay silent.
+- **Advice.** The check and the issues list add three advice codes. None of them blocks a film:
+  - `pop`: the picture jumps within one frame, without a cut. Let the change run over at least 0.3 seconds, or hide it behind a cut.
+  - `shot_monotony`: all shots of the film have about the same length. Mix short and long shots.
+  - `establishing_missing`: a scene with a cut opens a new place without a wide shot. Show the new place whole first.
+- **Logline and intent.** The outline can carry a logline, one sentence of up to 160 characters, and an intent of up to 80 characters for each scene. Both are optional. The words wide, medium or close in an intent steer that scene's framing. Text that is too long is cut at a word, and the answer says so.
+
 ## Continue in Video Studio
 
 A finished export with stems offers **Open in Video Studio** when Video Studio is on, FFmpeg is

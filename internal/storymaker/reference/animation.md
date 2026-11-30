@@ -13,7 +13,7 @@ Use storyboard scenes for staged characters, dialogue and narrated explanations.
 - An actor uses its cast member ID; a prop uses its prop.* catalog ID plus a short instance id. Beat who/target/hide/highlight refer to these stage instance IDs, not character asset IDs.
 - Positions are environment spot names. Never place two actors or an actor and a shown prop/text on the exact same spot (`spot_overlap`): put the actor at `"left"` or `"desk"` and the revealed prop or label at `"right"`, `"center"` or `"board"`. For a custom safe-area position in a tool call, use a string such as "60,40" (x/y percentages 0..100; actor y is the feet). The server converts it into a point. Use scale conservatively and props layer back/front deliberately.
 - Use `previous_scene`, `next_scene`, `suggested_props` and `used_entries` from the fill context packet to keep actor positions consistent across scenes in the same environment and to vary `show` entry styles.
-- In a film the agent makes (`style.compose` is `v2`), the player keeps actors and shown props above the caption band, enlarges the first cue-bound prop of a scene to about a quarter of the frame height, and moves the camera in slowly onto the speaker. A scene with its own camera (a framing other than wide, a camera target or a camera beat) gets no push-in. Medium framing keeps the feet above the caption band; close framing, camera targets and camera moves are not adjusted, so the caption may cover the feet there. Give a show beat `scale` (0.5 to 2) when a prop should have another size: an explicit scale always wins.
+- In a film the agent makes (`style.compose` is `v2` or `v3`), the player keeps actors and shown props above the caption band, enlarges the first cue-bound prop of a scene to about a quarter of the frame height, and moves the camera in slowly onto the speaker. A scene with its own camera (a framing other than wide, a camera target or a camera beat) gets no push-in. In v3, a long talking stretch in a scene with two or more actors may cut to the speaker instead of the push-in, and back to the wide shot after it. Medium framing keeps the feet above the caption band; close framing, camera targets and camera moves are not adjusted, so the caption may cover the feet there. Give a show beat `scale` (0.5 to 2) when a prop should have another size: an explicit scale always wins.
 - Check 16:9, 9:16 and 1:1 composition: keep faces and important props within the safe area, text short and labels apart from faces. The check measures where actors, props, texts and the caption stand in every storyboard scene and reports what covers what, what is too small and what lies outside the frame; fix what it reports. Code scenes are not measured.
 
 ## Actions
@@ -31,11 +31,22 @@ Use storyboard scenes for staged characters, dialogue and narrated explanations.
 | show | item or text, at, style, entry pop/fade/slide/none, optional id, optional scale 0.5 to 2 for an item |
 | hide | target; remove an existing stage instance |
 | highlight | target, style pulse/outline/arrow; draw attention briefly |
-| camera | op zoom/pan/focus/shake; target for focus/pan, amount for zoom/shake or horizontal pan offset in percent |
+| camera | op zoom/pan/focus/shake; target for focus/pan, amount for zoom/shake or horizontal pan offset in percent; op wide/medium/close is an instant cut (see Cuts) |
 | sfx | sound (sfx.* catalog ID); align a catalog sound with the visual event |
 | wait | seconds; leave room to understand what changed |
 
-Never substitute move for a person's walk. Combine a meaningful gesture with a matching expression; do not repeat the same wave or entry in every scene. Breathing, blinking, rig articulation, ground contact and storyboard lip-sync are automatic. Perspective follows supported poses/look controls; do not invent a view field. Separate environment layers provide parallax during camera movement automatically.
+Never substitute move for a person's walk. Combine a meaningful gesture with a matching expression; do not repeat the same wave or entry in every scene. Breathing, blinking, rig articulation and storyboard lip-sync are automatic. In a v3 film the legs follow the distance walked, so a standing foot stays on the ground at any walk speed, and the legs settle for 0.35 s after a walk. A walk needs no extra beats. In a v2 film the walk runs on time, and the feet may slide. In a v3 film with `auto_sfx` true, walks on carpet, wood, concrete and grass get footsteps by themselves; do not add sfx beats for them. Abstract-tech and board scenes stay silent, and code scenes get no footsteps. Perspective follows supported poses/look controls; do not invent a view field. Separate environment layers provide parallax during camera movement automatically.
+
+## Cuts
+
+A cut changes the framing at once, on the same stage. Use the camera ops `wide`, `medium` or `close`, with an optional `target` (an actor on stage, or `board`), for example `{"do":"camera","op":"close","target":"anna","cue_phrase":"Passwort"}`.
+
+- A cut is instant. Do not give it a `duration` or an `amount`: the player ignores them and the check warns. Use `zoom` or `focus` for a camera move.
+- Keep cuts at least 0.5 s apart, and at least 0.5 s after the narration starts. A shorter shot flickers, so the player drops that cut.
+- Without a target, a cut shows the speaker on stage, else the first actor, else the middle of the stage. `wide` ignores the target.
+- Start wide in a new place. A scene that opens a new environment, or is the first scene, starts with a wide shot before its first cut. Set `camera` to `{"framing":"wide"}` and keep the cut beats.
+- Mix shot lengths: short shots of 1 to 2 s next to long ones of 4 to 6 s. Shots that all have the same length get advice.
+- A camera cut is not the transition `cut` between scenes.
 
 ## Timing
 

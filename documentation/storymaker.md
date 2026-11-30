@@ -186,6 +186,60 @@ The issues list also shows motion hints. A hint never blocks an export.
 | `entry_monotony` | Three or more show beats, all with the same entry. |
 | `transition_variety` | More than five transition kinds in one film. |
 
+## Film feel (v3)
+
+`style.compose: "v3"` is v2 plus the film feel package. Agent projects are created as v3 (`storymaker_agent_handlers.go`). Stories saved as `"v2"` stay v2, and a revise never upgrades them. The validator accepts `""`, `"v2"` and `"v3"`.
+
+Where the code lives:
+
+- `ui/js/storymaker/shots.js`: cut framings (`shotFocus`), subject choice, the automatic cut plan.
+- `ui/js/storymaker/walk.js`: stride, walk clock, leg and settle weights, footfalls.
+- `ui/js/storymaker/checks.js`: the `pop` rule in the frame probe.
+- `ui/js/storymaker/lint.js`: `shot_monotony` and `establishing_missing`.
+- `ui/js/storymaker/camera.js` (`cutTimes`), `compile.js`: cuts per scene and `beatTimes`.
+- `internal/storymaker/validate.go`: camera ops and the cut warning.
+- `internal/storymaker/studio_story.go`: logline and intent limits and clipping.
+- `internal/storymaker/model.go`: `CodePop`, `CodeShotMonotony`, `CodeEstablishingMissing`. `issues.go` lists all three in `IssueAdvisory`.
+- `internal/storymaker/render/report.go`: `sfxEventBound`. `render/compilecheck.go`: `probeCodes` (includes `pop`).
+- `assets/storymaker/lib/raster-catalog.mjs`: environment `surface` (`SURFACES`).
+- `assets/storymaker/lib/model-characters.mjs`: character `walk` (`stride_px`, `contacts`).
+- `assets/storymaker/lib/catalog.mjs`: the `sfx.step-*` entries. The takes are `assets/storymaker/sfx/step-<surface>_<1..4>.wav`.
+
+Cuts:
+
+- A cut is a `camera` beat with `op` `wide`, `medium` or `close`. It is a zero-length camera segment on the same stage: zoom 1.0, 1.35 or 1.9. It has no duration and no lead, and no scheduling target.
+- Cue or `with: "prev"` places it; otherwise it sits at the cursor. The next beat starts at the cut.
+- A cut less than 0.5 s after the narration start, or after the previous cut, is dropped with an `invalid_value` warning (`MIN_SHOT` in `shots.js`).
+- `SM.camera.cutTimes` and `scene.cuts` expose the cuts to the frame probe and the layout run. In a scene with cuts, boxes are measured under the base window.
+- The automatic cut plan runs in v3 only, on storyboard scenes without their own camera (`hasOwnCamera`: a framing of wide is the default and does not count), with a placed speaker, at least two placed actors, and no block or chart. The constants are `AUTO_FROM` 2.5 s, `AUTO_TAIL` 1.0 s, `AUTO_MIN` 3 s and `AUTO_PAD` 0.3 s. Go's `framing_monotony` reads the story, so it does not see automatic cuts. That gap is accepted.
+
+Walks (v3):
+
+- `walkCycles = |P(t) - P(t0)| / stride`, with `stride` from the character's `walk.stride_px`, else `cycle.walk.speed / 100 x 1920 x period` (307.2 px fallback).
+- The leg weight rises over `START` 0.18 s and falls over `SETTLE` 0.35 s after the walk, while the actor stands. A new walk wins.
+- The default ease of enter, exit and walk is the internal `ramp`. A story cannot name it. Enter and exit last `clamp(walk time, 0.6, 2.0) x f`.
+- The model characters: hoodie 313 px, professor 294 px, punk 342 px (`stride_px`).
+
+Footsteps:
+
+- Needs `style.auto_sfx` true and an environment `surface`. Surfaces: `carpet` (office), `wood` (home-office, living-room, classroom, plain-stage), `concrete` (server-room, laboratory, workshop, medical-office, city-street), `grass` (park). `abstract-tech` and `board` are silent.
+- A footfall falls where `walkCycles` crosses n + c for a contact c (`walk.contacts`, else 0 and 0.5), strictly after the walk start + `FOOT_AFTER` 0.05 s, up to the walk end, while the actor is visible. Eases back-out and bounce-out get none.
+- The event starts `FOOT_LEAD` 0.03 s before the contact, less the take's impact. At most `MAX_FOOTFALLS` 40 per walking beat. `sfxEventBound` adds 40 per enter, exit and walk beat in a v3 story with auto_sfx, and a test pins that number against `walk.js`.
+- Code scenes emit no sfx events, so they get no footsteps.
+
+Checks:
+
+- `pop` (`checks.js`): frame n is a pop when `d[n] >= 0.025` and `d[n] >= 3 x max(d[n-1], d[n+1])`. Exempt: each scene from its start to its settled frame + 1, frames around every cut and caption change, frame 0, and flash windows. One finding per scene, the largest spike.
+- `shot_monotony` (film, at least 5 shots, every length within 20 % of the median) and `establishing_missing` (a storyboard scene with a cut whose first shot is not wide, in a new place) are player lints. Both are minor advice in v3 films only.
+
+Outline data:
+
+- `Project.Logline` and `Project.Intents` (scene id to intent) are written to `project.json` by the outline, next to the template. The story format does not change.
+- Limits are 160 and 80 characters (`outlineLoglineRunes`, `outlineIntentRunes`). Longer text is clipped at a word, with a repair note.
+- In catalog fill, a single camera word (wide, medium or close, whole word, any case) in an intent replaces that scene's `direction.framing`.
+
+Credit: the ideas come from the MIT-licensed stickman-skill (`skills/stickman` in michxlai/stickman-skill): planning with a beat sheet, the wide establishing shot, one world per space, the walk clock and ramp, and the pop rule. No code was copied. The footstep sounds are Kenney "Impact Sounds" recordings (CC0), as shipped with that skill, converted to WAV in `assets/storymaker/sfx/`.
+
 ## Sound
 
 The export mixes narration, music and sound effects in AuraGo itself and writes AAC 192k, about -16 LUFS at -1 dBTP at most. A film with only sound effects ends quieter, near -22 LUFS, because its peaks limit the gain. The music ducks under speech. An `sfx` beat plays a sound from the catalog (`sfx.whoosh`, `sfx.pop`, `sfx.click`, `sfx.ding`, `sfx.success`, `sfx.error`, `sfx.typing`) on its landing, and `style.auto_sfx` adds a pop to each show with entry `pop`.

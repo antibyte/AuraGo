@@ -65,6 +65,9 @@ JavaScript (`ui/js/storymaker/`); Go never recomputes the timeline.
   and the app's `storymaker.issue.<code>` locale keys in step.
 - Do not edit the `catalog-mini` fixture or the story fixtures without updating the player's Node tests that read them.
 - Regenerate the golden bundle only for an intended esbuild change: `STORYMAKER_UPDATE_GOLDEN=1 go test ./internal/storymaker -run TestBundleGolden`.
+- `ui/js/storymaker/beats.js` is 579 lines, near the 600-line guard. Walk planning lives in `walk.js`; put new walk code there, not in `beats.js`.
+- JS sources are CRLF in a Windows working tree (`beats.js` and `walk.js` are). The bundles are LF (`.gitattributes`). Check the line endings before you count lines or edit with byte tools.
+- The catalog `version` hashes every file under `ui/img/storymaker/` except `catalog.json` (sorted paths; text LF-normalised, WAV raw). A changed sound, `glyphs.json` or thumbnail therefore changes the version.
 
 ## Verification
 
