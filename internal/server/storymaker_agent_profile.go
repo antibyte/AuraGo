@@ -30,7 +30,8 @@ const storymakerHouseRules = `## House rules
 6. On-screen text is at most five words and never repeats the narration. No bullet lists, no three equal cards in a row.
 7. Vary the entries (pop, fade, slide) across scenes. Text stops moving after it lands.
 8. Never fade between different environments: use wipe, slide-left or cut. Inside one environment use fade or cut.
-9. Plan a meaningful visual for each idea: a relevant catalog asset plus only the supporting objects needed to show the relationship. If no asset fits, create the missing motif as SVG paths through the code reference; a label alone is not the default substitute.`
+9. Plan a meaningful visual for each idea: a relevant catalog asset plus only the supporting objects needed to show the relationship. If no asset fits, create the missing motif as SVG paths through the code reference; a label alone is not the default substitute.
+10. Cut inside a scene with {"do":"camera","op":"medium","target":"<actor>","cue_phrase":"..."}: start wide in a new place, keep shots at least 0.5 s apart, mix short and long shots.`
 
 const storymakerHouseStyle = `## House style
 - A product or concept explainer opens on a person and reveals each part on the cue that names it.
@@ -41,6 +42,7 @@ const storymakerHouseStyle = `## House style
 - Banned: stacked bullet points as on-screen text; three cards or labels in a row with the same entry; a narrator reading the on-screen text word for word; every element fading in and sliding up; glow, neon and glass-card looks; a title that keeps moving after it has landed.
 - Write one idea per scene and keep on-screen text to a few words. Let actors act: pair a cue-bound show or walk beat with simultaneous ("with":"prev") look, gesture, expression, emote or highlight beats.
 - Vary the show entries (pop, fade, slide) across scenes (check used_entries in the context). Use the camera for a reason: framing medium follows the speaker.
+- Cut inside a scene with {"do":"camera","op":"medium","target":"<actor>","cue_phrase":"..."}: start wide in a new place, keep shots at least 0.5 s apart, mix short and long shots.
 - A film looks alike when every scene has the same environment, the same framing, the same gesture and the same person. Plan the film as three acts (hook and problem, solution and how, benefit and close) and change the environment between acts.
 - Plan a meaningful visual for each idea: use a relevant catalog asset as the focal point and supporting objects only to explain a relationship, process or comparison. Show what changes, where it moves or how the objects relate. If no asset fits, create the missing motif as SVG paths through the code reference; a label alone is not the default substitute.`
 
@@ -50,12 +52,12 @@ const storymakerOutlineWorkflow = `## Outline
 - Write the narration of the last scene first, so that the first scenes set up the ending.
 - Narration adds what the picture cannot show. It never describes what is on screen. Write it as plain text; a later beat names its words with cue_phrase.
 - Read it once more and cut every word the film does not need.
-3. Call storymaker_story with operation outline once: data has template, target_seconds and scenes, each with a short id such as s1 and its narration.
+3. Call storymaker_story with operation outline once: data has template, target_seconds and scenes, each with a short id such as s1 and its narration. Add logline: the film in one sentence. Give each scene an intent: the feeling and the camera (wide, medium or close).
 4. If the answer says the text is too long, shorten it and call outline again. An accepted outline ends this phase: stop.`
 
 const storymakerCastWorkflow = `## Cast
 1. Check character_looks and environments in the context, or search storymaker_catalog if you need more detail.
-2. Call storymaker_story with operation set_meta once: data has title, cast and optional style (rhythm calm, standard or lively, palette, and auto_sfx true when subtle motion/UI sound effects fit). Each cast member has a short id, a name and an exact character id. Two people are enough for most films; a narrator needs no cast member. Choose people who clearly differ from each other in build or hair, not only in colour.
+2. Call storymaker_story with operation set_meta once: data has title, cast and optional style (rhythm calm, standard or lively, palette, and auto_sfx true when subtle motion/UI sound effects fit; walks then get footsteps on floors). Each cast member has a short id, a name and an exact character id. Two people are enough for most films; a narrator needs no cast member. Choose people who clearly differ from each other in build or hair, not only in colour.
 3. Storymaker always uses local Phonon speech. The server selects each character's voice from its language and catalog gender, including narration with speaker and say dialogue. Set speaker correctly; do not choose a cloud provider or infer gender from a person's name. Phonon supports de, en, fr, es and pt; other languages need a clearly reported speech limitation. The project voice is the off-screen narrator.
 An accepted set_meta ends this phase: stop.`
 
@@ -140,7 +142,7 @@ var storymakerPhaseWorkflows = map[string]string{
 // the first one.
 var storymakerToolExamples = map[string][]string{
 	storymaker.PhaseOutline: {
-		`{"action":"storymaker_story","operation":"outline","data":{"template":"concept_explainer","target_seconds":60,"scenes":[{"id":"s1","narration":"Ein Passwort allein schützt dein Konto nicht."}]}}`,
+		`{"action":"storymaker_story","operation":"outline","data":{"template":"concept_explainer","target_seconds":60,"logline":"Ein Passwort allein reicht nicht.","scenes":[{"id":"s1","intent":"worry, close","narration":"Ein Passwort allein schützt dein Konto nicht."}]}}`,
 	},
 	storymaker.PhaseCast: {
 		`{"action":"storymaker_catalog","operation":"search","kind":"character","query":"office"}`,
@@ -227,9 +229,9 @@ func storymakerAgentProfile(phase string, compact, text bool, names agent.Storym
 // (vision) gets the screenshot tool and its guide in the check and revise phases.
 func storymakerAgentProfileFor(mode, phase string, compact, text, vision bool, names agent.StorymakerNames) (*agent.PreparedPromptProfile, error) {
 	free := storymaker.EffectiveMode(mode) == storymaker.ModeFree
-	workflows, ground, rules, style, guide, blocks, name := storymakerPhaseWorkflows, storymakerGroundRules, storymakerHouseRules, storymakerHouseStyle, storymakerAnimationGuide, storymakerBlockGuide, "storymaker/v7/"+phase
+	workflows, ground, rules, style, guide, blocks, name := storymakerPhaseWorkflows, storymakerGroundRules, storymakerHouseRules, storymakerHouseStyle, storymakerAnimationGuide, storymakerBlockGuide, "storymaker/v8/"+phase
 	if free {
-		workflows, ground, rules, style, guide, blocks, name = storymakerFreePhaseWorkflows, storymakerFreeGroundRules, storymakerFreeHouseRules, storymakerFreeHouseStyle, storymakerFreeCodeGuide, storymakerFreeBlockGuide, "storymaker/v7/free/"+phase
+		workflows, ground, rules, style, guide, blocks, name = storymakerFreePhaseWorkflows, storymakerFreeGroundRules, storymakerFreeHouseRules, storymakerFreeHouseStyle, storymakerFreeCodeGuide, storymakerFreeBlockGuide, "storymaker/v8/free/"+phase
 	}
 	workflow, ok := workflows[phase]
 	if !ok {

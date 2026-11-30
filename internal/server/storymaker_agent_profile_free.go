@@ -58,7 +58,7 @@ const storymakerFreeOutlineWorkflow = `## Outline
 - Write the narration of the last scene first, so that the first scenes set up the ending.
 - Narration adds what the picture cannot show. It never describes what is on screen, and you may place {1} markers before key reveal words.
 - Read it once more and cut every word the film does not need.
-3. Call storymaker_story with operation outline once: data has template, target_seconds and scenes, each with a short id such as s1 and its narration.
+3. Call storymaker_story with operation outline once: data has template, target_seconds and scenes, each with a short id such as s1 and its narration. Add logline: the film in one sentence. Give each scene an intent: the feeling and the camera (wide, medium or close).
 4. If the answer says the text is too long, shorten it and call outline again. An accepted outline ends this phase: stop.`
 
 const storymakerFreeFillWorkflow = `## Fill one scene

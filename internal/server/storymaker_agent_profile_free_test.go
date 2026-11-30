@@ -53,7 +53,7 @@ func TestStorymakerFreeProfilesTellTheFreeStory(t *testing.T) {
 	if !strings.Contains(fill.SystemPrompt(), "## Fill one scene") || !strings.Contains(fill.SystemPrompt(), "put_code") {
 		t.Error("the free fill workflow must keep its heading and name put_code")
 	}
-	if !strings.Contains(fill.Name(), "storymaker/v7/free/fill/") {
+	if !strings.Contains(fill.Name(), "storymaker/v8/free/fill/") {
 		t.Errorf("profile name = %q", fill.Name())
 	}
 	if prompt := fill.SystemPrompt(); !strings.Contains(prompt, "code_rev") || !strings.Contains(prompt, "api_card") || strings.Contains(prompt, "before the first scene") {
