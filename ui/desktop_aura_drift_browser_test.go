@@ -53,7 +53,18 @@ func auraDriftFixtureServed(t *testing.T, script, failPath string) *rod.Page {
 	mux.Handle("/", http.FileServer(http.FS(Content)))
 	if script != "" {
 		loader := readDesktopAssetText(t, "js/desktop/core/module-loader.js")
-		lines := strings.Split(loader, "\n")
+		// Only the 'aura-drift' entry of DESKTOP_APP_ASSETS is edited: other apps
+		// (StarTrader) list the same shared vendor scripts.
+		entryStart := strings.Index(loader, "'aura-drift': {")
+		if entryStart < 0 {
+			t.Fatal("aura-drift loader entry missing")
+		}
+		closing := regexp.MustCompile(`\n {8}\},?[ \t]*\r?\n`).FindStringIndex(loader[entryStart:])
+		if closing == nil {
+			t.Fatal("aura-drift loader entry has no closing brace")
+		}
+		entryEnd := entryStart + closing[0]
+		lines := strings.Split(loader[entryStart:entryEnd], "\n")
 		kept := make([]string, 0, len(lines))
 		removed := 0
 		for _, line := range lines {
@@ -68,9 +79,9 @@ func auraDriftFixtureServed(t *testing.T, script, failPath string) *rod.Page {
 			kept = append(kept, line)
 		}
 		if removed != 1 {
-			t.Fatalf("expected exactly one loader reference to %s, found %d", script, removed)
+			t.Fatalf("expected exactly one loader reference to %s in the aura-drift entry, found %d", script, removed)
 		}
-		stale := strings.Join(kept, "\n")
+		stale := loader[:entryStart] + strings.Join(kept, "\n") + loader[entryEnd:]
 		mux.HandleFunc("/js/desktop/core/module-loader.js", func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/javascript")
 			fmt.Fprint(w, stale)
