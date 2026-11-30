@@ -16,6 +16,7 @@
   "startrader.flow.quitSpaceHard": "Schwere Laufbahn: Das Verlassen im Flug gilt als Aufgabe deines Schiffs, und das Schiff geht verloren.",
   "startrader.flow.view2d": "Die 3D-Ansicht ist nicht verfügbar. Auf 2D umgeschaltet.",
   "startrader.flow.noRoute": "Keine Route festgelegt. Öffne die Karte, um einen Kurs zu setzen.",
+  "startrader.flow.flightHint": "Kurs setzen mit M, Schnellreise mit P, landen mit L.",
   "startrader.flow.noGate": "In diesem System gibt es kein Sprungtor.",
   "startrader.flow.noFee": "Du kannst die Torgebühr von {cr} nicht bezahlen.",
   "startrader.flow.gateTitle": "Das Sprungtor benutzen?",

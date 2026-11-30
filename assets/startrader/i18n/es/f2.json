@@ -16,6 +16,7 @@
   "startrader.flow.quitSpaceHard": "Carrera difícil: salir en vuelo cuenta como abandonar tu nave, y la nave se perderá.",
   "startrader.flow.view2d": "La vista 3D no está disponible. Se cambió a la vista 2D.",
   "startrader.flow.noRoute": "No hay ruta trazada. Abre el mapa para trazar un rumbo.",
+  "startrader.flow.flightHint": "Traza un rumbo con M, viaje rápido con P, aterriza con L.",
   "startrader.flow.noGate": "En este sistema no hay puerta de salto.",
   "startrader.flow.noFee": "No puedes pagar la tasa de la puerta: {cr}.",
   "startrader.flow.gateTitle": "¿Usar la puerta de salto?",

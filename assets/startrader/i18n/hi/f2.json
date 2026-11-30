@@ -16,6 +16,7 @@
   "startrader.flow.quitSpaceHard": "कठिन करियर: उड़ान में छोड़ना जहाज़ त्यागने के बराबर है, और जहाज़ खो जाएगा।",
   "startrader.flow.view2d": "3D दृश्य उपलब्ध नहीं है। 2D दृश्य पर लौटे।",
   "startrader.flow.noRoute": "कोई मार्ग तय नहीं है। मार्ग बनाने के लिए नक्शा खोलिए।",
+  "startrader.flow.flightHint": "M से मार्ग तय कीजिए, P से त्वरित यात्रा कीजिए, L से उतरिए।",
   "startrader.flow.noGate": "इस तंत्र में कोई जंप गेट नहीं है।",
   "startrader.flow.noFee": "आप {cr} का गेट शुल्क नहीं चुका सकते।",
   "startrader.flow.gateTitle": "जंप गेट इस्तेमाल करें?",

@@ -16,6 +16,7 @@
   "startrader.flow.quitSpaceHard": "Těžká kariéra: odchod za letu se počítá jako opuštění lodi a loď bude ztracena.",
   "startrader.flow.view2d": "3D pohled není dostupný. Přepnuto na 2D pohled.",
   "startrader.flow.noRoute": "Žádná trasa není naplánována. Otevři mapu a naplánuj kurz.",
+  "startrader.flow.flightHint": "Kurz nastavíš klávesou M, rychlý přesun klávesou P, přistaneš klávesou L.",
   "startrader.flow.noGate": "V tomto systému není skoková brána.",
   "startrader.flow.noFee": "Nemůžeš zaplatit poplatek za bránu {cr}.",
   "startrader.flow.gateTitle": "Použít skokovou bránu?",

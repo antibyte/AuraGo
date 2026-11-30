@@ -16,6 +16,7 @@
   "startrader.flow.quitSpaceHard": "Carriera difficile: lasciare il gioco in volo significa abbandonare la nave, e la nave andrà persa.",
   "startrader.flow.view2d": "La vista 3D non è disponibile. Passaggio alla vista 2D.",
   "startrader.flow.noRoute": "Nessuna rotta tracciata. Apri la mappa per tracciare una rotta.",
+  "startrader.flow.flightHint": "Traccia una rotta con M, viaggio rapido con P, atterra con L.",
   "startrader.flow.noGate": "In questo sistema non c'è alcun portale di salto.",
   "startrader.flow.noFee": "Non puoi pagare il pedaggio di {cr} per il portale.",
   "startrader.flow.gateTitle": "Usare il portale di salto?",

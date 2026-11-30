@@ -16,6 +16,7 @@
   "startrader.flow.quitSpaceHard": "Svår bana: att lämna spelet i flykt räknas som att överge skeppet, och skeppet går förlorat.",
   "startrader.flow.view2d": "3D-vyn är inte tillgänglig. Bytte till 2D-vyn.",
   "startrader.flow.noRoute": "Ingen rutt utstakad. Öppna kartan för att lägga en kurs.",
+  "startrader.flow.flightHint": "Lägg en kurs med M, snabbresa med P, landa med L.",
   "startrader.flow.noGate": "Det finns ingen hoppport i det här systemet.",
   "startrader.flow.noFee": "Du har inte råd med portavgiften på {cr}.",
   "startrader.flow.gateTitle": "Vill du använda hoppporten?",

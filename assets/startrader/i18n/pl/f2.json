@@ -16,6 +16,7 @@
   "startrader.flow.quitSpaceHard": "Trudna kariera: wyjście w locie to porzucenie statku, który zostanie utracony.",
   "startrader.flow.view2d": "Widok 3D jest niedostępny. Przełączono na widok 2D.",
   "startrader.flow.noRoute": "Nie wyznaczono trasy. Otwórz mapę, by wyznaczyć kurs.",
+  "startrader.flow.flightHint": "Kurs ustawisz klawiszem M, szybką podróż klawiszem P, lądowanie klawiszem L.",
   "startrader.flow.noGate": "W tym układzie nie ma bramy skokowej.",
   "startrader.flow.noFee": "Nie stać cię na opłatę za bramę: {cr}.",
   "startrader.flow.gateTitle": "Użyć bramy skokowej?",

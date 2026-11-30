@@ -16,6 +16,7 @@
   "startrader.flow.quitSpaceHard": "困难生涯：飞行中离开视为弃船，飞船将会丢失。",
   "startrader.flow.view2d": "3D视角不可用，已切换到2D视角。",
   "startrader.flow.noRoute": "未规划航线。请打开星图规划航线。",
+  "startrader.flow.flightHint": "按M规划航线，按P快速旅行，按L着陆。",
   "startrader.flow.noGate": "这个星系没有星门。",
   "startrader.flow.noFee": "你付不起{cr}的星门费。",
   "startrader.flow.gateTitle": "使用星门？",

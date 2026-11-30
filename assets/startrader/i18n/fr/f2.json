@@ -16,6 +16,7 @@
   "startrader.flow.quitSpaceHard": "Carrière difficile : partir en vol revient à abandonner ton vaisseau, qui sera perdu.",
   "startrader.flow.view2d": "La vue 3D n’est pas disponible. Passage à la vue 2D.",
   "startrader.flow.noRoute": "Aucune route tracée. Ouvre la carte pour tracer un cap.",
+  "startrader.flow.flightHint": "Trace un cap avec M, voyage rapide avec P, atterris avec L.",
   "startrader.flow.noGate": "Il n’y a pas de portail de saut dans ce système.",
   "startrader.flow.noFee": "Tu ne peux pas payer le droit de passage de {cr}.",
   "startrader.flow.gateTitle": "Utiliser le portail de saut ?",

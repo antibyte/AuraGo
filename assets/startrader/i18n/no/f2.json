@@ -16,6 +16,7 @@
   "startrader.flow.quitSpaceHard": "Vanskelig karriere: å forlate spillet under flyging regnes som å forlate skipet, og skipet går tapt.",
   "startrader.flow.view2d": "3D-visningen er ikke tilgjengelig. Byttet til 2D-visning.",
   "startrader.flow.noRoute": "Ingen rute lagt. Åpne kartet for å legge en kurs.",
+  "startrader.flow.flightHint": "Legg en kurs med M, hurtigreis med P, land med L.",
   "startrader.flow.noGate": "Det finnes ingen hoppgate i dette systemet.",
   "startrader.flow.noFee": "Du kan ikke betale gateavgiften på {cr}.",
   "startrader.flow.gateTitle": "Bruke hoppgaten?",

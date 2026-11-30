@@ -16,6 +16,7 @@
   "startrader.flow.quitSpaceHard": "Svær karriere: at forlade spillet under flyvning tæller som at opgive dit skib, og skibet går tabt.",
   "startrader.flow.view2d": "3D-visning er ikke tilgængelig. Skiftet til 2D.",
   "startrader.flow.noRoute": "Ingen rute lagt. Åbn kortet for at lægge en kurs.",
+  "startrader.flow.flightHint": "Læg en kurs med M, hurtigrejs med P, land med L.",
   "startrader.flow.noGate": "Dette system har ingen port.",
   "startrader.flow.noFee": "Du kan ikke betale portafgiften på {cr}.",
   "startrader.flow.gateTitle": "Vil du bruge porten?",

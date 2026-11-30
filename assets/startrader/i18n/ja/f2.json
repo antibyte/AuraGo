@@ -16,6 +16,7 @@
   "startrader.flow.quitSpaceHard": "むずかしい経歴：飛行中の中断は船の放棄とみなされ、船を失います。",
   "startrader.flow.view2d": "3D視点は利用できません。2D視点に切り替えました。",
   "startrader.flow.noRoute": "航路が未設定です。星図を開いて針路を決めてください。",
+  "startrader.flow.flightHint": "Mキーで針路を決め、Pキーでクイックトラベル、Lキーで着陸します。",
   "startrader.flow.noGate": "この星系にジャンプゲートはありません。",
   "startrader.flow.noFee": "ゲート通行料{cr}を支払えません。",
   "startrader.flow.gateTitle": "ジャンプゲートを使いますか？",

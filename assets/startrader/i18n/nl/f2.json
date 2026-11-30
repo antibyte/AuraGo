@@ -16,6 +16,7 @@
   "startrader.flow.quitSpaceHard": "Moeilijke loopbaan: tijdens de vlucht stoppen geldt als je schip achterlaten, en het schip gaat verloren.",
   "startrader.flow.view2d": "Het 3D-beeld is niet beschikbaar. Overgeschakeld op 2D.",
   "startrader.flow.noRoute": "Geen route uitgezet. Open de kaart om een koers uit te zetten.",
+  "startrader.flow.flightHint": "Zet een koers uit met M, reis snel met P, land met L.",
   "startrader.flow.noGate": "In dit stelsel is geen sprongpoort.",
   "startrader.flow.noFee": "Je kunt de poortheffing van {cr} niet betalen.",
   "startrader.flow.gateTitle": "De sprongpoort gebruiken?",
