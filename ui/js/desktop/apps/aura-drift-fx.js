@@ -381,7 +381,7 @@
             }
             if (big) for (let k = cnt(10); k > 0; k--) { const an = rnd() * TAU, sp = rr(4, 11); bit(F.STAR, x, y0 + 1.5, z, Math.cos(an) * sp, rr(5, 12), Math.sin(an) * sp, rr(0.8, 1.4), rr(0.5, 0.9), GOLD, GOLD, 8, 0, 1.2, 1); }
         }
-        const FEATHER_SETS = { cow: ['#ffffff', '#262626'], sheep: ['#fbfbf6', '#e9e6dc'], penguin: ['#16181c', '#f5f7fa'], llama: ['#e7d2b0', '#c9a97a'], crab: ['#ff7a45', '#ffd2b0'] };
+        const FEATHER_SETS = { cow: ['#ffffff', '#262626'], sheep: ['#fbfbf6', '#e9e6dc'], penguin: ['#16181c', '#f5f7fa'], llama: ['#e7d2b0', '#c9a97a'], crab: ['#ff7a45', '#ffd2b0'], spider: ['#6b4a3a', '#2b1d1b'] };
         function creatureBurst(x, z, kind, ducks, y0) {
             const base = y0 || 0, set = ducks ? ['#ffe14a', '#fff2a8'] : (FEATHER_SETS[kind] || FEATHER_SETS.cow);
             const a = col(set[0]), b = col(set[1]);
@@ -617,6 +617,7 @@
                 case 'gift': if (!reduced) confetti(evt.x, evt.y, race, false); sparkle(evt.x, evt.y, GOLD, reduced ? 5 : 14, eFloor); break;
                 case 'smash': smash(evt, race); break;
                 case 'animal_hit': creatureBurst(evt.x, evt.y, evt.kind, false, eFloor); break;
+                case 'spider_hit': creatureBurst(evt.x, evt.y, 'spider', false, eFloor); break;
                 case 'duck_hit': creatureBurst(evt.x, evt.y, 'duck', true, eFloor); break;
                 case 'finish': if (v) { const big = evt.car === 0; confetti(v.x, v.y, race, big); if (big) { later(0.5, () => confetti(v.x + Math.cos(v.psi) * 20, v.y + Math.sin(v.psi) * 20, race, true)); later(1.1, () => confetti(v.x + Math.cos(v.psi) * 40, v.y + Math.sin(v.psi) * 40, race, true)); } } break;
                 case 'respawn': ring(evt.x, eFloor, evt.y, 0.5, 4, 0.6, TEAL, 0.7); sparkle(evt.x, evt.y, TEAL, 22, eFloor); break;

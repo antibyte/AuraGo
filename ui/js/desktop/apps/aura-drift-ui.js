@@ -537,6 +537,7 @@
             if (tally.airTime >= 1) tallyLines.push(line('aura_drift.result.air_time', Math.round(tally.airTime)));
             if (tally.animalHits > 0) tallyLines.push(line('aura_drift.result.animals', tally.animalHits));
             if (tally.smashed > 0) tallyLines.push(line('aura_drift.result.smashed', tally.smashed));
+            if (tally.spiderHits > 0) tallyLines.push(line('aura_drift.result.spider', tally.spiderHits));
             if (tallyLines.length) {
                 const list = el('ul', 'agdrift-tally');
                 tallyLines.forEach(text => list.appendChild(el('li', null, text)));

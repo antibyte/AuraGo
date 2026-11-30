@@ -542,7 +542,7 @@
             if (wrongWay > 1.0) add(up(tr('hud.wrong_way')), '', WARN_RED, 'warn');
             for (let i = animalWarn.length - 1; i >= 0 && count < 2; i--) {
                 const a = animalWarn[i], d = Math.round(Math.hypot(a.x - me.x, a.y - me.y));
-                if (d < 260) add(up(tr('hud.animals_ahead')), d + ' m', WARN_AMBER, 'warn');
+                if (d < 260) add(up(tr(a.spider ? 'hud.spider_ahead' : 'hud.animals_ahead')), d + ' m', a.spider ? WARN_RED : WARN_AMBER, 'warn');
             }
         }
 
@@ -773,6 +773,13 @@
                     if (animalWarn.length > 4) animalWarn.shift();
                     break;
                 }
+                case 'spider_cross': {
+                    const row = animalWarn.find(a => a.spider);
+                    if (row) { row.x = evt.x; row.y = evt.y; row.t = 4; } else animalWarn.push({ x: evt.x, y: evt.y, t: 4, spider: true });
+                    if (animalWarn.length > 4) animalWarn.shift();
+                    break;
+                }
+                case 'spider_hit': if (me) { hitFlash = 0.8; say(tr('hud.spider_hit'), '#f87171', 56, '', 1.6); } break;
                 case 'animal_hit': if (me) say(tr('hud.cow_bowling'), '#f8fafc', 52, '+' + kit.number(evt.points || 0)); break;
                 case 'strike': if (me) say(tr('hud.strike'), '#ffd66b', 78, 'x' + evt.count, 2.0); break;
                 case 'pickup': if (me) slotPulse = 1; break;
