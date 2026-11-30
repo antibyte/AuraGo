@@ -55,7 +55,7 @@ func TestKaggleTrainingNeverRetriesUncertainMutation(t *testing.T) {
 	} {
 		t.Run(tc.tool+"/"+tc.operation, func(t *testing.T) {
 			choice := fixtureChoice{Tool: ToolExport{Name: tc.tool}, Arguments: map[string]interface{}{"operation": tc.operation}}
-			if kaggleMutationFixture(choice) != tc.mutation {
+			if mutationFixture(choice) != tc.mutation {
 				t.Fatal("incorrect retry classification")
 			}
 			if tc.mutation {

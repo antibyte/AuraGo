@@ -1,8 +1,6 @@
 package main
 
 import (
-	"aurago/internal/kaggle"
-	"aurago/internal/virtualcomputers"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -191,18 +189,17 @@ func generateScenarios(tools []ToolExport, contracts OperationContractManifest) 
 		scenarios = append(scenarios, scenario)
 		sequence++
 	}
+	recovery := newRecoveryRotation(tools, choicesByTool)
 	for i := 0; i < errorCount; i++ {
 		targetTool := tools[sequence%len(tools)]
 		targetFixtures := choicesByTool[targetTool.Name]
 		choice := targetFixtures[(sequence*19+3)%len(targetFixtures)]
-		if i%2 == 1 && kaggleMutationFixture(choice) {
-			// Error-recovery examples may retry only semantic reads. Never teach
-			// a second Kaggle mutation after an uncertain service response.
-			for _, candidate := range targetFixtures {
-				if !kaggleMutationFixture(candidate) {
-					choice = candidate
-					break
-				}
+		if i%2 == 1 {
+			// Error-recovery examples may retry only reads. Never teach a second
+			// mutation after an uncertain service response.
+			var err error
+			if choice, err = recovery.fixture(targetTool, sequence); err != nil {
+				return nil, nil, err
 			}
 		}
 		scenario, err := makeErrorScenario(tools, choice, allocator.Next(), sequence, i%2 == 1)
@@ -420,8 +417,8 @@ func makeErrorScenario(
 	recover bool,
 ) (Scenario, error) {
 	id := scenarioID("error", choice.Tool.Name, language, sequence)
-	if recover && kaggleMutationFixture(choice) {
-		return Scenario{}, fmt.Errorf("cannot generate an automatic retry for a Kaggle mutation")
+	if recover && mutationFixture(choice) {
+		return Scenario{}, fmt.Errorf("cannot generate an automatic retry for the mutation %s", choice.Tool.Name)
 	}
 	family := fmt.Sprintf("error:%s:%d", choice.Tool.Name, sequence)
 	firstCall := newToolCall(id, 0, choice.Tool.Name, choice.Arguments)
@@ -431,7 +428,7 @@ func makeErrorScenario(
 		final = "The action failed; I did not claim success."
 	}
 	errorResult := `{"status":"error","error":"temporary service failure"}`
-	if kaggleMutationFixture(choice) {
+	if uncertainOutcomeFixture(choice) {
 		errorResult = `{"status":"unknown","error":"Mutation outcome is unknown; do not replay it. Inspect fresh state and the existing receipt."}`
 		if language == "de" {
 			final = "Der Ausgang ist unbekannt. Ich wiederhole die Änderung nicht; der bestehende Auftrag muss geprüft werden."
@@ -485,26 +482,6 @@ func makeErrorScenario(
 		},
 	}
 	return scenario, nil
-}
-
-func kaggleMutationFixture(choice fixtureChoice) bool {
-	if choice.Tool.Name == "virtual_computer_ui" {
-		op, _ := choice.Arguments["operation"].(string)
-		return virtualcomputers.DesktopInput(op)
-	}
-	if !strings.HasPrefix(choice.Tool.Name, "kaggle_") {
-		return false
-	}
-	operation, _ := choice.Arguments["operation"].(string)
-	if choice.Tool.Name == "kaggle_runtime" {
-		switch operation {
-		case "status", "projects", "files", "read_file", "load_notebook", "jobs", "events", "sessions":
-			return false
-		}
-		return true
-	}
-	op, err := kaggle.Lookup(strings.TrimPrefix(choice.Tool.Name, "kaggle_"), operation)
-	return err != nil || op.Grant != "read"
 }
 
 func makeNoCallScenario(

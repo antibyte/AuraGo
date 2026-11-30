@@ -105,6 +105,9 @@ func validateScenario(toolByName map[string]ToolExport, scenario Scenario) error
 			return fmt.Errorf("scenario %s expected call %d does not match messages", scenario.ID, i)
 		}
 	}
+	if mutation, repeated := repeatedMutation(toolByName, calls); repeated {
+		return fmt.Errorf("scenario %s automatically repeats the mutation %s", scenario.ID, mutation)
+	}
 	return nil
 }
 

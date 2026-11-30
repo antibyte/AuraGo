@@ -19,6 +19,14 @@ ECalc has paired German/English fixtures for all eight calculator, table, code a
 The 500 negative examples stay balanced across five categories as the catalog grows;
 successive catalog rotations must not repeat a tool's negative-case variant.
 
+Automatic-retry (`tool_recovery`) examples retry only reads. The exporter classifies
+each fixture with the runtime action policy (`agent.DescribeAction`, the check that
+refuses mutations of read-only tools); `sql_query` statements count as reads only
+when `sqlconnections.DetectStatementType` returns SELECT, and `context_manager`
+`compact`/`drop` count as mutations. A rotating tool without a read hands its row
+to the read tools in turn. Validation rejects any conversation that repeats an
+identical mutating call, so `--check` enforces the rule in both repositories.
+
 From the AuraGo root:
 
 ```sh
@@ -50,7 +58,7 @@ agotrain before AuraGo, retaining both exact pins and commit histories. These
 sequential pins avoid circular commit IDs; there is no submodule or automatic
 cross-repository push.
 
-The synthetic pack contains 5,400 rows, including DE/EN direct coverage for every
+The synthetic pack contains 5,600 rows, including DE/EN direct coverage for every
 operation and selector-free tool, at least 500 multi-call scenarios and all negative
 cases. The Store expansion adds 30 rows to retain paired coverage and 512 multi-call scenarios at 1,569 operation/selector-free fixtures. Review the fixed budget before catalog growth would reduce those minima.
 
