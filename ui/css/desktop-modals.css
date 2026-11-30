@@ -594,7 +594,10 @@
     border-radius: 4px;
 }
 
-.vd-lightbox-close {
+/* Chat image viewer only: the Gallery lightbox keeps its close button in the
+   header action row, so this absolute placement must not leak onto its
+   `.vd-lightbox-button.vd-lightbox-close`. */
+.vd-lightbox-content .vd-lightbox-close {
     position: absolute;
     top: -12px;
     right: -12px;
@@ -612,7 +615,7 @@
     transition: background 0.15s;
 }
 
-.vd-lightbox-close:hover {
+.vd-lightbox-content .vd-lightbox-close:hover {
     background: rgba(255,255,255,0.3);
 }
 

@@ -3354,6 +3354,13 @@ buttons and menu popovers remain excluded from those gestures.
   with `{{size}}`, `desktop.gallery_status_results(_one)` and
   `desktop.gallery_delete_failed(_one)`. Keep all `desktop.gallery_*` keys in
   every `ui/lang/desktop/*.json`.
+- The `.vd-lightbox-close` rules in `css/desktop-modals.css` and the Fruity
+  override in `css/desktop-base.css` belong to the chat image viewer and stay
+  scoped to `.vd-lightbox-content`. The Gallery header reuses the button class
+  in `.vd-lightbox-actions`; unscoped, the rule lifts it out of the row and
+  clips it at the viewport edge. Verify
+  `TestDesktopGalleryLightboxCloseStaysInsideTheHeaderRow` and
+  `TestDesktopGalleryLightboxCloseButtonStaysInTheHeaderRowBrowser`.
 - `.vd-gallery [hidden]` / `.vd-lightbox [hidden]` force `display: none`
   because author display rules otherwise beat the UA hidden default. Broken
   tiles (`.is-broken`) hide media, play glyph and badge.

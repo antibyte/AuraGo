@@ -248,6 +248,40 @@ func TestDesktopMediaGalleryLightboxContract(t *testing.T) {
 	}
 }
 
+// The chat image viewer absolutely positions its own close button above the zoom
+// content box. The Gallery header reuses the button class inside its action row,
+// so an unscoped `.vd-lightbox-close` rule lifts the Gallery close button out of
+// the header and past the viewport edge.
+func TestDesktopGalleryLightboxCloseStaysInsideTheHeaderRow(t *testing.T) {
+	t.Parallel()
+
+	comment := regexp.MustCompile(`(?s)/\*.*?\*/`)
+	rule := regexp.MustCompile(`([^{}]+)\{`)
+	for _, file := range []string{"css/desktop-modals.css", "css/desktop-base.css"} {
+		css := comment.ReplaceAllString(strings.ReplaceAll(rawDesktopAssetText(t, file), "\r\n", "\n"), "")
+		for _, match := range rule.FindAllStringSubmatch(css, -1) {
+			selector := strings.TrimSpace(match[1])
+			if !strings.Contains(selector, ".vd-lightbox-close") || strings.Contains(selector, ".vd-lightbox-content") {
+				continue
+			}
+			t.Fatalf("%s: %q must stay scoped to .vd-lightbox-content so the Gallery header keeps its close button in the action row", file, selector)
+		}
+	}
+
+	// The scoped rule only keeps the chat viewer's close button styled while its
+	// markup nests the button inside that content box.
+	renderer := strings.ReplaceAll(rawDesktopAssetText(t, "js/desktop/chat-renderer.js"), "\r\n", "\n")
+	markup := regexp.MustCompile(`lb\.innerHTML\s*=\s*'([^']*)'`).FindStringSubmatch(renderer)
+	if len(markup) != 2 {
+		t.Fatal("chat-renderer.js must keep building the image viewer markup from one innerHTML template")
+	}
+	content := strings.Index(markup[1], `class="vd-lightbox-content"`)
+	close := strings.Index(markup[1], `class="vd-lightbox-close"`)
+	if content < 0 || close < content {
+		t.Fatalf("chat image viewer must keep its close button inside .vd-lightbox-content, got %q", markup[1])
+	}
+}
+
 func cssRuleBlock(t *testing.T, css, selector string) string {
 	t.Helper()
 	start := strings.Index(css, selector+" {")

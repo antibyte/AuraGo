@@ -1363,13 +1363,13 @@
     background: var(--ds-color-control-bg);
 }
 
-/* Fruity: lightbox */
-.desktop-body[data-theme="fruity"] .vd-lightbox-close {
+/* Fruity: chat image viewer */
+.desktop-body[data-theme="fruity"] .vd-lightbox-content .vd-lightbox-close {
     background: rgba(255, 255, 255, 0.3);
     border-color: rgba(255, 255, 255, 0.4);
 }
 
-.desktop-body[data-theme="fruity"] .vd-lightbox-close:hover {
+.desktop-body[data-theme="fruity"] .vd-lightbox-content .vd-lightbox-close:hover {
     background: rgba(255, 255, 255, 0.5);
 }
 
@@ -9261,7 +9261,10 @@
     border-radius: 4px;
 }
 
-.vd-lightbox-close {
+/* Chat image viewer only: the Gallery lightbox keeps its close button in the
+   header action row, so this absolute placement must not leak onto its
+   `.vd-lightbox-button.vd-lightbox-close`. */
+.vd-lightbox-content .vd-lightbox-close {
     position: absolute;
     top: -12px;
     right: -12px;
@@ -9279,7 +9282,7 @@
     transition: background 0.15s;
 }
 
-.vd-lightbox-close:hover {
+.vd-lightbox-content .vd-lightbox-close:hover {
     background: rgba(255,255,255,0.3);
 }
 

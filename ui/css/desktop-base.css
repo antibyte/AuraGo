@@ -1359,13 +1359,13 @@
     background: var(--ds-color-control-bg);
 }
 
-/* Fruity: lightbox */
-.desktop-body[data-theme="fruity"] .vd-lightbox-close {
+/* Fruity: chat image viewer */
+.desktop-body[data-theme="fruity"] .vd-lightbox-content .vd-lightbox-close {
     background: rgba(255, 255, 255, 0.3);
     border-color: rgba(255, 255, 255, 0.4);
 }
 
-.desktop-body[data-theme="fruity"] .vd-lightbox-close:hover {
+.desktop-body[data-theme="fruity"] .vd-lightbox-content .vd-lightbox-close:hover {
     background: rgba(255, 255, 255, 0.5);
 }
 
