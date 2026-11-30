@@ -3,8 +3,10 @@
   "figures": {
     "black-bishop": {
       "body": "cloth",
-      "bytes": 765652,
+      "bytes": 854980,
       "clips": {
+        "cheer": 4.7,
+        "cheer_loop": 2.458,
         "fall": 1.733,
         "idle": 10.167,
         "walk": 4.533
@@ -25,16 +27,18 @@
       "file": "black-bishop.glb",
       "height": 0.084,
       "joints": 23,
-      "sha256": "e828ec77a415dc5569f69a1d0a12b421e53e01a62fe561993f1cc17acf84b8be",
+      "sha256": "18035c0344c3cbecfc1b4c3eeaba5e51699b6a1e2594b3b58774463c5ef4ff88",
       "step": "soft",
       "triangles": 6000,
       "walk_speed": 0.0321
     },
     "black-king": {
       "body": "cloth",
-      "bytes": 909944,
+      "bytes": 999824,
       "clips": {
         "attack": 1.625,
+        "cheer": 4.7,
+        "cheer_loop": 2.458,
         "fall": 1.733,
         "idle": 10.167,
         "walk": 4.533
@@ -56,16 +60,18 @@
       "file": "black-king.glb",
       "height": 0.09,
       "joints": 23,
-      "sha256": "0d2bae6acc3b4686e6200a76ec79a8ff1d10b03e4c57144edc94bb483a3c3158",
+      "sha256": "3899acf8df3b5e65c655678e618ed6a51096b33fc9632568abfb991c359dc83b",
       "step": "boots",
       "triangles": 6000,
       "walk_speed": 0.0434
     },
     "black-knight": {
       "body": "armor",
-      "bytes": 884736,
+      "bytes": 974340,
       "clips": {
         "attack": 1.625,
+        "cheer": 4.7,
+        "cheer_loop": 2.458,
         "fall": 1.733,
         "idle": 10.167,
         "walk": 4.533
@@ -87,16 +93,18 @@
       "file": "black-knight.glb",
       "height": 0.082,
       "joints": 23,
-      "sha256": "d4ac4178579f4606add5752442bde9ecc690fb4ddfd43a51f594ff819e7d39e1",
+      "sha256": "acab544cda3c2792b2ad0cfdca165eef34fb6a04f14ce9fa542c074fe4f412b3",
       "step": "armor",
       "triangles": 6000,
       "walk_speed": 0.0397
     },
     "black-pawn": {
       "body": "cloth",
-      "bytes": 814228,
+      "bytes": 904108,
       "clips": {
         "attack": 1.625,
+        "cheer": 4.7,
+        "cheer_loop": 2.458,
         "fall": 1.733,
         "idle": 10.167,
         "walk": 4.533
@@ -118,15 +126,17 @@
       "file": "black-pawn.glb",
       "height": 0.068,
       "joints": 23,
-      "sha256": "15720fd89e7f4064893b193ddb51c8caafe845308e79e69a778a01f0c273d495",
+      "sha256": "bc328933d683f0d48de5c2616b4715f7f1e8b8544a2d7e3f8458fb07e74ba5ea",
       "step": "boots",
       "triangles": 6000,
       "walk_speed": 0.0352
     },
     "black-queen": {
       "body": "cloth",
-      "bytes": 767056,
+      "bytes": 856796,
       "clips": {
+        "cheer": 4.7,
+        "cheer_loop": 2.458,
         "fall": 1.733,
         "idle": 10.167,
         "walk": 5.4
@@ -147,16 +157,18 @@
       "file": "black-queen.glb",
       "height": 0.08,
       "joints": 23,
-      "sha256": "1d7b61ff5c64dc892b3127eebacdaa04f4509c67cc34ba2e5b1e22fc5bcbcd18",
+      "sha256": "0dd0e13750e2e50d8902fb21df95e359197fe7e73acc78777490c9563c8c6b46",
       "step": "soft",
       "triangles": 6000,
       "walk_speed": 0.0255
     },
     "black-rook": {
       "body": "armor",
-      "bytes": 847472,
+      "bytes": 937348,
       "clips": {
         "attack": 1.625,
+        "cheer": 4.7,
+        "cheer_loop": 2.458,
         "fall": 1.733,
         "idle": 10.167,
         "walk": 4.533
@@ -178,15 +190,17 @@
       "file": "black-rook.glb",
       "height": 0.08,
       "joints": 23,
-      "sha256": "38c8ce084a3ee81083a08544d5533a21e1e126d851bca671051cc4603243727e",
+      "sha256": "7233c3a585687eb3dad09b719fca344a52a5d22ac65dd8b897f233bc5e3c3e82",
       "step": "armor",
       "triangles": 5999,
       "walk_speed": 0.0402
     },
     "white-bishop": {
       "body": "cloth",
-      "bytes": 809284,
+      "bytes": 899300,
       "clips": {
+        "cheer": 4.7,
+        "cheer_loop": 2.458,
         "fall": 1.733,
         "idle": 10.167,
         "walk": 4.533
@@ -207,16 +221,18 @@
       "file": "white-bishop.glb",
       "height": 0.084,
       "joints": 23,
-      "sha256": "f3b84c8d6e56b9652040a5e94a06c96e6570553ab303b40450bbdbb3d962fc54",
+      "sha256": "21fd8e1b405580fd2228cb96f540b7c2e418a8381bb06988b888f53f37148287",
       "step": "soft",
       "triangles": 6000,
       "walk_speed": 0.0363
     },
     "white-king": {
       "body": "cloth",
-      "bytes": 914996,
+      "bytes": 1004324,
       "clips": {
         "attack": 1.625,
+        "cheer": 4.7,
+        "cheer_loop": 2.458,
         "fall": 1.733,
         "idle": 10.167,
         "walk": 4.533
@@ -238,16 +254,18 @@
       "file": "white-king.glb",
       "height": 0.09,
       "joints": 23,
-      "sha256": "e158547bb40bdfd892b12ad7331f0521631ee72b2cb0d559942524272a66aba1",
+      "sha256": "76729263d31f166da9b945727b16207af3b32ecabdc4accae242800d1707910c",
       "step": "boots",
       "triangles": 6000,
       "walk_speed": 0.0445
     },
     "white-knight": {
       "body": "armor",
-      "bytes": 890368,
+      "bytes": 980520,
       "clips": {
         "attack": 1.625,
+        "cheer": 4.7,
+        "cheer_loop": 2.458,
         "fall": 1.733,
         "idle": 10.167,
         "walk": 4.533
@@ -269,16 +287,18 @@
       "file": "white-knight.glb",
       "height": 0.082,
       "joints": 23,
-      "sha256": "cbeb00e8bc94e751b2b0aa2a8dcabd8fd11d59b74e5223e4efae8c8935fad86d",
+      "sha256": "91a129d422c22e4ba0c79df37a9deb7b5cd372979f9dbc1135d4b06fdf9fca2d",
       "step": "armor",
       "triangles": 6000,
       "walk_speed": 0.0385
     },
     "white-pawn": {
       "body": "cloth",
-      "bytes": 815388,
+      "bytes": 904856,
       "clips": {
         "attack": 1.625,
+        "cheer": 4.7,
+        "cheer_loop": 2.458,
         "fall": 1.733,
         "idle": 10.167,
         "walk": 4.533
@@ -300,15 +320,17 @@
       "file": "white-pawn.glb",
       "height": 0.068,
       "joints": 23,
-      "sha256": "78bd9ed7e00d12fa64f4962a2bd4c93969502c567ac6b19f06957b0b3de48735",
+      "sha256": "e7412da7570ea3390fd1428c9d44ba26428b99ab8b8d9e830b733fbe635eac4e",
       "step": "boots",
       "triangles": 6000,
       "walk_speed": 0.0342
     },
     "white-queen": {
       "body": "cloth",
-      "bytes": 769556,
+      "bytes": 859436,
       "clips": {
+        "cheer": 4.7,
+        "cheer_loop": 2.458,
         "fall": 1.733,
         "idle": 10.167,
         "walk": 5.4
@@ -329,16 +351,18 @@
       "file": "white-queen.glb",
       "height": 0.08,
       "joints": 23,
-      "sha256": "e09ef4137d36d2b411596b8763c5a8d2dfd7eec93098de547d86a55d6f8a9c25",
+      "sha256": "31af0ba591f038cc1fd60c5a14238c80d1a21f84249c734c84bbf5157d723ff3",
       "step": "soft",
       "triangles": 6000,
       "walk_speed": 0.0263
     },
     "white-rook": {
       "body": "armor",
-      "bytes": 864808,
+      "bytes": 954684,
       "clips": {
         "attack": 1.625,
+        "cheer": 4.7,
+        "cheer_loop": 2.458,
         "fall": 1.733,
         "idle": 10.167,
         "walk": 4.533
@@ -360,7 +384,7 @@
       "file": "white-rook.glb",
       "height": 0.08,
       "joints": 23,
-      "sha256": "2eb5454f3d8c2a22520909c052b316a16ad0529001024fe233a334d0582646cf",
+      "sha256": "72ca69ec406a96b92d10c0959115a17f483a600213a681519f8ab7c5483605de",
       "step": "armor",
       "triangles": 6000,
       "walk_speed": 0.0404
@@ -370,6 +394,7 @@
   "generator": "Blender 5.3.0 / assets/chess-3d/figures/build.py",
   "license": "see NOTICE.txt (VARCO 3D generated, AuraGo reference art; not MIT)",
   "sound_gain": {
+    "cheer": 0.578,
     "fall-armor": 0.808,
     "fall-cloth": 0.72,
     "hit-armor": 1.0,
@@ -380,6 +405,11 @@
     "swing": 0.415
   },
   "sounds": {
+    "cheer": [
+      "sounds/cheer-1.ogg",
+      "sounds/cheer-2.ogg",
+      "sounds/cheer-3.ogg"
+    ],
     "fall-armor": [
       "sounds/fall-armor-1.ogg",
       "sounds/fall-armor-2.ogg"

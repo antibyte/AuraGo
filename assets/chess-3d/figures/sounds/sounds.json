@@ -1,5 +1,63 @@
 {
+  "downloads": [
+    {
+      "author": "DenisChardonnet",
+      "bytes": 140725,
+      "download": "https://bigsoundbank.com/UPLOAD/ogg/0236.ogg",
+      "id": "bsb-0236",
+      "license": "CC0-1.0",
+      "page": "https://bigsoundbank.com/shouts-and-applauses-of-teens-1-s0236.html",
+      "sha256": "2b87f685dc05496c7a4668f14b44ba73d4a805beb4a7964d5c6edff455d98f1a",
+      "title": "Shouts and Applauses of Teens #1"
+    },
+    {
+      "author": "DenisChardonnet",
+      "bytes": 187299,
+      "download": "https://bigsoundbank.com/UPLOAD/ogg/0237.ogg",
+      "id": "bsb-0237",
+      "license": "CC0-1.0",
+      "page": "https://bigsoundbank.com/shouts-and-applauses-of-teens-2-s0237.html",
+      "sha256": "4348fcd8b0dd6c3a65e76e3e0e6d957827850f7493c3f2264b1103c144cced8c",
+      "title": "Shouts and Applauses of Teens #2"
+    },
+    {
+      "author": "SkyRae",
+      "bytes": 281076,
+      "download": "https://opengameart.org/sites/default/files/weirdwarriornosieslol.mp3",
+      "id": "oga-female-warrior-cheer",
+      "license": "CC0-1.0 (multi-licensed; CC0 chosen)",
+      "page": "https://opengameart.org/content/female-warrior-cheer",
+      "sha256": "f8ff06ee7becd03296f346948717dc4b14280704f32cf3a5b28d4d1834ca7ee0",
+      "title": "Female Warrior Cheer"
+    },
+    {
+      "author": "wolfwoot (credit appreciated as \"Brandon Song\")",
+      "bytes": 3717331,
+      "download": "https://opengameart.org/sites/default/files/RPG%20Male%20Adventurer.zip",
+      "id": "oga-male-adventurer",
+      "license": "CC0-1.0",
+      "member": "RPG Male Adventurer/yes0.wav",
+      "page": "https://opengameart.org/content/voice-clip-pack-male-adventurer-rpg",
+      "sha256": "eb874f027758ccf9eca0449d09dc3220dc44eb4095e8b0da93351d276e176f7f",
+      "title": "Voice Clip Pack - Male Adventurer RPG"
+    }
+  ],
   "files": {
+    "cheer-1.ogg": {
+      "bytes": 40851,
+      "lufs": -13.8,
+      "take": "r3/cheer-1"
+    },
+    "cheer-2.ogg": {
+      "bytes": 44328,
+      "lufs": -15.1,
+      "take": "r3/cheer-2"
+    },
+    "cheer-3.ogg": {
+      "bytes": 40854,
+      "lufs": -13.8,
+      "take": "r3/cheer-3"
+    },
     "fall-armor-1.ogg": {
       "bytes": 21447,
       "lufs": -17.5,
@@ -113,6 +171,7 @@
   },
   "generator": "assets/chess-3d/figures/sounds/synth.py + package.py (earshot forge DSP and bank)",
   "sources": {
+    "cheer": "Victory cheer of one army (cheer_cut.py + cheer_mix.py): bed of BigSoundBank \"Shouts and Applauses of Teens #1\" / \"#2\" by DenisChardonnet (CC0; teens shouting \"yeah\" and clapping, claps tamed by a 4 kHz high shelf), with single shouts on top from OpenGameArt \"Female Warrior Cheer\" by SkyRae (CC0) and \"Voice Clip Pack - Male Adventurer RPG\" by wolfwoot / Brandon Song (CC0; \"yes0\", also re-pitched x0.84 and x1.09)",
     "fall-armor": "synthesized (earshot.forge.dsp: three floor contacts with wood floor modes and thumps, plate-armour rattles, room, mic)",
     "fall-cloth": "Kenney \"impactPunch_heavy_000\" (CC0) pitched down three times, plus synthesized floor thumps and earshot bank \"swipe/velvet\"",
     "hit-armor": "synthesized (earshot.forge.dsp: steel plate modes, contact grit, thump, mail jingle, room, mic)",
@@ -123,6 +182,7 @@
     "swing": "earshot bank \"swish/blade\" (code-synthesized), dur 0.42 s, apex 0.12 s, seeds 1001-1003"
   },
   "target_lufs": {
+    "cheer": -19.0,
     "fall-armor": -20.0,
     "fall-cloth": -21.0,
     "hit-armor": -21.0,
