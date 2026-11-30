@@ -246,6 +246,10 @@ func TestDesktopPetRuntimeHandlesAgentDrivenReactions(t *testing.T) {
 		"js/desktop/bundles/main.bundle.js",
 	} {
 		source := readDesktopAssetText(t, path)
+		if path == "js/desktop/core/pet-runtime.js" {
+			/* the event-to-reaction mapping lives in pet-reactions.js (bundled before the runtime) */
+			source += readDesktopAssetText(t, "js/desktop/core/pet-reactions.js")
+		}
 		for _, marker := range []string{
 			"const PET_REACTION_DURATION_MS = 2200;",
 			"const PET_REACTION_DURATIONS_MS = {",

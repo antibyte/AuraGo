@@ -24,49 +24,6 @@
   const PIECE_TOP = 0.1;
   const FIT_MARGIN = 1.045;
 
-  /* Square, frame, brass, coordinate and floor colours mirror the skin
-     variable sets of css/desktop-app-chess.css. */
-  const SKINS = {
-    green: { light: 0xececcf, dark: 0x6f9059, frame: 0x5d3d25, frameHi: 0x8a6239, brass: 0xdcbd7c, coord: '#efdcb0', floor: 0x0f1713 },
-    blue: { light: 0xdfe7ef, dark: 0x7391b3, frame: 0x33261e, frameHi: 0x55402f, brass: 0xd3dae3, coord: '#e3e9f1', floor: 0x0e141c },
-    'chess-club': { light: 0xe7d3ae, dark: 0x9b6641, frame: 0x4a2f1b, frameHi: 0x74502f, brass: 0xd7b877, coord: '#f1e0b9', floor: 0x17120e },
-    default: { light: 0xf0d9b5, dark: 0xb58863, frame: 0x523924, frameHi: 0x7a5636, brass: 0xd9ba7a, coord: '#f0dfb8', floor: 0x12161d },
-    marble: { light: 0xe7e5e0, dark: 0x2f3238, frame: 0x26232a, frameHi: 0x3a3540, brass: 0xe3e7ee, coord: '#d9dde6', floor: 0x0b0b0e },
-    slate: { light: 0xb8c0ca, dark: 0x4b5564, frame: 0x343941, frameHi: 0x4b515c, brass: 0xc8d0da, coord: '#e2e7ee', floor: 0x0c0e12 }
-  };
-
-  /* Boxwood and ebony with a satin oil finish; the rougher values keep the
-     highlights soft instead of plastic. */
-  const PIECE_MATERIALS = {
-    w: { color: 0xf6f0e2, roughness: 0.4, metalness: 0.02, pad: 0x265c42 },
-    b: { color: 0x24262e, roughness: 0.36, metalness: 0.06, pad: 0x6b2626 }
-  };
-  function squareName(file, rank) {
-    return FILES[file] + (rank + 1);
-  }
-
-  function squareCoords(name) {
-    return { file: FILES.indexOf(name.charAt(0)), rank: Number(name.charAt(1)) - 1 };
-  }
-
-  function parsePosition(fen) {
-    const map = new Map();
-    const rows = String(fen || '').split(' ')[0].split('/');
-    rows.forEach((row, rowIndex) => {
-      let file = 0;
-      for (const ch of row) {
-        if (ch >= '1' && ch <= '8') {
-          file += Number(ch);
-          continue;
-        }
-        if (file > 7) break;
-        map.set(squareName(file, 7 - rowIndex), ch);
-        file += 1;
-      }
-    });
-    return map;
-  }
-
   function easeInOut(t) {
     return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   }
@@ -80,7 +37,8 @@
   }
 
   const {
-    createGrainTexture, createGrainVariants, createStudioEnvironment, createCoordTexture, createPoolTexture
+    createGrainTexture, createGrainVariants, createStudioEnvironment, createCoordTexture, createPoolTexture,
+    SKINS, PIECE_MATERIALS, squareName, squareCoords, parsePosition, kingSquare
   } = window.ChessStage3D || {};
 
   function buildChess3D(config, guard) {
@@ -677,24 +635,6 @@
         review: !!app.reviewActive,
         checkSquare: inCheck ? kingSquare(fen, turn) : null
       };
-    }
-
-    function kingSquare(fen, color) {
-      const rows = String(fen || '').split(' ')[0].split('/');
-      const boardRows = color === 'b' ? rows : rows.slice().reverse();
-      for (let row = 0; row < 8; row += 1) {
-        let file = 0;
-        for (const ch of boardRows[row]) {
-          if (ch >= '1' && ch <= '8') {
-            file += Number(ch);
-            continue;
-          }
-          const mine = color === 'b' ? ch === 'k' : ch === 'K';
-          if (mine) return squareName(file, color === 'b' ? 7 - row : row);
-          file += 1;
-        }
-      }
-      return null;
     }
 
     function sync() {

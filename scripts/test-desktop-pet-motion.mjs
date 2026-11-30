@@ -55,7 +55,7 @@ async function fixture(model) {
         AuraPunkPet3D: { create: async () => ({ setState() {}, duration: () => 1500, dispose() {} }) }
     });
     context.window = context;
-    for (const file of ['pet-model-catalog.js', 'pet-runtime.js']) vm.runInContext(readFileSync(new URL('ui/js/desktop/core/' + file, root), 'utf8'), context);
+    for (const file of ['pet-model-catalog.js', 'pet-reactions.js', 'pet-runtime.js']) vm.runInContext(readFileSync(new URL('ui/js/desktop/core/' + file, root), 'utf8'), context);
     for (let i = 0; i < 12; i++) await Promise.resolve();
     return { layer, sprite, settings, document, context, advance, motions, reduce(value) { reduced = value; mediaEvents.get('change')(); }, visibility(value) { document.hidden = value; events.get('visibilitychange')(); } };
 }
@@ -154,7 +154,7 @@ for (const model of [false, true]) {
         }
     });
     context.window = context;
-    for (const file of ['pet-model-catalog.js', 'pet-runtime.js']) vm.runInContext(readFileSync(new URL('ui/js/desktop/core/' + file, root), 'utf8'), context);
+    for (const file of ['pet-model-catalog.js', 'pet-reactions.js', 'pet-runtime.js']) vm.runInContext(readFileSync(new URL('ui/js/desktop/core/' + file, root), 'utf8'), context);
     for (let i = 0; i < 12; i++) await Promise.resolve();
     advance(12000);
     assert.equal(layer.offsetLeft, 580, '3D planRoam horizontal destination must be reached');

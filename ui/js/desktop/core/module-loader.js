@@ -46,10 +46,7 @@
             styles: appStyles('/css/desktop-app-minigolf.css'),
             scripts: ['/js/desktop/apps/minigolf.js']
         },
-        'pinball': {
-            styles: appStyles('/css/desktop-app-pinball.css'),
-            scripts: ['/js/desktop/apps/pinball.js']
-        },
+        'pinball': { styles: appStyles('/css/desktop-app-pinball.css'), scripts: ['/js/desktop/apps/pinball.js'] },
         runenpfad: {
             styles: appStyles('/css/desktop-app-runenpfad.css'),
             scripts: [
@@ -309,10 +306,7 @@
         infra: { styles: appStyles('/css/desktop-app-infra.css', '/css/desktop-app-infra-canvas.css'), scripts: ['/js/desktop/apps/infra-model.js', '/js/desktop/apps/infra-lanes.js', '/js/desktop/apps/infra-store.js', '/js/desktop/apps/infra-picker.js', '/js/desktop/apps/infra-canvas.js', '/js/desktop/apps/infra-gestures.js', '/js/desktop/apps/infra-arrange.js', '/js/desktop/apps/infra-library.js', '/js/desktop/apps/infra-cleanup.js', '/js/desktop/apps/infra-inspector-forms.js', '/js/desktop/apps/infra-inspector.js', '/js/desktop/apps/infra-table.js', '/js/desktop/apps/infra-dialogs.js', '/js/desktop/apps/infra-import.js', '/js/desktop/apps/infra-menus.js', '/js/desktop/apps/infra.js'] },
         'ruview': { styles: appStyles('/css/ruview.css'), scripts: ['/js/desktop/apps/ruview-model.js', '/js/desktop/apps/ruview-store.js', '/js/desktop/apps/ruview-views.js', '/js/desktop/apps/ruview.js'] },
         'docker-manager': { styles: appStyles('/css/xterm.css', '/css/desktop-app-docker-manager.css'), scripts: ['/js/vendor/xterm.min.js', '/js/vendor/xterm-addon-fit.min.js', '/js/desktop/apps/docker-manager-model.js', '/js/desktop/apps/docker-manager-stack-model.js', '/js/desktop/apps/docker-manager-groups.js', '/js/desktop/apps/docker-manager-charts.js', '/js/desktop/apps/docker-manager-store.js', '/js/desktop/apps/docker-manager-live.js', '/js/desktop/apps/docker-manager-views.js', '/js/desktop/apps/docker-manager-stacks.js', '/js/desktop/apps/docker-manager-editor.js', '/js/desktop/apps/docker-manager-ops.js', '/js/desktop/apps/docker-manager-logs.js', '/js/desktop/apps/docker-manager-terminal.js', '/js/desktop/apps/docker-manager-panes.js', '/js/desktop/apps/docker-manager-palette.js', '/js/desktop/apps/docker-manager-dialogs.js', '/js/desktop/apps/docker-manager-newstack.js', '/js/desktop/apps/docker-manager.js'] },
-        'ha-switchboard': {
-            styles: appStyles('/css/ha-switchboard.css'),
-            scripts: ['/js/desktop/apps/ha-switchboard.js']
-        },
+        'ha-switchboard': { styles: appStyles('/css/ha-switchboard.css'), scripts: ['/js/desktop/apps/ha-switchboard.js'] },
         'files': {
             styles: appStyles('/css/desktop-app-file-manager.css'),
             scripts: ['/js/desktop/bundles/file-manager.bundle.js']
@@ -328,14 +322,8 @@
             styles: appStyles('/js/vendor/sheets/engine.css', '/css/desktop-app-sheets.css'),
             scripts: ['/chart.min.js', '/js/desktop/apps/writer-session.js', '/js/desktop/apps/sheets-data.js', '/js/desktop/apps/sheets-panels.js', '/js/desktop/apps/sheets-charts.js', '/js/desktop/apps/sheets-images.js', '/js/desktop/apps/sheets.js']
         },
-        'settings': {
-            styles: appStyles('/css/desktop-app-settings.css'),
-            scripts: ['/js/desktop/apps/settings.js']
-        },
-        'calculator': {
-            styles: appStyles('/css/desktop-app-calculator.css'),
-            scripts: ['/js/desktop/apps/calculator.js']
-        },
+        'settings': { styles: appStyles('/css/desktop-app-settings.css'), scripts: ['/js/desktop/apps/settings.js'] },
+        'calculator': { styles: appStyles('/css/desktop-app-calculator.css'), scripts: ['/js/desktop/apps/calculator.js'] },
         'todo': {
             styles: appStyles('/css/desktop-app-planning.css')
         },
@@ -449,10 +437,7 @@
                 '/js/desktop/apps/notes.js'
             ]
         },
-        'tresor': {
-            styles: appStyles('/css/desktop-app-tresor.css'),
-            scripts: ['/js/desktop/apps/tresor.js']
-        },
+        'tresor': { styles: appStyles('/css/desktop-app-tresor.css'), scripts: ['/js/desktop/apps/tresor.js'] },
         'radio': {
             styles: appStyles('/css/radio.css'),
             scripts: ['/js/desktop/apps/radio.js']
@@ -747,10 +732,7 @@
             ]
         },
         'layerling': { styles: appStyles('/css/desktop-app-layerling.css'), scripts: ['/js/desktop/apps/writer-session.js', '/js/desktop/apps/layerling.js'] },
-        'nasscad': {
-            styles: appStyles('/css/desktop-app-nasscad.css'),
-            scripts: ['/js/desktop/apps/nasscad.js']
-        },
+        'nasscad': { styles: appStyles('/css/desktop-app-nasscad.css'), scripts: ['/js/desktop/apps/nasscad.js'] },
         'openscad': {
             styles: appStyles('/css/desktop-app-openscad.css', '/css/stl-viewer.css'),
             scripts: [
@@ -806,10 +788,7 @@
             styles: appStyles('/css/desktop-app-software-store.css'),
             scripts: ['/js/desktop/apps/software-store.js']
         },
-        'people': {
-            styles: appStyles('/css/desktop-app-people.css'),
-            scripts: ['/js/desktop/apps/people.js']
-        },
+        'people': { styles: appStyles('/css/desktop-app-people.css'), scripts: ['/js/desktop/apps/people.js'] },
         'mission-control': {
             styles: appStyles('/css/desktop-app-mission-control.css'),
             scripts: [
@@ -839,10 +818,7 @@
             styles: appStyles('/css/desktop-app-detective.css'),
             scripts: ['/js/desktop/apps/detective-views.js', '/js/desktop/apps/detective.js']
         },
-        'newspaper': {
-            styles: appStyles('/css/desktop-app-newspaper.css'),
-            scripts: ['/js/desktop/apps/newspaper.js']
-        },
+        'newspaper': { styles: appStyles('/css/desktop-app-newspaper.css'), scripts: ['/js/desktop/apps/newspaper.js'] },
         tubewatch: {
             styles: appStyles('/css/desktop-app-tubewatch.css'),
             scripts: ['/js/desktop/apps/tubewatch.js']
@@ -880,10 +856,7 @@
                 '/js/desktop/apps/homepage-studio.js'
             ]
         },
-        'pet-picker': {
-            styles: appStyles('/css/desktop-app-pet-picker.css'),
-            scripts: ['/js/desktop/apps/pet-picker.js']
-        },
+        'pet-picker': { styles: appStyles('/css/desktop-app-pet-picker.css'), scripts: ['/js/desktop/apps/pet-picker.js'] },
         'system-world': {
             styles: appStyles('/css/desktop-app-sysworld.css'),
             scripts: [
