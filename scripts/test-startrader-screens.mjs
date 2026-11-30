@@ -707,6 +707,27 @@ await gate('cantina-card', ['screens-cantina'], async () => {
     assert.equal(card.daysLeft, 10);
     view.risk = 2.4;
     assert.equal(ST.screens.cantina.card(world, m).riskPips, 2);
+    // the route line and the late warning
+    let asked = null;
+    let need = { jumps: 7, days: 12.34, ok: true };
+    ST.missionsGen = { tripDays: (w, from, to) => { asked = [from, to]; return need; } };
+    const there = { ...world, loc: { g: 1, s: 2 } };
+    view.dest = { name: 'Vesh Prime', systemId: 'g1-s9' };
+    view.daysLeft = 20;
+    card = ST.screens.cantina.card(there, m);
+    assert.deepStrictEqual(asked, ['g1-s2', 'g1-s9']);
+    assert.deepStrictEqual({ ...card.trip }, { here: false, jumps: 7, days: 12.3, late: false });
+    view.daysLeft = 10;
+    assert.equal(ST.screens.cantina.card(there, m).trip.late, true);
+    // round trip: the warning needs twice the one-way days
+    ST.missionsGen.tripFactor = (type) => (type === 'recon' ? 2 : 1);
+    view.daysLeft = 20;
+    need = { jumps: 7, days: 12, ok: true };
+    assert.equal(ST.screens.cantina.card(there, { ...m, type: 'recon' }).trip.late, true);
+    assert.equal(ST.screens.cantina.card(there, { ...m, type: 'courier' }).trip.late, false);
+    assert.equal(ST.screens.cantina.card(there, { ...m, type: 'recon', state: 'ready' }).trip.late, false, 'a ready return is one-way');
+    view.dest = { name: 'Here', systemId: 'g1-s2' };
+    assert.deepStrictEqual({ ...ST.screens.cantina.card(there, m).trip }, { here: true, jumps: 0, days: 0, late: false });
 });
 
 await gate('admin-marque', CORE.concat(['screens-admin']), async () => {

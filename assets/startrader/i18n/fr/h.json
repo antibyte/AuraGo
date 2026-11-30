@@ -93,5 +93,6 @@
   "startrader.map.radius": "Rayon",
   "startrader.map.radius_value": "{radius} u",
   "startrader.map.hint": "Choisis un système pour voir ses ports et les prix que tu y as relevés. Double-clique pour ouvrir la carte du système.",
-  "startrader.map.keys": "1 2 3 changent de carte. O fait défiler les calques. / lance la recherche. Entrée trace une route, Entrée de nouveau fixe le cap. M ferme."
+  "startrader.map.keys": "1 2 3 changent de carte. O fait défiler les calques. / lance la recherche. Entrée trace une route, Entrée de nouveau fixe le cap. M ferme.",
+  "startrader.map.keys_hub": "O fait défiler les calques. / lance la recherche. Entrée trace une route, Entrée de nouveau fixe le cap."
 }

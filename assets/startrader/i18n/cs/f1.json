@@ -147,7 +147,7 @@
   "startrader.help.trading.p1": "Každý svět má trh a jednoho obchodníka, který si tě pamatuje. Kupuj tam, kde je zboží hojné a levné, prodávej tam, kde je vzácné a drahé.",
   "startrader.help.trading.p2": "Cena stoupá, když zásoby ubývají, a klesá, když se plní. Tvoje vlastní obchody zásoby ovlivňují, takže žádná trasa nezůstane výdělečná navždy.",
   "startrader.help.trading.p3": "Obchodníci mají povahu. Jednou za zboží a návštěvu můžeš smlouvat: štědrý nebo veselý obchodník může cenu zlepšit, zatímco prchlivý se může urazit a po zbytek návštěvy rozevřít nůžky mezi nákupní a prodejní cenou.",
-  "startrader.help.trading.p4": "Omezené zboží vyžaduje shovívavou vládu a nezákonné zboží se prodává jen v zadní místnosti černého trhu. Kradený náklad je horký: řádné trhy za něj platí méně a mohou tě nahlásit, překupníci platí dobře.",
+  "startrader.help.trading.p4": "Za přísných vlád je omezené zboží kontraband a prodává se jen v zadní místnosti černého trhu, pokud tvá reputace u vládnoucí frakce nedosahuje 40 nebo více: to platí jako povolení u pultu i při skenu hlídky. Nezákonné zboží se prodává jen v zadní místnosti černého trhu. Kradený náklad je horký: řádné trhy za něj platí méně a mohou tě nahlásit, překupníci platí dobře.",
   "startrader.help.trading.p5": "Sleduj zprávy a drby v kantýně kvůli nedostatku zboží, slavnostem, stávkám a válkám, ale pamatuj, že některé drby jsou mylné. Ceny, které jsi viděl, se pamatují, takže si trasu můžeš naplánovat před skokem.",
   "startrader.help.flight.title": "Let",
   "startrader.help.flight.p1": "Po startu létáš systémem v reálném čase. Lodě se chovají jako v arkádě: trochu se unášejí, proto zatáčej brzy a brzdi, než dorazíš.",

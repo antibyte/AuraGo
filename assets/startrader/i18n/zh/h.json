@@ -93,5 +93,6 @@
   "startrader.map.radius": "半径",
   "startrader.map.radius_value": "{radius} u",
   "startrader.map.hint": "选择一个星系，查看它的港口和你在那里见过的价格。双击打开星系海图。",
-  "startrader.map.keys": "1 2 3 切换海图。O 循环切换图层。/ 搜索。Enter 规划航线，再按 Enter 设定航向。M 关闭。"
+  "startrader.map.keys": "1 2 3 切换海图。O 循环切换图层。/ 搜索。Enter 规划航线，再按 Enter 设定航向。M 关闭。",
+  "startrader.map.keys_hub": "O 循环切换图层。/ 搜索。Enter 规划航线，再按 Enter 设定航向。"
 }

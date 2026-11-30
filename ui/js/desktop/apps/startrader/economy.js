@@ -15,7 +15,7 @@
     const K = deepFreeze({
         VALUE_REF: 150,
         TAX: { democracy: 0.03, corporate: 0.02, monarchy: 0.05, theocracy: 0.04, military: 0.04, commune: 0.01, anarchy: 0, pirate: 0 },
-        TAX_CAP: 0.12, SPREAD_MIN: 0.02, SPREAD_MAX: 0.18, BACK_ROOM: 0.04, QTY_MAX: 999,
+        TAX_CAP: 0.12, SPREAD_MIN: 0.02, HAGGLE_FLOOR: 0.005, SPREAD_MAX: 0.18, BACK_ROOM: 0.04, QTY_MAX: 999,
         STALE_DAYS: 20, KNOWN_PER_GALAXY: 40, KNOWN_GALAXIES: 4, MARKET_TTL: 60, MARKETS_SOFT: 80, MARKETS_HARD: 120,
         MERCHANTS_CAP: 80, NOISE_DAYS: 7, NOISE_AMP: 0.3, SPECIALTY_MUL: 1.5, SPECIALTY_PRICE: 0.85, HOT_FRONT: 0.6,
         HOT_BACK: 0.9, TASTE_UP: 1.05, TASTE_DOWN: 0.95, RMAX: 3, RMAX_UNSTOCKED: 1.5, SATURATION_MUL: 3, SATURATION_ADD: 20,
@@ -77,7 +77,15 @@
         };
     }
 
+    // What the player may not trade here: the law table minus the restricted goods a permit covers.
     function contrabandTable(world, owner, gov) {
+        if (!ST.law) return {};
+        const fn = typeof ST.law.forbidden === 'function' ? ST.law.forbidden : ST.law.contraband;
+        return typeof fn === 'function' ? fn(world, owner || null, gov) || {} : {};
+    }
+
+    // The player-independent law table (no permit).
+    function lawTableOf(world, owner, gov) {
         if (!ST.law || typeof ST.law.contraband !== 'function') return {};
         return ST.law.contraband(world, owner || null, gov) || {};
     }
@@ -90,11 +98,12 @@
 
     // Where a good of the given legal state trades at a dock (rule 11). gov is the government of the
     // jurisdiction (the whole system shares one legality); it defaults to the dock's own government.
-    function roomOf(state, dock, repOwner, govArg) {
+    // forbidden: the restricted good is contraband for the player here (law.forbidden); otherwise it sells at the front.
+    function roomOf(state, dock, forbidden, govArg) {
         const gov = govArg || dock.government;
         let room;
         if (state === 'legal') room = 'front';
-        else if (state === 'restricted') room = (gov === 'corporate' || ROUGH[gov] || repOwner >= 40) ? 'front' : 'back';
+        else if (state === 'restricted') room = (ROUGH[gov] || !forbidden) ? 'front' : 'back';
         else if (state === 'illegal') room = ROUGH[gov] ? 'front' : 'back';
         else room = 'back';
         if (room === 'back' && !(dock.services && dock.services.blackMarket)) room = 'none';
@@ -150,6 +159,7 @@
             world: world, seed: seed, day: world.day, dock: dock, dockId: dock.id, systemId: dock.systemId, g: p.g, s: p.s,
             st: st, owner: jur.owner, jgov: jur.government, repOwner: repOwner, entry: entry, merch: merch, mood: mood,
             haggled: mer && mer.haggled ? mer.haggled : {}, table: contrabandTable(world, jur.owner, jur.government),
+            lawTable: lawTableOf(world, jur.owner, jur.government),
             fx: effectsOf(world, dock), P: P, T: dock.tech, e: dock.economy, size: 20 + 16 * P,
             tax: taxOf(dock, repOwner, st, jur.owner, world), backRoom: !!(dock.services && dock.services.blackMarket),
             spreadRaw: info.spread - 0.015 * mood - 0.0002 * repOwner
@@ -162,13 +172,14 @@
     }
 
     // Everything about one commodity at one dock that does not change with the stock level.
-    function goodState(ctx, c, stateOverride, repOverride) {
+    function goodState(ctx, c, stateOverride) {
         const dock = ctx.dock;
         const prodW = c.prod[ctx.e] || 0;
         const consW = c.cons[ctx.e] || 0;
         const techOk = ctx.T >= c.techMin ? 1 : 0;
         const state = stateOverride || ctx.table[c.id] || c.legal;
-        const room = roomOf(state, dock, repOverride === undefined ? ctx.repOwner : repOverride, ctx.jgov);
+        const forb = state === 'restricted' && (stateOverride ? ctx.lawTable : ctx.table)[c.id] === 'restricted';
+        const room = roomOf(state, dock, forb, ctx.jgov);
         const spec = specialtyOf(dock, c.id);
         const vf = clamp(Math.sqrt(K.VALUE_REF / c.base), 0.25, 2.5);
         const stocked = ctx.T >= c.techMin - 3 && room !== 'none';
@@ -228,8 +239,11 @@
 
     function spreadFor(ctx, gs) {
         const h = ctx.haggled[gs.c.id];
-        const hg = h === 1 ? -0.02 : h === -1 ? 0.03 : 0;
-        return clamp(ctx.spreadRaw + hg + (gs.room === 'back' ? K.BACK_ROOM : 0), K.SPREAD_MIN, K.SPREAD_MAX);
+        const base = clamp(ctx.spreadRaw + (gs.room === 'back' ? K.BACK_ROOM : 0), K.SPREAD_MIN, K.SPREAD_MAX);
+        // the haggle moves the clamped base, so it still counts at a dock whose spread sits at the minimum
+        if (h === 1) return Math.max(K.HAGGLE_FLOOR, base - 0.02);
+        if (h === -1) return Math.min(K.SPREAD_MAX, base + 0.03);
+        return base;
     }
 
     function tasteOf(ctx, cid) {
@@ -322,9 +336,16 @@
         const dock = typeof dockArg === 'string' ? ST.galaxy.dock(seed, dockArg) : dockArg;
         if (!dock) return {};
         const P = clamp(dock.pop, 0, 10);
-        const ctx = { dock: dock, e: dock.economy, T: dock.tech, size: 20 + 16 * P, repOwner: 0, table: {}, fx: null, jgov: governmentOf(seed, dock.systemId) };
+        const stub = { seed: seed, diplo: null };
+        const pg = ST.galaxy.parseId(dock.systemId);
+        const gov = governmentOf(seed, dock.systemId);
+        const owner = ST.diplomacy.ownerKey(seed, diploOf(stub, pg.g), pg.s);
+        const ctx = {
+            dock: dock, e: dock.economy, T: dock.tech, size: 20 + 16 * P, repOwner: 0, table: {}, fx: null, jgov: gov,
+            lawTable: lawTableOf(stub, owner, gov)
+        };
         const out = {};
-        ST.goods.LIST.forEach(function (c) { out[c.id] = goodState(ctx, c, c.legal, 0).S0; });
+        ST.goods.LIST.forEach(function (c) { out[c.id] = goodState(ctx, c, c.legal).S0; });
         return out;
     }
 
@@ -494,6 +515,7 @@
         diploOf: diploOf,
         roomOf: roomOf,
         governmentOf: governmentOf,
-        legalState: legalState
+        legalState: legalState,
+        forbiddenTable: contrabandTable
     };
 })(typeof window !== 'undefined' ? window : globalThis);

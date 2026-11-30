@@ -74,6 +74,7 @@
         let commodity = null;
         let side = 'buy';
         let from = 'hub';
+        let asTab = false; // the hub's own tab: the hub keeps Esc, M and the digits
         let sim = null;
         let sel = null;
         let plan = null;
@@ -340,7 +341,7 @@
         function renderPicker() {
             clear(picker);
             pickerPaints.length = 0;
-            picker.hidden = !(pickerOpen && overlay === 'price');
+            picker.hidden = !(pickerOpen && overlay === 'price' && mode === 'galaxy');
             if (picker.hidden) return;
             const seg = E('div', { className: 'stt-map__seg', attrs: { role: 'group' } }, ['buy', 'sell'].map(function (sd) {
                 return E('button', {
@@ -353,7 +354,7 @@
                 return E('button', {
                     className: item.id === commodity ? 'stt-map__good stt-is-selected' : 'stt-map__good',
                     attrs: { type: 'button', title: name, 'aria-label': name, 'aria-pressed': item.id === commodity ? 'true' : 'false' },
-                    on: { click: function () { commodity = item.id; play('tab'); pushOverlay(); renderPicker(); renderLegend(); } }
+                    on: { click: function () { commodity = item.id; pickerOpen = false; play('tab'); pushOverlay(); renderPicker(); renderLegend(); } }
                 }, [E('span', { className: 'stt-map__good-tile' }, [iconCanvas(item.icon, 34, pickerPaints)]), E('span', { className: 'stt-map__good-name', text: name })]);
             }));
             picker.appendChild(E('div', { className: 'stt-map__picker-head' }, [E('span', { className: 'stt-map__sec', text: T('startrader.map.pick_goods') }), seg]));
@@ -850,7 +851,7 @@
             if (!ok) {
                 sideHead.appendChild(E('h3', { className: 'stt-map__name', text: T('startrader.map.title') }));
                 sideBody.appendChild(E('p', { className: 'stt-map__hint', text: T('startrader.map.hint') }));
-                sideBody.appendChild(E('p', { className: 'stt-map__keys', text: T('startrader.map.keys') }));
+                sideBody.appendChild(E('p', { className: 'stt-map__keys', text: T(asTab ? 'startrader.map.keys_hub' : 'startrader.map.keys') }));
             }
             renderFoot(w);
         }
@@ -885,6 +886,7 @@
             if (ev.target === input || (root.document && root.document.activeElement === input)) return false;
             if (ev.ctrlKey || ev.metaKey || ev.altKey) return false;
             const k = ev.key;
+            if (asTab && (k === 'Escape' || k === 'm' || k === 'M' || (k.length === 1 && k >= '1' && k <= '9'))) return false;
             if (k === 'Escape' || k === 'm' || k === 'M') {
                 close();
                 return true;
@@ -920,6 +922,8 @@
             const w = world();
             if (!w) return;
             from = p.from === 'space' ? 'space' : 'hub';
+            asTab = from === 'hub' && p.tab === true;
+            closeBtn.hidden = asTab;
             sim = p.sim || (from === 'space' && ctx.sim ? ctx.sim() : null);
             mode = MODES.indexOf(p.mode) >= 0 ? p.mode : (from === 'space' ? 'system' : 'galaxy');
             plan = null;
@@ -936,6 +940,7 @@
             view_.setRoute(null);
             view_.setActive(true);
             const target = typeof p.g === 'number' ? { g: p.g, s: typeof p.s === 'number' ? p.s : undefined } : (typeof p.s === 'number' ? { g: w.loc.g, s: p.s } : undefined);
+            pickerOpen = pickerOpen && mode === 'galaxy';
             view_.setMode(mode, target);
             view_.setOverlay(overlay, { commodity: commodity, side: side });
             view_.resize();

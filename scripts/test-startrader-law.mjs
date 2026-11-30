@@ -158,6 +158,92 @@ await check('law-status-thresholds', () => {
     assert.ok(w2.log.some((l) => l.text.key === 'startrader.law.log.crime'));
 });
 
+await check('law-decay-every-ten-days', () => {
+    const w = fresh();
+    const k = majors(w)[0];
+    w.player.legal[k] = { fine: 0, bounty: 5000, crimes: 2, last: w.day };
+    const step = (days) => { w.day += days; ST.law.decay(w, days); };
+    const day = (n) => { const target = w.day0 + n; step(target - w.day); return w.player.legal[k].bounty; };
+    w.day0 = w.day;
+    assert.equal(day(9), 5000, 'nothing before day ten');
+    assert.equal(day(10), 4900, 'one step after ten quiet days');
+    assert.equal(day(19), 4900, 'still one step after nineteen');
+    assert.equal(day(20), 4802, 'two steps after twenty');
+    assert.equal(day(29), 4802);
+    assert.equal(day(30), 4706);
+});
+
+await check('law-restricted-permit', () => {
+    const w = fresh();
+    const restricted = ST.goods.LIST.filter((c) => c.legal === 'restricted').map((c) => c.id);
+    const cid = restricted[0];
+    assert.ok(cid, 'a restricted good exists');
+    assert.equal(ST.law.PERMIT_REP, 40);
+    const rep = (key, v) => { w.player.rep[key] = v; };
+    const room = (d) => ST.economy.market(w, d).goods[cid].room;
+    const scanOf = (key, gov) => {
+        setCargo(w, { [cid]: 3 });
+        return ST.law.scan(w, key, gov, { chance: () => true }, { security: 2 });
+    };
+    // permitted() needs a major key and a player, and tolerates a world without one
+    assert.equal(ST.law.permitted({ seed: w.seed }, majors(w)[0]), false);
+    assert.equal(ST.law.permitted(w, null), false);
+    assert.equal(ST.law.permitted(w, majors(w)[0]), false);
+    // strict governments: below 40 the good is forbidden, from 40 it is a permitted front-counter good
+    const strictGov = ['democracy', 'monarchy', 'theocracy', 'military', 'commune'];
+    const strictDock = findDock(w, (d, j) => strictGov.includes(j.government) && j.factionKey && d.services.blackMarket);
+    assert.ok(strictDock, 'a strict system with a black market exists');
+    const sj = ST.law.jurisdiction(w, strictDock.systemId);
+    place(w, strictDock);
+    rep(sj.factionKey, 39);
+    assert.equal(ST.law.forbidden(w, sj.factionKey, sj.government)[cid], 'restricted');
+    assert.equal(room(strictDock), 'back', 'rep 39: back room');
+    assert.equal(scanOf(sj.factionKey, sj.government).outcome, 'found', 'rep 39: the scan finds it');
+    rep(sj.factionKey, 40);
+    assert.equal(ST.law.forbidden(w, sj.factionKey, sj.government)[cid], undefined);
+    assert.equal(ST.law.contraband(w, sj.factionKey, sj.government)[cid], 'restricted', 'contraband() stays pure');
+    assert.equal(room(strictDock), 'front', 'rep 40: front counter');
+    assert.equal(scanOf(sj.factionKey, sj.government).outcome, 'clean', 'rep 40: the scan leaves it alone');
+    // without a black market the forbidden good is not sold at all
+    const noBack = findDock(w, (d, j) => strictGov.includes(j.government) && j.factionKey && !d.services.blackMarket);
+    if (noBack) { rep(ST.law.jurisdiction(w, noBack.systemId).factionKey, 0); place(w, noBack); assert.equal(room(noBack), 'none'); }
+    // illegal goods ignore the permit
+    const illegal = ST.goods.LIST.find((c) => c.legal === 'illegal').id;
+    rep(sj.factionKey, 100);
+    assert.equal(ST.law.forbidden(w, sj.factionKey, sj.government)[illegal], 'illegal');
+    // strict corporate faction behaves the same
+    const strictF = ST.galaxy.galaxy(w.seed, G).factions.find((f) => f.ethos.law >= 0.75);
+    if (strictF) {
+        rep(strictF.key, 39);
+        assert.equal(ST.law.forbidden(w, strictF.key, 'corporate')[cid], 'restricted');
+        assert.equal(scanOf(strictF.key, 'corporate').outcome, 'found');
+        rep(strictF.key, 40);
+        assert.equal(ST.law.forbidden(w, strictF.key, 'corporate')[cid], undefined);
+        assert.equal(scanOf(strictF.key, 'corporate').outcome, 'clean');
+        const cd = findDock(w, (d, j) => j.government === 'corporate' && j.factionKey === strictF.key);
+        if (cd) {
+            place(w, cd);
+            rep(strictF.key, 39);
+            assert.notEqual(room(cd), 'front', 'strict corporate system: not at the front counter below 40');
+            rep(strictF.key, 40);
+            assert.equal(room(cd), 'front');
+        }
+    }
+    // lax corporate systems and lawless ones: front counter, never contraband
+    const laxF = ST.galaxy.galaxy(w.seed, G).factions.find((f) => f.ethos.law < 0.75);
+    if (laxF) assert.equal(ST.law.forbidden(w, laxF.key, 'corporate')[cid], undefined);
+    ['anarchy', 'pirate'].forEach((gov) => {
+        deq(ST.law.forbidden(w, majors(w)[0], gov), {}, gov);
+        const ld = findDock(w, (d, j) => j.government === gov);
+        if (!ld) return;
+        const lj = ST.law.jurisdiction(w, ld.systemId);
+        if (lj.factionKey) rep(lj.factionKey, -50);
+        place(w, ld);
+        assert.equal(room(ld), 'front', gov + ' front counter');
+        assert.equal(scanOf(lj.factionKey || majors(w)[0], gov).outcome, 'clean');
+    });
+});
+
 await check('law-decay', () => {
     const w = fresh();
     const k = majors(w)[0];
@@ -167,10 +253,10 @@ await check('law-decay', () => {
     step(9);
     assert.equal(w.player.legal[k].bounty, 5000, 'ten-day grace');
     step(1);
-    assert.equal(w.player.legal[k].bounty, 5000 - 100, '2 % per day from day ten');
+    assert.equal(w.player.legal[k].bounty, 5000 - 100, '2 % once on day ten');
     w.player.legal[k].bounty = 500;
-    step(1);
-    assert.equal(w.player.legal[k].bounty, 475, 'minimum 25 per day');
+    step(10);
+    assert.equal(w.player.legal[k].bounty, 475, 'minimum 25 per step, one step per ten quiet days');
     // several days at once give the same result as day by day
     const a = fresh();
     const b = fresh();
@@ -182,7 +268,7 @@ await check('law-decay', () => {
     deq(a.player.legal, b.player.legal);
     // fractional days are carried
     const f = fresh();
-    f.player.legal[k] = { fine: 0, bounty: 3000, crimes: 1, last: f.day - 20 };
+    f.player.legal[k] = { fine: 0, bounty: 3000, crimes: 1, last: f.day - 19 };
     f.day += 0.5;
     ST.law.decay(f, 0.5);
     assert.equal(f.player.legal[k].bounty, 3000);

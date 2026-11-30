@@ -5,10 +5,10 @@
 
     const COMMON = ['credits', 'free', 'security', 'owner', 'ownerName', 'clan', 'lawKey', 'state', 'fine', 'bounty', 'repKey', 'rep',
         'ratio', 'lawful', 'entCargo', 'entCargoValue', 'hasEntCargo', 'npcFaction', 'lastOk', 'takenValue', 'mrole', 'settleCost', 'pBribe',
-        'bribeCost', 'bribeWanted', 'bribeCostWanted', 'forgedBounty'];
+        'bribeCost', 'bribeWanted', 'bribeCostWanted', 'forgedBounty', 'limit'];
     const CR_VARS = ['toll', 'payoff', 'fine', 'bounty', 'bribeCost', 'bribeCostWanted', 'settleCost', 'scanFine', 'scanValue', 'bigBounty',
         'demandValue', 'offerPrice', 'helpReward', 'reward', 'survivorReward', 'drink', 'forgeCost', 'payAmount', 'entCargoValue',
-        'robValue', 'takenValue', 'credits', 'forgedBounty', 'fuelUnit', 'fuelTotal', 'fuelSomeTotal', 'fuelPaid'];
+        'robValue', 'takenValue', 'credits', 'forgedBounty', 'limit', 'fuelUnit', 'fuelTotal', 'fuelSomeTotal', 'fuelPaid'];
     const FUEL_SOME = 5;
     const COMMODITY_VARS = ['offerGood'];
     const SHARE = { greedy: 0.75, hothead: 0.6, shrewd: 0.5, jovial: 0.4, naive: 0.35, generous: 0.3 };
@@ -94,7 +94,7 @@
     }
 
     function contrabandValue(world, key, gov) {
-        const table = ST.law.contraband(world, key, gov);
+        const table = ST.law.forbidden(world, key, gov);
         let v = 0;
         Object.keys(world.player.cargo).forEach(function (id) { if (table[id]) v += world.player.cargo[id].qty * baseOf(id); });
         return v;
@@ -125,7 +125,7 @@
         const flagKey = 'forged.' + key;
         const forged = key && Object.prototype.hasOwnProperty.call(world.flags, flagKey) ? Number(world.flags[flagKey]) || 0 : 0;
         return {
-            state: st.state, fine: st.fine, bounty: st.bounty, settleCost: st.fine + st.bounty,
+            state: st.state, fine: st.fine, bounty: st.bounty, settleCost: st.fine + st.bounty, limit: ST.law.FUGITIVE_AT,
             pBribe: ST.law.bribeChance(jur.government, st.state, jur.security),
             bribeCost: round10(Math.max(250, 0.4 * (contrabandValue(world, key, jur.government) + st.fine))),
             bribeWanted: st.bounty <= 10000, bribeCostWanted: round10(0.5 * st.bounty), forgedBounty: forged

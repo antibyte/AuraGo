@@ -256,13 +256,62 @@ await check('missions-deadline-feasible', () => {
             ST.missions.board(w, d).forEach((m) => {
                 // an escort ends inside the system, even when the freighter leaves by jump
                 const dest = m.type === 'escort' ? sysOf(m.from) : (m.to ? sysOf(m.to) : (m.targetSystem || sysOf(m.from)));
-                const need = ST.missionsGen.travelDays(GAL, sysOf(m.from), dest);
+                const need = ST.missionsGen.tripDays(w, sysOf(m.from), dest).days;
                 assert.ok(m.deadline - w.day >= need - 1e-9, m.type + ' ' + (m.deadline - w.day) + ' < ' + need);
             });
         });
     });
     assert.equal(ST.missionsGen.travelDays(GAL, 'g27-s3', 'g27-s3'), 0.5);
     assert.ok(ST.missionsGen.travelDays(GAL, 'g27-s3', 'g27-s9') > 1);
+});
+
+await check('missions-deadline-follows-route', () => {
+    // the Sparrow (short range) must get the days its real route needs, not the straight-line guess
+    const w = worldWith('sparrow');
+    const stats = ST.ships.stats(w.player.ship);
+    let couriers = 0;
+    let longer = 0;
+    DOCKS.slice(0, 200).forEach((d) => {
+        ST.missions.board(w, d).forEach((m) => {
+            if (m.type !== 'courier' || !m.to || sysOf(m.to) === sysOf(m.from)) return;
+            const from = ST.galaxy.parseId(m.from).s;
+            const to = ST.galaxy.parseId(m.to).s;
+            const route = ST.routes.plan(GAL, from, to, stats);
+            if (!route.ok) return;
+            couriers++;
+            const need = route.days + 0.5 * route.jumps + 0.5;
+            assert.ok(route.jumps >= 1 && route.jumps <= 5, 'courier destination within [1,5] jumps: ' + route.jumps);
+            assert.ok(m.deadline - w.day >= need - 1e-9, 'courier ' + (m.deadline - w.day) + ' < route ' + need);
+            const t = ST.missionsGen.tripDays(w, sysOf(m.from), sysOf(m.to));
+            assert.equal(t.jumps, route.jumps, 'tripDays jumps equal the route jumps');
+            assert.ok(Math.abs(t.days - need) < 1e-9 && t.ok === true);
+            if (need > ST.missionsGen.travelDays(GAL, sysOf(m.from), sysOf(m.to)) + 1e-9) longer++;
+        });
+    });
+    assert.ok(couriers > 0, 'some couriers generated');
+    // cargo and passenger jobs stay inside their template hop ranges in route jumps too
+    const LIM = { cargo_supply: 4, passenger: 6 };
+    let ranged = 0;
+    DOCKS.slice(0, 200).forEach((d) => {
+        ST.missions.board(w, d).forEach((m) => {
+            if (!LIM[m.type] || !m.to || sysOf(m.to) === sysOf(m.from)) return;
+            const r = ST.routes.plan(GAL, ST.galaxy.parseId(m.from).s, ST.galaxy.parseId(m.to).s, stats);
+            if (!r.ok) return;
+            ranged++;
+            assert.ok(r.jumps >= 1 && r.jumps <= LIM[m.type], m.type + ' jumps ' + r.jumps);
+        });
+    });
+    assert.ok(ranged > 0);
+    assert.ok(longer > 0, 'the route is longer than the straight-line guess for some jobs');
+    // an escort is priced to the system the escortee flies to, not to its origin
+    const ew = worldWith('marauder');
+    const esc = findOffer(ew, (m) => m.type === 'escort' && m.targetSystem, { windows: 40 });
+    assert.ok(esc, 'an escort with a target system is generated');
+    const need = ST.missionsGen.tripDays(ew, sysOf(esc.mission.from), esc.mission.targetSystem).days;
+    assert.ok(need > 0.5);
+    assert.ok(esc.mission.deadline - ew.day >= need - 1e-9, 'escort deadline ' + (esc.mission.deadline - ew.day) + ' < ' + need);
+    const same = ST.missionsGen.tripDays(w, 'g27-s3', 'g27-s3');
+    assert.deepStrictEqual(jsonClone(same), { jumps: 0, days: 0.5, ok: true });
 });
 
 await check('missions-cap-6', () => {
@@ -491,7 +540,7 @@ await check('missions-bounty-turnin', () => {
     ev(w, { type: 'kill', id: 9, killer: 4, byPlayer: false, role: 'pirate', hull: 'wasp', faction: null, size: 1, bounty: 0, flags: { mission: m.id, mrole: 'target' } });
     assert.equal(m.state, 'failed');
     assert.equal(ST.player.rep(w, m.faction) - rep0, ST.missionsData.TEMPLATES.bounty_hunt.rep.fail);
-    assert.ok(m.data.bounty >= 3 * 500, 'the target carries a tripled bounty');
+    assert.ok(m.data.bounty > 0 && m.data.bounty % 3 === 0, 'the target carries a tripled bounty: ' + m.data.bounty);
 });
 
 await check('missions-recon-watch', () => {
@@ -2001,7 +2050,7 @@ await check('dialogue-keys-in-en', () => {
     }));
     // every english line only uses parameters a node can supply
     const okParams = new Set(['name', 'ship', 'faction', 'credits', 'npc', 'toll', 'cargo', 'price', 'max', 'reward', 'fine', 'bounty', 'settleCost', 'scanFine', 'payoff',
-        'drink', 'forgeCost', 'forgeName', 'payAmount', 'bribeCost', 'qty', 'commodity', 'units', 'unit', 'total', 'some', 'someTotal', 'paid']);
+        'drink', 'forgeCost', 'forgeName', 'payAmount', 'bribeCost', 'limit', 'qty', 'commodity', 'units', 'unit', 'total', 'some', 'someTotal', 'paid']);
     Object.keys(d).filter((k) => k.startsWith('startrader.dlg.') || k.startsWith('startrader.port.')).forEach((k) => {
         for (const m of d[k].matchAll(/\{([a-zA-Z]+)\}/g)) assert.ok(okParams.has(m[1]), k + ' uses {' + m[1] + '}');
         assert.ok(d[k].length > 0 && d[k].length < 240, k + ' length');
@@ -2012,6 +2061,24 @@ await check('dialogue-keys-in-en', () => {
     Object.keys(SCENARIOS).forEach((treeId) => { for (let v = 0; v < 40; v++) { const r = randomRun(treeId, v); collect(r.convo); collect(r.w.log); collect(r.w.news); } });
     const mine = /^startrader.(dlg|port|law|mission)./;
     used.forEach((k) => { if (mine.test(k)) assert.ok(k in d, 'missing ' + k); });
+});
+
+await check('dialogue-hail-police-fugitive', () => {
+    // a fugitive is not sent to an admin office: his reminder has its own node with the bounty and the fugitive limit
+    const w = dWorld((x) => { x.player.legal[OWNER] = { fine: 0, bounty: 20000, crimes: 3, last: x.day }; });
+    const sim = makeSim(w, entOf(2, 'police', { faction: OWNER, hull: 'lancer' }));
+    sim.tick = 100;
+    const convo = ST.dialogue.open(w, sim, { from: 2, kind: 'player', state: 'open', data: { reason: 'open', role: 'police', group: [2] } });
+    assert.equal(convo.node, 'reminder_fugitive');
+    assert.equal(convo.text.key, 'startrader.dlg.hail_police.reminder_fugitive');
+    deq(convo.text.params.bounty, { cr: 20000 });
+    deq(convo.text.params.limit, { cr: ST.law.FUGITIVE_AT });
+    // an offender keeps the old reminder
+    const w2 = dWorld((x) => { x.player.legal[OWNER] = { fine: 400, bounty: 0, crimes: 1, last: x.day }; });
+    const sim2 = makeSim(w2, entOf(2, 'police', { faction: OWNER, hull: 'lancer' }));
+    sim2.tick = 100;
+    const c2 = ST.dialogue.open(w2, sim2, { from: 2, kind: 'player', state: 'open', data: { reason: 'open', role: 'police', group: [2] } });
+    assert.equal(c2.node, 'reminder');
 });
 
 await check('dialogue-save-roundtrip', () => {

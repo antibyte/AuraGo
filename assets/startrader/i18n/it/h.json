@@ -93,5 +93,6 @@
   "startrader.map.radius": "Raggio",
   "startrader.map.radius_value": "{radius} u",
   "startrader.map.hint": "Scegli un sistema per vedere i suoi porti e i prezzi che hai visto lì. Doppio clic per aprire la carta del sistema.",
-  "startrader.map.keys": "1 2 3 cambiano la carta. O alterna le sovrapposizioni. / cerca. Invio pianifica una rotta, Invio di nuovo imposta la rotta. M chiude."
+  "startrader.map.keys": "1 2 3 cambiano la carta. O alterna le sovrapposizioni. / cerca. Invio pianifica una rotta, Invio di nuovo imposta la rotta. M chiude.",
+  "startrader.map.keys_hub": "O alterna le sovrapposizioni. / cerca. Invio pianifica una rotta, Invio di nuovo imposta la rotta."
 }

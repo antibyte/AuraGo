@@ -69,7 +69,7 @@ Jeder Hafen hat einen Händler mit Gesicht, Volk, Laune und Vorlieben. Der Händ
 Markt zeigt den Händler, die Waren mit Preis und Bestand, die Handelsleiste, den Treibstoff und den Hinterraum.
 
 - Menge: Wähle, wie viele Einheiten du kaufst oder verkaufst.
-- Feilschen: einmal pro Ware und Besuch. Ergebnis: ein besserer Preis, keine Änderung oder eine Beleidigung. Eine
+- Feilschen: einmal pro Ware und Besuch. Ergebnis: ein besserer Preis (eine kleinere Spanne), keine Änderung oder eine Beleidigung. Eine
   Beleidigung macht den Händler unfreundlicher und vergrößert die Spanne für diese Ware für den Rest deines Besuchs.
 - Hinterraum: Schwarzmärkte haben einen Hinterraum für illegale Waren, mit einer größeren Spanne.
 
@@ -78,15 +78,23 @@ den Ereignissen und dem Händler. Die Hilfe des Spiels sagt es kurz: Ein Preis s
 und fällt, wenn er sich füllt. Deine eigenen Geschäfte verschieben den Bestand, deshalb wird keine Route auf Dauer
 profitabel bleiben.
 
-- **Spanne.** Was du für eine Einheit zahlst, liegt über dem Mittelpreis, was du für eine Einheit bekommst, darunter.
-  Die Spanne liegt zwischen 2 und 18 %; Feilschen und der Hinterraum verschieben sie.
+- **Spanne.** Was du für eine Einheit zahlst, liegt über dem Mittelpreis, was du dafür bekommst, darunter. In den
+  meisten Häfen beträgt die Spanne etwa 2 % auf jeder Seite; ein gieriger oder schlauer Händler in schlechter Laune
+  oder ein schlechter Ruf beim Eigentümer des Systems fügt etwas hinzu, und der Hinterraum addiert 4 Punkte. Ein
+  gewonnenes Feilschen senkt die Spanne für diese Ware um 2 Punkte, auf mindestens 0,5 %, für den Rest deines
+  Besuchs; eine Beleidigung erhöht sie um 3 Punkte.
 - **Steuer.** Regierungen besteuern den Handel. Die Steuer erhöht den Kaufpreis, bis zu 12 %. Beim Verkauf gibt es keine Steuer.
 - **Vorlieben.** Manche Händler mögen bestimmte Waren oder mögen sie nicht; das verschiebt ihren Preis für diese Waren.
 
 ### Legale, eingeschränkte und illegale Waren
 
 - Legale Waren kannst du überall verkaufen.
-- Eingeschränkte Waren brauchen eine lockere Regierung.
+- Eingeschränkte Waren (Handfeuerwaffen, Munition, Kampfdrohnen) werden unter lockeren Regierungen offen gehandelt:
+  Anarchie, Piratenherrschaft und die meisten Konzernwelten. Unter strengen Regierungen (Demokratie, Monarchie,
+  Theokratie, Militärherrschaft, Kommune und den strengsten Konzernfraktionen) sind sie Schmuggelware: Sie werden nur
+  im Hinterraum eines Schwarzmarkts verkauft, und der Scan einer Patrouille findet und beschlagnahmt sie. Ein Ruf von
+  40 oder mehr bei der Fraktion, der das System gehört, gilt dort als Genehmigung: Du handelst sie am Schalter, und
+  ein Scan lässt sie durch.
 - Illegale Waren verkaufst du nur im Hinterraum eines Schwarzmarkts, zu hohen Preisen.
 
 Gestohlene Fracht ist heiß. Legale Märkte zahlen dafür weniger und können dich melden. Hehler zahlen gut dafür.
@@ -185,7 +193,7 @@ Tastatur im Flug:
 | G | Hilfe rufen |
 | L | Andocken anfragen |
 | J | Springen (oder durch ein Tor gehen) |
-| P | Autopilot zum gewählten Körper oder zum Sprungpunkt |
+| P | Schnellreise zum Ziel des Kurses (Autopilot, wenn es unsicher ist) |
 | C | Reisegeschwindigkeit |
 | X | Zeitraffer (×4) |
 | M | Sternkarte |
@@ -212,7 +220,7 @@ bremst. A feuert die Primärwaffen, B die Sekundärwaffen. Die übrigen Tasten:
 | Linke Schultertaste | Durch die Ziele wechseln |
 | X | Nächstes Schiff anvisieren |
 | Y | Anfunken |
-| Steuerkreuz oben | Autopilot |
+| Steuerkreuz oben | Schnellreise zum Ziel des Kurses (Autopilot, wenn es unsicher ist) |
 | Steuerkreuz unten | Andocken anfragen |
 | Steuerkreuz links | Entern |
 | Steuerkreuz rechts | Springen |
@@ -226,15 +234,21 @@ Auf einem Touchscreen zeigt der Flug einen Stick (er erscheint dort, wo du die S
 Pause, Karte, Ansicht, Zeitraffer, Anfunken, Andocken, Springen, Autopilot, Reisegeschwindigkeit, Entern, Ziel und
 die zwei Feuertasten.
 
-### Reisegeschwindigkeit, Zeitraffer und Autopilot
+### Schnellreise, Reisegeschwindigkeit, Zeitraffer und Autopilot
 
+- **Schnellreise (P)** fliegt dich in einem kurzen Aufblitzen zum gewählten Körper, zum Tor oder zum Sprungpunkt.
+  Ab und zu unterbricht eine Begegnung den Flug unterwegs (ein Händler, eine Patrouille, ein Pirat, ein Notruf oder
+  ein Wrack); danach drückst du P erneut. Schnellreise wird verweigert, solange ein feindliches Schiff in der Nähe
+  ist, solange ein Pirat innerhalb deiner Sensorreichweite (etwa 6 000 Einheiten) ist, während eines Anfunkens, eines
+  Andockens oder eines Sprungaufladens. Dann lässt P stattdessen den Autopiloten fliegen. Bei der Ankunft drückst du
+  L, um zu landen.
 - **Reisegeschwindigkeit (C)** multipliziert deine Geschwindigkeit mit acht, solange kein Feind innerhalb der
   Massensperre von etwa 1 500 Einheiten ist. Sie endet, wenn ein Feind näherkommt, wenn du andockst, springst oder
   dein Schiff manövrierunfähig wird.
 - **Zeitraffer (X)** lässt die Uhr viermal so schnell laufen. Er wird verweigert, solange ein feindliches Schiff innerhalb
   von etwa 5 000 Einheiten ist, solange ein anderer Schuss als ein Bolzen auf dich zielt, solange ein Alarm läuft, solange
   dich ein Schiff anfunkt, während du andockst oder einen Sprung auflädst, und solange dein Schiff manövrierunfähig ist.
-- **Autopilot (P)** fliegt zum Körper oder Sprungpunkt, den du gewählt hast, und steuert auf dem Weg um Planeten und
+- **Autopilot** fliegt zum gewählten Körper oder Sprungpunkt und steuert auf dem Weg um Planeten und
   Stationen herum. Drück P noch einmal, um ihn auszuschalten.
 
 ### Andocken
@@ -336,6 +350,8 @@ wenn das Opfer überlebt.
 - Ein **Kopfgeld** verblasst langsam: etwa 2 % alle zehn Tage, mindestens 25 Kredit jedes Mal. Ein Bußgeld, das 45 Tage
   unbezahlt bleibt, wird zu einem Kopfgeld in Höhe des 1,5-Fachen des Bußgelds.
 - Ein Flüchtiger kann im Verwaltungsbüro dieser Fraktion nichts begleichen; das Büro lässt sich auf einen Flüchtigen nicht ein.
+  Das Kopfgeld eines Flüchtigen sinkt nach einigen ruhigen Tagen unter die Schwelle für Flüchtige; dann handelt das Büro
+  wieder mit dir. Gefälschte Papiere aus einem gesetzlosen Hafen sind der andere Ausweg.
 
 ### Bestechung und gefälschte Papiere
 
@@ -356,6 +372,10 @@ Fraktion, die den Brief ausgestellt hat.
 Das Auftragsbrett der Kantine bietet Verträge vom Barkeeper an. Jeder hat einen Auftraggeber, ein Ziel, eine Belohnung, eine
 Frist und eine Wirkung auf deinen Ruf. Die Belohnung steigt mit Entfernung, Gefahr und Frist. Du kannst höchstens sechs Aufträge
 gleichzeitig tragen.
+
+Jede Karte am Brett zeigt die Reise von deinem Standort aus mit deinem aktuellen Schiff: die Zahl der Sprünge und die
+geschätzten Tage. Fristen richten sich nach der Route, die dein Schiff fliegen muss. Kann dein Schiff die Frist nicht
+einhalten, warnt dich die Karte.
 
 Es gibt diese Arten: Kurier, Frachtversorgung, Passagier, Kopfgeldjagd, Schmuggelfahrt, Eskorte, Rettung, Blockadedurchbruch,
 Kaperauftrag, Piratenangriff und Aufklärung. Manche Aufträge sind Dreistufenketten, etwa die Suche nach einem verschollenen

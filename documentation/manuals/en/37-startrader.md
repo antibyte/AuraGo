@@ -69,7 +69,7 @@ Each port has a merchant with a face, a species, a temper and tastes. The mercha
 market shows the merchant, the goods with their prices and stock, the trade bar, the fuel and the back room.
 
 - Quantity: choose how many units to buy or sell.
-- Haggling: once per good and visit. Result: a better price, no change, or an insult. An insult makes
+- Haggling: once per good and visit. Result: a better price (a smaller spread), no change, or an insult. An insult makes
   the merchant less friendly and widens the spread for that good for the rest of your visit.
 - The back room: black markets have a back room for illegal goods, at a higher spread.
 
@@ -77,15 +77,22 @@ Prices follow the goods' base price, the port's economy and tech level, the stoc
 merchant. The game's own help says it briefly: a price rises as the stock runs low and falls as it fills
 up. Your own trades move the stock, so no route stays profitable forever.
 
-- **Spread.** The price you pay for a unit is above the mid price and the price you get for a unit is
-  below it. The spread is between 2 and 18 per cent, and haggling and the back room move it.
+- **Spread.** The price you pay for a unit is above the mid price and the price you get is below it. At most
+  ports this spread is about 2 per cent on each side; a greedy or shrewd merchant in a bad mood, or a poor
+  reputation with the system's owner, adds a little, and the back room adds 4 points. A won haggle lowers the
+  spread for that good by 2 points, to at least 0.5 per cent, for the rest of your visit; an insult raises it by
+  3 points.
 - **Tax.** Governments tax trade. The tax adds to the buy price, up to 12 per cent. Selling is not taxed.
 - **Tastes.** Some merchants like or dislike certain goods, which moves their price for those goods.
 
 ### Legal goods, restricted goods and illegal goods
 
 - Legal goods sell anywhere.
-- Restricted goods need a lax government.
+- Restricted goods (small arms, munitions, combat drones) trade openly under lax governments: anarchy, pirate rule
+  and most corporate worlds. Under strict governments (democracy, monarchy, theocracy, military rule, commune, and
+  the strictest corporate factions) they are contraband: they sell only in the back room of a black market, and a
+  patrol's scan finds and seizes them. A reputation of 40 or more with the faction that owns the system counts as a
+  permit there: you trade them at the counter, and a scan lets them pass.
 - Illegal goods sell only in the back room of a black market, at high prices.
 
 Stolen cargo is hot. Lawful markets pay less for it and may report you. Fences pay well for it. Watch the
@@ -184,7 +191,7 @@ Keyboard in flight:
 | G | Call for help |
 | L | Request docking |
 | J | Jump (or pass through a gate) |
-| P | Autopilot to the selected body or the jump point |
+| P | Quick travel to the course target (autopilot when unsafe) |
 | C | Cruise |
 | X | Time warp (×4) |
 | M | Star map |
@@ -212,7 +219,7 @@ trigger brakes. A fires the primary and B the secondary weapons. The other butto
 | Left bumper | Cycle through targets |
 | X | Target the nearest ship |
 | Y | Hail |
-| D-pad up | Autopilot |
+| D-pad up | Quick travel to the course target (autopilot when unsafe) |
 | D-pad down | Request docking |
 | D-pad left | Board |
 | D-pad right | Jump |
@@ -225,14 +232,19 @@ trigger brakes. A fires the primary and B the secondary weapons. The other butto
 On a touch screen, flight shows a stick (it appears where you touch its zone) and buttons for the pause, the map,
 the view, the time warp, hail, dock, jump, autopilot, cruise, board, target and the two fire buttons.
 
-### Cruise, time warp and autopilot
+### Quick travel, cruise, time warp and autopilot
 
+- **Quick travel (P)** flies you in a short flash to the selected body, the gate or the jump point. Now and then an
+  encounter interrupts it on the way (a trader, a patrol, a pirate, a distress call or a derelict); after it, press P
+  again. Quick travel is refused while a hostile ship is near, while a pirate is within your sensor range (about
+  6 000 units), during a hail, a docking or a jump charge. Then P lets the autopilot fly instead. On arrival, press L
+  to land.
 - **Cruise (C)** multiplies your speed by eight while no hostile is within the mass-lock range of about 1 500 units.
   Cruise stops when a hostile comes near, when you dock, when you jump or when your ship is disabled.
 - **Time warp (X)** runs the clock at four times the speed. It is refused while a hostile ship is within
   about 5 000 units, while a shot other than a bolt is aimed at you, while an alarm is up, while a ship is
   hailing you, while you are docking or charging a jump, and while your ship is disabled.
-- **Autopilot (P)** flies to the body or the jump point you have selected, and steers around the planets and
+- **Autopilot** flies to the body or the jump point you have selected and steers around the planets and
   stations on the way. Press P again to switch it off.
 
 ### Docking
@@ -330,7 +342,9 @@ survives.
   settles 1.25 times the bounty. Paying at another faction's office costs 10 per cent more.
 - A **bounty** fades slowly: about 2 per cent every ten days, at least 25 credits each time. A fine that is
   not paid for 45 days turns into a bounty of 1.5 times the fine.
-- A fugitive cannot settle anything at that faction's office; the office refuses to deal with a fugitive.
+- A fugitive cannot settle anything at that faction's office; the office refuses to deal with a fugitive. A
+  fugitive's bounty falls below the fugitive level after some quiet days; then the office deals with you again.
+  Forged papers from a lawless port are the other way out.
 
 ### Bribes and forged papers
 
@@ -352,6 +366,10 @@ the faction that issued the letter.
 The cantina mission board offers contracts from the bartender. Each one has a giver, a destination, a reward,
 a deadline and a reputation effect. Rewards grow with the distance, the danger and the deadline. You can
 carry six missions at a time.
+
+Each card on the board shows the trip from where you are with your current ship: the number of jumps and the
+estimated days. Deadlines are set from the route your ship has to fly. If your ship cannot make it in time, the
+card warns you.
 
 The kinds of mission are courier, cargo supply, passenger, bounty hunt, smuggling run, escort, rescue, blockade
 run, privateer contract, pirate raid and reconnaissance. Some missions are three-step chains, for example

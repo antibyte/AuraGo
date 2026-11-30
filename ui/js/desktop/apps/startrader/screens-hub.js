@@ -28,7 +28,7 @@
     }
 
     function tabParams(id, params) {
-        if (id === 'map') return { from: 'hub', sim: null, mode: 'galaxy' };
+        if (id === 'map') return { from: 'hub', tab: true, sim: null, mode: 'galaxy' };
         if (id === 'status') return { from: 'hub', section: params && params.section ? params.section : 'ship', sim: null };
         return params || {};
     }

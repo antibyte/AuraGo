@@ -26,7 +26,7 @@
 
     function holdsContraband(world) {
         const jur = ST.law.jurisdiction(world);
-        const table = ST.law.contraband(world, jur.factionKey, jur.government);
+        const table = ST.law.forbidden(world, jur.factionKey, jur.government);
         return Object.keys(world.player.cargo).some(function (id) { return table[id] && world.player.cargo[id].qty > 0; });
     }
 

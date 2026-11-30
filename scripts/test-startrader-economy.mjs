@@ -373,7 +373,9 @@ await check('eco-spread-range', () => {
         const ctx = ctxFor(world, d);
         const gs = core.goodState(ctx, G.get('water'));
         const sp = core.spreadFor(ctx, gs);
-        assert.ok(sp >= 0.02 - 1e-12 && sp <= 0.18 + 1e-12, t + ' ' + sp);
+        // a won haggle may undercut the 0.02 minimum, but never the haggle floor; an insult adds 0.03 but stays under SPREAD_MAX
+        const lo = h === 1 ? ST.economy.K.HAGGLE_FLOOR : 0.02;
+        assert.ok(sp >= lo - 1e-12 && sp <= ST.economy.K.SPREAD_MAX + 1e-12, t + ' ' + sp);
         assert.ok(ST.economy.market(world, d).spread >= 0.02 && ST.economy.market(world, d).spread <= 0.18);
     }))));
 });
@@ -801,7 +803,7 @@ await check('eco-front-never-contraband', () => {
                         assert.equal(x.room === 'front', l[0].room === 'front', 'front-ness is shared by every dock of the system');
                         if (x.room !== 'front') return;
                         fronts++;
-                        const lawful = x.state === 'legal' || (x.state === 'restricted' && ['corporate', 'anarchy', 'pirate'].includes(jur.government)) ||
+                        const lawful = x.state === 'legal' || (x.state === 'restricted' && (['anarchy', 'pirate'].includes(jur.government) || ST.law.contraband(w, jur.factionKey, jur.government)[c.id] !== 'restricted')) ||
                             (x.state === 'illegal' && ['anarchy', 'pirate'].includes(jur.government));
                         assert.ok(lawful, docks[i].id + ' ' + c.id + ' ' + x.state + ' ' + jur.government);
                     });
@@ -810,6 +812,48 @@ await check('eco-front-never-contraband', () => {
         });
         assert.ok(fronts > 1000);
     } finally { if (keep) ST.law = keep; else delete ST.law; }
+});
+
+await check('eco-haggle-moves-minimum-spread', () => {
+    // at a dock whose base spread sits on the 0.02 minimum a won haggle still lowers the buy and raises the sell price
+    const K = ST.economy.K;
+    const withHaggle = (d, cid, h) => {
+        const w = bigWorld();
+        dockAt(w, d);
+        w.merchants = { [d.id]: { mood: 0, day: w.day, haggled: h === undefined ? {} : { [cid]: h } } };
+        return w;
+    };
+    let tested = 0;
+    DOCKS.some((d) => {
+        const w0 = withHaggle(d, 'art');
+        const ctx0 = ctxFor(w0, d);
+        if (ctx0.spreadRaw >= K.SPREAD_MIN) return false;
+        const m0 = ST.economy.market(w0, d);
+        const row = m0.rows.find((r) => r.room === 'front' && r.available && r.canSell && r.mid > 300);
+        if (!row) return false;
+        const cid = row.id;
+        const sp = (h) => { const w = withHaggle(d, cid, h); const c = ctxFor(w, d); return core.spreadFor(c, core.goodState(c, G.get(cid))); };
+        near(sp(undefined), K.SPREAD_MIN, 1e-12, 'base spread at the minimum');
+        near(sp(1), K.HAGGLE_FLOOR, 1e-12, 'won haggle sits on the floor');
+        near(sp(-1), K.SPREAD_MIN + 0.03, 1e-12, 'insult adds 0.03 to the clamped base');
+        near(sp(0), K.SPREAD_MIN, 1e-12, 'same changes nothing');
+        const won = ST.economy.market(withHaggle(d, cid, 1), d).goods[cid];
+        const ins = ST.economy.market(withHaggle(d, cid, -1), d).goods[cid];
+        assert.ok(won.buy < row.buy && won.sell > row.sell, 'won: buy ' + won.buy + ' < ' + row.buy + ', sell ' + won.sell + ' > ' + row.sell);
+        assert.ok(ins.buy > row.buy && ins.sell < row.sell, 'insult worsens both sides');
+        assert.ok(won.buy >= won.sell + 1, 'buy stays above sell');
+        // no money pump: buying and selling one unit at the same market in one visit still loses money
+        [1, 5].forEach((q) => {
+            const w = withHaggle(d, cid, 1);
+            const before = w.player.credits;
+            assert.ok(ST.economy.trade(w, d, cid, q, 'buy').ok);
+            assert.ok(ST.economy.trade(w, d, cid, q, 'sell').ok);
+            assert.ok(w.player.credits < before, 'round trip x' + q + ': ' + w.player.credits + ' vs ' + before);
+        });
+        tested++;
+        return true;
+    });
+    assert.equal(tested, 1, 'a dock at the minimum spread exists');
 });
 
 await check('eco-haggle-once-seeded', () => {

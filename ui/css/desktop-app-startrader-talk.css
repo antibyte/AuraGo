@@ -384,6 +384,10 @@
     font-weight: 600;
 }
 
+.stt-app .stt-mcard__route {
+    opacity: 0.85;
+}
+
 .stt-app .stt-mcard__brief,
 .stt-app .stt-mcard__objective,
 .stt-app .stt-mcard__lock {

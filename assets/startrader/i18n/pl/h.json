@@ -93,5 +93,6 @@
   "startrader.map.radius": "Promień",
   "startrader.map.radius_value": "{radius} u",
   "startrader.map.hint": "Wybierz układ, by zobaczyć jego porty i widziane tam ceny. Dwuklik otwiera mapę układu.",
-  "startrader.map.keys": "1 2 3 zmieniają mapę. O przełącza nakładki. / szuka. Enter planuje trasę, ponowny Enter ustawia kurs. M zamyka."
+  "startrader.map.keys": "1 2 3 zmieniają mapę. O przełącza nakładki. / szuka. Enter planuje trasę, ponowny Enter ustawia kurs. M zamyka.",
+  "startrader.map.keys_hub": "O przełącza nakładki. / szuka. Enter planuje trasę, ponowny Enter ustawia kurs."
 }

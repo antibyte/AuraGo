@@ -509,7 +509,7 @@
             const changed = nw !== w || nh !== h;
             w = nw;
             h = nh;
-            if (changed && data && cam) {
+            if (changed && data && cam && !dataDirty) {
                 const m = modeOf(mode);
                 const fresh = ST.mapMath.fit(mode, w, h, m.bounds(data, w, h));
                 cam = { cx: cam.cx, cy: cam.cy, zoom: cam.zoom / cam.z0 * fresh.z0, z0: fresh.z0 };

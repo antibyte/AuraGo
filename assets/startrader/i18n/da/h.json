@@ -93,5 +93,6 @@
   "startrader.map.radius": "Radius",
   "startrader.map.radius_value": "{radius} u",
   "startrader.map.hint": "Vælg et system for at se dets havne og de priser, du har set der. Dobbeltklik for at åbne systemkortet.",
-  "startrader.map.keys": "1 2 3 skifter kort. O skifter overlejring. / søger. Enter planlægger en rute, Enter igen sætter kursen. M lukker."
+  "startrader.map.keys": "1 2 3 skifter kort. O skifter overlejring. / søger. Enter planlægger en rute, Enter igen sætter kursen. M lukker.",
+  "startrader.map.keys_hub": "O skifter overlejring. / søger. Enter planlægger en rute, Enter igen sætter kursen."
 }

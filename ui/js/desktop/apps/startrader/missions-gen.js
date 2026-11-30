@@ -84,14 +84,46 @@
         return { hulls: hulls, str: total, ratio: ratio, ok: ratio >= 0.5 && ratio <= maxRatio && hulls.length >= min, tier: leader };
     }
 
-    function travelDays(gal, a, b) {
-        if (a === b) return 0.5;
+    // Round-trip jobs (not privateer) need twice the one-way trip.
+    function tripFactor(type) { return ROUND_TRIP.indexOf(type) >= 0 && type !== 'privateer' ? 2 : 1; }
+
+    // Straight-line estimate in ~100-unit hops: the fallback when no route exists.
+    function lineTrip(gal, a, b) {
+        if (a === b) return { jumps: 0, days: 0.5, ok: false };
         const pa = ST.galaxy.parseId(a);
         const pb = ST.galaxy.parseId(b);
-        if (!pa || !pb) return 0.5;
+        if (!pa || !pb) return { jumps: 0, days: 0.5, ok: false };
         const d = ST.routes.distance(gal, pa.s, pb.s);
         const hops = Math.max(1, Math.ceil(d / 100));
-        return hops * (ST.routes.jumpDays(d / hops) + 0.5) + 0.5;
+        return { jumps: hops, days: hops * (ST.routes.jumpDays(d / hops) + 0.5) + 0.5, ok: false };
+    }
+
+    function travelDays(gal, a, b) { return lineTrip(gal, a, b).days; }
+
+    // Trips planned this session, keyed by seed, systems and the ship's reach (plan() is a Dijkstra).
+    const tripMemo = new Map();
+    const TRIP_MEMO_MAX = 600;
+
+    // The player's real trip with the current ship: { jumps, days, ok }. ok is false for the straight-line fallback.
+    function tripDays(world, fromSystemId, toSystemId) {
+        const pa = ST.galaxy.parseId(fromSystemId);
+        const pb = ST.galaxy.parseId(toSystemId);
+        const ship = world && world.player && world.player.ship;
+        if (!pa || !pb || pa.g !== pb.g || !ship) return { jumps: 0, days: 0.5, ok: false };
+        if (pa.s === pb.s) return { jumps: 0, days: 0.5, ok: true };
+        const stats = ST.ships.stats(ship);
+        const key = [world.seed, pa.g, pa.s, pb.s, stats.range, stats.fuelRate].join('|');
+        let hit = tripMemo.get(key);
+        if (!hit) {
+            const gal = ST.galaxy.galaxy(world.seed, pa.g);
+            const route = ST.routes.plan(gal, pa.s, pb.s, stats);
+            hit = route.ok
+                ? { jumps: Math.max(1, route.jumps), days: route.days + 0.5 * route.jumps + 0.5, ok: true }
+                : lineTrip(gal, fromSystemId, toSystemId);
+            if (tripMemo.size >= TRIP_MEMO_MAX) tripMemo.clear();
+            tripMemo.set(key, hit);
+        }
+        return { jumps: hit.jumps, days: hit.days, ok: hit.ok };
     }
 
     // ---- generation context -------------------------------------------------------------------
@@ -144,11 +176,43 @@
 
     // ---- destinations -------------------------------------------------------------------------
 
+    // Systems by jump count from a centre with the player's ship (lanes always count); memoised like tripMemo.
+    const reachMemo = new Map();
+    const REACH_DEPTH = 8;
+
+    function jumpLevels(cx, s0) {
+        const stats = ST.ships.stats(cx.world.player.ship);
+        const key = [cx.seed, cx.g, s0, stats.range, stats.fuelRate].join('|');
+        let levels = reachMemo.get(key);
+        if (levels) return levels;
+        levels = [[s0]];
+        const seen = new Set([s0]);
+        for (let depth = 1; depth <= REACH_DEPTH; depth++) {
+            const next = [];
+            levels[depth - 1].forEach(function (u) {
+                ST.routes.neighbors(cx.gal, u, stats).forEach(function (h) {
+                    if (!seen.has(h.to)) { seen.add(h.to); next.push(h.to); }
+                });
+            });
+            next.sort(function (a, b) { return a - b; });
+            levels.push(next);
+        }
+        if (reachMemo.size >= TRIP_MEMO_MAX) reachMemo.clear();
+        reachMemo.set(key, levels);
+        return levels;
+    }
+
+    // Hop ranges are jumps with the player's ship; without a ship they fall back to 100-unit straight-line hops.
     function candidates(cx, hops, rng, center) {
         const s0 = typeof center === 'number' ? center : cx.s;
         const list = [];
         if (hops[0] === 0) list.push(s0);
-        if (hops[1] > 0) {
+        if (cx.world && cx.world.player && cx.world.player.ship) {
+            const levels = jumpLevels(cx, s0);
+            for (let j = Math.max(1, hops[0]); j <= Math.min(hops[1], REACH_DEPTH); j++) {
+                for (let i = 0; i < levels[j].length; i++) list.push(levels[j][i]);
+            }
+        } else if (hops[1] > 0) {
             ST.galaxy.systemsNear(cx.gal, s0, hops[1] * 100).forEach(function (t) {
                 if (ST.routes.distance(cx.gal, s0, t) >= hops[0] * 100) list.push(t);
             });
@@ -256,7 +320,8 @@
                 const docks = docksOf(cx, list[i], true);
                 for (let j = 0; j < docks.length; j++) {
                     const jur = ST.law.jurisdiction(cx.world, docks[j].systemId);
-                    const table = ST.law.contraband(cx.world, jur.factionKey, jur.government);
+                    const lawFn = typeof ST.law.forbidden === 'function' ? ST.law.forbidden : ST.law.contraband;
+                    const table = lawFn(cx.world, jur.factionKey, jur.government);
                     const cargo = over.cargo || weightedCargo(rng, function (c) { return table[c.id] === 'illegal' || table[c.id] === 'restricted'; },
                         function (c) { return table[c.id] === 'illegal' ? 3 : 1; });
                     if (cargo && (over.cargo || table[cargo])) {
@@ -402,13 +467,13 @@
         const data = Object.assign({ tpl: tpl.type, accepted: null, reserve: 0, collateral: 0, given: 0 }, plan.data);
         if (over.mrole) data.mrole = over.mrole;
         if (!threatFor(cx, tpl, over, plan, rng, data).ok) return null;
-        const destId = sysId(cx, plan.destS);
-        const d = ST.routes.distance(cx.gal, cx.s, plan.destS);
-        const hops = Math.max(1, Math.ceil(d / 100));
+        const destId = plan.targetSystem || sysId(cx, plan.destS);
+        const trip = tripDays(cx.world, cx.sys.id, destId);
+        const hops = Math.max(1, trip.jumps);
         const slack = over.slack !== undefined ? over.slack : tpl.slack;
         const slackUsed = slack ? rng.range(slack[0], slack[1]) : null;
-        const factor = ROUND_TRIP.indexOf(tpl.type) >= 0 && tpl.type !== 'privateer' ? 2 : 1;
-        const days = Math.max(tpl.minDays, travelDays(cx.gal, cx.sys.id, destId) * factor * (slackUsed || 1));
+        const factor = tripFactor(tpl.type);
+        const days = Math.max(tpl.minDays, trip.days * factor * (slackUsed || 1));
         const deadline = round1(cx.day + days);
         let reward = rewardOf(cx, tpl, over, plan, data, hops, slackUsed, rng, faction);
         if (opts.fixedReward) reward = ST.util.clamp(opts.fixedReward, REWARD_MIN, REWARD_MAX);
@@ -584,6 +649,8 @@
         npcStrength: npcStrength,
         group: group,
         travelDays: travelDays,
+        tripDays: tripDays,
+        tripFactor: tripFactor,
         packageFor: packageFor
     };
 })(typeof window !== 'undefined' ? window : globalThis);

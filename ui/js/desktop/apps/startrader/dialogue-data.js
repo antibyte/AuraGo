@@ -376,7 +376,7 @@
 
     TREES.hail_police = {
         id: 'hail_police', scene: null, vars: [],
-        start: [{ if: { state: ['wanted'] }, to: 'surrender_offer' }, { if: { state: ['fugitive', 'offender'] }, to: 'reminder' }, { to: 'chat' }],
+        start: [{ if: { state: ['wanted'] }, to: 'surrender_offer' }, { if: { state: ['fugitive'] }, to: 'reminder_fugitive' }, { if: { state: ['offender'] }, to: 'reminder' }, { to: 'chat' }],
         abort: { effects: [], to: null },
         nodes: {
             surrender_offer: node(1, {
@@ -386,7 +386,7 @@
                     choice('bye', { text: 'c.bye', to: null })
                 ]
             }),
-            reminder: node(3, { params: ['fine', 'bounty'] }), chat: node(1), surrendered: node(1)
+            reminder: node(3, { params: ['fine', 'bounty'] }), reminder_fugitive: node(3, { params: ['bounty', 'limit'] }), chat: node(1), surrendered: node(1)
         }
     };
 

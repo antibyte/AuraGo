@@ -48,7 +48,21 @@
             daysLeft = Math.max(0, ST.util.round(mission.deadline - world.day, 1));
         }
         const risk = Number(view && view.risk);
+        // The player's trip to the destination system from here with the current ship.
+        let trip = null;
+        const destSys = view && view.dest && typeof view.dest === 'object' ? view.dest.systemId : null;
+        if (destSys && world.loc && ST.missionsGen && ST.missionsGen.tripDays) {
+            const factor = ST.missionsGen.tripFactor && mission.state !== 'ready' ? ST.missionsGen.tripFactor(mission.type) : 1;
+            const from = 'g' + world.loc.g + '-s' + world.loc.s;
+            if (from === destSys) {
+                trip = { here: true, jumps: 0, days: 0, late: false };
+            } else {
+                const r = ST.missionsGen.tripDays(world, from, destSys);
+                trip = { here: false, jumps: r.jumps, days: ST.util.round(r.days, 1), late: daysLeft !== null && r.days * factor > daysLeft };
+            }
+        }
         return {
+            trip: trip,
             id: mission.id,
             mission: mission,
             view: view,
@@ -297,6 +311,12 @@
                 : kit.badge(fill('startrader.cantina.days_left', { days: { days: c.daysLeft } }),
                     c.daysLeft <= 2 ? 'bad' : (c.daysLeft <= 5 ? 'warn' : 'neutral')));
             if (view.state === 'ready') meta.push(kit.badge(t('startrader.cantina.ready'), 'good'));
+            if (c.trip) {
+                meta.push(el('span', { className: 'stt-mcard__route stt-num', text: c.trip.here
+                    ? t('startrader.cantina.route_here')
+                    : fill('startrader.cantina.route', { jumps: c.trip.jumps, days: ctx.fmt.num(c.trip.days, 1) }) }));
+                if (c.trip.late) meta.push(kit.badge(t('startrader.cantina.route_late'), 'warn'));
+            }
 
             const stats = [
                 el('span', { className: 'stt-mcard__stat' }, [

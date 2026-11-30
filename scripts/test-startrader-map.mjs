@@ -1408,5 +1408,84 @@ await check('map-system-tight', () => {
     assert.ok(binarySeen > 0, 'the seed has a double star');
 });
 
+await check('map-resize-stale-data', () => {
+    // a mode switch leaves the old data in place until the next render; a resize in between must not refit from it
+    const dom = sandbox.__dom;
+    const g = ST.galaxy.START_G;
+    const W = mkWorld(g, 0);
+    const canvas = dom.doc.createElement('canvas');
+    const mv = ST.mapView.create({ canvas, world: () => W, planetArt: null, accent: '#f2a93b', ink: '#e8e2d0', dim: '#9a9686', reducedMotion: () => true, labels: {} });
+    mv.setMode('galaxy');
+    mv.resize();
+    mv.render();
+    mv.setMode('system');
+    canvas.clientWidth = 640;
+    canvas.clientHeight = 360;
+    mv.resize();
+    mv.render();
+    eq(mv.state().mode, 'system');
+    assert.ok(Number.isFinite(mv.state().cam.zoom), 'the system chart has a fresh camera');
+    mv.dispose();
+});
+
+await check('map-hub-tab-keys-picker', () => {
+    const dict = JSON.parse(read(FRAGMENT));
+    sandbox.AbortController = AbortController;
+    sandbox.Promise = Promise;
+    vm.runInContext(FAKE_DOM, sandbox, { filename: 'fake-dom.js' });
+    const dom = sandbox.__dom;
+    const g = ST.galaxy.START_G;
+    const W = mkWorld(g, 0);
+    const calls = { back: 0 };
+    const t = (k) => (k in dict ? dict[k] : k);
+    const fill = (k, p) => t(k).replace(/\{(\w+)\}/g, (m, n) => (p && n in p ? String(p[n]) : m));
+    const art = { draw() { return true; }, onChange() { return () => {}; } };
+    const planetArt = { sphere() { return true; }, thumb() { return { width: 40, height: 40 }; }, starColor() { return '#fff4ea'; }, onChange() { return () => {}; } };
+    const ctx = {
+        el: dom.el, kit: { toast() {} }, t, fill, text: (r) => fill(r.key, r.params),
+        fmt: { num: (n, d) => Number(n).toFixed(d || 0), credits: (n) => n + ' cr', date: (d) => String(d) },
+        world: () => W, dock: () => null, sim: () => null,
+        actions: { back() { calls.back += 1; }, changed() {}, isActive() { return true; }, setNav() { return Promise.resolve(true); } },
+        art, planetArt, sfx: { play() {} }, settings: { reducedMotion: false }, signal: new AbortController().signal,
+        reduced: () => false, isActive: () => true
+    };
+    const mk = () => {
+        const screen = ST.screens.map.create(ctx);
+        const find = (cls) => screen.root.find((n) => n.has(cls));
+        const key = (k) => screen.key({ key: k, preventDefault() {}, stopPropagation() {}, target: null });
+        return { screen, find, key };
+    };
+    // the hub's tab leaves Esc, M and the digits to the hub
+    const tab = mk();
+    tab.screen.show({ from: 'hub', tab: true, mode: 'galaxy' });
+    eq(tab.key('Escape'), false);
+    eq(tab.key('1'), false);
+    eq(tab.key('m'), false);
+    eq(tab.find('stt-map__close')[0].hidden, true, 'no Close button on the tab');
+    eq(calls.back, 0);
+    tab.screen.hide();
+    // an overlay keeps them
+    const over = mk();
+    over.screen.show({ from: 'space', sim: { g, s: 0, bodies: [], ents: [] } });
+    eq(over.find('stt-map__close')[0].hidden, false);
+    eq(over.key('Escape'), true);
+    eq(calls.back, 1);
+    over.screen.hide();
+    // the goods picker belongs to the galaxy chart and closes once a good is chosen
+    const p = mk();
+    p.screen.show({ from: 'hub', mode: 'galaxy' });
+    for (let i = 0; i < 4; i++) p.key('o');
+    eq(p.find('stt-map__picker')[0].hidden, false, 'picker open in galaxy mode');
+    p.find('stt-map__good')[2].dispatch('click', { type: 'click' });
+    eq(p.find('stt-map__picker')[0].hidden, true, 'choosing a good closes the picker');
+    p.find('stt-map__chip').filter((n) => n.textContent === dict['startrader.map.overlay_price'])[0].dispatch('click', { type: 'click' });
+    eq(p.find('stt-map__picker')[0].hidden, false, 'the Prices chip opens it again');
+    p.key('2');
+    eq(p.find('stt-map__picker')[0].hidden, true, 'no picker in system mode');
+    p.screen.hide();
+    p.screen.show({ from: 'hub', mode: 'system' });
+    eq(p.find('stt-map__picker')[0].hidden, true, 'show() in system mode keeps it shut');
+});
+
 console.log('pending ' + pendingCount);
 summary();

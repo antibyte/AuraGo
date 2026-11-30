@@ -93,5 +93,6 @@
   "startrader.map.radius": "Radio",
   "startrader.map.radius_value": "{radius} u",
   "startrader.map.hint": "Elige un sistema para ver sus puertos y los precios que has visto allí. Doble clic para abrir la carta del sistema.",
-  "startrader.map.keys": "1 2 3 cambian la carta. O recorre las capas. / busca. Intro planea una ruta, Intro de nuevo fija el rumbo. M cierra."
+  "startrader.map.keys": "1 2 3 cambian la carta. O recorre las capas. / busca. Intro planea una ruta, Intro de nuevo fija el rumbo. M cierra.",
+  "startrader.map.keys_hub": "O recorre las capas. / busca. Intro planea una ruta, Intro de nuevo fija el rumbo."
 }

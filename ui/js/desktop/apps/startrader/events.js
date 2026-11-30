@@ -59,8 +59,9 @@
         const gov = ST.economy.governmentOf(seed, dock.systemId);
         const pg = ST.galaxy.parseId(dock.systemId);
         const owner = ST.diplomacy.ownerKey(seed, ST.economy.diploOf(stub, pg.g), pg.s);
+        const law = ST.economy.forbiddenTable(stub, owner, gov);
         const pool = ST.goods.LIST.filter(function (c) {
-            return eq[c.id] > 0 && ST.economy.roomOf(ST.economy.legalState(stub, owner, gov, c.id), dock, 0, gov) === 'front';
+            return eq[c.id] > 0 && ST.economy.roomOf(ST.economy.legalState(stub, owner, gov, c.id), dock, law[c.id] === 'restricted', gov) === 'front';
         });
         if (!pool.length) return null;
         const weight = kind === 'shortage' ? function (c) { return 1 + (c.cons[dock.economy] || 0); }

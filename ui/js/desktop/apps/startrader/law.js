@@ -28,6 +28,7 @@
     });
     const EXEMPT = ['assault', 'piracy', 'murder'];
     const FUGITIVE_AT = 15000;
+    const PERMIT_REP = 40;
     const RECORD_CAP = 1000000;
     const BRIBE_BASE = { anarchy: 0.95, pirate: 0.95, corporate: 0.60, monarchy: 0.45, commune: 0.25, democracy: 0.20, theocracy: 0.10, military: 0.05 };
     const STRICT = ['democracy', 'monarchy', 'theocracy', 'military', 'commune'];
@@ -316,7 +317,7 @@
 
     function confiscateAll(world) {
         const jur = jurisdiction(world);
-        const table = contraband(world, jur.factionKey, jur.government);
+        const table = forbidden(world, jur.factionKey, jur.government);
         const out = {};
         Object.keys(world.player.cargo).forEach(function (cid) {
             const e = world.player.cargo[cid];
@@ -501,6 +502,21 @@
         return out;
     }
 
+    // A permit for restricted goods: standing of PERMIT_REP or more with the ruling major faction (false without a player).
+    function permitted(world, key) {
+        const r = world && world.player && world.player.rep && isMajor(key) ? world.player.rep[key] : null;
+        return typeof r === 'number' && r >= PERMIT_REP;
+    }
+
+    // What is forbidden for the player: the contraband table without the restricted goods a permit covers.
+    function forbidden(world, key, government) {
+        const table = contraband(world, key, government);
+        if (!permitted(world, key)) return table;
+        const out = {};
+        Object.keys(table).forEach(function (cid) { if (table[cid] !== 'restricted') out[cid] = table[cid]; });
+        return out;
+    }
+
     // Whether the hold carries goods of the table; with onlyIllegal the merely restricted goods do not count.
     function holdsContraband(world, table, onlyIllegal) {
         return Object.keys(world.player.cargo).some(function (cid) {
@@ -556,7 +572,7 @@
             return res;
         }
         const st = status(world, key);
-        const table = contraband(world, key, government);
+        const table = forbidden(world, key, government);
         const cargo = world.player.cargo;
         const bad = ST.goods.LIST.map(function (c) { return c.id; }).filter(function (cid) { return table[cid] && cargo[cid] && cargo[cid].qty > 0; });
         const alloc = allocateHidden(world, table, bad);
@@ -592,7 +608,9 @@
     // ---- decay --------------------------------------------------------------------------------
 
     function decayEntry(world, key, e, dd) {
-        if (dd - e.last >= 10 && e.bounty > 0) e.bounty = Math.max(0, e.bounty - Math.max(25, Math.round(0.02 * e.bounty)));
+        // a bounty shrinks once per ten quiet days (dd steps by one per call)
+        const quiet = Math.floor(dd - e.last);
+        if (quiet >= 10 && quiet % 10 === 0 && e.bounty > 0) e.bounty = Math.max(0, e.bounty - Math.max(25, Math.round(0.02 * e.bounty)));
         if (dd - e.last >= 45 && e.fine > 0) {
             e.bounty += round10(1.5 * e.fine);
             e.fine = 0;
@@ -747,6 +765,10 @@
         forgeQuote: forgeQuote,
         canDock: canDock,
         contraband: contraband,
+        PERMIT_REP: PERMIT_REP,
+        FUGITIVE_AT: FUGITIVE_AT,
+        permitted: permitted,
+        forbidden: forbidden,
         scanChance: scanChance,
         carriesContraband: carriesContraband,
         scan: scan,
