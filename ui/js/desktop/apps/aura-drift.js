@@ -779,11 +779,11 @@
                 car.lastS = s; car.progress = car.lap * track.length + s;
                 camera.snap();
             },
-            /* Landmark and cocoon placements plus the renderer's load state (null in 2D). */
+            /* Landmark placements plus the renderer's load state (null in 2D). */
             landmarks() {
                 if (!race) return null;
                 const rs = renderer && renderer.stats ? renderer.stats() : null;
-                return { placements: AD.landmarkPlacements(race.track), cocoons: AD.cocoonPlacements(race.track), render: rs && rs.landmarks || null };
+                return { placements: AD.landmarkPlacements(race.track), render: rs && rs.landmarks || null };
             },
             /* The simulated spider and the renderer's state for it. */
             spider() {

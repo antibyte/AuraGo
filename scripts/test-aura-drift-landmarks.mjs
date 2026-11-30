@@ -1,4 +1,4 @@
-/* Aura Drift - landmarks, cocoon decor and the giant spider.
+/* Aura Drift - landmarks and the giant spider.
  * Run: node scripts/test-aura-drift-landmarks.mjs [--sim-only]
  * --sim-only skips the asset pack contract (ui/3d/aura-drift/landmarks-v1/) while the pack is being built;
  * without it a missing pack fails clearly.
@@ -47,13 +47,11 @@ function packContract() {
     check('NOTICE.txt present', existsSync(path.join(PACK, 'NOTICE.txt')));
     const entries = [];
     for (const [id, e] of Object.entries(manifest.landmarks || {})) entries.push({ kind: 'landmark', id, e, triangles: 16000, bytes: 1.3 * MIB });
-    for (const [id, e] of Object.entries(manifest.decor || {})) entries.push({ kind: 'decor', id, e, triangles: 4000, bytes: 0.4 * MIB });
     if (manifest.spider) entries.push({ kind: 'spider', id: 'spider', e: manifest.spider, triangles: 26000, bytes: 2.2 * MIB });
     const roster = Object.values(AD.LANDMARKS.biomes).map(l => l.id);
-    /* The pack may list only some models (VARCO budget): every listed one is checked, the spider is required. */
-    check('manifest lists known roster ids only, at least one landmark, and the spider',
-        Object.keys(manifest.landmarks || {}).length > 0 && Object.keys(manifest.landmarks).every(id => roster.includes(id)) &&
-        Object.keys(manifest.decor || {}).every(id => id === 'cocoon_car') && !!manifest.spider);
+    check('manifest lists exactly the six landmarks, no decor, and the spider',
+        Object.keys(manifest.landmarks || {}).sort().join(',') === roster.slice().sort().join(',') && roster.length === 6 &&
+        Object.keys(manifest.decor || {}).length === 0 && !!manifest.spider);
     let total = 0;
     for (const { kind, id, e, triangles, bytes } of entries) {
         const file = path.join(PACK, e.file);
@@ -65,8 +63,7 @@ function packContract() {
         const json = glbJson(file), names = (json.nodes || []).map(n => n.name);
         check(id + ' triangle count matches the GLB', Math.round(glbTriangles(json)) === e.triangles, glbTriangles(json) + ' vs ' + e.triangles);
         if (kind === 'landmark') check(id + ' has node landmark-' + id, names.includes('landmark-' + id));
-        if (kind === 'decor') check(id + ' has node decor-' + id, names.includes('decor-' + id));
-        if (kind === 'landmark' || kind === 'decor') {
+        if (kind === 'landmark') {
             check(id + ' is static, one mesh, one material', !json.skins && !json.animations && json.meshes.length === 1 && (json.materials || []).length === 1);
             const gen = path.join(AUTHORING, id, 'generation.json');
             check(id + ' has generation.json', existsSync(gen));
@@ -197,37 +194,35 @@ function atWalk(r) {
 
 /* placements */
 for (const track of all) {
-    const L = AD.landmarkPlacements(track), C = AD.cocoonPlacements(track);
+    const L = AD.landmarkPlacements(track);
     const authoredTrack = authored.includes(track);
     const need = track.length >= 2600 ? 2 : 1;
+    if (['glacier', 'metro'].includes(track.biomeId)) {
+        check(track.id + ' has no landmark', L.length === 0);
+        continue;
+    }
     check(track.id + ' has ' + (authoredTrack ? need : '1+') + ' landmark(s)', authoredTrack ? L.length === need : L.length >= 1, String(L.length));
-    check(track.id + ' has 2 or 3 cocoons beside the spider', C.length >= 2 && C.length <= 3, String(C.length));
     const furn = (AD.furnitureProps(track) || []).concat(AD.petDecorPlacements(track));
-    check(track.id + ' landmarks keep clear of the road, props, pets and cocoons', L.every((l, i) => {
+    check(track.id + ' landmarks keep clear of the road, props and pets', L.every((l, i) => {
         let near = Infinity;
         for (const smp of track.samples) near = Math.min(near, Math.hypot(smp.x - l.x, smp.y - l.y));
-        return near >= l.r + 14 && [furn, C, L.filter((_, j) => j !== i)].every(list => list.every(o => Math.hypot(o.x - l.x, o.y - l.y) >= l.r + o.r)) && Number.isFinite(l.z) && Number.isFinite(l.yaw);
-    }));
-    check(track.id + ' cocoons stay outside the spider corridor and clear of props', C.every((c, i) => {
-        const smp = AD.sampleTrack(track, c.x, c.y);
-        return Math.abs(smp.offset) > smp.halfWidth + 13 + 3 && furn.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= c.r + o.r) &&
-            C.every((o, j) => i === j || Math.hypot(o.x - c.x, o.y - c.y) >= c.r + o.r);
+        return near >= l.r + 14 && [furn, L.filter((_, j) => j !== i)].every(list => list.every(o => Math.hypot(o.x - l.x, o.y - l.y) >= l.r + o.r)) && Number.isFinite(l.z) && Number.isFinite(l.yaw);
     }));
     if (track.biomeId === 'harbour') check(track.id + ' serpent stands in the water', L.every(l => l.water && l.z === AD.HARBOUR_WATER_Y - 0.3 && AD.propSide(track, 'harbour', l.x, l.y) === 'water'));
     if (authoredTrack && L.length > 1) check(track.id + ' second landmark is 600 m or more further', wrap(L[0].s, L[1].s, track.length) >= 600);
     const props = AD.scatterProps(track, track.biomeId, manifestProps[track.biomeId] || {});
-    check(track.id + ' scatter leaves the landmark and cocoon footprints free', props.every(p => L.concat(C).every(o => Math.hypot(o.x - p.x, o.y - p.y) >= o.r + p.r * 0.5)));
+    check(track.id + ' scatter leaves the landmark footprints free', props.every(p => L.every(o => Math.hypot(o.x - p.x, o.y - p.y) >= o.r + p.r * 0.5)));
     const sites = AD.roadsideSites(track), plants = AD.vergePlants(track);
-    check(track.id + ' roadside stages and verge plants avoid the landmarks', sites.every(s => L.concat(C).every(o => Math.hypot(o.x - s.x, o.y - s.y) >= o.r + 1)) &&
-        plants.every(p => L.concat(C).every(o => Math.hypot(o.x - p.x, o.y - p.y) >= o.r)));
+    check(track.id + ' roadside stages and verge plants avoid the landmarks', sites.every(s => L.every(o => Math.hypot(o.x - s.x, o.y - s.y) >= o.r + 1)) &&
+        plants.every(p => L.every(o => Math.hypot(o.x - p.x, o.y - p.y) >= o.r)));
 }
 check('placements are deterministic', JSON.stringify(AD.landmarkPlacements(AD.buildTrack(AD.TRACKS[0]))) === JSON.stringify(AD.landmarkPlacements(authored[0])));
 
 console.log('\nAuthored track placements:');
 for (const track of authored) {
-    const spot = AD.spiderSpot(track), L = AD.landmarkPlacements(track), C = AD.cocoonPlacements(track);
-    console.log('  ' + track.id + ': spider s=' + spot.toFixed(0) + '; landmarks ' + L.map(l => l.id + ' s=' + l.s.toFixed(0) + ' side=' + l.side + ' (' + l.x.toFixed(0) + ',' + l.y.toFixed(0) + ')').join(', ') +
-        '; cocoons ' + C.map(c => '(' + c.x.toFixed(0) + ',' + c.y.toFixed(0) + ')').join(' '));
+    const spot = AD.spiderSpot(track), L = AD.landmarkPlacements(track);
+    console.log('  ' + track.id + ': spider s=' + spot.toFixed(0) + '; landmarks ' +
+        (L.map(l => l.id + ' s=' + l.s.toFixed(0) + ' side=' + l.side + ' (' + l.x.toFixed(0) + ',' + l.y.toFixed(0) + ')').join(', ') || 'none'));
 }
 
 if (simOnly) console.log('\n  skip pack contract (--sim-only)');

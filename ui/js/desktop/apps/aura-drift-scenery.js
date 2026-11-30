@@ -15,7 +15,7 @@
 
     AD.roadsideSites = function (track) {
         if (sitesByTrack.has(track)) return sitesByTrack.get(track);
-        const sites = [], occupied = (AD.furnitureProps?.(track) || []).concat(AD.petDecorPlacements?.(track) || [], AD.landmarkPlacements?.(track) || [], AD.cocoonPlacements?.(track) || []);
+        const sites = [], occupied = (AD.furnitureProps?.(track) || []).concat(AD.petDecorPlacements?.(track) || [], AD.landmarkPlacements?.(track) || []);
         for (const [index, fraction] of [0.055, 0.58, 0.31].entries()) {
             for (let attempt = 0; attempt < 50; attempt++) {
                 const s = track.length * fraction + Math.floor(attempt / 2) * 11;
@@ -290,7 +290,7 @@
         const lush = track.biomeId === 'alpine' || track.biomeId === 'forest';
         const palette = { alpine: meadow, forest: woodland, harbour: reeds, metro: reeds }[track.biomeId] || scrub;
         const flowerType = track.biomeId === 'alpine' ? 'daisy' : track.biomeId === 'forest' ? 'spike' : 'seed';
-        const occupied = AD.roadsideSites(track).concat(AD.petDecorPlacements?.(track) || [], AD.furnitureProps?.(track) || [], AD.landmarkPlacements?.(track) || [], AD.cocoonPlacements?.(track) || []);
+        const occupied = AD.roadsideSites(track).concat(AD.petDecorPlacements?.(track) || [], AD.furnitureProps?.(track) || [], AD.landmarkPlacements?.(track) || []);
         const rng = AD.rng(AD.hashString(track.id + '/verge/' + track.seed));
         for (let s = 58; s < track.length - 45; s += (lush ? 24 : 54) + rng() * 44) {
             const side = rng() < 0.5 ? 1 : -1, count = 2 + Math.floor(rng() * 4);

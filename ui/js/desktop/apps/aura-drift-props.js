@@ -101,7 +101,7 @@
         const back = BACKDROP[biomeId] || {};
         for (const name of Object.keys(back)) { const b = back[name]; entries.push({ name: name, min: b.min, max: b.max, rate: b.rate, scale: b.scale, back: true }); }
         const furniture = AD.furnitureProps(track).concat(typeof AD.petDecorPlacements === 'function' ? AD.petDecorPlacements(track) : [],
-            typeof AD.landmarkPlacements === 'function' ? AD.landmarkPlacements(track) : [], typeof AD.cocoonPlacements === 'function' ? AD.cocoonPlacements(track) : []);
+            typeof AD.landmarkPlacements === 'function' ? AD.landmarkPlacements(track) : []);
         if (AD.roadsideSites) furniture.push(...AD.roadsideSites(track));
         const reservedSpaces = furniture.filter(p => p.folder || p.stage || p.reserved);
         const cells = new Map();

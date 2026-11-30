@@ -33,11 +33,11 @@ func TestDesktopAuraDriftLandmarksBrowser(t *testing.T) {
 		}
 	}
 
-	// Landmarks and cocoons: every model of the pack that this track needs loaded, none failed.
+	// Landmarks: every model of the pack that this track needs loaded, none failed.
 	result := page.MustEval(`()=>{
         const info=AuraDriftApp.debug.landmarks(),s=AuraDriftApp.stats()[0].renderer.landmarks;
         if(!s)return 'no landmark stats: '+JSON.stringify(AuraDriftApp.stats()[0].renderer);
-        if(info.placements.length<2||info.cocoons.length<2)return 'placements: '+JSON.stringify({l:info.placements.length,c:info.cocoons.length});
+        if(info.placements.length<2)return 'placements: '+JSON.stringify(info.placements.length);
         // The pack may omit models (no manifest entry): those are skipped, never failed. The track's landmark must be there.
         if(s.failed!==0||s.loaded<1||s.total<info.placements.length)return 'landmark load state '+JSON.stringify(s);
         return 'ok';
@@ -115,7 +115,7 @@ func TestDesktopAuraDriftLandmarksBrowser(t *testing.T) {
 	shot("spider-hit")
 	auraDriftNoErrors(t, page)
 	if artifacts != "" {
-		if err := os.WriteFile(filepath.Join(artifacts, "checks.txt"), []byte("Live race integration; landmark and cocoon loading; spider GLB with three clips; advancing mixer; real collision with spider_hit, tally and speed drop.\n"), 0644); err != nil {
+		if err := os.WriteFile(filepath.Join(artifacts, "checks.txt"), []byte("Live race integration; landmark loading; spider GLB with three clips; advancing mixer; real collision with spider_hit, tally and speed drop.\n"), 0644); err != nil {
 			t.Fatal(err)
 		}
 		t.Log("Landmark artifacts: ", artifacts)
