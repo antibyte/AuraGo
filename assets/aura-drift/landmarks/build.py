@@ -124,10 +124,10 @@ def manifest():
     if spider.exists() and rig.exists():
         st = common.glb_stats(spider)
         rj = json.loads(rig.read_text(encoding='utf-8'))
-        dims = measure(spider)
+        # rest-pose sizes come from spider_rig.py: a re-imported skinned GLB stands in an animated pose
         doc['spider'] = {'file': 'spider.glb', 'bytes': st['bytes'], 'sha256': st['sha256'],
-                         'triangles': st['triangles'], 'joints': st['joints'], 'height': dims['height'],
-                         'legSpan': round(max(dims['footprint']), 3), 'bodyLength': rj['body_length'],
+                         'triangles': st['triangles'], 'joints': st['joints'], 'height': rj['height'],
+                         'legSpan': rj['leg_span'], 'bodyLength': rj['body_length'],
                          'bodyRadius': rj['body_radius'],
                          'clips': {'walk': {'duration': rj['clips']['walk'], 'speed': rj['walk_speed']},
                                    'idle': {'duration': rj['clips']['idle']},

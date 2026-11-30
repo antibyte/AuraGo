@@ -5,6 +5,8 @@
   "body_length": 15.861,
   "body_radius": 2.933,
   "origin_shift_x": 2.068,
+  "height": 9.889,
+  "leg_span": 19.998,
   "clips": {
     "walk": 1.0,
     "idle": 3.0,

@@ -633,7 +633,8 @@ def main():
     shift = -(tail + head) / 2
     rig.location.x = shift
     body = {'body_length': round(head - tail, 3), 'body_radius': round(min(AB_R.y, AB_R.z) * 0.85, 3),
-            'origin_shift_x': round(shift, 3)}
+            'origin_shift_x': round(shift, 3), 'height': round(info['height'], 3),
+            'leg_span': round(info['span'], 3)}
     common.OUT.mkdir(parents=True, exist_ok=True)
     path = common.OUT / 'spider.glb'
     common.select_only([rig, mesh])

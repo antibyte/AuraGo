@@ -153,6 +153,42 @@ Animals run across the track at some crossings: cows (Alps, Salt Flats), llamas 
 City), crabs (Harbour), sheep (Forest, Industrial Zone) and penguins (Glacier). Sheep, penguins
 and crabs count as small animals, which is why Big Bertha plows through them.
 
+### Landmarks and the giant spider
+
+Six landmarks stand beside the road, one per biome. They are scenery: they sit beyond the road
+edge, clear of furniture and mascots, and cannot be hit. Glacier and Big City have none.
+
+| Biome | Landmark | Height | Motion |
+| --- | --- | --- | --- |
+| Alps | Cuckoo clock | 26 m | none |
+| Desert | Longhorn skull | 14 m | none |
+| Neon Harbour | Sea serpent (stands in the harbour water) | 16 m | bobs |
+| Salt Flats | Retro rocket | 36 m | none |
+| Forest | Giant snail | 15 m | breathes |
+| Industrial Zone | Scrap robot | 30 m | none |
+
+A track with a straight of 2600 m or more gets a second landmark at least 600 m further on. Each
+landmark faces the approaching driver. The bob and breathe motions stop with reduced motion.
+
+Every track has one giant spider, with a leg span of 20 m. It sits in the middle of a straight of
+at least 240 m, away from the start line, the animal crossings, ramps and pads. It crosses the road
+the way the animal herds do, but it is one large hazard:
+
+- It walks across the whole road, waits at the far verge, turns round and walks back. The HUD
+  warning slot shows "spider ahead" with the distance about three seconds before each crossing.
+  The AI steers away from it when it is 20 to 90 m ahead.
+- Driving into its body slows the car sharply (to about a third of its speed, or half for a heavy
+  car), disables the car for about a second and spins it. The car is pushed clear, a popup shows
+  "spider hit" and the camera shakes. A bubble shield absorbs the hit. Jumping over it is safe.
+  The same car is not hit again for 1.6 s.
+- A hit adds a "spider hits" line to the results.
+- The ghost car does not collide with the spider and makes no warning or sound.
+- Modes that switch animals off also remove the spider.
+- With reduced motion the spider still walks across the road, but its legs stop animating.
+
+Landmarks are 3D only. If a model cannot load, it is left out; a missing spider model is replaced
+by a simple stand-in shape. The Canvas 2D view draws the spider as a top-down shape.
+
 ### Weapons
 
 Standard crates roll a weapon based on your position in the field (front, middle or back).
@@ -266,6 +302,23 @@ weather motion are removed by reduced motion.
   external services are needed. The GLBs are shared with Desktop pets; nine
   three-clip subsets total about 1.58 MiB under `ui/3d/aura-drift/pets/`. Their
   CC0/GPL motion licences and source hashes remain recorded alongside them.
+- Landmarks and the giant spider: `ui/3d/aura-drift/landmarks-v1/` holds six static biome landmark
+  GLBs, one animated spider GLB (28 joints, clips `walk`, `idle`, `rear`), `manifest.json` and
+  `NOTICE.txt`; exact sizes are in the manifest and the pack is about 5.67 MB. The landmark
+  models are 12 000 to 14 000 triangles each and the spider about 23 500. Every model is an
+  image-to-3D mesh from VARCO (PRIVATE) made from a Codex CLI reference painting. These models are
+  **not MIT**: `NOTICE.txt` states their terms and they are not covered by the MIT licence of
+  `v1/LICENSE.txt`. VARCO only rigs humanoids and quadrupeds, so AuraGo's `spider_rig.py` authors the
+  spider's eight-legged skeleton, skin weights and clips; one front leg VARCO dropped is mirrored
+  from the other. The sources, scripts and provenance are in `assets/aura-drift/landmarks/`
+  (`README.md`).
+  `aura-drift-landmarks.js` places the landmarks through `AD.landmarkPlacements` (pure and tested on
+  all eight tracks) and loads them in `aura-drift-render3d.js`; landmarks do not cast shadows.
+  `aura-drift-spider.js` renders the spider from `race.features.spiders`, with a procedural stand-in
+  until the GLB is ready or when it fails. The spider casts a shadow when the quality tier allows shadow casters.
+  Its position, warning and collision are simulation in `aura-drift-features.js`; the renderer only
+  follows them. Debug helpers: `AuraDriftApp.debug.landmarks()`, `debug.spider()` and
+  `debug.warpToSpider(metresBefore, speed)`.
 - Reviewed models: all eight vehicles use original ImageGen concepts reconstructed through the
   NC AI VARCO API. Softeis retains its earlier reviewed source; the other seven cars and twenty
   prominent scenery/shared objects are retained under `assets/aura-drift/reviewed/` with hashes
@@ -484,6 +537,9 @@ described by its `manifest.json`, which marks each file `own-synthesis` or with 
   their own audible feedback. The weather round added four more groups (11 variants) in
   `sfx-weather.mjs`: `weather.thunder` (3, delayed by the strike distance), `weather.gust` (3),
   `weather.splash` (3, wet-road spray at speed) and `weather.shift` (2, the sky changing).
+  The giant spider adds two own-synthesis groups from `sfx-world.mjs`: `spider.cross` (3 variants,
+  about 1.5 s, many legs ticking on asphalt, played with the warning) and `spider.hit` (3 variants,
+  about 1.2 s, a heavy chitin thud with a hiss).
 - **Engines (about 0.66 MB):** eight cars times four layers (idle, low, mid, high), two seconds,
   mono and seamless. The player's engine crossfades the four layers by rpm with equal power and feeds
   the biome reverb bus alongside rivals, layered with car-specific `DRIVETRAIN` synthesis (turbo spool
@@ -602,7 +658,10 @@ Still open: listening passes on the sound pack; another play-test of the new opp
 cost on integrated GPUs and during full races; 30-minute soak runs; acceptance on recorded reference
 hardware; engineering-grade tyre data; CC0 recordings for the groups that are still synthesis (crowd aww, penguin, llama, big
 explosion, tyre stack, wind, city and snow ambience); a
-track editor; branch shortcuts; and the browser steering test above.
+track editor; branch shortcuts; and the browser steering test above. The landmarks and the giant
+spider have not been checked by a person in a race yet (how the spider reads at speed, and whether
+the landmarks look right from the road); the landmark models are VARCO output and their licence
+terms are recorded in `NOTICE.txt` but have not been reviewed beyond that.
 
 ## Verification
 
@@ -624,6 +683,7 @@ node scripts/build-aura-drift-pets.mjs --check
 node scripts/test-aura-drift-pets.mjs
 node scripts/test-aura-drift-weather.mjs
 node scripts/test-aura-drift-banter.mjs
+node scripts/test-aura-drift-landmarks.mjs
 node scripts/test-aura-drift-assets.mjs
 node scripts/test-aura-drift-audio.mjs
 node scripts/build-aura-drift-audio.mjs --check
@@ -658,6 +718,16 @@ What each group checks:
   smaller screen x).
 - **Assets** checks the 20 GLBs, the manifest and budgets; `AURAGO_AURA_DRIFT_ASSETS_PARTIAL=1`
   skips the exact file-set check for partial packs.
+- **Landmarks and spider** (`scripts/test-aura-drift-landmarks.mjs`) checks the landmark pack: the
+  manifest against the files (bytes, SHA-256, triangles), the budgets, the six-landmark roster with
+  no decor, the spider's three clips and skin, and a `generation.json` for each model. It then checks
+  placements on all eight authored tracks and four daily seeds (clear of the road, furniture and
+  mascots; none on glacier and Big City; the serpent in the water), the spider spot, the pure pose,
+  collision braking, the 1.6 s cooldown, jumping over, the shield, `rules.spider: false` and ghost
+  silence. `--sim-only` skips the pack contract while the pack is being built. The browser test
+  `TestDesktopAuraDriftLandmarksBrowser` runs the live race: the models load, the spider's clips
+  advance and a real collision brakes the player. Run it with
+  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test ./ui -run '^TestDesktopAuraDriftLandmarksBrowser$' -count=1 -v`.
 - **Audio** checks manifest groups against the runtime contract, the engine set, aligned music
   stems, budgets and the decoded peak and loudness targets.
 - **Go tests** check registration, the three-runtime load order, the locale keys in all sixteen

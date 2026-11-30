@@ -29,6 +29,11 @@ Own the Blender 5.2 generator of the Aura Drift model pack and its pure-Python k
   subsets are built by `scripts/build-aura-drift-pets.mjs`, separately from the
   twenty core GLBs and the kit's MIT artwork. The resource contract is
   `ui/3d/aura-drift/pets/AGENTS.md`; original character rights remain unchanged.
+- Landmarks and giant spider: `landmarks/` holds the VARCO-generated kit (six biome landmarks, one
+  spider with its authored rig, roster `landmarks.json`, per-model `generation.json` provenance). Its
+  models are PRIVATE and not MIT; the notice is `ui/3d/aura-drift/landmarks-v1/NOTICE.txt`. Its
+  contract is `landmarks/AGENTS.md`, the pack's `ui/3d/aura-drift/landmarks-v1/AGENTS.md`. These
+  models are not written by `generate.py` and are outside the MIT pack.
 - `kit/export.py` stages each GLB beside its destination and atomically replaces it only after
   export succeeds; readers never receive a truncated model. `check_export.py` checks failure
   preservation, successful promotion and staging cleanup with a local exporter fixture.
@@ -75,3 +80,5 @@ Own the Blender 5.2 generator of the Aura Drift model pack and its pure-Python k
 | --- | --- | --- |
 | Reviewed reconstructions | `reviewed/AGENTS.md` | Retained geometry, provenance, rigid-part preparation and offline replacements. |
 | Mascot motions | `../../ui/3d/aura-drift/pets/AGENTS.md` | Shared Desktop models, stationary clips, clearance and GPU budgets. |
+| Landmarks and giant spider kit | `landmarks/AGENTS.md` | VARCO landmark and spider sources, roster, spider rig, provenance; models are not MIT. |
+| Landmark pack | `../../ui/3d/aura-drift/landmarks-v1/AGENTS.md` | Built landmark and spider GLBs, manifest, NOTICE; never edited by hand. |

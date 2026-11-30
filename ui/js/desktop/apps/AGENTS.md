@@ -4337,6 +4337,17 @@ buttons and menu popovers remain excluded from those gestures.
   Loading/model failure omits only mascots. Models reuse `3d/pets/`; motion and
   source rights belong to `../../../3d/aura-drift/pets/AGENTS.md`. Verify
   `node scripts/test-aura-drift-pets.mjs` and `TestDesktopAuraDriftPetDecorBrowser`.
+- Landmarks and giant spider: `aura-drift-landmarks.js` owns the biome-to-landmark table
+  (`AD.LANDMARKS`), the pure `AD.landmarkPlacements(track)` (one landmark at the end of the longest
+  straight, a second on tracks of 2600 m or more; glacier and metro get none) and `AD.createLandmarks`,
+  which loads `/3d/aura-drift/landmarks-v1/` through `AD.assets` and omits a model that fails.
+  Placements keep clear of the road, furniture and pet decor, and the harbour serpent stands in the water.
+  `aura-drift-spider.js` (`AD.createSpider`) renders `race.features.spiders` with the `walk`, `idle` and
+  `rear` clips and a procedural stand-in until the GLB is ready or when it fails. The simulation
+  (`AD.spiderSpot`, `AD.poseSpider`, `spiderStep` in `aura-drift-features.js`) owns position, warning and
+  collision; the renderer only follows it. Models, licence and budgets belong to
+  `../../../../assets/aura-drift/landmarks/AGENTS.md` and `../../../3d/aura-drift/landmarks-v1/AGENTS.md`.
+  Verify `node scripts/test-aura-drift-landmarks.mjs` and `TestDesktopAuraDriftLandmarksBrowser`.
 - Audio: `aura-drift-audio-bank.js` plays the Ogg pack under `ui/3d/aura-drift/audio`
   (priority loading, sfx variants, four-layer engines per car, one generated song per biome) and
   falls back to the live Web Audio synthesis in `aura-drift-engine.js` and `aura-drift-music.js` when a

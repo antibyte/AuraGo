@@ -1616,6 +1616,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - `3d/screensaver/AGENTS.md` — Compact Tiefsee screensaver creature GLBs and their shader-facing UV contract.
 - `3d/aura-drift/pets/AGENTS.md` — Curated mascot motions, shared pet models, track clearance and rendering budgets.
+- `3d/aura-drift/landmarks-v1/AGENTS.md` — Aura Drift landmark and giant spider GLB pack (not MIT), its manifest and runtime owners.
 - `3d/chess/AGENTS.md` — Versioned AuraGo chess piece GLBs and their manifest contract for the Desktop 3D board.
 - `3d/system-world/AGENTS.md` — Compact versioned Blender GLBs and asset integrity/LOD contracts.
 
