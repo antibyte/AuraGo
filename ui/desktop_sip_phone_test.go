@@ -223,10 +223,28 @@ func TestDesktopSIPPhoneScreenClipContract(t *testing.T) {
 	stylesheet := readDesktopAssetText(t, "css/desktop-app-sip-phone.css")
 	for _, marker := range []string{
 		".sip-phone-screen-clip {",
-		"border-radius: 51px;",
+		// Screen, clip and status bar share one radius variable. A layer with
+		// its own radius paints its own corners and pokes over the frame.
+		"--sip-screen-radius: 51px;",
+		"border-radius: var(--sip-screen-radius);",
+		"border-radius: var(--sip-screen-radius) var(--sip-screen-radius) 0 0;",
 	} {
 		if !strings.Contains(stylesheet, marker) {
 			t.Fatalf("SIP phone stylesheet missing screen clip contract %q", marker)
+		}
+	}
+
+	// The status bar carries a backdrop filter, which paints its own
+	// rectangle and ignores the rounded clip of the screen. Its radius must
+	// therefore follow the screen radius.
+	statusBar := stylesheet[strings.Index(stylesheet, ".sip-phone-statusbar {"):]
+	statusBar = statusBar[:strings.Index(statusBar, "}")]
+	for _, marker := range []string{
+		"border-radius: var(--sip-screen-radius) var(--sip-screen-radius) 0 0;",
+		"backdrop-filter:",
+	} {
+		if !strings.Contains(statusBar, marker) {
+			t.Fatalf("SIP phone status bar must keep its radius and its backdrop filter, missing %q", marker)
 		}
 	}
 }

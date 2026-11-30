@@ -5,6 +5,12 @@
     --sip-red-deep: #e0342b;
     --sip-accent: #31c7bd;
     --sip-screen-bg: #05070c;
+    /* One radius for the screen, its clip and the status bar: the device
+       frame is 64px round and inset by 1px border + 12px padding, so the
+       screen corner concentric with the chassis corner has 51px of radius.
+       Every layer that paints into the screen uses this value, otherwise a
+       layer paints its own corners and pokes over the device frame. */
+    --sip-screen-radius: 51px;
     --sip-card: rgba(255, 255, 255, 0.07);
     --sip-card-strong: rgba(255, 255, 255, 0.11);
     --sip-card-border: rgba(255, 255, 255, 0.1);
@@ -184,7 +190,7 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    border-radius: 51px;
+    border-radius: var(--sip-screen-radius);
 }
 
 .sip-phone-screen {
@@ -194,7 +200,7 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    border-radius: 51px;
+    border-radius: var(--sip-screen-radius);
     background: var(--sip-screen-bg);
     box-shadow:
         0 0 0 3px #000,
@@ -260,6 +266,11 @@
     color: var(--sip-text);
     background: rgba(5, 7, 12, 0.82);
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    /* The backdrop filter paints its own rectangle and ignores the rounded
+       clip of the screen, so the status bar carries the screen radius
+       itself. Without it the frosted bar pushes a square corner over the
+       device frame at the top corners. */
+    border-radius: var(--sip-screen-radius) var(--sip-screen-radius) 0 0;
     backdrop-filter: blur(18px) saturate(1.25);
     -webkit-backdrop-filter: blur(18px) saturate(1.25);
 }
@@ -1876,12 +1887,16 @@
 
     /* Without a chassis the screen runs edge to edge, but it keeps rounded
        corners so it can never poke square corners over a rounded host. */
+    .sip-phone {
+        --sip-screen-radius: 28px;
+    }
+
     .sip-phone-screen-clip {
-        border-radius: 28px;
+        border-radius: var(--sip-screen-radius);
     }
 
     .sip-phone-screen {
-        border-radius: 28px;
+        border-radius: var(--sip-screen-radius);
         box-shadow: none;
     }
 }

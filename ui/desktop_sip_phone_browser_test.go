@@ -368,30 +368,44 @@ func TestDesktopSIPPhoneScreenCornersStayInsideDeviceFrameBrowser(t *testing.T) 
 		const device = document.querySelector('#phone .sip-phone-device');
 		const clip = document.querySelector('#phone .sip-phone-screen-clip');
 		const screen = document.querySelector('#phone .sip-phone-screen');
-		if (!device || !clip || !screen) return {ok: false, reason: 'missing phone parts'};
+		const statusBar = document.querySelector('#phone .sip-phone-statusbar');
+		if (!device || !clip || !screen || !statusBar) return {ok: false, reason: 'missing phone parts'};
 		const radius = element => parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
 		const deviceRect = device.getBoundingClientRect();
 		const clipRect = clip.getBoundingClientRect();
 		const screenRect = screen.getBoundingClientRect();
+		const statusRect = statusBar.getBoundingClientRect();
 		const deviceRadius = radius(device);
 		const clipRadius = radius(clip);
 		const screenRadius = radius(screen);
+		const statusRadius = radius(statusBar);
 		const centre = (rect, value) => [rect.left + value, rect.top + value];
 		const deviceCentre = centre(deviceRect, deviceRadius);
 		const clipCentre = centre(clipRect, clipRadius);
 		const screenCentre = centre(screenRect, screenRadius);
 		const near = (left, right) => Math.abs(left - right) <= 1;
+		// A backdrop filter paints its own rectangle and ignores the rounded
+		// clip of the screen, so the status bar has to carry the screen radius
+		// itself. Its painted arc must therefore stay inside the chassis.
+		const usedStatusRadius = Math.min(statusRadius, statusRect.height);
+		const statusCentre = centre(statusRect, usedStatusRadius);
+		const centreDistance = Math.hypot(statusCentre[0] - deviceCentre[0], statusCentre[1] - deviceCentre[1]);
 		return {
 			ok: deviceRadius > 0 && clipRadius > 0 && screenRadius > 0 &&
 				near(clipCentre[0], deviceCentre[0]) && near(clipCentre[1], deviceCentre[1]) &&
 				near(screenCentre[0], deviceCentre[0]) && near(screenCentre[1], deviceCentre[1]) &&
-				getComputedStyle(clip).overflow === 'hidden',
+				getComputedStyle(clip).overflow === 'hidden' &&
+				statusRadius > 0 && centreDistance + usedStatusRadius <= deviceRadius + 1,
 			deviceRadius,
 			clipRadius,
 			screenRadius,
+			statusRadius,
+			usedStatusRadius,
 			deviceCentre,
 			clipCentre,
 			screenCentre,
+			statusCentre,
+			centreDistance: Math.round(centreDistance * 100) / 100,
 			clipOverflow: getComputedStyle(clip).overflow
 		};
 	}`)
