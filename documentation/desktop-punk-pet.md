@@ -42,6 +42,13 @@ surface. Smooth curve weights keep the cups and curled tips attached; original
 procedural tentacle gestures layer over the body clips. The cape stays on the
 body rather than following human hands.
 
+Zombert adds seven VARCO Animate zombie clips to its thirty body movements: idle, walk, slow walk,
+twitch walk, drag run, fall and get up. They are retargeted onto its 53-joint skeleton and turned to
+face forward. Its `motions.json` may carry optional `pools` that replace the default clip choices for
+that pet only: walking mostly uses the zombie gaits, idling mostly uses zombie-idle, and falling uses
+the zombie fall clip (once, without a loop). Beats such as the greeting wave stay. Roaming speed
+follows each walking clip's measured ground speed. Other pets ship no pools and are unchanged.
+
 Eleven non-humanoids use original procedural movements matched to their
 anatomy. Buddy, Minka and Kroko preserve VARCO's native 29-joint quadruped skin
 weights. Rexi has hind legs, forelimbs, jaw and flexible tail. Purple Tentacle
@@ -60,6 +67,8 @@ textures up to 1024 pixels. Original cloud outputs,
 editable Blender sources, prompts,
 references, rig landmarks and generation hashes live under
 `assets/desktop-pets/<folder>/`; runtime exports live under `ui/3d/pets/`.
+Zombert's zombie clips are rebuilt by `node scripts/build-zombert-varco-motions.mjs` from the compact
+sources in `assets/desktop-pets/zombert/varco-motions/`; the raw VARCO downloads are never committed.
 The active VARCO models use built-in ImageGen references. Retained source
 folders include the four retired models and their original provenance. The
 retired Wall-E source used an existing sprite and a Blender reconstruction.

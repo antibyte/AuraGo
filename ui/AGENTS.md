@@ -82,6 +82,15 @@ New app-scoped prefixes must contain no `ad` substring; verify
   failure restores its OpenPets fallback. Source and licensing
   ownership: `../assets/desktop-pets/AGENTS.md`. Verify `node scripts/test-punk-pet.mjs`
   with `--pet=<folder>` for each changed pet and existing `go test ./ui -run 'DesktopPet|DesktopChat.*Pet'` checks.
+- `pet-3d.js` merges an optional `pack.pools` object from a pet's `motions.json` over its default
+  clip choices, for that pet only. Only Zombert ships pools; other pets are unchanged. Each key
+  lists clip IDs, and repetition is weight. Keys in `defaultChoices` (such as `running-left`,
+  `running-right`, `idle` and `falling`) and `idleRest` are read; other keys are ignored. IDs missing
+  from `clips` are dropped, and a key left with no valid IDs keeps its default. `running-left` also
+  becomes the roam walk pool: a pooled walk's roam speed is its clip's `groundSpeed` times 94.5, and
+  its roam distance is at most 3.2 times that speed. Beat lists such as the greeting wave are not
+  pools and stay. Verify `node scripts/test-desktop-pet-motion.mjs` and
+  `node scripts/test-punk-pet.mjs --pet=zombert`.
 
 - Sprite and 3D pets share the workspace stacking context with windows. With
   `pet.always_on_top=false` (default), the pet sits below the window layer;

@@ -4349,6 +4349,16 @@ buttons and menu popovers remain excluded from those gestures.
   `aura-drift-features.js`) owns position, warning and collision. The renderer only follows it. Models, licence and budgets belong to
   `../../../../assets/aura-drift/landmarks/AGENTS.md` and `../../../3d/aura-drift/landmarks-v1/AGENTS.md`.
   Verify `node scripts/test-aura-drift-landmarks.mjs` and `TestDesktopAuraDriftLandmarksBrowser`.
+- Zombie hazard: `aura-drift-zombie.js` owns the simulation: `AD.zombieSpot` (the spot on a straight),
+  the pure `AD.zombieSchedulePose` (seeded gaits, pauses and turns on one road half, a function of race
+  time), `AD.createZombie` and `AD.stepZombie` (flight, lying, get-up and the return to the schedule),
+  the collision `AD.zombieHit` (fling and brake; the ghost gets the same physics without events),
+  the groans `AD.zombieAmbience` and the AI nudge `AD.zombieLaneBias`. `createFeatures` places it
+  (`rules.zombie`). `aura-drift-zombie-view.js` (`AD.createZombieView`) renders
+  `race.features.zombies[0]` with the Zombert model and the seven clips from
+  `/3d/aura-drift/zombie/zombert.json`, with a procedural stand-in until both load or when they fail.
+  Model and clip contract: `../../../3d/aura-drift/zombie/AGENTS.md`. Verify
+  `node scripts/test-aura-drift-zombie.mjs` and `TestDesktopAuraDriftZombieBrowser`.
 - Audio: `aura-drift-audio-bank.js` plays the Ogg pack under `ui/3d/aura-drift/audio`
   (priority loading, sfx variants, four-layer engines per car, one generated song per biome) and
   falls back to the live Web Audio synthesis in `aura-drift-engine.js` and `aura-drift-music.js` when a

@@ -197,6 +197,35 @@ its outer legs reach over the sea wall when it walks the water-side half):
 Landmarks are 3D only. If a model cannot load, it is left out; a missing spider model is replaced
 by a simple stand-in shape. The Canvas 2D view draws the spider as a top-down shape.
 
+### The zombie
+
+Every track has one zombie: the Zombert desktop pet in its VARCO zombie clips, about 2.6 m tall. It
+stands on a straight of at least 240 m, clear of the spider loop, the start line, animal crossings,
+ramps, pads, the line and trackside furniture. Its place is fixed per track, measured along the
+track: `alpenpass` 2080 m, `wuesten-canyon` 1176 m, `neon-hafen` 1011 m, `salzsee` 2436 m,
+`wald-rallye` 1978 m, `industrie-ring` 865 m, `gletscherpass` 2615 m and `metropolis` 1677 m.
+
+- It shuffles back and forth over a stretch of about 40 m on one road half, the side picked by the
+  seed, halfway between the middle and the edge. Between steps it walks, stands still or turns,
+  following a seeded schedule of four gaits (walk, slow walk, twitch walk and drag run) and
+  stiff-idle pauses. Its pose is a fixed function of race time, so the ghost meets it exactly as the
+  recorded run did.
+- A car that closes in on it at 5 m/s or more flings it: it flies up in an arc with the fall clip,
+  lies for about a second, gets up and shuffles back onto its schedule. A parked or crawling car does
+  not fling it. Jumping over it is safe.
+- The car is braked to 60 % of its speed (80 % for a heavy car). It is not disabled or spun.
+- A hit scores 150 style points, shows the popup "Zombie bowled over!", gives the camera a small
+  shake, bursts and adds a line to the results.
+- The ghost car gets the same physics, but no events, points or tally.
+- The AI steers around a standing zombie on its half as it approaches.
+- While the player is within 80 m, a groan plays every 6 to 9 seconds.
+- With reduced motion the zombie still walks its stretch, but its limbs stop animating.
+- Modes that switch animals off also remove the zombie (`rules.zombie` follows `rules.animals`
+  unless it is set).
+
+If the model cannot load, a simple stand-in figure is drawn. Debug helpers: `AuraDriftApp.debug.zombie()`
+and `debug.warpToZombie(metresBefore, speed)`.
+
 ### Weapons
 
 Standard crates roll a weapon based on your position in the field (front, middle or back).
@@ -327,6 +356,15 @@ weather motion are removed by reduced motion.
   Its position, warning and collision are simulation in `aura-drift-features.js`; the renderer only
   follows them. Debug helpers: `AuraDriftApp.debug.landmarks()`, `debug.spider()` and
   `debug.warpToSpider(metresBefore, speed)`.
+- Zombie: the model is the desktop pet Zombert, reused from `ui/3d/pets/zombert/model.glb` (1.75 m,
+  53 joints; no second copy). `ui/3d/aura-drift/zombie/zombert.json` (about 1 MB) is a clip pack that
+  holds only the seven VARCO clips (`zombie-idle`, `zombie-walk`, `zombie-slow-walk`,
+  `zombie-twitch-walk`, `zombie-drag-run`, `zombie-fall`, `zombie-get-up`), with their ground speeds
+  and the model hash. The clips are VARCO Animate output (license PRIVATE) retargeted by
+  `scripts/build-zombert-varco-motions.mjs`; the sources and provenance are in
+  `assets/desktop-pets/zombert/varco-motions/`. `aura-drift-zombie.js` owns the position, schedule,
+  collision and sequence, and `aura-drift-zombie-view.js` only follows them. The pack contract is in
+  `ui/3d/aura-drift/zombie/AGENTS.md`.
 - Reviewed models: all eight vehicles use original ImageGen concepts reconstructed through the
   NC AI VARCO API. Softeis retains its earlier reviewed source; the other seven cars and twenty
   prominent scenery/shared objects are retained under `assets/aura-drift/reviewed/` with hashes
@@ -547,7 +585,9 @@ described by its `manifest.json`, which marks each file `own-synthesis` or with 
   `weather.splash` (3, wet-road spray at speed) and `weather.shift` (2, the sky changing).
   The giant spider adds two own-synthesis groups from `sfx-world.mjs`: `spider.cross` (3 variants,
   about 1.5 s, many legs ticking on asphalt, played with the warning) and `spider.hit` (3 variants,
-  about 1.2 s, a heavy chitin thud with a hiss).
+  about 1.2 s, a heavy chitin thud with a hiss). The zombie adds `zombie.hit` and `zombie.groan`
+  (3 variants each, own synthesis in the same file); the groan is positional, one every 6 to 9 s
+  while the player is within 80 m.
 - **Engines (about 0.66 MB):** eight cars times four layers (idle, low, mid, high), two seconds,
   mono and seamless. The player's engine crossfades the four layers by rpm with equal power and feeds
   the biome reverb bus alongside rivals, layered with car-specific `DRIVETRAIN` synthesis (turbo spool
@@ -669,7 +709,9 @@ explosion, tyre stack, wind, city and snow ambience); a
 track editor; branch shortcuts; and the browser steering test above. The landmarks and the giant
 spider have not been checked by a person in a race yet (how the spider reads at speed, and whether
 the landmarks look right from the road); the landmark models are VARCO output and their licence
-terms are recorded in `NOTICE.txt` but have not been reviewed beyond that.
+terms are recorded in `NOTICE.txt` but have not been reviewed beyond that. The zombie is new as
+well: its walk, the fling, the groan levels and the braking feel have not been checked by a person
+in a race yet.
 
 ## Verification
 
@@ -692,6 +734,10 @@ node scripts/test-aura-drift-pets.mjs
 node scripts/test-aura-drift-weather.mjs
 node scripts/test-aura-drift-banter.mjs
 node scripts/test-aura-drift-landmarks.mjs
+node scripts/test-aura-drift-zombie.mjs
+node scripts/test-zombert-varco-motions.mjs
+node scripts/test-desktop-pet-motion.mjs
+node scripts/test-punk-pet.mjs --pet=zombert
 node scripts/test-aura-drift-assets.mjs
 node scripts/test-aura-drift-audio.mjs
 node scripts/build-aura-drift-audio.mjs --check
@@ -736,6 +782,17 @@ What each group checks:
   `TestDesktopAuraDriftLandmarksBrowser` runs the live race: the models load, the spider's clips
   advance and a real collision brakes the player. Run it with
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test ./ui -run '^TestDesktopAuraDriftLandmarksBrowser$' -count=1 -v`.
+- **Zombie** (`scripts/test-aura-drift-zombie.mjs`) checks the pack's seven clips against the
+  simulation constants (gait speeds, get-up length, 2.6 m scale), placement on all eight tracks (on a
+  straight, clear of the spider, crossings, ramps, pads, furniture and destructibles, and the same for
+  every seed), a schedule that is pure, continuous, on one half and inside its stretch, the flight,
+  lying, get-up and return timing, the heavy-car and jump cases, identical ghost physics, slow cars that
+  do not fling it, the groan timing and the AI lane bias. `scripts/test-zombert-varco-motions.mjs` checks
+  the sources and provenance, loop seams, in-place hips, the pools and the game pack, and that no other
+  pet ships pools. `TestDesktopAuraDriftZombieBrowser` runs the live race: the GLB with seven clips loads
+  (not the stand-in), the mixer advances (unless reduced motion is on), and a real collision brakes the
+  car and flings the zombie. Run it with
+  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test ./ui -run '^TestDesktopAuraDriftZombieBrowser$' -count=1 -v`.
 - **Audio** checks manifest groups against the runtime contract, the engine set, aligned music
   stems, budgets and the decoded peak and loudness targets.
 - **Go tests** check registration, the three-runtime load order, the locale keys in all sixteen

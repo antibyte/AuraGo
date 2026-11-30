@@ -6,4 +6,5 @@
 - `groundSpeed` (m/s at 1.75 m) is the planted foot's backward speed; the game moves the zombie at that speed to avoid foot sliding. 0 for non-gaits.
 - The hips track keeps vertical motion only; place the model yourself. `zombie-get-up` ends standing, `zombie-fall` ends lying on its back.
 - The VARCO clips are license PRIVATE; sources live in `assets/desktop-pets/zombert/varco-motions/` (raw 24 MB GLBs are never committed; re-import with `--import <dir>`).
-- Checks: `node scripts/test-zombert-varco-motions.mjs`, `node scripts/check-zombert-varco-retarget.mjs`.
+- The renderer (`ui/js/desktop/apps/aura-drift-zombie-view.js`) loads this pack and the model. The simulation (`aura-drift-zombie.js`) keeps its own copies of the gait speeds and the get-up length (`ZOMBIE.gaits`, `getUpClip`); `scripts/test-aura-drift-zombie.mjs` fails if they drift from this pack. The pack has no `pools`: they live in the pet's `motions.json` and are merged by `pet-3d.js`.
+- Checks: `node scripts/test-zombert-varco-motions.mjs`, `node scripts/check-zombert-varco-retarget.mjs`, `node scripts/test-aura-drift-zombie.mjs`.

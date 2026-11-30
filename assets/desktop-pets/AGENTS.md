@@ -14,6 +14,12 @@ Authoring sources and reproducible animation assets for optional real-time deskt
   finger rigs, editable `source.blend` and
   `generation.json` provenance. `build_zombert.py -- --pet=<folder>` bakes the
   T-bind and maps the 53 joints to shared motion names (default: Zombert).
+- `zombert/varco-motions/` holds the compact retarget sources (about 38 to 116 KB each) for Zombert's
+  seven VARCO Animate zombie clips: `zombie_stiff_idle_looping`, `zombie_walk_looping`,
+  `zombie_slow_walk_looping`, `zombie_twitch_walk_looping`, `zombie_drag_run_1`, `falling_motion` and
+  `supine_get_up`. `provenance.json` records the VARCO flow, rig and node/task IDs, and for each clip
+  the raw file's SHA-256 and size, and its source's hash. The run was PLUS tier, 0 points, license
+  PRIVATE. `scripts/build-zombert-varco-motions.mjs` owns the retarget, the `pools` and the game pack.
 - The four chess pets (`chess-king-white`, `chess-king-black`, `chess-queen-white`, `chess-queen-black`) reuse the Generate3D meshes of `assets/chess-3d/figures/`; references and prompts stay there. Each has its own VARCO `humanoid-fingers` rig (53 joints). Their `varco-rigged.glb` and `source.blend` are local and git-ignored; `generation.json` in each folder records hashes, VARCO node/task IDs and runtime hashes. They have no 2D original and no `sprite_id`; `render_fallback_sheet.mjs --pet=<folder>` renders their OpenPets fallback sheet from their own `model.glb` and `motions.json`. The white/black pairs are ordinary separate pets, grouped by the variant map in `ui/js/desktop/core/pet-model-catalog.js`.
 - Ten non-humanoid folders retain references/prompts, VARCO source meshes,
   editable Blender sources and anatomical `rig.json` landmarks.
@@ -58,6 +64,11 @@ Authoring sources and reproducible animation assets for optional real-time deskt
 - Zombert's rigid skull region must exclude the raised fingers of the T-bind.
   Keep hands attached during greeting, sitting and pickup; retain the VARCO
   finger weights and the single connected 53-joint tree.
+- Raw VARCO downloads (the seven `zombert-anim-*.glb` files, about 24.7 MB each) are never committed;
+  only the compact sources and `provenance.json` in `zombert/varco-motions/` are. To re-import, run
+  `node scripts/build-zombert-varco-motions.mjs --import <dir>` on a directory outside the repository
+  holding the raw GLBs and `zombert-anim-zombie.json`; each file's SHA-256 must match that run record.
+  Do not commit scratch copies of the raw files.
 - Snoopy's hanging ears/skull must follow the head without capturing the raised
   arms. Preserve rigid eyes, glasses, camera housings and supporting wire/head
   surfaces when authoring creature weights; check them during pointer gaze.
@@ -110,9 +121,11 @@ Authoring sources and reproducible animation assets for optional real-time deskt
 
 ## Verification
 
-Run Blender with `--background --factory-startup --python-exit-code 1 --python assets/desktop-pets/build_model.py` for Punk. Use `build_zombert.py -- --pet=<folder>` for the nineteen active VARCO humanoids, `build_quadruped_pet.py -- --pet=<folder>` for the three quadrupeds, or `build_creature_pet.py -- --pet=<folder>` for the eight active other creatures. Then run `node scripts/build-punk-pet-motions.mjs --pet=<folder>` for humanoids, or `node scripts/build-creature-pet-motions.mjs --pet=<folder>` for non-humanoids; `scripts/pet-skeleton.mjs` loads their offline skeletons. Regenerate all eleven active procedural packs when their shared generator changes. Run `node scripts/test-punk-pet.mjs --pet=<folder>` for every changed model (default: Punk). Regenerate a model's fallback sheet with `node assets/desktop-pets/render_fallback_sheet.mjs --pet=<folder>` (needs `AURAGO_PLAYWRIGHT` or `AURAGO_CHROMIUM_EXECUTABLE`; it writes `disposable/_<folder>-pet/fallback-sheet.png`, then ffmpeg packs lossless WebP). Checks cover encoded textures, normalized skinning, motion hashes, rigid face/skull/finger separation, real WebGL movement, all picker posters and interaction/lifecycle. Existing `go test ./internal/desktop -run 'TestBundledPersonaSprites|TestInstallBundledDefaultPets|TestServiceBootstrapIncludesAllBundledDefaultPets|TestBundledPet'` and `go test ./ui -run 'DesktopPet|DesktopChat.*Pet'` cover catalog preservation and the shared runtime.
+Run Blender with `--background --factory-startup --python-exit-code 1 --python assets/desktop-pets/build_model.py` for Punk. Use `build_zombert.py -- --pet=<folder>` for the nineteen active VARCO humanoids, `build_quadruped_pet.py -- --pet=<folder>` for the three quadrupeds, or `build_creature_pet.py -- --pet=<folder>` for the eight active other creatures. Then run `node scripts/build-punk-pet-motions.mjs --pet=<folder>` for humanoids, or `node scripts/build-creature-pet-motions.mjs --pet=<folder>` for non-humanoids; `scripts/pet-skeleton.mjs` loads their offline skeletons. Regenerate all eleven active procedural packs when their shared generator changes. Run `node scripts/test-punk-pet.mjs --pet=<folder>` for every changed model (default: Punk). Regenerate a model's fallback sheet with `node assets/desktop-pets/render_fallback_sheet.mjs --pet=<folder>` (needs `AURAGO_PLAYWRIGHT` or `AURAGO_CHROMIUM_EXECUTABLE`; it writes `disposable/_<folder>-pet/fallback-sheet.png`, then ffmpeg packs lossless WebP). Checks cover encoded textures, normalized skinning, motion hashes, rigid face/skull/finger separation, real WebGL movement, all picker posters and interaction/lifecycle. Existing `go test ./internal/desktop -run 'TestBundledPersonaSprites|TestInstallBundledDefaultPets|TestServiceBootstrapIncludesAllBundledDefaultPets|TestBundledPet'` and `go test ./ui -run 'DesktopPet|DesktopChat.*Pet'` cover catalog preservation and the shared runtime. Zombert's zombie clips: `node scripts/build-zombert-varco-motions.mjs --check`
+(compares without writing), `node scripts/test-zombert-varco-motions.mjs`, and
+`node scripts/check-zombert-varco-retarget.mjs`, which poses the walk, fall and get-up clips on the pet model and compares key joints with the
+raw source (default limit 40 cm; `--max-cm=N` changes it).
 
 ## Child DOX Index
 
 None.
-- Zombert's seven VARCO zombie clips: sources in `zombert/varco-motions/`, retarget and `pools` in `scripts/build-zombert-varco-motions.mjs` (merged by `build-punk-pet-motions.mjs --pet=zombert`, which needs an esbuild that may write; or run the standalone script, which patches `motions.json` in place). `pet-3d.js` merges `pack.pools` over its defaults. Checks: `scripts/test-zombert-varco-motions.mjs`, `scripts/check-zombert-varco-retarget.mjs`.
