@@ -107,6 +107,42 @@ func TestSFXEventBound(t *testing.T) {
 	}
 }
 
+func TestSFXEventBoundFootsteps(t *testing.T) {
+	cat := sfxMiniCatalog(t)
+	story := storymaker.Story{Style: storymaker.Style{AutoSFX: true, Compose: "v3"}, Scenes: []storymaker.Scene{
+		{ID: "a", Beats: []storymaker.Beat{
+			{Do: "enter", Who: "anna"}, {Do: "walk", Who: "anna"}, {Do: "exit", Who: "anna"}, // 40 each in a v3 story with auto_sfx
+			{Do: "move", Target: "anna"}, {Do: "say", Who: "anna"}, // no walk
+		}},
+		{ID: "c", Kind: "code", Beats: []storymaker.Beat{{Do: "walk", Who: "anna"}}}, // a code scene's beats never run
+	}}
+	if got := sfxEventBound(&story, cat); got != 3*maxFootfalls {
+		t.Errorf("v3 with auto_sfx: %d, want %d", got, 3*maxFootfalls)
+	}
+	story.Style.AutoSFX = false
+	if got := sfxEventBound(&story, cat); got != 0 {
+		t.Errorf("without auto_sfx: %d", got)
+	}
+	story.Style.AutoSFX, story.Style.Compose = true, "v2"
+	if got := sfxEventBound(&story, cat); got != 0 {
+		t.Errorf("v2: %d", got)
+	}
+}
+
+func TestMaxFootfallsMatchesWalk(t *testing.T) {
+	src, err := os.ReadFile(filepath.Join(uiDirForTests, "js", "storymaker", "walk.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`MAX_FOOTFALLS\s*=\s*([0-9]+)`).FindSubmatch(src)
+	if m == nil {
+		t.Fatal("walk.js has no MAX_FOOTFALLS")
+	}
+	if n, err := strconv.Atoi(string(m[1])); err != nil || n != maxFootfalls {
+		t.Fatalf("walk.js MAX_FOOTFALLS %s, maxFootfalls %d", m[1], maxFootfalls)
+	}
+}
+
 func TestMaxRhythmFactorMatchesMotion(t *testing.T) {
 	src, err := os.ReadFile(filepath.Join(uiDirForTests, "js", "storymaker", "motion.js"))
 	if err != nil {

@@ -323,9 +323,11 @@ func parseReport(body []byte, want reportExpect) (compileReport, *reportRefusal)
 
 // sfxEventBound is the sfx share of MaxEvents: one event per sfx beat, for a pattern
 // floor(max(duration, default duration at the largest rhythm)/smallest spacing)+1, and one per show
-// with entry pop when auto_sfx is on. The beats of a code scene never run.
+// with entry pop when auto_sfx is on, and in a v3 story with auto_sfx maxFootfalls per enter, exit and walk beat (the footsteps:
+// an upper bound that does not look at the floor's surface). The beats of a code scene never run.
 func sfxEventBound(s *storymaker.Story, cat *storymaker.Catalog) int {
 	n := 0
+	steps := s.Style.AutoSFX && storymaker.ComposeLevel(s.Style.Compose) >= 3
 	for i := range s.Scenes {
 		if s.Scenes[i].Kind == "code" {
 			continue
@@ -337,6 +339,8 @@ func sfxEventBound(s *storymaker.Story, cat *storymaker.Catalog) int {
 				n += sfxBeatBound(b, cat)
 			case b.Do == "show" && b.Entry == "pop" && s.Style.AutoSFX:
 				n++
+			case steps && (b.Do == "enter" || b.Do == "exit" || b.Do == "walk"):
+				n += maxFootfalls
 			}
 		}
 	}
@@ -372,3 +376,5 @@ func checkSFXEvents(events []reportAudioEvent, cat *storymaker.Catalog) string {
 }
 
 const maxRhythmFactor = 1.25 // pinned against RHYTHM in motion.js by a test
+
+const maxFootfalls = 40 // the footsteps of one walking beat; pinned against MAX_FOOTFALLS in walk.js by a test
