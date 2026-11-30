@@ -230,7 +230,7 @@
                 const id = explicitClip
                     || ((next === 'running-left' || next === 'running-right') && pendingRoam?.clip)
                     || pickClip(choices[next] || choices.idle, false);
-                const forceLoop = ['running-left', 'running-right', 'dragging', 'falling'].includes(next) || id === 'shiver';
+                const forceLoop = ['running-left', 'running-right', 'dragging'].includes(next) || (next === 'falling' && id === 'freefall') || id === 'shiver';
                 const fade = ['dragging', 'falling', 'landing'].includes(next) ? .18 : .28;
                 startClip(id, { forceLoop, fade, restart: true });
             }

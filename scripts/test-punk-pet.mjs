@@ -207,6 +207,39 @@ try{
     })()`);
     assert.ok(roaming.refreshes>10&&roaming.distance>20&&roaming.progress>2,'Desktop refreshes must preserve autonomous walking');
     assert.match(roaming.state,/^running-/);assert.ok(['walk-female','walk-happy','jog','run-female'].includes(roaming.clip));
+    {
+        // planRoam picks from the pack's pools (zombert) or the stock gaits, and a pooled gait walks at its measured ground speed.
+        await evaluate(`(async()=>{const o=AuraPunkPet3D.create;AuraPunkPet3D.create=async(...a)=>{const p=await o(...a);window.petInst=p;return p;};changePet('${spritePetId}');await new Promise(r=>setTimeout(r,200));changePet('${modelPetId}');await until(()=>window.petInst&&PetRuntime.inspect3D()?.frames>3,'instance');AuraPunkPet3D.create=o;})()`);
+        const pools=pack.pools?.['running-left'];
+        const speeds=Object.fromEntries(pack.clips.filter(c=>c.groundSpeed>0).map(c=>[c.id,c.groundSpeed]));
+        const plans=await evaluate(`(()=>{const out=[],random=Math.random;try{for(const r of [.05,.15,.3,.45,.6,.75,.9,.97]){Math.random=()=>r;const plan=petInst.planRoam({startX:600,startY:300,w:192,h:208,gravity:true,floorTop:800,clamp:b=>b});petInst.setState('running-left');out.push({r,clip:document.querySelector('canvas').dataset.clip,dx:Math.abs(plan.deltaX),ms:petInst.duration('running-left')});}}finally{Math.random=random;}return out;})()`);
+        const stock=['walk-female','walk-happy','jog','run-female'];
+        for(const plan of plans){
+            if(!pools){assert.ok(stock.includes(plan.clip),'A pet without pools keeps the stock gaits: '+plan.clip);continue;}
+            assert.ok(pools.includes(plan.clip),'A roam must pick a pooled gait: '+plan.clip);
+            const speed=speeds[plan.clip]?speeds[plan.clip]*94.5:92;
+            assert.ok(plan.dx<=speed*3.2+1,'Distance must fit the gait speed: '+JSON.stringify(plan));
+            assert.equal(plan.ms,Math.round(Math.min(3200,Math.max(1200,plan.dx/speed*1000))),'Duration must follow the gait ground speed: '+JSON.stringify(plan));
+        }
+        if(pools)assert.ok(new Set(plans.map(p=>p.clip)).size>=3&&plans.some(p=>p.clip.startsWith('zombie-')),'Roams must vary across the zombie gaits');
+        await evaluate(`petInst.setState('falling');`);await new Promise(r=>setTimeout(r,250));
+        assert.equal(await evaluate(`document.querySelector('canvas').dataset.clip`),pools?'zombie-fall':'freefall');
+        const dir=process.env.PET_SHOTS;
+        if(dir&&pet==='zombert'){
+            mkdirSync(dir,{recursive:true});await evaluate(`window.realMatchMedia=window.matchMedia;window.matchMedia=()=>({matches:true,addEventListener(){},removeEventListener(){}})`);
+            const clipShot=async(name,state,clipId,ms)=>{await evaluate(`petInst.setState(${JSON.stringify(state)},${JSON.stringify(clipId)})`);await new Promise(r=>setTimeout(r,ms));const used=await evaluate(`document.querySelector('canvas').dataset.clip`);assert.equal(used,clipId);await shot(name);writeFileSync(resolve(dir,name+'.png'),readFileSync(resolve(scratch,name+'.png')));};
+            await clipShot('zombie-walk-1','running-left','zombie-walk',700);
+            await clipShot('zombie-walk-2','running-left','zombie-walk',1700);
+            await clipShot('zombie-twitch-walk','running-left','zombie-twitch-walk',1500);
+            await clipShot('zombie-drag-run','running-left','zombie-drag-run',900);
+            await clipShot('zombie-idle','working','zombie-idle',1200);
+            await clipShot('zombie-fall-mid','falling','zombie-fall',3500);
+            await clipShot('zombie-get-up-start','landing','zombie-get-up',150);
+            await clipShot('zombie-get-up-middle','landing','zombie-get-up',2600);
+            await clipShot('greeting','waving','greeting',1400);
+        }
+        await evaluate(`if(window.realMatchMedia)window.matchMedia=window.realMatchMedia;petInst.setState('idle');PetRuntime.setReaction('idle');`);
+    }
     await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:10,y:150});
     await evaluate(`until(()=>PetRuntime.inspect3D().gaze[0]<-.2,'left pointer gaze')`);const left=await evaluate('PetRuntime.inspect3D().gaze[0]');
     await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:1250,y:150});
