@@ -790,7 +790,7 @@
                 if (!race) return null;
                 const sp = race.features && race.features.spiders && race.features.spiders[0];
                 const rs = renderer && renderer.stats ? renderer.stats() : null;
-                const pick = sp && { id: sp.id, s: sp.s, x: sp.x, y: sp.y, psi: sp.psi, lateral: sp.lateral, dir: sp.dir, state: sp.state, speed: sp.speed, half: sp.half, meet: sp.meet, side: sp.side, hitAt: sp.hitAt };
+                const pick = sp && { id: sp.id, s: sp.s, x: sp.x, y: sp.y, psi: sp.psi, lateral: sp.lateral, dir: sp.dir, state: sp.state, speed: sp.speed, Lh: sp.Lh, o: sp.o, onHalf: sp.onHalf, hitAt: sp.hitAt };
                 return { spot: AD.spiderSpot(race.track), feature: pick || null, render: rs && rs.spider || null };
             },
             /* Player metresBefore on the track before the spider spot (default 120 m), speed in m/s (default 0). */

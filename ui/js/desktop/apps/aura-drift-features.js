@@ -25,7 +25,7 @@
     const ANIMAL_HIT_Z = 2.2;
     const TROT_TIME = 2.5;
     /* The giant spider: walks across the road, waits at the verge, turns around and walks back. */
-    const SPIDER = { speed: 6, slow: 4, fast: 16, trigger: 450, turn: 1.6, margin: 13, bodyLength: 15.86, bodyRadius: 2.93, cooldown: 1.6, jump: 3.2 };
+    const SPIDER = { speed: 6, loop: 55, warn: 250, bodyLength: 15.86, bodyRadius: 2.93, cooldown: 1.6, jump: 3.2 };
     const SMALL_ANIMALS = { sheep: true, penguin: true, crab: true };
     const ANIMALS = AD.ANIMAL_FOR_BIOME || {
         alpine: 'cow', desert: 'llama', harbour: 'crab', salt: 'cow',
@@ -192,15 +192,15 @@
         if (rules.spider !== undefined ? rules.spider : rules.animals !== false) {
             const spot = AD.spiderSpot(track);
             if (spot !== null) {
-                const p = AD.pointAt(track, spot);
-                const half = p.halfWidth + SPIDER.margin;
+                const loop = spiderLoop(track, spot);
+                const len = 4 * loop.Lh + 2 * Math.PI * loop.o;
                 const sp = {
-                    id: 0, type: 'spider', kind: 'spider', s: spot, ax: p.x, ay: p.y, nx: p.nx, ny: p.ny, x: p.x, y: p.y,
-                    half: half, road: p.halfWidth, seedKey: base + '/spider/', count: 0, armed: true, met: false, turnT: 0, lastT: -1,
-                    side: 1, meet: 0, lateral: 0, dir: 1, psi: 0, state: 'idle', speed: 0, hitAt: -99, hitBy: {}
+                    id: 0, type: 'spider', kind: 'spider', s: spot, Lh: loop.Lh, o: loop.o, len: len, period: len / SPIDER.speed,
+                    phase: fs.rng() * len / SPIDER.speed, armed: true, lastT: -1, x: 0, y: 0, psi: 0, lateral: 0, dir: 1, onHalf: 1,
+                    state: 'walk', speed: SPIDER.speed, hitAt: -99, hitBy: {}
                 };
-                settleSpider(sp, AD.hashString(base + '/spider') % 2 ? 1 : -1);
-                fs.spiders.push(add(sp));
+                poseSpider(track, sp, 0);
+                fs.spiders.push(sp);
             }
         }
 
@@ -217,7 +217,7 @@
                 if (fs.ramps.some(r => wrapDist(r.s, s, length) < 70)) continue;
                 if (fs.pads.some(p => wrapDist(p.s, s, length) < 40)) continue;
                 if (fs.crossings.some(x => wrapDist(x.s, s, length) < 60)) continue;
-                if (fs.spiders.some(x => wrapDist(x.s, s, length) < 30)) continue;
+                if (fs.spiders.some(x => wrapDist(x.s, s, length) < x.Lh + x.o + 15)) continue;
                 if (placed.some(p => wrapDist(p, s, length) < 40)) continue;
                 placed.push(s);
                 const kind = DESTRUCT_KINDS[Math.floor(rng() * DESTRUCT_KINDS.length)];
@@ -254,24 +254,52 @@
 
     /* Where the spider lives: the middle of a straight of 240 m or more, clear of the line and of
        every crossing, ramp and pad. Track-only (no seed); null when the track has no such straight. */
+    /* The loop's half length Lh and lateral offset o at s0 (the body stays on the road, so never over the harbour sea), shrunk to fit inside the straight window; null if it cannot. */
+    function spiderLoop(track, s) {
+        const road = AD.pointAt(track, s).halfWidth, o = clamp(0.55 * road, 4, road - 2);
+        const w = AD.straightWindows(track, 240).find(win => s > win.from && s < win.to);
+        const Lh = w ? Math.min(SPIDER.loop, Math.min(s - w.from, w.to - s) - 8 - o) : 0;
+        return Lh >= 20 ? { Lh: Lh, o: o, road: road } : null;
+    }
+    AD.spiderLoop = spiderLoop;
+    /* Pose on the loop at race time t, written into out (x, y, psi, lateral, dir, onHalf). */
+    function poseSpider(track, sp, t, out) {
+        out = out || sp;
+        const Lh = sp.Lh, o = sp.o, a = Lh * 2, u = Math.PI * o;
+        let d = (((t + sp.phase) % sp.period) + sp.period) % sp.period * SPIDER.speed;
+        let pu, pl, du, dl;
+        if (d < a) { pu = -Lh + d; pl = o; du = 1; dl = 0; }
+        else if ((d -= a) < u) { const f = d / o; pu = Lh + o * Math.sin(f); pl = o * Math.cos(f); du = Math.cos(f); dl = -Math.sin(f); }
+        else if ((d -= u) < a) { pu = Lh - d; pl = -o; du = -1; dl = 0; }
+        else { const f = (d - a) / o; pu = -Lh - o * Math.sin(f); pl = -o * Math.cos(f); du = -Math.cos(f); dl = Math.sin(f); }
+        const p = AD.pointAt(track, sp.s + pu);
+        out.x = p.x + p.nx * pl; out.y = p.y + p.ny * pl;
+        out.psi = Math.atan2(du * p.ty + dl * p.ny, du * p.tx + dl * p.nx);
+        out.lateral = pl; out.dir = du >= 0 ? 1 : -1; out.onHalf = pl >= 0 ? 1 : -1;
+        return out;
+    }
+    AD.poseSpider = poseSpider;
     const spotCache = new WeakMap();
+    let spotBusy = false;
     AD.spiderSpot = function (track) {
         if (spotCache.has(track)) return spotCache.get(track);
+        /* Re-entered through furnitureProps -> createFeatures: that fs needs no spider. */
+        if (spotBusy) return null;
+        spotBusy = true;
+        try { return findSpiderSpot(track); } finally { spotBusy = false; }
+    };
+    function findSpiderSpot(track) {
         const length = track.length;
         const fs = AD.createFeatures(track, track.seed, { spider: false, crates: false, destructibles: false });
+        const furniture = typeof AD.furnitureProps === 'function' ? AD.furnitureProps(track) : [];
         const clear = s => wrapDist(s, 0, length) >= 150 &&
             fs.crossings.every(c => wrapDist(c.s, s, length) >= 200) &&
             fs.ramps.every(r => wrapDist(r.s, s, length) >= 150) &&
-            fs.pads.every(p => wrapDist(p.s, s, length) >= 80) && dry(s);
-        /* On the harbour the spider must never stand in the sea: both waiting spots and the footprint around them. */
-        const dry = s => {
-            if (track.biomeId !== 'harbour' || typeof AD.propSide !== 'function') return true;
-            const p = AD.pointAt(track, s), half = p.halfWidth + SPIDER.margin;
-            for (const side of [-1, 1]) for (const d of [-10, 0, 10]) for (const e of [-10, 0, 10]) {
-                const off = side * (half + e), x = p.x + p.nx * off + p.tx * d, y = p.y + p.ny * off + p.ty * d;
-                if (AD.propSide(track, 'harbour', x, y) === 'water') return false;
-            }
-            return true;
+            fs.pads.every(p => wrapDist(p.s, s, length) >= 80) && loopClear(s);
+        /* The loop corridor needs room and no trackside furniture (arches, signs, stands) inside it. */
+        const loopClear = s => {
+            const loop = spiderLoop(track, s);
+            return loop !== null && furniture.every(f => wrapDist(f.s, s, length) >= loop.Lh + loop.o + 12);
         };
         const windows = AD.straightWindows(track, 240).sort((a, b) => (b.to - b.from) - (a.to - a.from));
         let spot = null;
@@ -284,62 +312,29 @@
         }
         spotCache.set(track, spot);
         return spot;
-    };
-
-    /* The spider is a small state machine advanced by the trigger car (the human player of race.features, or
-       the ghost of its own fs): idle at a verge facing the road -> walk across -> turn 180 degrees -> idle on the
-       other side. It starts walking so that it meets the approaching trigger car on the road. */
-    const smooth = k => k * k * (3 - 2 * k);
-    const heading = (sp, dir) => Math.atan2(sp.ny, sp.nx) + (dir < 0 ? Math.PI : 0);
-    function placeSpider(sp) {
-        sp.x = sp.ax + sp.nx * sp.lateral;
-        sp.y = sp.ay + sp.ny * sp.lateral;
     }
-    /* A new waiting spot: idle on `side`, facing the road, with the offset where the next crossing will meet the car. */
-    function settleSpider(sp, side) {
-        sp.side = side; sp.dir = -side; sp.lateral = side * sp.half; sp.state = 'idle'; sp.speed = 0;
-        sp.psi = AD.wrapAngle(heading(sp, sp.dir));
-        const rng = AD.rng(AD.hashString(sp.seedKey + sp.count));
-        sp.meet = (rng() * 2 - 1) * 0.35 * sp.road;
-        placeSpider(sp);
+
+    /* The spider walks a closed loop along the road at its spot: leg A forward on one road half, a U-turn across
+       the road centre, leg B back on the other half, a U-turn back. The pose is a pure function of race time. */
+    function warnSpider(race, sp, car) {
+        if (race.time === sp.lastT) return;
+        sp.lastT = race.time;
+        const v = car.v, length = race.track.length, reach = sp.Lh + sp.o;
+        const ds = ((sp.s - reach - AD.sampleTrack(race.track, v.x, v.y).s) % length + length) % length;
+        if (!sp.armed) {
+            if (ds > length * 0.5 && ds < length - 2 * reach) sp.armed = true;
+            return;
+        }
+        if (!v.out && v.vx > 1 && ds > 0 && ds < SPIDER.warn) {
+            sp.armed = false;
+            AD.emit(race, 'spider_cross', { x: sp.x, y: sp.y, feature: sp.id });
+        }
     }
     function isTrigger(race, actor, fs) {
         if (fs !== race.features) return !!actor.ghost;
         if (actor.ghost) return false;
         const human = race.cars && race.cars.find(c => c.isPlayer);
         return actor === (human || (race.cars && race.cars[0]));
-    }
-    function stepSpider(race, sp, car) {
-        if (race.time === sp.lastT) return;
-        const dt = sp.lastT < 0 ? AD.STEP : clamp(race.time - sp.lastT, 0, 0.1);
-        sp.lastT = race.time;
-        const track = race.track, v = car.v, length = track.length;
-        const ds = ((sp.s - AD.sampleTrack(track, v.x, v.y).s) % length + length) % length;
-        const moving = !v.out && v.vx > 1;
-        const eta = ds / Math.max(v.vx, 8);
-        if (!sp.armed && ds > length * 0.5) sp.armed = true;
-        if (sp.state === 'idle') {
-            if (!sp.armed || !moving || ds <= 0 || ds >= SPIDER.trigger) return;
-            if (eta > Math.abs(sp.meet - sp.lateral) / SPIDER.speed) return;
-            sp.armed = false; sp.state = 'walk'; sp.speed = SPIDER.speed; sp.met = false;
-            AD.emit(race, 'spider_cross', { x: sp.x, y: sp.y, feature: sp.id });
-        } else if (sp.state === 'walk') {
-            if (!sp.met) {
-                const remain = (sp.meet - sp.lateral) * sp.dir;
-                if (remain <= 0.01) sp.met = true;
-                else if (moving && ds > 0 && ds < SPIDER.trigger) sp.speed = clamp(remain / Math.max(eta, 0.1), SPIDER.slow, SPIDER.fast);
-            }
-            sp.lateral += sp.dir * sp.speed * dt;
-            if ((-sp.side * sp.half - sp.lateral) * sp.dir <= 0) {
-                sp.lateral = -sp.side * sp.half; sp.state = 'turn'; sp.speed = 0; sp.turnT = 0;
-            }
-            placeSpider(sp);
-        } else {
-            sp.turnT += dt;
-            const k = clamp(sp.turnT / SPIDER.turn, 0, 1);
-            sp.psi = AD.wrapAngle(heading(sp, sp.dir) + Math.PI * smooth(k));
-            if (k >= 1) { sp.count++; settleSpider(sp, -sp.side); }
-        }
     }
 
     /* Animal pose before any hit: a pure function of race time. */
@@ -368,6 +363,8 @@
         const dt = fs.stamp < 0 ? AD.STEP : clamp(race.time - fs.stamp, 0, 0.1);
         fs.stamp = race.time;
         const t = race.time, track = race.track;
+
+        for (const sp of fs.spiders) poseSpider(track, sp, t);
 
         for (const d of fs.destructibles) {
             if (d.state !== 'flying') continue;
@@ -598,7 +595,7 @@
         if (!fs) return;
         advance(race, fs);
         const v = actor.v;
-        if (fs.spiders.length && isTrigger(race, actor, fs)) for (const sp of fs.spiders) stepSpider(race, sp, actor);
+        if (fs.spiders.length && isTrigger(race, actor, fs)) for (const sp of fs.spiders) warnSpider(race, sp, actor);
         if (v.out) return;
         if (v.airborne && v.onRamp >= 0) v.onRamp = -1;
         if (v.onRamp >= 0) {
@@ -606,6 +603,7 @@
             if (ramp) rampStep(race, actor, ramp); else clearRamp(v);
         }
         const track = race.track;
+        for (const sp of fs.spiders) spiderStep(race, actor, sp);
         const sample = AD.sampleTrack(track, v.x, v.y);
         const centre = bucketOf(track, sample.s);
         for (let n = -1; n <= 1; n++) {
@@ -617,7 +615,6 @@
                     case 'pad': padStep(race, actor, f, fs); break;
                     case 'crate': crateStep(race, actor, f); break;
                     case 'animal': animalStep(race, actor, fs, f); break;
-                    case 'spider': spiderStep(race, actor, f); break;
                     case 'destructible': smashStep(race, actor, f); break;
                 }
             }
@@ -640,11 +637,9 @@
         const free = v.car.quirk === 'sturdy' || v.car.quirk === 'heavy';
         for (const sp of fs.spiders) {
             const ds = ((sp.s - sample.s) % length + length) % length;
-            if (ds < 20 || ds > 90) continue;
-            /* Where the spider will be when the car gets there: it keeps walking at its current speed. */
-            let lateral = sp.lateral;
-            if (sp.state === 'walk') lateral = clamp(sp.lateral + sp.dir * sp.speed * ds / Math.max(12, v.vx), -sp.half, sp.half);
-            if (Math.abs(lateral) > sample.halfWidth + 4) continue;
+            if (ds < 10 || ds > 150) continue;
+            /* Where the spider will be when the car reaches the middle of its loop. */
+            const lateral = poseSpider(race.track, sp, race.time + ds / Math.max(12, v.vx), {}).lateral;
             const gap = lateral - sample.offset;
             if (Math.abs(gap) < 8) push += (gap >= 0 ? -1 : 1) * 3;
         }

@@ -53,6 +53,7 @@ func TestDesktopAuraDriftLandmarksBrowser(t *testing.T) {
         const s=AuraDriftApp.debug.spider();
         if(!s.feature||!s.render)return 'no spider: '+JSON.stringify(s);
         const r=s.render;
+        if(s.feature.state!=='walk'||r.state!=='walk')return 'spider is not walking on the road: '+JSON.stringify(s);
         if(r.failed!==0||r.loaded!==1||r.standIn||r.clips!==3)return 'spider is not the GLB with three clips: '+JSON.stringify(r);
         return 'ok';
     }`).Str()
@@ -70,7 +71,7 @@ func TestDesktopAuraDriftLandmarksBrowser(t *testing.T) {
 	}
 	shot("spider-waiting")
 
-	// Real collision: the approaching player wakes the spider, which crosses to meet the car on the road.
+	// Real collision: the spider walks its loop along the road; a car driving on its half is hit.
 	result = page.MustEval(`async()=>{
         const d=AuraDriftApp.debug, AD=AuraDriftCore, race=d.race(), car=race.cars[0];
         d.freeze(true);
@@ -80,8 +81,8 @@ func TestDesktopAuraDriftLandmarksBrowser(t *testing.T) {
         window.__events.length=0;
         let prev=car.v.vx,drop=null,mid=null;
         for(let i=0;i<Math.round(8/AD.STEP)&&!drop;i++){
-            /* The test car holds its line (the road bends slightly) on the offset where the spider will meet it. */
-            const at=AD.sampleTrack(race.track,car.v.x,car.v.y),road=AD.pointAt(race.track,at.s),meet=d.spider().feature.meet;
+            /* The test car holds its line on the road half the spider is walking on (the road bends slightly). */
+            const at=AD.sampleTrack(race.track,car.v.x,car.v.y),road=AD.pointAt(race.track,at.s),meet=d.spider().feature.lateral;
             car.v.x+=road.nx*(meet-at.offset);car.v.y+=road.ny*(meet-at.offset);car.v.psi=Math.atan2(road.ty,road.tx);car.v.vy=0;car.v.r=0;
             prev=car.v.vx;
             d.fastForward(AD.STEP,{renderEvery:100000});
