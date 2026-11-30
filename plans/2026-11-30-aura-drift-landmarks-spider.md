@@ -13,6 +13,12 @@ Review fixes changed two rules: the ghost gets the same spider physics as the re
 stay off), and the spider needs dry ground at both waiting spots, so Neon Harbour (sea along one road edge on the
 whole track) has no spider; its highlight is the sea serpent.
 
+**Play-test fix (same evening):** "die spinne ist schon über die straße hinweg gelaufen wenn man ankommt" — the
+race-time cycle of section 3 was replaced by a trigger: the spider waits at a verge until the player (or, in the ghost's
+own feature set, the ghost) approaches, then starts so it meets the player at a seeded offset within ±0.35 of the
+half width, adapting its speed (4–16 m/s); `spider_cross` fires at the start; it re-arms once the player has passed.
+The "pure function of race time" and "3 s before each walking phase" rules of section 3 no longer apply.
+
 ## 1. Models (7 shipped, 3 dropped)
 
 | id | role | biome / where | target size | runtime motion |

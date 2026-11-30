@@ -177,8 +177,13 @@ straight of at least 240 m, away from the start line, the animal crossings, ramp
 both of its waiting spots are on dry ground. It crosses the road
 the way the animal herds do, but it is one large hazard:
 
-- It walks across the whole road, waits at the far verge, turns round and walks back. The HUD
-  warning slot shows "spider ahead" with the distance about three seconds before each crossing.
+- It waits at one verge until the player approaches, then starts across so that it is on the road
+  when the player gets there: it aims at a meeting point between the middle and about a third of
+  the road to either side (it varies from crossing to crossing) and walks faster, up to 16 m/s,
+  when the player is fast. The HUD warning slot shows "spider ahead" with the distance as soon as
+  it sets off. It reaches the far verge, turns round and waits there for the next approach, so on
+  the next lap it comes back from the other side. AI cars do not trigger it; the ghost triggers
+  its own spider exactly as the recorded run did.
   The AI steers away from it when it is 20 to 90 m ahead.
 - Driving into its body slows the car sharply (to about a third of its speed, or half for a heavy
   car), disables the car for about a second and spins it. The car is pushed clear, a popup shows

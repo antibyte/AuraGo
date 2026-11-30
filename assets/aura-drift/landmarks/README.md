@@ -1,8 +1,8 @@
 # Aura Drift landmarks and giant spider
 
 This kit makes the seven large models that the Aura Drift race uses beside the road: six
-landmarks (one per biome, glacier and metro have none) and one giant spider that crosses every
-track. The models are image-to-3D meshes from VARCO, so they are not covered by the MIT licence
+landmarks (one per biome, glacier and metro have none) and one giant spider that crosses the road
+in front of the approaching player on every track except Neon Harbour. The models are image-to-3D meshes from VARCO, so they are not covered by the MIT licence
 of the rest of the model kit. The runtime pack is `ui/3d/aura-drift/landmarks-v1/`; its licence
 notice is `NOTICE.txt` there. Read [`AGENTS.md`](AGENTS.md) for the contracts that the tests check.
 
