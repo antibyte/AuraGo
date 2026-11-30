@@ -172,6 +172,10 @@
             narration(id) { return json('GET', '/projects/' + encodeURIComponent(id) + '/narration'); },
             // {job}: 202 a new job, 200 the job already running, 200 {job: null} when nothing is missing
             narrate(id) { return json('POST', '/projects/' + encodeURIComponent(id) + '/narrate'); },
+            // {choice, default, fallback, providers, agent}: the models the AI author can use and the saved choice; works read-only
+            agentModels() { return json('GET', '/agent/model'); },
+            // saves the model of the AI author ({provider, model}; empty strings are the default) and answers like agentModels
+            setAgentModel(choice) { return json('PUT', '/agent/model', { headers: jsonHeaders(), body: JSON.stringify(choice) }); },
             // {project_id, job}: a new agent job. With project_id it writes that blank project, without it the server creates one.
             agentStart(spec) { return json('POST', '/agent/jobs', { headers: jsonHeaders(), body: JSON.stringify(spec) }); },
             // {job}: an agent job that changes the story of this project

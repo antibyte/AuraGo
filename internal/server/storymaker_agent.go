@@ -39,26 +39,35 @@ type storymakerAgentRoute struct {
 	compact bool
 	text    bool
 	vision  bool // the model can see pictures: it gets the screenshot tool
+	// fallback: the chosen provider is gone or no longer answers general chat, so the job uses the main route.
+	fallback bool
+}
+
+// storymakerAgentChoice is the provider and model a job uses. A provider that is not configured, or not
+// available for general chat, falls back to the main route ("", "") and reports fallback.
+func storymakerAgentChoice(cfg *config.Config, provider, model string) (string, string, bool) {
+	provider, model = strings.TrimSpace(provider), strings.TrimSpace(model)
+	if provider == "" {
+		return "", model, false
+	}
+	if entry := cfg.FindProvider(provider); entry == nil || !config.ProviderUsageAllowsGeneralChat(entry) {
+		return "", "", true
+	}
+	return provider, model, false
 }
 
 // storymakerAgentResolveRoute pins the route like Game Maker when a provider or model is named, and
-// otherwise keeps the main route with its configured failover (decision 16). Every error is a *render.JobError.
+// otherwise keeps the main route with its configured failover (decision 16). A chosen provider that is
+// no longer usable falls back to the main route (storymakerAgentChoice). Every error is a *render.JobError.
 func (s *Server) storymakerAgentResolveRoute(provider, model string) (*storymakerAgentRoute, error) {
 	cfg, err := normalizedStorymakerConfig(s)
 	if err != nil {
 		return nil, render.Fail(render.CodeModelError, "The Storymaker configuration is invalid.")
 	}
-	providerID := strings.TrimSpace(firstNonEmpty(provider, cfg.Storymaker.Agent.Provider))
-	modelID := strings.TrimSpace(firstNonEmpty(model, cfg.Storymaker.Agent.Model))
+	providerID, modelID, fallback := storymakerAgentChoice(cfg,
+		firstNonEmpty(provider, cfg.Storymaker.Agent.Provider), firstNonEmpty(model, cfg.Storymaker.Agent.Model))
 	if providerID != "" {
-		entry := cfg.FindProvider(providerID)
-		if entry == nil {
-			return nil, render.Fail(render.CodeModelError, "The Storymaker provider %q is not configured.", providerID)
-		}
-		if !config.ProviderUsageAllowsGeneralChat(entry) {
-			return nil, render.Fail(render.CodeModelError, "The Storymaker provider %q is not available for general chat.", providerID)
-		}
-		cfg = llm.TaskProviderConfig(cfg, *entry)
+		cfg = llm.TaskProviderConfig(cfg, *cfg.FindProvider(providerID))
 	}
 	if modelID != "" {
 		cfg.LLM.Model = modelID
@@ -82,8 +91,9 @@ func (s *Server) storymakerAgentResolveRoute(provider, model string) (*storymake
 		client:  client,
 		compact: gameMakerRouteIsSmall(gameMakerRouteLimits(cfg)),
 		// Never set cfg.LLM.UseNativeFunctions here: this is the policy the loop computes itself.
-		text:   !agent.BuildToolingPolicy(cfg, "").UseNativeFunctions,
-		vision: vision,
+		text:     !agent.BuildToolingPolicy(cfg, "").UseNativeFunctions,
+		vision:   vision,
+		fallback: fallback,
 	}, nil
 }
 
@@ -695,6 +705,9 @@ func (s *Server) newStorymakerAgentJob(ctx context.Context, rt *storymakerRuntim
 		p.Kind = storymaker.AgentKindCreate
 	}
 	logger := s.storymakerMusicLogger()
+	if route.fallback {
+		logger.Warn("[Storymaker] The chosen provider is not available; the agent job uses the main model", "job_id", job.ID, "provider", p.Provider, "model", cfg.LLM.Model)
+	}
 	project, err := rt.projects.Get(ctx, job.ProjectID)
 	if err != nil {
 		logger.Warn("[Storymaker] The agent job could not read its project", "job_id", job.ID, "error", err)

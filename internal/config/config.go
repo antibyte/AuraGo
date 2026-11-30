@@ -3422,7 +3422,28 @@ func SaveCorePersonality(path, name string) error {
 	return saveConfigScalar(path, []string{"personality", "core_personality"}, name)
 }
 
+// SaveStorymakerAgentModel changes only storymaker.agent.provider and storymaker.agent.model in the existing
+// YAML file, in one write. Empty values select the main route (StorymakerAgentConfig).
+func SaveStorymakerAgentModel(path, provider, model string) error {
+	return saveConfigScalars(path, []configScalar{
+		{field: []string{"storymaker", "agent", "provider"}, value: provider},
+		{field: []string{"storymaker", "agent", "model"}, value: model},
+	})
+}
+
+// configScalar is one string field of a narrow config update.
+type configScalar struct {
+	field []string
+	value string
+}
+
 func saveConfigScalar(path string, field []string, value string) error {
+	return saveConfigScalars(path, []configScalar{{field: field, value: value}})
+}
+
+// saveConfigScalars writes the given string fields into the existing YAML file and leaves every other
+// field as it is.
+func saveConfigScalars(path string, fields []configScalar) error {
 	configSaveMu.Lock()
 	defer configSaveMu.Unlock()
 
@@ -3434,8 +3455,10 @@ func saveConfigScalar(path string, field []string, value string) error {
 	if err := yaml.Unmarshal(data, &root); err != nil {
 		return fmt.Errorf("parse config for field update: %w", err)
 	}
-	if err := setYAMLPathValue(&root, field, value); err != nil {
-		return fmt.Errorf("set config field: %w", err)
+	for _, f := range fields {
+		if err := setYAMLPathValue(&root, f.field, f.value); err != nil {
+			return fmt.Errorf("set config field: %w", err)
+		}
 	}
 	var output bytes.Buffer
 	encoder := yaml.NewEncoder(&output)

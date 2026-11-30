@@ -104,7 +104,105 @@
         return scene.kind !== 'code' && !String(scene.narration || '').trim() && empty(scene.actors) && empty(scene.props) && empty(scene.beats);
     }
 
-    // The length and language controls of a new film. prefix makes the ids and the data-stm names.
+    // The AI model of the author: the default route or a model of a configured chat provider. The choice is saved on the server
+    // (storymaker.agent.provider and .model), so every author job uses it, the ones the chat starts included. A saved provider that is
+    // gone shows as unavailable while the jobs use the default model. inst needs api and may have setAgentStatus(agent).
+    function createModelField(inst, prefix) {
+        const { el } = S;
+        const t = inst.t;
+        const SEP = '\n';
+        const id = inst.domId(prefix + '-model');
+        const select = el('select', { class: 'stm-select', id, title: t('storymaker.agent.model_help'), dataset: { stm: prefix + '-model' }, onChange: () => save() });
+        const note = el('p', { class: 'stm-hint', hidden: true, dataset: { stm: prefix + '-model-note' } });
+        const error = el('p', { class: 'stm-form-error', role: 'alert', hidden: true, dataset: { stm: prefix + '-model-error' } });
+        const field = el('div', { class: 'stm-field' }, el('label', { class: 'stm-label', for: id, text: t('storymaker.agent.model') }), select, note, error);
+        let data = null;
+        let saving = false;
+        let off = false;
+        let disposed = false;
+
+        const key = (provider, model) => (provider || model ? provider + SEP + model : '');
+
+        // The option of the saved choice; a provider without a model means its configured model.
+        function choiceKey(d) {
+            const c = d.choice || {};
+            if (!c.provider) return key('', c.model || '');
+            const p = (d.providers || []).find(item => item.id === c.provider);
+            return key(c.provider, c.model || (p && p.model) || '');
+        }
+
+        function sync() {
+            select.disabled = off || saving || !data;
+        }
+
+        function showError(text) {
+            error.textContent = text || '';
+            error.hidden = !text;
+        }
+
+        function fill(next) {
+            data = next || null;
+            S.clear(select);
+            if (!data) {
+                select.appendChild(el('option', { value: '', text: t('storymaker.loading') }));
+                sync();
+                return;
+            }
+            const def = data.default || {};
+            select.appendChild(el('option', { value: '', text: t('storymaker.agent.model_default', { model: def.model || '–' }) }));
+            (data.providers || []).forEach(p => {
+                const group = el('optgroup', { label: p.name || p.id });
+                (p.models || []).forEach(m => group.appendChild(el('option', { value: key(p.id, m), text: m })));
+                if (group.children.length) select.appendChild(group);
+            });
+            const wanted = choiceKey(data);
+            if (wanted && !Array.from(select.options).some(o => o.value === wanted)) {
+                // A model the list does not offer (set on the configuration page) stays selected; a provider that is gone shows as unavailable.
+                const c = data.choice || {};
+                const label = c.model || c.provider;
+                select.appendChild(el('option', { value: wanted, disabled: !!data.fallback, text: data.fallback ? t('storymaker.agent.model_missing', { model: label }) : label }));
+            }
+            select.value = wanted;
+            note.textContent = data.fallback ? t('storymaker.agent.model_fallback', { model: def.model || '–' }) : '';
+            note.hidden = !data.fallback;
+            sync();
+        }
+
+        async function save() {
+            if (!data || saving || off || disposed) return;
+            const parts = select.value ? select.value.split(SEP) : ['', ''];
+            saving = true;
+            showError('');
+            sync();
+            try {
+                const answer = await inst.api.setAgentModel({ provider: parts[0] || '', model: parts[1] || '' });
+                if (disposed) return;
+                fill(answer);
+                if (answer && answer.agent && typeof inst.setAgentStatus === 'function') inst.setAgentStatus(answer.agent);
+            } catch (err) {
+                if (disposed || (err && err.aborted)) return;
+                fill(data);
+                showError(S.errors.describe(t, err));
+            } finally {
+                saving = false;
+                if (!disposed) sync();
+            }
+        }
+
+        fill(null);
+        if (inst.api && typeof inst.api.agentModels === 'function') {
+            inst.api.agentModels().then(answer => { if (!disposed) fill(answer); }, err => {
+                if (!disposed && !(err && err.aborted)) showError(S.errors.describe(t, err));
+            });
+        }
+        return {
+            field,
+            setDisabled(next) { off = !!next; sync(); },
+            dispose() { disposed = true; }
+        };
+    }
+
+    // The length, language and model controls of a new film. prefix makes the ids and the data-stm names.
     function createFields(inst, prefix, info) {
         const { el } = S;
         const t = inst.t;
@@ -116,12 +214,15 @@
         language.value = uiLanguage();
         const lengthField = el('div', { class: 'stm-field' }, el('label', { class: 'stm-label', for: lengthId, text: t('storymaker.agent.length') }), length);
         const languageField = el('div', { class: 'stm-field' }, el('label', { class: 'stm-label', for: languageId, text: t('storymaker.agent.language') }), language);
+        const model = createModelField(inst, prefix);
         return {
             lengthField,
             languageField,
+            modelField: model.field,
             seconds: () => Math.round(S.clamp(length.value, MIN_SECONDS, max)),
             language: () => language.value,
-            setDisabled(off) { length.disabled = off; language.disabled = off; }
+            setDisabled(off) { length.disabled = off; language.disabled = off; model.setDisabled(off); },
+            dispose() { model.dispose(); }
         };
     }
 
@@ -153,7 +254,7 @@
         const startButton = el('button', { type: 'submit', class: 'stm-btn stm-btn-primary', dataset: { stm: 'agent-start', mode: 'start' } }, icon('sparkle'), startLabel);
         const row = el('div', { class: 'stm-agent-row' }, fields.lengthField, fields.languageField);
         const form = el('form', { class: 'stm-agent-form', onSubmit: event => { event.preventDefault(); start(); } },
-            el('div', { class: 'stm-field' }, promptLabel, promptBox), row, el('div', { class: 'stm-actions' }, startButton));
+            el('div', { class: 'stm-field' }, promptLabel, promptBox), row, fields.modelField, el('div', { class: 'stm-actions' }, startButton));
         const errorLine = el('p', { class: 'stm-form-error', role: 'alert', hidden: true, dataset: { stm: 'agent-error' } });
         const routeLine = el('p', { class: 'stm-hint', hidden: true, dataset: { stm: 'agent-route' } });
         const stateLine = el('p', { class: 'stm-hint', role: 'status', hidden: true, dataset: { stm: 'agent-state', state: 'idle' } });
@@ -501,18 +602,21 @@
             dispose() {
                 disposed = true;
                 clearTimeout(reloadTimer);
+                fields.dispose();
                 off.forEach(fn => fn());
             }
         };
     }
 
     // The start card of the project list: a topic becomes a new project with a running agent job. It stays hidden while the agent is
-    // switched off. inst: {t, domId(name), readonly, agentStatus, startAgent(spec)}; getMode() returns the picked mode
+    // switched off. inst: {t, domId(name), readonly, agentStatus, api, setAgentStatus(agent), startAgent(spec)}; getMode() returns the
+    // picked mode
     function createAgentStart(inst, getMode) {
         const { el, icon } = S;
         const t = inst.t;
         let busy = false;
         const fields = createFields(inst, 'agent-new', inst.agentStatus);
+        fields.modelField.classList.add('stm-agent-start-wide');
         const topicId = inst.domId('agent-new-topic');
         const aspectId = inst.domId('agent-new-aspect');
         const topic = el('textarea', { class: 'stm-textarea stm-agent-start-topic', id: topicId, rows: '2', maxlength: MAX_TEXT, placeholder: t('storymaker.projects.new_title_placeholder'), dataset: { stm: 'agent-new-topic' } });
@@ -526,6 +630,7 @@
         const root = el('form', { class: 'stm-new stm-agent-start', hidden: true, onSubmit: event => { event.preventDefault(); submit(); } },
             el('h3', { class: 'stm-agent-start-wide', text: t('storymaker.agent.new_title') }),
             el('div', { class: 'stm-field stm-agent-start-wide' }, el('label', { class: 'stm-label', for: topicId, text: t('storymaker.agent.prompt_start') }), topic),
+            fields.modelField,
             fields.lengthField, fields.languageField,
             el('div', { class: 'stm-field' }, el('label', { class: 'stm-label', for: aspectId, text: t('storymaker.projects.new_format') }), aspect),
             el('div', { class: 'stm-actions' }, startButton),

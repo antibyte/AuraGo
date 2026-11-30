@@ -1614,6 +1614,8 @@ PUT    /api/desktop/storymaker/projects/{id}/scenes/{scene}/code     # the code 
 GET    /api/desktop/storymaker/projects/{id}/scenes/{scene}/bundle   # the compiled bundle
 GET    /api/desktop/storymaker/projects/{id}/audio/{kind}/{name}     # the exported audio files
 POST   /api/desktop/storymaker/agent/jobs                  # starts an AI author job (topic, length, language)
+GET    /api/desktop/storymaker/agent/model                 # the author's model choice, the default and the chat providers with their models
+PUT    /api/desktop/storymaker/agent/model                 # saves {provider, model} into storymaker.agent (empty = default); a provider that is gone falls back to the default
 GET    /api/desktop/storymaker/jobs/{id}                   # one job
 POST   /api/desktop/storymaker/jobs/{id}/cancel            # cancels a running job
 ```

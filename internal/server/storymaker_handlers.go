@@ -162,6 +162,8 @@ func handleStorymaker(s *Server) http.HandlerFunc {
 			}
 		case len(parts) == 2 && parts[0] == "agent" && parts[1] == "jobs":
 			handleStorymakerAgentJobs(s, w, r)
+		case len(parts) == 2 && parts[0] == "agent" && parts[1] == "model":
+			handleStorymakerAgentModel(s, w, r)
 		case len(parts) == 2 && parts[0] == "jobs":
 			handleStorymakerJob(s, w, r, parts[1])
 		case len(parts) == 3 && parts[0] == "jobs" && parts[2] == "cancel":

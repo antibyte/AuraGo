@@ -35,7 +35,16 @@
         inst.assets = S.createAssets(inst.api);
         Object.defineProperty(inst, 'readonly', { get() { return inst.agentLocked || desktopReadonly(inst); } });
         inst.domId = suffix => 'stm-' + String(windowId).replace(/[^A-Za-z0-9_-]/g, '_') + '-' + suffix;
+        inst.setAgentStatus = agent => setAgentStatus(inst, agent);
         return inst;
+    }
+
+    // A new agent block of the status (the author's model changed): the agent panel and the start card repaint.
+    function setAgentStatus(inst, agent) {
+        if (inst.disposed || !agent || !inst.status) return;
+        inst.status.agent = agent;
+        inst.bus.emit('status');
+        if (inst.parts.projects) inst.parts.projects.refresh();
     }
 
     // ---- small shared pieces ---------------------------------------------------------------------------------------------------
@@ -118,6 +127,8 @@
             t: inst.t, domId: inst.domId, get readonly() { return inst.readonly; },
             get language() { return String(window.SYSTEM_LANG || document.documentElement.lang || 'en'); },
             get agentStatus() { return inst.status && inst.status.agent ? inst.status.agent : null; },
+            api: inst.api,
+            setAgentStatus: inst.setAgentStatus,
             createProject: spec => createProject(inst, spec),
             startAgent: spec => startAgent(inst, spec),
             openProject: id => openProject(inst, id),

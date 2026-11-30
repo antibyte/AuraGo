@@ -321,6 +321,7 @@
         ['story_not_empty', 'storymaker.error.story_not_empty'],
         ['model_too_small', 'storymaker.error.model_too_small'],
         ['llm_unavailable', 'storymaker.error.llm_unavailable'],
+        ['model_unavailable', 'storymaker.agent.model_unavailable'],
         ['daily_limit_reached', 'storymaker.error.daily_limit_reached'],
         ['invalid_topic', 'storymaker.agent.prompt_required'],
         ['invalid_instruction', 'storymaker.agent.prompt_required']

@@ -1623,6 +1623,8 @@ PUT    /api/desktop/storymaker/projects/{id}/scenes/{scene}/code     # der Quell
 GET    /api/desktop/storymaker/projects/{id}/scenes/{scene}/bundle   # das kompilierte Bundle
 GET    /api/desktop/storymaker/projects/{id}/audio/{kind}/{name}     # die exportierten Audiodateien
 POST   /api/desktop/storymaker/agent/jobs                  # startet einen KI-Autor-Job (Thema, Länge, Sprache)
+GET    /api/desktop/storymaker/agent/model                 # die Modellwahl des Autors, der Standard und die Chat-Anbieter mit ihren Modellen
+PUT    /api/desktop/storymaker/agent/model                 # speichert {provider, model} in storymaker.agent (leer = Standard); ein entfernter Anbieter fällt auf den Standard zurück
 GET    /api/desktop/storymaker/jobs/{id}                   # ein Job
 POST   /api/desktop/storymaker/jobs/{id}/cancel            # bricht einen laufenden Job ab
 ```

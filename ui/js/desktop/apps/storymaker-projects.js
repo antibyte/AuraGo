@@ -8,7 +8,8 @@
     const ASPECTS = [['16:9', 'storymaker.aspect_16_9'], ['9:16', 'storymaker.aspect_9_16'], ['1:1', 'storymaker.aspect_1_1']];
     const MODES = [['catalog', 'storymaker.mode.catalog', 'storymaker.mode.catalog_hint'], ['free', 'storymaker.mode.free', 'storymaker.mode.free_hint']];
 
-    // inst: {t, readonly, language, agentStatus, createProject(spec), startAgent(spec), openProject(id), deleteProject(project), confirm(title, message)}
+    // inst: {t, readonly, language, agentStatus, api, setAgentStatus(agent), createProject(spec), startAgent(spec), openProject(id), deleteProject(project),
+    // confirm(title, message)}
     function createProjects(inst) {
         const { el, icon } = S;
         const t = inst.t;

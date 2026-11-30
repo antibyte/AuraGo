@@ -50,14 +50,17 @@ func writeStorymakerAgentStartError(w http.ResponseWriter, err error) {
 }
 
 // storymakerAgentModelTooSmall reports whether the pinned or main model has too little context for a job.
+// A chosen provider that falls back is judged by the main model the job would use.
 func storymakerAgentModelTooSmall(cfg *config.Config) bool {
-	_, blocked := gameMakerModelLimitBlocked(cfg, strings.TrimSpace(cfg.Storymaker.Agent.Provider), strings.TrimSpace(cfg.Storymaker.Agent.Model), false)
+	provider, model, _ := storymakerAgentChoice(cfg, cfg.Storymaker.Agent.Provider, cfg.Storymaker.Agent.Model)
+	_, blocked := gameMakerModelLimitBlocked(cfg, provider, model, false)
 	return blocked
 }
 
-// storymakerAgentStatus is the agent block of GET /status. The route is the one a job would use.
+// storymakerAgentStatus is the agent block of GET /status. The route is the one a job would use;
+// fallback says that the chosen provider is not available and the main route is used instead.
 func (s *Server) storymakerAgentStatus(cfg *config.Config) map[string]any {
-	provider := strings.TrimSpace(cfg.Storymaker.Agent.Provider)
+	provider, _, fallback := storymakerAgentChoice(cfg, cfg.Storymaker.Agent.Provider, cfg.Storymaker.Agent.Model)
 	if provider == "" {
 		provider = cfg.LLM.Provider
 	}
@@ -67,6 +70,7 @@ func (s *Server) storymakerAgentStatus(cfg *config.Config) map[string]any {
 		"available":          cfg.Storymaker.Agent.Enabled && err == nil && !storymakerAgentModelTooSmall(cfg),
 		"provider":           provider,
 		"model":              "",
+		"fallback":           fallback,
 		"compact":            false,
 		"text_mode":          false,
 		"max_length_seconds": cfg.Storymaker.Agent.MaxLengthSeconds,
