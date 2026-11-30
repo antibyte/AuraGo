@@ -648,11 +648,9 @@
                 if (!onScreen(sx, sy, ramp.length * k)) continue;
                 c.save(); c.translate(sx, sy); c.rotate(ramp.psi);
                 const g = c.createLinearGradient(0, 0, ramp.length * k, 0);
-                g.addColorStop(0, '#6b7280'); g.addColorStop(1, '#e5e7eb');
-                c.fillStyle = g;
+                g.addColorStop(0, '#6b7280'); g.addColorStop(1, '#e5e7eb'); c.fillStyle = g;
                 c.fillRect(0, -ramp.width * k / 2, ramp.length * k, ramp.width * k);
-                c.strokeStyle = '#fbbf24'; c.lineWidth = Math.max(1.5, 0.3 * k);
-                c.strokeRect(0, -ramp.width * k / 2, ramp.length * k, ramp.width * k);
+                c.strokeStyle = '#fbbf24'; c.lineWidth = Math.max(1.5, 0.3 * k); c.strokeRect(0, -ramp.width * k / 2, ramp.length * k, ramp.width * k);
                 c.restore();
             }
             for (const pad of fs.pads) {
@@ -663,10 +661,8 @@
                     c.scale(pad.length * k / 100, pad.width * k / 100); c.translate(-50, -50);
                     AD.paintSuperPad(c); c.restore(); continue;
                 }
-                c.fillStyle = 'rgba(34,211,238,0.28)';
-                c.fillRect(-pad.length * k / 2, -pad.width * k / 2, pad.length * k, pad.width * k);
-                c.strokeStyle = '#67e8f9'; c.lineWidth = Math.max(1.5, 0.35 * k);
-                c.beginPath();
+                c.fillStyle = 'rgba(34,211,238,0.28)'; c.fillRect(-pad.length * k / 2, -pad.width * k / 2, pad.length * k, pad.width * k);
+                c.strokeStyle = '#67e8f9'; c.lineWidth = Math.max(1.5, 0.35 * k); c.beginPath();
                 for (let i = -1; i <= 1; i++) {
                     const x = i * pad.length * k * 0.28;
                     c.moveTo(x - 0.9 * k, -pad.width * k * 0.3); c.lineTo(x + 0.9 * k, 0); c.lineTo(x - 0.9 * k, pad.width * k * 0.3);
@@ -691,6 +687,10 @@
                 c.fillStyle = '#292524';
                 c.beginPath(); c.arc(1.4 * k, 0, 0.45 * k, 0, Math.PI * 2); c.fill();
                 c.restore();
+            }
+            for (const sp of fs.spiders || []) {
+                const [sx, sy] = worldToScreen(sp.x, sp.y, cam);
+                if (onScreen(sx, sy, 90) && AD.drawSpider2D) { c.save(); c.translate(sx, sy); c.rotate(sp.psi || 0); AD.drawSpider2D(c, k); c.restore(); }
             }
             for (const crossing of fs.crossings) {
                 const [sx, sy] = worldToScreen(crossing.x, crossing.y, cam);

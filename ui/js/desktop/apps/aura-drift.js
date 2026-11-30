@@ -779,6 +779,28 @@
                 car.lastS = s; car.progress = car.lap * track.length + s;
                 camera.snap();
             },
+            /* Landmark and cocoon placements plus the renderer's load state (null in 2D). */
+            landmarks() {
+                if (!race) return null;
+                const rs = renderer && renderer.stats ? renderer.stats() : null;
+                return { placements: AD.landmarkPlacements(race.track), cocoons: AD.cocoonPlacements(race.track), render: rs && rs.landmarks || null };
+            },
+            /* The simulated spider and the renderer's state for it. */
+            spider() {
+                if (!race) return null;
+                const sp = race.features && race.features.spiders && race.features.spiders[0];
+                const rs = renderer && renderer.stats ? renderer.stats() : null;
+                const pick = sp && { id: sp.id, s: sp.s, x: sp.x, y: sp.y, psi: sp.psi, lateral: sp.lateral, dir: sp.dir, state: sp.state, speed: sp.speed, half: sp.half, hitAt: sp.hitAt };
+                return { spot: AD.spiderSpot(race.track), feature: pick || null, render: rs && rs.spider || null };
+            },
+            /* Player metresBefore on the track before the spider spot (default 120 m), speed in m/s (default 0). */
+            warpToSpider(metresBefore, speed) {
+                const spot = race ? AD.spiderSpot(race.track) : null;
+                if (spot === null) return false;
+                debug.warp((spot - (metresBefore === undefined ? 120 : metresBefore)) / race.track.length);
+                race.cars[0].v.vx = speed || 0;
+                return true;
+            },
             give(weaponId) {
                 if (!race) return;
                 AD.giveWeapon(race, race.cars[0], weaponId);
@@ -978,6 +1000,9 @@
             race() { const d = currentDebug(); return d ? d.race() : null; },
             setCamera(mode) { const d = currentDebug(); if (d) d.setCamera(mode); },
             warp(fraction) { const d = currentDebug(); if (d) d.warp(fraction); },
+            landmarks() { const d = currentDebug(); return d ? d.landmarks() : null; },
+            spider() { const d = currentDebug(); return d ? d.spider() : null; },
+            warpToSpider(metresBefore, speed) { const d = currentDebug(); return d ? d.warpToSpider(metresBefore, speed) : false; },
             give(id) { const d = currentDebug(); if (d) d.give(id); },
             fire() { const d = currentDebug(); if (d) d.fire(); },
             launch(vz) { const d = currentDebug(); if (d) d.launch(vz); },

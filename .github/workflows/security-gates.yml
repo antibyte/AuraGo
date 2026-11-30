@@ -202,11 +202,11 @@ jobs:
             run: '^TestDesktopAuraDrift(QualityMatrixBrowser|SteeringBrowser|SteeringFrameBrowser|GTAOShadowReuseBrowser)$'
             skip: '^$'
           - name: Aura Drift scenery and audio
-            run: '^TestDesktopAuraDrift(RoadsideBrowser|PetDecorBrowser|SongsBrowser|TracksideReactionsBrowser|SurfaceEffectsBrowser|ZonePaintBrowser)$'
+            run: '^TestDesktopAuraDrift(RoadsideBrowser|PetDecorBrowser|LandmarksBrowser|SongsBrowser|TracksideReactionsBrowser|SurfaceEffectsBrowser|ZonePaintBrowser)$'
             skip: '^$'
           - name: Aura Drift other flows
             run: '^Test(Desktop)?AuraDrift'
-            skip: '^TestDesktopAuraDrift(QualityMatrixBrowser|SteeringBrowser|SteeringFrameBrowser|GTAOShadowReuseBrowser|RoadsideBrowser|PetDecorBrowser|SongsBrowser|TracksideReactionsBrowser|SurfaceEffectsBrowser|ZonePaintBrowser)$'
+            skip: '^TestDesktopAuraDrift(QualityMatrixBrowser|SteeringBrowser|SteeringFrameBrowser|GTAOShadowReuseBrowser|RoadsideBrowser|PetDecorBrowser|LandmarksBrowser|SongsBrowser|TracksideReactionsBrowser|SurfaceEffectsBrowser|ZonePaintBrowser)$'
           - name: Leafy
             run: '^TestDesktopLeafy'
             skip: '^$'

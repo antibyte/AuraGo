@@ -25,7 +25,7 @@
     const ANIMAL_HIT_Z = 2.2;
     const TROT_TIME = 2.5;
     /* The giant spider: walks across the road, waits at the verge, turns around and walks back. */
-    const SPIDER = { speed: 6, wait: 6, turn: 1.6, margin: 13, bodyLength: 9, bodyRadius: 3, cooldown: 1.6, jump: 3.2 };
+    const SPIDER = { speed: 6, wait: 6, turn: 1.6, margin: 13, bodyLength: 15.86, bodyRadius: 2.93, cooldown: 1.6, jump: 3.2 };
     const SMALL_ANIMALS = { sheep: true, penguin: true, crab: true };
     const ANIMALS = AD.ANIMAL_FOR_BIOME || {
         alpine: 'cow', desert: 'llama', harbour: 'crab', salt: 'cow',

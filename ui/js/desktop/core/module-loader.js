@@ -172,6 +172,8 @@
                 '/js/desktop/apps/aura-drift-props.js',
                 '/js/desktop/apps/aura-drift-env-fx.js',
                 '/js/desktop/apps/aura-drift-pet-decor.js',
+                '/js/desktop/apps/aura-drift-landmarks.js',
+                '/js/desktop/apps/aura-drift-spider.js',
                 '/js/desktop/apps/aura-drift-actors.js',
                 '/js/desktop/apps/aura-drift-carlight.js',
                 '/js/desktop/apps/aura-drift-fx-resources.js',

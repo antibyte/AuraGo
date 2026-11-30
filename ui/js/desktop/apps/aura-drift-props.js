@@ -100,9 +100,10 @@
         for (const name of Object.keys(table)) { const b = table[name]; entries.push({ name: name, min: b.min, max: b.max, rate: b.rate, scale: 1, back: false }); }
         const back = BACKDROP[biomeId] || {};
         for (const name of Object.keys(back)) { const b = back[name]; entries.push({ name: name, min: b.min, max: b.max, rate: b.rate, scale: b.scale, back: true }); }
-        const furniture = AD.furnitureProps(track).concat(typeof AD.petDecorPlacements === 'function' ? AD.petDecorPlacements(track) : []);
+        const furniture = AD.furnitureProps(track).concat(typeof AD.petDecorPlacements === 'function' ? AD.petDecorPlacements(track) : [],
+            typeof AD.landmarkPlacements === 'function' ? AD.landmarkPlacements(track) : [], typeof AD.cocoonPlacements === 'function' ? AD.cocoonPlacements(track) : []);
         if (AD.roadsideSites) furniture.push(...AD.roadsideSites(track));
-        const reservedSpaces = furniture.filter(p => p.folder || p.stage);
+        const reservedSpaces = furniture.filter(p => p.folder || p.stage || p.reserved);
         const cells = new Map();
         const cellKey = (x, y) => Math.floor(x / 16) + ',' + Math.floor(y / 16);
         for (const f of furniture) { const k = cellKey(f.x, f.y); (cells.get(k) || cells.set(k, []).get(k)).push(f); }

@@ -137,7 +137,7 @@
         let baseSunPower = 3, baseEnv = 1, wxDim = 0, wxGlare = 0;
         const baseSunCol = new T.Color(0xffffff), baseFogCol = new T.Color(0xd9c8b4), flashCol = new T.Color('#bcd8ff');
         let actors = null, carLights = null, terrain = null, road = null, sky = null, props = null, envFx = null, fx = null, fallback = null;
-        let post = null, realPost = null, petDecor = null, roadside = null, shows = [];
+        let post = null, realPost = null, petDecor = null, landmarks = null, spider = null, roadside = null, shows = [];
         let shadowMode = '', discoCount = 0;
 
         AD.assets.acquire();
@@ -304,9 +304,9 @@
         /* ---- per-track objects ------------------------------------------- */
         function stop(mod) { if (mod && typeof mod.dispose === 'function') { try { mod.dispose(); } catch (_) { /* partial module */ } } }
         function disposeTrack() {
-            stop(actors); stop(carLights); stop(terrain); stop(road); stop(sky); stop(props); stop(envFx); stop(fx); stop(fallback); stop(petDecor); stop(roadside);
+            stop(actors); stop(carLights); stop(terrain); stop(road); stop(sky); stop(props); stop(envFx); stop(fx); stop(fallback); stop(petDecor); stop(landmarks); stop(spider); stop(roadside);
             for (const m of [terrain, road]) if (m && m.group) m.group.removeFromParent();
-            actors = carLights = terrain = road = sky = props = envFx = fx = fallback = petDecor = roadside = null;
+            actors = carLights = terrain = road = sky = props = envFx = fx = fallback = petDecor = landmarks = spider = roadside = null;
             wetness = 0; discoCount = 0;
         }
         function buildTrack() {
@@ -327,6 +327,8 @@
             if (typeof AD.createProps === 'function') props = AD.createProps(T, scene, track, id, glq, t || (k => k));
             if (typeof AD.createEnvFx === 'function') envFx = AD.createEnvFx(T, scene, track, look, glq, props && props.placements);
             if (typeof AD.createPetDecor === 'function') petDecor = AD.createPetDecor(T, scene, track, glq, terrain && terrain.group);
+            if (typeof AD.createLandmarks === 'function') landmarks = AD.createLandmarks(T, scene, track, glq, terrain && terrain.group);
+            if (typeof AD.createSpider === 'function') spider = AD.createSpider(T, scene, track, glq, terrain && terrain.group);
             if (AD.createRoadsideShow) roadside = AD.createRoadsideShow(T, scene, shows, terrain?.group);
             if (!terrain && !sky) fallback = makeFallback();
             actors = AD.createActors(T, scene, glq);
@@ -568,6 +570,8 @@
                 if (props && props.setQuality) props.setQuality(glq);
                 if (envFx && envFx.setQuality) envFx.setQuality(glq);
                 if (petDecor) petDecor.setQuality(glq);
+                if (landmarks) landmarks.setQuality(glq);
+                if (spider) spider.setQuality(glq);
                 if (carLights) carLights.setQuality(glq);
                 if (show) show.rig && show.rig.setGl(glq);
                 if (realPost) realPost.setQuality(glq);
@@ -625,6 +629,8 @@
                     envFx.update(dt, pose, r, wetness);
                 }
                 if (petDecor) petDecor.update(pose, r, dt, reduced);
+                if (landmarks) landmarks.update(pose, r, dt, reduced);
+                if (spider) spider.update(pose, r, dt, reduced);
                 if (roadside) roadside.update(pose.eye, reduced ? 0 : r.time);
                 if (fx && fx.setReducedMotion) fx.setReducedMotion(reduced);
                 if (fx && fx.update) fx.update(dt, pose);
@@ -693,7 +699,8 @@
                     particles: fxs ? fxs.particles || 0 : 0, ripples: fxs ? fxs.ripples || 0 : 0, rippleTotal: fxs ? fxs.rippleTotal || 0 : 0, aura: fxs ? fxs.aura || 0 : 0, props: ps ? ps.props || 0 : 0,
                     standIns: AD.assets.stats().standIns + (ps && ps.standIns ? ps.standIns : 0),
                     wetness: wetness, chunks: ts ? ts.chunks || 0 : 0, projection: projection, tier: tier,
-                    petDecor: petDecor ? petDecor.stats() : null
+                    petDecor: petDecor ? petDecor.stats() : null,
+                    landmarks: landmarks ? landmarks.stats() : null, spider: spider ? spider.stats() : null
                 };
             },
             /* Draw-call accounting for tuning: visible meshes per scene child, main pass and shadow pass. */
