@@ -225,3 +225,26 @@ func TestFillPacketFramingFollowsTheIntent(t *testing.T) {
 		t.Error("s2 must keep its role-based framing")
 	}
 }
+
+func TestOutlineWithNonTextPlanningFieldsIsNotRefused(t *testing.T) {
+	s, _, _ := fixtureStudio(t, nil)
+	s.SetPhase(PhaseOutline, "")
+	data := map[string]any{"template": "concept_explainer", "logline": []any{"a", "b"}, "scenes": []any{
+		map[string]any{"id": "s1", "narration": "Eins zwei drei", "intent": 5},
+		map[string]any{"id": "s2", "narration": "Vier fuenf sechs", "intent": "ruhig"},
+	}}
+	res := s.Call(context.Background(), StudioCall{Tool: ToolStory, Operation: "outline", Args: map[string]any{"data": data}})
+	if res.Status != "ok" {
+		t.Fatalf("a planning field that is not text must never refuse the outline: %s", res.JSON)
+	}
+	clipped, _ := answerOf(t, res)["clipped"].([]any)
+	if len(clipped) != 2 {
+		t.Fatalf("both dropped fields are reported: %s", res.JSON)
+	}
+	for i, field := range []string{"logline", "s1.intent"} {
+		row := clipped[i].(map[string]any)
+		if row["field"] != field || !strings.Contains(row["note"].(string), "not text") {
+			t.Errorf("entry %d: %v", i, row)
+		}
+	}
+}

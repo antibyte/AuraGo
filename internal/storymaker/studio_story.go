@@ -173,15 +173,15 @@ func studioGet(ctx context.Context, s *Studio, args map[string]any) StudioResult
 // a weak model should not spend a round on it. target_seconds is not read, because the length of
 // the job binds and the model cannot stretch the film.
 type outlineInput struct {
-	Template string         `json:"template"`
-	Logline  string         `json:"logline"`
-	Scenes   []outlineScene `json:"scenes"`
+	Template string          `json:"template"`
+	Logline  json.RawMessage `json:"logline"`
+	Scenes   []outlineScene  `json:"scenes"`
 }
 
 type outlineScene struct {
-	ID        string `json:"id"`
-	Narration string `json:"narration"`
-	Intent    string `json:"intent"`
+	ID        string          `json:"id"`
+	Narration string          `json:"narration"`
+	Intent    json.RawMessage `json:"intent"`
 }
 
 // Limits of the planning text of an outline, in characters. Longer text is clipped, never refused.
@@ -194,8 +194,23 @@ const (
 // outlineClip is one planning text that was cut: the field, its limit and the length it had.
 type outlineClip struct {
 	Field string `json:"field"`
-	Limit int    `json:"limit"`
-	Was   int    `json:"was"`
+	Limit int    `json:"limit,omitempty"`
+	Was   int    `json:"was,omitempty"`
+	Note  string `json:"note,omitempty"`
+}
+
+// outlineTextField reads an optional planning text. Anything that is not a string (a number, a list, an object) is dropped
+// with a note instead of refusing the outline; an absent field or null is simply empty.
+func outlineTextField(raw json.RawMessage, field string, clips *[]outlineClip) string {
+	if len(raw) == 0 || string(raw) == "null" {
+		return ""
+	}
+	var text string
+	if err := json.Unmarshal(raw, &text); err != nil {
+		*clips = append(*clips, outlineClip{Field: field, Note: "The field was not text and was dropped."})
+		return ""
+	}
+	return text
 }
 
 // clipAtWord trims the blanks of text and cuts it to at most n characters, at the last blank when it cuts inside a word.
@@ -253,7 +268,7 @@ func studioOutline(ctx context.Context, s *Studio, args map[string]any) StudioRe
 			"Send data in this form: "+outlineExample)
 	}
 	var clips []outlineClip
-	logline := outlinePlanText(in.Logline, "logline", outlineLoglineRunes, &clips)
+	logline := outlinePlanText(outlineTextField(in.Logline, "logline", &clips), "logline", outlineLoglineRunes, &clips)
 	intents := map[string]string{}
 	scenes := make([]Scene, 0, len(in.Scenes))
 	seen := map[string]bool{}
@@ -268,7 +283,7 @@ func studioOutline(ctx context.Context, s *Studio, args map[string]any) StudioRe
 			return studioRefused("invalid_data", fmt.Sprintf("The scene %q has no narration in letters or digits.", id), "Write the narration of every scene in real words, not dots or placeholders.")
 		}
 		seen[id] = true
-		if intent := outlinePlanText(row.Intent, id+".intent", outlineIntentRunes, &clips); intent != "" {
+		if intent := outlinePlanText(outlineTextField(row.Intent, id+".intent", &clips), id+".intent", outlineIntentRunes, &clips); intent != "" {
 			intents[id] = intent
 		}
 		sc := Scene{ID: id, Narration: s.repairText(strings.TrimSpace(row.Narration))}
