@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "model": "longhorn_skull",
+  "date": "2026-11-30",
+  "reference": {
+    "file": "reference.webp",
+    "sha256": "6a8a7a7aed0d9775a9aa30bc270af3241e9b871ed9078bc95cdcb0b4f3ca5c9b",
+    "uploaded_png_sha256": "c635bf8b1602729f6ba07c826c7b49f52119cb38fc1f089a0b8a10d954703127",
+    "prompt_file": "reference-prompt.txt",
+    "generator": "Codex CLI built-in image generation (one image per prompt)",
+    "codex_thread_id": "01a22d0d-86b0-7490-b2b7-722d0de67d78",
+    "raw_image_sha256": "f4a8bd8c0efdc8f9bf1849d434a21ea0668eee3365b2d6c2a2c5779889267b73",
+    "preparation": "alpha below 16 cleared, trimmed to alpha > 24, centred on a transparent 1024 square with a 5 % margin (this PNG was uploaded to VARCO); kept here as WebP q90"
+  },
+  "varco": {
+    "flow_id": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+    "image_node_id": "de02fc71-44a5-42b4-80d8-37bebdfb7d81",
+    "generate_node_id": "1f0844d6-0bae-4ade-a128-1f8806f09edb",
+    "mesh_task_id": "d9cc555e-5eda-41c8-91f6-f94ee264fa5a",
+    "options": {
+      "count": 1,
+      "polygonCount": 50000,
+      "topology": "tri",
+      "tPose": 0,
+      "useAlpha": 1,
+      "usePbrTexture": 0,
+      "textureSize": 2048,
+      "generateTexture": 1,
+      "license": "PRIVATE"
+    },
+    "points": 200,
+    "license": "PRIVATE",
+    "raw_mesh_sha256": "df3178df82324f1128494fe0c4609be4887854eeefdb39cdf63f526867153ed2",
+    "raw_mesh_bytes": 8076744
+  },
+  "processing": {
+    "script": "assets/aura-drift/landmarks/build.py",
+    "roster": {
+      "biome": "desert",
+      "yaw": 75,
+      "size": [
+        "height",
+        14
+      ],
+      "triangles": 12000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.7,
+      "metallic": 0.0,
+      "motion": "none"
+    }
+  }
+}

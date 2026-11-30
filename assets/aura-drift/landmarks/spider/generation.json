@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "model": "spider",
+  "date": "2026-11-30",
+  "reference": {
+    "file": "reference.webp",
+    "sha256": "9085ed8f7c1a04406d08255e3cd6f88359cc87aa35cb964923ff46cd8de6db5c",
+    "uploaded_png_sha256": "66020407cd482a25e99045864bc080303915a0436aaa69f505f0aba53c375ba8",
+    "prompt_file": "reference-prompt.txt",
+    "generator": "Codex CLI built-in image generation (one image per prompt)",
+    "codex_thread_id": "01a22d10-8d68-7081-8a30-c145817ffff4",
+    "raw_image_sha256": "dfad880fe36ef993c25b76dece218b0e5a4cab90ea3f843dc8e3da038cbfe3cf",
+    "preparation": "alpha below 16 cleared, trimmed to alpha > 24, centred on a transparent 1024 square with a 5 % margin (this PNG was uploaded to VARCO); kept here as WebP q90"
+  },
+  "varco": {
+    "flow_id": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+    "image_node_id": "77a3dedc-9d97-4412-aad3-63a305d582c1",
+    "generate_node_id": "368ab08b-e7bc-414c-adf0-2cb9261ea7f9",
+    "mesh_task_id": "588fc1bc-7684-4d1a-9988-209228980e4c",
+    "options": {
+      "count": 1,
+      "polygonCount": 50000,
+      "topology": "tri",
+      "tPose": 0,
+      "useAlpha": 1,
+      "usePbrTexture": 0,
+      "textureSize": 2048,
+      "generateTexture": 1,
+      "license": "PRIVATE"
+    },
+    "points": 200,
+    "license": "PRIVATE",
+    "raw_mesh_sha256": "55a291c646f43271c8a8d3259c2d1272d3ce29823f528c10b59d94b9969b91e6",
+    "raw_mesh_bytes": 9740928
+  },
+  "processing": {
+    "script": "assets/aura-drift/landmarks/spider_rig.py",
+    "roster": {
+      "raw": "spider_b",
+      "yaw": 90,
+      "size": [
+        "span",
+        20
+      ],
+      "triangles": 22000,
+      "base_px": 2048,
+      "normal_px": 1024,
+      "roughness": 0.42,
+      "metallic": 0.0
+    },
+    "notes": "VARCO dropped the front-left leg; the front-right leg is mirrored with its UVs. Rig, weights and the walk/idle/rear clips are authored by spider_rig.py (no VARCO Rig/Animate run: VARCO rigs only humanoids and quadrupeds)."
+  }
+}

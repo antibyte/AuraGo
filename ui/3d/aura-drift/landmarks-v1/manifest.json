@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "generator": "assets/aura-drift/landmarks/build.py",
+  "totalBytes": 5669640,
+  "landmarks": {
+    "cuckoo_clock": {
+      "file": "cuckoo_clock.glb",
+      "bytes": 811752,
+      "sha256": "b7011ddc9e0463568c127b23107516b1bfb89311431ec93f1d59333ea1c5e9a3",
+      "triangles": 14000,
+      "height": 25.993,
+      "footprint": [
+        15.089,
+        18.122
+      ],
+      "radius": 11.791,
+      "biome": "alpine",
+      "water": false,
+      "motion": "none"
+    },
+    "longhorn_skull": {
+      "file": "longhorn_skull.glb",
+      "bytes": 468152,
+      "sha256": "2939aa1becff2d83ff23274456c2b21e5b55fde32a0bac4eddb6716a6f06fb33",
+      "triangles": 12000,
+      "height": 14.002,
+      "footprint": [
+        23.187,
+        22.816
+      ],
+      "radius": 16.265,
+      "biome": "desert",
+      "water": false,
+      "motion": "none"
+    },
+    "sea_serpent": {
+      "file": "sea_serpent.glb",
+      "bytes": 649312,
+      "sha256": "aedfc635b018abccfae8bf6a6e6e0084c607c46243e8bc17f0850cb0811474de",
+      "triangles": 14000,
+      "height": 15.996,
+      "footprint": [
+        18.687,
+        16.023
+      ],
+      "radius": 12.308,
+      "biome": "harbour",
+      "water": true,
+      "motion": "bob"
+    },
+    "retro_rocket": {
+      "file": "retro_rocket.glb",
+      "bytes": 529572,
+      "sha256": "6e3270ac7b61e7a0a2384c43318fa2f1a31035bc94dbe0bc10fea5aad8cb99b8",
+      "triangles": 12000,
+      "height": 36.015,
+      "footprint": [
+        25.995,
+        26.037
+      ],
+      "radius": 18.396,
+      "biome": "salt",
+      "water": false,
+      "motion": "none"
+    },
+    "giant_snail": {
+      "file": "giant_snail.glb",
+      "bytes": 703680,
+      "sha256": "a164421086d256f6c364ceafa613e20d91c1eff55e3c382c286a290671e3c4b2",
+      "triangles": 13995,
+      "height": 15.004,
+      "footprint": [
+        16.538,
+        15.612
+      ],
+      "radius": 11.372,
+      "biome": "forest",
+      "water": false,
+      "motion": "breathe"
+    },
+    "scrap_robot": {
+      "file": "scrap_robot.glb",
+      "bytes": 755128,
+      "sha256": "ae5d7a609ca5b6bb1fdee1be73d7fd7ef01173e9c1276ed9c8481bcbfd48c114",
+      "triangles": 14000,
+      "height": 30.012,
+      "footprint": [
+        27.218,
+        30.019
+      ],
+      "radius": 20.261,
+      "biome": "industry",
+      "water": false,
+      "motion": "none"
+    }
+  },
+  "decor": {},
+  "spider": {
+    "file": "spider.glb",
+    "bytes": 1752044,
+    "sha256": "ab6738e783165a801044272dfc9ef9af6e047f569419176125a68cf49ba850e8",
+    "triangles": 23524,
+    "joints": 28,
+    "height": 10.886,
+    "legSpan": 19.998,
+    "bodyLength": 15.861,
+    "bodyRadius": 2.933,
+    "clips": {
+      "walk": {
+        "duration": 1.0,
+        "speed": 5.0
+      },
+      "idle": {
+        "duration": 3.0
+      },
+      "rear": {
+        "duration": 1.6
+      }
+    }
+  }
+}

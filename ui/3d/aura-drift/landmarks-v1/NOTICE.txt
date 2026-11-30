@@ -1,0 +1,27 @@
+AuraGo Aura Drift landmarks, decor and giant spider (landmarks-v1)
+
+These models are NOT covered by the MIT license that applies to the Aura Drift model kit in
+ui/3d/aura-drift/v1/ (see ../v1/LICENSE.txt).
+
+Provenance
+
+- Reference art: one painting per model, made with the Codex CLI built-in image generation. The
+  prompts and the prepared references are kept in assets/aura-drift/landmarks/<model>/
+  (reference-prompt.txt, reference.webp).
+- Models: each model is an image-to-3D mesh with its own texture, generated with VARCO 3D at PRIVATE
+  visibility. Flow, node and task IDs and the SHA-256 hashes of the raw downloads are kept in
+  assets/aura-drift/landmarks/<model>/generation.json.
+- Processing: assets/aura-drift/landmarks/build.py turns, scales, decimates and re-textures the raw
+  meshes (WebP). The sea serpent's invented second jaw is removed by repairs.py.
+- Spider rig and animation: VARCO rigs only humanoids and quadrupeds. The eight-legged skeleton, the
+  skin weights and the walk, idle and rear clips are authored by assets/aura-drift/landmarks/spider_rig.py
+  (AuraGo-made). VARCO dropped the spider's front-left leg; the front-right leg is mirrored to replace it.
+
+Terms
+
+No open-source license is granted for these files. PRIVATE visibility on VARCO 3D does not by itself
+grant rights beyond the terms of service of VARCO 3D and of the Codex CLI image generation under which
+the files were made. Check those terms before the models are distributed outside this repository.
+
+The GLBs and manifest.json are built by the scripts above. Do not edit the built files by hand; this
+notice is maintained by hand.

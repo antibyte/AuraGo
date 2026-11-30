@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "model": "sea_serpent",
+  "date": "2026-11-30",
+  "reference": {
+    "file": "reference.webp",
+    "sha256": "4b77e8ca8bc4e788e8318c767f805a6b614aaa8898586b24bc7bf1f87f64ea3a",
+    "uploaded_png_sha256": "3298c0f6b5995c232e3897e71aaa5ba4160727f10308c8df3fc121ae02c9dab0",
+    "prompt_file": "reference-prompt.txt",
+    "generator": "Codex CLI built-in image generation (one image per prompt)",
+    "codex_thread_id": "01a22d0d-8740-7d32-99a4-77b8ca9eecda",
+    "raw_image_sha256": "011e19aecadb114e2d400930d8d9a077157c979aa1f3c600918bf43409dc8532",
+    "preparation": "alpha below 16 cleared, trimmed to alpha > 24, centred on a transparent 1024 square with a 5 % margin (this PNG was uploaded to VARCO); kept here as WebP q90"
+  },
+  "varco": {
+    "flow_id": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+    "image_node_id": "d8d0f669-006d-4770-9012-d7e5e0f39ca8",
+    "generate_node_id": "2866fffa-d735-4384-9fa2-f5206bc3a6d2",
+    "mesh_task_id": "7431ea81-fc74-405e-8d1c-9d239ad1a260",
+    "options": {
+      "count": 1,
+      "polygonCount": 50000,
+      "topology": "tri",
+      "tPose": 0,
+      "useAlpha": 1,
+      "usePbrTexture": 0,
+      "textureSize": 2048,
+      "generateTexture": 1,
+      "license": "PRIVATE"
+    },
+    "points": 200,
+    "license": "PRIVATE",
+    "raw_mesh_sha256": "21605dabbed1f6f74d444feaabb6568aa11bbef0e3fbed412c5a9de6a6a75d03",
+    "raw_mesh_bytes": 9950852
+  },
+  "processing": {
+    "script": "assets/aura-drift/landmarks/build.py",
+    "roster": {
+      "biome": "harbour",
+      "yaw": 0,
+      "size": [
+        "height",
+        16
+      ],
+      "triangles": 14000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "motion": "bob",
+      "water": true
+    },
+    "notes": "VARCO invented a second backward-pointing jaw plate behind the head; repairs.sea_serpent collapses it into the head."
+  }
+}

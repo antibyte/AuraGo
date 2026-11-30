@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "landmarks": [
+    {
+      "id": "cuckoo_clock",
+      "biome": "alpine",
+      "yaw": 60,
+      "size": [
+        "height",
+        26
+      ],
+      "triangles": 14000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.62,
+      "metallic": 0.0,
+      "motion": "none"
+    },
+    {
+      "id": "longhorn_skull",
+      "biome": "desert",
+      "yaw": 75,
+      "size": [
+        "height",
+        14
+      ],
+      "triangles": 12000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.7,
+      "metallic": 0.0,
+      "motion": "none"
+    },
+    {
+      "id": "sea_serpent",
+      "biome": "harbour",
+      "yaw": 0,
+      "size": [
+        "height",
+        16
+      ],
+      "triangles": 14000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "motion": "bob",
+      "water": true
+    },
+    {
+      "id": "retro_rocket",
+      "biome": "salt",
+      "yaw": 0,
+      "size": [
+        "height",
+        36
+      ],
+      "triangles": 12000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.35,
+      "metallic": 0.35,
+      "motion": "none"
+    },
+    {
+      "id": "giant_snail",
+      "biome": "forest",
+      "yaw": 50,
+      "size": [
+        "height",
+        15
+      ],
+      "triangles": 14000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.45,
+      "metallic": 0.0,
+      "motion": "breathe"
+    },
+    {
+      "id": "scrap_robot",
+      "biome": "industry",
+      "yaw": 65,
+      "size": [
+        "height",
+        30
+      ],
+      "triangles": 14000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.6,
+      "metallic": 0.2,
+      "motion": "none"
+    },
+    {
+      "id": "snowman",
+      "biome": "glacier",
+      "yaw": 0,
+      "size": [
+        "height",
+        24
+      ],
+      "triangles": 12000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.75,
+      "metallic": 0.0,
+      "motion": "none"
+    },
+    {
+      "id": "lucky_cat",
+      "biome": "metro",
+      "yaw": 0,
+      "size": [
+        "height",
+        22
+      ],
+      "triangles": 12000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.3,
+      "metallic": 0.0,
+      "motion": "none"
+    }
+  ],
+  "decor": [
+    {
+      "id": "cocoon_car",
+      "yaw": 0,
+      "size": [
+        "length",
+        4.6
+      ],
+      "triangles": 3500,
+      "base_px": 512,
+      "normal_px": 256,
+      "roughness": 0.35,
+      "metallic": 0.0
+    }
+  ],
+  "spider": {
+    "id": "spider",
+    "raw": "spider_b",
+    "yaw": 90,
+    "size": [
+      "span",
+      20
+    ],
+    "triangles": 22000,
+    "base_px": 2048,
+    "normal_px": 1024,
+    "roughness": 0.42,
+    "metallic": 0.0,
+    "body": {
+      "_note": "measured on the placed raw mesh (20 m span, front +X): cephalothorax disc, abdomen ellipsoid, head box (fangs, chelicerae, palps)",
+      "ceph": [
+        1.8,
+        0.0,
+        5.8
+      ],
+      "hip_radius": 3.6,
+      "floor": 3.0,
+      "abdomen": {
+        "centre": [
+          -5.6,
+          0.3,
+          6.6
+        ],
+        "radii": [
+          4.6,
+          3.7,
+          3.45
+        ]
+      },
+      "head_box": [
+        3.0,
+        6.6,
+        1.95,
+        2.0
+      ],
+      "waist_x": -0.6
+    }
+  },
+  "_yaw_note": "yaw turns the raw VARCO front to +X; values 50..75 instead of 90 show a three-quarter view (face and side) to a driver who sees +X"
+}

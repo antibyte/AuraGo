@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "model": "cuckoo_clock",
+  "date": "2026-11-30",
+  "reference": {
+    "file": "reference.webp",
+    "sha256": "0a4714135f2db029573a0b8ce874076d349952c6e0d5d6ff49d0f42db005e9a4",
+    "uploaded_png_sha256": "102a97aa2e2d8fec2d96ddab4545ba375116c60f5267e0879c85fb5942ad4468",
+    "prompt_file": "reference-prompt.txt",
+    "generator": "Codex CLI built-in image generation (one image per prompt)",
+    "codex_thread_id": "01a22d0d-8711-74c3-a4c7-c8aa383eaaba",
+    "raw_image_sha256": "8ac08d7c9e2374c71d9f12e8d685830842fc75452019d10d938a6a5f2a42bb8e",
+    "preparation": "alpha below 16 cleared, trimmed to alpha > 24, centred on a transparent 1024 square with a 5 % margin (this PNG was uploaded to VARCO); kept here as WebP q90"
+  },
+  "varco": {
+    "flow_id": "1a85e157-3811-4aff-bb6f-85d222e9915c",
+    "image_node_id": "1d836528-ae5f-4195-8d01-9c701380cb31",
+    "generate_node_id": "15540a7c-c711-4646-9db1-4e194e4d7675",
+    "mesh_task_id": "196d794c-0919-4d31-a68a-7410f8d2db75",
+    "options": {
+      "count": 1,
+      "polygonCount": 50000,
+      "topology": "tri",
+      "tPose": 0,
+      "useAlpha": 1,
+      "usePbrTexture": 0,
+      "textureSize": 2048,
+      "generateTexture": 1,
+      "license": "PRIVATE"
+    },
+    "points": 200,
+    "license": "PRIVATE",
+    "raw_mesh_sha256": "01f3d4d147b25f0e08590f4cb683b1e6d067c7260d14482c0743021758aa6bdd",
+    "raw_mesh_bytes": 11457572
+  },
+  "processing": {
+    "script": "assets/aura-drift/landmarks/build.py",
+    "roster": {
+      "biome": "alpine",
+      "yaw": 60,
+      "size": [
+        "height",
+        26
+      ],
+      "triangles": 14000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.62,
+      "metallic": 0.0,
+      "motion": "none"
+    }
+  }
+}
