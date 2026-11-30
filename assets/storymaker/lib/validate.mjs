@@ -23,7 +23,7 @@ export const REQUIRED = {
   cycle: ['cycle.walk', 'cycle.idle'],
   text_style: ['text.title', 'text.caption', 'text.label'],
   transition: ['trans.cut', 'trans.fade', 'trans.slide-left', 'trans.wipe'],
-  sfx: ['whoosh', 'pop', 'click', 'ding', 'success', 'error', 'typing'].map((n) => `sfx.${n}`),
+  sfx: ['whoosh', 'pop', 'click', 'ding', 'success', 'error', 'typing', 'step-wood', 'step-concrete', 'step-carpet', 'step-grass'].map((n) => `sfx.${n}`),
 };
 const PREFIX = { character: 'char.', prop: 'prop.', environment: 'env.', pose: 'pose.', gesture: 'gesture.', expression: 'expr.', mouth: 'mouth.', cycle: 'cycle.', text_style: 'text.', transition: 'trans.', sfx: 'sfx.' };
 const BONES = ['root', 'hips', 'torso', 'neck', 'head', 'upper_arm_l', 'lower_arm_l', 'upper_arm_r', 'lower_arm_r', 'upper_leg_l', 'lower_leg_l', 'upper_leg_r', 'lower_leg_r'];

@@ -150,6 +150,10 @@
   "storymaker.catalog.sfx_success": "Sucesso",
   "storymaker.catalog.sfx_error": "Erro",
   "storymaker.catalog.sfx_typing": "Digitação",
+  "storymaker.catalog.sfx_step-wood": "Passo na madeira",
+  "storymaker.catalog.sfx_step-concrete": "Passo no concreto",
+  "storymaker.catalog.sfx_step-carpet": "Passo no tapete",
+  "storymaker.catalog.sfx_step-grass": "Passo na grama",
   "storymaker.catalog.palette_sunny": "Ensolarada",
   "storymaker.catalog.palette_calm": "Calma"
 }

@@ -1,4 +1,4 @@
-// Task A1: the 25 source WAVs of the Storymaker sound effects and their provenance table.
+// Task A1: the 41 source WAVs of the Storymaker sound effects and their provenance table.
 // Run: node --test assets/storymaker/test/sfx.test.mjs
 
 import test from 'node:test';
@@ -12,8 +12,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const sfxDir = path.join(here, '..', 'sfx');
 const readme = path.join(here, '..', 'README.md');
 
-// Frozen catalog sfx entry: 4 + 4 + 4 + 3 + 2 + 2 + 6 = 25 takes.
-const TAKES = { whoosh: 4, pop: 4, click: 4, ding: 3, success: 2, error: 2, typing: 6 };
+// Frozen catalog sfx entry: 4 + 4 + 4 + 3 + 2 + 2 + 6 = 25 takes, plus 4 x 4 footstep takes.
+const TAKES = { whoosh: 4, pop: 4, click: 4, ding: 3, success: 2, error: 2, typing: 6, 'step-wood': 4, 'step-concrete': 4, 'step-carpet': 4, 'step-grass': 4 };
 const names = Object.entries(TAKES).flatMap(([n, k]) => Array.from({ length: k }, (_, i) => `${n}_${i + 1}.wav`));
 
 function wavFormat(buf) {
@@ -38,13 +38,13 @@ function wavFormat(buf) {
 
 function readmeRows() {
   const rows = new Map();
-  const pattern = /^\| `sfx\/([a-z]+_\d+\.wav)` \| (\d+) \| ([0-9a-f]{64}) \|\r?$/gm;
+  const pattern = /^\| `sfx\/([a-z-]+_\d+\.wav)` \| (\d+) \| ([0-9a-f]{64}) \|\r?$/gm;
   for (const m of fs.readFileSync(readme, 'utf8').matchAll(pattern)) rows.set(m[1], { bytes: Number(m[2]), sha256: m[3] });
   return rows;
 }
 
-test('the folder holds the 25 takes as 48 kHz mono PCM16', () => {
-  assert.equal(names.length, 25);
+test('the folder holds the 41 takes as 48 kHz mono PCM16', () => {
+  assert.equal(names.length, 41);
   assert.deepEqual(fs.readdirSync(sfxDir).sort(), [...names].sort());
   for (const name of names) {
     const f = wavFormat(fs.readFileSync(path.join(sfxDir, name)));

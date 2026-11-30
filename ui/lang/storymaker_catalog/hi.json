@@ -150,6 +150,10 @@
   "storymaker.catalog.sfx_success": "सफलता",
   "storymaker.catalog.sfx_error": "त्रुटि",
   "storymaker.catalog.sfx_typing": "टाइपिंग",
+  "storymaker.catalog.sfx_step-wood": "लकड़ी पर कदम",
+  "storymaker.catalog.sfx_step-concrete": "कंक्रीट पर कदम",
+  "storymaker.catalog.sfx_step-carpet": "कालीन पर कदम",
+  "storymaker.catalog.sfx_step-grass": "घास पर कदम",
   "storymaker.catalog.palette_sunny": "धूप भरी",
   "storymaker.catalog.palette_calm": "शांत"
 }

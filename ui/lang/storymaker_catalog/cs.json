@@ -150,6 +150,10 @@
   "storymaker.catalog.sfx_success": "Úspěch",
   "storymaker.catalog.sfx_error": "Chyba",
   "storymaker.catalog.sfx_typing": "Psaní na klávesnici",
+  "storymaker.catalog.sfx_step-wood": "Krok po dřevě",
+  "storymaker.catalog.sfx_step-concrete": "Krok na betonu",
+  "storymaker.catalog.sfx_step-carpet": "Krok po koberci",
+  "storymaker.catalog.sfx_step-grass": "Krok po trávě",
   "storymaker.catalog.palette_sunny": "Slunečná",
   "storymaker.catalog.palette_calm": "Klidná"
 }

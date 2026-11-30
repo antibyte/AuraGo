@@ -150,6 +150,10 @@
   "storymaker.catalog.sfx_success": "Succes",
   "storymaker.catalog.sfx_error": "Fejl",
   "storymaker.catalog.sfx_typing": "Tastetryk",
+  "storymaker.catalog.sfx_step-wood": "Fodtrin på træ",
+  "storymaker.catalog.sfx_step-concrete": "Fodtrin på beton",
+  "storymaker.catalog.sfx_step-carpet": "Fodtrin på tæppe",
+  "storymaker.catalog.sfx_step-grass": "Fodtrin i græs",
   "storymaker.catalog.palette_sunny": "Solrig",
   "storymaker.catalog.palette_calm": "Rolig"
 }

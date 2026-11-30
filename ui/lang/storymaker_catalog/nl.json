@@ -150,6 +150,10 @@
   "storymaker.catalog.sfx_success": "Succes",
   "storymaker.catalog.sfx_error": "Fout",
   "storymaker.catalog.sfx_typing": "Typen",
+  "storymaker.catalog.sfx_step-wood": "Stap op hout",
+  "storymaker.catalog.sfx_step-concrete": "Stap op beton",
+  "storymaker.catalog.sfx_step-carpet": "Stap op tapijt",
+  "storymaker.catalog.sfx_step-grass": "Stap in gras",
   "storymaker.catalog.palette_sunny": "Zonnig",
   "storymaker.catalog.palette_calm": "Rustig"
 }

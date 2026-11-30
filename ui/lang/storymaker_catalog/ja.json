@@ -150,6 +150,10 @@
   "storymaker.catalog.sfx_success": "成功音",
   "storymaker.catalog.sfx_error": "エラー音",
   "storymaker.catalog.sfx_typing": "タイピング音",
+  "storymaker.catalog.sfx_step-wood": "木の上の足音",
+  "storymaker.catalog.sfx_step-concrete": "コンクリートの足音",
+  "storymaker.catalog.sfx_step-carpet": "カーペットの足音",
+  "storymaker.catalog.sfx_step-grass": "草の上の足音",
   "storymaker.catalog.palette_sunny": "サニー",
   "storymaker.catalog.palette_calm": "カーム"
 }

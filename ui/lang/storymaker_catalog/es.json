@@ -150,6 +150,10 @@
   "storymaker.catalog.sfx_success": "Éxito",
   "storymaker.catalog.sfx_error": "Error",
   "storymaker.catalog.sfx_typing": "Tecleo",
+  "storymaker.catalog.sfx_step-wood": "Paso sobre madera",
+  "storymaker.catalog.sfx_step-concrete": "Paso sobre hormigón",
+  "storymaker.catalog.sfx_step-carpet": "Paso sobre alfombra",
+  "storymaker.catalog.sfx_step-grass": "Paso sobre césped",
   "storymaker.catalog.palette_sunny": "Soleada",
   "storymaker.catalog.palette_calm": "Tranquila"
 }

@@ -103,7 +103,8 @@ function entry(id, kind, name, tags, usage, extra) {
   return { id, kind, name, name_key: nameKey(id), tags, thumb: `thumbs/${id}.svg`, usage_example: usage, ...extra };
 }
 
-// The measured takes of assets/storymaker/sfx, copied from the render sheet (README, "Sound effects").
+// The measured takes of assets/storymaker/sfx, copied from the render sheet (README, "Sound effects"). The four step-* sounds are
+// Kenney recordings converted with the recipe in the README ("Footsteps"); their hit.over_db is a placeholder borrowed from pop.
 // One row per take: [dur_ms, onset_ms, peak_ms, impact_ms, l50_lufs, true_peak_dbtp]. impact_ms is the peak, or the onset with align "onset".
 const SMALL_BELL = 'https://freesound.org/people/steffcaffrey/sounds/452379/';
 const SFX = {
@@ -141,6 +142,26 @@ const SFX = {
     tags: ['typing', 'keyboard'], align: 'peak', pattern: { spacing_ms: [90, 140], default_duration_ms: 1200 },
     source: { kind: 'forge', basis: 'earshot 0.4.0 typing_key/thock', url: '' },
     takes: [[336.5, 8.8, 13.5, 13.5, -18, -3.2], [311.5, 8.5, 12.5, 12.5, -18.33, -1.1], [308, 8, 12.5, 12.5, -18, -4.2], [298.5, 7.8, 12.5, 12.5, -18, -2.6], [276.5, 8, 11.5, 11.5, -19.03, -1], [307.6, 8, 12.5, 12.5, -19.21, -1.2]],
+  },
+  'step-wood': {
+    tags: ['footstep', 'step', 'wood'], align: 'peak', hit: { over_db: 4.5, dip_db: 0 },
+    source: { kind: 'recording', basis: 'Kenney Impact Sounds footstep_wood_00N', url: 'https://kenney.nl/assets/impact-sounds' },
+    takes: [[264.1, 0.3, 2.6, 2.6, -18, -2.7], [248.7, 0.2, 3, 3, -18, -3.7], [248.5, 0.3, 3.4, 3.4, -18, -4], [248.6, 0.3, 2.2, 2.2, -18, -2]],
+  },
+  'step-concrete': {
+    tags: ['footstep', 'step', 'concrete'], align: 'peak', hit: { over_db: 4.5, dip_db: 0 },
+    source: { kind: 'recording', basis: 'Kenney Impact Sounds footstep_concrete_00N', url: 'https://kenney.nl/assets/impact-sounds' },
+    takes: [[103, 0.2, 1.1, 1.1, -20.01, -1.5], [104.8, 0.1, 0.9, 0.9, -21.45, -1.5], [109.9, 0.1, 1.1, 1.1, -21.48, -1.5], [107.6, 0.2, 1, 1, -20.53, -1.5]],
+  },
+  'step-carpet': {
+    tags: ['footstep', 'step', 'carpet'], align: 'peak', hit: { over_db: 4.5, dip_db: 0 },
+    source: { kind: 'recording', basis: 'Kenney Impact Sounds footstep_carpet_00N', url: 'https://kenney.nl/assets/impact-sounds' },
+    takes: [[157.7, 0.5, 4.9, 4.9, -20.14, -1.5], [141.9, 0.4, 2.9, 2.9, -18, -2.9], [141.9, 0.4, 2.9, 2.9, -18, -2.9], [141.9, 0.5, 5.1, 5.1, -20, -1.5]],
+  },
+  'step-grass': {
+    tags: ['footstep', 'step', 'grass'], align: 'peak', hit: { over_db: 4.5, dip_db: 0 },
+    source: { kind: 'recording', basis: 'Kenney Impact Sounds footstep_grass_00N', url: 'https://kenney.nl/assets/impact-sounds' },
+    takes: [[774.7, 0.1, 0.9, 0.9, -20.14, -1.5], [670.7, 0.2, 1, 1, -19.3, -1.4], [689.6, 0.1, 1.1, 1.1, -19.85, -1.5], [666.4, 0.1, 0.9, 0.9, -20.55, -1.5]],
   },
 };
 

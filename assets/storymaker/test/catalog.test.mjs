@@ -28,7 +28,7 @@ test('two builds produce identical bytes and the version hash follows the files'
   assert.match(a.manifest.version, /^[0-9a-f]{12}$/);
   for (const text of a.files.values()) if (!Buffer.isBuffer(text)) assert.ok(!text.includes('\r'), 'LF only');
   // 105 phase 1 files, glyphs.json and 3 new thumbnails
-  assert.equal(a.files.size, 134); // 109 after batch 2B plus 25 WAVs
+  assert.equal(a.files.size, 150); // 109 after batch 2B plus 41 WAVs
 });
 
 test('versionOf hashes a Buffer raw and text LF-normalised, and sameOutput follows the same rule', () => {
@@ -95,7 +95,7 @@ test('the manifest follows the contract: stage, rig, fonts, palettes and entry s
   assert.deepEqual(byId['env.office'].variants, ['day', 'night']);
   assert.equal(byId['cycle.walk'].speed, 16);
   assert.equal(byId['cycle.idle'].speed, undefined);
-  assert.equal(entries.length, 86); // 79 after batch 2B plus 7 sfx
+  assert.equal(entries.length, 90); // 79 after batch 2B plus 11 sfx
 });
 
 test('the bubble and subtitle styles have size 0.042 and a name in 16 locales', () => {
@@ -113,8 +113,14 @@ test('the bubble and subtitle styles have size 0.042 and a name in 16 locales', 
 test('the sfx entries follow the frozen shape', () => {
   const { entries, files } = buildOutputs();
   const sfx = entries.filter((e) => e.kind === 'sfx');
-  // frozen catalog sfx entry: seven names, 4 + 4 + 4 + 3 + 2 + 2 + 6 = 25 takes
-  assert.deepEqual(sfx.map((e) => [e.id, e.takes.length]), [['sfx.whoosh', 4], ['sfx.pop', 4], ['sfx.click', 4], ['sfx.ding', 3], ['sfx.success', 2], ['sfx.error', 2], ['sfx.typing', 6]]);
+  // frozen catalog sfx entry: eleven names, 25 takes of seven plus 16 footstep takes
+  assert.deepEqual(sfx.map((e) => [e.id, e.takes.length]), [['sfx.whoosh', 4], ['sfx.pop', 4], ['sfx.click', 4], ['sfx.ding', 3], ['sfx.success', 2], ['sfx.error', 2], ['sfx.typing', 6], ['sfx.step-wood', 4], ['sfx.step-concrete', 4], ['sfx.step-carpet', 4], ['sfx.step-grass', 4]]);
+  for (const s of ['wood', 'concrete', 'carpet', 'grass']) { // Kenney recordings, hit without a dip
+    const e = sfx.find((x) => x.id === 'sfx.step-' + s);
+    assert.deepEqual(e.source, { kind: 'recording', basis: `Kenney Impact Sounds footstep_${s}_00N`, url: 'https://kenney.nl/assets/impact-sounds' });
+    assert.equal(e.hit.dip_db, 0);
+    assert.equal(e.align, 'peak');
+  }
   const byId = Object.fromEntries(sfx.map((e) => [e.id, e]));
   assert.deepEqual(byId['sfx.typing'].pattern, { spacing_ms: [90, 140], default_duration_ms: 1200 });
   assert.equal(byId['sfx.typing'].hit, undefined);

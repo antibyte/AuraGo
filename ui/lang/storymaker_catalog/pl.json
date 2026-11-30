@@ -150,6 +150,10 @@
   "storymaker.catalog.sfx_success": "Sukces",
   "storymaker.catalog.sfx_error": "Błąd",
   "storymaker.catalog.sfx_typing": "Pisanie na klawiaturze",
+  "storymaker.catalog.sfx_step-wood": "Krok na drewnie",
+  "storymaker.catalog.sfx_step-concrete": "Krok na betonie",
+  "storymaker.catalog.sfx_step-carpet": "Krok na dywanie",
+  "storymaker.catalog.sfx_step-grass": "Krok na trawie",
   "storymaker.catalog.palette_sunny": "Słoneczna",
   "storymaker.catalog.palette_calm": "Spokojna"
 }

@@ -10,7 +10,7 @@ Local PixiJS 8.22.0 composes the scene, Three.js 0.186.1 draws skinned character
 
 ## Sound effects
 
-`sfx/*.wav` holds 25 takes of seven sounds. They are not downloads. Each take was rendered once at development time with
+`sfx/*.wav` holds 41 takes of eleven sounds. They are not downloads. Each take was rendered once at development time with
 earshot 0.4.0 (git 591fa3e, bank forge_v2r6+forge04r1+fit1+pluck1). `scripts/build-storymaker-catalog.mjs` copies them
 to `ui/img/storymaker/sfx/` and never renders, so the build needs no Python. The committed WAV is the source of truth,
 because earshot promises byte-identical renders only on the machine that made them.
@@ -29,6 +29,7 @@ All takes are 48 kHz, mono, PCM16. Each take is normalised on its own: the loude
 | success | 2 | 1120 ms | onset | three `fit/bell/small_bell` layers: G7 at 0 ms (`dur` 0.8), B7 at 110 ms (`dur` 0.8), D8 at 220 ms (`dur` 0.9) | same recording as ding |
 | error | 2 | 500 ms | onset | `pro_zip/down`, `dur` 0.5 | forge, code-made, no recording |
 | typing | 6 | 277 to 337 ms | peak | `typing_key/thock`, one key per take | forge, code-made, no recording |
+| step-wood, step-concrete, step-carpet, step-grass | 4 each | 103 to 775 ms | peak | recording, converted (see Footsteps below) | Kenney "Impact Sounds" `footstep_<surface>_000` to `_003`, CC0 1.0, via skills/stickman/sfx of github.com/michxlai/stickman-skill |
 
 Take k, counted from 0, renders every layer on the bank seed of its sound plus k. A take that fails `sfx.check` renders
 again on seed + 1000; this happened once each for `error_2` and `typing_3`. The bank fixes `vary` at 0.3 for all fits.
@@ -39,6 +40,19 @@ Rights: earshot's MIT licence covers its code and says nothing about rendered ou
 renders stays open. A fit stores the structure of a recording, not its samples, and keeps the recording's licence.
 
 Nobody has listened to this set. `error` reads synthetic (p_real 0.01) and `success` is uncertain (p_real 0.6).
+
+### Footsteps
+
+The 16 `step-*` takes are not rendered by earshot. They are Kenney "Impact Sounds" recordings (CC0, `sfx/CREDITS.txt` of the stickman-skill
+repository), fetched once into a scratch folder, converted once with ffmpeg and a small throw-away script, and committed as WAV; nothing is
+fetched at build or run time. Take n (1 to 4) is `footstep-<surface>-00<n-1>.ogg`. Recipe: decode to 48 kHz mono; trim leading silence to
+10 ms before the first sample above 1 % of the peak and the tail after the last sample above 0.1 % of the peak plus 10 ms; 10 ms fade-out; gain
+so that the loudest 50 ms (K-weighted, BS.1770) are -18 LUFS, then lower the gain if the sample peak would pass -1.5 dBFS (it does for 10 of
+the 16: a footstep is a sharp transient, so they stay below -18 LUFS like the clicks); write PCM16. Onset is the first sample at 10 % (-20 dB)
+of the peak, peak and impact are the largest sample (align peak).
+
+`step-carpet_2.wav` and `step-carpet_3.wav` are byte-identical, because the upstream files `footstep-carpet-001.ogg` and `-002.ogg` are.
+The `hit` of the step sounds is `{over_db: 4.5, dip_db: 0}`: `over_db` is borrowed from pop and must be confirmed by ear with earshot.
 
 `test/sfx.test.mjs` compares the files with this table.
 
@@ -69,6 +83,22 @@ Nobody has listened to this set. `error` reads synthetic (p_real 0.01) and `succ
 | `sfx/typing_4.wav` | 28696 | e54bcc3c5a8013f4a6381a37767e587afad0cf6ee98e97eb3d38e97af3be7ac3 |
 | `sfx/typing_5.wav` | 26584 | e0a8bb52be6c30f4899241f615d35e1cb3dbd8eaecc581880d110097cb0f2280 |
 | `sfx/typing_6.wav` | 29578 | 5545db8665c0e3d2328b0564ae40c0f11615292997ab3d2338d18eef66fb2ea5 |
+| `sfx/step-wood_1.wav` | 25394 | 8debee120cfe8e9ce40150d3e9422572e99d61ec55ae9d99328e08a228deb6c7 |
+| `sfx/step-wood_2.wav` | 23916 | 9ce9a30671ca15330340056ee41ddd639ab3efd7cbb75bff6a00d569daa7b237 |
+| `sfx/step-wood_3.wav` | 23900 | f4c17642238199fe9f9de44b51932e2da3b55ed31ae361e89f71b5880cd0f338 |
+| `sfx/step-wood_4.wav` | 23912 | d80adb46f9f26bda56e4582b03507e8e765cab416f83a482fdd4b668707ddb57 |
+| `sfx/step-concrete_1.wav` | 9934 | 46db23fe6ede8b8373c51e04cde4d226f6d7a82d356dbeff937d8eeae139273a |
+| `sfx/step-concrete_2.wav` | 10100 | cb41d4344ac991246ec2caeea4ae8b640b16c770705bf6bfea9786719917a197 |
+| `sfx/step-concrete_3.wav` | 10594 | bc1ec9808bd9a36f8bf4d5eadf6ce773078b722216dd8ac7e182f7e6b45b5cc1 |
+| `sfx/step-concrete_4.wav` | 10374 | 87fc5ac56b5507df33ecec3eda8132e7e824001fe2841237d4584af63685e508 |
+| `sfx/step-carpet_1.wav` | 15184 | 6512f5019f1f5795ea0bd8dc0f8729d70678f050103798813157ed870c870cbe |
+| `sfx/step-carpet_2.wav` | 13666 | 7cd3765871eadb3c51b120a7d4384c2a5ef3f782a47a66c5f0746c478b4b22f7 |
+| `sfx/step-carpet_3.wav` | 13666 | 7cd3765871eadb3c51b120a7d4384c2a5ef3f782a47a66c5f0746c478b4b22f7 |
+| `sfx/step-carpet_4.wav` | 13666 | 060d291789f71de37528f629cb413f4697a729ff20c72c54be330b89dda05b46 |
+| `sfx/step-grass_1.wav` | 74414 | d7865e8618495a5138d703e7ffd483579c828a6f315e2d0a560a48e5a7984768 |
+| `sfx/step-grass_2.wav` | 64432 | 25c5503f2687ada55e5521135b65159878ec82293a330ef23405fd0c51664121 |
+| `sfx/step-grass_3.wav` | 66242 | ac4fa2894374ef816db313a9656d349c89fad14d3ba8a9a5c564eb5300dbeead |
+| `sfx/step-grass_4.wav` | 64022 | 73f44e1ff7dbe3f69c4e1a80ac50de2758eca0228a9691b5238b763c36651909 |
 
 ## Verification
 

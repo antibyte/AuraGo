@@ -150,6 +150,10 @@
   "storymaker.catalog.sfx_success": "Επιτυχία",
   "storymaker.catalog.sfx_error": "Σφάλμα",
   "storymaker.catalog.sfx_typing": "Πληκτρολόγηση",
+  "storymaker.catalog.sfx_step-wood": "Βήμα σε ξύλο",
+  "storymaker.catalog.sfx_step-concrete": "Βήμα σε τσιμέντο",
+  "storymaker.catalog.sfx_step-carpet": "Βήμα σε μοκέτα",
+  "storymaker.catalog.sfx_step-grass": "Βήμα σε γρασίδι",
   "storymaker.catalog.palette_sunny": "Ηλιόλουστη",
   "storymaker.catalog.palette_calm": "Ήρεμη"
 }

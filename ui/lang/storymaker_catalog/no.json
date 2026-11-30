@@ -150,6 +150,10 @@
   "storymaker.catalog.sfx_success": "Suksess",
   "storymaker.catalog.sfx_error": "Feil",
   "storymaker.catalog.sfx_typing": "Tastetrykk",
+  "storymaker.catalog.sfx_step-wood": "Skritt på tre",
+  "storymaker.catalog.sfx_step-concrete": "Skritt på betong",
+  "storymaker.catalog.sfx_step-carpet": "Skritt på teppe",
+  "storymaker.catalog.sfx_step-grass": "Skritt i gress",
   "storymaker.catalog.palette_sunny": "Solfylt",
   "storymaker.catalog.palette_calm": "Rolig"
 }

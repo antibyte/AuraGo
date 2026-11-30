@@ -150,6 +150,10 @@
   "storymaker.catalog.sfx_success": "Framgång",
   "storymaker.catalog.sfx_error": "Fel",
   "storymaker.catalog.sfx_typing": "Tangentnedslag",
+  "storymaker.catalog.sfx_step-wood": "Steg på trä",
+  "storymaker.catalog.sfx_step-concrete": "Steg på betong",
+  "storymaker.catalog.sfx_step-carpet": "Steg på matta",
+  "storymaker.catalog.sfx_step-grass": "Steg i gräs",
   "storymaker.catalog.palette_sunny": "Solig",
   "storymaker.catalog.palette_calm": "Lugn"
 }

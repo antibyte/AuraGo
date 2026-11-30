@@ -150,6 +150,10 @@
   "storymaker.catalog.sfx_success": "Réussite",
   "storymaker.catalog.sfx_error": "Erreur",
   "storymaker.catalog.sfx_typing": "Frappe au clavier",
+  "storymaker.catalog.sfx_step-wood": "Pas sur du bois",
+  "storymaker.catalog.sfx_step-concrete": "Pas sur du béton",
+  "storymaker.catalog.sfx_step-carpet": "Pas sur de la moquette",
+  "storymaker.catalog.sfx_step-grass": "Pas sur l'herbe",
   "storymaker.catalog.palette_sunny": "Ensoleillée",
   "storymaker.catalog.palette_calm": "Calme"
 }

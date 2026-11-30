@@ -150,6 +150,10 @@
   "storymaker.catalog.sfx_success": "成功音",
   "storymaker.catalog.sfx_error": "错误音",
   "storymaker.catalog.sfx_typing": "打字声",
+  "storymaker.catalog.sfx_step-wood": "木地板脚步声",
+  "storymaker.catalog.sfx_step-concrete": "水泥地脚步声",
+  "storymaker.catalog.sfx_step-carpet": "地毯脚步声",
+  "storymaker.catalog.sfx_step-grass": "草地脚步声",
   "storymaker.catalog.palette_sunny": "阳光",
   "storymaker.catalog.palette_calm": "宁静"
 }

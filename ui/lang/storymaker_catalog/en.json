@@ -150,6 +150,10 @@
   "storymaker.catalog.sfx_success": "Success",
   "storymaker.catalog.sfx_error": "Error",
   "storymaker.catalog.sfx_typing": "Typing",
+  "storymaker.catalog.sfx_step-wood": "Step on wood",
+  "storymaker.catalog.sfx_step-concrete": "Step on concrete",
+  "storymaker.catalog.sfx_step-carpet": "Step on carpet",
+  "storymaker.catalog.sfx_step-grass": "Step on grass",
   "storymaker.catalog.palette_sunny": "Sunny",
   "storymaker.catalog.palette_calm": "Calm"
 }
