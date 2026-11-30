@@ -101362,7 +101362,7 @@
         "rows": [
           {
             "pins": [
-              "CLKOUT",
+              "CLK",
               "INT"
             ],
             "offset": 0
@@ -101384,7 +101384,7 @@
           {
             "pins": [
               "CS",
-              "RESET"
+              "RST"
             ],
             "offset": 0
           },
@@ -101409,7 +101409,7 @@
       },
       "pins": [
         {
-          "number": "CLKOUT",
+          "number": "CLK",
           "name": "CLKOUT",
           "function": "Programmable clock output of the ENC28J60",
           "type": "signal",
@@ -101465,7 +101465,7 @@
           "wire": ""
         },
         {
-          "number": "RESET",
+          "number": "RST",
           "name": "RESET",
           "function": "Reset input, active low; 5 V tolerant",
           "type": "signal",

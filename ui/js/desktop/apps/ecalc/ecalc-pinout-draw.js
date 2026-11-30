@@ -345,7 +345,8 @@
     function layoutRows(shape, map, view) {
         const style = ROW_STYLE[shape.outline] || ROW_STYLE.rect;
         const kind = shape.contact === 'blade' || shape.contact === 'square' ? shape.contact : 'round';
-        const dims = contactDims(kind, style), p = style.p, rp = style.rp;
+        const dims = contactDims(kind, style), rp = style.rp;
+        let p = style.p;
         const dimsOf = number => { const t = style.tune ? style.tune(String(number), dims, p) : null; return Object.assign({ kind }, dims, t || {}); };
         const rows = (Array.isArray(shape.rows) ? shape.rows : []).map(row => ({ pins: Array.isArray(row.pins) ? row.pins : [], offset: Number(row.offset) || 0 }));
         const count = rows.length;
@@ -374,6 +375,9 @@
             if (stubbed === 'left') stubLeft = true;
             records.push({ number: String(number), r, c, off: row.offset, fs, side, stub: stubbed });
         }));
+        // Numbers outside their contacts (a long name such as SCL.2 or XSHUT) stand side by side: the pitch grows to the widest of them.
+        const outside = records.filter(rec => rec.side).reduce((wide, rec) => Math.max(wide, textWidth(rec.number, OUT_FS)), 0);
+        if (outside > p - 1) p = Math.ceil(outside) + 2;
         const padT = style.padT + (outsideTop ? OUT_ROOM : 0), padB = style.padB + (outsideBottom ? OUT_ROOM : 0);
         const sw = 2 * style.padX + (cols - 1) * p + dims.w, sh = padT + padB + (count - 1) * rp + dims.h;
         const ears = style.ears || 0;
@@ -632,6 +636,8 @@
         const iw = Math.max(18, ...innerNumbers.map(number => textWidth(number, 10) + 8)), ipitch = iw + 4;
         inner.forEach(group => (group.rows || []).forEach(row => (row.pins || []).forEach(number => { if (given(number)) all.push(String(number)); })));
         const w = Math.max(18, ...all.map(number => textWidth(number, 10) + 8));
+        // The contacts of the top and bottom edge stand side by side and are all as wide as w: a pitch narrower than that (12V, JP2.1) would overlap them.
+        const hpitch = Math.max(pitch, Math.ceil(w) + 2);
         const nameWidth = side => Math.max(0, ...lists[side].filter(given).map(number => textWidth((map.get(String(number)) || {}).name || '', NAME_FS)));
         const margin = {
             left: MARGIN + (lists.left.some(given) ? nameWidth('left') + 12 + w / 2 : 0),
@@ -649,7 +655,7 @@
             return { cols, rows: rows.length, w: (cols - 1) * ipitch + iw, h: (rows.length - 1) * 22 + 18 + 16 };
         });
         const innerW = Math.max(0, ...innerSize.map(size => size.w)), innerH = innerSize.reduce((sum, size) => sum + size.h + 8, 0);
-        const bodyW = Math.max(130, Math.max(lists.top.length, lists.bottom.length) * pitch + 40, innerW + 2 * (w + 14) + 20);
+        const bodyW = Math.max(130, Math.max(lists.top.length, lists.bottom.length) * hpitch + 40, innerW + 2 * (w + 14) + 20);
         const bodyH = Math.max(150, Math.max(lists.left.length, lists.right.length) * pitch + 40, innerH + 60);
         const bx = margin.left, by = margin.top;
         const width = bx + bodyW + margin.right, height = by + bodyH + margin.bottom;
@@ -672,7 +678,7 @@
             c.label = label;
             contacts.push(c);
         };
-        const gap = (side, i) => (side === 'left' || side === 'right' ? by + 20 + i * pitch + pitch / 2 : bx + 20 + i * pitch + pitch / 2);
+        const gap = (side, i) => (side === 'left' || side === 'right' ? by + 20 + i * pitch + pitch / 2 : bx + 20 + i * hpitch + hpitch / 2);
         lists.left.forEach((number, i) => { if (given(number)) add(number, bx, gap('left', i), { x: bx - w / 2 - 6, y: gap('left', i) + NAME_FS * 0.36, anchor: 'end', rotate: 0 }, { w, h }); });
         lists.right.forEach((number, i) => { if (given(number)) add(number, bx + bodyW, gap('right', i), { x: bx + bodyW + w / 2 + 6, y: gap('right', i) + NAME_FS * 0.36, anchor: 'start', rotate: 0 }, { w, h }); });
         lists.top.forEach((number, i) => { if (given(number)) add(number, gap('top', i), by, { x: gap('top', i) + NAME_FS * 0.36, y: by - h / 2 - 6, anchor: 'start', rotate: -90 }, { w, h }); });

@@ -6,27 +6,27 @@ Pins: 10; types: power 1, ground 1, signal 4, data 3, nc 1
 ## Pins
 | No. | Name | Function (en) | Function (de) | Type |
 | --- | --- | --- | --- | --- |
-| CLKOUT | CLKOUT | Programmable clock output of the ENC28J60 | Programmierbarer Taktausgang des ENC28J60 | signal |
+| CLK | CLKOUT | Programmable clock output of the ENC28J60 | Programmierbarer Taktausgang des ENC28J60 | signal |
 | INT | INT | Interrupt output, active low | Interrupt-Ausgang, aktiv low | signal |
 | WOL | WOL | Printed WOL (wake on LAN); reserved in the current datasheet: leave free | Aufdruck WOL (Wake on LAN); im aktuellen Datenblatt reserviert: frei lassen | nc |
 | SO | SO | SPI data out of the module (MISO); 3.3 V level | SPI-Daten aus dem Modul (MISO); 3,3-V-Pegel | data |
 | SI | SI | SPI data into the module (MOSI); 5 V tolerant | SPI-Daten in das Modul (MOSI); 5-V-tolerant | data |
 | SCK | SCK | SPI clock, input; 5 V tolerant | SPI-Takt, Eingang; 5-V-tolerant | data |
 | CS | CS | SPI chip select, input; 5 V tolerant | SPI-Chipauswahl, Eingang; 5-V-tolerant | signal |
-| RESET | RESET | Reset input, active low; 5 V tolerant | Reset-Eingang, aktiv low; 5-V-tolerant | signal |
+| RST | RESET | Reset input, active low; 5 V tolerant | Reset-Eingang, aktiv low; 5-V-tolerant | signal |
 | VCC | VCC | 3.3 V supply (3.1 to 3.6 V); not 5 V | 3,3-V-Versorgung (3,1 bis 3,6 V); nicht 5 V | power |
 | GND | GND | Ground | Masse | ground |
 
-The board prints names and no numbers; the pin "numbers" are the silk-screen names.
+The board prints names and no numbers; the pin "numbers" are the silk-screen names, CLKOUT and RESET shortened to CLK and RST so that they fit into the contacts.
 
 ## View
 Written for the pin header seen from above (component side of the board), the header at the left board edge and the RJ45 jack at the right: five rows of two, `drawn: plug` (the header's pins point up, towards the viewer). In each row the first pin is the outer one at the board edge, the second the inner one.
 
 Rows, top to bottom (outer pin, inner pin):
-- [CLKOUT, INT]
+- [CLK, INT]
 - [WOL, SO]
 - [SI, SCK]
-- [CS, RESET]
+- [CS, RST]
 - [VCC, GND]
 
 Basis:
@@ -55,7 +55,7 @@ Both show the names as two columns next to a two-column header. That the left na
 ## Spot-check
 | No. | Name | Type | Reference |
 | --- | --- | --- | --- |
-| CLKOUT | CLKOUT | signal | Keyestudio photo, first row left; components101 figure, top left; DS39662E table 1-1 |
+| CLK | CLKOUT | signal | Keyestudio photo, first row left; components101 figure, top left; DS39662E table 1-1 |
 | INT | INT | signal | Keyestudio photo, first row right; components101 figure, top right; DS39662E table 1-1 |
 | WOL | WOL | nc | Keyestudio photo, second row left; components101 figure; DS39662E pin 5 NC, reserved |
 | SI | SI | data | Keyestudio photo, third row left; components101 figure; DS39662E data in pin, 5 V tolerant |

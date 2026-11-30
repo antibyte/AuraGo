@@ -153,19 +153,19 @@
     contact: square
     drawn: plug
     rows:
-      - {pins: ["CLKOUT", "INT"]}
+      - {pins: ["CLK", "INT"]}
       - {pins: ["WOL", "SO"]}
       - {pins: ["SI", "SCK"]}
-      - {pins: ["CS", "RESET"]}
+      - {pins: ["CS", "RST"]}
       - {pins: ["VCC", "GND"]}
   pins:
-    - {number: "CLKOUT", name: "CLKOUT", function: {en: "Programmable clock output of the ENC28J60", de: "Programmierbarer Taktausgang des ENC28J60"}, type: signal}
+    - {number: "CLK", name: "CLKOUT", function: {en: "Programmable clock output of the ENC28J60", de: "Programmierbarer Taktausgang des ENC28J60"}, type: signal}
     - {number: "INT", name: "INT", function: {en: "Interrupt output, active low", de: "Interrupt-Ausgang, aktiv low"}, type: signal}
     - {number: "WOL", name: "WOL", function: {en: "Printed WOL (wake on LAN); reserved in the current datasheet: leave free", de: "Aufdruck WOL (Wake on LAN); im aktuellen Datenblatt reserviert: frei lassen"}, type: nc}
     - {number: "SO", name: "SO", function: {en: "SPI data out of the module (MISO); 3.3 V level", de: "SPI-Daten aus dem Modul (MISO); 3,3-V-Pegel"}, type: data}
     - {number: "SI", name: "SI", function: {en: "SPI data into the module (MOSI); 5 V tolerant", de: "SPI-Daten in das Modul (MOSI); 5-V-tolerant"}, type: data}
     - {number: "SCK", name: "SCK", function: {en: "SPI clock, input; 5 V tolerant", de: "SPI-Takt, Eingang; 5-V-tolerant"}, type: data}
     - {number: "CS", name: "CS", function: {en: "SPI chip select, input; 5 V tolerant", de: "SPI-Chipauswahl, Eingang; 5-V-tolerant"}, type: signal}
-    - {number: "RESET", name: "RESET", function: {en: "Reset input, active low; 5 V tolerant", de: "Reset-Eingang, aktiv low; 5-V-tolerant"}, type: signal}
+    - {number: "RST", name: "RESET", function: {en: "Reset input, active low; 5 V tolerant", de: "Reset-Eingang, aktiv low; 5-V-tolerant"}, type: signal}
     - {number: "VCC", name: "VCC", function: {en: "3.3 V supply (3.1 to 3.6 V); not 5 V", de: "3,3-V-Versorgung (3,1 bis 3,6 V); nicht 5 V"}, type: power}
     - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
