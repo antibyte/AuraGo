@@ -62,9 +62,9 @@ func TestCheckListsFlashUnverifiedAsAnOpenCheck(t *testing.T) {
 func TestCheckKeepsTheAdviceCodesAsAdvice(t *testing.T) {
 	inZone := layoutScene("s2", 1)
 	inZone.Texts = []LayoutText{{ID: "title", Box: LayoutBox{0.3, 0.01, 0.4, 0.1}}} // in the top margin, inside the frame
-	issues := []Issue{measuredIssue(CodeTextContrast), measuredIssue(CodeSlowHook)}
+	issues := []Issue{measuredIssue(CodeTextContrast), measuredIssue(CodeSlowHook), measuredIssue(CodePop), measuredIssue(CodeShotMonotony), measuredIssue(CodeEstablishingMissing)}
 	report, outcome, checks := measuredRig(t, issues, []LayoutScene{layoutScene("s1", 0), inZone})
-	for _, code := range []string{CodeTextContrast, CodeSlowHook, CodeTextUnsafe} {
+	for _, code := range []string{CodeTextContrast, CodeSlowHook, CodeTextUnsafe, CodePop, CodeShotMonotony, CodeEstablishingMissing} {
 		if !slices.Contains(reportCodes(report.Advice), code) {
 			t.Errorf("advice = %v, want %s", reportCodes(report.Advice), code)
 		}
