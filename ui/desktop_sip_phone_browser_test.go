@@ -352,6 +352,54 @@ func assertSIPPhoneNoHorizontalOverflow(t *testing.T, page *rod.Page) {
 	}
 }
 
+// The phone screen must never reach past the device frame. Its corner arc has
+// to stay concentric with the chassis corner, and the clip wrapper keeps that
+// true even when the screen itself is painted with square corners.
+func TestDesktopSIPPhoneScreenCornersStayInsideDeviceFrameBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	browser := newSmokeBrowser(t)
+	page := newSIPPhonePolishPage(t, browser, 900, 900, "hold")
+	defer page.MustClose()
+	defer page.MustEval(`() => SipPhoneApp.dispose('test-phone')`)
+	page.MustEval(`() => SipPhoneApp.render(document.querySelector('#phone'), 'test-phone', sipTestContext(sipTestContactAPI))`)
+	waitForJSBool(t, page, `() => !!document.querySelector('[data-sip-tab="keypad"]')`)
+
+	result := page.MustEval(`() => {
+		const device = document.querySelector('#phone .sip-phone-device');
+		const clip = document.querySelector('#phone .sip-phone-screen-clip');
+		const screen = document.querySelector('#phone .sip-phone-screen');
+		if (!device || !clip || !screen) return {ok: false, reason: 'missing phone parts'};
+		const radius = element => parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
+		const deviceRect = device.getBoundingClientRect();
+		const clipRect = clip.getBoundingClientRect();
+		const screenRect = screen.getBoundingClientRect();
+		const deviceRadius = radius(device);
+		const clipRadius = radius(clip);
+		const screenRadius = radius(screen);
+		const centre = (rect, value) => [rect.left + value, rect.top + value];
+		const deviceCentre = centre(deviceRect, deviceRadius);
+		const clipCentre = centre(clipRect, clipRadius);
+		const screenCentre = centre(screenRect, screenRadius);
+		const near = (left, right) => Math.abs(left - right) <= 1;
+		return {
+			ok: deviceRadius > 0 && clipRadius > 0 && screenRadius > 0 &&
+				near(clipCentre[0], deviceCentre[0]) && near(clipCentre[1], deviceCentre[1]) &&
+				near(screenCentre[0], deviceCentre[0]) && near(screenCentre[1], deviceCentre[1]) &&
+				getComputedStyle(clip).overflow === 'hidden',
+			deviceRadius,
+			clipRadius,
+			screenRadius,
+			deviceCentre,
+			clipCentre,
+			screenCentre,
+			clipOverflow: getComputedStyle(clip).overflow
+		};
+	}`)
+	if !result.Get("ok").Bool() {
+		t.Fatalf("SIP phone screen corners must stay concentric with the device frame: %s", result.JSON("", ""))
+	}
+}
+
 func TestDesktopSIPPhoneInteractionPolishBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	browser := newSmokeBrowser(t)

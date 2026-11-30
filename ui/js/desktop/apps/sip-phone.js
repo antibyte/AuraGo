@@ -320,11 +320,13 @@
                     <span class="sip-phone-hw sip-phone-hw-vol-up" aria-hidden="true"></span>
                     <span class="sip-phone-hw sip-phone-hw-vol-down" aria-hidden="true"></span>
                     <span class="sip-phone-hw sip-phone-hw-power" aria-hidden="true"></span>
-                    <div class="sip-phone-screen">
-                        <div class="sip-phone-wallpaper"></div>
-                        ${renderStatusBar(instance, status, call)}
-                        ${call ? renderActiveCall(instance, snapshot) : renderViews(instance, snapshot, capabilities, status)}
-                        <div class="sip-phone-glare" aria-hidden="true"></div>
+                    <div class="sip-phone-screen-clip">
+                        <div class="sip-phone-screen">
+                            <div class="sip-phone-wallpaper"></div>
+                            ${renderStatusBar(instance, status, call)}
+                            ${call ? renderActiveCall(instance, snapshot) : renderViews(instance, snapshot, capabilities, status)}
+                            <div class="sip-phone-glare" aria-hidden="true"></div>
+                        </div>
                     </div>
                 </div>
             </div>`;

@@ -206,6 +206,31 @@ func TestDesktopSIPPhoneComfortAndPrivacyContracts(t *testing.T) {
 	}
 }
 
+// The phone screen is clipped to the device frame so its corners can never
+// poke out of the chassis, no matter which radius the screen itself carries.
+func TestDesktopSIPPhoneScreenClipContract(t *testing.T) {
+	t.Parallel()
+
+	app := readDesktopAssetText(t, "js/desktop/apps/sip-phone.js")
+	for _, marker := range []string{
+		`class="sip-phone-screen-clip"`,
+	} {
+		if !strings.Contains(app, marker) {
+			t.Fatalf("SIP phone app missing screen clip contract %q", marker)
+		}
+	}
+
+	stylesheet := readDesktopAssetText(t, "css/desktop-app-sip-phone.css")
+	for _, marker := range []string{
+		".sip-phone-screen-clip {",
+		"border-radius: 51px;",
+	} {
+		if !strings.Contains(stylesheet, marker) {
+			t.Fatalf("SIP phone stylesheet missing screen clip contract %q", marker)
+		}
+	}
+}
+
 func TestDesktopSIPPhoneReloadObserverCanEndCall(t *testing.T) {
 	t.Parallel()
 

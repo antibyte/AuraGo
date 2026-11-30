@@ -173,6 +173,20 @@
     height: 88px;
 }
 
+/* The screen is clipped to the chassis silhouette.
+   The device frame is 64px round and inset by 1px border + 12px padding, so
+   the screen corner that is concentric with the chassis corner has 51px of
+   radius. Clipping here (instead of relying on the screen's own radius)
+   keeps the screen corners inside the device frame even when the screen
+   itself is rendered with square corners. */
+.sip-phone-screen-clip {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 51px;
+}
+
 .sip-phone-screen {
     position: relative;
     display: flex;
@@ -180,7 +194,7 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    border-radius: 52px;
+    border-radius: 51px;
     background: var(--sip-screen-bg);
     box-shadow:
         0 0 0 3px #000,
@@ -1860,8 +1874,14 @@
         display: none;
     }
 
+    /* Without a chassis the screen runs edge to edge, but it keeps rounded
+       corners so it can never poke square corners over a rounded host. */
+    .sip-phone-screen-clip {
+        border-radius: 28px;
+    }
+
     .sip-phone-screen {
-        border-radius: 0;
+        border-radius: 28px;
         box-shadow: none;
     }
 }
