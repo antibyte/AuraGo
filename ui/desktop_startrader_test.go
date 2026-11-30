@@ -26,8 +26,8 @@ var startraderKeyRE = regexp.MustCompile(`^startrader(\.[A-Za-z0-9_]+){2,}$`)
 
 const (
 	startraderModuleDir    = "js/desktop/apps/startrader"
-	startraderModuleCount  = 105
-	startraderCoreCount    = 45
+	startraderModuleCount  = 106
+	startraderCoreCount    = 46
 	startraderMinEnKeys    = 900
 	startraderMaxIconBytes = 8192
 )

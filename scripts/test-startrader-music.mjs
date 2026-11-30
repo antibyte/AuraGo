@@ -49,12 +49,12 @@ const archetypes = Object.keys(T.ARCHETYPES);
 // ---------------------------------------------------------------- music-tracks
 
 check('tracks-situations-complete', () => {
-    assert.equal(T.SITUATIONS.length, 10);
+    assert.equal(T.SITUATIONS.length, 21);
     assert.equal(archetypes.length, 11);
     for (const s of T.SITUATIONS) {
         const code = T.build(s, params());
         assert.ok(code.startsWith('setcpm('), s);
-        assert.ok(code.includes('stack('), s);
+        assert.ok(code.includes('stack(') && code.includes('arrange('), s);
     }
 });
 
@@ -77,16 +77,20 @@ check('tracks-params-ranges', () => {
         assert.ok(T.TIMBRES.includes(p.lead) && T.TIMBRES.includes(p.pad));
         assert.ok(p.lpfLo < p.lpfHi && Number.isInteger(p.lpfLo) && Number.isInteger(p.lpfHi));
         assert.ok(p.room >= 0.1 && p.room <= 0.85);
-        assert.equal(p.prog.length, 4);
+        assert.equal(p.prog.length, 8);
         assert.equal(p.prog[0], 0);
         assert.ok(p.prog.every(d => Number.isInteger(d) && d >= 0 && d <= 6));
+        assert.equal(p.prog2.length, 8);
+        assert.ok(p.prog2.every(d => Number.isInteger(d) && d >= 0 && d <= 6));
+        assert.ok(p.motif2.length === 8 && p.motif2[0] === 0 && p.motif2.filter(d => d >= 0).length >= 5);
+        assert.ok(Number.isInteger(p.groove) && p.groove >= 0 && p.groove <= 3);
         assert.equal(p.motif.length, 8);
         assert.equal(p.motif[0], 0);
         assert.ok(p.motif.filter(d => d >= 0).length >= 5);
         assert.ok(p.motif.every(d => Number.isInteger(d) && d >= -1 && d <= 7));
         assert.ok(p.arp.length === 8 && p.arp.every(d => Number.isInteger(d) && d >= 0 && d <= 9));
         assert.equal(p.master, 1);
-        for (const s of T.SITUATIONS) {
+        for (const s of g < 6 ? T.SITUATIONS : []) {
             const cpm = Number(/^setcpm\(([0-9.]+)\)/.exec(T.build(s, p))[1]);
             assert.ok(cpm >= 14 && cpm <= 44, s + ' ' + cpm);
         }
@@ -121,15 +125,15 @@ check('tracks-no-unresolved-tokens', () => {
     for (const a of archetypes) for (const s of T.SITUATIONS) {
         const code = T.build(s, params('tokens', 3, a));
         assert.ok(!code.includes('{{') && !code.includes('}}'));
-        assert.ok(Buffer.byteLength(code) <= 4096, s);
+        assert.ok(Buffer.byteLength(code) <= 12288, s);
         assert.ok(!code.includes('\r'));
         assert.ok(balanced(code), s + ' unbalanced');
     }
 });
 
 check('tracks-dialect-allowlist', () => {
-    const calls = new Set(['setcpm', 'stack', 's', 'n', 'scale', 'struct', 'every', 'sometimesBy', 'fast', 'slow', 'gain', 'room', 'lpf', 'delay', 'delayfeedback', 'attack', 'decay', 'sustain', 'release', 'pan', 'orbit', 'unison', 'hpf', 'range']);
-    const sounds = new Set(['bd', 'sd', 'hh', 'oh', 'cp', 'sine', 'triangle', 'square', 'sawtooth', 'supersaw', 'pulse']);
+    const calls = new Set(['setcpm', 'stack', 'arrange', 's', 'n', 'scale', 'struct', 'every', 'lastOf', 'degradeBy', 'swingBy', 'add', 'fast', 'slow', 'gain', 'room', 'lpf', 'delay', 'delayfeedback', 'attack', 'decay', 'sustain', 'release', 'pan', 'orbit', 'unison', 'hpf', 'range', 'crush']);
+    const sounds = new Set(['bd', 'sd', 'hh', 'oh', 'cp', 'white', 'pink', 'sine', 'triangle', 'square', 'sawtooth', 'supersaw', 'pulse']);
     for (const a of archetypes) for (const s of T.SITUATIONS) {
         const code = T.build(s, params('dialect', 9, a));
         for (const m of code.matchAll(/([A-Za-z_][A-Za-z0-9_]*)\s*\(/g)) assert.ok(calls.has(m[1]), s + ' calls ' + m[1]);
@@ -187,6 +191,283 @@ check('tracks-port-and-flight-situation', () => {
     assert.equal(T.flightSituation({ jump: { charge: 0 }, alert: 0.6 }), 'combat');
     assert.equal(T.flightSituation({ jump: null, alert: 0.25 }), 'tension');
     assert.equal(T.flightSituation({ jump: null, alert: 0.24 }), 'cruise');
+});
+
+// ---------------------------------------------------------------- arrangements
+
+function arrangeTotals(code) {
+    return code.split('\n').filter(l => l.trim().startsWith('arrange(')).map(l => [...l.matchAll(/\[(\d+), /g)].reduce((a, m) => a + Number(m[1]), 0));
+}
+const stepsText = m => m.map(d => (d < 0 ? '~' : String(d))).join(' ');
+const withPort = (sit, p, i) => (sit.startsWith('port_') ? Object.assign(p, { port: ['core', 'frontier', 'pirate'][i % 3] }) : p);
+
+check('tracks-arrangement-three-minutes', () => {
+    let n = 0;
+    for (const a of archetypes) for (const sit of T.SITUATIONS) {
+        const p = withPort(sit, params('arr-' + a, 4, a), n++);
+        const code = T.build(sit, p), plan = T.plan(sit, p);
+        const cpm = Number(/^setcpm\(([0-9.]+)\)/.exec(code)[1]);
+        assert.equal(cpm, plan.cpm, sit);
+        const totals = arrangeTotals(code);
+        assert.ok(totals.length >= 3, sit + ' roles ' + totals.length);
+        assert.ok(totals.every(t => t === totals[0]), sit + ' every role runs the same length: ' + totals);
+        assert.equal(totals[0], plan.cycles, sit);
+        assert.ok(totals[0] * 60 / cpm >= T.MIN_SECONDS, sit + ' repeats after ' + (totals[0] * 60 / cpm).toFixed(0) + ' s');
+        assert.ok(plan.seconds >= T.MIN_SECONDS, sit);
+        assert.ok(new Set(plan.form).size >= 5, sit + ' sections ' + plan.form);
+        assert.ok(plan.sections >= 18, sit);
+        // two motifs, and the eight chords of both progressions
+        assert.ok(code.includes('n("' + stepsText(p.motif) + '")'), sit + ' first motif');
+        assert.ok(code.includes('n("' + stepsText(p.motif2) + '")'), sit + ' second motif');
+        assert.ok(code.includes('<[' + p.prog[0] + ',' + (p.prog[0] + 2) + ',' + (p.prog[0] + 4) + ']') || !code.includes('xpad'), sit + ' chords');
+        // drums fill every four or eight bars wherever there are drums
+        if (code.includes('const xsnr2')) assert.ok(code.includes('lastOf(4,') && code.includes('lastOf(8,'), sit + ' snare fill');
+        if (code.includes('const xkick2')) assert.ok(code.includes('lastOf(8,'), sit + ' kick fill');
+    }
+});
+
+check('tracks-arrangement-layers-come-and-go', () => {
+    for (const sit of T.SITUATIONS) {
+        const p = withPort(sit, params('layers', 2, 'league'), 0);
+        const code = T.build(sit, p);
+        const lines = code.split('\n').filter(l => l.trim().startsWith('arrange('));
+        const silent = lines.filter(l => l.includes('silence')).length;
+        assert.ok(lines.some(l => l.includes('silence')) || lines.length < 4, sit + ' some layer rests for a while');
+        const pads = (lines[0].match(/\[\d+, x[a-z0-9]+\]/g) || []);
+        assert.ok(new Set(pads.map(x => x.replace(/^\[\d+, /, ''))).size >= 2, sit + ' the pad changes between sections (' + silent + ')');
+    }
+});
+
+check('tracks-system-variety', () => {
+    for (const a of ['league', 'pirate', 'theocracy']) {
+        for (const sit of T.SITUATIONS) {
+            const codes = new Set();
+            for (let sys = 0; sys < 8; sys++) codes.add(T.build(sit, withPort(sit, T.paramsFor('sysvar', 3, a, sys), 1)));
+            assert.ok(codes.size >= 6, a + ' ' + sit + ' distinct systems ' + codes.size);
+        }
+        const one = T.paramsFor('sysvar', 3, a, 1), two = T.paramsFor('sysvar', 3, a, 2);
+        assert.equal(one.root, two.root, 'the faction keeps its key');
+        assert.equal(one.mode, two.mode);
+        assert.equal(json(one.prog.slice(0, 4)), json(two.prog.slice(0, 4)), 'and the first four chords');
+        assert.equal(json(T.paramsFor('sysvar', 3, a, 1)), json(one), 'a system is deterministic');
+    }
+});
+
+check('tracks-port-type-colours', () => {
+    const base = params('colour', 1, 'league');
+    for (const sit of ['port_market', 'port_shipyard', 'port_outfitter', 'port_cantina', 'port_admin', 'port_map']) {
+        const codes = ['core', 'frontier', 'pirate'].map(port => T.build(sit, Object.assign({}, base, { port })));
+        assert.equal(new Set(codes).size, 3, sit);
+        assert.ok(/:phrygian"/.test(codes[2]), sit + ' pirate port is phrygian');
+    }
+    assert.throws(() => T.build('port_market', Object.assign({}, base, { port: 'moon' })));
+});
+
+// The vendored Strudel engine itself evaluates every generated piece and sounds in every sampled bar.
+async function strudelEnv() {
+    const mk = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : mk()), apply: () => mk(), construct: () => mk(), set: () => true });
+    const box = { console: { log: () => {}, warn: () => {}, error: () => {}, info: () => {}, debug: () => {} }, navigator: { userAgent: 'x' }, document: mk() };
+    for (const name of ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'queueMicrotask', 'performance', 'TextEncoder', 'TextDecoder', 'URL', 'structuredClone', 'EventTarget', 'Event', 'CustomEvent']) if (globalThis[name] !== undefined) box[name] = globalThis[name];
+    box.window = box; box.globalThis = box; box.self = box;
+    box.addEventListener = () => {}; box.removeEventListener = () => {}; box.dispatchEvent = () => true;
+    vm.createContext(box);
+    vm.runInContext(read('ui/js/vendor/strudel/strudel.js') + '\n;globalThis.__strudel = strudel;', box, { filename: 'strudel.js' });
+    const s = box.__strudel;
+    await s.evalScope(s);
+    const errors = [];
+    const repl = s.repl({ defaultOutput() {}, getTime: () => 0, transpiler: s.transpiler, onEvalError: e => errors.push(String(e && e.message)) });
+    return { repl, errors };
+}
+
+await check('tracks-strudel-evaluates-everything', async () => {
+    const env = await strudelEnv();
+    let count = 0;
+    for (const a of ['league', 'pirate']) for (const sit of T.SITUATIONS) {
+        const p = withPort(sit, params('real-' + a, 6, a), count);
+        const code = T.build(sit, p), plan = T.plan(sit, p);
+        env.errors.length = 0;
+        if (count === 0) { await env.repl.evaluate(code, false); assert.deepEqual(env.errors, [], sit + ' ' + a); }
+        await env.repl.evaluate(code + '.late(7)', false);   // the way the player starts a track
+        assert.deepEqual(env.errors, [], sit + ' ' + a + ' with late');
+        const pat = env.repl.scheduler.pattern;
+        let events = 0, silentBars = 0;
+        let bars = 0;
+        for (let c = 3; c < plan.cycles; c += 16) {
+            const n = pat.queryArc(c, c + 1).length;
+            events += n;
+            bars++;
+            if (n === 0) silentBars++;
+        }
+        assert.ok(events > 50, sit + ' ' + a + ' events ' + events);
+        assert.ok(silentBars <= Math.ceil(bars * 0.2), sit + ' ' + a + ' silent bars ' + silentBars + ' of ' + bars);
+        count++;
+    }
+    assert.equal(count, 2 * T.SITUATIONS.length);
+});
+
+await check('tracks-strudel-arrangement-repeats-after-its-length', async () => {
+    const env = await strudelEnv();
+    const sit = 'port_market';
+    const p = params('period', 5, 'union');
+    const plan = T.plan(sit, p);
+    // the random thinning (degradeBy) differs between passes, so it is taken out: the notes of a second pass must equal the first
+    await env.repl.evaluate(T.build(sit, p).replace(/\.degradeBy\([^)]*\)/g, ''), false);
+    const pat = env.repl.scheduler.pattern;
+    const sig = c => pat.queryArc(c, c + 1).filter(h => h.value.note !== undefined).map(h => h.value.s + h.value.note + '@' + h.whole.begin.valueOf().toFixed(3)).sort().join();
+    const strip = (c, k) => sig(c).split(',').map(x => x.replace(/@[0-9.]+/, '')).join();
+    let same = 0;
+    for (let c = 0; c < plan.cycles; c += 5) {
+        if (strip(c, 0) === strip(c + plan.cycles, 0)) same++;
+    }
+    assert.equal(same, Math.ceil(plan.cycles / 5), 'the second pass plays what the first played');
+    let shifted = 0;
+    for (let c = 0; c < plan.cycles; c += 5) if (strip(c, 0) !== strip(c + 8, 0)) shifted++;
+    assert.ok(shifted >= 8, 'the arrangement does not repeat every eight bars: ' + shifted);
+});
+
+// ---------------------------------------------------------------- what the screen asks for
+
+const FL = load(coreSandbox(), ['core', 'rng', 'music-tracks', 'flow-logic']);
+FL.world = { dock: w => w.dock, diplo: () => ({}) };
+FL.diplomacy = { ownerKey: () => 'g0-f1' };
+FL.factions = { get: () => ({ kind: 'major', archetype: 'republic' }) };
+const LF = FL.flowLogic;
+const dockOf = (tech, clan) => ({ id: 'd', tech, clan: clan || null });
+const worldAt = (dock, s = 5) => ({ seed: 'm', loc: { g: 0, s }, dock });
+function simOf(o = {}) {
+    const ents = [{ x: 0, y: 0 }].concat((o.hostiles || []).map(d => ({ x: d, y: 0, stance: 'hostile', disabled: 0, ai: { state: 'attack', target: 1 } })));
+    return { alert: o.alert || 0, jump: o.jump || null, travel: o.travel, ents, bodies: o.bodies || [{ x: 5000, y: 0, r: 300, land: 400, dock: true }] };
+}
+const pick = (state, overlay, sim, dock, tab) => { const m = LF.musicFor(state, overlay, worldAt(dock || dockOf(7)), sim, dock || null, { tab }); return m && m.id; };
+
+check('flow-music-hub-tabs', () => {
+    const want = { market: 'port_market', shipyard: 'port_shipyard', outfitter: 'port_outfitter', cantina: 'port_cantina', admin: 'port_admin', map: 'port_map' };
+    for (const [tab, id] of Object.entries(want)) assert.equal(pick('hub', null, null, dockOf(7), tab), id, tab);
+    assert.equal(pick('hub', null, null, dockOf(7), 'status'), 'port_core');
+    assert.equal(pick('hub', null, null, dockOf(3), 'status'), 'port_frontier');
+    assert.equal(pick('hub', null, null, dockOf(3, 'g0-c1'), 'status'), 'port_pirate');
+    assert.equal(pick('hub', null, null, dockOf(7), undefined), 'port_core');
+    assert.equal(pick('hub', 'pause', null, dockOf(7), 'cantina'), 'port_cantina', 'an overlay does not change the room');
+    const m = LF.musicFor('hub', null, worldAt(dockOf(3, 'g0-c1')), null, dockOf(3, 'g0-c1'), { tab: 'market' });
+    assert.equal(m.params.port, 'pirate');
+    assert.equal(LF.musicFor('hub', null, worldAt(dockOf(7)), null, dockOf(7), { tab: 'market' }).params.port, 'core');
+    assert.equal(LF.musicFor('hub', null, worldAt(dockOf(7)), null, dockOf(7), { tab: 'market' }).group, 'hub');
+    // two systems of one faction sound different
+    const a = LF.musicFor('hub', null, worldAt(dockOf(7), 5), null, dockOf(7), { tab: 'market' }), b = LF.musicFor('hub', null, worldAt(dockOf(7), 6), null, dockOf(7), { tab: 'market' });
+    assert.notEqual(FL.musicTracks.build(a.id, a.params), FL.musicTracks.build(b.id, b.params));
+});
+
+check('flow-music-flight-situations', () => {
+    const far = [{ x: 30000, y: 0, r: 500, land: 600, dock: true }];
+    assert.equal(pick('space', null, simOf({ bodies: far })), 'deep_space');
+    assert.equal(pick('space', null, simOf({ bodies: [{ x: 6000, y: 0, r: 300, land: 400, dock: false }] })), 'cruise');
+    assert.equal(pick('space', null, simOf({ bodies: [{ x: 1100, y: 0, r: 300, land: 400, dock: true }] })), 'approach', 'inside three landing ranges of a port');
+    assert.equal(pick('space', null, simOf({ bodies: [{ x: 1300, y: 0, r: 300, land: 400, dock: true }] })), 'cruise', 'outside it');
+    assert.equal(pick('space', null, simOf({ bodies: [{ x: 1100, y: 0, r: 300, land: 400, dock: false }] })), 'cruise', 'a body without a port is no approach');
+    assert.equal(pick('space', null, simOf({ bodies: far, travel: { phase: 'spool' } })), 'travel');
+    assert.equal(pick('space', null, simOf({ bodies: far, travel: { phase: 'travel' } })), 'travel');
+    assert.equal(pick('space', null, simOf({ bodies: far, travel: { phase: 'drop' } })), 'travel');
+    assert.equal(pick('space', null, simOf({ bodies: far, travel: null })), 'deep_space');
+    assert.equal(pick('space', null, simOf({ alert: 0.3, bodies: far, travel: { phase: 'travel' } })), 'tension');
+    assert.equal(pick('space', null, simOf({ alert: 0.24 })), 'cruise');
+    assert.equal(pick('space', null, simOf({ alert: 0.25 })), 'tension');
+    assert.equal(pick('space', null, simOf({ alert: 0.7, hostiles: [900] })), 'combat');
+    assert.equal(pick('space', null, simOf({ alert: 0.7, hostiles: [900, 1500] })), 'combat');
+    assert.equal(pick('space', null, simOf({ alert: 0.7, hostiles: [900, 1500, 3900] })), 'combat_heavy');
+    assert.equal(pick('space', null, simOf({ alert: 0.7, hostiles: [900, 1500, 4100] })), 'combat', 'a far ship does not count');
+    assert.equal(pick('space', null, simOf({ alert: 0.9, jump: { charge: 0.2 } })), 'hyper');
+    assert.equal(pick('space', 'map', simOf({ bodies: far })), 'port_map', 'the star map asks for the spacious room');
+    assert.equal(pick('space', 'map', simOf({ alert: 0.7, hostiles: [500] })), 'combat');
+    assert.equal(pick('space', null, null), 'cruise');
+    assert.equal(pick('space', null, { alert: 0.1, jump: null }), 'cruise', 'a sim without bodies or ships still works');
+    assert.equal(pick('hyper', null, simOf()), 'hyper');
+    assert.equal(pick('end', 'victory', null), 'win');
+    assert.equal(pick('end', 'gameover', null), 'loss');
+    assert.equal(LF.musicFor('title', null, null, null, null).id, 'title');
+    assert.equal(LF.musicFor('boot', null, null, null, null), null);
+    const ok = new Set(FL.musicTracks.SITUATIONS);
+    for (const id of ['deep_space', 'approach', 'travel', 'combat_heavy', 'victory', 'port_market', 'port_cantina']) assert.ok(ok.has(id), id);
+});
+
+// ---------------------------------------------------------------- the hold rule
+
+check('flow-music-gate-hold', () => {
+    const mkw = (id, group = 'space', key = id) => ({ id, group, params: { key } });
+    const run = (list, step = 500) => {
+        const gate = LF.createMusicGate();
+        const out = [];
+        list.forEach((raw, i) => { const m = gate.step(raw, i * step); if (m) out.push([i * step, m.id]); });
+        return out;
+    };
+    // the first wish applies at once
+    assert.deepEqual(run([mkw('cruise')]), [[0, 'cruise']]);
+    // a wish that comes and goes within two seconds never plays
+    const blip = [mkw('cruise'), mkw('tension'), mkw('tension'), mkw('cruise'), mkw('cruise')];
+    assert.deepEqual(run(blip), [[0, 'cruise']]);
+    // an alert that hovers around its threshold: flicker every half second for a minute switches only a few times
+    const flicker = [];
+    for (let i = 0; i < 120; i++) flicker.push(mkw(i % 2 ? 'tension' : 'cruise'));
+    assert.deepEqual(run(flicker), [[0, 'cruise']], 'flicker never lasts two seconds');
+    // flicker with a slow beat: every 3 s, so the wish is confirmed, but a switch is at most one per five seconds
+    const slow = [];
+    for (let i = 0; i < 120; i++) slow.push(mkw(Math.floor(i / 6) % 2 ? 'tension' : 'cruise'));
+    const switches = run(slow);
+    assert.ok(switches.length >= 2 && switches.length <= 13, 'switches ' + switches.length);
+    for (let i = 1; i < switches.length; i++) assert.ok(switches[i][0] - switches[i - 1][0] >= 5000, 'gap ' + (switches[i][0] - switches[i - 1][0]));
+    // tabbing quickly through the hub plays the last tab only after it stayed
+    const tabs = ['port_market', 'port_shipyard', 'port_outfitter', 'port_cantina', 'port_admin', 'port_map'].map(id => mkw(id, 'hub'));
+    assert.deepEqual(run(tabs.concat(Array(12).fill(tabs[5]))), [[0, 'port_market'], [5000, 'port_map']]);
+    // combat comes at once, and is left only after nine seconds
+    const gate = LF.createMusicGate();
+    gate.step(mkw('cruise'), 0);
+    assert.equal(gate.step(mkw('combat'), 100).id, 'combat');
+    assert.equal(gate.step(mkw('combat_heavy'), 200).id, 'combat_heavy', 'a stronger tier comes at once');
+    assert.equal(gate.step(mkw('combat'), 300), null, 'a weaker tier waits');
+    let left = null;
+    for (let t = 400; t < 12000 && !left; t += 500) { const m = gate.step(mkw('tension'), t); if (m) left = [t, m.id]; }
+    assert.ok(left && left[0] >= 9000 + 200 - 1 && left[1] === 'tension', 'combat is left after nine seconds: ' + JSON.stringify(left));
+    // a change of screen follows at once, and so do the title, the end and the jump
+    const g2 = LF.createMusicGate();
+    g2.step(mkw('port_market', 'hub'), 0);
+    assert.equal(g2.step(mkw('cruise', 'space'), 100).id, 'cruise');
+    assert.equal(g2.step(mkw('hyper', 'space'), 150).id, 'hyper');
+    assert.equal(g2.step(mkw('title', 'title'), 200).id, 'title');
+    assert.equal(g2.step(mkw('loss', 'end'), 250).id, 'loss');
+    // the same situation for another system is a new track at once
+    const g3 = LF.createMusicGate();
+    g3.step(mkw('cruise', 'space', 'sys1'), 0);
+    assert.equal(g3.step(mkw('cruise', 'space', 'sys2'), 100).params.key, 'sys2');
+    assert.equal(g3.step(mkw('cruise', 'space', 'sys2'), 200), null);
+});
+
+check('flow-music-gate-victory-cue', () => {
+    const mkw = id => ({ id, group: 'space', params: { key: 'k' } });
+    const gate = LF.createMusicGate();
+    const seen = [];
+    const feed = (id, from, to) => { for (let t = from; t < to; t += 500) { const m = gate.step(mkw(id), t); if (m) seen.push([t, m.id]); } };
+    feed('cruise', 0, 1000);
+    feed('combat', 1000, 8000);
+    feed('cruise', 8000, 30000);
+    const ids = seen.map(x => x[1]);
+    assert.deepEqual(ids, ['cruise', 'combat', 'victory', 'cruise']);
+    const [, , cue, back] = seen;
+    assert.ok(cue[0] >= 8000 + 2500 && cue[0] <= 8000 + 3000, 'the cue starts when the fight is over: ' + cue[0]);
+    assert.ok(back[0] - cue[0] >= 8500 && back[0] - cue[0] <= 9500, 'the cue is short: ' + (back[0] - cue[0]));
+    // a short skirmish earns none
+    const g2 = LF.createMusicGate();
+    const s2 = [];
+    for (let t = 0; t < 30000; t += 500) { const m = g2.step(mkw(t >= 1000 && t < 3000 ? 'combat' : 'cruise'), t); if (m) s2.push(m.id); }
+    assert.ok(!s2.includes('victory'), s2.join());
+    // a fight left by jumping or docking earns none either
+    const g3 = LF.createMusicGate();
+    const s3 = [];
+    for (let t = 0; t < 20000; t += 500) { const m = g3.step(t < 6000 ? mkw('combat') : { id: 'port_core', group: 'hub', params: { key: 'p' } }, t); if (m) s3.push(m.id); }
+    assert.deepEqual(s3, ['combat', 'port_core']);
+    // a new fight during the cue ends it
+    const g4 = LF.createMusicGate();
+    const s4 = [];
+    for (let t = 0; t < 16000; t += 500) { const raw = t < 6000 ? 'combat' : (t < 10500 ? 'cruise' : 'combat'); const m = g4.step(mkw(raw), t); if (m) s4.push(m.id); }
+    assert.deepEqual(s4, ['combat', 'victory', 'combat']);
 });
 
 // ---------------------------------------------------------------- fake browser

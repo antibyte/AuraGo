@@ -55,6 +55,7 @@
         ctl.boost = !!inp.boost && p.stats.boost > 1 && p.energy > 0;
         if (sim.autopilot && (Math.abs(ctl.thrust) > 0.1 || Math.abs(ctl.turn) > 0.1)) {
             sim.autopilot = false;
+            sim.flags.dockOnArrive = null;
             H().msg(sim, 'startrader.sim.ap.off');
         }
         if (sim.cruise && (ctl.fire || ctl.fire2)) dropCruise(sim, 'fire');
@@ -193,7 +194,9 @@
         } else if (d <= stop && speed <= 40) {
             sim.autopilot = false;
             H().msg(sim, 'startrader.sim.ap.arrived');
-            if (p.stats.autodock && body.dock) {
+            const dockNow = (p.stats.autodock > 0 || sim.flags.dockOnArrive === body.id) && body.dock;
+            sim.flags.dockOnArrive = null;
+            if (dockNow) {
                 const res = requestDock(sim, world);
                 if (!res.ok) H().msg(sim, 'startrader.sim.reason.' + res.reason, {}, 'warn');
             }
@@ -307,30 +310,100 @@
 
     // ---- docking ----------------------------------------------------------------------------------------------------
 
-    function requestDock(sim, world) {
+    // Which body the dock key means: a nav target without a port stays the target (it is never swapped for another port);
+    // a port the ship is inside the range of wins over a far nav target; else the nav port, else the nearest port.
+    function inDockRange(p, b, comp) {
+        return Math.hypot(p.x - b.x, p.y - b.y) <= (comp ? b.r + C().DOCK_AUTO_RANGE : b.land);
+    }
+
+    function dockTarget(sim, p) {
+        const comp = p.stats.autodock > 0;
+        const nb = sim.nav.kind === 'body' ? H().body(sim, sim.nav.id) : null;
+        const near = H().nearestDock(sim, p.x, p.y);
+        if (nb && nb.dock && inDockRange(p, nb, comp)) return { body: nb };
+        if (near && inDockRange(p, near, comp)) return { body: near };
+        if (nb && !nb.dock) return { body: nb, noPort: true };
+        return { body: nb || near, far: !!nb };
+    }
+
+    function bodyLabel(sim, b) {
+        const g = b && ST.galaxy && typeof ST.galaxy.body === 'function' ? ST.galaxy.body(sim.info.seed, b.id) : null;
+        return (g && g.name) || '';
+    }
+
+    // The rules of a landing without any effect: { ok, reason, deny, body, d, auto, far }.
+    function dockCheck(sim, world, tg) {
         const p = sim.ents[0];
-        let body = sim.nav.kind === 'body' ? H().body(sim, sim.nav.id) : null;
-        if (!body || !body.dock) body = H().nearestDock(sim, p.x, p.y);
-        const res = function (ok, reason, auto, deny) {
-            return { ok: ok, reason: reason, dockId: body ? body.id : null, auto: !!auto, deny: deny || null };
+        const body = tg.body;
+        const bad = function (reason, extra) {
+            return Object.assign({ ok: false, reason: reason, deny: null, body: body, d: 0, auto: false, far: false }, extra || {});
         };
-        if (!body) return res(false, 'no_dock');
-        if (p.disabled > 0) return res(false, 'disabled');
-        if (sim.jump) return res(false, 'charging');
-        if (p.flags.docking) return res(false, 'docking');
-        if (sim.end) return res(false, 'ended');
+        if (!body) return bad('no_dock');
+        if (tg.noPort) return bad('no_port', { deny: { key: 'startrader.sim.reason.no_port', params: { name: bodyLabel(sim, body) } }, d: Math.hypot(p.x - body.x, p.y - body.y) });
+        if (p.disabled > 0) return bad('disabled');
+        if (sim.jump) return bad('charging');
+        if (p.flags.docking) return bad('docking');
+        if (sim.end) return bad('ended');
         const comp = p.stats.autodock > 0;
         const d = Math.hypot(p.x - body.x, p.y - body.y);
-        if (d > (comp ? body.r + C().DOCK_AUTO_RANGE : body.land)) return res(false, 'too_far');
-        if (!comp && Math.hypot(p.vx, p.vy) > C().DOCK_SPEED) return res(false, 'too_fast');
-        if (ST.sim.massLocked(sim)) return res(false, 'hostiles');
+        if (d > (comp ? body.r + C().DOCK_AUTO_RANGE : body.land)) return bad('too_far', { d: d, far: !!tg.far });
+        if (!comp && Math.hypot(p.vx, p.vy) > C().DOCK_SPEED) return bad('too_fast', { d: d });
+        if (ST.sim.massLocked(sim)) return bad('hostiles', { d: d });
         if (ST.law && typeof ST.law.canDock === 'function') {
             const ok = ST.law.canDock(world, body.id);
-            if (ok && ok.ok === false) return res(false, 'refused', false, ok.reason || null);
+            if (ok && ok.ok === false) return bad('refused', { deny: ok.reason || null, d: d });
         }
+        return { ok: true, reason: null, deny: null, body: body, d: d, auto: d > body.land, far: false };
+    }
+
+    // What the landing prompt of the HUD shows: null, or { kind: 'ready' | 'blocked' | 'noport', bodyId, reason, deny, auto }.
+    function landInfo(sim, world) {
+        const p = sim.ents[0];
+        if (!p || sim.end || p.flags.docking || !(p.hp > 0)) return null;
+        const tg = dockTarget(sim, p);
+        let body = tg.body;
+        if (tg.noPort || !body || !body.dock) {
+            if (!tg.noPort || !body || Math.hypot(p.x - body.x, p.y - body.y) > body.land) {
+                body = null;
+                for (let i = 0; i < sim.bodies.length && !body; i++) {
+                    const b = sim.bodies[i];
+                    if (!b.dock && b.kind !== 'gate' && b.land > 0 && Math.hypot(p.x - b.x, p.y - b.y) <= b.land) body = b;
+                }
+                if (!body) return null;
+            }
+            return { kind: 'noport', bodyId: body.id, reason: 'no_port', deny: null, auto: false };
+        }
+        const c = dockCheck(sim, world, tg);
+        if (c.reason === 'too_far') return null;
+        if (c.ok) return { kind: 'ready', bodyId: body.id, reason: null, deny: null, auto: c.auto };
+        return { kind: 'blocked', bodyId: body.id, reason: c.reason, deny: c.deny, auto: false };
+    }
+
+    function requestDock(sim, world) {
+        const p = sim.ents[0];
+        const tg = dockTarget(sim, p);
+        const c = dockCheck(sim, world, tg);
+        const body = c.body;
+        const res = function (ok, reason, auto, deny, travel) {
+            return { ok: ok, reason: reason, dockId: body ? body.id : null, auto: !!auto, deny: deny || null, travel: !!travel };
+        };
+        if (!c.ok && c.reason === 'too_far' && c.far) {
+            // a port set as the course target that is out of range: close by the autopilot flies in, far away quick travel does
+            if (c.d <= 2.2 * body.land) {
+                sim.flags.dockOnArrive = body.id;
+                ST.sim.setAutopilot(sim, true);
+                H().msg(sim, 'startrader.sim.dock.auto');
+                return res(true, null, true);
+            }
+            const t = ST.simTravel.start(sim, world, { dock: true });
+            return t.ok ? res(true, null, true, null, true) : res(false, 'travel_unsafe');
+        }
+        if (!c.ok) return res(false, c.reason, false, c.deny);
+        const d = c.d;
         if (d > body.land) {
             ST.sim.setNav(sim, { kind: 'body', id: body.id });
             ST.sim.setAutopilot(sim, true);
+            sim.flags.dockOnArrive = body.id;
             H().msg(sim, 'startrader.sim.dock.auto');
             return res(true, null, true);
         }
@@ -504,6 +577,7 @@
         canJump: canJump,
         requestJump: requestJump,
         requestDock: requestDock,
+        landInfo: landInfo,
         dropCruise: dropCruise,
         cancelJump: cancelJump,
         zeroCtl: zeroCtl

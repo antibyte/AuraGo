@@ -3,10 +3,10 @@
     'use strict';
     const ST = root.StarTrader = root.StarTrader || {};
 
-    // The 29 SimReason codes of ST.sim; each has a text startrader.sim.reason.<code>.
+    // The 31 SimReason codes of ST.sim; each has a text startrader.sim.reason.<code>.
     const SIM_REASONS = ['mass_lock', 'near_body', 'too_far', 'too_fast', 'hostiles', 'refused', 'disabled', 'charging', 'range',
         'fuel', 'no_gate', 'gate_far', 'gate_fee', 'no_dock', 'no_target', 'not_disabled', 'busy', 'unsafe', 'no_nav', 'docking',
-        'ended', 'fire', 'hit', 'gravity', 'ion', 'manual', 'auto', 'no_cloak', 'no_energy'];
+        'ended', 'fire', 'hit', 'gravity', 'ion', 'manual', 'auto', 'no_cloak', 'no_energy', 'no_port', 'travel_unsafe'];
     const REASON_SET = {};
     SIM_REASONS.forEach((r) => { REASON_SET[r] = true; });
     const FALLBACK = { dock: 'startrader.hud.msg_dock_denied', jump: 'startrader.hud.msg_jump_blocked' };
@@ -164,10 +164,13 @@
         root_.setAttribute('data-view', '2d');
         const nav = {
             root: mk('div', 'stt-hud-nav stt-hud-panel'), name: mk('span', 'stt-hud-nav-name', ''),
-            dist: mk('span', 'stt-hud-nav-dist', ''), eta: mk('span', 'stt-hud-nav-eta', '')
+            dist: mk('span', 'stt-hud-nav-dist', ''), eta: mk('span', 'stt-hud-nav-eta', ''),
+            noport: mk('span', 'stt-hud-nav-noport', t('startrader.hud.nav_noport'))
         };
+        nav.noport.hidden = true;
         nav.root.appendChild(mk('span', 'stt-hud-nav-tag', t('startrader.hud.nav')));
         nav.root.appendChild(nav.name);
+        nav.root.appendChild(nav.noport);
         nav.root.appendChild(nav.dist);
         nav.root.appendChild(nav.eta);
         const flagsRoot = mk('div', 'stt-hud-flags stt-hud-panel');
@@ -257,8 +260,19 @@
             if (typeof sosBtn.blur === 'function') sosBtn.blur();
         }, { signal: ac.signal });
 
-        [top, ticker, dash, tg.root, sosBtn].forEach((n) => root_.appendChild(n));
-        const panels = [top, dash, tg.root];
+        // The centre prompts: the landing prompt (inside the landing range of a port) and the quick travel progress.
+        const land = mk('div', 'stt-hud-land', '', { role: 'status' });
+        land.hidden = true;
+        const travel = { root: mk('div', 'stt-hud-travel stt-hud-panel'), label: mk('span', 'stt-hud-travel-label', ''), bar: bar('travel') };
+        travel.root.appendChild(travel.label);
+        travel.root.appendChild(travel.bar.root);
+        travel.root.hidden = true;
+        const prompts = mk('div', 'stt-hud-prompts');
+        prompts.appendChild(travel.root);
+        prompts.appendChild(land);
+
+        [top, ticker, dash, tg.root, sosBtn, prompts].forEach((n) => root_.appendChild(n));
+        const panels = [top, dash, tg.root, prompts];
         if (o.host && typeof o.host.appendChild === 'function') o.host.appendChild(root_);
 
         // ---- write helpers (DOM is touched only when a value changed) ------------------------------------------
@@ -594,6 +608,7 @@
         function writeNav(sim, world, p) {
             const nv = sim.nav;
             if (!nv || !nv.kind) {
+                setHidden(nav.noport, true);
                 setText(nav.name, t('startrader.hud.nav_none'));
                 setText(nav.dist, '');
                 setText(nav.eta, '');
@@ -615,6 +630,8 @@
                 name = t(nv.kind === 'gate' ? 'startrader.hud.nav_gate' : 'startrader.hud.nav_jump');
             }
             setText(nav.name, name);
+            const sb = nv.kind === 'body' ? sim.bodies.find((b) => b.id === nv.id) : null;
+            setHidden(nav.noport, !(sb && !sb.dock));
             if (!Number.isFinite(x) || !Number.isFinite(y)) {
                 setText(nav.dist, '');
                 setText(nav.eta, '');
@@ -633,6 +650,47 @@
             }
             // no label without a value: the time appears once the ship closes in on the target
             setText(nav.eta, time === '--:--' ? '' : fill('startrader.hud.eta', { time }));
+        }
+
+        function navLabel(nv, world) {
+            if (nv.kind === 'body') return bodyName(world, nv.id) || t('startrader.hud.unknown');
+            return t(nv.kind === 'gate' ? 'startrader.hud.nav_gate' : 'startrader.hud.nav_jump');
+        }
+
+        // The landing prompt: LAND [L] inside the range of a port, the reason when it is blocked, and a body without a port.
+        function writeLand(sim, world) {
+            let info = null;
+            try {
+                info = ST.sim && ST.sim.landInfo ? ST.sim.landInfo(sim, world) : null;
+            } catch (e) {
+                info = null;
+            }
+            if (!info || sim.travel) {
+                setHidden(land, true);
+                return;
+            }
+            const name = bodyName(world, info.bodyId) || t('startrader.hud.unknown');
+            let text;
+            if (info.kind === 'ready') {
+                text = fill(info.auto ? 'startrader.hud.land_auto' : 'startrader.hud.land_ready', { name });
+            } else if (info.kind === 'noport') {
+                text = fill('startrader.hud.land_noport', { name });
+            } else {
+                const why = info.deny ? res(info.deny) : fill('startrader.sim.reason.' + info.reason, {});
+                text = fill('startrader.hud.land_blocked', { name, reason: why });
+            }
+            setHidden(land, false);
+            setAttr(land, 'data-kind', info.kind);
+            setText(land, text);
+        }
+
+        function writeTravel(sim, world) {
+            const tv = sim.travel;
+            setHidden(travel.root, !tv);
+            if (!tv) return;
+            const nv = sim.nav && sim.nav.kind ? sim.nav : { kind: 'body', id: tv.to };
+            setText(travel.label, fill('startrader.hud.travel', { name: navLabel(nv, world) }));
+            setBar(travel.bar, tv.total > 0 ? tv.t / tv.total : 0);
         }
 
         function writeFlags(sim, p, st) {
@@ -730,6 +788,8 @@
             setHidden(sosBtn, !(st.fuel > 0 && fuel < st.fuel * 0.25 && !sim.end));
             setText(speed.value, num(sim.end || !(p.hp > 0) ? 0 : Math.hypot(p.vx || 0, p.vy || 0)) + ' ' + t('startrader.hud.unit_speed'));
             writeNav(sim, world, p);
+            writeLand(sim, world);
+            writeTravel(sim, world);
             writeFlags(sim, p, st);
             writeLaw(sim, world, now);
             writeWeapons(p);

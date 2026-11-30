@@ -236,6 +236,7 @@
                 '/js/desktop/apps/startrader/sim-ai-roles.js',
                 '/js/desktop/apps/startrader/sim-traffic.js',
                 '/js/desktop/apps/startrader/sim-hails.js',
+                '/js/desktop/apps/startrader/sim-travel.js',
                 '/js/desktop/apps/startrader/world.js',
                 '/js/desktop/apps/startrader/course.js',
                 '/js/desktop/apps/startrader/save-clamp.js',

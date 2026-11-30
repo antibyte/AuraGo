@@ -1,0 +1,310 @@
+/* StarTrader sim-travel: quick travel inside a system (spool, travel, drop-out) and the encounter that can interrupt it. DOM-free. */
+(function (root) {
+    'use strict';
+    const ST = root.StarTrader = root.StarTrader || {};
+
+    const H = function () { return ST.sim.H; };
+    const K = function () { return ST.sim.C; };
+    const T = Object.freeze({
+        SPOOL: 0.6, TRAVEL: 1.4, DROP: 0.5, STAND: 0.85, GATE_STAND: 350, MIN_TRIP: 2500, DROP_SPEED: 40,
+        ENC_MIN: 0.3, ENC_MAX: 0.7, CHANCE_BASE: 0.14, CHANCE_PER_SEC: 0.062, CHANCE_CAP: 0.5, CLEAR: 800
+    });
+    const KINDS = Object.freeze(['pirate', 'police', 'trader', 'distress', 'derelict']);
+    const DERELICT_HULLS = ['mule', 'packhorse', 'caravel'];
+
+    function clamp(v, lo, hi) {
+        return v < lo ? lo : v > hi ? hi : v;
+    }
+
+    function cargoValue(cargo) {
+        let v = 0;
+        Object.keys(cargo || {}).forEach(function (id) {
+            const g = ST.goods && ST.goods.get ? ST.goods.get(id) : null;
+            const q = cargo[id] && typeof cargo[id] === 'object' ? cargo[id].qty : cargo[id];
+            if (g && q > 0) v += q * g.base;
+        });
+        return v;
+    }
+
+    // ---- rules ----------------------------------------------------------------------------------------------------
+
+    // Why quick travel may not start now: a reason code, or null. 'travel_unsafe' is the family of hostiles, a hail and an alert.
+    function block(sim) {
+        const p = sim.ents[0];
+        if (sim.end) return 'ended';
+        if (p.disabled > 0) return 'disabled';
+        if (p.flags.docking) return 'docking';
+        if (sim.jump) return 'charging';
+        if (sim.travel) return 'busy';
+        if (ST.sim.warpBlock(sim)) return 'travel_unsafe';
+        return null;
+    }
+
+    // Where the ship drops out for the navigation target: { x, y, heading, kind } or { close: true } or null.
+    function arrival(sim, p) {
+        const nav = sim.nav;
+        if (!nav || !nav.kind) return null;
+        let out = null;
+        if (nav.kind === 'jump') {
+            out = { x: nav.x, y: nav.y, heading: Math.atan2(nav.y - p.y, nav.x - p.x), kind: 'jump' };
+        } else {
+            const b = H().body(sim, nav.id);
+            if (!b) return null;
+            const R = b.kind === 'gate' ? T.GATE_STAND : T.STAND * b.land;
+            const base = Math.atan2(p.y - b.y, p.x - b.x);
+            let at = null;
+            for (let k = 0; k < 16 && !at; k++) {
+                const a = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.35;
+                const x = b.x + Math.cos(a) * R;
+                const y = b.y + Math.sin(a) * R;
+                const clear = sim.bodies.every(function (o) {
+                    return o === b || o.kind === 'gate' || Math.hypot(o.x - x, o.y - y) >= (o.land || o.r) + 300;
+                });
+                if (clear) at = { x: x, y: y };
+            }
+            if (!at) at = { x: b.x + Math.cos(base) * R, y: b.y + Math.sin(base) * R };
+            out = { x: at.x, y: at.y, heading: Math.atan2(b.y - at.y, b.x - at.x), kind: nav.kind };
+        }
+        if (Math.hypot(out.x - p.x, out.y - p.y) < T.MIN_TRIP) return { close: true };
+        return out;
+    }
+
+    // ---- the encounter roll -----------------------------------------------------------------------------------------------
+
+    function chance(sim, world, trip) {
+        const info = sim.info;
+        const last = sim.flags.travelLastEnc;
+        if (last !== undefined && trip - last <= 1) return 0;
+        let p = T.CHANCE_BASE + T.CHANCE_PER_SEC * (5 - clamp(info.security, 0, 5));
+        if (info.war) p += 0.04;
+        if (info.frontline) p += 0.05;
+        if (info.haven) p += 0.03;
+        const law = H().lawState(world, info.owner);
+        if (law === 'wanted' || law === 'fugitive') p += 0.12;
+        p += Math.min(0.08, cargoValue(world.player && world.player.cargo) / 200000);
+        p *= info.difficulty === 'easy' ? 0.8 : (info.difficulty === 'hard' ? 1.2 : 1);
+        if (sim.flags.starter && sim.t < K().STARTER_GRACE) p *= 0.5;
+        return clamp(p, 0, T.CHANCE_CAP);
+    }
+
+    function weights(sim, world) {
+        const info = sim.info;
+        const law = H().lawState(world, info.owner);
+        const wanted = law === 'wanted' || law === 'fugitive';
+        return [
+            ['pirate', 0.5 + 0.8 * (5 - clamp(info.security, 0, 5)) + (info.haven ? 1.5 : 0)],
+            ['police', info.owner && info.security >= 1 ? 0.6 * info.security * (wanted ? 2 : 1) : 0],
+            ['trader', 1 + 0.6 * (info.traffic || 0)],
+            ['distress', 0.5],
+            ['derelict', 0.4]
+        ];
+    }
+
+    // The roll of one trip: deterministic from the sim seed, the system, the minute of the world clock and the trip counter.
+    function roll(sim, world, trip) {
+        const r = ST.rng.stream(sim.info.seed, 'travel', sim.info.systemId, Math.floor(world.day * 1440), trip);
+        const forced = sim.flags.travelForce;
+        const hit = r.next() < chance(sim, world, trip);
+        const f = r.range(T.ENC_MIN, T.ENC_MAX);
+        const pick = r.weighted(weights(sim, world), function (row) { return row[1]; });
+        const kind = pick ? pick[0] : 'trader';
+        if (forced) return { enc: true, f: f, kind: KINDS.indexOf(forced) >= 0 ? forced : kind };
+        return { enc: hit, f: f, kind: hit ? kind : null };
+    }
+
+    // ---- spawning an encounter ---------------------------------------------------------------------------------------------
+
+    function nearSpec(spec, dist) {
+        spec.at = { kind: 'near', id: 1, dist: dist };
+        return spec;
+    }
+
+    function spawnEncounter(sim, world, kind) {
+        const info = sim.info;
+        let made = 0;
+        H().withRng(sim, function (r) {
+            const go = function (spec) {
+                const e = ST.sim.spawnWith(sim, world, spec, r, true);
+                if (e) made += 1;
+                return e;
+            };
+            if (kind === 'pirate') {
+                const n = info.danger >= 2 ? 2 : 1;
+                for (let i = 0; i < n; i++) {
+                    const spec = nearSpec(ST.simTraffic.pirateSpec(sim, world, r, null), 1900 + 300 * i);
+                    spec.stance = 'hostile';
+                    spec.ai = { state: 'attack', target: 1 };
+                    go(spec);
+                }
+            } else if (kind === 'police') {
+                const e = go(nearSpec({ role: 'police', ai: { state: 'patrol' } }, 800));
+                if (e) ST.simHails.request(sim, world, e, 'police', { faction: e.faction, reason: 'scan' });
+            } else if (kind === 'trader') {
+                const e = go(nearSpec({ role: 'trader' }, 1000));
+                if (e && ST.simHails.request(sim, world, e, 'trader', { reason: 'greet' })) sim.flags.lastGreet = sim.t;
+            } else if (kind === 'distress') {
+                const trap = r.chance(ST.dialogue && typeof ST.dialogue.trapChance === 'function' ? ST.dialogue.trapChance(world, info.security) : 0.15 + 0.07 * (5 - info.security));
+                go(nearSpec({ role: r.chance(0.5) ? 'trader' : 'civ', disabled: 1e9, flags: { distress: { trap: trap } }, ai: { state: 'idle' } }, 1600));
+            } else if (kind === 'derelict') {
+                const hull = r.pick(DERELICT_HULLS);
+                const e = go(nearSpec({ role: 'civ', hull: hull, faction: null, disabled: 1e9, flags: { derelict: true }, ai: { state: 'idle' },
+                    cargo: ST.simTraffic.cargoFor(sim, 'trader', hull, r) }, 1200));
+                if (e) e.npc = null;
+            }
+        });
+        return made > 0;
+    }
+
+    // ---- start, tick -----------------------------------------------------------------------------------------------------------
+
+    function pushClear(sim, x, y) {
+        let px = x;
+        let py = y;
+        for (let pass = 0; pass < 2; pass++) {
+            for (let i = 0; i < sim.bodies.length; i++) {
+                const b = sim.bodies[i];
+                const need = b.r + T.CLEAR;
+                const d = Math.hypot(px - b.x, py - b.y);
+                if (d < need) {
+                    const u = d > 1 ? { x: (px - b.x) / d, y: (py - b.y) / d } : { x: 1, y: 0 };
+                    px = b.x + u.x * need;
+                    py = b.y + u.y * need;
+                }
+            }
+        }
+        return { x: px, y: py };
+    }
+
+    function start(sim, world, opts) {
+        const p = sim.ents[0];
+        const o = opts || {};
+        if (!sim.nav.kind) return { ok: false, reason: 'no_nav', fallback: false };
+        const why = block(sim);
+        if (why) return { ok: false, reason: why, fallback: why === 'travel_unsafe' };
+        const a = arrival(sim, p);
+        if (!a) return { ok: false, reason: 'no_nav', fallback: false };
+        if (a.close) return { ok: false, reason: 'close', fallback: true, silent: true };
+        const trip = (sim.flags.trips || 0) + 1;
+        sim.flags.trips = trip;
+        const res = roll(sim, world, trip);
+        const total = T.SPOOL + T.TRAVEL + T.DROP;
+        sim.travel = {
+            phase: 'spool', to: sim.nav.id, t: 0, total: total, from: { x: p.x, y: p.y }, at: { x: a.x, y: a.y },
+            heading: a.heading, trip: trip, enc: res.enc ? res.kind : null, f: res.f, dock: !!o.dock, arrive: { x: a.x, y: a.y }
+        };
+        ST.simFlight.dropCruise(sim, 'auto');
+        if (sim.speed !== 1) ST.sim.setSpeed(sim, 1);
+        sim.autopilot = false;
+        sim.flags.dockOnArrive = null;
+        H().emit(sim, { type: 'travel', id: 1, state: 'start', to: sim.nav.id, x: p.x, y: p.y, tx: a.x, ty: a.y, total: total });
+        return { ok: true, reason: null, fallback: false, trip: trip, enc: sim.travel.enc };
+    }
+
+    function cancel(sim, silent) {
+        if (!sim.travel) return;
+        sim.travel = null;
+        H().emit(sim, { type: 'travel', id: 1, state: 'cancel' });
+        if (!silent) H().msg(sim, 'startrader.sim.travel.cancel', {}, 'warn');
+    }
+
+    // The ship leaves the travel at its drop-out place: the target's, or where an encounter caught it.
+    function dropOut(sim, world, tv, p) {
+        let x = tv.arrive.x;
+        let y = tv.arrive.y;
+        let heading = tv.heading;
+        let kind = null;
+        let frac = 1;
+        if (tv.enc) {
+            frac = tv.f;
+            const mid = pushClear(sim, tv.from.x + (tv.arrive.x - tv.from.x) * tv.f, tv.from.y + (tv.arrive.y - tv.from.y) * tv.f);
+            const keep = { x: p.x, y: p.y };
+            p.x = mid.x;
+            p.y = mid.y;
+            if (spawnEncounter(sim, world, tv.enc)) {
+                kind = tv.enc;
+                x = mid.x;
+                y = mid.y;
+                heading = Math.atan2(tv.arrive.y - tv.from.y, tv.arrive.x - tv.from.x);
+            } else {
+                p.x = keep.x;
+                p.y = keep.y;
+                frac = 1;
+            }
+        }
+        const speed = T.DROP_SPEED;
+        p.x = x;
+        p.y = y;
+        p.heading = heading;
+        p.vx = Math.cos(heading) * speed;
+        p.vy = Math.sin(heading) * speed;
+        const full = Math.hypot(tv.arrive.x - tv.from.x, tv.arrive.y - tv.from.y) * frac;
+        sim.flags.clockExtra = (sim.flags.clockExtra || 0) + full / Math.max(1, p.stats.speed * K().CRUISE_MULT);
+        if (kind) {
+            sim.flags.travelLastEnc = tv.trip;
+            H().msg(sim, 'startrader.sim.travel.enc.' + kind, {}, kind === 'pirate' ? 'alert' : 'warn');
+        }
+        tv.landed = kind === null;
+        H().emit(sim, { type: 'travel', id: 1, state: 'drop', x: x, y: y, heading: heading, enc: kind });
+    }
+
+    function finish(sim, world, tv) {
+        sim.travel = null;
+        H().emit(sim, { type: 'travel', id: 1, state: 'end', enc: tv.landed ? null : tv.enc });
+        if (tv.landed && tv.dock) {
+            const b = sim.nav.kind === 'body' ? H().body(sim, sim.nav.id) : null;
+            if (b && b.dock) {
+                sim.flags.dockOnArrive = b.id;
+                ST.sim.setAutopilot(sim, true);
+                H().msg(sim, 'startrader.sim.dock.auto');
+            }
+        }
+    }
+
+    function tick(sim, world) {
+        const tv = sim.travel;
+        if (!tv) return;
+        const p = sim.ents[0];
+        if (sim.end || !(p.hp > 0)) {
+            sim.travel = null;
+            return;
+        }
+        const K0 = T.SPOOL;
+        const K1 = T.SPOOL + T.TRAVEL;
+        const prev = tv.t;
+        tv.t = Math.min(tv.total, tv.t + K().DT);
+        const ctl = p.ctl;
+        ST.simFlight.zeroCtl(ctl);
+        if (tv.t < K0 - 1e-9) {
+            if (p.disabled > 0 || ST.sim.warpBlock(sim)) return cancel(sim, false);
+            ctl.face = tv.heading;
+            ctl.thrust = 1;
+            return;
+        }
+        if (tv.t < K1 - 1e-9) {
+            if (tv.phase === 'spool') {
+                tv.phase = 'travel';
+                H().emit(sim, { type: 'travel', id: 1, state: 'travel', to: tv.to, x: p.x, y: p.y, tx: tv.arrive.x, ty: tv.arrive.y, enc: tv.enc });
+            }
+            p.vx = 0;
+            p.vy = 0;
+            return;
+        }
+        if (tv.phase !== 'drop') {
+            tv.phase = 'drop';
+            dropOut(sim, world, tv, p);
+        }
+        if (tv.t >= tv.total - 1e-9 && prev < tv.total) finish(sim, world, tv);
+    }
+
+    ST.simTravel = {
+        T: T,
+        KINDS: KINDS,
+        block: block,
+        arrival: arrival,
+        chance: chance,
+        roll: roll,
+        start: start,
+        cancel: cancel,
+        tick: tick
+    };
+})(typeof window !== 'undefined' ? window : globalThis);

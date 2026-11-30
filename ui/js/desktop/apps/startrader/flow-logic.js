@@ -152,28 +152,159 @@
         return known(faction.archetype) ? faction.archetype : 'frontier';
     }
 
-    function musicFor(state, overlay, world, sim, dock) {
+    // ---- music: which situation a screen asks for, and how fast the player may follow ----
+
+    const HUB_TABS = { market: 'port_market', shipyard: 'port_shipyard', outfitter: 'port_outfitter', cantina: 'port_cantina', admin: 'port_admin', map: 'port_map' };
+    const APPROACH_FACTOR = 3;      // a port body is near inside three times its landing range
+    const DEEP_SPACE_DIST = 9000;   // no body of the system closer than this: deep space
+    const HEAVY_RANGE = 4000;       // hostiles this close count for the stronger combat tier
+    const HEAVY_COUNT = 3;
+    const MUSIC_HOLD_MS = 5000;     // a situation plays at least this long before another one that is not urgent follows
+    const MUSIC_CONFIRM_MS = 2000;  // and the wish for the new one must have stayed this long
+    const COMBAT_EXIT_MS = 9000;    // a fight track is not left sooner than this
+    const FIGHT_MIN_MS = 3000;      // a fight must have lasted this long to earn the victory cue
+    const FIGHT_OVER_MS = 2500;     // and the alert must have stayed below combat this long
+    const VICTORY_CUE_MS = 9000;
+
+    function portKind(dock) {
+        if (dock && dock.clan) return 'pirate';
+        return dock && Number(dock.tech) >= 6 ? 'core' : 'frontier';
+    }
+
+    function hostilesNear(sim) {
+        const list = sim && Array.isArray(sim.ents) ? sim.ents : null;
+        if (!list || !list[0]) return 0;
+        let n = 0;
+        for (let i = 1; i < list.length; i++) {
+            const e = list[i];
+            if (!e || e.disabled > 0) continue;
+            const hostile = e.stance === 'hostile' || (e.ai && e.ai.state === 'attack' && e.ai.target === 1);
+            if (hostile && Math.hypot(e.x - list[0].x, e.y - list[0].y) <= HEAVY_RANGE) n++;
+        }
+        return n;
+    }
+
+    // Where the player flies: near a port body, far from every body, or somewhere in between.
+    function placeOf(sim) {
+        const p = sim && Array.isArray(sim.ents) ? sim.ents[0] : null;
+        const bodies = sim && Array.isArray(sim.bodies) ? sim.bodies : null;
+        if (!p || !bodies || !bodies.length) return 'cruise';
+        let far = true;
+        for (let i = 0; i < bodies.length; i++) {
+            const b = bodies[i];
+            const d = Math.hypot(b.x - p.x, b.y - p.y);
+            if (b.dock && b.land > 0 && d < b.land * APPROACH_FACTOR) return 'approach';
+            if (d - (b.r || 0) < DEEP_SPACE_DIST) far = false;
+        }
+        return far ? 'deep_space' : 'cruise';
+    }
+
+    function spaceSituation(sim, overlay) {
+        if (!sim) return 'cruise';
+        if (sim.jump && sim.jump.charge > 0) return 'hyper';
+        const alert = Number.isFinite(sim.alert) ? sim.alert : 0;
+        if (alert >= 0.6) return hostilesNear(sim) >= HEAVY_COUNT ? 'combat_heavy' : 'combat';
+        if (alert >= 0.25) return 'tension';
+        if (sim.travel) return 'travel';
+        if (overlay === 'map') return 'port_map';
+        return placeOf(sim);
+    }
+
+    // extra.tab is the open hub tab. The result carries the screen state as group: the player follows a change of group at once.
+    function musicFor(state, overlay, world, sim, dock, extra) {
         const mt = ST.musicTracks;
         if (!mt || !mt.paramsFor || state === 'boot') return null;
         const ok = (id) => (Array.isArray(mt.SITUATIONS) ? mt.SITUATIONS.indexOf(id) >= 0 : true);
         let out = null;
         try {
             if (state === 'title' || state === 'newgame' || !world) {
-                out = { id: 'title', params: mt.paramsFor('title', 0, 'league') };
+                out = { id: 'title', params: mt.paramsFor('title', 0, 'league'), group: 'title' };
             } else {
                 const here = dock || (state === 'hub' && ST.world ? ST.world.dock(world) : null);
+                const tab = extra && typeof extra.tab === 'string' ? extra.tab : '';
                 let id = null;
-                if (state === 'hub') id = here ? mt.portSituation(here) : 'port_frontier';
-                else if (state === 'space') id = sim ? mt.flightSituation(sim) : 'cruise';
+                if (state === 'hub') id = here ? (Object.prototype.hasOwnProperty.call(HUB_TABS, tab) ? HUB_TABS[tab] : mt.portSituation(here)) : 'port_frontier';
+                else if (state === 'space') id = spaceSituation(sim, overlay);
                 else if (state === 'hyper') id = 'hyper';
                 else if (state === 'end') id = overlay === 'victory' ? 'win' : 'loss';
                 if (!id) return null;
-                out = { id: id, params: mt.paramsFor(world.seed, world.loc.g, archetypeFor(world, here || null)) };
+                const params = mt.paramsFor(world.seed, world.loc.g, archetypeFor(world, here || null), world.loc.s);
+                if (state === 'hub' && here) params.port = portKind(here);
+                out = { id: id, params: params, group: state };
             }
         } catch (e) {
             return null;
         }
         return out && ok(out.id) ? out : null;
+    }
+
+    const isCombat = (id) => id === 'combat' || id === 'combat_heavy';
+    const URGENT = ['title', 'win', 'loss', 'hyper'];
+
+    function paramKey(m) {
+        const p = m.params || {};
+        return m.id + '|' + (p.key !== undefined ? p.key : JSON.stringify(p));
+    }
+
+    // Decides, from a wish repeated every half second, what the player is told. A wish for another situation must stay a while and
+    // the playing one must have played a while; a fight, a change of screen, the title and the end follow at once. The first wish
+    // after a fight that was won earns a short victory cue. The clock is an argument: nothing in here reads the time.
+    function createMusicGate(opts) {
+        const o = opts || {};
+        const hold = Number.isFinite(o.holdMs) ? o.holdMs : MUSIC_HOLD_MS;
+        const confirm = Number.isFinite(o.confirmMs) ? o.confirmMs : MUSIC_CONFIRM_MS;
+        let cur = null, curAt = -1e9, pend = null;
+        let fightAt = null, calmAt = null, cueUntil = 0;
+
+        function track(raw, now) {
+            if (isCombat(raw.id)) {
+                if (fightAt === null) fightAt = now;
+                calmAt = null;
+                cueUntil = 0;
+                return false;
+            }
+            if (fightAt === null) return false;
+            if (raw.group !== 'space' || raw.id === 'hyper') { fightAt = null; calmAt = null; return false; }
+            if (calmAt === null) calmAt = now;
+            if (now - calmAt < FIGHT_OVER_MS) return false;
+            const won = calmAt - fightAt >= FIGHT_MIN_MS;
+            fightAt = null;
+            calmAt = null;
+            if (won) cueUntil = now + VICTORY_CUE_MS;
+            return won;
+        }
+
+        function apply(m, now, quick) {
+            cur = m;
+            curAt = now;
+            pend = null;
+            return Object.assign({}, m, { quick: quick === true });
+        }
+
+        function step(raw, now) {
+            if (!raw || !Number.isFinite(now)) return null;
+            const started = track(raw, now);
+            let want = raw;
+            if (cueUntil > now && raw.group === 'space' && !isCombat(raw.id) && raw.id !== 'hyper') {
+                want = { id: 'victory', params: raw.params, group: 'space' };
+            }
+            if (cur === null) return apply(want, now, true);
+            if (want.id === cur.id) {
+                pend = null;
+                return paramKey(want) === paramKey(cur) ? null : apply(want, now);
+            }
+            const rank = (id) => (id === 'combat_heavy' ? 2 : (isCombat(id) ? 1 : 0));
+            const urgent = started || URGENT.indexOf(want.id) >= 0 || want.group !== cur.group || rank(want.id) > rank(cur.id)
+                || (cur.id === 'victory' && cueUntil <= now);
+            if (urgent) return apply(want, now, true);
+            if (isCombat(cur.id) && fightAt !== null) return null;   // the end of the fight is not yet judged: won or not
+            if (!pend || pend.id !== want.id) pend = { id: want.id, at: now };
+            const need = isCombat(cur.id) ? COMBAT_EXIT_MS : hold;
+            if (now - pend.at >= confirm && now - curAt >= need) return apply(want, now);
+            return null;
+        }
+
+        return { step: step, current: () => cur, reset: () => { cur = null; curAt = -1e9; pend = null; fightAt = null; calmAt = null; cueUntil = 0; } };
     }
 
     function deathPlan(res, autoExists, cause) {
@@ -195,6 +326,6 @@
         STATES: STATES, OVERLAYS: OVERLAYS, TRANSITIONS: TRANSITIONS, OVERLAYS_IN: OVERLAYS_IN, ACTION_MAP: ACTION_MAP, DT: DT, MAX_STEPS: MAX_STEPS,
         SLOTS: SLOTS, FORCED_AUTOSAVES: FORCED_AUTOSAVES, MAX_OVERLAYS: MAX_OVERLAYS, LOAD_REASONS: LOAD_REASONS, IDLE_INPUT: IDLE_INPUT,
         DEFAULTS: DEFAULTS, sanitize: sanitize, makeStorage: makeStorage, stepCount: stepCount, routeEvent: routeEvent,
-        musicFor: musicFor, archetypeFor: archetypeFor, deathPlan: deathPlan
+        musicFor: musicFor, createMusicGate: createMusicGate, archetypeFor: archetypeFor, deathPlan: deathPlan
     };
 })(typeof window !== 'undefined' ? window : globalThis);

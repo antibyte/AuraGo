@@ -524,7 +524,7 @@
             g: world.loc.g, s: world.loc.s, t: 0, tick: 0,
             rng: ST.rng.seedOf(seed, 'sim', system.id, Math.floor(world.day * 1440)),
             speed: 1, bodies: [], ents: [], shots: [], pods: [], playerId: 1, nextId: 2, target: 0,
-            nav: { kind: null, id: null, x: 0, y: 0 }, cruise: false, autopilot: false, jump: null, hail: null, events: [],
+            nav: { kind: null, id: null, x: 0, y: 0 }, cruise: false, autopilot: false, jump: null, travel: null, hail: null, events: [],
             traffic: { timer: 0, counts: { trader: 0, police: 0, pirate: 0, navy: 0, hunter: 0, civ: 0 },
                 targets: { trader: 0, police: 0, pirate: 0, navy: 0, hunter: 0, civ: 0 }, queue: [], backup: {} },
             alert: 0, info: null, end: null,
@@ -733,6 +733,7 @@
         if (!on) {
             if (sim.autopilot) msg(sim, 'startrader.sim.ap.off');
             sim.autopilot = false;
+            sim.flags.dockOnArrive = null;
             return { ok: true, reason: null };
         }
         if (!sim.nav.kind) return { ok: false, reason: 'no_nav' };
@@ -829,6 +830,7 @@
         sim.t = sim.tick * C.DT;
         ST.simFlight.input(sim, world, input);
         ST.simFlight.autopilot(sim, world);
+        ST.simTravel.tick(sim, world);
         ST.simAi.step(sim, world, r);
         ST.simFlight.move(sim, world, r);
         ST.simWeapons.fire(sim, world, r);
@@ -880,6 +882,9 @@
         board: function (sim, world) { return SV().board(sim, world); },
         spawn: spawn,
         massLocked: massLocked,
+        warpBlock: warpBlock,
+        quickTravel: function (sim, world, opts) { return ST.simTravel.start(sim, world, opts); },
+        landInfo: function (sim, world) { return ST.simFlight.landInfo(sim, world); },
         toggleCloak: function (sim) { return SV().toggleCloak(sim); },
         jumpPoint: jumpPoint,
         hostile: hostile,

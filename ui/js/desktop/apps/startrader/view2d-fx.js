@@ -189,6 +189,10 @@
                             addSprite({ kind: 'sheet', sheet: FX.particles, frame: FX.glow, frames: 1, x: ev.x, y: ev.y, size: 18, t0: now, dur: 300, add: true, tint: '#c9b8ff', color: '#c9b8ff' });
                         }
                         break;
+                    case 'travel':
+                        // the quick travel streaks: the lighter variant of the jump tunnel
+                        if (ev.state === 'travel') hyper('start', { duration: 1900, light: true });
+                        break;
                     case 'jumpin':
                     case 'jumpout':
                         if (Number.isFinite(ev.x) && Number.isFinite(ev.y)) {
@@ -628,7 +632,7 @@
                 hyperRec = {
                     palette: [pal.a || '#6fb6ff', pal.b || '#ffb347', pal.c || '#ff7a4a', '#ffffff'],
                     sky: pal.sky || '#05060d', dur: Math.max(200, Number(h.duration) || 3000), t0: null,
-                    streaks: null, grad: null, gradKey: ''
+                    streaks: null, grad: null, gradKey: '', light: !!h.light
                 };
             } else {
                 hyperRec = null;
@@ -669,7 +673,7 @@
             }
             if (red) {
                 // reduced motion: a soft colour wash that comes and goes, the ship and the sky stay readable through it
-                ctx.globalAlpha = 0.7 * (p < 0.5 ? p * 2 : (1 - p) * 2);
+                ctx.globalAlpha = 0.7 * (p < 0.5 ? p * 2 : (1 - p) * 2) * (h.light ? 0.4 : 1);
                 ctx.fillStyle = h.grad;
                 ctx.fillRect(0, 0, W, H);
                 const flash = p > 0.85 ? 0.25 * (1 - (p - 0.85) / 0.15) : 0;
@@ -684,7 +688,8 @@
             if (!h.streaks) h.streaks = makeStreaks(cam.quality === 'low' ? 120 : 240);
             const back = p < 0.25 ? p / 0.25 : 1;
             const tail = p > 0.85 ? 1 - (p - 0.85) / 0.15 : 1;
-            ctx.globalAlpha = Math.min(1, back * back) * tail;
+            const lt = h.light ? 0.45 : 1;
+            ctx.globalAlpha = Math.min(1, back * back) * tail * lt;
             ctx.fillStyle = h.grad;
             ctx.fillRect(0, 0, W, H);
             ctx.globalCompositeOperation = 'lighter';
@@ -713,12 +718,12 @@
                 }
                 ctx.strokeStyle = h.palette[c];
                 ctx.lineWidth = c === 3 ? 1.2 : 2.2;
-                ctx.globalAlpha = (c === 3 ? 0.6 : 0.85) * tail * Math.min(1, 0.3 + back);
+                ctx.globalAlpha = (c === 3 ? 0.6 : 0.85) * tail * Math.min(1, 0.3 + back) * (h.light ? 0.8 : 1);
                 ctx.stroke();
             }
             ctx.globalCompositeOperation = 'source-over';
             if (p > 0.85) {
-                ctx.globalAlpha = 1 - (p - 0.85) / 0.15;
+                ctx.globalAlpha = (1 - (p - 0.85) / 0.15) * (h.light ? 0.3 : 1);
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(0, 0, W, H);
             }

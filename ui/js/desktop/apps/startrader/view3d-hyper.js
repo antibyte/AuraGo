@@ -184,20 +184,22 @@
                 return Promise.resolve();
             }
             const reduced = !!(K.opts && K.opts.reducedMotion);
+            if (o.light && reduced) return Promise.resolve();
             const pal = o.palette || K.palette || { a: '#4a6fa5', b: '#c9783a', c: '#f4e3b8', sky: '#05060a' };
-            const D = reduced ? 1.2 : (o.duration > 0 ? o.duration : 3.0);
+            const D = o.light ? 1.9 : (reduced ? 1.2 : (o.duration > 0 ? o.duration : 3.0));
             let resolve = null;
             const promise = new Promise(function (res) { resolve = res; });
-            run = { t: 0, D: D, reduced: reduced, opts: o, pal: pal, midDone: false, swapped: false, resolve: resolve, promise: promise, tz: 0, roll: 0, shakeT: 0 };
+            run = { t: 0, D: D, reduced: reduced, opts: o, pal: pal, midDone: false, swapped: false, resolve: resolve, promise: promise, tz: 0, roll: 0, shakeT: 0, light: !!o.light };
             const u = uni();
             if (!reduced) {
                 ensureTunnel();
-                const a = lin(pal.a), b = lin(pal.b), c = lin(pal.c);
+                const k = o.light ? 0.45 : 1; /* the quick travel variant is dimmer */
+                const a = lin(pal.a).map(function (x) { return x * k; }), b = lin(pal.b).map(function (x) { return x * k; }), c = lin(pal.c).map(function (x) { return x * k; });
                 tunnelMat.uniforms.uA.value.set(a[0], a[1], a[2]);
                 tunnelMat.uniforms.uB.value.set(b[0], b[1], b[2]);
                 tunnelMat.uniforms.uC.value.set(c[0], c[1], c[2]);
                 tunnelMat.uniforms.uSrgb.value = direct() ? 1 : 0;
-                if (glow) glow.material.color.set(pal.c).multiplyScalar(6);
+                if (glow) glow.material.color.set(pal.c).multiplyScalar(o.light ? 2 : 6);
                 tunnelMat.uniforms.uT.value = 0;
                 cam.rotation.set(0, 0, 0);
                 if (u) u.uFlashColor.value.set(c[0], c[1], c[2]);
@@ -229,7 +231,40 @@
             if (u && !direct()) u.uWarp.value = v;
         }
 
+        /* The quick travel variant (1.9 s from the 'travel' event; the sim drops the ship out 1.4 s in): a short tunnel, a mild flash. */
+        function updateLight(dt) {
+            const t = run.t;
+            const warp = warpSet;
+            if (t < 0.15) {
+                phase = 'spool';
+                const p = smooth(t / 0.15);
+                warp(p); run.fov = lerp(55, 68, p); setFlash(0.6 * p);
+                if (t >= 0.1) swapIn(true);
+            } else if (t < 1.25) {
+                phase = 'tunnel';
+                swapIn(true);
+                warp(1); run.fov = 68;
+                setFlash(0.6 * (1 - clamp((t - 0.15) / 0.2, 0, 1)));
+                run.tz += dt * lerp(2, 9, clamp((t - 0.15) / 1.1, 0, 1));
+                run.roll += dt * 0.3;
+                tunnelMat.uniforms.uT.value = run.tz;
+                cam.rotation.z = run.roll;
+            } else if (t < 1.45) {
+                phase = 'flash2';
+                warp(1); run.fov = 68; setFlash(0.6 * clamp((t - 1.25) / 0.15, 0, 1));
+                if (t >= 1.38) swapIn(false);
+            } else {
+                phase = 'arrive';
+                swapIn(false);
+                const p = clamp((t - 1.45) / 0.45, 0, 1);
+                setFlash(0.6 * (1 - p)); warp(1 - p); run.fov = lerp(68, 55, smooth(p));
+            }
+            if (K.near.camera) setFov(run.fov);
+            if (cam) { cam.aspect = Math.max(0.2, K.size.w / Math.max(1, K.size.h)); cam.updateProjectionMatrix(); }
+        }
+
         function updateFull(dt) {
+            if (run.light) return updateLight(dt);
             const tn = run.t / (run.D / 3.0);
             const warp = warpSet;
             if (tn < 0.45) {

@@ -196,6 +196,11 @@
       "kind": "core"
     },
     {
+      "file": "sim-travel.js",
+      "wp": "E",
+      "kind": "core"
+    },
+    {
       "file": "world.js",
       "wp": "C",
       "kind": "core"

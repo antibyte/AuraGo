@@ -13,7 +13,7 @@ if (process.env.ST_SIM_WITHOUT_D) {
     ['law', 'missions', 'missionsGen', 'missionsSpawn', 'missionsData', 'dialogue', 'dialogueVars', 'dialogueData'].forEach((k) => { delete ST[k]; });
     console.log('NOTE running without the WP-D modules (ST_SIM_WITHOUT_D)');
 }
-const SIMFILES = ['sim-services', 'sim', 'sim-flight', 'sim-weapons', 'sim-weapons-hit', 'sim-ai', 'sim-ai-roles', 'sim-traffic', 'sim-hails'];
+const SIMFILES = ['sim-services', 'sim', 'sim-flight', 'sim-weapons', 'sim-weapons-hit', 'sim-ai', 'sim-ai-roles', 'sim-traffic', 'sim-hails', 'sim-travel'];
 const C = ST.sim.C;
 const DT = C.DT;
 const IDLE = { thrust: 0, turn: 0, fire: false, fire2: false, aimX: 0, aimY: 0, aim: false };
@@ -1600,6 +1600,7 @@ await check('sim.dock.auto', () => {
     eq(f.sim.end, { kind: 'dock', dockId: f.dockId });
     ST.sim.resume(f.sim, 'x');
     park(f.sim, b.x + b.land + 3200, b.y, Math.PI, 0, 0);
+    ST.sim.setNav(f.sim, null);
     assert.equal(ST.sim.requestDock(f.sim, f.world).reason, 'too_far');
 });
 
@@ -1980,6 +1981,162 @@ await check('review.jump.strain.option', () => {
     f.sim.jump.charge = C.JUMP_CHARGE - 1e-6;
     run(f.sim, f.world, 2, IDLE);
     eq(f.sim.end, { kind: 'jump', toS: to, strain: true });
+});
+
+// ---- landing feedback and quick travel ---------------------------------------------------------------------------------
+
+// A quiet sim in the test system with the course set to the farthest port; the ship waits near the nearest one.
+function trip(opts = {}) {
+    const f = mk(opts);
+    const docks = f.sim.bodies.filter((b) => b.dock);
+    const near = docks.reduce((a, b) => (Math.hypot(a.x, a.y) <= Math.hypot(b.x, b.y) ? a : b));
+    const far = docks.reduce((a, b) => (Math.hypot(a.x - near.x, a.y - near.y) >= Math.hypot(b.x - near.x, b.y - near.y) ? a : b));
+    park(f.sim, near.x + near.land * 1.6, near.y, Math.PI, 0, 0);
+    f.sim.flags.starter = false;
+    f.sim.flags.travelLastEnc = 0; // trip 1 cannot meet an encounter unless a test forces one
+    f.far = far;
+    f.dist0 = Math.hypot(far.x - f.p.x, far.y - f.p.y);
+    assert.ok(f.dist0 > ST.simTravel.T.MIN_TRIP, 'the far port is far enough: ' + f.dist0);
+    ST.sim.setNav(f.sim, { kind: 'body', id: far.id });
+    return f;
+}
+
+await check('sim.dock.no_port', () => {
+    const f = mk();
+    const bare = f.sim.bodies.find((b) => !b.dock && b.kind !== 'star' && b.kind !== 'gate');
+    assert.ok(bare, 'the test system has a body without a port');
+    const port = f.sim.bodies.find((b) => b.dock);
+    ST.sim.setNav(f.sim, { kind: 'body', id: bare.id });
+    park(f.sim, bare.x + bare.land - 100, bare.y, Math.PI, 0, 0);
+    const res = ST.sim.requestDock(f.sim, f.world);
+    assert.equal(res.reason, 'no_port');
+    assert.equal(res.dockId, bare.id, 'the target is never swapped for another port');
+    assert.notEqual(res.dockId, port.id);
+    assert.equal(res.deny.key, 'startrader.sim.reason.no_port');
+    assert.ok(res.deny.params.name.length > 0, 'the refusal names the body');
+    assert.equal(f.p.flags.docking, undefined);
+    const info = ST.sim.landInfo(f.sim, f.world);
+    assert.deepEqual([info.kind, info.bodyId], ['noport', bare.id]);
+    park(f.sim, bare.x + bare.land + 5000, bare.y, Math.PI, 0, 0);
+    assert.equal(ST.sim.requestDock(f.sim, f.world).reason, 'no_port', 'out of range as well: no port, not too far');
+});
+
+await check('sim.travel.arrive', () => {
+    const f = trip();
+    const res = ST.sim.quickTravel(f.sim, f.world);
+    assert.equal(res.ok, true);
+    const tv = f.sim.travel;
+    assert.deepEqual([tv.phase, tv.to], ['spool', f.far.id]);
+    assert.ok(tv.total > 2.4 && tv.total < 2.6, 'about 2.5 s: ' + tv.total);
+    const phases = new Set();
+    const events = run(f.sim, f.world, 60 * 4, IDLE, () => { if (f.sim.travel) phases.add(f.sim.travel.phase); return !f.sim.travel; });
+    assert.deepEqual([...phases], ['spool', 'travel', 'drop']);
+    assert.equal(f.sim.travel, null);
+    assert.deepEqual(ofType(events, 'travel').map((e) => e.state), ['start', 'travel', 'drop', 'end']);
+    const d = Math.hypot(f.p.x - f.far.x, f.p.y - f.far.y);
+    // inside the landing range and above the surface, so the landing prompt shows on arrival
+    assert.ok(d >= 0.7 * f.far.land && d <= 1.0 * f.far.land && d > f.far.r + 100, 'drops out inside the landing range: ' + d / f.far.land);
+    assert.ok(Math.hypot(f.p.vx, f.p.vy) < C.DOCK_SPEED, 'slow');
+    assert.ok(f.sim.flags.clockExtra > 0 && f.sim.flags.clockExtra < f.dist0 / f.p.stats.speed, 'the clock moves by the cruise time of the trip');
+    // from there the landing key flies in and docks
+    const l = ST.sim.requestDock(f.sim, f.world);
+    assert.equal(l.ok, true);
+    run(f.sim, f.world, 60 * 40, IDLE, () => !!f.sim.end);
+    eq(f.sim.end, { kind: 'dock', dockId: f.far.id });
+});
+
+await check('sim.travel.land_key', () => {
+    const f = trip();
+    const res = ST.sim.requestDock(f.sim, f.world);
+    assert.deepEqual([res.ok, res.travel, res.dockId], [true, true, f.far.id]);
+    assert.ok(f.sim.travel, 'the landing key out of range starts the travel');
+    run(f.sim, f.world, 60 * 80, IDLE, () => !!f.sim.end);
+    eq(f.sim.end, { kind: 'dock', dockId: f.far.id }, 'and docks on arrival');
+});
+
+await check('sim.travel.refused', () => {
+    const f = trip();
+    const foe = addEnt(f.sim, f.world, { role: 'pirate', hull: 'wasp', stance: 'hostile', at: atPoint(f.p.x + C.WARP_SAFE - 800, f.p.y), ai: { state: 'idle' } });
+    const res = ST.sim.quickTravel(f.sim, f.world);
+    assert.deepEqual([res.ok, res.fallback, res.reason], [false, true, 'travel_unsafe']);
+    assert.equal(f.sim.travel, null);
+    assert.equal(ST.sim.requestDock(f.sim, f.world).ok, false, 'the landing key does not travel either');
+    f.sim.ents.splice(f.sim.ents.indexOf(foe), 1);
+    f.sim.hail = { from: 1, kind: 'x', state: 'incoming', data: {}, t: 0, prev: 'idle', warns: [] };
+    assert.equal(ST.sim.quickTravel(f.sim, f.world).reason, 'travel_unsafe', 'a hail blocks');
+});
+
+await check('sim.travel.roll', () => {
+    const f = mk();
+    f.sim.flags.starter = false;
+    eq(ST.simTravel.roll(f.sim, f.world, 7), ST.simTravel.roll(f.sim, f.world, 7));
+    const rate = (security) => {
+        f.sim.info.security = security;
+        f.sim.flags.travelLastEnc = undefined;
+        let hits = 0;
+        let prevHit = false;
+        for (let n = 1; n <= 400; n++) {
+            const r = ST.simTravel.roll(f.sim, f.world, n);
+            if (r.enc) {
+                assert.ok(!prevHit, 'no two interruptions in a row');
+                assert.ok(r.f >= 0.3 && r.f <= 0.7);
+                f.sim.flags.travelLastEnc = n;
+                hits += 1;
+            }
+            prevHit = r.enc;
+        }
+        return hits / 400;
+    };
+    const safe = rate(5);
+    const lawless = rate(0);
+    console.log('NOTE encounter rate over 400 trips: safe ' + safe.toFixed(3) + ', lawless ' + lawless.toFixed(3));
+    assert.ok(safe >= 0.07 && safe <= 0.2, 'about 1 in 8 in a safe system: ' + safe);
+    assert.ok(lawless >= 0.24 && lawless <= 0.45, 'about 1 in 3 in a lawless system: ' + lawless);
+    f.sim.info.security = 0;
+    f.sim.info.war = true;
+    f.sim.info.frontline = true;
+    f.sim.info.haven = true;
+    f.sim.flags.travelLastEnc = undefined;
+    assert.ok(ST.simTravel.chance(f.sim, f.world, 3) <= 0.5, 'never above 0.5');
+    f.sim.flags.travelLastEnc = 2;
+    assert.equal(ST.simTravel.chance(f.sim, f.world, 3), 0, 'lowered right after an encounter');
+});
+
+await check('sim.travel.encounter', () => {
+    ST.simTravel.KINDS.forEach((kind) => {
+        const f = trip();
+        f.sim.flags.travelForce = kind;
+        const n0 = f.sim.ents.length;
+        assert.equal(ST.sim.quickTravel(f.sim, f.world).ok, true);
+        const from = { x: f.p.x, y: f.p.y };
+        const events = run(f.sim, f.world, 60 * 4, IDLE, () => !f.sim.travel);
+        const drop = ofType(events, 'travel').find((e) => e.state === 'drop');
+        assert.equal(drop.enc, kind, kind + ' interrupts the trip');
+        assert.ok(f.sim.ents.length > n0, kind + ' is spawned');
+        const frac = dist(from, f.p) / dist(from, f.far);
+        assert.ok(frac > 0.25 && frac < 0.75, 'caught at 30 to 70 percent of the route: ' + frac);
+        const nearest = Math.min(...f.sim.ents.slice(1).map((e) => dist(e, f.p)));
+        assert.ok(nearest >= 700 && nearest <= 2500, kind + ' appears near but not on top of the ship: ' + nearest);
+        if (kind === 'pirate') assert.ok(f.sim.ents.slice(1).some((e) => e.stance === 'hostile'));
+        assert.equal(f.sim.flags.travelLastEnc, 1);
+        const msgs = ofType(events, 'msg').map((e) => e.text.key);
+        assert.ok(msgs.includes('startrader.sim.travel.enc.' + kind), 'the drop-out names the reason');
+    });
+});
+
+await check('sim.dock.prompt', () => {
+    const { sim, world, dockId } = mk();
+    const b = sim.bodies.find((x) => x.id === dockId);
+    park(sim, b.x + b.land + 800, b.y, Math.PI, 0, 0);
+    assert.equal(ST.sim.landInfo(sim, world), null, 'nothing outside the landing range');
+    park(sim, b.x + b.land - 100, b.y, Math.PI, 0, 0);
+    eq(ST.sim.landInfo(sim, world), { kind: 'ready', bodyId: dockId, reason: null, deny: null, auto: false });
+    park(sim, b.x + b.land - 100, b.y, Math.PI, 300, 0);
+    const slow = ST.sim.landInfo(sim, world);
+    assert.deepEqual([slow.kind, slow.reason], ['blocked', 'too_fast'], 'the reason takes the place of the prompt');
+    park(sim, b.x + b.land - 100, b.y, Math.PI, 0, 0);
+    ST.sim.requestDock(sim, world);
+    assert.equal(ST.sim.landInfo(sim, world), null, 'nothing while the docking runs');
 });
 
 summary();

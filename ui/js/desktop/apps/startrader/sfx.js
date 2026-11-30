@@ -111,6 +111,9 @@
                 return both;
             }
             case 'jumpin': return cue('jump_in', atten, 1, pan);
+            case 'travel':
+                if (ev.state === 'travel') return cue('jump', 0.5, 1.3, 0);
+                return ev.state === 'drop' ? cue('jump_in', 0.55, 1.2, 0) : null;
             case 'dock': return mine ? cue('dock_clamp', 1, 1, 0) : null;
             case 'launch': return mine ? cue('launch', 1, 1, 0) : null;
             case 'scoop': return mine ? cue('pod_scoop', 1, 1, 0) : null;

@@ -15,7 +15,7 @@ const REAL_CORE = ['core', 'rng', 'names', 'data-goods', 'data-hulls', 'data-equ
     'galaxy-attrs', 'galaxy-routes', 'factions', 'diplomacy', 'ships', 'economy', 'economy-trade', 'events', 'npc', 'player',
     'player-services', 'law', 'missions-data', 'missions-gen', 'missions', 'missions-spawn', 'dialogue-data', 'dialogue-data-port',
     'dialogue-vars', 'dialogue', 'sim', 'sim-flight', 'sim-weapons', 'sim-weapons-hit', 'sim-ai', 'sim-ai-roles', 'sim-traffic',
-    'sim-hails', 'world', 'course', 'save-clamp', 'save'];
+    'sim-hails', 'sim-travel', 'world', 'course', 'save-clamp', 'save'];
 const KIT = ['ui-kit-text', 'ui-kit', 'ui-kit-icons'];
 const CSS_BASE = 'ui/css/desktop-app-startrader.css';
 const CSS_HUB = 'ui/css/desktop-app-startrader-hub.css';
@@ -1351,9 +1351,10 @@ await run('flow-final-faults', ['flow-logic', 'flow', 'flow-space-loading', 'flo
         asked.length = 0;
         // the third request returns to the playing track: the music drops the pending change and answers false
         h.appCtx.music.setSituation = (name) => { asked.push(name); return asked.length !== 3; };
-        for (const alert of [0.8, 0.4, 0.8, 0.4]) {
+        // the player holds a track for a while (nine seconds out of a fight), so the calm stretches are long
+        for (const [alert, ms] of [[0.8, 600], [0.4, 10000], [0.8, 600], [0.4, 10000]]) {
             sim.alert = alert;
-            h.env.advance(600);
+            h.env.advance(ms);
         }
         assert.deepEqual(asked.slice(-4), ['combat', 'tension', 'combat', 'tension'], 'R9 the second tension is asked for again');
     }

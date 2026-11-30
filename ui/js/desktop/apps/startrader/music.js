@@ -14,7 +14,7 @@
     const SUSPEND_REMOVE_MS = 60000;
     const GAIN_DEBOUNCE_MS = 250;
     const MAX_FAILURES = 3;
-    const INTENSITY = Object.freeze({ cruise: 0, tension: 1, combat: 2 });
+    const INTENSITY = Object.freeze({ cruise: 0, tension: 1, combat: 2, combat_heavy: 3 });
     const IMMEDIATE = Object.freeze(['title', 'win', 'loss', 'hyper']);
 
     function clamp(v, lo, hi) {
@@ -47,7 +47,7 @@
         let situation = null, wantParams = null, target = null;       // the applied target
         let scheduled = null;                                         // { name, params, code, deadline, downgrade }
         let request = 0, inflight = 0, ackedRequest = 0, inflightCode = null, ackedCode = null;
-        let pendingPlay = null, playedCode = null;
+        let pendingPlay = null, playedCode = null, quickNext = false;   // quickNext: the next play must not wait for a bar
         let failures = 0, suspended = false, disposed = false;
         const badCodes = new Set();
         const warned = new Set();
@@ -172,7 +172,8 @@
             inflightCode = code;
             playedCode = code;
             pendingPlay = null;
-            post({ type: 'play', request: request, code: code, label: label });
+            post({ type: 'play', request: request, code: code, label: label, quick: quickNext });
+            quickNext = false;
             clear('ack');
             const mine = request;
             t.ack = timers.setTimeout(function () { t.ack = null; if (inflight === mine) fail(); }, ACK_TIMEOUT_MS);
@@ -198,6 +199,7 @@
             scheduled = null;
             if (!s || disposed) return;
             situation = s.name;
+            quickNext = s.quick === true;
             wantParams = s.params;
             target = s.code;
             notify();
@@ -221,7 +223,7 @@
             let delay = DEBOUNCE_MS;
             let downgrade = false;
             let deadline = now + delay;
-            if (next !== undefined && cur !== undefined && next < cur) {
+            if (oo.immediate !== true && next !== undefined && cur !== undefined && next < cur) {
                 downgrade = true;
                 deadline = scheduled && scheduled.downgrade ? scheduled.deadline : now + DOWNGRADE_HOLD_MS;
                 delay = Math.max(0, deadline - now);
@@ -229,7 +231,7 @@
                 delay = 0;
             }
             clear('change');
-            scheduled = { name: name, params: params, code: code, deadline: deadline, downgrade: downgrade };
+            scheduled = { name: name, params: params, code: code, deadline: deadline, downgrade: downgrade, quick: oo.quick === true || delay <= 0 && IMMEDIATE.indexOf(name) >= 0 };
             if (delay <= 0) applyScheduled();
             else t.change = timers.setTimeout(applyScheduled, delay);
             return true;

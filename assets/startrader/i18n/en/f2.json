@@ -16,6 +16,7 @@
   "startrader.flow.quitSpaceHard": "Hard career: leaving in flight counts as abandoning your ship, and the ship will be lost.",
   "startrader.flow.view2d": "The 3D view is not available. Switched to the 2D view.",
   "startrader.flow.noRoute": "No route plotted. Open the map to plot a course.",
+  "startrader.flow.flightHint": "Set a course with M, quick travel with P, land with L.",
   "startrader.flow.noGate": "There is no jump gate in this system.",
   "startrader.flow.noFee": "You cannot pay the gate fee of {cr}.",
   "startrader.flow.gateTitle": "Use the jump gate?",

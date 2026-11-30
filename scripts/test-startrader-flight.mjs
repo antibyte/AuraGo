@@ -1879,6 +1879,52 @@ await check('flight-css-rules', ['ui/css/desktop-app-startrader-flight.css'], ()
     ['stt-view2d', 'stt-hud', 'stt-touch', 'stt-touch-stick', 'stt-touch-knob', 'stt-touch-btn', 'stt-portrait', 'stt-portrait-canvas'].forEach((c) => assert.ok(src.includes('.' + c), c));
 });
 
+// ---- landing prompt and quick travel read-out -------------------------------------------------------------------------
+await check('hud-landing-prompt', HUD, () => {
+    const env = makeEnv();
+    const { hud } = mkHud(env);
+    const sim = mkSim();
+    const world = mkWorld();
+    let info = null;
+    env.ST.sim.landInfo = () => info;
+    const prompt = () => byClass(hud.root, 'stt-hud-land')[0];
+    const show = () => { hud.update(sim, world, frame()); return prompt(); };
+    assert.equal(show().hidden, true, 'nothing when nothing applies');
+    info = { kind: 'ready', bodyId: 'g0-s0-b1', reason: null, deny: null, auto: false };
+    let p = show();
+    assert.equal(p.hidden, false);
+    assert.equal(p.getAttribute('data-kind'), 'ready');
+    assert.ok(p.textContent.startsWith('startrader.hud.land_ready'), p.textContent);
+    assert.ok(p.textContent.includes('Lykos Prime'), 'the prompt names the port');
+    info = { kind: 'blocked', bodyId: 'g0-s0-b1', reason: 'too_fast', deny: null, auto: false };
+    p = show();
+    assert.equal(p.getAttribute('data-kind'), 'blocked');
+    assert.ok(p.textContent.includes('startrader.sim.reason.too_fast'), 'the reason shows in the same place: ' + p.textContent);
+    info = { kind: 'noport', bodyId: 'g0-s0-b1', reason: 'no_port', deny: null, auto: false };
+    p = show();
+    assert.ok(p.textContent.startsWith('startrader.hud.land_noport'));
+    // the course target without a port carries a tag in the NAV read-out
+    const tag = byClass(hud.root, 'stt-hud-nav-noport')[0];
+    sim.bodies[1].dock = false;
+    sim.nav = { kind: 'body', id: 'g0-s0-b1', x: 5000, y: 0 };
+    show();
+    assert.equal(tag.hidden, false);
+    sim.bodies[1].dock = true;
+    show();
+    assert.equal(tag.hidden, true);
+    // a running quick travel replaces the prompt with its progress
+    sim.travel = { phase: 'travel', to: 'g0-s0-b1', t: 1.25, total: 2.5, from: { x: 0, y: 0 }, at: { x: 5000, y: 0 } };
+    p = show();
+    assert.equal(p.hidden, true);
+    const box = byClass(hud.root, 'stt-hud-travel')[0];
+    assert.equal(box.hidden, false);
+    assert.ok(byClass(box, 'stt-hud-travel-label')[0].textContent.includes('startrader.hud.travel'));
+    sim.travel = null;
+    show();
+    assert.equal(box.hidden, true);
+    hud.dispose();
+});
+
 await check('flight-text-keys', ['assets/startrader/i18n/en/j.json', 'hud', 'input', 'view2d'], () => {
     const raw = fs.readFileSync(textFile, 'utf8');
     const frag = JSON.parse(raw);
@@ -1908,7 +1954,7 @@ await check('flight-text-keys', ['assets/startrader/i18n/en/j.json', 'hud', 'inp
     // (a duplicate would break the fragment merge); once the owner fragment exists, every key hud.js needs must be in it.
     const hudSrc = fs.readFileSync(path.join(appDir, 'hud.js'), 'utf8');
     const reasons = [...(/const SIM_REASONS = \[([^\]]*)\]/.exec(hudSrc) || [0, ''])[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
-    assert.equal(reasons.length, 29, 'SimReason codes');
+    assert.equal(reasons.length, 31, 'SimReason codes');
     const fragDir = path.dirname(textFile);
     const owned = (file, keys, label) => {
         const p = path.join(fragDir, file);

@@ -21,6 +21,12 @@
     const MAX_CODE_BYTES = 65536;
     let request = 0, pending = false, queued = null, stopRequested = false;
     let level = 0.306; // 0.6 squared times 0.85: the host's default level until it says otherwise
+    // Switching keeps the clock running. A new track starts on the next bar (at once when the host says quick) and its arrangement
+    // begins there. A track that was left a short while ago carries on where it would be by now, so flipping back and forth never
+    // plays an intro again. The start is handed to the code as late(n), n being the cycle the arrangement began on.
+    const RESUME_CYCLES = 48, MAX_BAR_WAIT_MS = 3500;
+    const memory = new Map();
+    let current = null;
 
     const decayOf = (value, fallback) => {
         const d = Number(value?.decay);
@@ -177,6 +183,20 @@
         }
         applyLevel(true);
 
+        // The cycle the running scheduler is in, or null while nothing plays.
+        function cycleNow() {
+            const sch = repl.scheduler;
+            try { return sch && sch.started ? Number(sch.now()) : null; } catch (_) { return null; }
+        }
+
+        // Milliseconds to the next bar line, 0 where the track starts at once.
+        function barWait(data) {
+            const at = cycleNow(), cps = Number(repl.scheduler?.cps);
+            if (data.quick === true || at === null || !(cps > 0)) return 0;
+            const ms = (Math.ceil(at) - at) / cps * 1000;
+            return ms > 40 && ms <= MAX_BAR_WAIT_MS ? ms : 0;
+        }
+
         async function play(data) {
             request = data.request;
             pending = true;
@@ -185,9 +205,21 @@
             try {
                 // A blocked context never resumes without a click, so do not wait for it for long.
                 await Promise.race([ctx.resume().catch(() => {}), new Promise(done => setTimeout(done, 250))]);
-                await repl.evaluate(data.code);
+                const wait = barWait(data);
+                if (wait > 0) {
+                    await new Promise(done => setTimeout(done, wait));
+                    if (queued) { data = queued; queued = null; request = data.request; }
+                    if (stopRequested) return;
+                }
+                const at = cycleNow(), quick = data.quick === true;
+                const start = at === null ? 0 : (quick ? Math.round(at * 100) / 100 : Math.round(at));
+                const kept = memory.get(data.code);
+                const offset = kept && at !== null && start - kept.left <= RESUME_CYCLES ? kept.offset : start;
+                await repl.evaluate(offset === 0 ? data.code : data.code + '.late(' + offset + ')');
                 if (repl.state.error) return;
-                if (stopRequested) { repl.stop(); return; }
+                if (current && current.code !== data.code) memory.set(current.code, { offset: current.offset, left: start });
+                current = { code: data.code, offset };
+                if (stopRequested) { repl.stop(); memory.clear(); current = null; return; }
                 applyLevel(true);
                 sound.hidden = ctx.state === 'running';
                 send(sound.hidden ? 'playing' : 'sound', { request });
@@ -221,6 +253,8 @@
             } else {
                 queued = null;
                 stopRequested = pending;
+                memory.clear();
+                current = null;
                 try { repl.stop(); } catch (_) { /* nothing is playing */ }
             }
         });

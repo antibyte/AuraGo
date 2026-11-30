@@ -599,6 +599,7 @@
                 try {
                     parts.ships.onEvent(ev);
                     if (parts.fx.onEvent) parts.fx.onEvent(ev);
+                    if (ev.type === 'travel' && ev.state === 'travel') parts.hyper.start({ light: true, palette: K.palette });
                     if (ev.type === 'death' && sim && ev.id === sim.playerId && parts.cameras.death) parts.cameras.death(ev);
                 } catch (err) { if (root.console) root.console.warn('StarTrader view3d: event', ev.type, err); }
                 if (ev.type === 'hit' && playerEnt && ev.target === playerEnt.id && !ev.shield) {

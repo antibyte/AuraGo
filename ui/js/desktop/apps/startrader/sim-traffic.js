@@ -545,6 +545,7 @@
         cargoFor: cargoFor,
         backup: backup,
         danger: danger,
+        pirateSpec: pirateSpec,
         HULL_WEIGHTS: HULL_WEIGHTS
     };
 })(typeof window !== 'undefined' ? window : globalThis);

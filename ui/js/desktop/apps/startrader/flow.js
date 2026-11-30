@@ -9,7 +9,7 @@
     const DT = FL.DT, SLOTS = FL.SLOTS, FORCED_AUTOSAVES = FL.FORCED_AUTOSAVES, MAX_OVERLAYS = FL.MAX_OVERLAYS, LOAD_REASONS = FL.LOAD_REASONS;
     const IDLE_INPUT = FL.IDLE_INPUT, DEFAULTS = FL.DEFAULTS;
     const sanitize = FL.sanitize, makeStorage = FL.makeStorage, stepCount = FL.stepCount, routeEvent = FL.routeEvent;
-    const musicFor = FL.musicFor, archetypeFor = FL.archetypeFor, deathPlan = FL.deathPlan;
+    const musicFor = FL.musicFor, createMusicGate = FL.createMusicGate, archetypeFor = FL.archetypeFor, deathPlan = FL.deathPlan;
 
 
     // ---- the session ----
@@ -704,14 +704,17 @@
             if (!ctx.music || S.disposed) return;
             const dock = S.state === 'hub' ? worldDock() : null;
             const overlay = S.state === 'end' ? S.endKind : (S.overlays.length ? S.overlays[S.overlays.length - 1].name : null);
-            const m = musicFor(S.state, overlay, S.world, S.sim, dock);
+            const hubScreen = S.state === 'hub' ? S.screens.get('hub') : null;
+            const tab = hubScreen && typeof hubScreen.current === 'function' ? hubScreen.current() || S.sub : S.sub;
+            const raw = musicFor(S.state, overlay, S.world, S.sim, dock, { tab: tab });
+            const m = raw ? (S.musicGate || (S.musicGate = createMusicGate())).step(raw, S.now()) : null;
             if (!m) return;
             const p = m.params || {};
             const key = m.id + '|' + (p.key !== undefined ? p.key : JSON.stringify(p));
             if (key === S.lastMusicKey) return;
             // The key is what was asked for last, whether the player took it, delayed it or dropped a pending change for it:
             // a request that went back to the playing track must not leave the key of the cancelled one behind.
-            safe(() => ctx.music.setSituation(m.id, m.params), 'music');
+            safe(() => ctx.music.setSituation(m.id, m.params, { immediate: true, quick: m.quick }), 'music');
             S.lastMusicKey = key;
         }
 

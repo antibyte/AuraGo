@@ -721,7 +721,12 @@
             presetNav(sim);
             S.gateOk = null;
             S.transition('space');
-            S.track(enterSpace('launch'));
+            const entered = enterSpace('launch');
+            S.track(entered);
+            // once per flight: the three keys that make a trip short
+            S.track(entered.then(() => {
+                if (S.sim === sim && S.state === 'space' && !S.disposed) S.toast('startrader.flow.flightHint', 'info');
+            }));
             return true;
         }
 
@@ -731,6 +736,11 @@
             const sim = S.sim;
             ST.sim.step(sim, S.world, S.dying ? C.IDLE_INPUT : input);
             S.pendingDays += (sim.speed || 1) * C.DT / secondsPerDay();
+            // the time a quick travel would have taken at full cruise speed (set by the sim at the drop-out)
+            if (sim.flags && sim.flags.clockExtra > 0) {
+                S.pendingDays += sim.flags.clockExtra / secondsPerDay();
+                sim.flags.clockExtra = 0;
+            }
         }
 
         function postEvents(events) {

@@ -162,7 +162,24 @@
                 }
                 hopRequest(sim, toS);
             },
-            autopilot() { report('autopilot', ST.sim.setAutopilot(S.sim, !S.sim.autopilot)); },
+            // P: quick travel to the course target; the autopilot (as before) when it is switched on already, when the target is
+            // near, or when quick travel is not safe (said so).
+            autopilot() {
+                const sim = S.sim;
+                if (sim.travel) return;
+                if (sim.autopilot) {
+                    report('autopilot', ST.sim.setAutopilot(sim, false));
+                    return;
+                }
+                const r = ST.sim.quickTravel(sim, S.world);
+                if (r.ok) return;
+                if (!r.fallback && r.reason !== 'no_nav') {
+                    report('travel', r);
+                    return;
+                }
+                if (r.fallback && !r.silent) hudMsg({ key: 'startrader.sim.travel.fallback', params: {} }, 'warn');
+                report('autopilot', ST.sim.setAutopilot(sim, true));
+            },
             cruise() { report('cruise', ST.sim.toggleCruise(S.sim)); },
             board() { report('board', ST.sim.board(S.sim, S.world)); },
             targetHostile() { ST.sim.cycleTarget(S.sim, 'hostile'); },
