@@ -14,5 +14,7 @@
   "startrader.flow.replaceAutoBroken": "Je autosave kan niet worden gelezen. Een nieuwe loopbaan overschrijft hem. Je genummerde sloten blijven ongemoeid.",
   "startrader.flow.otherWindow": "StarTrader draait al in een ander venster",
   "startrader.flow.otherWindowHint": "Twee vensters zouden elkaars opslagen overschrijven. Sluit het andere venster of ga er weer naartoe.",
-  "startrader.flow.otherWindowShow": "Dit venster tonen"
+  "startrader.flow.otherWindowShow": "Dit venster tonen",
+  "startrader.flow.noCourseHint": "Geen koers. Zet er een uit op de sterrenkaart (M), of reis met P snel naar een haven hier.",
+  "startrader.flow.missionFailed": "Missie mislukt: {title}"
 }

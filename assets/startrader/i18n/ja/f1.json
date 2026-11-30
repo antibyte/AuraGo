@@ -169,5 +169,6 @@
   "startrader.pause.resume": "再開",
   "startrader.pause.save": "ゲームをセーブ",
   "startrader.pause.load": "ゲームをロード",
-  "startrader.pause.quit": "タイトルへ戻る"
+  "startrader.pause.quit": "タイトルへ戻る",
+  "startrader.title.brokenSave": "前回のセーブデータを読み込めませんでした。ロードを開いて確認してください。"
 }

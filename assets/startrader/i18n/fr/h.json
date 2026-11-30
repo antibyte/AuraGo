@@ -94,5 +94,9 @@
   "startrader.map.radius_value": "{radius} u",
   "startrader.map.hint": "Choisis un système pour voir ses ports et les prix que tu y as relevés. Double-clique pour ouvrir la carte du système.",
   "startrader.map.keys": "1 2 3 changent de carte. O fait défiler les calques. / lance la recherche. Entrée trace une route, Entrée de nouveau fixe le cap. M ferme.",
+  "startrader.map.ship_dist": "Distance",
+  "startrader.map.ship_eta": "Arrivée en pilote auto",
+  "startrader.map.dist_value": "{dist} u",
+  "startrader.map.nav_line": "Navigation : {name}",
   "startrader.map.keys_hub": "O fait défiler les calques. / lance la recherche. Entrée trace une route, Entrée de nouveau fixe le cap."
 }

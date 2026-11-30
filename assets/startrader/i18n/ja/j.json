@@ -53,7 +53,7 @@
   "startrader.hud.msg_alarm": "警告：脅威を検知",
   "startrader.hud.msg_cruise_on": "巡航ドライブ作動",
   "startrader.hud.msg_cruise_off": "巡航ドライブ停止",
-  "startrader.hud.msg_low_fuel": "燃料残量わずか",
+  "startrader.hud.msg_low_fuel": "燃料が残りわずかです。港で補給するか、Gキーで燃料を扱う商人を呼んでください。",
   "startrader.hud.msg_dock_denied": "入港拒否",
   "startrader.hud.msg_jump_blocked": "ジャンプ不可",
   "startrader.hud.msg_refused": "要請は拒否された",
@@ -76,5 +76,6 @@
   "startrader.view.hyper": "ハイパースペース",
   "startrader.view.canvas": "星系の戦術ビュー",
   "startrader.view.unit_u": "u",
-  "startrader.view.unit_ku": "ku"
+  "startrader.view.unit_ku": "ku",
+  "startrader.hud.nav_jump_clear": "あと{dist}でジャンプ可能"
 }

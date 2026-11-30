@@ -169,5 +169,6 @@
   "startrader.pause.resume": "Riprendi",
   "startrader.pause.save": "Salva partita",
   "startrader.pause.load": "Carica partita",
-  "startrader.pause.quit": "Esci al titolo"
+  "startrader.pause.quit": "Esci al titolo",
+  "startrader.title.brokenSave": "Non è stato possibile leggere il tuo ultimo salvataggio. Apri Carica per vederlo."
 }

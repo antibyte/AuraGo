@@ -169,5 +169,6 @@
   "startrader.pause.resume": "Fortsett",
   "startrader.pause.save": "Lagre spill",
   "startrader.pause.load": "Last spill",
-  "startrader.pause.quit": "Til tittelen"
+  "startrader.pause.quit": "Til tittelen",
+  "startrader.title.brokenSave": "Den siste lagringen din kunne ikke leses. Åpne Last for å se den."
 }

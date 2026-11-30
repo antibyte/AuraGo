@@ -470,10 +470,34 @@
             S.endSeen = null;
         }
 
+        // The clock flush can fail an active mission (deadline passed, escort lost): the core only writes the log, so the player
+        // gets a toast naming it. Active missions are snapshotted first; the ones now marked failed are the news.
+        function missionSnapshot() {
+            const world = S.world;
+            const mod = ST.missions;
+            const before = [];
+            if (world && mod && typeof mod.active === 'function' && typeof mod.describeTitle === 'function') {
+                guard(() => mod.active(world).forEach((m) => before.push({ m: m, title: mod.describeTitle(world, m) })), 'missions');
+            }
+            return before;
+        }
+
+        function toastFailed(before) {
+            ST.flowLogic.failedMissions(before).forEach((b) => {
+                S.toast({ key: 'startrader.flow.missionFailed', params: { title: b.title } }, 'bad');
+            });
+        }
+
+        function flushClockNews() {
+            const before = S.pendingDays > 0 ? missionSnapshot() : [];
+            S.flushClock();
+            toastFailed(before);
+        }
+
         function doLand(dockId) {
             const sim = S.sim;
             const world = S.world;
-            S.flushClock();
+            flushClockNews();
             const landed = ac.withMissionNews(() => guard(() => ST.world.land(world, sim, dockId), 'land'));
             const r = landed.value;
             if (r === undefined && S.faulted) return;
@@ -494,9 +518,11 @@
             const world = S.world;
             const gate = end.kind === 'gate';
             forceInputOff();
-            S.flushClock();
+            flushClockNews();
             const fromS = world.loc.s;
+            const missionsBefore = missionSnapshot();
             const jumped = ac.withMissionNews(() => guard(() => (gate ? ST.world.gateJump(world, sim) : ST.world.jump(world, sim, end.toS, { strain: end.strain === true })), 'jump'));
+            toastFailed(missionsBefore);
             const r = jumped.value;
             if (r === undefined && S.faulted) return;
             if (r && r.ok === false) {
@@ -607,7 +633,7 @@
             const world = S.world;
             const autoRow = S.slots().find((x) => x.slot === 'auto');
             const autoExists = !!(autoRow && autoRow.exists && !autoRow.broken);
-            S.flushClock();
+            flushClockNews();
             const died = ac.withMissionNews(() => guard(() => ST.world.death(world, sim), 'death'));
             // A death that could not be settled (res is empty) still ends the flight: the plan for no result is the end screen.
             const res = died.value;
@@ -723,9 +749,11 @@
             S.transition('space');
             const entered = enterSpace('launch');
             S.track(entered);
-            // once per flight: the three keys that make a trip short
+            // launchHint: how to plan a course when there is none, else the keys of a short trip for the first flights
             S.track(entered.then(() => {
-                if (S.sim === sim && S.state === 'space' && !S.disposed) S.toast('startrader.flow.flightHint', 'info');
+                if (S.sim !== sim || S.state !== 'space' || S.disposed) return;
+                const key = guard(() => ST.flowLogic.launchHint(world, sim), 'hint');
+                if (key) S.toast(key, 'info');
             }));
             return true;
         }
@@ -775,7 +803,7 @@
                         S.fault(err, 'sim');
                     }
                 }
-                if (S.pendingDays > 0 && now - S.lastFlushAt >= C.CLOCK_FLUSH_MS) S.flushClock();
+                if (S.pendingDays > 0 && now - S.lastFlushAt >= C.CLOCK_FLUSH_MS) flushClockNews();
                 if (ok) postEvents(events);
                 if (S.dying && S.sim === sim) {
                     deathT += dt;
@@ -882,7 +910,7 @@
             } catch (err) {
                 S.fault(err, 'debug.step');
             }
-            S.flushClock();
+            flushClockNews();
             S.freeze = prev;
             return out;
         }

@@ -1906,3 +1906,25 @@
     -webkit-mask-image: linear-gradient(180deg, var(--stt-cream) calc(100% - 28px), transparent);
     mask-image: linear-gradient(180deg, var(--stt-cream) calc(100% - 28px), transparent);
 }
+
+/* captain's goals card on the ship page */
+.stt-app .stt-status .stt-status-shipwrap { display: flex; flex-direction: column; gap: 12px; min-height: 100%; }
+.stt-app .stt-status .stt-status-shipwrap > .stt-status-ship { flex: 1 1 auto; }
+.stt-app .stt-status .stt-status-goals__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.stt-app .stt-status .stt-status-tipbtn {
+    padding: 2px 10px; border: 1px solid var(--stt-g-line); border-radius: 10px; background: transparent;
+    color: var(--stt-g-accent); font-size: 12px; cursor: pointer;
+}
+.stt-app .stt-status .stt-status-tipbtn.stt-on { background: color-mix(in srgb, var(--stt-g-accent) 22%, transparent); }
+.stt-app .stt-status .stt-status-goals__cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 18px; }
+.stt-app .stt-status .stt-status-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-content: start; }
+.stt-app .stt-status .stt-status-step { display: flex; gap: 8px; font-size: 13px; opacity: .85; }
+.stt-app .stt-status .stt-status-step.stt-done { opacity: .6; }
+.stt-app .stt-status .stt-status-step.stt-done .stt-status-step__mark { color: var(--stt-good); }
+.stt-app .stt-status .stt-status-step__mark { flex: none; width: 1.2em; text-align: center; }
+.stt-app .stt-status .stt-status-step__text { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.stt-app .stt-status .stt-status-step__tip { font-size: 11px; opacity: .7; }
+.stt-app .stt-status .stt-status-goal { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.stt-app .stt-status .stt-status-goal__name { margin: 0; font-size: 13px; }
+.stt-app .stt-status .stt-status-goal__val { margin: 0; font-size: 12px; opacity: .75; }
+.stt-app.stt-w-narrow .stt-status .stt-status-goals__cols { grid-template-columns: minmax(0, 1fr); }

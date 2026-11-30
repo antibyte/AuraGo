@@ -94,5 +94,9 @@
   "startrader.map.radius_value": "{radius} u",
   "startrader.map.hint": "Vælg et system for at se dets havne og de priser, du har set der. Dobbeltklik for at åbne systemkortet.",
   "startrader.map.keys": "1 2 3 skifter kort. O skifter overlejring. / søger. Enter planlægger en rute, Enter igen sætter kursen. M lukker.",
+  "startrader.map.ship_dist": "Afstand",
+  "startrader.map.ship_eta": "Autopilot-ankomst",
+  "startrader.map.dist_value": "{dist} u",
+  "startrader.map.nav_line": "Navigation: {name}",
   "startrader.map.keys_hub": "O skifter overlejring. / søger. Enter planlægger en rute, Enter igen sætter kursen."
 }

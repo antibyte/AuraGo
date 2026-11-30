@@ -128,5 +128,10 @@
   "startrader.end.load": "读取自动存档",
   "startrader.end.newgame": "新游戏",
   "startrader.end.title": "标题",
-  "startrader.end.keep_flying": "继续飞行"
+  "startrader.end.keep_flying": "继续飞行",
+  "startrader.admin.cond_tech": "港口科技8+，或为势力首都",
+  "startrader.admin.cond_rep": "与星系所有者的声望不低于0",
+  "startrader.admin.cond_legal": "没有针对你的通缉令",
+  "startrader.admin.cond_debt": "没有债务",
+  "startrader.admin.cond_no_credits": "信用点：{cr}"
 }

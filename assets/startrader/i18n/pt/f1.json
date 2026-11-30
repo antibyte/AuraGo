@@ -169,5 +169,6 @@
   "startrader.pause.resume": "Retomar",
   "startrader.pause.save": "Guardar jogo",
   "startrader.pause.load": "Carregar jogo",
-  "startrader.pause.quit": "Sair para o título"
+  "startrader.pause.quit": "Sair para o título",
+  "startrader.title.brokenSave": "Não foi possível ler o teu último jogo guardado. Abre Carregar para o ver."
 }

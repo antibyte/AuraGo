@@ -128,5 +128,10 @@
   "startrader.end.load": "Carica salvataggio automatico",
   "startrader.end.newgame": "Nuova partita",
   "startrader.end.title": "Titolo",
-  "startrader.end.keep_flying": "Continua a volare"
+  "startrader.end.keep_flying": "Continua a volare",
+  "startrader.admin.cond_tech": "Tecnologia del porto 8+ o capitale di una fazione",
+  "startrader.admin.cond_rep": "Posizione presso il proprietario del sistema 0 o migliore",
+  "startrader.admin.cond_legal": "Nessun mandato contro di te",
+  "startrader.admin.cond_debt": "Nessun debito",
+  "startrader.admin.cond_no_credits": "Crediti: {cr}"
 }

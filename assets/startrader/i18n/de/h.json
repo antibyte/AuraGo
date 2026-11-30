@@ -94,5 +94,9 @@
   "startrader.map.radius_value": "{radius} u",
   "startrader.map.hint": "Wähle ein System, um seine Häfen und die dort gesehenen Preise zu sehen. Doppelklick öffnet die Systemkarte.",
   "startrader.map.keys": "1 2 3 wechseln die Karte. O schaltet die Ebenen durch. / sucht. Enter plant eine Route, nochmals Enter setzt den Kurs. M schließt.",
+  "startrader.map.ship_dist": "Entfernung",
+  "startrader.map.ship_eta": "Autopilot-Ankunft",
+  "startrader.map.dist_value": "{dist} u",
+  "startrader.map.nav_line": "Navigation: {name}",
   "startrader.map.keys_hub": "O schaltet die Ebenen durch. / sucht. Enter plant eine Route, nochmals Enter setzt den Kurs."
 }

@@ -94,5 +94,9 @@
   "startrader.map.radius_value": "{radius} u",
   "startrader.map.hint": "Pick a system to see its ports and the prices you have seen there. Double-click to open the system chart.",
   "startrader.map.keys_hub": "O cycles the overlays. / searches. Enter plans a route, Enter again sets the course.",
-  "startrader.map.keys": "1 2 3 change the chart. O cycles the overlays. / searches. Enter plans a route, Enter again sets the course. M closes."
+  "startrader.map.keys": "1 2 3 change the chart. O cycles the overlays. / searches. Enter plans a route, Enter again sets the course. M closes.",
+  "startrader.map.ship_dist": "Distance",
+  "startrader.map.ship_eta": "Autopilot ETA",
+  "startrader.map.dist_value": "{dist} u",
+  "startrader.map.nav_line": "Navigation: {name}"
 }

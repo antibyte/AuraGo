@@ -159,5 +159,12 @@
   "startrader.status.stat_distance": "दूरी",
   "startrader.status.stat_systems": "देखे तंत्र",
   "startrader.status.stat_galaxies": "देखी आकाशगंगाएँ",
-  "startrader.yard.shipwright_role": "जहाज़ कारीगर"
+  "startrader.yard.shipwright_role": "जहाज़ कारीगर",
+  "startrader.status.goals_title": "कप्तान के लक्ष्य",
+  "startrader.status.goals_hide": "सुझाव छिपाएँ",
+  "startrader.status.goals_charter": "ट्रेड डायनेस्टी चार्टर: {cr}",
+  "startrader.status.goals_tip_buy": "बाज़ार टैब, कुंजी 1।",
+  "startrader.status.goals_tip_plan": "तारा नक्शा, कुंजी 6: मंज़िल चुनें।",
+  "startrader.status.goals_tip_land": "L उड़ान भरता है, P त्वरित यात्रा, L उतारता है।",
+  "startrader.status.goals_tip_sell": "जहाँ दाम ज़्यादा हो वहाँ बेचें।"
 }

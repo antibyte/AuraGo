@@ -53,7 +53,7 @@
   "startrader.hud.msg_alarm": "Advarsel: trussel registreret",
   "startrader.hud.msg_cruise_on": "Marchdrev aktiveret",
   "startrader.hud.msg_cruise_off": "Marchdrev afbrudt",
-  "startrader.hud.msg_low_fuel": "Brændstof snart væk",
+  "startrader.hud.msg_low_fuel": "Brændstof lavt. Tank op i en havn, eller tryk G for at kalde en handlende med brændstof.",
   "startrader.hud.msg_dock_denied": "Dokning nægtet",
   "startrader.hud.msg_jump_blocked": "Spring blokeret",
   "startrader.hud.msg_refused": "Anmodning afvist",
@@ -76,5 +76,6 @@
   "startrader.view.hyper": "Hyperrum",
   "startrader.view.canvas": "Taktisk visning af systemet",
   "startrader.view.unit_u": "u",
-  "startrader.view.unit_ku": "ku"
+  "startrader.view.unit_ku": "ku",
+  "startrader.hud.nav_jump_clear": "Fri til spring om {dist}"
 }

@@ -128,5 +128,10 @@
   "startrader.end.load": "Hent autosave",
   "startrader.end.newgame": "Nyt spil",
   "startrader.end.title": "Titel",
-  "startrader.end.keep_flying": "Flyv videre"
+  "startrader.end.keep_flying": "Flyv videre",
+  "startrader.admin.cond_tech": "Havnens teknologi 8+ eller en fraktions hovedstad",
+  "startrader.admin.cond_rep": "Omdømme hos systemets ejer mindst 0",
+  "startrader.admin.cond_legal": "Ingen arrestordre mod dig",
+  "startrader.admin.cond_debt": "Ingen gæld",
+  "startrader.admin.cond_no_credits": "Kreditter: {cr}"
 }

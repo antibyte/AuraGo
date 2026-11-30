@@ -128,5 +128,10 @@
   "startrader.end.load": "Charger la sauvegarde auto",
   "startrader.end.newgame": "Nouvelle partie",
   "startrader.end.title": "Titre",
-  "startrader.end.keep_flying": "Continuer à voler"
+  "startrader.end.keep_flying": "Continuer à voler",
+  "startrader.admin.cond_tech": "Technologie du port 8+ ou capitale d’une faction",
+  "startrader.admin.cond_rep": "Réputation de 0 ou plus auprès du propriétaire du système",
+  "startrader.admin.cond_legal": "Aucun mandat d’arrêt contre toi",
+  "startrader.admin.cond_debt": "Aucune dette",
+  "startrader.admin.cond_no_credits": "Crédits : {cr}"
 }

@@ -53,7 +53,7 @@
   "startrader.hud.msg_alarm": "चेतावनी: ख़तरा मिला",
   "startrader.hud.msg_cruise_on": "क्रूज़ ड्राइव चालू",
   "startrader.hud.msg_cruise_off": "क्रूज़ ड्राइव बंद",
-  "startrader.hud.msg_low_fuel": "ईंधन खत्म होने को है",
+  "startrader.hud.msg_low_fuel": "ईंधन कम है। बंदरगाह पर ईंधन भरवाएँ, या G दबाकर ईंधन व्यापारी को बुलाएँ।",
   "startrader.hud.msg_dock_denied": "डॉकिंग से मना",
   "startrader.hud.msg_jump_blocked": "जंप रुकी",
   "startrader.hud.msg_refused": "अनुरोध अस्वीकृत",
@@ -76,5 +76,6 @@
   "startrader.view.hyper": "हाइपरस्पेस",
   "startrader.view.canvas": "तंत्र का रणनीतिक दृश्य",
   "startrader.view.unit_u": "u",
-  "startrader.view.unit_ku": "ku"
+  "startrader.view.unit_ku": "ku",
+  "startrader.hud.nav_jump_clear": "{dist} में जंप के लिए रास्ता साफ़"
 }

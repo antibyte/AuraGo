@@ -72,5 +72,20 @@
   "startrader.market.fuel": "Fuel {have}/{cap} · {price} cr per unit",
   "startrader.market.fillUp": "Fill up",
   "startrader.market.refuelled": "Took on {n} fuel for {cr}.",
-  "startrader.market.empty": "Nothing to trade here."
+  "startrader.market.empty": "Nothing to trade here.",
+  "startrader.flow.loadDirty": "Load this save? Trades since your last landing will be lost.",
+  "startrader.hub.noTab.shipyard": "No shipyard at this port",
+  "startrader.hub.noTab.outfitter": "No outfitter at this port",
+  "startrader.hub.noTab.cantina": "No cantina at this port",
+  "startrader.hub.noTab.admin": "No admin office at this port",
+  "startrader.hub.step.buy": "Buy goods that are cheap here",
+  "startrader.hub.step.plan": "Plan a route on the star map",
+  "startrader.hub.step.land": "Fly to another port and land there",
+  "startrader.hub.step.sell": "Sell goods at a profit",
+  "startrader.hub.nextStep": "Next: {step}",
+  "startrader.hub.noCourse": "No course set · Star map (6)",
+  "startrader.market.marginTip": "Profit per unit if sold at {place}",
+  "startrader.market.cheapest": "Cheapest seen: {cr} at {place} ({ago})",
+  "startrader.market.haggleDone": "You can haggle over each good once per visit.",
+  "startrader.market.tankFull": "The tank is full."
 }

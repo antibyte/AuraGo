@@ -184,6 +184,7 @@
         const a = arrival(sim, p);
         if (!a) return { ok: false, reason: 'no_nav', fallback: false };
         if (a.close) return { ok: false, reason: 'close', fallback: true, silent: true };
+        sim.flags.travelIntrAt = null;
         const trip = (sim.flags.trips || 0) + 1;
         sim.flags.trips = trip;
         const res = roll(sim, world, trip);
@@ -241,6 +242,7 @@
         sim.flags.clockExtra = (sim.flags.clockExtra || 0) + full / Math.max(1, p.stats.speed * K().CRUISE_MULT);
         if (kind) {
             sim.flags.travelLastEnc = tv.trip;
+            sim.flags.travelIntrAt = sim.t;
             H().msg(sim, 'startrader.sim.travel.enc.' + kind, {}, kind === 'pirate' ? 'alert' : 'warn');
         }
         tv.landed = kind === null;
@@ -260,9 +262,22 @@
         }
     }
 
+    // Once the encounter that cut a quick travel short is over (no hail, nothing hostile) and the target is still set, say so once.
+    function resumeHint(sim) {
+        const at = sim.flags.travelIntrAt;
+        if (at === undefined || at === null) return;
+        if (!sim.nav || !sim.nav.kind || sim.end) {
+            sim.flags.travelIntrAt = null;
+            return;
+        }
+        if (sim.t - at < 2 || block(sim)) return;
+        sim.flags.travelIntrAt = null;
+        H().msg(sim, 'startrader.sim.travel.resume', {}, 'info');
+    }
+
     function tick(sim, world) {
         const tv = sim.travel;
-        if (!tv) return;
+        if (!tv) return resumeHint(sim);
         const p = sim.ents[0];
         if (sim.end || !(p.hp > 0)) {
             sim.travel = null;

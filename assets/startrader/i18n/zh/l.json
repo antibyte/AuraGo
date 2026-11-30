@@ -14,5 +14,7 @@
   "startrader.flow.replaceAutoBroken": "你的自动存档无法读取。开始新生涯会将其覆盖。编号存档不受影响。",
   "startrader.flow.otherWindow": "StarTrader已在另一个窗口中运行",
   "startrader.flow.otherWindowHint": "两个窗口会互相覆盖对方的存档。请关闭另一个窗口，或切回那个窗口。",
-  "startrader.flow.otherWindowShow": "显示那个窗口"
+  "startrader.flow.otherWindowShow": "显示那个窗口",
+  "startrader.flow.noCourseHint": "未设定航线。请在星图(M)上规划，或按P快速旅行到本地的港口。",
+  "startrader.flow.missionFailed": "任务失败：{title}"
 }

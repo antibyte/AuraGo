@@ -53,7 +53,7 @@
   "startrader.hud.msg_alarm": "Allarme: minaccia rilevata",
   "startrader.hud.msg_cruise_on": "Propulsore di crociera attivato",
   "startrader.hud.msg_cruise_off": "Propulsore di crociera disattivato",
-  "startrader.hud.msg_low_fuel": "Carburante in esaurimento",
+  "startrader.hud.msg_low_fuel": "Carburante in esaurimento. Fai rifornimento in un porto o premi G per chiamare un mercante di carburante.",
   "startrader.hud.msg_dock_denied": "Attracco negato",
   "startrader.hud.msg_jump_blocked": "Salto bloccato",
   "startrader.hud.msg_refused": "Richiesta respinta",
@@ -76,5 +76,6 @@
   "startrader.view.hyper": "Iperspazio",
   "startrader.view.canvas": "Vista tattica del sistema",
   "startrader.view.unit_u": "u",
-  "startrader.view.unit_ku": "ku"
+  "startrader.view.unit_ku": "ku",
+  "startrader.hud.nav_jump_clear": "Salto libero tra {dist}"
 }

@@ -128,5 +128,10 @@
   "startrader.end.load": "Autosave laden",
   "startrader.end.newgame": "Nieuw spel",
   "startrader.end.title": "Titelscherm",
-  "startrader.end.keep_flying": "Blijven vliegen"
+  "startrader.end.keep_flying": "Blijven vliegen",
+  "startrader.admin.cond_tech": "Haventech 8+ of hoofdstad van een factie",
+  "startrader.admin.cond_rep": "Aanzien bij de systeemeigenaar 0 of beter",
+  "startrader.admin.cond_legal": "Geen arrestatiebevel tegen je",
+  "startrader.admin.cond_debt": "Geen schuld",
+  "startrader.admin.cond_no_credits": "Credits: {cr}"
 }

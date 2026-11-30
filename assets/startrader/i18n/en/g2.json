@@ -128,5 +128,10 @@
   "startrader.end.load": "Load autosave",
   "startrader.end.newgame": "New game",
   "startrader.end.title": "Title",
-  "startrader.end.keep_flying": "Keep flying"
+  "startrader.end.keep_flying": "Keep flying",
+  "startrader.admin.cond_tech": "Port tech 8+ or a faction capital",
+  "startrader.admin.cond_rep": "Standing with the system owner 0 or better",
+  "startrader.admin.cond_legal": "No warrant against you",
+  "startrader.admin.cond_debt": "No debt",
+  "startrader.admin.cond_no_credits": "Credits: {cr}"
 }

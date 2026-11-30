@@ -169,5 +169,6 @@
   "startrader.pause.resume": "Reprendre",
   "startrader.pause.save": "Sauvegarder",
   "startrader.pause.load": "Charger",
-  "startrader.pause.quit": "Retour au titre"
+  "startrader.pause.quit": "Retour au titre",
+  "startrader.title.brokenSave": "Ta dernière sauvegarde est illisible. Ouvre Charger pour la voir."
 }

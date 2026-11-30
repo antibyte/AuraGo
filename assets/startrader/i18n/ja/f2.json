@@ -72,5 +72,20 @@
   "startrader.market.fuel": "燃料 {have}/{cap} · 1単位 {price} cr",
   "startrader.market.fillUp": "満タン",
   "startrader.market.refuelled": "{cr}で燃料{n}を補給しました。",
-  "startrader.market.empty": "ここで取引できるものはありません。"
+  "startrader.market.empty": "ここで取引できるものはありません。",
+  "startrader.flow.loadDirty": "このセーブをロードしますか？前回の着陸以降の取引は失われます。",
+  "startrader.hub.noTab.shipyard": "この港に造船所はありません",
+  "startrader.hub.noTab.outfitter": "この港に装備店はありません",
+  "startrader.hub.noTab.cantina": "この港に酒場はありません",
+  "startrader.hub.noTab.admin": "この港に管理局はありません",
+  "startrader.hub.step.buy": "ここで安い品を買う",
+  "startrader.hub.step.plan": "星図で航路を立てる",
+  "startrader.hub.step.land": "別の港へ飛んで着陸する",
+  "startrader.hub.step.sell": "品物を利益を出して売る",
+  "startrader.hub.nextStep": "次: {step}",
+  "startrader.hub.noCourse": "針路未設定 · 星図 (6)",
+  "startrader.market.marginTip": "{place}で売った場合の1個あたりの利益",
+  "startrader.market.cheapest": "最安値: {place}で{cr}（{ago}）",
+  "startrader.market.haggleDone": "値切りは、1回の訪問につき品物ごとに1度までです。",
+  "startrader.market.tankFull": "タンクは満タンです。"
 }

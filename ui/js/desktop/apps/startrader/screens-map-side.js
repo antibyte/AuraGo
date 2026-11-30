@@ -143,6 +143,36 @@
             return true;
         }
 
+        // From flight: how far the ship is from the body, and about how long the autopilot needs (cruise counts past its start range).
+        function shipLines(bodyId) {
+            const sim = h.sim ? h.sim() : null;
+            const p = sim && Array.isArray(sim.ents) ? sim.ents[0] : null;
+            const b = sim && Array.isArray(sim.bodies) ? sim.bodies.find(function (e) { return e.id === bodyId; }) : null;
+            if (!p || !b || !p.stats || !(p.stats.speed > 0)) return;
+            const d = Math.hypot(b.x - p.x, b.y - p.y);
+            sideBody.appendChild(kv('startrader.map.ship_dist', F('startrader.map.dist_value', { dist: num(Math.round(d)) })));
+            const mult = ST.sim && ST.sim.C && ST.sim.C.CRUISE_MULT > 1 && d > 2500 + 12 * p.stats.speed ? ST.sim.C.CRUISE_MULT : 1;
+            const secs = Math.round(d / (p.stats.speed * mult));
+            if (secs > 0 && secs <= 99 * 60) {
+                const time = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0');
+                sideBody.appendChild(kv('startrader.map.ship_eta', time));
+            }
+        }
+
+        // The name of the navigation point the ship flies to (a body, a jump point or the gate), or null.
+        function navName(w) {
+            const sim = h.sim ? h.sim() : null;
+            const nv = sim && sim.nav;
+            if (!nv || !nv.kind) return null;
+            if (nv.kind === 'gate') return T('startrader.hud.nav_gate');
+            if (nv.kind === 'jump') {
+                const sys = safe(function () { return ST.galaxy.system(w.seed, w.loc.g, nv.id); }, null);
+                return sys && sys.name ? sys.name : T('startrader.hud.nav_jump');
+            }
+            const body = safe(function () { return ST.galaxy.body(w.seed, nv.id); }, null);
+            return body && body.name ? body.name : null;
+        }
+
         function bodyCard(w, pick) {
             const body = ST.galaxy.body(w.seed, pick.bodyId);
             if (!body) return false;
@@ -152,6 +182,7 @@
                 E('div', { className: 'stt-map__head-text' }, [E('h3', { className: 'stt-map__name', text: body.name }), E('span', { className: 'stt-map__sub', text: T('startrader.body.' + body.kind) })])
             ]));
             sideBody.appendChild(kv('startrader.map.radius', F('startrader.map.radius_value', { radius: num(Math.round(body.radius)) })));
+            shipLines(pick.bodyId);
             if (body.dock) {
                 const model = panel(w, pick.g, ST.galaxy.parseId(body.id).s);
                 const entry = model && model.docks.find(function (d) { return d.dock.id === body.dock.id; });
@@ -202,7 +233,11 @@
 
         function courseLine(w) {
             const c = ST.course.get(w);
-            if (!c) return E('div', { className: 'stt-map__course stt-is-none', text: T('startrader.map.no_course') });
+            if (!c) {
+                const nn = navName(w);
+                if (nn) return E('div', { className: 'stt-map__course', text: F('startrader.map.nav_line', { name: nn }) });
+                return E('div', { className: 'stt-map__course stt-is-none', text: T('startrader.map.no_course') });
+            }
             let text;
             if (c.toG !== null && c.toG !== undefined) {
                 const stub = ST.galaxy.stub(w.seed, c.toG);

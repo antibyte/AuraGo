@@ -45,6 +45,21 @@ ersetzen soll. Deine nummerierten Speicherplätze bleiben unberührt.
 | Normal | Hat das Schiff eine Rettungskapsel, rettet die Kapsel deine Karriere: Du wachst im letzten Hafen auf, mit deinem versicherten Rumpf oder mit einer Sparrow, und zwei Tage vergehen. Ohne Kapsel ist das Schiff verloren, und du kannst den Autosave laden, wenn es einen gibt. |
 | Schwer | Eiserner Mann: Du kannst nicht von Hand speichern, und wer im Flug aufgibt, gilt als verloren. Eine Rettungskapsel rettet deine Karriere wie bei Normal: Du wachst im letzten Hafen auf, mit deinem versicherten Rumpf oder mit einer Sparrow. Ohne Kapsel beendet ein verlorenes Schiff die Karriere. |
 
+### Erste Schritte
+
+Eine neue Karriere zeigt ihren nächsten Schritt in der Fußzeile des Hafens. Die Schritte sind:
+
+1. Kauf Waren, die hier billig sind.
+2. Plane eine Route auf der Sternkarte.
+3. Flieg zu einem anderen Hafen und lande dort.
+4. Verkauf Waren mit Gewinn.
+
+Klick auf einen Schritt, um den passenden Reiter zu öffnen. Der Reiter Schiff (7) listet diese Schritte unter **Ziele des
+Kapitäns** auf, zusammen mit dem großen Ziel, der Handelsdynastie-Charter, ihren Bedingungen und deinem Fortschritt.
+**Tipps ausblenden** schaltet dort die Hinweise in der Fußzeile ab.
+
+Ohne offene Schritte und ohne Kurs zeigt die Fußzeile **Kein Kurs gesetzt** und öffnet die Sternkarte.
+
 ## Der Hafen und die Dock-Bildschirme
 
 Wenn du andockst, betrittst du den Hafen. Seine sieben Reiter öffnest du mit den Tasten **1** bis **7**, in
@@ -58,7 +73,10 @@ dieser Reihenfolge:
 | 4 | Kantine | Mit dem Barkeeper reden, Gerüchte hören, Aufträge annehmen |
 | 5 | Verwaltung | Rechtsstatus, Bußgelder, Bank, Versicherung, Kopfgelder, Kaperbriefe, Torpass, Charter |
 | 6 | Karte | Die Sternkarte: Routen planen, Galaxie, Universum und Preise ansehen |
-| 7 | Status | Dein Schiff, die Fracht, Aufträge, Nachrichten, Logbuch und Ränge |
+| 7 | Schiff | Dein Schiff, die Fracht, Aufträge, Nachrichten, Logbuch und Ränge |
+
+Ein Reiter, den dieser Hafen nicht anbietet, ist ausgegraut. Drückst du seine Taste oder klickst du darauf, sagt das
+Spiel, welcher Dienst fehlt.
 
 **L** startet das Schiff. **Esc** öffnet das Pausenmenü und **F1** die Hilfe. Handlungen im Hafen kosten keine
 Zeit; Fliegen und Springen kosten Zeit.
@@ -85,6 +103,15 @@ profitabel bleiben.
   Besuchs; eine Beleidigung erhöht sie um 3 Punkte.
 - **Steuer.** Regierungen besteuern den Handel. Die Steuer erhöht den Kaufpreis, bis zu 12 %. Beim Verkauf gibt es keine Steuer.
 - **Vorlieben.** Manche Händler mögen bestimmte Waren oder mögen sie nicht; das verschiebt ihren Preis für diese Waren.
+
+Preise, die du in anderen Häfen gesehen hast, merkt sich das Spiel. Die Handelsleiste zeigt den besten Verkaufspreis,
+den du anderswo gesehen hast, und den günstigsten Kaufpreis, den du gesehen hast, jeweils mit Hafen und Alter des
+Preises. Eine Warenkarte zeigt den Gewinn je Einheit, markiert mit ◆, wenn ein dir bekannter Hafen mindestens 10 %
+mehr zahlt als der Kaufpreis dieses Hafens. Ein Handelscomputer merkt sich jeden Hafen eines Systems, wenn du dort
+ankommst, und hört Nachrichten aus größerer Ferne.
+
+Ein ausgegrauter Knopf sagt dir den Grund, wenn du ihn anklickst: nicht genug Kredit, Laderaum voll, kein Bestand, hier
+illegal, schon gefeilscht oder Tank voll. Den Grund, warum du nicht kaufen kannst, zeigt auch die Handelsleiste.
 
 ### Legale, eingeschränkte und illegale Waren
 
@@ -152,7 +179,9 @@ Das Verwaltungsbüro gehört der Fraktion, der das System gehört. Seine Reiter 
 - **Kaperbriefe**: nur angeboten, solange diese Fraktion im Krieg ist.
 - **Versicherung**: eine Police für 30 Tage (siehe Tod und Versicherung).
 - **Torpass**: erlaubt dir, die Sprungtore zwischen Galaxien zu benutzen, ohne die Torgebühr zu zahlen. Wird in Häfen mit hohem Techniklevel verkauft.
-- **Handelsdynastie-Charter**: das Ziel des Spiels (siehe Das große Ziel).
+- **Handelsdynastie-Charter**: das Ziel des Spiels (siehe Das große Ziel). Die Charter-Karte listet ihre Bedingungen auf:
+  ein Hafen mit Techniklevel 8 oder die Hauptstadt einer Fraktion, ein Ruf von 0 oder besser beim Eigentümer des Systems,
+  keine Fahndung gegen dich, keine Schulden und genug Kredit. Sie markiert, welche du erfüllst.
 
 ### Sternkarte
 
@@ -164,10 +193,15 @@ die Legende sagt es. Doppelsterne sind mit ihrem Begleiter gezeichnet. Eine gepl
 mehr fliegen kann, zum Beispiel nach dem Kauf eines Rumpfes mit kürzerer Reichweite, wird neu geplant oder
 verworfen, und das Spiel sagt es dir.
 
+Im Flug zeigt das Seitenfenster der Systemkarte die Entfernung zur gewählten Welt und eine geschätzte Autopilot-Zeit.
+Nachdem du einen Navigationspunkt gesetzt hast, nennt das Fenster ihn.
+
 ## Fliegen
 
 Nach dem Start fliegst du in der Echtzeit-Weltraumansicht. Das Schiff driftet ein wenig weiter, wie ein Arcade-Gefährt,
-also lenke früh und bremse, bevor du ankommst.
+also lenke früh und bremse, bevor du ankommst. Startest du ohne Kurs, erinnert dich das Spiel daran, einen auf der
+Sternkarte (**M**) zu planen oder mit **P** in einen Hafen des Systems schnell zu reisen. Die Warnung bei wenig
+Treibstoff erinnert dich daran, dass **G** einen Händler um Treibstoff ruft.
 
 Die 2D- und die 3D-Ansicht zeigen dieselbe Szene: dieselbe Himmelsfarbe für jedes System, denselben Schadensrauch,
 dieselben treibenden Wracks und Explosionsgrößen, und ferne Schiffe als Punkte in der Farbe ihrer Haltung. Der Radar
@@ -238,13 +272,15 @@ die zwei Feuertasten.
 
 - **Schnellreise (P)** fliegt dich in einem kurzen Aufblitzen zum gewählten Körper, zum Tor oder zum Sprungpunkt.
   Ab und zu unterbricht eine Begegnung den Flug unterwegs (ein Händler, eine Patrouille, ein Pirat, ein Notruf oder
-  ein Wrack); danach drückst du P erneut. Schnellreise wird verweigert, solange ein feindliches Schiff in der Nähe
+  ein Wrack); das Spiel sagt es dir, und danach drückst du P erneut. Schnellreise wird verweigert, solange ein feindliches Schiff in der Nähe
   ist, solange ein Pirat innerhalb deiner Sensorreichweite (etwa 6 000 Einheiten) ist, während eines Anfunkens, eines
   Andockens oder eines Sprungaufladens. Dann lässt P stattdessen den Autopiloten fliegen. Bei der Ankunft drückst du
   L, um zu landen.
 - **Reisegeschwindigkeit (C)** multipliziert deine Geschwindigkeit mit acht, solange kein Feind innerhalb der
   Massensperre von etwa 1 500 Einheiten ist. Sie endet, wenn ein Feind näherkommt, wenn du andockst, springst oder
-  dein Schiff manövrierunfähig wird.
+  dein Schiff manövrierunfähig wird. Stoppt die Reisegeschwindigkeit von selbst, sagt das Spiel, warum: Waffen abgefeuert,
+  Schiff getroffen, Gravitationstrichter eines Planeten, Massensperre durch ein feindliches Schiff oder Systeme ausgefallen.
+  Drückst du C innerhalb der Landezone eines Planeten, wird das verweigert, und das Spiel sagt warum.
 - **Zeitraffer (X)** lässt die Uhr viermal so schnell laufen. Er wird verweigert, solange ein feindliches Schiff innerhalb
   von etwa 5 000 Einheiten ist, solange ein anderer Schuss als ein Bolzen auf dich zielt, solange ein Alarm läuft, solange
   dich ein Schiff anfunkt, während du andockst oder einen Sprung auflädst, und solange dein Schiff manövrierunfähig ist.
@@ -270,6 +306,10 @@ Ein Sprung bringt dich zu einem anderen System derselben Galaxie.
    einer Galaxie verbinden ihre Systeme zu einem Netz, und eine Straße funktioniert immer, unabhängig von der Reichweite
    des Antriebs; ihr Treibstoff wird für höchstens 60 Einheiten Entfernung berechnet. Andere Sprünge brauchen eine Entfernung
    innerhalb der Reichweite deines Antriebs.
+
+Die Marke **JUMP** auf der Fluganzeige zeigt, ob du springen kannst. Ohne Kurs ist sie gedimmt. Rot ist sie, solange
+etwas den Sprung blockiert, zum Beispiel ein Planet näher als 2 500 Einheiten; das Navigationsfenster zeigt dann, wie
+weit du noch fliegen musst. Sie leuchtet, wenn **J** das Laden startet. Ein abgebrochener Sprung nennt seine Ursache.
 
 Der Hyperraumtunnel dauert etwa drei Sekunden. Tanke im Hafen auf, bevor du weit fliegst.
 
@@ -380,7 +420,8 @@ einhalten, warnt dich die Karte.
 Es gibt diese Arten: Kurier, Frachtversorgung, Passagier, Kopfgeldjagd, Schmuggelfahrt, Eskorte, Rettung, Blockadedurchbruch,
 Kaperauftrag, Piratenangriff und Aufklärung. Manche Aufträge sind Dreistufenketten, etwa die Suche nach einem verschollenen
 Frachter. Jeder Auftrag hat seine eigene Wirkung auf den Ruf, für Erfolg und für Misserfolg. Du kannst einen Auftrag auch
-abbrechen.
+abbrechen. Ein Auftrag, der scheitert, zum Beispiel weil seine Frist abgelaufen ist, wird mit einer Meldung angekündigt.
+Auch das Logbuch hält es fest.
 
 ## Ruf, Fraktionen und Ränge
 
@@ -393,7 +434,7 @@ Fraktion den Krieg erklären, Frieden schließen, einen Handelspakt oder ein Bü
 verlieren. Krieg verändert die Preise der Waren, die er braucht. Die Nachrichten berichten über jede Änderung.
 
 Deine Ränge folgen deiner Karriere: Der Handelsrang wächst mit deinem Gesamtgewinn, der Kampfrang mit deinen Abschüssen. Der
-Statusreiter zeigt beide, und das Logbuch hält fest, was passiert ist.
+Reiter Schiff zeigt beide, und das Logbuch hält fest, was passiert ist.
 
 ## Schiffe und Ausrüstung
 
@@ -453,12 +494,14 @@ Deine Karriere wird im Browser gespeichert. Es gibt vier Plätze:
 
 Ein Platz, der nicht gelesen werden kann, wird als beschädigt angezeigt. Du kannst ihn löschen, aber nicht laden, und
 Fortsetzen wählt ihn nie aus.
+Ist dein neuester Spielstand nicht lesbar, sagt der Titelbildschirm das und verweist dich auf Laden.
 
 Es läuft immer nur ein StarTrader-Fenster mit dem Spiel. Ein zweites Fenster zeigt eine Karte mit einer Schaltfläche,
 die das erste Fenster nach vorn holt. Wenn du das Fenster während eines Flugs schließt, fragt das Spiel vorher nach,
 mit derselben Frage wie bei Zum Titel.
 
-Ein Spielstand während des Flugs zu laden, fragt vorher nach. Bei Schwer kannst du eine laufende Karriere nicht laden; eine Karriere,
+Ein Spielstand während des Flugs zu laden, fragt vorher nach. Ein Spielstand, den du im Pausenmenü lädst, während du
+angedockt bist, fragt vorher nach, wenn du seit deiner letzten Landung ungespeicherte Geschäfte hast. Bei Schwer kannst du eine laufende Karriere nicht laden; eine Karriere,
 die im Flug aufgegeben wurde, gilt beim erneuten Laden als verloren.
 
 ## Einstellungen

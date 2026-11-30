@@ -533,7 +533,10 @@
             }
         }
         if (out.length && target === 1) H().emit(sim, { type: 'alarm', level: 'danger', reason: 'police' });
-        if (out.length) H().msg(sim, 'startrader.sim.backup_called', {}, 'warn');
+        // the call is news for the player only when it is about the player or happens within scan range
+        const pl = sim.ents[0];
+        const near = pl && Math.hypot(caller.x - pl.x, caller.y - pl.y) <= H().scanRange(pl);
+        if (out.length && (target === 1 || near)) H().msg(sim, 'startrader.sim.backup_called', {}, 'warn');
         return out;
     }
 

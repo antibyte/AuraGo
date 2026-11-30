@@ -73,5 +73,6 @@
   "startrader.sim.role.civ": "नागरिक",
   "startrader.sim.stance.hostile": "शत्रुतापूर्ण",
   "startrader.sim.stance.neutral": "तटस्थ",
-  "startrader.sim.stance.friendly": "मित्रवत"
+  "startrader.sim.stance.friendly": "मित्रवत",
+  "startrader.sim.travel.resume": "त्वरित यात्रा रुकी। जारी रखने के लिए P दबाएँ।"
 }

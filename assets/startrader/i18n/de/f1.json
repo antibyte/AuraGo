@@ -169,5 +169,6 @@
   "startrader.pause.resume": "Weiter",
   "startrader.pause.save": "Spiel speichern",
   "startrader.pause.load": "Spiel laden",
-  "startrader.pause.quit": "Zum Titel"
+  "startrader.pause.quit": "Zum Titel",
+  "startrader.title.brokenSave": "Dein letzter Spielstand konnte nicht gelesen werden. Öffne Laden, um ihn zu sehen."
 }

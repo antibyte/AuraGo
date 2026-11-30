@@ -94,5 +94,9 @@
   "startrader.map.radius_value": "{radius} eh",
   "startrader.map.hint": "Kies een stelsel om de havens en de prijzen die je er zag te bekijken. Dubbelklik om de stelselkaart te openen.",
   "startrader.map.keys": "1 2 3 wisselen de kaart. O wisselt de lagen. / zoekt. Enter plant een route, nogmaals Enter stelt de koers in. M sluit.",
+  "startrader.map.ship_dist": "Afstand",
+  "startrader.map.ship_eta": "Aankomst autopilot",
+  "startrader.map.dist_value": "{dist} u",
+  "startrader.map.nav_line": "Navigatie: {name}",
   "startrader.map.keys_hub": "O wisselt de lagen. / zoekt. Enter plant een route, nogmaals Enter stelt de koers in."
 }

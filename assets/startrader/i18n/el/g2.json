@@ -128,5 +128,10 @@
   "startrader.end.load": "Φόρτωση αυτόματης αποθήκευσης",
   "startrader.end.newgame": "Νέο παιχνίδι",
   "startrader.end.title": "Αρχική",
-  "startrader.end.keep_flying": "Συνέχισε να πετάς"
+  "startrader.end.keep_flying": "Συνέχισε να πετάς",
+  "startrader.admin.cond_tech": "Τεχνολογία λιμανιού 8+ ή πρωτεύουσα φατρίας",
+  "startrader.admin.cond_rep": "Υπόληψη στον ιδιοκτήτη του συστήματος τουλάχιστον 0",
+  "startrader.admin.cond_legal": "Κανένα ένταλμα εναντίον σου",
+  "startrader.admin.cond_debt": "Κανένα χρέος",
+  "startrader.admin.cond_no_credits": "Πιστώσεις: {cr}"
 }

@@ -14,5 +14,7 @@
   "startrader.flow.replaceAutoBroken": "आपका ऑटोसेव पढ़ा नहीं जा सकता। नया करियर शुरू करने से वह बदल जाएगा। क्रमांकित स्लॉट अछूते रहते हैं।",
   "startrader.flow.otherWindow": "StarTrader पहले से दूसरी विंडो में चल रहा है",
   "startrader.flow.otherWindowHint": "दो विंडो एक-दूसरे के सेव पर लिख देंगी। दूसरी विंडो बंद कीजिए, या उसी पर लौट जाइए।",
-  "startrader.flow.otherWindowShow": "वह विंडो दिखाएँ"
+  "startrader.flow.otherWindowShow": "वह विंडो दिखाएँ",
+  "startrader.flow.noCourseHint": "कोई मार्ग तय नहीं। तारा नक्शे (M) पर मार्ग बनाएँ, या P से यहाँ किसी बंदरगाह तक त्वरित यात्रा करें।",
+  "startrader.flow.missionFailed": "मिशन विफल: {title}"
 }

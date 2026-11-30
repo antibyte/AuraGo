@@ -94,5 +94,9 @@
   "startrader.map.radius_value": "{radius} u",
   "startrader.map.hint": "星系を選ぶと、その港と、そこで見た価格が表示されます。ダブルクリックで星系図を開きます。",
   "startrader.map.keys": "1 2 3 で海図を切替。O でオーバーレイを巡回。/ で検索。Enter で経路を計画し、もう一度 Enter で針路を設定。M で閉じる。",
+  "startrader.map.ship_dist": "距離",
+  "startrader.map.ship_eta": "自動操縦の到着予想",
+  "startrader.map.dist_value": "{dist} u",
+  "startrader.map.nav_line": "航法: {name}",
   "startrader.map.keys_hub": "O でオーバーレイを巡回。/ で検索。Enter で経路を計画し、もう一度 Enter で針路を設定。"
 }

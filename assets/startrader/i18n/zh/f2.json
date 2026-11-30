@@ -72,5 +72,20 @@
   "startrader.market.fuel": "燃料 {have}/{cap} · 每单位 {price} cr",
   "startrader.market.fillUp": "加满",
   "startrader.market.refuelled": "花{cr}加了{n}燃料。",
-  "startrader.market.empty": "这里没有可交易的东西。"
+  "startrader.market.empty": "这里没有可交易的东西。",
+  "startrader.flow.loadDirty": "读取此存档？上次着陆之后的交易将丢失。",
+  "startrader.hub.noTab.shipyard": "此港口没有船坞",
+  "startrader.hub.noTab.outfitter": "此港口没有装备店",
+  "startrader.hub.noTab.cantina": "此港口没有酒吧",
+  "startrader.hub.noTab.admin": "此港口没有行政处",
+  "startrader.hub.step.buy": "在此买入便宜的货物",
+  "startrader.hub.step.plan": "在星图上规划航线",
+  "startrader.hub.step.land": "飞往另一港口并着陆",
+  "startrader.hub.step.sell": "高价卖出货物获利",
+  "startrader.hub.nextStep": "下一步：{step}",
+  "startrader.hub.noCourse": "未设定航线 · 星图 (6)",
+  "startrader.market.marginTip": "在{place}出售时每件的利润",
+  "startrader.market.cheapest": "见过的最低价：{place}，{cr}（{ago}）",
+  "startrader.market.haggleDone": "每次到访，每种货物只能讨价还价一次。",
+  "startrader.market.tankFull": "油箱已满。"
 }

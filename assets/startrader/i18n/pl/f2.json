@@ -72,5 +72,20 @@
   "startrader.market.fuel": "Paliwo {have}/{cap} · {price} cr za jednostkę",
   "startrader.market.fillUp": "Zatankuj",
   "startrader.market.refuelled": "Zatankowano {n} jedn. paliwa za {cr}.",
-  "startrader.market.empty": "Nie ma tu czym handlować."
+  "startrader.market.empty": "Nie ma tu czym handlować.",
+  "startrader.flow.loadDirty": "Wczytać ten zapis? Transakcje od ostatniego lądowania przepadną.",
+  "startrader.hub.noTab.shipyard": "W tym porcie nie ma stoczni",
+  "startrader.hub.noTab.outfitter": "W tym porcie nie ma sklepu z osprzętem",
+  "startrader.hub.noTab.cantina": "W tym porcie nie ma kantyny",
+  "startrader.hub.noTab.admin": "W tym porcie nie ma urzędu",
+  "startrader.hub.step.buy": "Kup towary, które są tu tanie",
+  "startrader.hub.step.plan": "Zaplanuj trasę na mapie gwiazd",
+  "startrader.hub.step.land": "Leć do innego portu i wylądaj",
+  "startrader.hub.step.sell": "Sprzedaj towary z zyskiem",
+  "startrader.hub.nextStep": "Dalej: {step}",
+  "startrader.hub.noCourse": "Brak kursu · Mapa gwiazd (6)",
+  "startrader.market.marginTip": "Zysk na sztukę przy sprzedaży: {place}",
+  "startrader.market.cheapest": "Najtaniej widziano: {cr} – {place} ({ago})",
+  "startrader.market.haggleDone": "Podczas jednej wizyty możesz targować się o każdy towar tylko raz.",
+  "startrader.market.tankFull": "Zbiornik jest pełny."
 }

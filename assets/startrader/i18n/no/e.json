@@ -73,5 +73,6 @@
   "startrader.sim.role.civ": "Sivil",
   "startrader.sim.stance.hostile": "Fiendtlig",
   "startrader.sim.stance.neutral": "Nøytral",
-  "startrader.sim.stance.friendly": "Vennlig"
+  "startrader.sim.stance.friendly": "Vennlig",
+  "startrader.sim.travel.resume": "Hurtigreisen ble avbrutt. Trykk P for å fortsette."
 }

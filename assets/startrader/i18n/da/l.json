@@ -14,5 +14,7 @@
   "startrader.flow.replaceAutoBroken": "Din autosave kan ikke læses. En ny karriere overskriver den. Dine nummererede pladser berøres ikke.",
   "startrader.flow.otherWindow": "StarTrader kører allerede i et andet vindue",
   "startrader.flow.otherWindowHint": "To vinduer ville overskrive hinandens gemmefiler. Luk det andet vindue, eller gå tilbage til det.",
-  "startrader.flow.otherWindowShow": "Vis det vindue"
+  "startrader.flow.otherWindowShow": "Vis det vindue",
+  "startrader.flow.noCourseHint": "Ingen kurs lagt. Læg en på stjernekortet (M), eller hurtigrejs til en havn her med P.",
+  "startrader.flow.missionFailed": "Mission mislykkedes: {title}"
 }

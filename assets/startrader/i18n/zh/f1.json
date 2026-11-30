@@ -169,5 +169,6 @@
   "startrader.pause.resume": "继续",
   "startrader.pause.save": "保存游戏",
   "startrader.pause.load": "读取游戏",
-  "startrader.pause.quit": "退出到标题"
+  "startrader.pause.quit": "退出到标题",
+  "startrader.title.brokenSave": "无法读取你上一次的存档。打开“读取”查看。"
 }

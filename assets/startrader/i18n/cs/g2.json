@@ -128,5 +128,10 @@
   "startrader.end.load": "Načíst automatické uložení",
   "startrader.end.newgame": "Nová hra",
   "startrader.end.title": "Titulní obrazovka",
-  "startrader.end.keep_flying": "Létat dál"
+  "startrader.end.keep_flying": "Létat dál",
+  "startrader.admin.cond_tech": "Technika přístavu 8+ nebo hlavní město frakce",
+  "startrader.admin.cond_rep": "Postavení u vlastníka systému alespoň 0",
+  "startrader.admin.cond_legal": "Žádný zatykač na tebe",
+  "startrader.admin.cond_debt": "Žádný dluh",
+  "startrader.admin.cond_no_credits": "Kredity: {cr}"
 }

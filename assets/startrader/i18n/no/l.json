@@ -14,5 +14,7 @@
   "startrader.flow.replaceAutoBroken": "Autolagringen din kan ikke leses. Å starte en ny karriere overskriver den. De nummererte plassene berøres ikke.",
   "startrader.flow.otherWindow": "StarTrader er allerede åpent i et annet vindu",
   "startrader.flow.otherWindowHint": "To vinduer ville skrive over hverandres lagringer. Lukk det andre vinduet, eller gå tilbake til det.",
-  "startrader.flow.otherWindowShow": "Vis det vinduet"
+  "startrader.flow.otherWindowShow": "Vis det vinduet",
+  "startrader.flow.noCourseHint": "Ingen kurs satt. Legg en på stjernekartet (M), eller hurtigreis til en havn her med P.",
+  "startrader.flow.missionFailed": "Oppdraget mislyktes: {title}"
 }

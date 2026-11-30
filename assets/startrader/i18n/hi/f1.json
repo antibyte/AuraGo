@@ -169,5 +169,6 @@
   "startrader.pause.resume": "जारी रखें",
   "startrader.pause.save": "खेल सहेजें",
   "startrader.pause.load": "खेल लोड करें",
-  "startrader.pause.quit": "शीर्षक पर लौटें"
+  "startrader.pause.quit": "शीर्षक पर लौटें",
+  "startrader.title.brokenSave": "आपकी पिछली सेव फ़ाइल पढ़ी नहीं जा सकी। देखने के लिए लोड खोलें।"
 }

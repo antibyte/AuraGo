@@ -72,5 +72,20 @@
   "startrader.market.fuel": "Palivo {have}/{cap} · {price} cr za jednotku",
   "startrader.market.fillUp": "Doplnit",
   "startrader.market.refuelled": "Natankováno {n} paliva za {cr}.",
-  "startrader.market.empty": "Není tu s čím obchodovat."
+  "startrader.market.empty": "Není tu s čím obchodovat.",
+  "startrader.flow.loadDirty": "Načíst tento uložený stav? Obchody od posledního přistání se ztratí.",
+  "startrader.hub.noTab.shipyard": "V tomto přístavu není loděnice",
+  "startrader.hub.noTab.outfitter": "V tomto přístavu není obchod s výbavou",
+  "startrader.hub.noTab.cantina": "V tomto přístavu není kantýna",
+  "startrader.hub.noTab.admin": "V tomto přístavu není úřad",
+  "startrader.hub.step.buy": "Kup zboží, které je tu levné",
+  "startrader.hub.step.plan": "Naplánuj trasu na hvězdné mapě",
+  "startrader.hub.step.land": "Leť do jiného přístavu a přistaň",
+  "startrader.hub.step.sell": "Prodej zboží se ziskem",
+  "startrader.hub.nextStep": "Další krok: {step}",
+  "startrader.hub.noCourse": "Kurz nenastaven · Hvězdná mapa (6)",
+  "startrader.market.marginTip": "Zisk na kus při prodeji: {place}",
+  "startrader.market.cheapest": "Nejlevněji viděno: {cr} – {place} ({ago})",
+  "startrader.market.haggleDone": "O každé zboží se můžeš při návštěvě smlouvat jen jednou.",
+  "startrader.market.tankFull": "Nádrž je plná."
 }

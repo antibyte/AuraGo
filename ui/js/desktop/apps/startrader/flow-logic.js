@@ -322,7 +322,31 @@
         return { to: 'end', removeAuto: false, toast: null, end: { kind: 'gameover', cause: cause, canLoad: !!autoExists } };
     }
 
+    // The hint shown at a launch: the key to toast, or null. Without a nav target the player is told how to plan one; otherwise the
+    // three keys of a short trip, for the first three flights of a game that has not jumped yet (world.flags.flightHints counts them); the no-course line is capped at five (noCourseHints).
+    function launchHint(world, sim) {
+        const flags = world && world.flags;
+        const jumps = world && world.player && world.player.stats ? Number(world.player.stats.jumps) || 0 : 0;
+        if (!flags || jumps > 0) return null;
+        if (!sim || !sim.nav || !sim.nav.kind) {
+            const seen = Number(flags.noCourseHints) || 0;
+            if (seen >= 5) return null;
+            flags.noCourseHints = seen + 1;
+            return 'startrader.flow.noCourseHint';
+        }
+        const shown = Number(flags.flightHints) || 0;
+        if (shown >= 3) return null;
+        flags.flightHints = shown + 1;
+        return 'startrader.flow.flightHint';
+    }
+
+    // The snapshot entries ({ m, title }) whose mission is now marked failed, at most three.
+    function failedMissions(before) {
+        return (Array.isArray(before) ? before : []).filter(function (b) { return b && b.m && b.m.state === 'failed'; }).slice(0, 3);
+    }
+
     ST.flowLogic = {
+        launchHint: launchHint, failedMissions: failedMissions,
         STATES: STATES, OVERLAYS: OVERLAYS, TRANSITIONS: TRANSITIONS, OVERLAYS_IN: OVERLAYS_IN, ACTION_MAP: ACTION_MAP, DT: DT, MAX_STEPS: MAX_STEPS,
         SLOTS: SLOTS, FORCED_AUTOSAVES: FORCED_AUTOSAVES, MAX_OVERLAYS: MAX_OVERLAYS, LOAD_REASONS: LOAD_REASONS, IDLE_INPUT: IDLE_INPUT,
         DEFAULTS: DEFAULTS, sanitize: sanitize, makeStorage: makeStorage, stepCount: stepCount, routeEvent: routeEvent,

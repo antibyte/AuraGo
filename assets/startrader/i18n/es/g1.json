@@ -159,5 +159,12 @@
   "startrader.status.stat_distance": "Distancia",
   "startrader.status.stat_systems": "Sistemas visitados",
   "startrader.status.stat_galaxies": "Galaxias visitadas",
-  "startrader.yard.shipwright_role": "Constructor naval"
+  "startrader.yard.shipwright_role": "Constructor naval",
+  "startrader.status.goals_title": "Objetivos del capitán",
+  "startrader.status.goals_hide": "Ocultar consejos",
+  "startrader.status.goals_charter": "Carta de Dinastía Comercial: {cr}",
+  "startrader.status.goals_tip_buy": "Pestaña Mercado, tecla 1.",
+  "startrader.status.goals_tip_plan": "Mapa estelar, tecla 6: elige un destino.",
+  "startrader.status.goals_tip_land": "L despega, P viaje rápido, L aterriza.",
+  "startrader.status.goals_tip_sell": "Vende donde el precio sea mayor."
 }

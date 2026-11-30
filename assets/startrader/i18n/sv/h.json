@@ -94,5 +94,9 @@
   "startrader.map.radius_value": "{radius} u",
   "startrader.map.hint": "Välj ett system för att se dess hamnar och de priser du har sett där. Dubbelklicka för att öppna systemkartan.",
   "startrader.map.keys": "1 2 3 byter karta. O växlar överlägg. / söker. Retur planerar en rutt, Retur igen lägger kursen. M stänger.",
+  "startrader.map.ship_dist": "Avstånd",
+  "startrader.map.ship_eta": "Autopilotens ankomst",
+  "startrader.map.dist_value": "{dist} u",
+  "startrader.map.nav_line": "Navigering: {name}",
   "startrader.map.keys_hub": "O växlar överlägg. / söker. Retur planerar en rutt, Retur igen lägger kursen."
 }

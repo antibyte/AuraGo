@@ -14,5 +14,7 @@
   "startrader.flow.replaceAutoBroken": "A tua gravação automática não pode ser lida. Começar uma nova carreira substitui-a. As ranhuras numeradas não são tocadas.",
   "startrader.flow.otherWindow": "O StarTrader já está aberto noutra janela",
   "startrader.flow.otherWindowHint": "Duas janelas escreveriam por cima das gravações uma da outra. Fecha a outra janela ou volta a ela.",
-  "startrader.flow.otherWindowShow": "Mostrar essa janela"
+  "startrader.flow.otherWindowShow": "Mostrar essa janela",
+  "startrader.flow.noCourseHint": "Sem rumo. Traça um no mapa (M) ou viaja depressa até um porto daqui com P.",
+  "startrader.flow.missionFailed": "Missão falhada: {title}"
 }

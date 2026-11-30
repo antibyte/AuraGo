@@ -7,6 +7,10 @@
     const SECTIONS = ['ship', 'cargo', 'missions', 'news', 'log', 'ranks'];
     const SLOTS = ['primary', 'secondary', 'turret', 'utility'];
     const CAREER = ['profit', 'trades', 'jumps', 'kills', 'piracy', 'bounties', 'missions', 'days', 'distance'];
+    const TIP_KEYS = {
+        buy: 'startrader.status.goals_tip_buy', plan: 'startrader.status.goals_tip_plan',
+        land: 'startrader.status.goals_tip_land', sell: 'startrader.status.goals_tip_sell'
+    };
     const NEWS_PAGE = 20;
     const LOG_PAGE = 30;
 
@@ -162,6 +166,60 @@
             ]);
         }
 
+        // the captain's goals: the first steps, the tips switch, the long goal and the charter conditions
+        function goalsCard(world) {
+            const mark = function (ok) { return String.fromCodePoint(ok ? 0x2713 : 0x25cb); };
+            const steps = ST.player.firstSteps(world);
+            const tipsOff = !!(world.flags && world.flags.tipsOff);
+            const tipBtn = h('button', {
+                className: 'stt-status-tipbtn', attrs: { type: 'button', 'aria-pressed': tipsOff ? 'true' : 'false' },
+                text: ctx.t('startrader.status.goals_hide'),
+                on: {
+                    click: function () {
+                        if (tipsOff) delete world.flags.tipsOff; else world.flags.tipsOff = true;
+                        if (ctx.actions && typeof ctx.actions.commit === 'function') ctx.actions.commit('tips'); else render();
+                    }
+                }
+            });
+            tipBtn.classList.toggle('stt-on', tipsOff);
+            const stepRows = steps.map(function (st) {
+                return h('li', { className: ['stt-status-step', st.done ? 'stt-done' : null], attrs: { 'data-step': st.id } }, [
+                    h('span', { className: 'stt-status-step__mark', text: mark(st.done), attrs: { 'aria-hidden': 'true' } }),
+                    h('span', { className: 'stt-status-step__text' }, [
+                        h('span', { text: ctx.t('startrader.hub.step.' + st.id) }),
+                        st.done || tipsOff ? null : h('span', { className: 'stt-status-step__tip', text: ctx.t(TIP_KEYS[st.id]) })
+                    ])
+                ]);
+            });
+            const goal = ST.player.K.CHARTER;
+            const credits = world.player.credits || 0;
+            const fillBar = h('div', { className: 'stt-g-bar__fill' });
+            fillBar.style.width = Math.round(Math.max(0, Math.min(1, credits / goal)) * 1000) / 10 + '%';
+            const dock = (ctx.dock && ctx.dock()) || (world.flags && world.flags.lastDock ? ST.galaxy.dock(world.seed, world.flags.lastDock) : null);
+            const checks = dock ? ST.player.charterChecks(world, dock) : [];
+            const conds = checks.map(function (c) {
+                const label = c.key === 'no_credits'
+                    ? ctx.fill('startrader.admin.cond_no_credits', { cr: { cr: goal } })
+                    : ctx.t('startrader.admin.cond_' + c.key);
+                return h('li', { className: ['stt-status-step', c.ok ? 'stt-done' : null], attrs: { 'data-cond': c.key } }, [
+                    h('span', { className: 'stt-status-step__mark', text: mark(c.ok), attrs: { 'aria-hidden': 'true' } }),
+                    h('span', { className: 'stt-status-step__text', text: label })
+                ]);
+            });
+            return h('div', { className: 'stt-g-panel stt-status-card stt-status-goals' }, [
+                h('div', { className: 'stt-status-goals__head' }, [h('h3', { className: 'stt-status-sub', text: ctx.t('startrader.status.goals_title') }), tipBtn]),
+                h('div', { className: 'stt-status-goals__cols' }, [
+                    h('ul', { className: 'stt-status-steps' }, stepRows),
+                    h('div', { className: 'stt-status-goal' }, [
+                        h('p', { className: 'stt-status-goal__name', text: ctx.fill('startrader.status.goals_charter', { cr: { cr: goal } }) }),
+                        h('div', { className: 'stt-g-bar', attrs: { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(goal), 'aria-valuenow': String(credits) } }, [fillBar]),
+                        h('p', { className: 'stt-status-goal__val', text: ctx.fill('startrader.status.of', { cur: ctx.fmt.num(credits), max: ctx.fmt.num(goal) }) }),
+                        h('ul', { className: 'stt-status-steps' }, conds)
+                    ])
+                ])
+            ]);
+        }
+
         // -- sections
         function renderShip(world) {
             const ship = world.player.ship;
@@ -254,7 +312,7 @@
                 h('div', { className: 'stt-g-panel stt-status-card' }, [barBox]),
                 h('div', { className: 'stt-g-panel stt-status-card' }, [h('h3', { className: 'stt-status-sub', text: ctx.t('startrader.status.fittings') }), fitBox])
             ]);
-            body.appendChild(h('div', { className: 'stt-status-ship' }, [left, right]));
+            body.appendChild(h('div', { className: 'stt-status-shipwrap' }, [goalsCard(world), h('div', { className: 'stt-status-ship' }, [left, right])]));
         }
 
         function ageLabel(day) {

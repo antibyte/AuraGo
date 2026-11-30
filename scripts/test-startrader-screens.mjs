@@ -1543,5 +1543,316 @@ await check('css-follows-game-area', async () => {
     assert.ok(/stt-is-low/.test(js) && /stt-is-mid/.test(js) && /stt-is-tight/.test(js), 'the hub sets its tier classes from its own size');
 });
 
+// ---- first hour: steps, hub hint, price memory, locked controls, charter conditions, closed tabs, load confirm, damaged save ----
+
+const toastText = (dict, m) => (typeof m === 'string' ? m : (m && m.key ? dict[m.key] : ''));
+const btnByLabel = (root, label) => root.querySelectorAll('.stt-btn').find((b) => b.textContent.startsWith(label));
+
+// H1: the four first steps are derived from the world.
+await check('first-steps-derive', async () => {
+    const ST = fullST();
+    const world = newWorld(ST);
+    const done = () => ST.player.firstSteps(world).map((s) => s.done);
+    eq(ST.player.firstSteps(world).map((s) => s.id), ['buy', 'plan', 'land', 'sell']);
+    eq(done(), [false, false, false, false], 'a fresh career has done nothing');
+    world.player.cargo.grain = { qty: 2, cost: 20, hot: 0 };
+    eq(done(), [true, false, false, false], 'cargo in the hold counts as the first purchase');
+    delete world.player.cargo.grain;
+    world.player.stats.trades = 1;
+    assert.equal(done()[0], true, 'a trade counts');
+    world.course = { g: world.loc.g, path: [world.loc.s, world.loc.s + 1], toG: null, day: world.day };
+    assert.equal(done()[1], true, 'a planned course counts');
+    world.course = null;
+    world.player.stats.jumps = 1;
+    assert.equal(done()[1], true, 'a jump counts');
+    world.player.stats.profit = 5;
+    assert.equal(done()[3], true, 'a profit counts');
+    world.player.stats.profit = -5;
+    assert.equal(done()[3], false, 'a loss does not');
+    // landing elsewhere is remembered in a flag
+    const start = world.loc.dock;
+    const other = dockWhere(ST, world, (d) => d.id !== start);
+    assert.ok(other, 'another dock exists');
+    world.loc = { g: world.loc.g, s: ST.galaxy.parseId(other.id).s, dock: null, pos: null };
+    assert.equal(done()[2], false, 'in flight nothing is landed yet');
+    const res = ST.world.land(world, null, other.id);
+    assert.ok(res.ok, 'landed: ' + res.reason);
+    assert.equal(world.flags.landedElsewhere, 1);
+    world.loc.dock = start;
+    assert.equal(done()[2], true, 'the flag remembers the landing elsewhere');
+});
+
+// H4: charterChecks is what buyCharter decides on.
+await check('charter-checks-match-buy', async () => {
+    const ST = fullST();
+    const docks = [];
+    const world0 = newWorld(ST);
+    for (const sys of ST.galaxy.galaxy(world0.seed, world0.loc.g).systems.slice(0, 40)) {
+        for (const d of ST.galaxy.dockables(sys)) if (d.services && d.services.admin) docks.push([sys, d]);
+    }
+    assert.ok(docks.length > 3, 'admin offices exist');
+    let sawOk = 0;
+    let sawFail = 0;
+    for (const [sys, d] of docks.slice(0, 14)) {
+        for (const state of ['rich', 'poor', 'debt']) {
+            const world = ST.util.deepCopy(newWorld(ST));
+            world.loc = { g: world.loc.g, s: sys.s, dock: d.id, pos: null };
+            world.player.credits = state === 'poor' ? 10 : ST.player.K.CHARTER + 1000;
+            if (state === 'debt') world.player.debt = 500;
+            const checks = ST.player.charterChecks(world, d);
+            eq(checks.map((c) => c.key), ['tech', 'rep', 'legal', 'debt', 'no_credits']);
+            const unmet = checks.find((c) => !c.ok);
+            const res = ST.player.buyCharter(world, d);
+            if (unmet) {
+                sawFail += 1;
+                assert.equal(res.ok, false);
+                assert.equal(res.reason, unmet.key, 'the first open condition is the refusal');
+            } else {
+                sawOk += 1;
+                assert.equal(res.ok, true);
+            }
+        }
+    }
+    assert.ok(sawFail > 0 && sawOk > 0, 'both outcomes were checked (' + sawOk + '/' + sawFail + ')');
+});
+
+// H1 (hub footer), H5 (closed tabs): the hint slot, the toast of a closed tab.
+await gate('hub-hint-and-closed-tabs', CORE.concat(['screens-hub']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-hub']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    const dock = Object.assign({}, ST.world.dock(world), { services: { shipyard: 0, cantina: false, admin: false } });
+    const seen = [];
+    let hop = null;
+    let courseOnly = false;
+    const tabs = {};
+    const ctx = screenCtx(H, world, dock, {
+        screen: (id) => tabs[id] || (tabs[id] = { root: H.doc.createElement('div'), show() {}, hide() {}, refresh() {}, key() { return false; } }),
+        actions: { tab: (id) => seen.push(id), launch() {}, nextHop: () => hop, course: () => (hop || courseOnly ? {} : null), changed() {}, isActive: () => true }
+    });
+    const hub = ST.screens.hub.create(ctx);
+    hub.show({ tab: 'market' });
+    const hint = () => hub.root.querySelector('.stt-hub__hint');
+    const hopEl = () => hub.root.querySelector('.stt-hub__hop');
+    assert.equal(hint().hidden, false);
+    assert.equal(hint().textContent, 'Next: ' + dict['startrader.hub.step.buy']);
+    hint().click();
+    eq(seen, ['market']);
+    // the first step done: the next one is shown and opens its own tab
+    world.player.stats.trades = 1;
+    hub.refresh();
+    assert.equal(hint().textContent, 'Next: ' + dict['startrader.hub.step.plan']);
+    hint().click();
+    assert.equal(seen[1], 'map');
+    // a planned course keeps the slot
+    hop = { kind: 'hop', s: world.loc.s };
+    hub.refresh();
+    assert.equal(hint().hidden, true, 'a course hides the hint');
+    assert.equal(hopEl().hidden, false, 'and shows its hop');
+    hop = null;
+    courseOnly = true;
+    hub.refresh();
+    assert.equal(hint().hidden, true, 'a course that ends here still blocks the step text');
+    courseOnly = false;
+    // tips hidden: the star map pointer
+    world.flags.tipsOff = true;
+    hub.refresh();
+    assert.equal(hint().textContent, dict['startrader.hub.noCourse']);
+    hint().click();
+    assert.equal(seen[2], 'map');
+    // every step done and no course: the same pointer
+    delete world.flags.tipsOff;
+    world.player.stats.jumps = 1;
+    world.flags.landedElsewhere = 1;
+    world.player.stats.profit = 10;
+    hub.refresh();
+    assert.equal(hint().textContent, dict['startrader.hub.noCourse']);
+    // closed tabs: key and click say why
+    const toasts = ctx.log.toasts;
+    toasts.length = 0;
+    assert.equal(hub.key({ key: '2' }), true);
+    assert.equal(toastText(dict, toasts[0]), 'No shipyard at this port');
+    hub.key({ key: '4' });
+    assert.equal(toastText(dict, toasts[1]), dict['startrader.hub.noTab.cantina']);
+    hub.key({ key: '5' });
+    assert.equal(toastText(dict, toasts[2]), dict['startrader.hub.noTab.admin']);
+    const tabBtns = hub.root.querySelector('.stt-hub__tabs').querySelectorAll('.stt-tab');
+    tabBtns[1].click();
+    assert.equal(toasts.length, 4, 'a click on a closed tab explains too');
+    assert.equal(toastText(dict, toasts[3]), 'No shipyard at this port');
+    assert.equal(ST.screens.hub.closedKey('shipyard'), 'startrader.hub.noTab.shipyard');
+    assert.ok(!seen.includes('shipyard'), 'a closed tab is never opened');
+    hub.dispose();
+    ctx.abort();
+});
+
+// H2/H3: price memory without a Trade Computer, the margin hint and the cheapest-seen line, locked controls that explain themselves.
+await gate('market-memory-and-locked-controls', CORE.concat(['screens-market']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-market']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    world.player.credits = 100000;
+    const here = ST.world.dock(world);
+    assert.equal((ST.ships.stats(world.player.ship) || {}).trade || 0, 0, 'no Trade Computer');
+    const ctx = screenCtx(H, world, here, { actions: { commit() {}, changed() {}, isActive: () => true } });
+    const toasts = ctx.log.toasts;
+    const m = ST.screens.market.create(ctx);
+    m.show({});
+    const rows = ST.screens.market.rowsFor(world, here, 'front', 'all').filter((r) => r.legality && r.legality.canBuy && r.stock >= 1);
+    assert.ok(rows.length > 2, 'goods are on sale');
+    const r0 = rows[0];
+    // another port, remembered earlier: pays well for the first good and sells the second one cheaply
+    const other = dockWhere(ST, newWorld(ST), (d) => d.id !== here.id);
+    const known = world.known[world.loc.g];
+    known.prices[other.id] = { day: world.day - 3, buy: { [rows[1].id]: Math.max(1, rows[1].buy - 3) }, sell: { [r0.id]: r0.buy * 2 } };
+    m.refresh();
+    const card = (id) => m.root.querySelector('.stt-grid').querySelectorAll('.stt-good').find((n) => n.dataset.id === id);
+    const hintOf = (id) => card(id).querySelector('.stt-good__hint');
+    assert.ok(hintOf(r0.id).textContent.includes(String(r0.buy)), 'the margin hint shows the profit per unit: ' + hintOf(r0.id).textContent);
+    assert.ok(hintOf(r0.id).textContent.includes(String.fromCodePoint(0x25c6)));
+    assert.equal(hintOf(r0.id).dataset.tone, 'good');
+    assert.ok(hintOf(r0.id).title.length > 0, 'the tooltip names the port');
+    assert.equal(card(r0.id).querySelector('.stt-good__best').hidden, false, 'the marker agrees with the hint');
+    assert.equal(hintOf(rows[2].id).textContent, '', 'no hint without a better price');
+    // the trade bar: best sell and cheapest seen
+    card(rows[1].id).click();
+    const cheap = m.root.querySelector('.stt-market__cheap');
+    assert.equal(cheap.hidden, false);
+    assert.ok(cheap.textContent.startsWith('Cheapest seen'), cheap.textContent);
+    card(r0.id).click();
+    assert.ok(m.root.querySelector('.stt-market__best').textContent.startsWith('Best sell'), 'best sell line without a Trade Computer');
+    // a locked Buy: looks locked, stays clickable, says why (no credits)
+    world.player.credits = 0;
+    m.refresh();
+    const buy = btnByLabel(m.root, dict['startrader.ui.buy']);
+    assert.ok(buy.classList.contains('stt-is-disabled'));
+    assert.equal(buy.getAttribute('aria-disabled'), 'true');
+    assert.equal(buy.disabled, false, 'not natively disabled');
+    const why = m.root.querySelector('.stt-market__why');
+    assert.equal(why.hidden, false);
+    assert.equal(why.textContent, dict['startrader.reason.no_credits']);
+    toasts.length = 0;
+    buy.click();
+    assert.equal(toasts.length, 1);
+    assert.equal(toastText(dict, toasts[0]), dict['startrader.reason.no_credits'], 'the click says what the key B would');
+    toasts.length = 0;
+    m.key({ key: 'b' });
+    assert.equal(toastText(dict, toasts[0]), dict['startrader.reason.no_credits'], 'the key says the same');
+    toasts.length = 0;
+    btnByLabel(m.root, dict['startrader.ui.max']).click();
+    assert.equal(toastText(dict, toasts[0]), dict['startrader.reason.no_credits'], 'Max explains');
+    toasts.length = 0;
+    btnByLabel(m.root, dict['startrader.ui.all']).click();
+    assert.equal(toasts.length, 1, 'All explains');
+    // haggle once, then it is locked with its own text
+    world.player.credits = 100000;
+    m.refresh();
+    const haggle = btnByLabel(m.root, dict['startrader.market.haggle']);
+    haggle.click();
+    toasts.length = 0;
+    m.refresh();
+    assert.ok(haggle.classList.contains('stt-is-disabled'), 'haggle is locked after use');
+    haggle.click();
+    assert.equal(toastText(dict, toasts[0]), 'You can haggle over each good once per visit.');
+    // the tank
+    const stats = ST.ships.stats(world.player.ship);
+    world.player.ship.fuel = stats.fuel;
+    m.refresh();
+    const fuel = btnByLabel(m.root, dict['startrader.market.fillUp']);
+    assert.ok(fuel.classList.contains('stt-is-disabled'));
+    toasts.length = 0;
+    fuel.click();
+    assert.equal(toastText(dict, toasts[0]), 'The tank is full.');
+    m.dispose();
+    ctx.abort();
+});
+
+// H1/H4: the status goals card and the charter card of the admin office.
+await gate('status-goals-and-charter-card', CORE.concat(['screens-shipyard', 'screens-outfitter-model', 'screens-outfitter', 'screens-status', 'screens-admin']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-shipyard', 'screens-outfitter-model', 'screens-outfitter', 'screens-status', 'screens-admin']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    const dock = ST.world.dock(world);
+    const commits = [];
+    const ctx = screenCtx(H, world, dock, { actions: { commit: (r) => commits.push(r), changed() {}, back() {}, isActive: () => true } });
+    const status = ST.screens.status.create(ctx);
+    status.show({ from: 'hub', section: 'ship' });
+    const steps = () => status.root.querySelectorAll('li').filter((n) => n.attrs.has('data-step'));
+    assert.equal(steps().length, 4);
+    assert.ok(steps().every((n) => !n.classList.contains('stt-done')), 'fresh: all open');
+    assert.equal(status.root.querySelectorAll('li').filter((n) => n.attrs.has('data-cond')).length, 5, 'five charter conditions');
+    assert.ok(status.root.textContent.includes('Trade Dynasty charter'), 'the long goal is named');
+    world.player.stats.trades = 2;
+    status.refresh();
+    assert.ok(steps()[0].classList.contains('stt-done'), 'a trade ticks the first step');
+    const tip = status.root.querySelector('.stt-status-tipbtn');
+    tip.click();
+    assert.equal(world.flags.tipsOff, true, 'the switch hides the tips');
+    eq(commits, ['tips']);
+    status.dispose();
+    // the charter card shows the conditions and a locked Buy explains the first open one
+    const adminDock = ST.galaxy.dockables(ST.galaxy.system(world.seed, world.loc.g, world.loc.s)).find((d) => d.services && d.services.admin);
+    if (adminDock) {
+        world.loc.dock = adminDock.id;
+        world.player.credits = 10;
+        const actx = screenCtx(H, world, adminDock, { actions: { commit() {}, changed() {}, back() {}, victory() {}, isActive: () => true } });
+        const admin = ST.screens.admin.create(actx);
+        admin.show({});
+        const conds = admin.root.querySelectorAll('li').filter((n) => n.attrs.has('data-cond'));
+        assert.equal(conds.length, 5);
+        const card = admin.root.querySelector('.stt-adm--charter');
+        const buy = btnByLabel(card, dict['startrader.admin.buy']);
+        assert.ok(buy.classList.contains('stt-is-disabled'));
+        assert.equal(buy.disabled, false);
+        const unmet = ST.player.charterChecks(world, adminDock).find((c) => !c.ok);
+        actx.log.toasts.length = 0;
+        buy.click();
+        assert.equal(toastText(dict, actx.log.toasts[0]), dict['startrader.reason.' + unmet.key], 'the first open condition is named');
+        admin.dispose();
+        actx.abort();
+    }
+    ctx.abort();
+});
+
+// H6: the pause menu's load asks first when the hub has unsaved changes (the flow's own check, read from its source).
+await check('flow-load-asks-when-dirty', async () => {
+    const src = readRel(APP_DIR + '/flow.js');
+    assert.ok(/S\.state === 'hub' && S\.dirty/.test(src), 'loadSlot asks in the hub when S.dirty');
+    assert.ok(/startrader\.flow\.loadDirty/.test(src));
+    const { dict } = loadKeys();
+    assert.equal(dict['startrader.flow.loadDirty'], 'Load this save? Trades since your last landing will be lost.');
+});
+
+// H7: a damaged newest save is named on the title screen.
+await gate('title-broken-save-note', CORE.concat(['screens-title']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-title']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    let slots = [{ slot: 1, exists: true, broken: true, savedAt: 900 }];
+    const ctx = screenCtx(H, world, ST.world.dock(world), {
+        settings: { lastSlot: 1 }, actions: { slots: () => slots, music: () => null, goto() {}, continueGame() {}, openOverlay() {}, back() {}, changed() {}, isActive: () => true }
+    });
+    const screen = ST.screens.title.create(ctx);
+    screen.show({});
+    const note = () => screen.root.querySelector('.stt-title__note');
+    assert.equal(note().hidden, false, 'only a damaged save: the note is shown');
+    assert.equal(note().textContent, 'Your last save could not be read. Open Load to see it.');
+    slots = [{ slot: 1, exists: true, name: 'Ok', savedAt: 100 }];
+    screen.refresh();
+    assert.equal(note().hidden, true, 'a readable save: no note');
+    slots = [{ slot: 1, exists: true, broken: true, savedAt: 900 }, { slot: 2, exists: true, name: 'Ok', savedAt: 100 }];
+    screen.refresh();
+    assert.equal(note().hidden, false, 'a newer damaged save is named even when an older one continues');
+    slots = [];
+    screen.refresh();
+    assert.equal(note().hidden, true, 'no saves: no note');
+    screen.dispose();
+    ctx.abort();
+});
+
 summary();
 if (pending) console.log('PENDING ' + pending + ' check(s) wait for files that are not on disk yet');

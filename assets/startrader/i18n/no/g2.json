@@ -128,5 +128,10 @@
   "startrader.end.load": "Last autolagring",
   "startrader.end.newgame": "Nytt spill",
   "startrader.end.title": "Tittel",
-  "startrader.end.keep_flying": "Fortsett å fly"
+  "startrader.end.keep_flying": "Fortsett å fly",
+  "startrader.admin.cond_tech": "Havneteknologi 8+ eller en fraksjons hovedstad",
+  "startrader.admin.cond_rep": "Anseelse hos systemets eier på 0 eller bedre",
+  "startrader.admin.cond_legal": "Ingen arrestordre mot deg",
+  "startrader.admin.cond_debt": "Ingen gjeld",
+  "startrader.admin.cond_no_credits": "Kreditter: {cr}"
 }

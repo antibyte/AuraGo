@@ -159,5 +159,12 @@
   "startrader.status.stat_distance": "Vzdálenost",
   "startrader.status.stat_systems": "Navštívené systémy",
   "startrader.status.stat_galaxies": "Navštívené galaxie",
-  "startrader.yard.shipwright_role": "Lodní stavitel"
+  "startrader.yard.shipwright_role": "Lodní stavitel",
+  "startrader.status.goals_title": "Cíle kapitána",
+  "startrader.status.goals_hide": "Skrýt tipy",
+  "startrader.status.goals_charter": "Listina Obchodní dynastie: {cr}",
+  "startrader.status.goals_tip_buy": "Karta Trh, klávesa 1.",
+  "startrader.status.goals_tip_plan": "Hvězdná mapa, klávesa 6: vyber cíl.",
+  "startrader.status.goals_tip_land": "L vzlétne, P rychlý přesun, L přistane.",
+  "startrader.status.goals_tip_sell": "Prodávej tam, kde je cena vyšší."
 }

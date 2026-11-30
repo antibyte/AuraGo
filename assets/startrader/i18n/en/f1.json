@@ -169,5 +169,6 @@
   "startrader.pause.resume": "Resume",
   "startrader.pause.save": "Save game",
   "startrader.pause.load": "Load game",
-  "startrader.pause.quit": "Quit to title"
+  "startrader.pause.quit": "Quit to title",
+  "startrader.title.brokenSave": "Your last save could not be read. Open Load to see it."
 }

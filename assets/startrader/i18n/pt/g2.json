@@ -128,5 +128,10 @@
   "startrader.end.load": "Carregar gravação automática",
   "startrader.end.newgame": "Novo jogo",
   "startrader.end.title": "Ecrã-título",
-  "startrader.end.keep_flying": "Continuar a voar"
+  "startrader.end.keep_flying": "Continuar a voar",
+  "startrader.admin.cond_tech": "Tecnologia do porto 8+ ou capital de uma fação",
+  "startrader.admin.cond_rep": "Reputação 0 ou melhor junto do dono do sistema",
+  "startrader.admin.cond_legal": "Sem mandado contra ti",
+  "startrader.admin.cond_debt": "Sem dívidas",
+  "startrader.admin.cond_no_credits": "Créditos: {cr}"
 }

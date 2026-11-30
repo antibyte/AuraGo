@@ -94,5 +94,9 @@
   "startrader.map.radius_value": "{radius} u",
   "startrader.map.hint": "तंत्र चुनिए और वहाँ के बंदरगाह तथा आपके देखे दाम देखिए। तंत्र चार्ट खोलने के लिए डबल-क्लिक कीजिए।",
   "startrader.map.keys": "1 2 3 चार्ट बदलते हैं। O ओवरले घुमाता है। / खोजता है। Enter मार्ग बनाता है, दोबारा Enter दिशा तय करता है। M बंद करता है।",
+  "startrader.map.ship_dist": "दूरी",
+  "startrader.map.ship_eta": "ऑटोपायलट पहुँच समय",
+  "startrader.map.dist_value": "{dist} u",
+  "startrader.map.nav_line": "नेविगेशन: {name}",
   "startrader.map.keys_hub": "O ओवरले घुमाता है। / खोजता है। Enter मार्ग बनाता है, दोबारा Enter दिशा तय करता है।"
 }

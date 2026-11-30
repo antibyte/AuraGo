@@ -72,5 +72,20 @@
   "startrader.market.fuel": "Carburante {have}/{cap} · {price} cr per unità",
   "startrader.market.fillUp": "Fai il pieno",
   "startrader.market.refuelled": "Caricate {n} unità di carburante per {cr}.",
-  "startrader.market.empty": "Qui non c'è niente da scambiare."
+  "startrader.market.empty": "Qui non c'è niente da scambiare.",
+  "startrader.flow.loadDirty": "Caricare questo salvataggio? Gli scambi dall'ultimo atterraggio andranno persi.",
+  "startrader.hub.noTab.shipyard": "Nessun cantiere in questo porto",
+  "startrader.hub.noTab.outfitter": "Nessuna officina di allestimento in questo porto",
+  "startrader.hub.noTab.cantina": "Nessuna taverna in questo porto",
+  "startrader.hub.noTab.admin": "Nessun ufficio amministrativo in questo porto",
+  "startrader.hub.step.buy": "Compra merci che qui costano poco",
+  "startrader.hub.step.plan": "Pianifica una rotta sulla mappa stellare",
+  "startrader.hub.step.land": "Vola in un altro porto e atterra",
+  "startrader.hub.step.sell": "Vendi le merci con profitto",
+  "startrader.hub.nextStep": "Prossimo: {step}",
+  "startrader.hub.noCourse": "Nessuna rotta · Mappa stellare (6)",
+  "startrader.market.marginTip": "Profitto per unità se venduto a {place}",
+  "startrader.market.cheapest": "Più economico visto: {cr} a {place} ({ago})",
+  "startrader.market.haggleDone": "Puoi contrattare su ogni merce una sola volta per visita.",
+  "startrader.market.tankFull": "Il serbatoio è pieno."
 }

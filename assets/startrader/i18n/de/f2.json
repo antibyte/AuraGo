@@ -72,5 +72,20 @@
   "startrader.market.fuel": "Treibstoff {have}/{cap} · {price} cr pro Einheit",
   "startrader.market.fillUp": "Volltanken",
   "startrader.market.refuelled": "{n} Treibstoff für {cr} getankt.",
-  "startrader.market.empty": "Hier gibt es nichts zu handeln."
+  "startrader.market.empty": "Hier gibt es nichts zu handeln.",
+  "startrader.flow.loadDirty": "Diesen Spielstand laden? Handel seit deiner letzten Landung geht verloren.",
+  "startrader.hub.noTab.shipyard": "Keine Werft in diesem Hafen",
+  "startrader.hub.noTab.outfitter": "Kein Ausrüster in diesem Hafen",
+  "startrader.hub.noTab.cantina": "Keine Cantina in diesem Hafen",
+  "startrader.hub.noTab.admin": "Kein Verwaltungsamt in diesem Hafen",
+  "startrader.hub.step.buy": "Hier günstige Waren kaufen",
+  "startrader.hub.step.plan": "Route auf der Sternkarte planen",
+  "startrader.hub.step.land": "Zu einem anderen Hafen fliegen und landen",
+  "startrader.hub.step.sell": "Waren mit Gewinn verkaufen",
+  "startrader.hub.nextStep": "Als Nächstes: {step}",
+  "startrader.hub.noCourse": "Kein Kurs gesetzt · Sternkarte (6)",
+  "startrader.market.marginTip": "Gewinn pro Einheit bei Verkauf in {place}",
+  "startrader.market.cheapest": "Billigster Preis: {cr} in {place} ({ago})",
+  "startrader.market.haggleDone": "Du kannst pro Besuch nur einmal um jede Ware feilschen.",
+  "startrader.market.tankFull": "Der Tank ist voll."
 }

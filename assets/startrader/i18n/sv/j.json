@@ -53,7 +53,7 @@
   "startrader.hud.msg_alarm": "Varning: hot upptäckt",
   "startrader.hud.msg_cruise_on": "Marschdrivning inkopplad",
   "startrader.hud.msg_cruise_off": "Marschdrivning frånkopplad",
-  "startrader.hud.msg_low_fuel": "Bränslet tar slut",
+  "startrader.hud.msg_low_fuel": "Lite bränsle. Tanka i en hamn, eller tryck på G för att kalla på en bränslehandlare.",
   "startrader.hud.msg_dock_denied": "Dockning nekad",
   "startrader.hud.msg_jump_blocked": "Hopp blockerat",
   "startrader.hud.msg_refused": "Begäran nekad",
@@ -76,5 +76,6 @@
   "startrader.view.hyper": "Hyperrymd",
   "startrader.view.canvas": "Taktisk vy över systemet",
   "startrader.view.unit_u": "u",
-  "startrader.view.unit_ku": "ku"
+  "startrader.view.unit_ku": "ku",
+  "startrader.hud.nav_jump_clear": "Fritt för hopp om {dist}"
 }

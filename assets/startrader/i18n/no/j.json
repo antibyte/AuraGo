@@ -53,7 +53,7 @@
   "startrader.hud.msg_alarm": "Advarsel: trussel oppdaget",
   "startrader.hud.msg_cruise_on": "Marsjmotor aktivert",
   "startrader.hud.msg_cruise_off": "Marsjmotor deaktivert",
-  "startrader.hud.msg_low_fuel": "Drivstoffet går tomt",
+  "startrader.hud.msg_low_fuel": "Lite drivstoff. Fyll opp i en havn, eller trykk G for å kalle inn en handelsmann med drivstoff.",
   "startrader.hud.msg_dock_denied": "Dokking nektet",
   "startrader.hud.msg_jump_blocked": "Hopp blokkert",
   "startrader.hud.msg_refused": "Forespørsel avslått",
@@ -76,5 +76,6 @@
   "startrader.view.hyper": "Hyperrom",
   "startrader.view.canvas": "Taktisk visning av systemet",
   "startrader.view.unit_u": "u",
-  "startrader.view.unit_ku": "ku"
+  "startrader.view.unit_ku": "ku",
+  "startrader.hud.nav_jump_clear": "Fri for hopp om {dist}"
 }

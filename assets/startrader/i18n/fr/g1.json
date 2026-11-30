@@ -159,5 +159,12 @@
   "startrader.status.stat_distance": "Distance",
   "startrader.status.stat_systems": "Systèmes visités",
   "startrader.status.stat_galaxies": "Galaxies visitées",
-  "startrader.yard.shipwright_role": "Constructeur"
+  "startrader.yard.shipwright_role": "Constructeur",
+  "startrader.status.goals_title": "Objectifs du capitaine",
+  "startrader.status.goals_hide": "Masquer les astuces",
+  "startrader.status.goals_charter": "Charte de la dynastie marchande : {cr}",
+  "startrader.status.goals_tip_buy": "Onglet Marché, touche 1.",
+  "startrader.status.goals_tip_plan": "Carte stellaire, touche 6 : choisis une destination.",
+  "startrader.status.goals_tip_land": "L décolle, P voyage rapide, L atterrit.",
+  "startrader.status.goals_tip_sell": "Vends là où le prix est plus élevé."
 }

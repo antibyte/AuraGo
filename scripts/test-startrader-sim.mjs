@@ -2139,4 +2139,146 @@ await check('sim.dock.prompt', () => {
     assert.equal(ST.sim.landInfo(sim, world), null, 'nothing while the docking runs');
 });
 
+// ---- flight feedback (audit C/D): drop reasons, one cruise rule, jump cancel reasons, resume hint, backup news ----
+
+const msgKeys = (events) => ofType(events, 'msg').map((e) => e.text.key);
+
+await check('sim.flight.cruise_drop_reasons', () => {
+    const cases = [['fire', 'startrader.sim.reason.fire'], ['hit', 'startrader.sim.reason.hit'], ['gravity', 'startrader.sim.reason.gravity'],
+        ['mass_lock', 'startrader.sim.reason.mass_lock'], ['disabled', 'startrader.sim.reason.disabled'], ['docking', 'startrader.sim.cruise.off']];
+    cases.forEach(([reason, key]) => {
+        const { sim } = mk();
+        sim.cruise = true;
+        ST.sim.drain(sim);
+        ST.simFlight.dropCruise(sim, reason);
+        const keys = msgKeys(ST.sim.drain(sim));
+        eq(keys, [key], reason + ' posts exactly one message');
+    });
+    const { sim } = mk();
+    sim.cruise = true;
+    ST.sim.drain(sim);
+    ST.simFlight.dropCruise(sim, 'manual');
+    eq(msgKeys(ST.sim.drain(sim)), [], 'a manual drop is the HUD line only');
+});
+
+await check('sim.flight.cruise_one_rule', () => {
+    const { sim, world, dockId } = mk();
+    const b = sim.bodies.find((x) => x.id === dockId);
+    park(sim, b.x + b.land - 300, b.y, Math.PI, 0, 0);
+    const r = ST.sim.toggleCruise(sim);
+    assert.deepEqual([r.ok, r.reason], [false, 'gravity'], 'refused inside the landing zone');
+    assert.equal(sim.cruise, false);
+    eq(ST.simFlight.cruiseAllowed(sim, sim.ents[0]), { ok: false, reason: 'gravity' });
+    const ev = run(sim, world, 5);
+    assert.equal(ofType(ev, 'cruise').length, 0, 'no engaged/stopped pair');
+    assert.ok(!msgKeys(ev).includes('startrader.sim.cruise.on'));
+    const jp = farFromBodies(sim);
+    park(sim, jp.x, jp.y, 0);
+    assert.equal(ST.sim.toggleCruise(sim).ok, true, 'allowed in open space');
+    sim.ents[0].x = b.x + b.land - 300;
+    sim.ents[0].y = b.y;
+    ST.sim.drain(sim);
+    const ev2 = run(sim, world, 3);
+    assert.ok(ofType(ev2, 'cruise').some((e) => e.on === false && e.reason === 'gravity'), 'the per-tick guard uses the same rule');
+    assert.ok(msgKeys(ev2).includes('startrader.sim.reason.gravity'));
+});
+
+await check('sim.flight.jump_cancel_reasons', () => {
+    const a = mk();
+    a.sim.jump = { charge: 0.5, toS: a.sim.s === 0 ? 1 : 0, gate: false, rate: 1 };
+    ST.sim.drain(a.sim);
+    ST.simFlight.cancelJump(a.sim, 'near_body');
+    eq(msgKeys(ST.sim.drain(a.sim)), ['startrader.sim.reason.near_body']);
+    const b = mk();
+    b.sim.jump = { charge: 0.5, toS: b.sim.s === 0 ? 1 : 0, gate: false, rate: 1 };
+    ST.sim.drain(b.sim);
+    ST.simFlight.cancelJump(b.sim, 'ion');
+    eq(msgKeys(ST.sim.drain(b.sim)), ['startrader.sim.reason.ion']);
+    const c = mk();
+    c.sim.jump = { charge: 0.5, toS: c.sim.s === 0 ? 1 : 0, gate: false, rate: 1 };
+    c.sim.ents[0].disabled = 3;
+    ST.sim.drain(c.sim);
+    ST.simFlight.cancelJump(c.sim, 'disabled');
+    eq(msgKeys(ST.sim.drain(c.sim)), ['startrader.sim.reason.disabled']);
+    // a charge started next to a planet is cancelled by the tick with the near-body reason
+    const d = mk();
+    const jp = farFromBodies(d.sim);
+    park(d.sim, jp.x, jp.y, 0);
+    d.sim.jump = { charge: 0, toS: d.sim.s === 0 ? 1 : 0, gate: false, rate: 1 };
+    const bd = d.sim.bodies[0];
+    d.sim.ents[0].x = bd.x + bd.r + 10;
+    d.sim.ents[0].y = bd.y;
+    ST.sim.drain(d.sim);
+    const ev = run(d.sim, d.world, 3);
+    assert.ok(msgKeys(ev).includes('startrader.sim.reason.near_body'));
+    assert.equal(d.sim.jump, null);
+    // the manual cancel keeps the plain text
+    const e = mk();
+    const jp2 = farFromBodies(e.sim);
+    park(e.sim, jp2.x, jp2.y, 0);
+    e.sim.jump = { charge: 0.5, toS: e.sim.s === 0 ? 1 : 0, gate: false, rate: 1 };
+    ST.sim.drain(e.sim);
+    ST.simFlight.requestJump(e.sim, e.world, e.sim.jump.toS);
+    eq(msgKeys(ST.sim.drain(e.sim)), ['startrader.sim.jump.cancelled']);
+});
+
+await check('sim.travel.resume_hint', () => {
+    const f = trip();
+    f.sim.flags.travelForce = 'derelict';
+    assert.equal(ST.sim.quickTravel(f.sim, f.world).ok, true);
+    const ev = run(f.sim, f.world, 60 * 12);
+    assert.ok(ofType(ev, 'travel').some((e) => e.state === 'drop' && e.enc === 'derelict'));
+    assert.equal(msgKeys(ev).includes('startrader.sim.travel.resume'), false, 'not while the hail is open');
+    if (f.sim.hail) ST.simHails.applyAll(f.sim, f.world, []);
+    ev.push(...run(f.sim, f.world, 60 * 5));
+    const keys = msgKeys(ev);
+    assert.equal(keys.filter((k) => k === 'startrader.sim.travel.resume').length, 1, 'said once');
+    assert.ok(keys.indexOf('startrader.sim.travel.resume') > keys.indexOf('startrader.sim.travel.enc.derelict'), 'after the encounter line');
+    assert.equal(msgKeys(run(f.sim, f.world, 600)).includes('startrader.sim.travel.resume'), false, 'not again');
+    // a plain trip without an encounter says nothing, and a cleared target drops the hint
+    const g = trip();
+    assert.equal(ST.sim.quickTravel(g.sim, g.world).ok, true);
+    assert.equal(msgKeys(run(g.sim, g.world, 60 * 8)).includes('startrader.sim.travel.resume'), false);
+    const h = trip();
+    h.sim.flags.travelForce = 'derelict';
+    ST.sim.quickTravel(h.sim, h.world);
+    run(h.sim, h.world, 60 * 4, IDLE, () => !h.sim.travel);
+    if (h.sim.hail) ST.simHails.applyAll(h.sim, h.world, []);
+    ST.sim.setNav(h.sim, { kind: null });
+    assert.equal(msgKeys(run(h.sim, h.world, 60 * 6)).includes('startrader.sim.travel.resume'), false);
+});
+
+await check('sim.traffic.backup_news', () => {
+    const post = (distance, target) => {
+        const f = shooter();
+        f.sim.info.security = 4;
+        const owner = f.sim.info.owner;
+        const cop = addEnt(f.sim, f.world, { role: 'police', hull: 'lancer', faction: owner, at: atPoint(f.p.x + distance, f.p.y), ai: { state: 'attack', target } });
+        ST.sim.drain(f.sim);
+        const made = ST.simTraffic.backup(f.sim, f.world, cop, ST.rng.fromState(3));
+        assert.ok(made.length > 0, 'backup is called either way');
+        return msgKeys(ST.sim.drain(f.sim)).filter((k) => k === 'startrader.sim.backup_called').length;
+    };
+    const far = ST.sim.H.scanRange(shooter().p) + 5000;
+    assert.equal(post(700, 0), 1, 'near the player');
+    assert.equal(post(far, 0), 0, 'a fight out of scan range stays silent');
+    assert.equal(post(far, 1), 1, 'a call against the player is always news');
+});
+
+await check('sim.flight.cruise_near_gate', () => {
+    const { sim, world, dockId } = mk();
+    const jp = farFromBodies(sim);
+    sim.bodies.push({ id: 'test-gate', kind: 'gate', x: jp.x + 4000, y: jp.y, r: 100, land: 600, dock: false });
+    park(sim, jp.x + 4000 - 500, jp.y, 0);
+    assert.equal(ST.simFlight.cruiseAllowed(sim, sim.ents[0]).ok, true, 'a gate is no gravity well');
+    assert.equal(ST.sim.toggleCruise(sim).ok, true, 'C is accepted 500 u from a gate');
+    const ev = run(sim, world, 5);
+    assert.equal(ofType(ev, 'cruise').filter((e) => e.on === false).length, 0, 'cruise keeps running');
+    assert.equal(sim.cruise, true);
+    const b = sim.bodies.find((x) => x.id === dockId);
+    sim.ents[0].x = b.x + b.land - 300;
+    sim.ents[0].y = b.y;
+    assert.equal(ST.simFlight.cruiseAllowed(sim, sim.ents[0]).reason, 'gravity', 'a planet still blocks');
+});
+
 summary();

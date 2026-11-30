@@ -642,6 +642,85 @@ function flagOf(hud, name) {
     return findAll(hud.root, (n) => n.getAttribute && n.getAttribute('data-flag') === name)[0];
 }
 
+await check('hud-jump-states', HUD, () => {
+    const env = makeEnv();
+    const { hud } = mkHud(env);
+    const world = mkWorld();
+    const sim = mkSim();
+    const jump = () => flagOf(hud, 'jump');
+    const clear = () => byClass(hud.root, 'stt-hud-nav-clear')[0];
+    env.ST.sim.canJump = () => ({ ok: true, reason: null, need: 0 });
+    hud.update(sim, world, { now: 1000, events: [] });
+    assert.equal(jump().getAttribute('data-state'), 'off', 'no course, no jump target');
+    assert.equal(clear().hidden, true);
+    sim.nav = { kind: 'jump', id: 3, x: 12400, y: 0 };
+    hud.update(sim, world, { now: 2000, events: [] });
+    assert.equal(jump().getAttribute('data-state'), 'ready', 'J would start the charge');
+    assert.equal(jump().textContent, 'startrader.hud.flag_jump_idle');
+    env.ST.sim.canJump = () => ({ ok: false, reason: 'near_body', need: 1240 });
+    hud.update(sim, world, { now: 3000, events: [] });
+    assert.equal(jump().getAttribute('data-state'), 'blocked', 'a body is within the clearance');
+    assert.equal(clear().hidden, false);
+    assert.equal(clear().textContent, 'startrader.hud.nav_jump_clear{"dist":"1,240 startrader.hud.unit_u"}');
+    env.ST.sim.canJump = () => ({ ok: false, reason: 'disabled', need: 0 });
+    hud.update(sim, world, { now: 4000, events: [] });
+    assert.equal(jump().getAttribute('data-state'), 'blocked', 'another canJump reason blocks too');
+    assert.equal(clear().hidden, true, 'the distance line is for the clearance only');
+    sim.nav = { kind: null, id: null, x: 0, y: 0 };
+    hud.update(sim, world, { now: 5000, events: [] });
+    assert.equal(jump().getAttribute('data-state'), 'off');
+    sim.nav = { kind: 'jump', id: 3, x: 12400, y: 0 };
+    sim.jump = { charge: 1, toS: 3, gate: false, rate: 1 };
+    hud.update(sim, world, { now: 6000, events: [] });
+    assert.equal(jump().getAttribute('data-state'), 'charging');
+    // a gate target: the fee decides (a pass or enough credits), range does not (J flies to the gate)
+    sim.jump = null;
+    sim.nav = { kind: 'gate', id: null, x: 0, y: 0 };
+    env.ST.sim.canJump = () => ({ ok: true, reason: null, need: 0 });
+    env.ST.world = { galaxy: () => ({}) };
+    env.ST.routes = { gateOf: () => ({ toG: 2 }), gateFee: () => 500 };
+    world.seed = 's';
+    world.player.credits = 100;
+    world.player.passes = { gate: false };
+    hud.update(sim, world, { now: 7000, events: [] });
+    assert.equal(jump().getAttribute('data-state'), 'blocked', 'the fee cannot be paid');
+    world.player.credits = 900;
+    hud.update(sim, world, { now: 8000, events: [] });
+    assert.equal(jump().getAttribute('data-state'), 'ready');
+    world.player.credits = 0;
+    world.player.passes.gate = true;
+    hud.update(sim, world, { now: 9000, events: [] });
+    assert.equal(jump().getAttribute('data-state'), 'ready', 'a pass pays the fee');
+    env.ST.sim.canJump = () => ({ ok: false, reason: 'near_body', need: 900 });
+    hud.update(sim, world, { now: 10000, events: [] });
+    assert.equal(jump().getAttribute('data-state'), 'ready', 'a gate ignores the planet clearance');
+    const css = fs.readFileSync(cssFile, 'utf8');
+    assert.ok(/data-flag="jump"\]\[data-state="blocked"\]/.test(css) && /data-flag="jump"\]\[data-state="ready"\]/.test(css), 'css for the states');
+});
+
+await check('flow-launch-hint-rules', ['flow-logic'], () => {
+    const env = makeEnv({ modules: ['flow-logic'] });
+    const L = env.ST.flowLogic;
+    const world = { flags: {}, player: { stats: { jumps: 0 } } };
+    const course = { nav: { kind: 'jump', id: 2 } };
+    const none = { nav: { kind: null } };
+    assert.equal(L.launchHint(world, none), 'startrader.flow.noCourseHint', 'no course: how to plan one');
+    assert.equal(world.flags.flightHints, undefined, 'that does not use up the first-flights hint');
+    deq([1, 2, 3, 4, 5].map(() => L.launchHint(world, course)), ['startrader.flow.flightHint', 'startrader.flow.flightHint', 'startrader.flow.flightHint', null, null]);
+    assert.equal(world.flags.flightHints, 3);
+    deq([1, 2, 3, 4, 5].map(() => L.launchHint(world, none)), ['startrader.flow.noCourseHint', 'startrader.flow.noCourseHint', 'startrader.flow.noCourseHint', 'startrader.flow.noCourseHint', null]);
+    assert.equal(L.launchHint(world, none), null, 'at most five times in a career');
+    assert.equal(world.flags.noCourseHints, 5);
+    const veteran = { flags: {}, player: { stats: { jumps: 1 } } };
+    assert.equal(L.launchHint(veteran, course), null, 'a game that has jumped needs no key hint');
+    assert.equal(L.launchHint(veteran, none), null, 'nor the no-course line');
+    const a = { m: { state: 'failed' }, title: 'A' };
+    const b = { m: { state: 'active' }, title: 'B' };
+    const c = { m: { state: 'failed' }, title: 'C' };
+    deq(L.failedMissions([a, b, c]).map((x) => x.title), ['A', 'C']);
+    deq(L.failedMissions(null), []);
+});
+
 await check('hud-sos-button', HUD, () => {
     const env = makeEnv();
     const got = [];

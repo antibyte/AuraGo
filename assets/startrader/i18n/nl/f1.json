@@ -169,5 +169,6 @@
   "startrader.pause.resume": "Hervatten",
   "startrader.pause.save": "Spel opslaan",
   "startrader.pause.load": "Spel laden",
-  "startrader.pause.quit": "Naar titelscherm"
+  "startrader.pause.quit": "Naar titelscherm",
+  "startrader.title.brokenSave": "Je laatste opslag kon niet worden gelezen. Open Laden om hem te zien."
 }

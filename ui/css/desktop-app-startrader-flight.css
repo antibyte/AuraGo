@@ -192,6 +192,29 @@
     box-shadow: 0 0 0.9em rgba(111, 227, 255, 0.55);
 }
 
+.stt-app .stt-hud-flag[data-flag="jump"][data-state="ready"][data-on="0"] {
+    color: var(--stt-hud-cyan);
+    border-color: var(--stt-hud-cyan);
+    background: rgba(111, 227, 255, 0.12);
+}
+
+.stt-app .stt-hud-flag[data-flag="jump"][data-state="blocked"][data-on="0"] {
+    color: var(--stt-hud-red);
+    border-color: var(--stt-hud-red);
+    background: rgba(255, 91, 69, 0.1);
+    text-decoration: line-through;
+}
+
+.stt-app .stt-hud-nav-clear {
+    flex: none;
+    font-size: 0.85em;
+    color: var(--stt-hud-red);
+}
+
+.stt-app .stt-hud-nav-clear[hidden] {
+    display: none;
+}
+
 .stt-app .stt-hud-flag[data-flag="warp"][data-on="1"] {
     background: var(--stt-hud-green);
     border-color: var(--stt-hud-green);

@@ -94,5 +94,9 @@
   "startrader.map.radius_value": "{radius} u",
   "startrader.map.hint": "Vyber systém a uvidíš jeho přístavy i ceny, které jsi tam zaznamenal. Dvojklikem otevřeš mapu systému.",
   "startrader.map.keys": "1 2 3 mění mapu. O přepíná překryvy. / hledá. Enter naplánuje trasu, další Enter nastaví kurz. M zavře.",
+  "startrader.map.ship_dist": "Vzdálenost",
+  "startrader.map.ship_eta": "Příchod autopilotem",
+  "startrader.map.dist_value": "{dist} u",
+  "startrader.map.nav_line": "Navigace: {name}",
   "startrader.map.keys_hub": "O přepíná překryvy. / hledá. Enter naplánuje trasu, další Enter nastaví kurz."
 }

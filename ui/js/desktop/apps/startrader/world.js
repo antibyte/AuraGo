@@ -213,6 +213,7 @@
         world.loc.dock = dockId;
         world.loc.pos = null;
         world.flags.lastDock = dockId;
+        if (dockId !== ST.galaxy.startDock(world.seed, world.player.scenario)) world.flags.landedElsewhere = 1;
         const m = world.merchants[dockId];
         if (m && Math.floor(world.day) > Math.floor(m.day)) m.haggled = {};
         ST.economy.remember(world, dock);

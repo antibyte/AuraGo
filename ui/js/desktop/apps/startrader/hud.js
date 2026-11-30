@@ -165,14 +165,17 @@
         const nav = {
             root: mk('div', 'stt-hud-nav stt-hud-panel'), name: mk('span', 'stt-hud-nav-name', ''),
             dist: mk('span', 'stt-hud-nav-dist', ''), eta: mk('span', 'stt-hud-nav-eta', ''),
-            noport: mk('span', 'stt-hud-nav-noport', t('startrader.hud.nav_noport'))
+            noport: mk('span', 'stt-hud-nav-noport', t('startrader.hud.nav_noport')),
+            clear: mk('span', 'stt-hud-nav-clear', '')
         };
         nav.noport.hidden = true;
+        nav.clear.hidden = true;
         nav.root.appendChild(mk('span', 'stt-hud-nav-tag', t('startrader.hud.nav')));
         nav.root.appendChild(nav.name);
         nav.root.appendChild(nav.noport);
         nav.root.appendChild(nav.dist);
         nav.root.appendChild(nav.eta);
+        nav.root.appendChild(nav.clear);
         const flagsRoot = mk('div', 'stt-hud-flags stt-hud-panel');
         const flagEls = {};
         FLAGS.forEach((f) => {
@@ -652,6 +655,45 @@
             setText(nav.eta, time === '--:--' ? '' : fill('startrader.hud.eta', { time }));
         }
 
+        // JUMP flag: off (no course or jump target), blocked (a course is set but the sim's canJump refuses), ready (J starts the charge).
+        // The sim's own canJump is the single source; a body too close adds the distance still to fly to clear it.
+        function writeJump(sim, world) {
+            let state = 'off';
+            let need = 0;
+            if (sim.jump) {
+                state = 'charging';
+            } else {
+                let hop = null;
+                try {
+                    hop = ST.course && ST.course.nextHop ? ST.course.nextHop(world) : null;
+                } catch (e) {
+                    hop = null;
+                }
+                const nv = sim.nav;
+                const gate = (nv && nv.kind === 'gate') || (hop && hop.kind === 'gate');
+                const has = gate || (nv && nv.kind === 'jump') || (hop && hop.kind === 'jump');
+                if (has) {
+                    const cj = ST.sim && ST.sim.canJump ? ST.sim.canJump(sim, world) : { ok: true };
+                    // a gate jump ignores the clearance and flies to the gate when out of range (what J does); it needs the fee or a pass
+                    let ok = cj.ok || (gate && cj.reason === 'near_body');
+                    if (ok && gate && nv && nv.kind !== 'jump') {
+                        try {
+                            const g = ST.routes && ST.world ? ST.routes.gateOf(ST.world.galaxy(world), sim.s) : null;
+                            const pl = world.player;
+                            if (g && !(pl.passes && pl.passes.gate) && pl.credits < ST.routes.gateFee(world.seed, sim.g, g.toG)) ok = false;
+                        } catch (e) {
+                            ok = true;
+                        }
+                    }
+                    state = ok ? 'ready' : 'blocked';
+                    if (state === 'blocked' && cj.reason === 'near_body') need = cj.need;
+                }
+            }
+            setAttr(flagEls.jump, 'data-state', state);
+            setHidden(nav.clear, !(need > 0));
+            setText(nav.clear, need > 0 ? fill('startrader.hud.nav_jump_clear', { dist: dist(Math.ceil(need)) }) : '');
+        }
+
         function navLabel(nv, world) {
             if (nv.kind === 'body') return bodyName(world, nv.id) || t('startrader.hud.unknown');
             return t(nv.kind === 'gate' ? 'startrader.hud.nav_gate' : 'startrader.hud.nav_jump');
@@ -791,6 +833,7 @@
             writeLand(sim, world);
             writeTravel(sim, world);
             writeFlags(sim, p, st);
+            writeJump(sim, world);
             writeLaw(sim, world, now);
             writeWeapons(p);
             writeTarget(sim, world, p, st);

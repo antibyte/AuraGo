@@ -917,9 +917,23 @@ await check('h-screen-smoke', async () => {
     assert.ok(nav, 'set nav in space');
     click(nav);
     eq(calls.nav[0].kind, 'body'); eq(calls.nav[0].id, body.id); eq(Number.isFinite(calls.nav[0].x) && Number.isFinite(calls.nav[0].y), true);
+    // in flight the body card shows the distance and the autopilot time, and the footer names the navigation point
+    sim.bodies = [{ id: body.id, x: 3000, y: 4000, land: 500 }];
+    sim.ents = [{ id: 1, x: 0, y: 0, stats: { speed: 100 } }];
+    sim.nav = { kind: null, id: null, x: 0, y: 0 };
+    mvOpts.onSelect({ kind: 'body', g, s: 0, bodyId: body.id }, false);
+    assert.ok(text(side()).includes(dict['startrader.map.ship_dist']), 'distance row');
+    assert.ok(text(side()).includes('5,000 u') || text(side()).includes('5000 u'), 'distance to the body: 5000 u');
+    assert.ok(text(side()).includes(dict['startrader.map.ship_eta']) && text(side()).includes('00:' + String(Math.round(5000 / (100 * (ST.sim && ST.sim.C ? ST.sim.C.CRUISE_MULT : 1)))).padStart(2, '0')), 'autopilot time at the ship speed, with cruise past its start range');
+    assert.equal(text(find('stt-map__course')[0]), dict['startrader.map.no_course'], 'no nav point yet');
+    sim.nav = { kind: 'body', id: body.id, x: 3000, y: 4000 };
+    mvOpts.onSelect({ kind: 'body', g, s: 0, bodyId: body.id }, false);
+    assert.equal(text(find('stt-map__course')[0]), dict['startrader.map.nav_line'].replace('{name}', body.name), 'footer shows the nav point when no course exists');
+    sim.nav = { kind: null, id: null, x: 0, y: 0 };
     screen.hide();
     screen.show({ from: 'hub', mode: 'system' });
     mvOpts.onSelect({ kind: 'body', g, s: 0, bodyId: body.id }, false);
+    assert.equal(find('stt-map__row').length >= 0 && text(side()).includes(dict['startrader.map.ship_dist']), false, 'no ship distance from the hub');
     assert.equal(buttonByText(dict['startrader.map.set_nav']), undefined, 'no set nav from the hub');
 
     // keys: close and unknown

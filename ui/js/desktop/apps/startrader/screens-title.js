@@ -97,6 +97,8 @@
             labelKey: 'startrader.title.musicBlocked', kind: 'ghost', size: 'sm', icon: { glyph: '♪' }, silent: true,
             onClick: unlockMusic
         });
+        const brokenNote = el('p', { className: 'stt-title__note', text: t('startrader.title.brokenSave'), attrs: { role: 'status' } });
+        brokenNote.hidden = true;
         chip.classList.add('stt-title__music');
         chip.hidden = true;
         const version = el('p', {
@@ -110,7 +112,7 @@
                 logo,
                 el('p', { className: 'stt-title__tagline stt-label', text: t('startrader.title.tagline') }),
                 el('div', { className: 'stt-stripe stt-title__stripe', attrs: { 'aria-hidden': 'true' } }),
-                menu, chip
+                menu, brokenNote, chip
             ]),
             version
         ]);
@@ -175,6 +177,11 @@
             // add, remove or move only what really differs; every other node is left untouched
             Array.prototype.slice.call(menu.children).forEach(function (c) { if (entries.indexOf(c) < 0) menu.removeChild(c); });
             entries.forEach(function (b, i) { if (menu.children[i] !== b) menu.insertBefore(b, menu.children[i] || null); });
+            // a damaged newest save hides Continue (or is passed over by it): say so, the Load list shows the slot
+            const newestBroken = slots.some(function (x) {
+                return x.broken && (!cont || (Number(x.savedAt) || 0) > (Number(cont.savedAt) || 0));
+            });
+            brokenNote.hidden = !newestBroken;
             const st = musicState();
             const blocked = !!(st && st.state === 'blocked');
             if (chip.hidden === blocked) chip.hidden = !blocked;

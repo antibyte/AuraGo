@@ -128,5 +128,10 @@
   "startrader.end.load": "Cargar autoguardado",
   "startrader.end.newgame": "Partida nueva",
   "startrader.end.title": "Título",
-  "startrader.end.keep_flying": "Seguir volando"
+  "startrader.end.keep_flying": "Seguir volando",
+  "startrader.admin.cond_tech": "Tecnología del puerto 8+ o capital de una facción",
+  "startrader.admin.cond_rep": "Reputación 0 o mejor con el dueño del sistema",
+  "startrader.admin.cond_legal": "Sin orden de arresto contra ti",
+  "startrader.admin.cond_debt": "Sin deudas",
+  "startrader.admin.cond_no_credits": "Créditos: {cr}"
 }

@@ -16,7 +16,20 @@
         if (!sim.cruise) return;
         sim.cruise = false;
         H().emit(sim, { type: 'cruise', id: 1, on: false, reason: reason });
-        if (reason !== 'manual' && reason !== 'auto') H().msg(sim, 'startrader.sim.cruise.off');
+        if (reason === 'manual' || reason === 'auto') return;
+        // one message per automatic drop, naming its cause when the sim has a text for it
+        const named = reason === 'fire' || reason === 'hit' || reason === 'gravity' || reason === 'mass_lock' || reason === 'disabled' || reason === 'hostiles';
+        H().msg(sim, named ? 'startrader.sim.reason.' + reason : 'startrader.sim.cruise.off', {}, named ? 'warn' : 'info');
+    }
+
+    // The gravity well of a landable body: cruise cannot run closer than its landing radius (+ margin for the autopilot).
+    function inGravity(sim, ent, margin) {
+        for (let i = 0; i < sim.bodies.length; i++) {
+            const b = sim.bodies[i];
+            if (b.kind === 'gate' || !(b.land > 0)) continue;
+            if (Math.hypot(b.x - ent.x, b.y - ent.y) < b.land + (margin || 0)) return true;
+        }
+        return false;
     }
 
     function cruiseAllowed(sim, ent) {
@@ -25,6 +38,7 @@
             if (ent.flags.docking) return { ok: false, reason: 'docking' };
             if (sim.jump) return { ok: false, reason: 'charging' };
             if (ST.sim.massLocked(sim)) return { ok: false, reason: 'mass_lock' };
+            if (inGravity(sim, ent, 0)) return { ok: false, reason: 'gravity' };
             return { ok: true, reason: null };
         }
         const lock = C().MASS_LOCK;
@@ -120,10 +134,7 @@
 
     // Why the autopilot must not cruise now: inside a gravity well, or another ship in the path (a ram at cruise speed kills).
     function cruiseBlock(sim, p) {
-        for (let i = 0; i < sim.bodies.length; i++) {
-            const b = sim.bodies[i];
-            if (b.land > 0 && Math.hypot(b.x - p.x, b.y - p.y) < b.land + 200) return 'gravity';
-        }
+        if (inGravity(sim, p, 200)) return 'gravity';
         const speed = Math.hypot(p.vx, p.vy);
         const reach = Math.max(C().CRUISE_CLEAR, 3 * speed);
         const ux = speed > 1 ? p.vx / speed : Math.cos(p.heading);
@@ -286,7 +297,9 @@
         if (!sim.jump) return;
         sim.jump = null;
         H().emit(sim, { type: 'charge', id: 1, state: 'cancel', need: null, reason: reason });
-        H().msg(sim, 'startrader.sim.jump.cancelled');
+        const named = reason === 'near_body' || reason === 'ion' || reason === 'disabled' || reason === 'gate_far';
+        if (named) H().msg(sim, 'startrader.sim.reason.' + reason, {}, 'warn');
+        else H().msg(sim, 'startrader.sim.jump.cancelled');
     }
 
     function jumpTick(sim) {
@@ -495,12 +508,8 @@
 
     function playerGuards(sim, p) {
         if (!sim.cruise) return;
-        if (p.disabled > 0) return dropCruise(sim, 'disabled');
-        if (ST.sim.massLocked(sim)) return dropCruise(sim, 'mass_lock');
-        for (let i = 0; i < sim.bodies.length; i++) {
-            const b = sim.bodies[i];
-            if (b.land > 0 && Math.hypot(b.x - p.x, b.y - p.y) < b.land) return dropCruise(sim, 'gravity');
-        }
+        const c = cruiseAllowed(sim, p);
+        if (!c.ok && c.reason !== 'docking' && c.reason !== 'charging') dropCruise(sim, c.reason);
     }
 
     function npcTimers(sim, e) {

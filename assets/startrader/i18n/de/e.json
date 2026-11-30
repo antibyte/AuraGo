@@ -73,5 +73,6 @@
   "startrader.sim.role.civ": "Zivilist",
   "startrader.sim.stance.hostile": "Feindlich",
   "startrader.sim.stance.neutral": "Neutral",
-  "startrader.sim.stance.friendly": "Freundlich"
+  "startrader.sim.stance.friendly": "Freundlich",
+  "startrader.sim.travel.resume": "Schnellreise unterbrochen. Drücke P zum Fortfahren."
 }

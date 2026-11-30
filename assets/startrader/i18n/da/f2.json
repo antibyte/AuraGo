@@ -72,5 +72,20 @@
   "startrader.market.fuel": "Brændstof {have}/{cap} · {price} cr pr. enhed",
   "startrader.market.fillUp": "Fyld op",
   "startrader.market.refuelled": "Tankede {n} brændstof for {cr}.",
-  "startrader.market.empty": "Intet at handle med her."
+  "startrader.market.empty": "Intet at handle med her.",
+  "startrader.flow.loadDirty": "Hente denne fil? Handler siden din sidste landing går tabt.",
+  "startrader.hub.noTab.shipyard": "Intet skibsværft i denne havn",
+  "startrader.hub.noTab.outfitter": "Ingen udstyrshandler i denne havn",
+  "startrader.hub.noTab.cantina": "Ingen cantina i denne havn",
+  "startrader.hub.noTab.admin": "Intet forvaltningskontor i denne havn",
+  "startrader.hub.step.buy": "Køb varer, der er billige her",
+  "startrader.hub.step.plan": "Planlæg en rute på stjernekortet",
+  "startrader.hub.step.land": "Flyv til en anden havn og land",
+  "startrader.hub.step.sell": "Sælg varer med fortjeneste",
+  "startrader.hub.nextStep": "Næste: {step}",
+  "startrader.hub.noCourse": "Ingen kurs lagt · Stjernekort (6)",
+  "startrader.market.marginTip": "Fortjeneste pr. enhed ved salg i {place}",
+  "startrader.market.cheapest": "Billigst set: {cr} i {place} ({ago})",
+  "startrader.market.haggleDone": "Du kan kun prutte om hver vare én gang pr. besøg.",
+  "startrader.market.tankFull": "Tanken er fuld."
 }

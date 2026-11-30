@@ -128,5 +128,10 @@
   "startrader.end.load": "Wczytaj autozapis",
   "startrader.end.newgame": "Nowa gra",
   "startrader.end.title": "Tytuł",
-  "startrader.end.keep_flying": "Leć dalej"
+  "startrader.end.keep_flying": "Leć dalej",
+  "startrader.admin.cond_tech": "Technologia portu 8+ lub stolica frakcji",
+  "startrader.admin.cond_rep": "Pozycja u właściciela układu co najmniej 0",
+  "startrader.admin.cond_legal": "Brak nakazu aresztowania wobec ciebie",
+  "startrader.admin.cond_debt": "Brak długu",
+  "startrader.admin.cond_no_credits": "Kredyty: {cr}"
 }

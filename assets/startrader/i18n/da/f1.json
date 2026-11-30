@@ -169,5 +169,6 @@
   "startrader.pause.resume": "Fortsæt",
   "startrader.pause.save": "Gem spil",
   "startrader.pause.load": "Hent spil",
-  "startrader.pause.quit": "Til titelskærm"
+  "startrader.pause.quit": "Til titelskærm",
+  "startrader.title.brokenSave": "Din seneste gemte fil kunne ikke læses. Åbn Hent for at se den."
 }

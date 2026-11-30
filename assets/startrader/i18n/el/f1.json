@@ -169,5 +169,6 @@
   "startrader.pause.resume": "Συνέχεια",
   "startrader.pause.save": "Αποθήκευση",
   "startrader.pause.load": "Φόρτωση",
-  "startrader.pause.quit": "Έξοδος στον τίτλο"
+  "startrader.pause.quit": "Έξοδος στον τίτλο",
+  "startrader.title.brokenSave": "Η τελευταία αποθήκευσή σου δεν μπόρεσε να διαβαστεί. Άνοιξε το Φόρτωση για να τη δεις."
 }

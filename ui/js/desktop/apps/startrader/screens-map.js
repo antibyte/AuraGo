@@ -782,7 +782,7 @@
         function cards() {
             if (!cardSet) {
                 cardSet = ST.mapSide.build({
-                    ctx: ctx, E: E, el: el, T: T, F: F, num: num, head: sideHead, body: sideBody, repaints: repaints,
+                    ctx: ctx, sim: function () { return sim; }, E: E, el: el, T: T, F: F, num: num, head: sideHead, body: sideBody, repaints: repaints,
                     iconCanvas: iconCanvas, emblemCanvas: emblemCanvas, pips: pips, kv: kv, section: section
                 });
             }

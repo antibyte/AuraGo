@@ -73,5 +73,6 @@
   "startrader.sim.role.civ": "Civile",
   "startrader.sim.stance.hostile": "Ostile",
   "startrader.sim.stance.neutral": "Neutrale",
-  "startrader.sim.stance.friendly": "Amichevole"
+  "startrader.sim.stance.friendly": "Amichevole",
+  "startrader.sim.travel.resume": "Viaggio rapido interrotto. Premi P per proseguire."
 }

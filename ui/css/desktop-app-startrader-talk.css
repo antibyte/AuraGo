@@ -1419,3 +1419,10 @@
 .stt-app.stt-h-short .stt-comm__choices { gap: 5px; }
 .stt-app.stt-h-short .stt-choice { padding: 5px 12px 5px 8px; gap: 10px; }
 .stt-app.stt-h-short .stt-comm__foot { padding-block: 6px; }
+
+/* charter conditions */
+.stt-app .stt-adm__conds { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 12px; }
+.stt-app .stt-adm__cond { display: flex; gap: 6px; opacity: .85; }
+.stt-app .stt-adm__cond--ok { opacity: .6; }
+.stt-app .stt-adm__cond--ok > :first-child { color: var(--stt-good); }
+.stt-app .stt-adm .stt-btn.stt-is-disabled { opacity: .45; cursor: not-allowed; }

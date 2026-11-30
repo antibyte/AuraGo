@@ -72,5 +72,20 @@
   "startrader.market.fuel": "Καύσιμο {have}/{cap} · {price} cr ανά μονάδα",
   "startrader.market.fillUp": "Γέμισμα",
   "startrader.market.refuelled": "Φόρτωσες {n} μονάδες καυσίμου για {cr}.",
-  "startrader.market.empty": "Δεν υπάρχει τίποτα προς εμπόριο εδώ."
+  "startrader.market.empty": "Δεν υπάρχει τίποτα προς εμπόριο εδώ.",
+  "startrader.flow.loadDirty": "Να φορτωθεί αυτή η αποθήκευση; Οι συναλλαγές από την τελευταία προσγείωση θα χαθούν.",
+  "startrader.hub.noTab.shipyard": "Δεν υπάρχει ναυπηγείο σε αυτό το λιμάνι",
+  "startrader.hub.noTab.outfitter": "Δεν υπάρχει εξοπλιστήριο σε αυτό το λιμάνι",
+  "startrader.hub.noTab.cantina": "Δεν υπάρχει καντίνα σε αυτό το λιμάνι",
+  "startrader.hub.noTab.admin": "Δεν υπάρχει γραφείο διοίκησης σε αυτό το λιμάνι",
+  "startrader.hub.step.buy": "Αγόρασε αγαθά που είναι φθηνά εδώ",
+  "startrader.hub.step.plan": "Σχεδίασε διαδρομή στον χάρτη άστρων",
+  "startrader.hub.step.land": "Πέτα σε άλλο λιμάνι και προσγειώσου",
+  "startrader.hub.step.sell": "Πούλησε αγαθά με κέρδος",
+  "startrader.hub.nextStep": "Επόμενο: {step}",
+  "startrader.hub.noCourse": "Δεν έχει οριστεί πορεία · Χάρτης άστρων (6)",
+  "startrader.market.marginTip": "Κέρδος ανά μονάδα αν πουληθεί: {place}",
+  "startrader.market.cheapest": "Φθηνότερη τιμή που είδες: {cr} – {place} ({ago})",
+  "startrader.market.haggleDone": "Μπορείς να παζαρέψεις κάθε αγαθό μία φορά ανά επίσκεψη.",
+  "startrader.market.tankFull": "Η δεξαμενή είναι γεμάτη."
 }

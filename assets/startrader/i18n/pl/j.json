@@ -53,7 +53,7 @@
   "startrader.hud.msg_alarm": "Ostrzeżenie: wykryto zagrożenie",
   "startrader.hud.msg_cruise_on": "Napęd przelotowy włączony",
   "startrader.hud.msg_cruise_off": "Napęd przelotowy wyłączony",
-  "startrader.hud.msg_low_fuel": "Kończy się paliwo",
+  "startrader.hud.msg_low_fuel": "Mało paliwa. Zatankuj w porcie albo naciśnij G, aby wezwać handlarza paliwem.",
   "startrader.hud.msg_dock_denied": "Dokowanie odmówione",
   "startrader.hud.msg_jump_blocked": "Skok zablokowany",
   "startrader.hud.msg_refused": "Prośba odrzucona",
@@ -76,5 +76,6 @@
   "startrader.view.hyper": "Hiperprzestrzeń",
   "startrader.view.canvas": "Widok taktyczny układu",
   "startrader.view.unit_u": "u",
-  "startrader.view.unit_ku": "ku"
+  "startrader.view.unit_ku": "ku",
+  "startrader.hud.nav_jump_clear": "Skok możliwy za {dist}"
 }

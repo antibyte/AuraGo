@@ -73,5 +73,6 @@
   "startrader.sim.role.civ": "民間人",
   "startrader.sim.stance.hostile": "敵対",
   "startrader.sim.stance.neutral": "中立",
-  "startrader.sim.stance.friendly": "友好"
+  "startrader.sim.stance.friendly": "友好",
+  "startrader.sim.travel.resume": "クイックトラベルが中断されました。Pキーで再開します。"
 }

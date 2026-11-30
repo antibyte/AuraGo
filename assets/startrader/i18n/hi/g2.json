@@ -128,5 +128,10 @@
   "startrader.end.load": "ऑटोसेव लोड करें",
   "startrader.end.newgame": "नया खेल",
   "startrader.end.title": "शीर्षक",
-  "startrader.end.keep_flying": "उड़ते रहें"
+  "startrader.end.keep_flying": "उड़ते रहें",
+  "startrader.admin.cond_tech": "बंदरगाह तकनीक 8+ या गुट की राजधानी",
+  "startrader.admin.cond_rep": "सिस्टम मालिक के साथ साख 0 या बेहतर",
+  "startrader.admin.cond_legal": "आपके विरुद्ध कोई वारंट नहीं",
+  "startrader.admin.cond_debt": "कोई कर्ज़ नहीं",
+  "startrader.admin.cond_no_credits": "क्रेडिट: {cr}"
 }

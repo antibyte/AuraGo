@@ -1164,3 +1164,6 @@
 .stt-app:has(.stt-overlay.stt-status):has(.stt-toast-layer > .stt-toast) .stt-overlay.stt-status .stt-status-head { margin-bottom: 40px; }
 .stt-app:has(.stt-hub) .stt-toast-layer { align-items: flex-end; padding: 14px min(300px, 24%) 0 12px; gap: 6px; }
 .stt-app:has(.stt-hub) .stt-toast { padding: 5px 12px; min-width: 200px; max-width: min(340px, 100%); font-size: 13px; }
+
+.stt-app .stt-title__note { margin: 0; font-size: 13px; color: var(--stt-warn); }
+.stt-app .stt-title__note[hidden] { display: none; }

@@ -53,7 +53,7 @@
   "startrader.hud.msg_alarm": "Προσοχή: εντοπίστηκε απειλή",
   "startrader.hud.msg_cruise_on": "Κινητήρας κρουαζιέρας ενεργός",
   "startrader.hud.msg_cruise_off": "Κινητήρας κρουαζιέρας ανενεργός",
-  "startrader.hud.msg_low_fuel": "Το καύσιμο τελειώνει",
+  "startrader.hud.msg_low_fuel": "Χαμηλό καύσιμο. Ανεφοδιάσου σε λιμάνι ή πάτα G για να καλέσεις έμπορο με καύσιμα.",
   "startrader.hud.msg_dock_denied": "Η πρόσδεση απορρίφθηκε",
   "startrader.hud.msg_jump_blocked": "Το άλμα αποκλείστηκε",
   "startrader.hud.msg_refused": "Το αίτημα απορρίφθηκε",
@@ -76,5 +76,6 @@
   "startrader.view.hyper": "Υπερχώρος",
   "startrader.view.canvas": "Τακτική προβολή του συστήματος",
   "startrader.view.unit_u": "u",
-  "startrader.view.unit_ku": "ku"
+  "startrader.view.unit_ku": "ku",
+  "startrader.hud.nav_jump_clear": "Ελεύθερο για άλμα σε {dist}"
 }

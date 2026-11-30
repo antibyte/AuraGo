@@ -208,9 +208,11 @@
         function loadSlot(slot) {
             const key = String(slot);
             if (SLOTS.indexOf(key) < 0 || !canLoad() || S.state === 'hyper' || S.state === 'boot') return false;
-            if (S.state === 'space') {
+            // in flight everything since the last landing is lost; in the hub the trades since the last save are
+            if (S.state === 'space' || (S.state === 'hub' && S.dirty)) {
+                const msgKey = S.state === 'space' ? 'startrader.flow.loadInSpace' : 'startrader.flow.loadDirty';
                 S.holds += 1;
-                S.track(kit.confirm({ titleKey: 'startrader.flow.loadTitle', message: { key: 'startrader.flow.loadInSpace', params: {} } })
+                S.track(kit.confirm({ titleKey: 'startrader.flow.loadTitle', message: { key: msgKey, params: {} } })
                     .then((ok) => {
                         S.holds -= 1;
                         if (ok && !S.disposed) doLoad(key);

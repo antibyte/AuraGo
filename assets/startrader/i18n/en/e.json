@@ -73,5 +73,6 @@
   "startrader.sim.role.civ": "Civilian",
   "startrader.sim.stance.hostile": "Hostile",
   "startrader.sim.stance.neutral": "Neutral",
-  "startrader.sim.stance.friendly": "Friendly"
+  "startrader.sim.stance.friendly": "Friendly",
+  "startrader.sim.travel.resume": "Quick travel interrupted. Press P to go on."
 }

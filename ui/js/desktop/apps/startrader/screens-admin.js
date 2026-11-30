@@ -137,7 +137,7 @@
             insurance: { active: active, until: active ? until : null, price: prices.insurance },
             marque: marqueRows(world, dock, owner),
             gate: { owned: !!(player.passes && player.passes.gate), price: prices.gatePass },
-            charter: { price: prices.charter, affordable: !!priced && (player.credits | 0) >= prices.charter },
+            charter: { price: prices.charter, affordable: !!priced && (player.credits | 0) >= prices.charter, checks: dock ? ST.player.charterChecks(world, dock) : [] },
             prices: prices,
             forgeKey: forgeKey,
             forge: { available: !!quote.available, cost: quote.cost | 0 },
@@ -552,7 +552,13 @@
             ]);
         }
 
-        function buyCharter() {
+        function buyCharter(checks) {
+            const unmet = (checks || []).find(function (x) { return !x.ok; });
+            if (unmet) {
+                G().play(ctx, 'ui.error');
+                kit.toast(G().reasonText(ctx, unmet.key), 'warn');
+                return;
+            }
             const priced = ST.player.prices(ctx.world(), ctx.dock());
             if (!priced) {
                 kit.toast(t('startrader.reason.generic'), 'warn');
@@ -574,13 +580,28 @@
 
         function charterCard(m) {
             const c = m.charter;
+            const open = c.checks.some(function (x) { return !x.ok; });
+            const conds = el('ul', { className: 'stt-adm__conds' }, c.checks.map(function (x) {
+                const label = x.key === 'no_credits'
+                    ? fill('startrader.admin.cond_no_credits', { cr: { cr: c.price } })
+                    : t('startrader.admin.cond_' + x.key);
+                return el('li', { className: ['stt-adm__cond', x.ok ? 'stt-adm__cond--ok' : null], attrs: { 'data-cond': x.key } }, [
+                    el('span', { text: String.fromCodePoint(x.ok ? 0x2713 : 0x25cb), attrs: { 'aria-hidden': 'true' } }),
+                    el('span', { text: label })
+                ]);
+            }));
+            const buy = kit.button({
+                labelKey: 'startrader.admin.buy', kind: 'primary', size: 'md',
+                onClick: function () { buyCharter(c.checks); }
+            });
+            // locked, it stays clickable and says which condition is open
+            buy.classList.toggle('stt-is-disabled', open);
+            if (open) buy.setAttribute('aria-disabled', 'true');
             return card('charter', 'startrader.admin.charter', [
                 el('p', { className: 'stt-adm__big stt-adm__big--charter' }, [kit.creditsEl(c.price)]),
                 note(t('startrader.admin.charter_note'), 'stt-adm__dim'),
-                kit.button({
-                    labelKey: 'startrader.admin.buy', kind: 'primary', size: 'md', disabled: !c.affordable,
-                    onClick: buyCharter
-                })
+                conds,
+                buy
             ]);
         }
 

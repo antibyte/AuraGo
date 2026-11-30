@@ -73,5 +73,6 @@
   "startrader.sim.role.civ": "Πολίτης",
   "startrader.sim.stance.hostile": "Εχθρική",
   "startrader.sim.stance.neutral": "Ουδέτερη",
-  "startrader.sim.stance.friendly": "Φιλική"
+  "startrader.sim.stance.friendly": "Φιλική",
+  "startrader.sim.travel.resume": "Το γρήγορο ταξίδι διακόπηκε. Πάτα P για να συνεχίσεις."
 }

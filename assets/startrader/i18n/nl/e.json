@@ -73,5 +73,6 @@
   "startrader.sim.role.civ": "Burger",
   "startrader.sim.stance.hostile": "Vijandig",
   "startrader.sim.stance.neutral": "Neutraal",
-  "startrader.sim.stance.friendly": "Vriendelijk"
+  "startrader.sim.stance.friendly": "Vriendelijk",
+  "startrader.sim.travel.resume": "Snelle reis onderbroken. Druk op P om door te gaan."
 }

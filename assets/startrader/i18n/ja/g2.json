@@ -128,5 +128,10 @@
   "startrader.end.load": "オートセーブをロード",
   "startrader.end.newgame": "新しい経歴",
   "startrader.end.title": "タイトル",
-  "startrader.end.keep_flying": "飛び続ける"
+  "startrader.end.keep_flying": "飛び続ける",
+  "startrader.admin.cond_tech": "港の技術レベル8以上、または勢力の首都",
+  "startrader.admin.cond_rep": "星系の支配者との評判が0以上",
+  "startrader.admin.cond_legal": "あなたへの手配がない",
+  "startrader.admin.cond_debt": "借金がない",
+  "startrader.admin.cond_no_credits": "クレジット: {cr}"
 }

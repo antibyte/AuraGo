@@ -722,3 +722,37 @@
         100% { transform: translateY(0); opacity: 1; }
     }
 }
+
+/* next step / no-course hint in the footer: one line, ellipsis, opens the matching tab */
+.stt-app .stt-hub__hint {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 400px;
+    padding: 3px 10px;
+    border: 1px solid var(--stt-line);
+    border-radius: 12px;
+    background: rgba(243, 231, 201, .06);
+    font-family: var(--stt-font-mono);
+    font-size: 12px;
+    color: var(--stt-teal);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.stt-app .stt-hub__hint[hidden] { display: none; }
+.stt-app .stt-hub__hint:hover { background: rgba(243, 231, 201, .14); }
+.stt-app .stt-hub__hint:focus-visible { outline: 2px solid var(--stt-amber-hi); outline-offset: 2px; }
+.stt-app .stt-hub__hint-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stt-app.stt-w-compact .stt-hub__hint { max-width: 100%; flex: 1 1 140px; }
+
+/* trade bar: cheapest seen elsewhere and the reason a purchase is impossible */
+.stt-app .stt-market__cheap[hidden],
+.stt-app .stt-market__why[hidden] { display: none; }
+.stt-app .stt-market__cheap { min-height: 0; }
+.stt-app .stt-market__why { font-size: 12px; color: var(--stt-warn); }
+.stt-app .stt-hub.stt-is-tight .stt-market__cheap { display: none; }
+.stt-app .stt-btn.stt-is-disabled { opacity: .45; cursor: not-allowed; }
+.stt-app .stt-btn.stt-is-disabled:hover { filter: none; }
+/* the news ticker gives way before the hint does */
+.stt-app .stt-hub__foot .stt-hub__ticker { flex-shrink: 4; }

@@ -14,5 +14,7 @@
   "startrader.flow.replaceAutoBroken": "Your autosave cannot be read. Starting a new career overwrites it. Your numbered slots are not touched.",
   "startrader.flow.otherWindow": "StarTrader is already running in another window",
   "startrader.flow.otherWindowHint": "Two windows would write over each other's saves. Close the other window, or go back to it.",
-  "startrader.flow.otherWindowShow": "Show that window"
+  "startrader.flow.otherWindowShow": "Show that window",
+  "startrader.flow.noCourseHint": "No course set. Plan one on the star map (M), or quick travel to a port here with P.",
+  "startrader.flow.missionFailed": "Mission failed: {title}"
 }

@@ -169,5 +169,6 @@
   "startrader.pause.resume": "Fortsätt",
   "startrader.pause.save": "Spara spel",
   "startrader.pause.load": "Läs in spel",
-  "startrader.pause.quit": "Till titelbilden"
+  "startrader.pause.quit": "Till titelbilden",
+  "startrader.title.brokenSave": "Din senaste sparfil gick inte att läsa. Öppna Läs in för att se den."
 }

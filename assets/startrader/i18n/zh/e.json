@@ -73,5 +73,6 @@
   "startrader.sim.role.civ": "平民",
   "startrader.sim.stance.hostile": "敌对",
   "startrader.sim.stance.neutral": "中立",
-  "startrader.sim.stance.friendly": "友好"
+  "startrader.sim.stance.friendly": "友好",
+  "startrader.sim.travel.resume": "快速旅行已中断。按P继续。"
 }

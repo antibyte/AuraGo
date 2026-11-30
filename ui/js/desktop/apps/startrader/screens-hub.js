@@ -20,6 +20,19 @@
         };
     }
 
+    // The text key that says why a tab is closed at this port.
+    function closedKey(id) {
+        return 'startrader.hub.noTab.' + id;
+    }
+
+    // The tab a first step points at (the footer hint opens it).
+    const STEP_TAB = { buy: 'market', plan: 'map', land: 'status', sell: 'market' };
+
+    function openStep(world) {
+        const steps = safe(() => ST.player.firstSteps(world), []);
+        return steps.find((x) => !x.done) || null;
+    }
+
     function securityDots(level) {
         const n = Math.max(0, Math.min(DOT_COUNT, Math.round(Number(level) || 0)));
         const out = [];
@@ -293,12 +306,19 @@
             const items = TABS.map((id, i) => ({
                 id: id, labelKey: (compact ? 'startrader.hub.tabShort.' : 'startrader.hub.tab.') + id, hotkey: String(i + 1), disabled: !avail[id]
             }));
-            tabsWidget = kit.tabs({ items: items, value: tabId, onChange: (id) => ctx.actions.tab(id) });
+            tabsWidget = kit.tabs({
+                items: items, value: tabId, onChange: (id) => ctx.actions.tab(id), onBlocked: (id) => closedToast(id)
+            });
             const buttons = tabsWidget.root.querySelectorAll('[role="tab"]');
             TABS.forEach((id, i) => {
-                if (!avail[id] && buttons[i]) kit.tooltip(buttons[i], { key: 'startrader.hub.closed', params: {} });
+                if (!avail[id] && buttons[i]) kit.tooltip(buttons[i], { key: closedKey(id), params: {} });
             });
             tabHost.replaceChildren(tabsWidget.root);
+        }
+
+        function closedToast(id) {
+            if (ctx.sfx && typeof ctx.sfx.play === 'function') safe(() => ctx.sfx.play('error'), null);
+            kit.toast({ key: closedKey(id), params: {} }, 'warn');
         }
 
         function switchTab(id, params) {
@@ -336,12 +356,18 @@
                 on: { click: () => ctx.actions.tab('status', { section: 'news' }) }
             }, [el('span', { className: 'stt-label', text: t('startrader.hub.news') }), tickerText]);
             const hop = el('span', { className: 'stt-hub__hop' });
+            const hintText = el('span', { className: 'stt-hub__hint-text' });
+            const hint = el('button', {
+                className: 'stt-hub__hint', attrs: { type: 'button' }, signal: ctx.signal,
+                on: { click: () => { if (hint.dataset.tab) ctx.actions.tab(hint.dataset.tab, hint.dataset.tab === 'status' ? { section: 'ship' } : undefined); } }
+            }, [hintText]);
+            hint.hidden = true;
             const launch = kit.button({
                 kind: 'primary', size: 'lg', labelKey: 'startrader.hub.launch', hotkey: 'L', onClick: () => ctx.actions.launch()
             });
             launch.classList.add('stt-hub__launch');
-            foot.replaceChildren(credits, cargo, fuel, ticker, hop, launch);
-            footer = { credits: credits, cargoBar: cargoBar, fuelBar: fuelBar, tickerText: tickerText, ticker: ticker, hop: hop };
+            foot.replaceChildren(credits, cargo, fuel, ticker, hop, hint, launch);
+            footer = { credits: credits, cargoBar: cargoBar, fuelBar: fuelBar, tickerText: tickerText, ticker: ticker, hop: hop, hint: hint, hintText: hintText };
         }
 
         function hopText(world) {
@@ -368,6 +394,30 @@
             const hop = hopText(world);
             footer.hop.textContent = hop;
             footer.hop.hidden = !hop;
+            updateHint(world, !!hop);
+        }
+
+        // Without a course the slot of the next hop teaches the next step, or points at the star map.
+        function updateHint(world, hasHop) {
+            const hint = footer.hint;
+            let text = '';
+            let tab = '';
+            const course = safe(() => ctx.actions.course(), null);
+            // a set course always has the slot: its hop text, or nothing when it ends here
+            if (!hasHop && !course) {
+                const step = world.flags && world.flags.tipsOff ? null : openStep(world);
+                if (step) {
+                    text = fill('startrader.hub.nextStep', { step: t('startrader.hub.step.' + step.id) });
+                    tab = STEP_TAB[step.id];
+                } else {
+                    text = t('startrader.hub.noCourse');
+                    tab = 'map';
+                }
+            }
+            footer.hintText.textContent = text;
+            hint.title = text;
+            hint.dataset.tab = tab;
+            hint.hidden = !text;
         }
 
         // ---- screen ----
@@ -453,6 +503,7 @@
             const n = /^[1-7]$/.test(ev.key) ? Number(ev.key) - 1 : -1;
             if (n >= 0) {
                 if (avail[TABS[n]]) ctx.actions.tab(TABS[n]);
+                else closedToast(TABS[n]);
                 return true;
             }
             if (ev.key === 'l' || ev.key === 'L') {
@@ -487,5 +538,5 @@
         return { root: rootEl, show: show, hide: hide, refresh: refresh, key: key, resize: resize, frame: frame, dispose: dispose, current: () => tabId };
     }
 
-    ST.screens.hub = { create: create, TABS: TABS, available: available, securityDots: securityDots };
+    ST.screens.hub = { create: create, TABS: TABS, available: available, closedKey: closedKey, securityDots: securityDots };
 })(typeof window !== 'undefined' ? window : globalThis);

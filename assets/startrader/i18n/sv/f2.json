@@ -72,5 +72,20 @@
   "startrader.market.fuel": "Bränsle {have}/{cap} · {price} cr per enhet",
   "startrader.market.fillUp": "Fyll på",
   "startrader.market.refuelled": "Tankade {n} bränsle för {cr}.",
-  "startrader.market.empty": "Inget att handla med här."
+  "startrader.market.empty": "Inget att handla med här.",
+  "startrader.flow.loadDirty": "Läsa in den här sparningen? Affärer sedan din senaste landning går förlorade.",
+  "startrader.hub.noTab.shipyard": "Inget skeppsvarv i den här hamnen",
+  "startrader.hub.noTab.outfitter": "Ingen utrustare i den här hamnen",
+  "startrader.hub.noTab.cantina": "Ingen cantina i den här hamnen",
+  "startrader.hub.noTab.admin": "Inget förvaltningskontor i den här hamnen",
+  "startrader.hub.step.buy": "Köp varor som är billiga här",
+  "startrader.hub.step.plan": "Planera en rutt på stjärnkartan",
+  "startrader.hub.step.land": "Flyg till en annan hamn och landa",
+  "startrader.hub.step.sell": "Sälj varor med vinst",
+  "startrader.hub.nextStep": "Nästa: {step}",
+  "startrader.hub.noCourse": "Ingen kurs satt · Stjärnkarta (6)",
+  "startrader.market.marginTip": "Vinst per enhet vid försäljning i {place}",
+  "startrader.market.cheapest": "Billigast sett: {cr} i {place} ({ago})",
+  "startrader.market.haggleDone": "Du kan bara pruta om varje vara en gång per besök.",
+  "startrader.market.tankFull": "Tanken är full."
 }

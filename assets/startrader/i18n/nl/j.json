@@ -53,7 +53,7 @@
   "startrader.hud.msg_alarm": "Waarschuwing: dreiging gedetecteerd",
   "startrader.hud.msg_cruise_on": "Kruisaandrijving ingeschakeld",
   "startrader.hud.msg_cruise_off": "Kruisaandrijving uitgeschakeld",
-  "startrader.hud.msg_low_fuel": "Brandstof raakt op",
+  "startrader.hud.msg_low_fuel": "Brandstof laag. Tank bij in een haven, of druk op G om een handelaar met brandstof te roepen.",
   "startrader.hud.msg_dock_denied": "Aanmeren geweigerd",
   "startrader.hud.msg_jump_blocked": "Sprong geblokkeerd",
   "startrader.hud.msg_refused": "Verzoek geweigerd",
@@ -76,5 +76,6 @@
   "startrader.view.hyper": "Hyperruimte",
   "startrader.view.canvas": "Tactisch beeld van het stelsel",
   "startrader.view.unit_u": "eh",
-  "startrader.view.unit_ku": "ku"
+  "startrader.view.unit_ku": "ku",
+  "startrader.hud.nav_jump_clear": "Sprong vrij over {dist}"
 }

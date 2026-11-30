@@ -53,7 +53,7 @@
   "startrader.hud.msg_alarm": "Pozor: zjištěna hrozba",
   "startrader.hud.msg_cruise_on": "Plavební pohon zapnut",
   "startrader.hud.msg_cruise_off": "Plavební pohon vypnut",
-  "startrader.hud.msg_low_fuel": "Palivo dochází",
+  "startrader.hud.msg_low_fuel": "Dochází palivo. Natankuj v přístavu, nebo stiskni G a přivolej obchodníka s palivem.",
   "startrader.hud.msg_dock_denied": "Dokování zamítnuto",
   "startrader.hud.msg_jump_blocked": "Skok zablokován",
   "startrader.hud.msg_refused": "Žádost zamítnuta",
@@ -76,5 +76,6 @@
   "startrader.view.hyper": "Hyperprostor",
   "startrader.view.canvas": "Taktický pohled na systém",
   "startrader.view.unit_u": "u",
-  "startrader.view.unit_ku": "ku"
+  "startrader.view.unit_ku": "ku",
+  "startrader.hud.nav_jump_clear": "Volno ke skoku za {dist}"
 }

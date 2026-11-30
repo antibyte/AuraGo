@@ -94,5 +94,9 @@
   "startrader.map.radius_value": "{radius} u",
   "startrader.map.hint": "Wybierz układ, by zobaczyć jego porty i widziane tam ceny. Dwuklik otwiera mapę układu.",
   "startrader.map.keys": "1 2 3 zmieniają mapę. O przełącza nakładki. / szuka. Enter planuje trasę, ponowny Enter ustawia kurs. M zamyka.",
+  "startrader.map.ship_dist": "Dystans",
+  "startrader.map.ship_eta": "Dotarcie autopilotem",
+  "startrader.map.dist_value": "{dist} u",
+  "startrader.map.nav_line": "Nawigacja: {name}",
   "startrader.map.keys_hub": "O przełącza nakładki. / szuka. Enter planuje trasę, ponowny Enter ustawia kurs."
 }

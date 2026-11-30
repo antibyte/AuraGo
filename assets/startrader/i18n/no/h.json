@@ -94,5 +94,9 @@
   "startrader.map.radius_value": "{radius} u",
   "startrader.map.hint": "Velg et system for å se havnene og prisene du har sett der. Dobbeltklikk for å åpne systemkartet.",
   "startrader.map.keys": "1 2 3 bytter kart. O blar gjennom lagene. / søker. Enter planlegger en rute, Enter igjen setter kursen. M lukker.",
+  "startrader.map.ship_dist": "Avstand",
+  "startrader.map.ship_eta": "Autopilot-ankomst",
+  "startrader.map.dist_value": "{dist} u",
+  "startrader.map.nav_line": "Navigasjon: {name}",
   "startrader.map.keys_hub": "O blar gjennom lagene. / søker. Enter planlegger en rute, Enter igjen setter kursen."
 }

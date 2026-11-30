@@ -53,7 +53,7 @@
   "startrader.hud.msg_alarm": "警告：发现威胁",
   "startrader.hud.msg_cruise_on": "巡航引擎已启动",
   "startrader.hud.msg_cruise_off": "巡航引擎已关闭",
-  "startrader.hud.msg_low_fuel": "燃料告急",
+  "startrader.hud.msg_low_fuel": "燃料不足。请在港口补给，或按G呼叫燃料商人。",
   "startrader.hud.msg_dock_denied": "停靠被拒",
   "startrader.hud.msg_jump_blocked": "跃迁受阻",
   "startrader.hud.msg_refused": "请求被拒",
@@ -76,5 +76,6 @@
   "startrader.view.hyper": "超空间",
   "startrader.view.canvas": "星系战术视图",
   "startrader.view.unit_u": "u",
-  "startrader.view.unit_ku": "ku"
+  "startrader.view.unit_ku": "ku",
+  "startrader.hud.nav_jump_clear": "{dist}后可跳跃"
 }

@@ -14,5 +14,7 @@
   "startrader.flow.replaceAutoBroken": "Ta sauvegarde automatique est illisible. Commencer une nouvelle carrière l’écrase. Tes emplacements numérotés ne sont pas touchés.",
   "startrader.flow.otherWindow": "StarTrader tourne déjà dans une autre fenêtre",
   "startrader.flow.otherWindowHint": "Deux fenêtres écraseraient mutuellement leurs sauvegardes. Ferme l’autre fenêtre, ou retourne-y.",
-  "startrader.flow.otherWindowShow": "Afficher cette fenêtre"
+  "startrader.flow.otherWindowShow": "Afficher cette fenêtre",
+  "startrader.flow.noCourseHint": "Aucun cap. Trace-en un sur la carte stellaire (M) ou fais un voyage rapide vers un port d’ici avec P.",
+  "startrader.flow.missionFailed": "Mission échouée : {title}"
 }

@@ -159,5 +159,12 @@
   "startrader.status.stat_distance": "距离",
   "startrader.status.stat_systems": "到访星系",
   "startrader.status.stat_galaxies": "到访银河",
-  "startrader.yard.shipwright_role": "造船师"
+  "startrader.yard.shipwright_role": "造船师",
+  "startrader.status.goals_title": "船长的目标",
+  "startrader.status.goals_hide": "隐藏提示",
+  "startrader.status.goals_charter": "贸易王朝特许状：{cr}",
+  "startrader.status.goals_tip_buy": "市场标签页，按1键。",
+  "startrader.status.goals_tip_plan": "星图，按6键：选择目的地。",
+  "startrader.status.goals_tip_land": "L起飞，P快速旅行，L着陆。",
+  "startrader.status.goals_tip_sell": "到价格更高的地方出售。"
 }

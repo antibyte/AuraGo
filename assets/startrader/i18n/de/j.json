@@ -53,7 +53,7 @@
   "startrader.hud.msg_alarm": "Warnung: Bedrohung erkannt",
   "startrader.hud.msg_cruise_on": "Reisetempo aktiv",
   "startrader.hud.msg_cruise_off": "Reisetempo aus",
-  "startrader.hud.msg_low_fuel": "Treibstoff wird knapp",
+  "startrader.hud.msg_low_fuel": "Treibstoff knapp. Tanke in einem Hafen oder drücke G, um einen Händler mit Treibstoff zu rufen.",
   "startrader.hud.msg_dock_denied": "Andocken verweigert",
   "startrader.hud.msg_jump_blocked": "Sprung blockiert",
   "startrader.hud.msg_refused": "Anfrage abgelehnt",
@@ -76,5 +76,6 @@
   "startrader.view.hyper": "Hyperraum",
   "startrader.view.canvas": "Taktische Ansicht des Systems",
   "startrader.view.unit_u": "u",
-  "startrader.view.unit_ku": "ku"
+  "startrader.view.unit_ku": "ku",
+  "startrader.hud.nav_jump_clear": "Sprung frei in {dist}"
 }

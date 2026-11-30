@@ -14,5 +14,7 @@
   "startrader.flow.replaceAutoBroken": "Tvé automatické uložení nelze přečíst. Zahájením nové kariéry se přepíše. Číslované pozice zůstanou nedotčeny.",
   "startrader.flow.otherWindow": "StarTrader už běží v jiném okně",
   "startrader.flow.otherWindowHint": "Dvě okna by si navzájem přepisovala uložení. Zavři druhé okno, nebo se k němu vrať.",
-  "startrader.flow.otherWindowShow": "Zobrazit to okno"
+  "startrader.flow.otherWindowShow": "Zobrazit to okno",
+  "startrader.flow.noCourseHint": "Kurz není nastaven. Naplánuj ho na hvězdné mapě (M) nebo se tu rychle přesuň do přístavu klávesou P.",
+  "startrader.flow.missionFailed": "Mise selhala: {title}"
 }

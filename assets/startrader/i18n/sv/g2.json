@@ -128,5 +128,10 @@
   "startrader.end.load": "Läs in autosparning",
   "startrader.end.newgame": "Nytt spel",
   "startrader.end.title": "Titelbild",
-  "startrader.end.keep_flying": "Flyg vidare"
+  "startrader.end.keep_flying": "Flyg vidare",
+  "startrader.admin.cond_tech": "Hamnens teknik 8+ eller en fraktions huvudstad",
+  "startrader.admin.cond_rep": "Anseende hos systemets ägare 0 eller bättre",
+  "startrader.admin.cond_legal": "Ingen arresteringsorder mot dig",
+  "startrader.admin.cond_debt": "Inga skulder",
+  "startrader.admin.cond_no_credits": "Krediter: {cr}"
 }

@@ -46,6 +46,21 @@ numbered slots are not touched.
 | Normal | If the ship has an escape pod, the pod saves your career: you wake up at your last port in your insured hull or in a Sparrow, and two days pass. Without a pod the ship is lost, and you can load the autosave if there is one. |
 | Hard | Iron man. You cannot save by hand, and quitting in flight counts as a loss. An escape pod saves your career as on Normal: you wake up at your last port in your insured hull or in a Sparrow. Without a pod a lost ship ends the career. |
 
+### First steps
+
+A new career shows its next step in the footer of the hub. The steps are:
+
+1. Buy goods that are cheap here.
+2. Plan a route on the star map.
+3. Fly to another port and land there.
+4. Sell goods at a profit.
+
+Click the step to open the matching tab. The Ship tab (7) lists these steps under **Captain's goals**, together
+with the long goal, the Trade Dynasty charter, its conditions and your progress. **Hide tips** there switches the
+footer hints off.
+
+Without open steps and without a course, the footer says **No course set** and opens the star map.
+
 ## The hub and the dock screens
 
 When you dock, you enter the hub. Its seven tabs open with the keys **1** to **7**, in this order:
@@ -58,7 +73,9 @@ When you dock, you enter the hub. Its seven tabs open with the keys **1** to **7
 | 4 | Cantina | Talk to the bartender, hear rumours, take missions |
 | 5 | Admin | Legal standing, fines, bank, insurance, bounties, letters of marque, gate pass, charter |
 | 6 | Map | The star map: plan routes, see the galaxy, the universe and the prices |
-| 7 | Status | Your ship, cargo, missions, news, log and ranks |
+| 7 | Ship | Your ship, cargo, missions, news, log and ranks |
+
+A tab that this port does not offer is greyed out. Pressing its key or clicking it tells you which service is missing.
 
 **L** launches the ship. **Esc** opens the pause menu, and **F1** opens the help. Docked actions cost no
 time; flying and jumping take time.
@@ -84,6 +101,14 @@ up. Your own trades move the stock, so no route stays profitable forever.
   3 points.
 - **Tax.** Governments tax trade. The tax adds to the buy price, up to 12 per cent. Selling is not taxed.
 - **Tastes.** Some merchants like or dislike certain goods, which moves their price for those goods.
+
+Prices you have seen at other ports are remembered. The trade bar shows the best sell price you have seen elsewhere
+and the cheapest buy price you have seen, each with its port and the age of the price. A goods card shows the profit
+per unit, marked with ◆, when a port you know pays at least 10 per cent more than this port's buy price. A Trade
+Computer remembers every port of a system when you arrive there, and it hears news from farther away.
+
+A greyed-out button tells you why when you click it: not enough credits, hold full, no stock, illegal here, already
+haggled, or tank full. The reason for not being able to buy is also shown in the trade bar.
 
 ### Legal goods, restricted goods and illegal goods
 
@@ -150,7 +175,9 @@ The admin office belongs to the faction that owns the system. Its tabs cover:
 - **Letters of marque**: offered only while this faction is at war.
 - **Insurance**: a policy for 30 days (see Death and insurance).
 - **Gate pass**: lets you travel through the jump gates between galaxies without paying the gate fee. Sold at ports of a high tech level.
-- **Trade Dynasty charter**: the goal of the game (see The long goal).
+- **Trade Dynasty charter**: the goal of the game (see The long goal). The charter card lists its conditions: port tech
+  level 8 or a faction capital, a standing of 0 or better with the system owner, no warrant against you, no debt and
+  enough credits. It marks which ones you meet.
 
 ### Star map
 
@@ -162,10 +189,15 @@ further apart, and the legend says so. Double stars are drawn with their compani
 can no longer fly, for example after it has bought a hull with a shorter range, is planned again or dropped, and
 the game says so.
 
+In flight, the side panel of the system map shows the distance to the selected world and an estimated autopilot time.
+After you set a navigation point, the panel names it.
+
 ## Flying
 
 You fly in the real-time space view after you launch. The ship keeps drifting a little, like an arcade craft,
-so turn early and brake before you arrive.
+so turn early and brake before you arrive. If you launch without a course, the game reminds you to plan one on the
+star map (**M**), or to quick-travel to a port in the system with **P**. The low-fuel warning reminds you that **G**
+calls a trader for fuel.
 
 The 2D and the 3D view show the same scene: the same sky colour for each system, the same damage smoke, the same
 drifting wrecks and explosion sizes, and far ships as dots in the colour of their stance. The radar is north-up in
@@ -235,12 +267,14 @@ the view, the time warp, hail, dock, jump, autopilot, cruise, board, target and 
 ### Quick travel, cruise, time warp and autopilot
 
 - **Quick travel (P)** flies you in a short flash to the selected body, the gate or the jump point. Now and then an
-  encounter interrupts it on the way (a trader, a patrol, a pirate, a distress call or a derelict); after it, press P
-  again. Quick travel is refused while a hostile ship is near, while a pirate is within your sensor range (about
+  encounter interrupts it on the way (a trader, a patrol, a pirate, a distress call or a derelict). The game says so.
+  Press P again to go on. Quick travel is refused while a hostile ship is near, while a pirate is within your sensor range (about
   6 000 units), during a hail, a docking or a jump charge. Then P lets the autopilot fly instead. On arrival, press L
   to land.
 - **Cruise (C)** multiplies your speed by eight while no hostile is within the mass-lock range of about 1 500 units.
-  Cruise stops when a hostile comes near, when you dock, when you jump or when your ship is disabled.
+  Cruise stops when a hostile comes near, when you dock, when you jump or when your ship is disabled. When cruise
+  stops by itself, the game says why: weapons fired, ship hit, the gravity well of a planet, a mass lock by a hostile
+  ship, or systems disabled. Pressing C inside a planet's landing zone is refused, and the game says why.
 - **Time warp (X)** runs the clock at four times the speed. It is refused while a hostile ship is within
   about 5 000 units, while a shot other than a bolt is aimed at you, while an alarm is up, while a ship is
   hailing you, while you are docking or charging a jump, and while your ship is disabled.
@@ -265,6 +299,10 @@ A jump takes you to another system of the same galaxy.
 4. The jump costs fuel and days. The days are one plus the distance divided by 40. The hyperlanes of a galaxy
    connect its systems into one network, and a lane always works, whatever the drive range; its fuel is charged for
    at most 60 units of distance. Other jumps need the distance within your drive's range.
+
+The **JUMP** mark on the flight display shows whether you can jump. It is dim without a course. It is red while
+something blocks the jump, for example a planet closer than 2 500 units; the navigation panel then shows how far you
+still have to fly. It is lit when **J** will start the charge. A cancelled jump names its cause.
 
 The hyperspace tunnel lasts about three seconds. Refuel at a port before you go far.
 
@@ -374,7 +412,8 @@ card warns you.
 The kinds of mission are courier, cargo supply, passenger, bounty hunt, smuggling run, escort, rescue, blockade
 run, privateer contract, pirate raid and reconnaissance. Some missions are three-step chains, for example
 following a missing freighter. Each mission has its own reputation effect for success and for failure. You can
-also abandon a mission.
+also abandon a mission. A mission that fails, for example because its deadline has passed, is announced with a
+message. The log records it too.
 
 ## Reputation, factions and ranks
 
@@ -387,7 +426,7 @@ faction may declare war, make peace, sign a trade pact or an alliance, or lose a
 changes the prices of the goods it needs. The news tells you about each change.
 
 Your ranks follow your career: the trade rank grows with your lifetime profit, and the combat rank with your
-kills. The status tab shows both, and the log records what happened.
+kills. The Ship tab shows both, and the log records what happened.
 
 ## Ships and equipment
 
@@ -446,11 +485,13 @@ Your career is saved in the browser. There are four slots:
 - **Slots 1, 2 and 3** are written by hand from the pause menu in the hub. On Hard, only the autosave exists.
 
 A slot that cannot be read is shown as damaged. You can delete it, but you cannot load it, and Continue never picks it.
+If your newest save cannot be read, the title screen says so and points you to Load.
 
 Only one StarTrader window runs the game at a time. A second window shows a card with a button that brings the first
 window to the front. Closing the window during a flight asks first, with the same question as Quit to title.
 
-Loading a save during flight asks first. On Hard, a career cannot be loaded while it is running; a career that
+Loading a save during flight asks first. Loading a save from the pause menu while docked asks first when you have
+unsaved trades since your last landing. On Hard, a career cannot be loaded while it is running; a career that
 was quit in flight counts as a loss when it is loaded again.
 
 ## Settings

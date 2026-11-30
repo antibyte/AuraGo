@@ -96,7 +96,6 @@
         let lastMood = -1;
         let portraitDirty = true;
         let unsubArt = null;
-        let skill = false;
         let speech = { full: '', shown: 0, talkUntil: 0 };
         const cards = new Map();
         const allCards = new Map();
@@ -129,9 +128,11 @@
         const tradeName = el('h3', { className: 'stt-h2 stt-market__trade-name' });
         const tradeInfo = el('p', { className: 'stt-market__trade-info' });
         const tradeBest = el('p', { className: 'stt-market__best' });
+        const tradeCheap = el('p', { className: 'stt-market__best stt-market__cheap' });
+        const tradeWhy = el('p', { className: 'stt-market__why' });
         const stepper = kit.stepper({ value: 1, min: 1, max: 1, labelKey: 'startrader.market.quantity', onChange: (v) => { qty = v; updateTotals(); } });
-        const maxBtn = kit.button({ kind: 'ghost', size: 'sm', labelKey: 'startrader.ui.max', hotkey: 'X', onClick: () => setQty(limits().maxBuy) });
-        const allBtn = kit.button({ kind: 'ghost', size: 'sm', labelKey: 'startrader.ui.all', hotkey: 'A', onClick: () => setQty(limits().maxSell) });
+        const maxBtn = kit.button({ kind: 'ghost', size: 'sm', labelKey: 'startrader.ui.max', hotkey: 'X', onClick: () => maxQty('buy') });
+        const allBtn = kit.button({ kind: 'ghost', size: 'sm', labelKey: 'startrader.ui.all', hotkey: 'A', onClick: () => maxQty('sell') });
         const totalEl = el('span', { className: 'stt-market__total' });
         const buyBtn = kit.button({ kind: 'primary', size: 'md', labelKey: 'startrader.ui.buy', hotkey: 'B', onClick: () => trade('buy') });
         const sellBtn = kit.button({ kind: 'secondary', size: 'md', labelKey: 'startrader.ui.sell', hotkey: 'S', onClick: () => trade('sell') });
@@ -141,7 +142,7 @@
         const fuelText = el('span', { className: 'stt-market__fuel-text' });
         const fuelBtn = kit.button({ kind: 'secondary', size: 'sm', labelKey: 'startrader.market.fillUp', onClick: () => refuel() });
         const trade$ = el('section', { className: 'stt-market__trade' }, [
-            el('div', { className: 'stt-market__trade-head' }, [tradeIcon, el('div', { className: 'stt-market__trade-text' }, [tradeName, tradeInfo, tradeBest])]),
+            el('div', { className: 'stt-market__trade-head' }, [tradeIcon, el('div', { className: 'stt-market__trade-text' }, [tradeName, tradeInfo, tradeBest, tradeCheap, tradeWhy])]),
             el('div', { className: 'stt-market__trade-act' }, [
                 stepper.root, maxBtn, allBtn, el('span', { className: 'stt-label', text: t('startrader.market.total') }), totalEl, buyBtn, sellBtn, haggleBtn, noSell
             ]),
@@ -174,8 +175,10 @@
         const dock = () => ctx.dock();
         const play = (name) => { if (ctx.sfx) ctx.sfx.play(name); };
         const rowOf = (id) => rows.find((r) => r.id === id) || null;
+        // A locked control looks locked but stays clickable: the click explains why (the same text as the keyboard path).
         const lock = (btn, off) => {
-            btn.disabled = off;
+            btn.disabled = false;
+            btn.classList.toggle('stt-is-disabled', !!off);
             if (off) btn.setAttribute('aria-disabled', 'true');
             else btn.removeAttribute('aria-disabled');
         };
@@ -292,11 +295,26 @@
             return r.stock < 0.5 * r.eq ? 'low' : (r.stock > 1.5 * r.eq ? 'high' : 'mid');
         }
 
-        function bestFor(id) {
+        // The best remembered price at another port (what the player has seen; the Trade Computer adds whole systems on arrival).
+        function bestFor(id, side) {
             const w = world();
-            if (!skill) return null;
-            const list = ST.economy.bestKnown(w, id, 'sell') || [];
-            return list[0] || null;
+            const d = dock();
+            if (!w) return null;
+            const list = ST.economy.bestKnown(w, id, side || 'sell') || [];
+            return list.find((e) => !d || e.dockId !== d.id) || null;
+        }
+
+        function placeName(b) {
+            const pl = b ? ST.galaxy.dock(world().seed, b.dockId) : null;
+            return pl ? pl.name : '';
+        }
+
+        // The margin per unit when the good is bought here and sold at the best remembered port; null below 10 % of the price here.
+        function marginOf(r) {
+            if (r.qty > 0 || !r.legality || !r.legality.canBuy || r.buy <= 0) return null;
+            const b = bestFor(r.id, 'sell');
+            if (!b || b.price - r.buy < 0.1 * r.buy) return null;
+            return { margin: b.price - r.buy, best: b };
         }
 
         function makeCard(r) {
@@ -343,16 +361,21 @@
                 c.hold.textContent = fill('startrader.market.hold', { qty: r.qty, avg: avg }).replace(/ /g, nb) + (reserved ? ' · ' + reserved : '');
                 c.hint.textContent = fmt.signed(profit);
                 c.hint.dataset.tone = profit >= 0 ? 'good' : 'bad';
+                c.hint.title = '';
             } else {
                 c.hold.textContent = reserved;
-                c.hint.textContent = '';
+                const m = marginOf(r);
+                c.hint.textContent = m ? fmt.signed(m.margin) + ' ' + String.fromCodePoint(0x25c6) : '';
+                c.hint.title = m ? fill('startrader.market.marginTip', { place: placeName(m.best) }) : '';
+                if (m) c.hint.dataset.tone = 'good';
+                else delete c.hint.dataset.tone;
             }
             const kids = [];
             const state = r.legality ? r.legality.state : 'legal';
             if (state && state !== 'legal') kids.push(kit.badge(t('startrader.legal.' + state), state === 'illegal' || state === 'embargo' ? 'bad' : 'amber'));
             if (r.hot > 0) kids.push(kit.badge(t('startrader.market.hot'), 'bad'));
             c.badges.replaceChildren.apply(c.badges, kids);
-            const b = bestFor(r.id);
+            const b = bestFor(r.id, 'sell');
             c.best.hidden = !(b && b.price >= r.buy * 1.25);
             c.btn.classList.toggle('stt-is-held', r.qty > 0);
             c.btn.classList.toggle('stt-is-off', r.room !== room);
@@ -392,7 +415,6 @@
             const d = dock();
             if (!w || !d) return;
             rows = rowsFor(w, d, room, filter);
-            skill = (ST.ships.stats(w.player.ship) || {}).trade > 0;
             const keys = rows.map((r) => r.id);
             const key = d.id + '|' + room + '|' + filter;
             if (force || key !== gridKey || !sameKeys(keys, rowKeys)) {
@@ -452,12 +474,17 @@
                 parts.push(r.qty > 0 ? fill('startrader.market.hold', { qty: r.qty, avg: avg }) : fill('startrader.market.stock', { n: fmt.num(Math.floor(r.stock)) }));
                 if (r.marked > 0) parts.push(reservedNote(r));
                 tradeInfo.textContent = parts.join(' · ');
-                const b = bestFor(r.id);
-                const place = b ? ST.galaxy.dock(w.seed, b.dockId) : null;
-                tradeBest.textContent = b ? fill('startrader.market.bestSell', { cr: { cr: b.price }, place: place ? place.name : '', ago: fmt.ago(b.day, w.day) }) : '';
+                const b = bestFor(r.id, 'sell');
+                tradeBest.textContent = b ? fill('startrader.market.bestSell', { cr: { cr: b.price }, place: placeName(b), ago: fmt.ago(b.day, w.day) }) : '';
+                const c = l.canBuy ? bestFor(r.id, 'buy') : null;
+                const cheaper = c && c.price < r.buy;
+                tradeCheap.textContent = cheaper ? fill('startrader.market.cheapest', { cr: { cr: c.price }, place: placeName(c), ago: fmt.ago(c.day, w.day) }) : '';
+                tradeCheap.hidden = !cheaper;
             } else {
                 tradeInfo.textContent = '';
                 tradeBest.textContent = '';
+                tradeCheap.textContent = '';
+                tradeCheap.hidden = true;
             }
             stepper.setMax(Math.max(l.maxBuy, l.maxSell, 1));
             qty = Math.min(Math.max(1, qty), Math.max(l.maxBuy, l.maxSell, 1));
@@ -470,6 +497,9 @@
             const haggled = rec && rec.haggled ? rec.haggled[selected] : undefined;
             lock(haggleBtn, !r || haggled !== undefined || !(l.canBuy || l.canSell));
             noSell.hidden = !(r && r.qty > 0 && !l.canSell);
+            const why = r && l.maxBuy === 0 ? buyReason(l) : null;
+            tradeWhy.textContent = why ? reasonString(why) : '';
+            tradeWhy.hidden = !why;
             updateTotals();
             updateFuel();
         }
@@ -487,11 +517,55 @@
 
         // ---- actions ----
 
-        function reasonToast(reason) {
+        function reasonString(reason) {
             const g = ST.screensG;
             const key = 'startrader.reason.' + (reason || 'generic');
-            const text = g && typeof g.reasonText === 'function' ? g.reasonText(ctx, reason, {}) : (t(key) === key ? t('startrader.reason.generic') : t(key));
-            ctx.kit.toast(text, 'warn');
+            return g && typeof g.reasonText === 'function' ? g.reasonText(ctx, reason, {}) : (t(key) === key ? t('startrader.reason.generic') : t(key));
+        }
+
+        function reasonToast(reason) {
+            ctx.kit.toast(reasonString(reason), 'warn');
+        }
+
+        function keyToast(key) {
+            ctx.kit.toast({ key: key, params: {} }, 'warn');
+        }
+
+        // Why nothing can be bought of the selected good (null when something can): the same reasons the trade itself gives.
+        function buyReason(l) {
+            const w = world();
+            const d = dock();
+            const r = l.row;
+            if (!w || !d || !r) return null;
+            if (!l.canBuy) {
+                const why = r.legality ? r.legality.reason : null;
+                return why && why !== 'no_demand' ? why : (r.room !== room ? 'illegal' : 'tech');
+            }
+            const q = ST.economy.quote(w, d, r.id, 1, 'buy');
+            return q && !q.ok ? q.reason : null;
+        }
+
+        function sellReason(l) {
+            const w = world();
+            const d = dock();
+            const r = l.row;
+            if (!w || !d || !r) return null;
+            const q = ST.economy.quote(w, d, r.id, 1, 'sell');
+            if (q && !q.ok) return q.reason;
+            return !l.canSell ? 'no_demand' : null;
+        }
+
+        // Max and All: a locked one says why instead of doing nothing.
+        function maxQty(side) {
+            const l = limits();
+            const n = side === 'buy' ? l.maxBuy : l.maxSell;
+            if (n > 0) {
+                setQty(n);
+                return;
+            }
+            if (!l.row) return;
+            play('error');
+            reasonToast(side === 'buy' ? buyReason(l) : sellReason(l));
         }
 
         function trade(side) {
@@ -518,10 +592,17 @@
             const w = world();
             const d = dock();
             if (!w || !d || !selected) return;
+            const l = limits();
+            if (!l.canBuy && !l.canSell) {
+                play('error');
+                reasonToast(buyReason(l) || 'illegal');
+                return;
+            }
             const h = ST.economy.haggle(w, d, selected);
             if (!h || !h.ok || !h.outcome) {
                 play('error');
-                reasonToast(h && h.reason);
+                if (h && h.reason === 'done') keyToast('startrader.market.haggleDone');
+                else reasonToast(h && h.reason);
                 return;
             }
             say('haggle_' + h.outcome);
@@ -535,6 +616,11 @@
             const d = dock();
             if (!w || !d) return;
             const stats = ST.ships.stats(w.player.ship);
+            if (w.player.ship.fuel >= stats.fuel - 1e-6) {
+                play('error');
+                keyToast('startrader.market.tankFull');
+                return;
+            }
             const r = ST.player.refuel(w, d, stats.fuel - w.player.ship.fuel);
             if (r && r.units > 0) {
                 ctx.kit.toast({ key: 'startrader.market.refuelled', params: { n: r.units, cr: { cr: r.paid } } }, 'good');
@@ -686,8 +772,8 @@
             else if (k === 'b' || k === 'B') trade('buy');
             else if (k === 's' || k === 'S') trade('sell');
             else if (k === 'h' || k === 'H') haggle();
-            else if (k === 'x' || k === 'X') setQty(limits().maxBuy);
-            else if (k === 'a' || k === 'A') setQty(limits().maxSell);
+            else if (k === 'x' || k === 'X') maxQty('buy');
+            else if (k === 'a' || k === 'A') maxQty('sell');
             else if (k === 'r' || k === 'R') toggleRoom();
             else return false;
             return true;

@@ -301,6 +301,10 @@
             }
             function activate(id) {
                 const it = items.find(function (x) { return x.id === id; });
+                if (it && it.disabled && typeof p.onBlocked === 'function') {
+                    p.onBlocked(id);
+                    return;
+                }
                 if (!it || it.disabled || id === value) return;
                 value = id;
                 play('tab');

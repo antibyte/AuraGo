@@ -159,5 +159,12 @@
   "startrader.status.stat_distance": "Sträcka",
   "startrader.status.stat_systems": "Besökta system",
   "startrader.status.stat_galaxies": "Besökta galaxer",
-  "startrader.yard.shipwright_role": "Skeppsbyggare"
+  "startrader.yard.shipwright_role": "Skeppsbyggare",
+  "startrader.status.goals_title": "Kaptenens mål",
+  "startrader.status.goals_hide": "Dölj tips",
+  "startrader.status.goals_charter": "Handelsdynastistadga: {cr}",
+  "startrader.status.goals_tip_buy": "Fliken Marknad, tangent 1.",
+  "startrader.status.goals_tip_plan": "Stjärnkarta, tangent 6: välj ett mål.",
+  "startrader.status.goals_tip_land": "L lyfter, P snabbreser, L landar.",
+  "startrader.status.goals_tip_sell": "Sälj där priset är högre."
 }

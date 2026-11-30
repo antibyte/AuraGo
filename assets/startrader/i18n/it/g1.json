@@ -159,5 +159,12 @@
   "startrader.status.stat_distance": "Distanza",
   "startrader.status.stat_systems": "Sistemi visitati",
   "startrader.status.stat_galaxies": "Galassie visitate",
-  "startrader.yard.shipwright_role": "Capocantiere"
+  "startrader.yard.shipwright_role": "Capocantiere",
+  "startrader.status.goals_title": "Obiettivi del capitano",
+  "startrader.status.goals_hide": "Nascondi consigli",
+  "startrader.status.goals_charter": "Carta della Dinastia Commerciale: {cr}",
+  "startrader.status.goals_tip_buy": "Scheda Mercato, tasto 1.",
+  "startrader.status.goals_tip_plan": "Mappa stellare, tasto 6: scegli una meta.",
+  "startrader.status.goals_tip_land": "L decolla, P viaggio rapido, L atterra.",
+  "startrader.status.goals_tip_sell": "Vendi dove il prezzo è più alto."
 }

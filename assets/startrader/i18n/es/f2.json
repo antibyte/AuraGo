@@ -72,5 +72,20 @@
   "startrader.market.fuel": "Combustible {have}/{cap} · {price} cr por unidad",
   "startrader.market.fillUp": "Llenar",
   "startrader.market.refuelled": "Cargadas {n} unidades de combustible por {cr}.",
-  "startrader.market.empty": "Aquí no hay nada que comerciar."
+  "startrader.market.empty": "Aquí no hay nada que comerciar.",
+  "startrader.flow.loadDirty": "¿Cargar esta partida? Se perderán los tratos desde tu último aterrizaje.",
+  "startrader.hub.noTab.shipyard": "No hay astillero en este puerto",
+  "startrader.hub.noTab.outfitter": "No hay tienda de equipamiento en este puerto",
+  "startrader.hub.noTab.cantina": "No hay cantina en este puerto",
+  "startrader.hub.noTab.admin": "No hay oficina de administración en este puerto",
+  "startrader.hub.step.buy": "Compra bienes baratos aquí",
+  "startrader.hub.step.plan": "Planifica una ruta en el mapa estelar",
+  "startrader.hub.step.land": "Vuela a otro puerto y aterriza",
+  "startrader.hub.step.sell": "Vende bienes con beneficio",
+  "startrader.hub.nextStep": "Siguiente: {step}",
+  "startrader.hub.noCourse": "Sin rumbo · Mapa estelar (6)",
+  "startrader.market.marginTip": "Beneficio por unidad si se vende en {place}",
+  "startrader.market.cheapest": "Más barato visto: {cr} en {place} ({ago})",
+  "startrader.market.haggleDone": "Solo puedes regatear cada bien una vez por visita.",
+  "startrader.market.tankFull": "El depósito está lleno."
 }

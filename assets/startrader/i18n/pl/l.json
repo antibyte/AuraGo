@@ -14,5 +14,7 @@
   "startrader.flow.replaceAutoBroken": "Twojego autozapisu nie da się odczytać. Rozpoczęcie nowej kariery go nadpisze. Numerowane sloty pozostaną nietknięte.",
   "startrader.flow.otherWindow": "StarTrader jest już uruchomiony w innym oknie",
   "startrader.flow.otherWindowHint": "Dwa okna nadpisywałyby sobie nawzajem zapisy. Zamknij drugie okno albo wróć do niego.",
-  "startrader.flow.otherWindowShow": "Pokaż tamto okno"
+  "startrader.flow.otherWindowShow": "Pokaż tamto okno",
+  "startrader.flow.noCourseHint": "Brak kursu. Zaplanuj go na mapie gwiazd (M) albo szybko poleć do portu tutaj klawiszem P.",
+  "startrader.flow.missionFailed": "Misja nieudana: {title}"
 }

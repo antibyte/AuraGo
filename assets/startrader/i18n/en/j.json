@@ -53,7 +53,7 @@
  "startrader.hud.msg_alarm": "Warning: threat detected",
  "startrader.hud.msg_cruise_on": "Cruise drive engaged",
  "startrader.hud.msg_cruise_off": "Cruise drive disengaged",
- "startrader.hud.msg_low_fuel": "Fuel running low",
+ "startrader.hud.msg_low_fuel": "Fuel low. Refuel at a port, or press G to call a trader for fuel.",
  "startrader.hud.msg_dock_denied": "Docking denied",
  "startrader.hud.msg_jump_blocked": "Jump blocked",
  "startrader.hud.msg_refused": "Request refused",
@@ -76,5 +76,6 @@
  "startrader.view.hyper": "Hyperspace",
  "startrader.view.canvas": "Tactical view of the system",
  "startrader.view.unit_u": "u",
- "startrader.view.unit_ku": "ku"
+ "startrader.view.unit_ku": "ku",
+ "startrader.hud.nav_jump_clear": "Jump clear in {dist}"
 }

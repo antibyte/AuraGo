@@ -53,7 +53,7 @@
   "startrader.hud.msg_alarm": "Aviso: amenaza detectada",
   "startrader.hud.msg_cruise_on": "Motor de crucero activado",
   "startrader.hud.msg_cruise_off": "Motor de crucero desactivado",
-  "startrader.hud.msg_low_fuel": "Combustible bajo",
+  "startrader.hud.msg_low_fuel": "Combustible bajo. Reposta en un puerto o pulsa G para llamar a un comerciante que venda combustible.",
   "startrader.hud.msg_dock_denied": "Atraque denegado",
   "startrader.hud.msg_jump_blocked": "Salto bloqueado",
   "startrader.hud.msg_refused": "Petición rechazada",
@@ -76,5 +76,6 @@
   "startrader.view.hyper": "Hiperespacio",
   "startrader.view.canvas": "Vista táctica del sistema",
   "startrader.view.unit_u": "u",
-  "startrader.view.unit_ku": "ku"
+  "startrader.view.unit_ku": "ku",
+  "startrader.hud.nav_jump_clear": "Vía libre para saltar en {dist}"
 }

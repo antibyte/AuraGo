@@ -128,5 +128,10 @@
   "startrader.end.load": "Autosave laden",
   "startrader.end.newgame": "Neues Spiel",
   "startrader.end.title": "Titel",
-  "startrader.end.keep_flying": "Weiterfliegen"
+  "startrader.end.keep_flying": "Weiterfliegen",
+  "startrader.admin.cond_tech": "Hafentechnik 8+ oder Hauptstadt einer Fraktion",
+  "startrader.admin.cond_rep": "Ansehen beim Systemeigner mindestens 0",
+  "startrader.admin.cond_legal": "Kein Haftbefehl gegen dich",
+  "startrader.admin.cond_debt": "Keine Schulden",
+  "startrader.admin.cond_no_credits": "Credits: {cr}"
 }

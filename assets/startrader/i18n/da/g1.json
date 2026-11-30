@@ -159,5 +159,12 @@
   "startrader.status.stat_distance": "Afstand",
   "startrader.status.stat_systems": "Systemer besøgt",
   "startrader.status.stat_galaxies": "Galakser besøgt",
-  "startrader.yard.shipwright_role": "Skibsbygger"
+  "startrader.yard.shipwright_role": "Skibsbygger",
+  "startrader.status.goals_title": "Kaptajnens mål",
+  "startrader.status.goals_hide": "Skjul tips",
+  "startrader.status.goals_charter": "Handelsdynasti-charter: {cr}",
+  "startrader.status.goals_tip_buy": "Fanen Marked, tast 1.",
+  "startrader.status.goals_tip_plan": "Stjernekort, tast 6: vælg et mål.",
+  "startrader.status.goals_tip_land": "L letter, P hurtigrejser, L lander.",
+  "startrader.status.goals_tip_sell": "Sælg, hvor prisen er højere."
 }

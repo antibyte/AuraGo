@@ -14,5 +14,7 @@
   "startrader.flow.replaceAutoBroken": "No se puede leer tu autoguardado. Empezar una carrera nueva lo sobrescribe. Tus ranuras numeradas no se tocan.",
   "startrader.flow.otherWindow": "StarTrader ya se está ejecutando en otra ventana",
   "startrader.flow.otherWindowHint": "Dos ventanas se pisarían los guardados. Cierra la otra ventana o vuelve a ella.",
-  "startrader.flow.otherWindowShow": "Mostrar esa ventana"
+  "startrader.flow.otherWindowShow": "Mostrar esa ventana",
+  "startrader.flow.noCourseHint": "Sin rumbo. Traza uno en el mapa estelar (M) o haz un viaje rápido a un puerto de aquí con P.",
+  "startrader.flow.missionFailed": "Misión fallida: {title}"
 }

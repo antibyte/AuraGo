@@ -72,5 +72,20 @@
   "startrader.market.fuel": "ईंधन {have}/{cap} · {price} cr प्रति इकाई",
   "startrader.market.fillUp": "टैंक भरें",
   "startrader.market.refuelled": "{cr} में {n} ईंधन लिया।",
-  "startrader.market.empty": "यहाँ व्यापार के लिए कुछ नहीं है।"
+  "startrader.market.empty": "यहाँ व्यापार के लिए कुछ नहीं है।",
+  "startrader.flow.loadDirty": "यह सेव लोड करें? पिछली लैंडिंग के बाद के सौदे खो जाएँगे।",
+  "startrader.hub.noTab.shipyard": "इस बंदरगाह पर जहाज़ यार्ड नहीं है",
+  "startrader.hub.noTab.outfitter": "इस बंदरगाह पर उपकरण दुकान नहीं है",
+  "startrader.hub.noTab.cantina": "इस बंदरगाह पर कैंटीना नहीं है",
+  "startrader.hub.noTab.admin": "इस बंदरगाह पर प्रशासन दफ़्तर नहीं है",
+  "startrader.hub.step.buy": "यहाँ सस्ता माल ख़रीदें",
+  "startrader.hub.step.plan": "तारा नक्शे पर मार्ग बनाएँ",
+  "startrader.hub.step.land": "दूसरे बंदरगाह जाकर उतरें",
+  "startrader.hub.step.sell": "माल मुनाफ़े पर बेचें",
+  "startrader.hub.nextStep": "अगला: {step}",
+  "startrader.hub.noCourse": "कोई मार्ग तय नहीं · तारा नक्शा (6)",
+  "startrader.market.marginTip": "{place} में बेचने पर प्रति इकाई मुनाफ़ा",
+  "startrader.market.cheapest": "सबसे सस्ता देखा: {place} में {cr} ({ago})",
+  "startrader.market.haggleDone": "हर माल पर एक यात्रा में एक ही बार मोलभाव कर सकते हैं।",
+  "startrader.market.tankFull": "टैंक भरा है।"
 }

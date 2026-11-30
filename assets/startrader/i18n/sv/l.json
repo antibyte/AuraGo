@@ -14,5 +14,7 @@
   "startrader.flow.replaceAutoBroken": "Din autosparning kan inte läsas. Om du startar en ny bana skrivs den över. Dina numrerade platser rörs inte.",
   "startrader.flow.otherWindow": "StarTrader körs redan i ett annat fönster",
   "startrader.flow.otherWindowHint": "Två fönster skulle skriva över varandras sparningar. Stäng det andra fönstret eller gå tillbaka till det.",
-  "startrader.flow.otherWindowShow": "Visa det fönstret"
+  "startrader.flow.otherWindowShow": "Visa det fönstret",
+  "startrader.flow.noCourseHint": "Ingen kurs satt. Lägg en på stjärnkartan (M), eller snabbresa till en hamn här med P.",
+  "startrader.flow.missionFailed": "Uppdraget misslyckades: {title}"
 }

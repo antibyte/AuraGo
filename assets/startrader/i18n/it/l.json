@@ -14,5 +14,7 @@
   "startrader.flow.replaceAutoBroken": "Il tuo salvataggio automatico non si può leggere. Iniziare una nuova carriera lo sovrascrive. Gli slot numerati non vengono toccati.",
   "startrader.flow.otherWindow": "StarTrader è già in esecuzione in un'altra finestra",
   "startrader.flow.otherWindowHint": "Due finestre si sovrascriverebbero i salvataggi a vicenda. Chiudi l'altra finestra, oppure torna a quella.",
-  "startrader.flow.otherWindowShow": "Mostra quella finestra"
+  "startrader.flow.otherWindowShow": "Mostra quella finestra",
+  "startrader.flow.noCourseHint": "Nessuna rotta. Tracciane una sulla mappa stellare (M) o fai un viaggio rapido verso un porto qui con P.",
+  "startrader.flow.missionFailed": "Missione fallita: {title}"
 }

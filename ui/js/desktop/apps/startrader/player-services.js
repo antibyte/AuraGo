@@ -501,20 +501,30 @@
         return { ok: true, reason: null, paid: K().GATE_PASS };
     }
 
+    // The conditions of the charter in the order buyCharter checks them: [{ key, ok }] with the failure reason as key.
+    function charterChecks(world, dockArg) {
+        const dock = dockOf(world, dockArg);
+        if (!dock) return [];
+        const here = site(world, dock);
+        const parsed = ST.galaxy.parseId(dock.systemId);
+        const faction = here.owner ? ST.factions.get(world.seed, here.owner) : null;
+        return [
+            { key: 'tech', ok: !!(dock.tech >= 8 || (faction && faction.capital === parsed.s)) },
+            { key: 'rep', ok: here.rep >= 0 },
+            { key: 'legal', ok: ['clean', 'offender'].indexOf(lawState(world, here.owner)) >= 0 },
+            { key: 'debt', ok: world.player.debt === 0 },
+            { key: 'no_credits', ok: K().CHARTER <= world.player.credits }
+        ];
+    }
+
     function buyCharter(world, dockArg) {
         const gate = adminGate(world, dockArg, { paid: 0 });
         if (gate.fail) return gate.fail;
         const dock = gate.dock;
         const none = { paid: 0 };
         if (world.flags.victory !== undefined) return fail('done', none);
-        const here = site(world, dock);
-        const parsed = ST.galaxy.parseId(dock.systemId);
-        const faction = here.owner ? ST.factions.get(world.seed, here.owner) : null;
-        if (!(dock.tech >= 8 || (faction && faction.capital === parsed.s))) return fail('tech', none);
-        if (here.rep < 0) return fail('rep', none);
-        if (['clean', 'offender'].indexOf(lawState(world, here.owner)) < 0) return fail('legal', none);
-        if (world.player.debt !== 0) return fail('debt', none);
-        if (K().CHARTER > world.player.credits) return fail('no_credits', none);
+        const unmet = charterChecks(world, dock).find(function (c) { return !c.ok; });
+        if (unmet) return fail(unmet.key, none);
         P().addCredits(world, -K().CHARTER, 'charter');
         world.flags.victory = world.day;
         world.flags.charterDock = dock.id;
@@ -534,7 +544,35 @@
         };
     }
 
+    // The four first steps of a career, derived from the world: [{ id, done }]. Landing elsewhere keeps a small marker in
+    // world.flags (set by ST.world.land) because the position alone cannot tell a visited port from the start port.
+    function firstSteps(world) {
+        const p = world.player;
+        const stats = p.stats || {};
+        const held = Object.keys(p.cargo || {}).some(function (id) { return p.cargo[id] && p.cargo[id].qty > 0; });
+        const course = ST.course && typeof ST.course.get === 'function' ? ST.course.get(world) : null;
+        const start = ST.galaxy.startDock(world.seed, p.scenario);
+        const flags = world.flags || {};
+        // old saves have no marker: a remembered market of any other dock means the player has been there (a Trade Computer
+        // remembers whole systems on arrival, so it does not count as evidence)
+        let seenElsewhere = false;
+        if (!(ST.ships.stats(p.ship).trade > 0)) {
+            Object.keys(world.known || {}).forEach(function (g) {
+                const prices = world.known[g] && world.known[g].prices ? world.known[g].prices : {};
+                if (Object.keys(prices).some(function (id) { return id !== start; })) seenElsewhere = true;
+            });
+        }
+        return [
+            { id: 'buy', done: stats.trades > 0 || held },
+            { id: 'plan', done: !!course || stats.jumps > 0 },
+            { id: 'land', done: !!flags.landedElsewhere || seenElsewhere || (!!world.loc.dock && world.loc.dock !== start) },
+            { id: 'sell', done: stats.profit > 0 }
+        ];
+    }
+
     Object.assign(ST.player, {
+        charterChecks: charterChecks,
+        firstSteps: firstSteps,
         shipyardStock: shipyardStock,
         outfitterStock: outfitterStock,
         itemSellPrice: itemSellPrice,

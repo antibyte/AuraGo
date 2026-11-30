@@ -14,5 +14,7 @@
   "startrader.flow.replaceAutoBroken": "オートセーブを読み込めません。新しい経歴を始めると上書きされます。番号付きスロットには影響しません。",
   "startrader.flow.otherWindow": "StarTraderはすでに別のウィンドウで実行中です",
   "startrader.flow.otherWindowHint": "2つのウィンドウは互いのセーブを上書きしてしまいます。もう一方を閉じるか、そちらに戻ってください。",
-  "startrader.flow.otherWindowShow": "そのウィンドウを表示"
+  "startrader.flow.otherWindowShow": "そのウィンドウを表示",
+  "startrader.flow.noCourseHint": "針路が未設定です。星図(M)で立てるか、Pキーでこの星系の港へクイックトラベルしてください。",
+  "startrader.flow.missionFailed": "ミッション失敗: {title}"
 }

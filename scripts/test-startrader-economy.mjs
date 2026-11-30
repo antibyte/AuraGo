@@ -1454,4 +1454,23 @@ await check('review-economy-fixes', () => {
     assert.ok(p.markets[shallow.dock.id], 'a half-unit deviation in a shallow market is kept');
 });
 
+await check('first-steps-and-charter-checks', () => {
+    const w = fresh();
+    eq(ST.player.firstSteps(w).map((x) => x.done), [false, false, false, false], 'a fresh career: nothing done');
+    // an old save has no marker: a remembered market of another dock shows the player has been there
+    const elsewhere = DOCKS.find((d) => d.id !== w.loc.dock);
+    const old = jsonClone(w);
+    ST.economy.remember(old, elsewhere);
+    assert.equal(ST.player.firstSteps(old)[2].done, true, 'old save: a remembered market elsewhere counts as landed');
+    w.flags.landedElsewhere = 1;
+    w.player.stats.profit = 3;
+    const back = ST.save.clamp(jsonClone(w));
+    assert.equal(back.flags.landedElsewhere, 1, 'the landing marker survives save and load');
+    eq(ST.player.firstSteps(back).map((x) => x.done), [false, false, true, true]);
+    const checks = ST.player.charterChecks(w, w.loc.dock);
+    eq(checks.map((c) => c.key), ['tech', 'rep', 'legal', 'debt', 'no_credits']);
+    assert.equal(checks[3].ok, true, 'no debt at the start');
+    assert.equal(checks[4].ok, w.player.credits >= ST.player.K.CHARTER);
+});
+
 summary();

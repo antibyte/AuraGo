@@ -169,5 +169,6 @@
   "startrader.pause.resume": "Pokračovat",
   "startrader.pause.save": "Uložit hru",
   "startrader.pause.load": "Načíst hru",
-  "startrader.pause.quit": "Titulní obrazovka"
+  "startrader.pause.quit": "Titulní obrazovka",
+  "startrader.title.brokenSave": "Tvůj poslední uložený stav nelze přečíst. Otevři Načíst a podívej se."
 }

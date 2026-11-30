@@ -94,5 +94,9 @@
   "startrader.map.radius_value": "{radius} u",
   "startrader.map.hint": "Escolhe um sistema para ver os seus portos e os preços que lá viste. Clica duas vezes para abrir a carta do sistema.",
   "startrader.map.keys": "1 2 3 mudam a carta. A tecla O alterna as sobreposições. / pesquisa. Enter planeia uma rota, Enter de novo define o rumo. M fecha.",
+  "startrader.map.ship_dist": "Distância",
+  "startrader.map.ship_eta": "Chegada em piloto automático",
+  "startrader.map.dist_value": "{dist} u",
+  "startrader.map.nav_line": "Navegação: {name}",
   "startrader.map.keys_hub": "A tecla O alterna as sobreposições. / pesquisa. Enter planeia uma rota, Enter de novo define o rumo."
 }
