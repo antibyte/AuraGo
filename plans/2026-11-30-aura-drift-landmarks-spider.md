@@ -5,23 +5,28 @@ davon große objekte für die kulisse gerne etwas besonders auffälliges und als
 und animierte spinne die über die fahrbahn läuft und den spieler ausbremst wenn er kollidiert. baue die objekte dann ein".
 User approved 10 VARCO Generate3D runs (2000 points) and spider variant B.
 
-## 1. Models (10)
+**Outcome (same day):** the VARCO account ran out after seven meshes (1400 points; the three failed runs were not
+billed). The user decided "lass die anderen modelle weg": `snowman`, `lucky_cat` and `cocoon_car` are dropped, so
+glacier and metro get no landmark and there is no cocoon decor. The shipped set is the spider plus six landmarks.
+Struck rows below are kept for the record; everything about cocoons in sections 2–5 no longer applies.
+
+## 1. Models (7 shipped, 3 dropped)
 
 | id | role | biome / where | target size | runtime motion |
 | --- | --- | --- | --- | --- |
-| `spider` | rigged hazard (clips `walk`, `idle`, `rear`) | every track with a spider spot | leg span about 20 m, knees about 7 m | skeletal |
+| `spider` | rigged hazard (clips `walk`, `idle`, `rear`) | every track with a spider spot | leg span 20 m, 9.9 m tall, body 15.9 m long | skeletal |
 | `cuckoo_clock` | landmark | alpine | 26 m tall | none |
 | `longhorn_skull` | landmark | desert | 14 m tall, about 34 m wide | none |
 | `sea_serpent` | landmark, stands in the harbour water | harbour | 16 m tall, about 40 m long | `bob` |
 | `retro_rocket` | landmark | salt | 36 m tall | none |
 | `giant_snail` | landmark | forest | 15 m tall, about 26 m long | `breathe` |
 | `scrap_robot` | landmark | industry | 30 m tall | none |
-| `snowman` | landmark | glacier | 24 m tall | none |
-| `lucky_cat` | landmark | metro | 22 m tall | none |
-| `cocoon_car` | small decor, 2–3 near the spider's waiting spots | every track with a spider spot | 4.6 m long | none |
+| ~~`snowman`~~ | dropped (no VARCO points) | glacier | 24 m tall | none |
+| ~~`lucky_cat`~~ | dropped (no VARCO points) | metro | 22 m tall | none |
+| ~~`cocoon_car`~~ | dropped (no VARCO points) | near the spider's waiting spots | 4.6 m long | none |
 
 Authoring: `assets/aura-drift/landmarks/` (roster `landmarks.json`, Blender `build.py`, spider rig `spider_rig.py`,
-per model `<id>/reference.png`, `reference-prompt.txt`, `generation.json`). Raw VARCO downloads stay local
+per model `<id>/reference.webp`, `reference-prompt.txt`, `generation.json`). Raw VARCO downloads stay local
 (`C:\disposable\aura-drift-decor\varco\out`), their SHA-256 is recorded in `generation.json`.
 
 ## 2. Runtime pack contract: `ui/3d/aura-drift/landmarks-v1/`

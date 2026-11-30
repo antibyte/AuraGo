@@ -91,53 +91,9 @@
       "roughness": 0.6,
       "metallic": 0.2,
       "motion": "none"
-    },
-    {
-      "id": "snowman",
-      "biome": "glacier",
-      "yaw": 0,
-      "size": [
-        "height",
-        24
-      ],
-      "triangles": 12000,
-      "base_px": 1024,
-      "normal_px": 512,
-      "roughness": 0.75,
-      "metallic": 0.0,
-      "motion": "none"
-    },
-    {
-      "id": "lucky_cat",
-      "biome": "metro",
-      "yaw": 0,
-      "size": [
-        "height",
-        22
-      ],
-      "triangles": 12000,
-      "base_px": 1024,
-      "normal_px": 512,
-      "roughness": 0.3,
-      "metallic": 0.0,
-      "motion": "none"
     }
   ],
-  "decor": [
-    {
-      "id": "cocoon_car",
-      "yaw": 0,
-      "size": [
-        "length",
-        4.6
-      ],
-      "triangles": 3500,
-      "base_px": 512,
-      "normal_px": 256,
-      "roughness": 0.35,
-      "metallic": 0.0
-    }
-  ],
+  "decor": [],
   "spider": {
     "id": "spider",
     "raw": "spider_b",
