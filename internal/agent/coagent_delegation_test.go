@@ -230,3 +230,22 @@ func TestCoAgentQueueRechecksAdmission(t *testing.T) {
 		})
 	}
 }
+
+func TestCoAgentOutgoingWebhooksAreReadOnly(t *testing.T) {
+	child := &DispatchContext{SessionID: "coagent-1", IsCoAgent: true, MessageSource: "co_agent"}
+	main := &DispatchContext{SessionID: "default"}
+	if got := roleToolRestriction(ToolCall{Action: "manage_outgoing_webhooks", Operation: "list"}, child); got != "" {
+		t.Fatalf("list denied: %s", got)
+	}
+	for _, op := range []string{"create", "update", "delete", ""} {
+		if got := roleToolRestriction(ToolCall{Action: "manage_outgoing_webhooks", Operation: op}, child); !strings.Contains(got, "policy_denied") {
+			t.Fatalf("%q not denied: %q", op, got)
+		}
+	}
+	if got := roleToolRestriction(ToolCall{Action: "manage_outgoing_webhooks", Params: map[string]interface{}{"operation": "delete"}}, child); !strings.Contains(got, "policy_denied") {
+		t.Fatalf("params delete not denied: %q", got)
+	}
+	if got := roleToolRestriction(ToolCall{Action: "manage_outgoing_webhooks", Operation: "delete"}, main); got != "" {
+		t.Fatalf("main agent denied: %s", got)
+	}
+}

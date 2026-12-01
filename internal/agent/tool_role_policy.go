@@ -91,6 +91,10 @@ func roleToolRestriction(tc ToolCall, dc *DispatchContext) string {
 			return `Tool Output: {"status": "policy_denied", "message": "Co-Agents cannot manage cron jobs."}`
 		case "manage_webhooks":
 			return `Tool Output: {"status": "policy_denied", "message": "Co-Agents cannot manage webhooks."}`
+		case "manage_outgoing_webhooks":
+			if decodeManageOutgoingWebhooksArgs(tc).Operation != "list" {
+				return `Tool Output: {"status": "policy_denied", "message": "Co-Agents cannot change outgoing webhooks. Only list is allowed."}`
+			}
 		case "save_tool", "create_skill_from_template", "set_skill_documentation":
 			return `Tool Output: {"status": "policy_denied", "message": "Co-Agents cannot create or change tools and skills. Only the main agent persists code that later runs under its authority."}`
 		case "manage_daemon":
