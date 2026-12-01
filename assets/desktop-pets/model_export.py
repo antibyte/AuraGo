@@ -5,7 +5,8 @@ import json
 def write_notices(root, pet):
     out = root / f'ui/3d/pets/{pet}'
     out.mkdir(parents=True, exist_ok=True)
-    kind = json.loads((root / 'assets/desktop-pets/catalog.json').read_text(encoding='utf-8'))[pet]['kind']
+    entry = json.loads((root / 'assets/desktop-pets/catalog.json').read_text(encoding='utf-8'))[pet]
+    kind = entry['kind']
     text = ("Geometry, textures and character rigs: AuraGo character assets, not Mesh2Motion artwork.\n"
             f"Retained provenance: assets/desktop-pets/{pet}/. The Mesh2Motion licenses do not license or relicense these assets.\n"
             "This notice does not claim ownership of pre-existing character designs; retain their original notices and provenance.\n\n")
@@ -22,6 +23,8 @@ def write_notices(root, pet):
     else:
         text += ("Animations: original AuraGo anatomical procedural motion code/data (GPL-3.0-only).\n"
                  "No Mesh2Motion animation data or retargeting code is included in this pet.\n")
+    for paragraph in entry.get('notice_paragraphs', []):
+        text += '\n' + paragraph + '\n'
     (out / 'NOTICE.txt').write_text(text, encoding='utf-8', newline='\n')
 
 

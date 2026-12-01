@@ -11,7 +11,10 @@
     "sprite_id": "aurago-zombie",
     "name": "Zombert",
     "kind": "humanoid",
-    "joints": 53
+    "joints": 53,
+    "notice_paragraphs": [
+      "Zombie animations (zombie-*): seven VARCO Animate clips (PLUS tier, 0 points, license PRIVATE), retargeted onto this skeleton. Compact sources and\nprovenance (raw SHA-256, VARCO flow, rig, animate node and task ids): assets/desktop-pets/zombert/varco-motions/. LICENSE-CC0.txt does not cover them."
+    ]
   },
   "green": {
     "id": "aurago-psycho-3d",
