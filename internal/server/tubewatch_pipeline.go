@@ -61,13 +61,14 @@ func (s *Server) twLog() *slog.Logger {
 	return slog.Default()
 }
 
-// twSubLangs prefers the original-language auto track, then the summary language, then English.
+// twSubLangs returns plain fallback language preferences (summary language, then English). They are
+// used only when yt-dlp does not report the video's original language.
 func twSubLangs(summaryLang string) []string {
-	langs := []string{".*-orig"}
+	var langs []string
 	if l := strings.ToLower(strings.TrimSpace(summaryLang)); l != "" && l != "en" && twLangRe.MatchString(l) {
-		langs = append(langs, l, l+"-.*")
+		langs = append(langs, l)
 	}
-	return append(langs, "en", "en-.*")
+	return append(langs, "en")
 }
 
 func twFresh(v tubewatch.Video) bool {
@@ -109,6 +110,9 @@ func (c twCaptionSource) Fetch(ctx context.Context, v tubewatch.Video, set tubew
 	}
 	res, err := twFetchSubtitles(ctx, cfg, v.ID, twSubLangs(set.SummaryLanguage), c.s.twLog())
 	if err = twYtDlpErr(err); err != nil {
+		if !errors.Is(err, tubewatch.ErrUpcoming) && !errors.Is(err, tubewatch.ErrNoTranscript) {
+			c.s.twLog().Warn("[TubeWatch] Caption fetch failed; the job will retry", "video", v.ID, "error", security.Scrub(twClip(err.Error(), 300)))
+		}
 		return tubewatch.Transcript{}, err
 	}
 	if twLive(res.Meta.LiveStatus) {

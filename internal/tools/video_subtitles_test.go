@@ -13,7 +13,7 @@ func TestYtDlpSubtitleArgsAreSubtitlesOnly(t *testing.T) {
 	args := buildYtDlpSubtitleArgs(url, videoDownloadContainerDir, "run1", []string{".*-orig", "de", "bad lang;rm", "en"})
 	joined := strings.Join(args, " ")
 	for _, want := range []string{"--skip-download", "--no-simulate", "--write-subs", "--write-auto-subs",
-		"--sub-langs .*-orig,de,en", "--sub-format vtt", "--ignore-no-formats-error",
+		"--sub-langs .*-orig,de,en", "--sub-format vtt", "--ignore-no-formats-error", "--sleep-subtitles 1",
 		"--cache-dir /downloads/.yt-dlp-cache", "-o /downloads/.tubewatch/run1/%(id)s.%(ext)s"} {
 		if !strings.Contains(joined, want) {
 			t.Fatalf("missing %q in %v", want, args)
@@ -45,11 +45,42 @@ func TestYouTubeSubtitleHelpers(t *testing.T) {
 	if got := pickSubtitleLanguage(files, "fr", []string{".*-orig", "en"}); got != "fr" {
 		t.Fatalf("original language: %q", got)
 	}
-	if got := pickSubtitleLanguage(files, "", []string{".*-orig", "en"}); got != "de-orig" {
-		t.Fatalf("orig track: %q", got)
+	if got := pickSubtitleLanguage(files, "", nil); got != "de-orig" {
+		t.Fatalf("fallback orig track: %q", got)
 	}
-	if got := pickSubtitleLanguage(map[string]string{"es": "x", "en": "y"}, "", []string{".*-orig", "de", "en"}); got != "en" {
+	if got := pickSubtitleLanguage(map[string]string{"es": "x", "en": "y"}, "", []string{"de", "en"}); got != "en" {
 		t.Fatalf("preference: %q", got)
+	}
+	dubbed := map[string]string{"ar-orig": "a", "de-orig": "b", "en-orig": "c", "ja-orig": "d", "de": "e"}
+	prefs := subtitleRequestLangs("en-US", nil)
+	if got := pickSubtitleLanguage(dubbed, "en-US", prefs); got != "en-orig" {
+		t.Fatalf("dubbed video: %q", got)
+	}
+	dubbed["en"] = "f"
+	if got := pickSubtitleLanguage(dubbed, "en-US", prefs); got != "en" {
+		t.Fatalf("dubbed video with en: %q", got)
+	}
+	if got := pickSubtitleLanguage(map[string]string{"de": "a", "en": "b", "en-orig": "c"}, "", []string{"de", "de-orig", "en", "en-orig"}); got != "en-orig" {
+		t.Fatalf("unknown original: %q", got)
+	}
+	if got := pickSubtitleLanguage(map[string]string{"de": "a", "en": "b", "en-orig": "c"}, "", []string{"de-orig", "en-orig", "de", "en"}); got != "en-orig" {
+		t.Fatalf("unknown original, orig first: %q", got)
+	}
+	for _, c := range []struct {
+		orig  string
+		prefs []string
+		want  string
+	}{
+		{"en-US", []string{"de", "en"}, "en-orig en-US en"},
+		{"en", nil, "en-orig en"},
+		{"pt-PT", nil, "pt-orig pt-PT pt"},
+		{"", []string{"de", "en"}, "de-orig en-orig de en"},
+		{"", []string{"-all", "x;y", ".*-orig"}, "en-orig en"},
+		{"bad;lang", []string{"de"}, "de-orig de"},
+	} {
+		if got := strings.Join(subtitleRequestLangs(c.orig, c.prefs), " "); got != c.want {
+			t.Fatalf("subtitleRequestLangs(%q, %v) = %q, want %q", c.orig, c.prefs, got, c.want)
+		}
 	}
 	if !errors.Is(classifyYtDlpStderr("ERROR: [youtube] x: Premieres in 3 hours"), ErrYouTubeUpcoming) {
 		t.Fatal("premiere not classified as upcoming")

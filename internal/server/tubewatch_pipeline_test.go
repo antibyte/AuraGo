@@ -95,3 +95,17 @@ func TestTubeWatchDeliverEmailValidatesDestination(t *testing.T) {
 		}
 	}
 }
+
+func TestTwSubLangs(t *testing.T) {
+	for in, want := range map[string]string{"de": "de,en", "EN": "en", "x;y": "en"} {
+		got := twSubLangs(in)
+		if strings.Join(got, ",") != want {
+			t.Fatalf("twSubLangs(%q) = %v, want %s", in, got, want)
+		}
+		for _, l := range got {
+			if strings.Contains(l, "*") {
+				t.Fatalf("wildcard in %v", got)
+			}
+		}
+	}
+}

@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"aurago/internal/config"
+	"aurago/internal/security"
 )
 
 // ErrYouTubeUpcoming reports a scheduled premiere or a live stream that has not ended.
@@ -33,8 +34,9 @@ const (
 )
 
 var (
-	subtitleLangRe     = regexp.MustCompile(`^[A-Za-z0-9.*][A-Za-z0-9.*-]{0,31}$`) // no leading dash: it would read as a yt-dlp option
-	subtitleFileLangRe = regexp.MustCompile(`^[A-Za-z0-9-]{1,32}$`)
+	subtitleLangRe      = regexp.MustCompile(`^[A-Za-z0-9.*][A-Za-z0-9.*-]{0,31}$`)   // no leading dash: it would read as a yt-dlp option
+	subtitlePlainLangRe = regexp.MustCompile(`^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})?$`) // plain language code: no wildcards, no leading dash
+	subtitleFileLangRe  = regexp.MustCompile(`^[A-Za-z0-9-]{1,32}$`)
 )
 
 // YouTubeVideoMeta is what TubeWatch needs from yt-dlp beyond the RSS feed.
@@ -67,31 +69,45 @@ func YtDlpAvailable(ctx context.Context, cfg *config.Config) bool {
 	return DockerPingContext(ctx, cfg.Docker.Host) == nil
 }
 
-// FetchYouTubeSubtitles runs yt-dlp in subtitles-only mode (no media download) into a private run
-// directory below the download directory, returns the metadata and the preferred WebVTT track, and
-// removes the run directory. It shares the one-at-a-time yt-dlp slot and the native/Docker modes.
+// FetchYouTubeSubtitles runs yt-dlp twice (no media download): first a metadata probe, then a
+// subtitles-only run into a private run directory below the download directory that requests only the
+// original-language tracks. It returns the metadata and the preferred WebVTT track and removes the run
+// directory. langs are fallback preference codes used only when the original language is unknown.
+// It shares the one-at-a-time yt-dlp slot and the native/Docker modes.
 func FetchYouTubeSubtitles(ctx context.Context, cfg *config.Config, videoID string, langs []string, logger *slog.Logger) (YouTubeSubtitles, error) {
 	hostRun, _, base, runName, err := prepareSubtitleRun(cfg, videoID)
 	if err != nil {
 		return YouTubeSubtitles{}, err
 	}
 	defer os.RemoveAll(hostRun)
-	args := buildYtDlpSubtitleArgs("https://www.youtube.com/watch?v="+videoID, base, runName, langs)
+	meta, err := ProbeYouTubeVideo(ctx, cfg, videoID, logger)
+	if err != nil {
+		return YouTubeSubtitles{Meta: meta}, err
+	}
+	req := subtitleRequestLangs(meta.Language, langs)
+	args := buildYtDlpSubtitleArgs("https://www.youtube.com/watch?v="+videoID, base, runName, req)
 	stdout, stderr, runErr := runYtDlp(ctx, cfg, args, logger)
-	meta, _ := parseYtDlpMeta(stdout)
+	if m, ok := parseYtDlpMeta(stdout); ok {
+		meta = m
+	}
 	out := YouTubeSubtitles{Meta: meta}
+	files := listSubtitleFiles(hostRun, videoID)
+	lang := pickSubtitleLanguage(files, meta.Language, req)
 	if runErr != nil {
-		if class := classifyYtDlpStderr(stderr); class != nil {
-			return out, class
+		if lang == "" {
+			if class := classifyYtDlpStderr(stderr); class != nil {
+				return out, class
+			}
+			return out, fmt.Errorf("yt-dlp subtitles: %s", commandErrMessage(runErr, stderr))
 		}
-		return out, fmt.Errorf("yt-dlp subtitles: %s", commandErrMessage(runErr, stderr))
+		if logger != nil {
+			logger.Info("yt-dlp subtitles: a later track failed; using the track already written", "video", videoID, "language", lang, "error", security.Scrub(commandErrMessage(runErr, stderr)))
+		}
 	}
 	switch meta.LiveStatus {
 	case "is_upcoming", "is_live", "post_live":
 		return out, ErrYouTubeUpcoming
 	}
-	files := listSubtitleFiles(hostRun, videoID)
-	lang := pickSubtitleLanguage(files, meta.Language, langs)
 	if lang == "" {
 		return out, nil
 	}
@@ -219,9 +235,10 @@ func buildYtDlpSubtitleArgs(videoURL, baseDir, runName string, langs []string) [
 		}
 	}
 	if len(keep) == 0 {
-		keep = []string{".*-orig", "en"}
+		keep = []string{"en", "en-orig"}
 	}
 	return []string{
+		"--sleep-subtitles", "1",
 		"--skip-download", "--no-simulate", "--no-playlist", "--no-progress", "--ignore-no-formats-error",
 		"--write-subs", "--write-auto-subs", "--sub-langs", strings.Join(keep, ","), "--sub-format", "vtt",
 		"--cache-dir", base + "/.yt-dlp-cache", "--paths", "temp:" + base + "/.yt-dlp-tmp",
@@ -280,14 +297,36 @@ func listSubtitleFiles(dir, videoID string) map[string]string {
 	return out
 }
 
-// pickSubtitleLanguage prefers the video's original language, then an "-orig" auto track, then the
-// literal preferences in order, then the first track by name.
+// pickSubtitleLanguage picks the track for the video's original language (exact code, base code,
+// base code + "-orig"), then the "-orig" preferences, then the other preferences in order. Only when
+// none of these exist does it fall back to the first "-orig" track by name, then the first track.
+// It never picks another language's "-orig" track before the preferences were tried.
 func pickSubtitleLanguage(files map[string]string, original string, prefs []string) string {
 	if len(files) == 0 {
 		return ""
 	}
-	if _, ok := files[original]; ok && original != "" {
-		return original
+	var order []string
+	if original != "" {
+		b := original
+		if i := strings.Index(b, "-"); i >= 0 {
+			b = b[:i]
+		}
+		order = append(order, original, b, b+"-orig")
+	}
+	for _, p := range prefs {
+		if strings.HasSuffix(p, "-orig") {
+			order = append(order, p)
+		}
+	}
+	for _, p := range prefs {
+		if !strings.HasSuffix(p, "-orig") {
+			order = append(order, p)
+		}
+	}
+	for _, l := range order {
+		if _, ok := files[l]; ok {
+			return l
+		}
 	}
 	langs := make([]string, 0, len(files))
 	for l := range files {
@@ -299,12 +338,47 @@ func pickSubtitleLanguage(files map[string]string, original string, prefs []stri
 			return l
 		}
 	}
-	for _, p := range prefs {
-		if _, ok := files[p]; ok {
-			return p
+	return langs[0]
+}
+
+// subtitleRequestLangs returns the exact caption keys to request: the original language, its base
+// code and the base code's "-orig" ASR track; without a known original, the preferences and their
+// "-orig" tracks. No wildcards, so dubbed videos do not trigger dozens of downloads.
+func subtitleRequestLangs(original string, prefs []string) []string {
+	var out []string
+	seen := map[string]bool{}
+	add := func(l string) {
+		if !seen[l] {
+			seen[l] = true
+			out = append(out, l)
 		}
 	}
-	return langs[0]
+	if subtitlePlainLangRe.MatchString(original) {
+		b := original
+		if i := strings.Index(b, "-"); i >= 0 {
+			b = b[:i]
+		}
+		// "-orig" first: yt-dlp aborts the remaining tracks on the first error, and YouTube answers
+		// 429 for auto-translated tracks while the original ASR track downloads fine.
+		add(b + "-orig")
+		add(original)
+		add(b)
+		return out
+	}
+	for _, p := range prefs {
+		if subtitlePlainLangRe.MatchString(p) {
+			add(p + "-orig")
+		}
+	}
+	for _, p := range prefs {
+		if subtitlePlainLangRe.MatchString(p) {
+			add(p)
+		}
+	}
+	if len(out) == 0 {
+		return []string{"en-orig", "en"}
+	}
+	return out
 }
 
 func readSubtitleFile(path string) ([]byte, error) {
