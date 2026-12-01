@@ -423,5 +423,14 @@
   "startrader.scenario.pirate.desc": "Überfalle Konvois und lebe außerhalb des Gesetzes.",
   "startrader.scenario.pirate.perk": "Plünderer-Rumpf und Ansehen beim Clan, aber eine Fraktion will dich schon jetzt haben.",
   "startrader.reason.insure_easy": "Auf Leicht nicht nötig: Dein Schiff wird gegen eine Gebühr zurückgegeben.",
-  "startrader.reason.insure_pod": "Braucht eine Rettungskapsel."
+  "startrader.reason.insure_pod": "Braucht eine Rettungskapsel.",
+  "startrader.reason.rank": "Dein Rang reicht für dieses Schiff nicht aus.",
+  "startrader.reason.rank_need": "Erfordert den Rang {rank}.",
+  "startrader.reason.insolvency_solvent": "Dein Vermögen deckt die Schulden noch.",
+  "startrader.reason.insolvency_missions": "Schließe zuerst die Aufträge mit Fracht ab oder brich sie ab.",
+  "startrader.log.rank_up": "Neuer Rang: {rank}.",
+  "startrader.log.tycoon": "Dein Vermögen hat 100 000 000 Credits überschritten: Du bist ein Tycoon.",
+  "startrader.log.insolvent": "Insolvenz erklärt: Schulden von {cr} erlassen, Credits, Fracht und Schiff abgegeben.",
+  "startrader.news.tycoon": "Kapitän {name} besitzt über 100 Millionen Credits.",
+  "startrader.news.insolvent": "Kapitän {name} hat Insolvenz erklärt und alles bis auf eine Sparrow verloren."
 }

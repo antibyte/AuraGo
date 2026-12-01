@@ -423,5 +423,14 @@
   "startrader.scenario.pirate.desc": "Napady na konwoje i życie poza prawem.",
   "startrader.scenario.pirate.perk": "Kadłub rajdera i pozycja w klanie, ale jedna frakcja już cię ściga.",
   "startrader.reason.insure_easy": "Niepotrzebne na Łatwym: twój statek zostanie ci zwrócony za opłatą.",
-  "startrader.reason.insure_pod": "Wymaga kapsuły ratunkowej."
+  "startrader.reason.insure_pod": "Wymaga kapsuły ratunkowej.",
+  "startrader.reason.rank": "Twoja ranga jest zbyt niska na ten statek.",
+  "startrader.reason.rank_need": "Wymaga rangi {rank}.",
+  "startrader.reason.insolvency_solvent": "Twój majątek wciąż pokrywa dług.",
+  "startrader.reason.insolvency_missions": "Najpierw dokończ lub porzuć zlecenia, które wożą ładunek.",
+  "startrader.log.rank_up": "Nowa ranga: {rank}.",
+  "startrader.log.tycoon": "Twój majątek przekroczył 100 000 000 kredytów: jesteś potentatem.",
+  "startrader.log.insolvent": "Ogłoszono niewypłacalność: dług {cr} umorzony, kredyty, ładunek i statek oddane.",
+  "startrader.news.tycoon": "Majątek kapitana {name} przekroczył 100 milionów kredytów.",
+  "startrader.news.insolvent": "Kapitan {name} ogłosił niewypłacalność: wszystko stracone poza Sparrow."
 }

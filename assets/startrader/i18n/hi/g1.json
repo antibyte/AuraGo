@@ -185,5 +185,12 @@
   "startrader.status.goals_tip_sell": "जहाँ दाम ज़्यादा हो वहाँ बेचें।",
   "startrader.status.noto_adv": "फ़ायदे",
   "startrader.status.noto_dis": "नुकसान",
-  "startrader.status.bounty_bonus": "इनाम +{n} % ज़्यादा देते हैं"
+  "startrader.status.bounty_bonus": "इनाम +{n} % ज़्यादा देते हैं",
+  "startrader.yard.insure_title": "नए जहाज़ का बीमा कराएँ?",
+  "startrader.yard.insure_body": "पॉलिसी {days} दिन के लिए {cost} की है और सामान्य या कठिन में एस्केप पॉड के साथ भुगतान देती है।",
+  "startrader.yard.insured": "पॉलिसी पर हस्ताक्षर हुए: जहाज़ {days} दिन के लिए बीमित है।",
+  "startrader.outfit.elite": "क्वार्टरमास्टर",
+  "startrader.status.goals_tycoon": "सेठ: कुल संपत्ति {cr}",
+  "startrader.status.goals_charter_done": "चार्टर {date} को जीता",
+  "startrader.status.goals_tycoon_done": "{date} से सेठ"
 }

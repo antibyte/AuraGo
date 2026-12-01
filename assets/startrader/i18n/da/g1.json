@@ -185,5 +185,12 @@
   "startrader.status.goals_tip_sell": "Sælg, hvor prisen er højere.",
   "startrader.status.noto_adv": "Fordele",
   "startrader.status.noto_dis": "Ulemper",
-  "startrader.status.bounty_bonus": "Dusører udbetaler +{n} %"
+  "startrader.status.bounty_bonus": "Dusører udbetaler +{n} %",
+  "startrader.yard.insure_title": "Forsikre dit nye skib?",
+  "startrader.yard.insure_body": "En police koster {cost} for {days} dage og udbetaler med en redningskapsel på Normal eller Svær.",
+  "startrader.yard.insured": "Police underskrevet: skibet er dækket i {days} dage.",
+  "startrader.outfit.elite": "Kvartermester",
+  "startrader.status.goals_tycoon": "Tycoon: formue {cr}",
+  "startrader.status.goals_charter_done": "Charter vundet den {date}",
+  "startrader.status.goals_tycoon_done": "Tycoon den {date}"
 }

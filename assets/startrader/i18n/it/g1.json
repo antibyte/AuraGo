@@ -185,5 +185,12 @@
   "startrader.status.goals_tip_sell": "Vendi dove il prezzo è più alto.",
   "startrader.status.noto_adv": "Vantaggi",
   "startrader.status.noto_dis": "Svantaggi",
-  "startrader.status.bounty_bonus": "Le taglie pagano +{n} %"
+  "startrader.status.bounty_bonus": "Le taglie pagano +{n} %",
+  "startrader.yard.insure_title": "Assicurare la tua nuova nave?",
+  "startrader.yard.insure_body": "Una polizza costa {cost} per {days} giorni e paga con una capsula di salvataggio in Normale o Difficile.",
+  "startrader.yard.insured": "Polizza firmata: la nave è coperta per {days} giorni.",
+  "startrader.outfit.elite": "Quartiermastro",
+  "startrader.status.goals_tycoon": "Tycoon: patrimonio {cr}",
+  "startrader.status.goals_charter_done": "Carta ottenuta il {date}",
+  "startrader.status.goals_tycoon_done": "Tycoon dal {date}"
 }

@@ -423,5 +423,14 @@
   "startrader.scenario.pirate.desc": "Λεηλάτησε νηοπομπές και ζήσε έξω από τον νόμο.",
   "startrader.scenario.pirate.perk": "Ληστρικό κύτος και θέση στη συμμορία, αλλά μια φατρία σε θέλει ήδη.",
   "startrader.reason.insure_easy": "Δεν χρειάζεται στην Εύκολη: το πλοίο σου επιστρέφεται έναντι αντιτίμου.",
-  "startrader.reason.insure_pod": "Χρειάζεται κάψουλα διαφυγής."
+  "startrader.reason.insure_pod": "Χρειάζεται κάψουλα διαφυγής.",
+  "startrader.reason.rank": "Ο βαθμός σου είναι πολύ χαμηλός για αυτό το πλοίο.",
+  "startrader.reason.rank_need": "Απαιτείται ο βαθμός {rank}.",
+  "startrader.reason.insolvency_solvent": "Η περιουσία σου καλύπτει ακόμη το χρέος.",
+  "startrader.reason.insolvency_missions": "Ολοκλήρωσε ή εγκατάλειψε πρώτα τις δουλειές που μεταφέρουν φορτίο.",
+  "startrader.log.rank_up": "Νέος βαθμός: {rank}.",
+  "startrader.log.tycoon": "Η καθαρή αξία σου ξεπέρασε τα 100 000 000 πιστώσεις: είσαι μεγιστάνας.",
+  "startrader.log.insolvent": "Δηλώθηκε αφερεγγυότητα: το χρέος των {cr} διαγράφηκε, παραδόθηκαν πιστώσεις, φορτίο και πλοίο.",
+  "startrader.news.tycoon": "Ο/Η καπετάνιος {name} αξίζει πάνω από 100 εκατομμύρια πιστώσεις.",
+  "startrader.news.insolvent": "Ο/Η καπετάνιος {name} δήλωσε αφερεγγυότητα και έχασε τα πάντα εκτός από ένα Sparrow."
 }

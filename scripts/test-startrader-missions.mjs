@@ -355,7 +355,7 @@ await check('missions-cap-6', () => {
 await check('missions-courier-supply-smuggle', () => {
     // courier
     const w = worldWith('sparrow');
-    const c = findOffer(w, (m) => m.type === 'courier' && !m.data.envoy);
+    const c = findOffer(w, (m) => m.type === 'courier' && !m.data.variant && !m.data.envoy);
     const m = accepted(w, c.dock, c.mission);
     const credits0 = w.player.credits;
     const rep0 = ST.player.rep(w, m.faction);
@@ -743,14 +743,14 @@ await check('missions-deeds', () => {
     try {
         // envoy courier between two majors
         const w = worldWith('sparrow');
-        const f = findOffer(w, (m) => m.type === 'courier' && m.data.envoy);
+        const f = findOffer(w, (m) => m.type === 'courier' && !m.data.variant && m.data.envoy);
         assert.ok(f, 'an envoy courier');
         const m = accepted(w, f.dock, f.mission);
         docked(w, m.to);
         deq(calls, [['envoy_done', m.faction, m.data.envoy]]);
         // a plain courier makes none
         const w2 = worldWith('sparrow');
-        const f2 = findOffer(w2, (x) => x.type === 'courier' && !x.data.envoy);
+        const f2 = findOffer(w2, (x) => x.type === 'courier' && !x.data.variant && !x.data.envoy);
         const m2 = accepted(w2, f2.dock, f2.mission);
         docked(w2, m2.to);
         assert.equal(calls.length, 1);
@@ -771,11 +771,11 @@ function strongChainWorld() {
 await check('missions-chain', () => {
     const found = {};
     const w0 = strongChainWorld();
-    const tries = { missing_freighter: [], defector: [], relic_hunt: [] };
+    const tries = { missing_freighter: [], defector: [], relic_hunt: [], trade_contract: [] };
     for (let k = 0; k < 160 && Object.values(tries).some((l) => l.length < 4); k++) {
         for (const d of SERVICED) {
             ST.missions.board(w0, d).forEach((m) => {
-                if (m.data.chain && tries[m.data.chain.id].length < 4) tries[m.data.chain.id].push({ dockId: d.id, m: JSON.parse(JSON.stringify(m)), day: w0.day });
+                if (m.data.chain && tries[m.data.chain.id] && tries[m.data.chain.id].length < 4) tries[m.data.chain.id].push({ dockId: d.id, m: JSON.parse(JSON.stringify(m)), day: w0.day });
             });
         }
         w0.day += 5;
@@ -822,7 +822,7 @@ await check('missions-chain', () => {
             break;
         }
     });
-    deq(Object.keys(found).sort(), ['defector', 'missing_freighter', 'relic_hunt']);
+    deq(Object.keys(found).sort(), ['defector', 'missing_freighter', 'relic_hunt', 'trade_contract']);
     // a failed step ends the chain without a next step
     const w = strongChainWorld();
     const t = tries.missing_freighter[0];
@@ -838,7 +838,7 @@ await check('missions-chain', () => {
 
 await check('missions-tick-expiry', () => {
     const w = worldWith('sparrow');
-    const f = findOffer(w, (m) => m.type === 'courier');
+    const f = findOffer(w, (m) => m.type === 'courier' && !m.data.variant);
     const m = accepted(w, f.dock, f.mission);
     const rep0 = ST.player.rep(w, m.faction);
     w.day = m.deadline;
@@ -854,13 +854,13 @@ await check('missions-tick-expiry', () => {
     assert.equal(ST.missions.tick(w).length, 0);
     // the world clock calls tick
     const w2 = worldWith('sparrow');
-    const f2 = findOffer(w2, (x) => x.type === 'courier');
+    const f2 = findOffer(w2, (x) => x.type === 'courier' && !x.data.variant);
     const m2 = accepted(w2, f2.dock, f2.mission);
     ST.world.advance(w2, m2.deadline - w2.day + 1);
     assert.equal(m2.state, 'failed');
     // abandoning
     const w3 = worldWith('sparrow');
-    const f3 = findOffer(w3, (x) => x.type === 'courier');
+    const f3 = findOffer(w3, (x) => x.type === 'courier' && !x.data.variant);
     const m3 = accepted(w3, f3.dock, f3.mission);
     const rep3 = ST.player.rep(w3, m3.faction);
     const ab = ST.missions.abandon(w3, m3.id);
@@ -2610,6 +2610,337 @@ await check('board-refresh-days', () => {
     assert.notDeepEqual(ST.missions.board(w, dock).map((m) => m.id), before, 'a new board after the countdown');
     assert.equal(EN_G2['startrader.cantina.refresh'], 'New jobs in {days}');
     assert.equal(STX.screens.cantina.refreshDays({ day: 7 }), 3);
+});
+
+// ---- round 2A: careers, rank pay, variants, pod keeps jobs -----------------------------------------
+
+function careerWorld(scenario, hull, mutate) {
+    return worldWith(hull || 'sparrow', (x) => { x.player.scenario = scenario; x.player.credits = 1e6; if (mutate) mutate(x); });
+}
+
+function median(a) {
+    const s = a.slice().sort((x, y) => x - y);
+    return s.length ? s[Math.floor(s.length / 2)] : 0;
+}
+
+await check('missions-career-weights', () => {
+    const share = (scenario, type) => {
+        const w = careerWorld(scenario);
+        let n = 0;
+        let hit = 0;
+        for (let k = 0; k < 12; k++) {
+            for (const d of SERVICED) {
+                ST.missions.board(w, d).forEach((m) => { if (!m.data.chain) { n++; if (m.type === type) hit++; } });
+            }
+            w.day += 5;
+        }
+        return hit / n;
+    };
+    const W = ST.missionsData.CAREER_WEIGHTS;
+    deq(Object.keys(W).sort(), ['hunter', 'pirate', 'smuggler', 'trader']);
+    deq(W.trader, {});
+    assert.ok(Object.isFrozen(W.smuggler));
+    assert.equal(W.smuggler.smuggling_run, 2.0);
+    assert.equal(W.hunter.bounty_hunt, 2.0);
+    assert.equal(W.pirate.pirate_raid, 2.5);
+    const t = share('trader', 'smuggling_run');
+    const s = share('smuggler', 'smuggling_run');
+    assert.ok(s >= 1.4 * t, 'smuggler smuggling share ' + s + ' vs trader ' + t);
+    const th = share('trader', 'bounty_hunt');
+    const hh = share('hunter', 'bounty_hunt');
+    assert.ok(hh >= 1.4 * th, 'hunter bounty share ' + hh + ' vs trader ' + th);
+});
+
+// Drives chain `id` for a captain of `scenario` to its end; returns { world, steps } or null when no offer could be run.
+function driveChain(id, scenario, hull) {
+    const w0 = careerWorld(scenario, hull);
+    const seen = [];
+    for (let k = 0; k < 160 && seen.length < 5; k++) {
+        for (const d of SERVICED) {
+            ST.missions.board(w0, d).forEach((m) => { if (m.data.chain && m.data.chain.id === id && seen.length < 5) seen.push({ dockId: d.id, id: m.id, day: w0.day }); });
+        }
+        w0.day += 5;
+    }
+    assert.ok(seen.length > 0, 'an offer of chain ' + id);
+    for (const t of seen) {
+        const w = careerWorld(scenario, hull);
+        w.day = t.day;
+        const d = dockById(t.dockId);
+        const offer = ST.missions.board(w, d).find((x) => x.id === t.id);
+        if (!offer || ST.missions.describe(w, offer).lock) continue;
+        const credits0 = w.player.credits;
+        let m = accepted(w, d, offer);
+        const steps = [m];
+        let ok = true;
+        for (let step = 1; step <= 3 && ok; step++) {
+            finish(w, m);
+            if (m.state !== 'done') { ok = false; break; }
+            if (step < 3) {
+                m = w.missions.active.find((x) => x.data.chain && x.data.chain.step === step + 1);
+                if (!m) ok = false; else steps.push(m);
+            }
+        }
+        if (!ok) continue;
+        assert.ok(w.player.credits - credits0 >= steps.reduce((s, x) => s + x.reward, 0) + ST.missionsData.CHAINS[id].bonus - 1e-9, 'steps and bonus are paid');
+        assert.ok(w.news.some((n) => n.kind === 'mission.chain'), 'chain news');
+        return { world: w, steps: steps };
+    }
+    return null;
+}
+
+await check('missions-career-chains', () => {
+    const CH = ST.missionsData.CHAINS;
+    deq(Object.keys(CH).filter((k) => CH[k].career).sort(), ['ransom', 'smuggler_ring', 'trade_contract', 'wanted_posters']);
+    const own = { trader: 'trade_contract', smuggler: 'smuggler_ring', hunter: 'wanted_posters', pirate: 'ransom' };
+    // a career is offered only its own career chain (and the careerless ones)
+    Object.keys(own).forEach((sc) => {
+        const w = careerWorld(sc, 'marauder');
+        const ids = new Set();
+        for (let k = 0; k < 40; k++) {
+            for (const d of SERVICED) ST.missions.board(w, d).forEach((m) => { if (m.data.chain) ids.add(m.data.chain.id); });
+            w.day += 5;
+        }
+        ids.forEach((id) => assert.ok(!CH[id].career || id === own[sc], sc + ' was offered ' + id));
+        assert.ok(ids.has(own[sc]), sc + ' sees its own chain');
+    });
+    // the pirate chain is owed to a clan and runs to the end
+    const r = driveChain('ransom', 'pirate', 'marauder');
+    assert.ok(r, 'ransom runs to its end');
+    r.steps.forEach((m) => assert.match(m.faction, /^g\d+-c\d+$/, 'ransom faction is a clan key'));
+    assert.equal(r.steps[0].type, 'pirate_raid');
+    assert.equal(r.steps[1].type, 'passenger');
+    assert.ok(ST.galaxy.dock(BASE.seed, r.steps[1].to).clan !== null, 'the hostage goes to a haven');
+    assert.equal(r.steps[2].type, 'courier');
+    assert.ok(ST.law.canDock(r.world, ST.galaxy.dock(BASE.seed, r.steps[2].to)).ok, 'the last dock accepts the captain');
+    assert.equal(r.steps[2].data.envoy, undefined);
+    const wp = driveChain('wanted_posters', 'hunter', 'marauder');
+    assert.ok(wp, 'wanted_posters runs to its end');
+    wp.steps.forEach((m) => assert.equal(m.type, 'bounty_hunt'));
+    assert.ok(wp.steps[1].data.foes.length >= 2);
+    const sr = driveChain('smuggler_ring', 'smuggler', 'marauder');
+    assert.ok(sr, 'smuggler_ring runs to its end');
+    assert.equal(sr.steps[0].data.sealed, true);
+    sr.steps.forEach((m) => assert.match(m.faction, /^g\d+-c\d+$/));
+});
+
+await check('missions-rank-pay', () => {
+    const rich = () => worldWith('sparrow', (x) => { x.player.stats.profit = 1.5e5; });
+    const poor = () => worldWith('sparrow');
+    assert.equal(ST.player.ranks(rich()).trade.index, 4);
+    assert.equal(ST.missionsGen.rankMul(rich(), 'courier'), 1.4);
+    assert.equal(ST.missionsGen.rankMul(poor(), 'courier'), 1);
+    assert.equal(ST.missionsGen.rankMul(rich(), 'smuggling_run'), 1);
+    assert.equal(ST.missionsGen.rankMul(rich(), 'pirate_raid'), 1);
+    assert.equal(ST.missionsGen.rankMul(rich(), 'bounty_hunt'), 1, 'combat jobs follow the combat rank');
+    const fighter = worldWith('sparrow', (x) => { x.player.stats.kills = 16; });
+    assert.equal(ST.missionsGen.rankMul(fighter, 'bounty_hunt'), 1.3);
+    assert.equal(ST.missionsGen.rankMul(fighter, 'courier'), 1);
+    let courier = 0;
+    let smuggle = 0;
+    const a = poor();
+    const b = rich();
+    for (let k = 0; k < 6; k++) {
+        for (const d of SERVICED.slice(0, 120)) {
+            const A = ST.missions.board(a, d);
+            const B = ST.missions.board(b, d);
+            assert.equal(A.length, B.length);
+            A.forEach((m, i) => {
+                const n = B[i];
+                assert.equal(n.id, m.id);
+                if (m.data.chain) return;
+                if (m.type === 'courier') { courier++; assert.ok(Math.abs(n.reward - m.reward * 1.4) <= 20, 'courier ' + m.reward + ' -> ' + n.reward); }
+                else if (m.type === 'smuggling_run' && n.qty === m.qty) { smuggle++; assert.equal(n.reward, m.reward); }
+            });
+        }
+        a.day += 5;
+        b.day += 5;
+    }
+    assert.ok(courier > 0 && smuggle > 0, 'both kinds seen');
+});
+
+await check('missions-pay-smuggling', () => {
+    const PAY = ST.missionsGen.PAY;
+    assert.equal(PAY.smuggling_run, 2);
+    assert.equal(PAY.pirate_raid, undefined);
+    assert.equal(PAY.courier, 3);
+    const w = careerWorld('smuggler', 'sparrow');
+    const per = { courier: [], smuggling_run: [] };
+    for (let k = 0; k < 40; k++) {
+        for (const d of SERVICED.slice(0, 80)) {
+            ST.missions.board(w, d).forEach((m) => {
+                if (m.data.chain || m.data.variant || !per[m.type] || !m.to) return;
+                const j = ST.missionsGen.tripDays(w, sysOf(m.from), sysOf(m.to)).jumps;
+                if (j > 0) per[m.type].push(m.reward / j);
+            });
+        }
+        w.day += 5;
+        if (per.courier.length > 60 && per.smuggling_run.length > 60) break;
+    }
+    assert.ok(per.courier.length > 20 && per.smuggling_run.length > 20, 'samples ' + per.courier.length + '/' + per.smuggling_run.length);
+    assert.ok(median(per.smuggling_run) >= median(per.courier), 'smuggling median ' + median(per.smuggling_run) + ' vs courier ' + median(per.courier));
+});
+
+await check('missions-variants', () => {
+    const V = ST.missionsData.VARIANTS;
+    deq(Object.keys(V).sort(), ['convoy_escort', 'faction_contract', 'pilgrims', 'urgent_dispatch']);
+    assert.ok(Object.isFrozen(V.pilgrims));
+    Object.keys(V).forEach((id) => {
+        assert.equal(V[id].variant, id);
+        assert.ok(ST.missionsData.TYPES.includes(V[id].type));
+    });
+    assert.equal(V.faction_contract.needs, 'owner');
+    assert.equal(V.faction_contract.minRep, 25);
+    assert.equal(V.urgent_dispatch.payMul, 1.5);
+    const en = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'assets/startrader/i18n/en/d.json'), 'utf8'));
+    Object.keys(V).forEach((id) => ['title', 'brief'].forEach((f) => assert.ok(('startrader.mission.variant.' + id + '.' + f) in en, id + ' ' + f)));
+    const w = worldWith('marauder', (x) => { x.player.credits = 1e6; });
+    const got = {};
+    for (let k = 0; k < 24 && Object.keys(got).length < 4; k++) {
+        for (const d of SERVICED) {
+            ST.missions.board(w, d).forEach((m) => { if (m.data.variant && !got[m.data.variant]) got[m.data.variant] = { dock: d, m: JSON.parse(JSON.stringify(m)), day: w.day }; });
+        }
+        w.day += 5;
+    }
+    deq(Object.keys(got).sort(), Object.keys(V).sort());
+    Object.keys(got).forEach((id) => {
+        const m = got[id].m;
+        assert.equal(m.type, V[id].type);
+        assert.equal(m.data.tpl, V[id].type);
+        assert.ok(m.reward >= 100 && m.reward <= 250000);
+        const view = ST.missions.describe(w, m);
+        assert.equal(view.title.key, 'startrader.mission.variant.' + id + '.title');
+        const tref = ST.missions.describeTitle(w, m);
+        assert.equal(tref.key, 'startrader.mission.variant.' + id + '.title');
+        // the rendered title leaves no raw {placeholder}: every placeholder of the English text is a supplied parameter
+        const enText = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'assets/startrader/i18n/en/d.json'), 'utf8'))[tref.key];
+        for (const ph of enText.matchAll(/\{([a-zA-Z_]+)\}/g)) {
+            assert.ok(tref.params && tref.params[ph[1]] !== undefined && tref.params[ph[1]] !== '', id + ' title parameter ' + ph[1]);
+        }
+        assert.ok(Object.keys(tref.params).length <= 8, 'a saved TextRef keeps at most eight parameters');
+        assert.equal(view.brief.key, 'startrader.mission.variant.' + id + '.brief');
+        assert.equal(view.objective.key.indexOf('startrader.mission.' + V[id].type + '.objective.'), 0, 'objective of the base type');
+        assertJsonSafe(m, id);
+    });
+    assert.equal(got.pilgrims.m.data.reserve, 3);
+    assert.ok(got.pilgrims.m.data.persons >= 3 && got.pilgrims.m.data.persons <= 6);
+    assert.ok(got.pilgrims.dock.pop >= 4 && ['theocracy', 'monarchy', 'democracy'].includes(got.pilgrims.dock.government));
+    assert.ok(got.urgent_dispatch.dock.tech >= 3);
+    assert.ok(got.convoy_escort.dock.tech >= 4);
+    assert.ok(got.convoy_escort.m.data.foes.length >= 3, 'a strong pack');
+    assert.ok(/^g\d+-f\d+$/.test(got.faction_contract.m.faction), 'faction contracts are owed to a major');
+    assert.equal(got.faction_contract.m.giver.role, 'official');
+    deq(ST.missions.repOf(got.faction_contract.m), { ok: 4, fail: -6 });
+    deq(ST.missions.repOf(got.urgent_dispatch.m), { ok: 3, fail: -6 });
+    // a faction contract is locked below reputation 25 and runs like a courier job above it
+    const fc = got.faction_contract;
+    const low = worldWith('marauder', (x) => { x.player.credits = 1e6; x.day = fc.day; });
+    const offLow = ST.missions.board(low, fc.dock).find((x) => x.id === fc.m.id);
+    assert.ok(offLow && ST.missions.describe(low, offLow).lock, 'locked by reputation');
+    const high = worldWith('marauder', (x) => { x.player.credits = 1e6; x.day = fc.day; x.player.rep[fc.m.faction] = 30; });
+    const offHigh = ST.missions.board(high, fc.dock).find((x) => x.id === fc.m.id);
+    assert.equal(ST.missions.describe(high, offHigh).lock, null);
+    const act = accepted(high, fc.dock, offHigh);
+    const rep0 = ST.player.rep(high, act.faction);
+    finish(high, act);
+    assert.equal(act.state, 'done');
+    assert.equal(ST.player.rep(high, act.faction) - rep0, 4);
+    // saves: the variant survives a load, a variant that does not fit the type is dropped, old jobs load
+    const pil = got.pilgrims.m;
+    const wk = worldWith('marauder');
+    const keep = JSON.parse(JSON.stringify(pil));
+    keep.state = 'active';
+    assert.equal(ST.missions.sanitize({ active: [keep] }, wk).active[0].data.variant, 'pilgrims');
+    const bad = JSON.parse(JSON.stringify(keep));
+    bad.data.variant = 'urgent_dispatch';
+    assert.equal(ST.missions.sanitize({ active: [bad] }, wk).active[0].data.variant, undefined);
+    bad.data.variant = 'nonsense';
+    assert.equal(ST.missions.sanitize({ active: [bad] }, wk).active[0].data.variant, undefined);
+    const old = JSON.parse(JSON.stringify(keep));
+    delete old.data.variant;
+    const o = ST.missions.sanitize({ active: [old] }, wk).active[0];
+    assert.equal(o.data.variant, undefined);
+    assert.equal(ST.missions.describe(wk, o).title.key, 'startrader.mission.passenger.title');
+});
+
+await check('missions-pod-keeps-jobs', () => {
+    const mk = () => worldWith('marauder', (x) => { x.player.credits = 1e6; });
+    const setup = () => {
+        const w = mk();
+        const take = (pred) => {
+            const f = findOffer(w, pred, { windows: 40 });
+            assert.ok(f, 'offer');
+            return accepted(w, f.dock, f.mission);
+        };
+        const pass = take((m) => m.type === 'passenger' && !m.data.chain);
+        const resc = take((m) => m.type === 'rescue' && !m.data.chain);
+        ev(w, { type: 'board', id: 1, target: 9, ok: true, flags: { mission: resc.id, mrole: 'survivor' } });
+        assert.equal(resc.state, 'ready');
+        const esc = take((m) => m.type === 'escort' && !m.data.chain);
+        const smug = take((m) => m.type === 'smuggling_run' && !m.data.chain);
+        return { w, pass, resc, esc, smug };
+    };
+    ['pod', 'rescued'].forEach((outcome) => {
+        const s = setup();
+        s.w.player.cargo = {};
+        const res = ev(s.w, { type: 'death', outcome });
+        assert.equal(s.pass.state, 'active', outcome + ': passengers stay');
+        assert.equal(s.resc.state, 'ready', outcome + ': the rescued crew stays');
+        assert.equal(s.esc.state, 'failed', 'the escort fails');
+        assert.equal(s.smug.state, 'failed', 'the lost cargo fails the job');
+        assert.ok(res.changed.includes(s.esc) && res.changed.includes(s.smug) && !res.changed.includes(s.pass));
+        assert.deepStrictEqual(s.w.missions.active.map((m) => m.id).sort(), [s.pass.id, s.resc.id].sort());
+    });
+    {
+        // the real world.js death() path: pod outcome, passengers survive, given cargo jobs fail, collateral is charged once
+        const s = setup();
+        s.w.settings.difficulty = 'normal';
+        ST.ships.fit(s.w.player.ship, 'utility', 0, 'escape_pod');
+        const charged = [];
+        const addCredits = ST.player.addCredits;
+        ST.player.addCredits = function (world, amount, reason) { if (reason === 'collateral') charged.push(amount); return addCredits.apply(this, arguments); };
+        let out;
+        try { out = ST.world.death(s.w, null); } finally { ST.player.addCredits = addCredits; }
+        assert.equal(out.outcome, 'pod');
+        assert.equal(s.pass.state, 'active', 'death(): passengers survive');
+        assert.equal(s.smug.state, 'failed', 'death(): the given cargo job fails');
+        assert.equal(s.esc.state, 'failed', 'death(): the escort fails');
+        const owed = [s.esc, s.smug].map((m) => -(m.data.collateral || 0)).filter((n) => n !== 0).sort();
+        assert.ok(s.smug.data.collateral > 0, 'the smuggling job holds collateral');
+        deq(charged.slice().sort(), owed, 'collateral is charged exactly once per failed job');
+        assert.equal(s.w.missions.active.filter((m) => m.id === s.smug.id).length, 0);
+    }
+    ['dead', 'gameover', undefined].forEach((outcome) => {
+        const s = setup();
+        s.w.player.cargo = {};
+        ev(s.w, outcome ? { type: 'death', outcome } : { type: 'death' });
+        assert.equal(s.pass.state, 'failed', String(outcome) + ': passengers die');
+        assert.equal(s.resc.state, 'failed');
+        assert.equal(s.esc.state, 'failed');
+    });
+    // a smaller hold sheds reserve-holding jobs, latest deadline first
+    const w = mk();
+    const got = [];
+    for (let k = 0; k < 40 && got.length < 2; k++) {
+        for (const d of SERVICED) {
+            if (got.length >= 2) break;
+            const o = ST.missions.board(w, d).find((m) => m.type === 'passenger' && !m.data.chain && !ST.missions.describe(w, m).lock);
+            if (o && !got.some((g) => g.m.id === o.id)) got.push({ d, m: o });
+        }
+        if (got.length < 2) w.day += 5;
+    }
+    assert.equal(got.length, 2);
+    const a = accepted(w, got[0].d, got[0].m);
+    const b = accepted(w, got[1].d, got[1].m);
+    const stats = ST.ships.stats(w.player.ship);
+    w.player.cargo = {};
+    w.player.cargo[ST.goods.LIST[0].id] = { qty: stats.cargo - ST.missions.reserved(w) + 1 };
+    assert.ok(ST.ships.cargoFree(w.player, w) < 0);
+    const order = [a, b].sort((x, y) => y.deadline - x.deadline || (x.id < y.id ? -1 : 1));
+    const res = ev(w, { type: 'death', outcome: 'pod' });
+    assert.equal(order[0].state, 'failed', 'the latest deadline goes first');
+    assert.equal(order[1].state, 'active');
+    assert.ok(ST.ships.cargoFree(w.player, w) >= 0);
+    assert.ok(res.changed.includes(order[0]));
 });
 
 summary();

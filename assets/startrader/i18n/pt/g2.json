@@ -152,5 +152,22 @@
   "startrader.admin.refinance": "Refinanciar aqui",
   "startrader.admin.refinanced": "Dívida transferida para este banco a {pct} % por dia.",
   "startrader.admin.loan_move_title": "Mudar a tua dívida?",
-  "startrader.admin.loan_move_confirm": "Pedir emprestado aqui muda toda a tua dívida de {debt} para este banco. Cobra {pct} % ao dia, mais do que os teus atuais {old} %. Pedir emprestado mesmo assim?"
+  "startrader.admin.loan_move_confirm": "Pedir emprestado aqui muda toda a tua dívida de {debt} para este banco. Cobra {pct} % ao dia, mais do que os teus atuais {old} %. Pedir emprestado mesmo assim?",
+  "startrader.admin.tier_1": "Reconhecido",
+  "startrader.admin.tier_2": "De confiança",
+  "startrader.admin.tier_3": "Honrado",
+  "startrader.admin.tier_max": "reputação máxima atingida",
+  "startrader.admin.unlock_1": "Aos 25: contratos de fação",
+  "startrader.admin.unlock_2": "Aos 60: passe de portal 40 % mais barato",
+  "startrader.admin.unlock_3": "Aos 85: intendente da fação nos seus fornecedores de equipamento",
+  "startrader.admin.gate_discount": "A tua reputação junto desta fação dá 40 % de desconto.",
+  "startrader.admin.arrears": "A tua dívida atingiu o teto de {cr}: já não se somam juros, mas nenhum banco te empresta mais.",
+  "startrader.admin.credit_block": "Sem empréstimos até {date}.",
+  "startrader.admin.insolvency": "Insolvência",
+  "startrader.admin.insolvency_do": "Declarar insolvência",
+  "startrader.admin.insolvency_note": "Apaga a dívida, mas perdes tudo o que possuis.",
+  "startrader.admin.insolvency_title": "Declarar insolvência?",
+  "startrader.admin.insolvency_confirm": "A tua dívida de {debt} é apagada. Perdes os teus créditos ({credits}), toda a carga e a tua nave, ficando só com uma Sparrow. A tua reputação junto de {lender} desce 15 e nenhum banco te empresta nada durante 90 dias.",
+  "startrader.admin.insolvency_lender_none": "o credor",
+  "startrader.admin.insolvency_done": "Insolvência declarada: {debt} abatidos. Recomeças com uma Sparrow."
 }

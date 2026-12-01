@@ -62,7 +62,7 @@ A new career shows its next step in the footer of the hub. The steps are:
 4. Sell goods at a profit.
 
 Click the step to open the matching tab (the step to fly to another port and land opens the star map). The Ship tab (7) lists these steps under **Captain's goals**, together
-with the long goal, the Trade Dynasty charter, its conditions and your progress. **Hide tips** there switches the
+with the long goal, the Trade Dynasty charter, its conditions and your progress, and after the charter the Tycoon goal. **Hide tips** there switches the
 footer hints off.
 
 Without open steps and without a course, the footer says **No course set** and opens the star map.
@@ -149,6 +149,10 @@ Each hull has a sale class and a reputation it needs. A hull is for sale where i
 - **Shady**: ports under anarchy or a pirate government, and ports with a black market.
 - **Faction**: systems that a faction owns, unless that government is anarchy or pirate.
 
+Five hulls also need a rank, not only standing: the Leviathan needs trade rank Broker, the Argosy trade rank Magnate,
+the Marauder combat rank Fighter, the Warden combat rank Ace and the Bastion combat rank Warlord. Until you have that
+rank, the shipyard shows the hull and the rank it needs (see Reputation, factions and ranks).
+
 The paint shop repaints your ship with a livery of your choice. The price is 1 500 credits for each size
 step of the hull.
 
@@ -187,20 +191,21 @@ missions at a time.
 The admin office belongs to the faction that owns the system. Its tabs cover:
 
 - **Legal standing**: your fines and bounties with this faction, and the fine you can pay here (see The law).
-- **Reputation**: your standing with each faction and pirate clan, from hated to allied.
+- **Reputation**: your standing with each faction and pirate clan, from hated to allied. For a major faction it also shows the tier you have reached and what the next tier unlocks (see Reputation, factions and ranks).
 - **Bank**: your debt, the credit available, a loan and repayments. The interest is variable. It is charged every day on your whole debt.
   The rate depends on the bank that holds your debt. Corporate and commune banks are cheapest, military banks dearest. It also depends on how heavily
   you are in debt compared with what you own, on your trade rank, on your standing with that bank's faction, on war and on your notoriety.
   A bank whose faction is at war charges more. The rate is usually between about 0.1 and 0.6 per cent per day (limits 0.08 to 1.2 per cent).
   The bank card shows your current rate, **Your rate**, and the lender. It also shows the rate this bank would charge you, **Rate here**.
-  Borrowing at a bank moves your whole debt to it. If that bank asks more than your current lender, the game asks first. If another bank offers a lower rate, **Refinance here** moves your debt there without a fee.
+  Borrowing at a bank moves your whole debt to it. If that bank asks more than your current lender, the game asks first. If another bank offers a lower rate, **Refinance here** moves your debt there without a fee. Refinancing is not possible while the debt is at the ceiling, because that bank charges no interest then (see Money: loans, gate pass and the charter).
 - **Bounties**: collect the bounties of the pirates you brought down.
 - **Letters of marque**: offered only while this faction is at war.
 - **Insurance**: a policy for 30 days (see Death and insurance).
-- **Gate pass**: lets you travel through the jump gates between galaxies without paying the gate fee. Sold at ports of a high tech level.
+- **Gate pass**: lets you travel through the jump gates between galaxies without paying the gate fee. Sold at ports of a high tech level. At an admin office whose faction (or clan) holds you at standing 60 or more, it costs 90 000 instead of 150 000.
 - **Trade Dynasty charter**: the goal of the game (see The long goal). The charter card lists its conditions: port tech
   level 8 or a faction capital, a standing of 0 or better with the system owner, no warrant against you, no debt and
   enough credits. It marks which ones you meet.
+- **Insolvency**: the way out of a debt you cannot pay (see Money: loans, gate pass and the charter).
 
 ### Star map
 
@@ -457,9 +462,57 @@ card warns you.
 
 The kinds of mission are courier, cargo supply, passenger, bounty hunt, smuggling run, escort, rescue, blockade
 run, privateer contract, pirate raid and reconnaissance. Some missions are three-step chains, for example
-following a missing freighter. Each mission has its own reputation effect for success and for failure. You can
+following a missing freighter, or the chain of your career (see Careers and the job mix). Each mission has its own reputation effect for success and for failure. You can
 also abandon a mission. Abandoning names what it costs before you confirm: the collateral you forfeit, if the job has one, and the reputation you lose with its faction. A mission that fails, for example because its deadline has passed, is announced with a
 message. One that fails in flight, when an escort, a passenger or a rescue target is destroyed, shows a toast. The log records it too.
+
+### Careers and the job mix
+
+Your start is also your career. It changes which jobs the board offers more often. A career sees the same kinds of
+job as the others, but some come up more often and some less often:
+
+- **Trader**: the usual mix.
+- **Smuggler**: more smuggling runs and somewhat more cargo supply jobs. Bounty hunts and privateer contracts come up less often.
+- **Bounty Hunter**: more bounty hunts, escorts, privateer contracts and rescues. Smuggling runs and pirate raids come up much less often.
+- **Pirate**: more pirate raids and smuggling runs. Escorts, privateer contracts and bounty hunts come up much less often.
+
+Each career also has its own three-step chain. A chain is offered now and then on a board, only one chain runs at a time,
+and only the career that owns it is offered it. The next step is added to your jobs when you finish the one before, and
+the chain bonus is paid when you finish the third step. Each step has its own reputation effect.
+
+- **Trader: trade contract** (cantina). Its steps are titled "A standing order", "The contract grows" and "Sealing the deal". Two cargo supply jobs, then a courier run to a faction capital. The steps pay
+  3 000, 6 000 and 10 000; the bonus is 5 000.
+- **Smuggler: smuggler ring** (cantina; needs a black market or an anarchy or pirate government). Its steps are titled "A first favour", "A bigger shipment" and "The big run". Three smuggling runs with sealed
+  cargo. The second step needs a destination with security 2 or more, the third one with security 3 or more. The steps pay 4 000, 7 000
+  and 12 000; the bonus is 6 000.
+- **Bounty Hunter: wanted posters** (admin office). Its steps are titled "Wanted: the small fry", "Wanted: a corsair captain" and "Wanted: the warlord". Three bounty hunts against pirate packs, the last one against a pack
+  led by a corsair. The steps pay 4 000, 8 000 and 15 000; the bonus is 8 000.
+- **Pirate: ransom** (cantina; needs a black market or an anarchy or pirate government). Its steps are titled "The snatch", "The hostage" and "Delivering the demand". A pirate raid on a convoy, a passenger run to a
+  haven, and a courier run to a port that lets you dock. The steps pay 5 000, 6 000 and 9 000; the bonus is 6 000.
+
+The steps pay the amounts above before any rank bonus. A rank bonus is added where the job type gets one (see Pay and ranks).
+
+### Pay and ranks
+
+A job's pay is its trip fee (distance, danger, deadline and your standing) plus, for supply jobs, the goods. Two factors
+change the fee:
+
+- **Rank bonus.** Each rank step adds 10 per cent to the fee. Courier, supply, passenger, recon, rescue and blockade jobs
+  use your trade rank. Bounty hunts, escorts and privateer contracts use your combat rank. Pirate raids get no rank
+  bonus, and the goods of a supply job are not raised.
+- **Smuggling.** Smuggling runs pay double: their trip fee is multiplied by 2. They get no rank bonus.
+
+Some jobs have their own name and rules:
+
+- **Urgent dispatch** (courier, at ports of tech level 3 or higher). Its card reads "Urgent dispatch to" followed by the port. A short trip of one to three jumps with a tight
+  deadline: the time allowed is 1.1 to 1.5 times the trip, against 1.6 to 2.6 for an ordinary courier. It pays 1.5 times
+  the fee. Standing +3 when it is done, −6 when it fails.
+- **Pilgrims** (passenger, at theocracy, monarchy and democracy ports with a population of at least 4). Its card reads "Pilgrims bound for" followed by the port. Three to six
+  pilgrims, who take three units of your hold. It pays 0.8 times the fee.
+- **Convoy escort** (escort, at ports of tech level 4 or higher on busy lanes). Its card is titled "Convoy escort". A pirate pack of three or four ships
+  ambushes the convoy on the way. It pays 1.5 times the fee.
+- **Faction contract** (courier from the admin office of the system's owner). Its card reads "Contract for" followed by the faction. It is locked below standing 25 with that
+  faction. It pays 1.35 times the fee. Standing +4 when it is done, −6 when it fails.
 
 ## Reputation, factions and ranks
 
@@ -485,6 +538,19 @@ A privateer contract ends when its war ends. You are paid for the kills you made
 
 Your ranks follow your career: the trade rank grows with your lifetime profit, and the combat rank with your
 kills. The Ship tab shows both, and the log records what happened. Combat rank also raises bounty payouts by 5 per cent for each rank step, up to 45 per cent; the Ship tab shows this bonus under the combat rank card.
+
+The trade rank reaches Broker at 150 000 lifetime profit and Magnate at 1 000 000. The combat rank reaches Fighter at 16
+kills, Ace at 64 and Warlord at 256. When you are promoted, a notice appears and the log records the new rank. A rank that
+falls back and is regained is announced only once: the highest rank you have been told about is kept, so climbing back to it is silent. The log line reads "New rank: {rank}."
+
+**Standing with a major faction** unlocks more, in three tiers. The Reputation tab of the admin office shows the tier
+you have reached with a major faction and what the next tier unlocks. The tier is named **Recognised** (25), **Trusted** (60) or **Honoured** (85). The unlock line reads "At 25: faction contracts", "At 60: gate pass 40 % off" or "At 85: faction quartermaster at its outfitters", and at the top tier it reads "highest standing reached":
+
+- **Standing 25**: faction contracts (see Pay and ranks).
+- **Standing 60**: a gate pass at 90 000 credits instead of 150 000, at an admin office whose faction (or clan) holds you at
+  that standing.
+- **Standing 85**: the faction's quartermaster. At a port with an outfitter in a system that faction owns, the outfitter
+  stocks all its equipment, whatever the port's tech level, at 10 per cent off, and marks it **Quartermaster**.
 
 ## Ships and equipment
 
@@ -524,8 +590,15 @@ livery and name, if the policy is still in force. Without a policy the pod bring
 locked: the ship is returned to you for a fee instead.
 
 The premium is 5 per cent of the hull's list price plus the list price of everything fitted, at least 200 credits. At
-ports of a faction at war it costs 50 per cent more. A policy covers 30 days, and buying again while it is in force adds
-30 days. The **Insure** button is locked on Easy and on a ship without an escape pod; the reason is shown there.
+ports of a faction at war it costs 50 per cent more. A policy covers 30 days, and you cannot buy a second policy while one is in force, so buy again once it has run out. The **Insure** button is locked on Easy and on a ship without an escape pod; the reason is shown there.
+
+After you buy a ship at a shipyard, the yard offers a 30-day policy for the new ship at the price above, when a policy
+would pay (on Normal or Hard, with an escape pod) and the ship is not insured yet. The offer is titled "Insure your new ship?".
+
+**Escape pod and your jobs.** When the pod brings you back, the passengers you carry and the rescued crews you hold stay
+with you. Escort jobs and jobs that hold cargo entrusted to you still fail, and their collateral is charged. If the
+Sparrow's hold is then too small, the passenger jobs and rescues with the latest deadline fail first, until the hold
+fits again.
 
 ## Money: loans, gate pass and the charter
 
@@ -533,10 +606,19 @@ The in-game help topic **Money and war** sums up this section in short.
 
 - **Loans** from the admin bank: at least 100 credits, up to a limit that depends on your net worth and your trade
   rank. The interest is variable and charged every day on your whole debt. It is usually between about 0.1 and 0.6 per cent per day. The rate depends on the bank that holds your debt, on your debt compared with what you own, on your trade rank, on your standing with that bank's faction, on war and on your notoriety. Details are under Bank in the admin office. You can repay part of the debt or all of it. A loan that is too large is refused, and the refusal names the most you can borrow there. Borrowing at a bank whose rate is higher than your current lender's asks first, because the whole debt moves there.
-- **Gate pass**: 150 000 credits, bought at an admin office of a port with tech level 6 or higher.
+- **Gate pass**: 150 000 credits, bought at an admin office of a port with tech level 6 or higher. At an office whose faction
+  (or clan) holds you at standing 60 or more, it costs 90 000 credits.
 - **Trade Dynasty charter**: 25 000 000 credits, bought at an admin office of a port with tech level 8 or higher, or
   of a faction's capital. You need a reputation of at least zero with the faction that owns the system, a clean or
   offender legal state there, and no debt.
+- **Debt ceiling**: interest stops when your debt reaches the ceiling. The ceiling is four times your loan base, which is
+  2 000 plus 2 500 per trade rank step plus half of your net worth and debt together, and it is never below 20 000 and never above the debt cap of 5 000 000. The loan base itself stays between 2 000 and 2 000 000. No
+  bank lends more than your loan limit, and at the ceiling that limit is already zero. The bank card reads "Your debt has hit the ceiling of ...: no more interest is added, but no bank will lend you more."
+- **Insolvency**: when you cannot pay, you can declare insolvency at an admin office. The bank card has the button **Declare insolvency**, and the question is titled "Declare insolvency?". It is offered only when your
+  credits, your cargo (at 80 per cent of its base value) and the value of your ship above a Sparrow and your unpaid bounty claims together are less than
+  the debt, and no job holds cargo that was entrusted to you. Declaring it clears the debt and takes everything you own:
+  your credits go to zero, all cargo is lost, and your ship becomes a Sparrow with its name and the default fit, even if you already flew a Sparrow with other fittings. Unpaid bounty claims are given up as well. Your
+  insurance ends, the lender's standing drops by 15, and no bank lends you money for 90 days.
 
 ## Saving
 
@@ -592,6 +674,10 @@ so. A choice of 3D in the settings tries the 3D view again.
 
 The game has a goal: buy a Trade Dynasty charter from the admin office for 25 million credits. The charter shows
 your career in numbers, and you can keep flying afterwards.
+
+After the charter the goal is the **Tycoon**: a net worth of 100 million credits. Your net worth is your credits, the value
+of your ship and your cargo, less your debt. When you reach it, a notice, the log and the news say so. The Ship tab shows
+the goal as "Tycoon: net worth ...", and once it is reached it reads "Tycoon on" with the day. The charter line reads "Charter won on" with the day once you have bought it.
 
 ## Boundaries
 

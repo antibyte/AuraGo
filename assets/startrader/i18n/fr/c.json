@@ -423,5 +423,14 @@
   "startrader.scenario.pirate.desc": "Pille les convois et vis en dehors de la loi.",
   "startrader.scenario.pirate.perk": "Coque d’écumeur et réputation auprès d’un clan, mais une faction te veut déjà.",
   "startrader.reason.insure_easy": "Inutile en Facile : ton vaisseau t’est rendu contre des frais.",
-  "startrader.reason.insure_pod": "Nécessite une capsule de sauvetage."
+  "startrader.reason.insure_pod": "Nécessite une capsule de sauvetage.",
+  "startrader.reason.rank": "Ton rang est trop bas pour ce vaisseau.",
+  "startrader.reason.rank_need": "Nécessite le rang {rank}.",
+  "startrader.reason.insolvency_solvent": "Tes avoirs couvrent encore la dette.",
+  "startrader.reason.insolvency_missions": "Termine ou abandonne d’abord les missions qui transportent une cargaison.",
+  "startrader.log.rank_up": "Nouveau rang : {rank}.",
+  "startrader.log.tycoon": "Ta fortune a dépassé 100 000 000 de crédits : tu es un nabab.",
+  "startrader.log.insolvent": "Faillite déclarée : dette de {cr} effacée, crédits, cargaison et vaisseau abandonnés.",
+  "startrader.news.tycoon": "Le capitaine {name} vaut plus de 100 millions de crédits.",
+  "startrader.news.insolvent": "Le capitaine {name} a déclaré faillite et a tout perdu sauf un Sparrow."
 }

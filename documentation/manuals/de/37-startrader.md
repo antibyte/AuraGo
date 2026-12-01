@@ -61,7 +61,7 @@ Eine neue Karriere zeigt ihren nächsten Schritt in der Fußzeile des Hafens. Di
 4. Verkauf Waren mit Gewinn.
 
 Klick auf einen Schritt, um den passenden Reiter zu öffnen (der Schritt zum Landen in einem anderen Hafen öffnet die Sternkarte). Der Reiter Schiff (7) listet diese Schritte unter **Ziele des
-Kapitäns** auf, zusammen mit dem großen Ziel, der Handelsdynastie-Charter, ihren Bedingungen und deinem Fortschritt.
+Kapitäns** auf, zusammen mit dem großen Ziel, der Handelsdynastie-Charter, ihren Bedingungen und deinem Fortschritt. Nach der Charter kommt das Tycoon-Ziel dazu.
 **Tipps ausblenden** schaltet dort die Hinweise in der Fußzeile ab.
 
 Ohne offene Schritte und ohne Kurs zeigt die Fußzeile **Kein Kurs gesetzt** und öffnet die Sternkarte.
@@ -153,6 +153,10 @@ Jeder Rumpf hat eine Verkaufsklasse und einen Mindestruf, den du brauchst. Ein R
 - **Zwielichtig**: Häfen unter Anarchie oder einer Piratenregierung und Häfen mit Schwarzmarkt.
 - **Fraktion**: Systeme, die eine Fraktion besitzt, außer wenn deren Regierung Anarchie oder Piraterie ist.
 
+Fünf Rümpfe brauchen außerdem einen Rang: Die Leviathan braucht den Handelsrang Makler, die Argosy den Handelsrang Magnat,
+die Marauder den Kampfrang Kämpfer, die Warden den Kampfrang Ass und die Bastion den Kampfrang Kriegsherr. Solange du den
+Rang nicht hast, zeigt die Werft den Rumpf und den Rang, den er braucht (siehe Ruf, Fraktionen und Ränge).
+
 Die Lackierwerkstatt lackiert dein Schiff in einer Farbe deiner Wahl. Der Preis ist 1 500 Kredit für jede Größenstufe
 des Rumpfs.
 
@@ -191,21 +195,22 @@ höchstens sechs Aufträge gleichzeitig tragen.
 Das Verwaltungsbüro gehört der Fraktion, der das System gehört. Seine Reiter umfassen:
 
 - **Rechtsstatus**: deine Bußgelder und Kopfgelder bei dieser Fraktion und das Bußgeld, das du hier bezahlen kannst (siehe Das Gesetz).
-- **Ruf**: dein Ansehen bei jeder Fraktion und jedem Piratenclan, von verhasst bis verbündet.
+- **Ruf**: dein Ansehen bei jeder Fraktion und jedem Piratenclan, von verhasst bis verbündet. Bei einer großen Fraktion zeigt er außerdem die erreichte Stufe und was die nächste freischaltet (siehe Ruf, Fraktionen und Ränge).
 - **Bank**: deine Schulden, der verfügbare Kredit, ein Darlehen und Rückzahlungen. Die Zinsen sind veränderlich. Sie werden jeden Tag
   auf deine ganze Schuld berechnet. Der Satz hängt von der Bank ab, die deine Schulden hält: Banken der Konzerne und der Kommunen sind am
   günstigsten, Militärbanken am teuersten. Er hängt außerdem davon ab, wie stark du verschuldet bist im Vergleich zu dem, was du besitzt, von
   deinem Handelsrang, von deinem Ruf bei der Fraktion dieser Bank, vom Krieg und von deiner Bekanntheit. Eine Bank, deren Fraktion im Krieg
   ist, verlangt mehr. Der Satz liegt meist bei etwa 0,1 bis 0,6 % pro Tag (Grenzen 0,08 bis 1,2 %). Die Bankkarte zeigt deinen aktuellen
   Zinssatz und den Geldgeber. Sie zeigt auch den Satz, den diese Bank dir berechnen würde. Ein Darlehen bei einer Bank verschiebt deine
-  ganze Schuld zu ihr. Verlangt sie mehr als dein bisheriger Geldgeber, fragt das Spiel vorher nach. Bietet eine andere Bank einen niedrigeren Satz, schiebt ein Knopf dort deine Schulden ohne Gebühr dorthin.
+  ganze Schuld zu ihr. Verlangt sie mehr als dein bisheriger Geldgeber, fragt das Spiel vorher nach. Bietet eine andere Bank einen niedrigeren Satz, schiebt ein Knopf dort deine Schulden ohne Gebühr dorthin. An der Schuldengrenze stoppen die Zinsen (siehe Geld: Darlehen, Torpass und Charter); dann ist ein Umschulden nicht möglich, weil diese Bank dann keine Zinsen verlangt.
 - **Kopfgelder**: Hol dir die Kopfgelder der Piraten, die du erledigt hast.
 - **Kaperbriefe**: nur angeboten, solange diese Fraktion im Krieg ist.
 - **Versicherung**: eine Police für 30 Tage (siehe Tod und Versicherung).
-- **Torpass**: erlaubt dir, die Sprungtore zwischen Galaxien zu benutzen, ohne die Torgebühr zu zahlen. Wird in Häfen mit hohem Techniklevel verkauft.
+- **Torpass**: erlaubt dir, die Sprungtore zwischen Galaxien zu benutzen, ohne die Torgebühr zu zahlen. Wird in Häfen mit hohem Techniklevel verkauft. Bei einem Verwaltungsbüro, dessen Fraktion (oder Clan) dich auf Ruf 60 oder mehr hält, kostet er 90 000 Kredit statt 150 000.
 - **Handelsdynastie-Charter**: das Ziel des Spiels (siehe Das große Ziel). Die Charter-Karte listet ihre Bedingungen auf:
   ein Hafen mit Techniklevel 8 oder die Hauptstadt einer Fraktion, ein Ruf von 0 oder besser beim Eigentümer des Systems,
   keine Fahndung gegen dich, keine Schulden und genug Kredit. Sie markiert, welche du erfüllst.
+- **Insolvenz**: der Ausweg aus einer Schuld, die du nicht bezahlen kannst (siehe Geld: Darlehen, Torpass und Charter).
 
 ### Sternkarte
 
@@ -466,9 +471,61 @@ einhalten, warnt dich die Karte.
 
 Es gibt diese Arten: Kurier, Frachtversorgung, Passagier, Kopfgeldjagd, Schmuggelfahrt, Eskorte, Rettung, Blockadedurchbruch,
 Kaperauftrag, Piratenangriff und Aufklärung. Manche Aufträge sind Dreistufenketten, etwa die Suche nach einem verschollenen
-Frachter. Jeder Auftrag hat seine eigene Wirkung auf den Ruf, für Erfolg und für Misserfolg. Du kannst einen Auftrag auch
+Frachter oder die Kette deiner Karriere (siehe Karrieren und die Auftragsmischung). Jeder Auftrag hat seine eigene Wirkung auf den Ruf, für Erfolg und für Misserfolg. Du kannst einen Auftrag auch
 abbrechen. Vor der Bestätigung nennt das Spiel die Kaution, die du verlierst (falls der Auftrag eine hat), und den Ruf, den du bei der Fraktion verlierst. Ein Auftrag, der scheitert, zum Beispiel weil seine Frist abgelaufen ist, wird mit einer Meldung angekündigt. Scheitert er im Flug, etwa weil ein Eskorten-, Passagier- oder Rettungsziel zerstört wird, erscheint ein Hinweis.
 Auch das Logbuch hält es fest.
+
+### Karrieren und die Auftragsmischung
+
+Dein Start ist auch deine Karriere. Sie verändert, welche Aufträge das Brett häufiger anbietet. Jede Karriere sieht
+dieselben Arten von Auftrag, aber manche kommen öfter und manche seltener:
+
+- **Händler**: die übliche Mischung.
+- **Schmuggler**: mehr Schmuggelfahrten und etwas mehr Frachtversorgung. Kopfgeldjagden und Kaperaufträge kommen seltener.
+- **Kopfgeldjäger**: mehr Kopfgeldjagden, Eskorten, Kaperaufträge und Rettungen. Schmuggelfahrten und Piratenangriffe kommen viel seltener.
+- **Pirat**: mehr Piratenangriffe und Schmuggelfahrten. Eskorten, Kaperaufträge und Kopfgeldjagden kommen viel seltener.
+
+Jede Karriere hat außerdem ihre eigene Dreistufenkette. Eine Kette wird ab und zu auf einem Brett angeboten, es läuft
+immer nur eine Kette gleichzeitig, und nur die Karriere, der sie gehört, bekommt sie angeboten. Der nächste Schritt wird
+deinen Aufträgen hinzugefügt, wenn du den vorigen beendest, und der Kettenbonus wird bei Abschluss der dritten Stufe
+gezahlt. Jede Stufe hat ihre eigene Wirkung auf den Ruf.
+
+- **Händler: Handelsvertrag** (Kantine). Seine Stufen heißen „Ein Dauerauftrag“, „Der Vertrag wächst“ und „Der Abschluss“. Zwei Frachtversorgungsaufträge, dann eine Kurierfahrt zur Hauptstadt einer
+  Fraktion. Die Stufen zahlen 3 000, 6 000 und 10 000; der Bonus ist 5 000.
+- **Schmuggler: Schmugglerring** (Kantine; braucht einen Schwarzmarkt oder eine Regierung der Anarchie oder der Piraten). Seine Stufen heißen „Ein erster Gefallen“, „Eine größere Lieferung“ und „Der große Lauf“.
+  Drei Schmuggelfahrten mit versiegelter Fracht. Die zweite und die dritte brauchen ein Ziel mit Sicherheit 2 beziehungsweise
+  3 oder mehr. Die Stufen zahlen 4 000, 7 000 und 12 000; der Bonus ist 6 000.
+- **Kopfgeldjäger: Steckbriefe** (Verwaltungsbüro). Seine Stufen heißen „Gesucht: der kleine Fisch“, „Gesucht: ein Korsarenkapitän“ und „Gesucht: der Kriegsherr“. Drei Kopfgeldjagden gegen Piratenrudel, die letzte gegen ein Rudel
+  unter einem Korsaren. Die Stufen zahlen 4 000, 8 000 und 15 000; der Bonus ist 8 000.
+- **Pirat: Lösegeld** (Kantine; braucht einen Schwarzmarkt oder eine Regierung der Anarchie oder der Piraten). Seine Stufen heißen „Der Zugriff“, „Die Geisel“ und „Die Forderung überbringen“. Ein
+  Piratenangriff auf einen Konvoi, ein Passagierflug zu einem Zufluchtsort und eine Kurierfahrt zu einem Hafen, der dich
+  landen lässt. Die Stufen zahlen 5 000, 6 000 und 9 000; der Bonus ist 6 000.
+
+Die Stufen zahlen die oben genannten Beträge vor einem Rangbonus. Ein Rangbonus kommt dazu, wo der Auftragstyp einen
+bekommt (siehe Lohn und Ränge).
+
+### Lohn und Ränge
+
+Der Lohn eines Auftrags besteht aus der Reisegebühr (Entfernung, Gefahr, Frist und dein Ruf) und bei Versorgungsaufträgen
+aus den Waren. Zwei Faktoren ändern die Gebühr:
+
+- **Rangbonus.** Jede Rangstufe erhöht die Gebühr um 10 %. Kurier-, Versorgungs-, Passagier-, Aufklärungs-, Rettungs- und
+  Blockadeaufträge nutzen deinen Handelsrang. Kopfgeldjagden, Eskorten und Kaperaufträge nutzen deinen Kampfrang.
+  Piratenangriffe bekommen keinen Rangbonus, und die Waren eines Versorgungsauftrags werden nicht erhöht.
+- **Schmuggel.** Schmuggelfahrten zahlen das Doppelte: Ihre Reisegebühr wird mit 2 multipliziert. Sie bekommen keinen
+  Rangbonus.
+
+Manche Aufträge haben einen eigenen Namen und eigene Regeln:
+
+- **Eilauftrag** (Kurier, in Häfen mit Techniklevel 3 oder höher). Die Karte heißt „Eilige Depesche nach“ mit dem Hafen. Eine kurze Fahrt mit einem bis drei Sprüngen und einer
+  knappen Frist: Die Zeit beträgt das 1,1- bis 1,5-Fache der Fahrt, gegen das 1,6- bis 2,6-Fache bei einem gewöhnlichen
+  Kurier. Er zahlt das 1,5-Fache der Gebühr. Ruf +3, wenn er erledigt ist, −6, wenn er scheitert.
+- **Pilger** (Passagier, in Theokratien, Monarchien und Demokratien mit mindestens 4 Einwohnern). Die Karte heißt „Pilger auf dem Weg nach“ mit dem Hafen. Drei bis sechs Pilger, die
+  drei Einheiten deines Laderaums belegen. Er zahlt das 0,8-Fache der Gebühr.
+- **Konvoi-Eskorte** (Eskorte, in Häfen mit Techniklevel 4 oder höher auf stark befahrenen Routen). Die Karte heißt „Konvoi-Geleit“. Ein Piratenrudel aus drei
+  oder vier Schiffen überfällt den Konvoi unterwegs. Er zahlt das 1,5-Fache der Gebühr.
+- **Fraktionsauftrag** (Kurier aus dem Verwaltungsbüro des Eigentümers des Systems). Die Karte heißt „Auftrag für“ mit der Fraktion. Er ist unter Ruf 25 bei dieser Fraktion
+  gesperrt. Er zahlt das 1,35-Fache der Gebühr. Ruf +4, wenn er erledigt ist, −6, wenn er scheitert.
 
 ## Ruf, Fraktionen und Ränge
 
@@ -494,6 +551,20 @@ Ein Kaperauftrag endet, wenn sein Krieg endet. Du wirst für die Abschüsse beza
 
 Deine Ränge folgen deiner Karriere: Der Handelsrang wächst mit deinem Gesamtgewinn, der Kampfrang mit deinen Abschüssen. Der
 Reiter Schiff zeigt beide, und das Logbuch hält fest, was passiert ist. Der Kampfrang erhöht außerdem Kopfgeldzahlungen um 5 % je Rangstufe, höchstens 45 %; der Reiter Schiff zeigt diesen Bonus unter der Karte des Kampfrangs.
+
+Der Handelsrang erreicht Makler bei 150 000 Gesamtgewinn und Magnat bei 1 000 000. Der Kampfrang erreicht Kämpfer bei
+16 Abschüssen, Ass bei 64 und Kriegsherr bei 256. Wirst du befördert, erscheint eine Meldung, und das Logbuch hält den
+neuen Rang fest. Ein Rang, den du verlierst und wieder erreichst, wird nur einmal angekündigt: Das höchste bisher gemeldete Rang bleibt gespeichert, ein erneuter Aufstieg bis dahin ist still. Die Logbuchzeile lautet „Neuer Rang: {rank}.“
+
+**Ruf bei einer großen Fraktion** schaltet mehr frei, in drei Stufen. Der Reiter Ruf der Verwaltung zeigt die Stufe, die du
+bei einer großen Fraktion erreicht hast, und was die nächste Stufe freischaltet. Die Stufe heißt **Anerkannt** (25), **Vertraut** (60) oder **Geehrt** (85). Die Zeile der nächsten Freischaltung lautet „Ab 25: Fraktionsaufträge“, „Ab 60: Torpass 40 % günstiger“ oder „Ab 85: Fraktions-Quartiermeister bei ihren Ausrüstern“, und auf der obersten Stufe „höchster Ruf erreicht“:
+
+- **Ruf 25**: Fraktionsaufträge (siehe Lohn und Ränge).
+- **Ruf 60**: ein Torpass für 90 000 Kredit statt 150 000, im Verwaltungsbüro einer Fraktion (oder eines Clans), die dich auf
+  diesem Ruf hält.
+- **Ruf 85**: der Quartiermeister der Fraktion. In einem Hafen mit Ausrüster in einem System, das diese Fraktion besitzt,
+  führt der Ausrüster seine gesamte Ausrüstung, unabhängig vom Techniklevel des Hafens, mit 10 % Rabatt und markiert sie
+  als **Quartiermeister**.
 
 ## Schiffe und Ausrüstung
 
@@ -533,9 +604,17 @@ mit seinen Einbauten, seiner Lackierung und seinem Namen, wenn die Police noch g
 Sparrow. Auf Einfach ist die Versicherung gesperrt: Das Schiff wird gegen eine Gebühr zurückgegeben.
 
 Die Police kostet 5 % des Listenpreises des Rumpfs plus des Listenpreises aller Einbauten, mindestens 200 Kredit. In
-Häfen einer Fraktion im Krieg kostet sie 50 % mehr. Sie deckt 30 Tage. Kaufst du sie erneut, während sie gilt, kommen
-30 Tage hinzu. Die Schaltfläche **Versicherung** ist auf Einfach und bei einem Schiff ohne Rettungskapsel gesperrt; der
+Häfen einer Fraktion im Krieg kostet sie 50 % mehr. Sie deckt 30 Tage. Eine zweite Police kannst du erst kaufen, wenn die laufende abgelaufen ist; solange sie gilt, wird der Kauf abgelehnt. Die Schaltfläche **Versicherung** ist auf Einfach und bei einem Schiff ohne Rettungskapsel gesperrt; der
 Grund steht dort.
+
+Nachdem du in einer Werft ein Schiff gekauft hast, bietet die Werft eine 30-Tage-Police für das neue Schiff zum genannten
+Preis an, wenn eine Police etwas bringt (auf Normal oder Schwer, mit einer Rettungskapsel) und das Schiff noch nicht
+versichert ist. Die Angebotsfrage lautet „Neues Schiff versichern?“.
+
+**Rettungskapsel und deine Aufträge.** Wenn die Kapsel dich zurückbringt, bleiben die Passagiere, die du mitführst, und die
+geretteten Besatzungen, die du hältst, bei dir. Eskortenaufträge und Aufträge, die dir anvertraute Fracht halten, scheitern
+weiterhin, und ihre Kaution wird fällig. Ist der Laderaum der Sparrow dann zu klein, scheitern zuerst die Passagieraufträge
+und Rettungen mit der spätesten Frist, bis der Laderaum wieder passt.
 
 ## Geld: Darlehen, Torpass und Charter
 
@@ -543,10 +622,21 @@ Das In-Game-Hilfethema **Geld und Krieg** fasst diesen Abschnitt kurz zusammen.
 
 - **Darlehen** bei der Verwaltungsbank: mindestens 100 Kredit, bis zu einer Grenze, die von deinem Nettovermögen und deinem Handelsrang
   abhängt. Die Zinsen sind veränderlich und werden jeden Tag auf deine ganze Schuld berechnet. Meist liegen sie bei etwa 0,1 bis 0,6 % pro Tag. Der Satz hängt von der Bank ab, die deine Schulden hält, von deiner Schuld im Vergleich zu deinem Besitz, von deinem Handelsrang, von deinem Ruf bei der Fraktion der Bank, vom Krieg und von deiner Bekanntheit. Details stehen unter Bank im Reiter Verwaltung. Du kannst einen Teil oder alles zurückzahlen. Ein zu großes Darlehen wird abgelehnt, und die Absage nennt dir die höchste Summe, die du dort leihen kannst. Leihst du bei einer Bank, deren Satz höher ist als der deines bisherigen Geldgebers, fragt das Spiel vorher nach, weil die ganze Schuld dorthin wandert.
-- **Torpass**: 150 000 Kredit, gekauft im Verwaltungsbüro eines Hafens mit Techniklevel 6 oder höher.
+- **Torpass**: 150 000 Kredit, gekauft im Verwaltungsbüro eines Hafens mit Techniklevel 6 oder höher. Bei einem Büro, dessen
+  Fraktion (oder Clan) dich auf Ruf 60 oder mehr hält, kostet er 90 000 Kredit.
 - **Handelsdynastie-Charter**: 25 000 000 Kredit, gekauft im Verwaltungsbüro eines Hafens mit Techniklevel 8 oder höher oder im
   Verwaltungsbüro der Hauptstadt einer Fraktion. Du brauchst einen Ruf von mindestens null bei der Fraktion, der das System gehört,
   einen sauberen oder bußgeldpflichtigen Rechtsstatus dort und keine Schulden.
+- **Schuldengrenze**: Die Zinsen stoppen, wenn deine Schuld die Grenze erreicht. Die Grenze ist das Vierfache deiner
+  Darlehensbasis: 2 000 plus 2 500 je Handelsrangstufe plus die Hälfte deines Nettovermögens und deiner Schulden zusammen,
+  und nie unter 20 000 und nie über 5 000 000 (die Schuldenobergrenze des Spiels). Die Darlehensbasis selbst bleibt zwischen 2 000 und 2 000 000. Keine Bank verleiht mehr als deine Darlehensgrenze, und an der Schuldengrenze ist diese Grenze schon
+  null. Die Bankkarte zeigt: „Deine Schulden haben die Obergrenze von … erreicht: Es kommen keine Zinsen mehr hinzu, aber keine Bank leiht dir mehr.“
+- **Insolvenz**: Kannst du deine Schulden nicht bezahlen, kannst du im Verwaltungsbüro Insolvenz anmelden. Die Bankkarte hat den Knopf **Insolvenz erklären**, und die Rückfrage heißt „Insolvenz erklären?“. Sie wird nur
+  angeboten, wenn dein Kredit, deine Fracht (zu 80 % ihres Grundwerts) und der Wert deines Schiffs über einer Sparrow und deine unbezahlten Kopfgeldforderungen
+  zusammen kleiner sind als die Schuld, und kein Auftrag Fracht hält, die dir anvertraut wurde. Die Anmeldung löscht die
+  Schuld und nimmt alles, was du besitzt: Dein Kredit geht auf null, alle Fracht ist verloren, und dein Schiff wird eine
+  Sparrow mit ihrem Namen und der Standardausstattung, auch wenn du schon eine Sparrow mit anderer Ausstattung flogst. Unbezahlte Kopfgeldforderungen gehen ebenfalls verloren. Deine Versicherung endet, der Ruf beim Geldgeber sinkt um 15, und
+  90 Tage lang verleiht dir keine Bank Geld.
 
 ## Speichern
 
@@ -605,6 +695,10 @@ taktischen Ansicht und sagt es. Eine Wahl von 3D in den Einstellungen probiert d
 
 Das Spiel hat ein Ziel: eine Handelsdynastie-Charter aus dem Verwaltungsbüro für 25 Millionen Kredit kaufen. Die Charter zeigt deine
 Karriere in Zahlen, und du kannst danach weiterfliegen.
+
+Nach der Charter ist das Ziel der **Tycoon**: ein Nettovermögen von 100 Millionen Kredit. Dein Nettovermögen ist dein Kredit,
+der Wert deines Schiffs und deiner Fracht, abzüglich deiner Schulden. Erreichst du es, melden eine Meldung, das Logbuch und
+die Nachrichten es. Der Reiter Schiff zeigt das Ziel als „Tycoon: Vermögen {cr}“; ist es erreicht, heißt die Zeile „Tycoon seit {date}“, und nach dem Kauf der Charter steht dort „Charta gewonnen am {date}“.
 
 ## Grenzen
 

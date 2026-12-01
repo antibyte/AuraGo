@@ -152,5 +152,22 @@
   "startrader.admin.refinance": "Refinanciar aquí",
   "startrader.admin.refinanced": "Deuda trasladada a este banco al {pct} % diario.",
   "startrader.admin.loan_move_title": "¿Mover tu deuda?",
-  "startrader.admin.loan_move_confirm": "Pedir prestado aquí traslada toda tu deuda de {debt} a este banco. Cobra un {pct} % diario, más que tu actual {old} %. ¿Pedir prestado de todos modos?"
+  "startrader.admin.loan_move_confirm": "Pedir prestado aquí traslada toda tu deuda de {debt} a este banco. Cobra un {pct} % diario, más que tu actual {old} %. ¿Pedir prestado de todos modos?",
+  "startrader.admin.tier_1": "Reconocido",
+  "startrader.admin.tier_2": "De confianza",
+  "startrader.admin.tier_3": "Honrado",
+  "startrader.admin.tier_max": "reputación máxima alcanzada",
+  "startrader.admin.unlock_1": "Con 25: contratos de facción",
+  "startrader.admin.unlock_2": "Con 60: pase de puerta 40 % más barato",
+  "startrader.admin.unlock_3": "Con 85: intendente de la facción en sus tiendas de equipamiento",
+  "startrader.admin.gate_discount": "Tu reputación con esta facción da un 40 % de descuento.",
+  "startrader.admin.arrears": "Tu deuda ha llegado al tope de {cr}: ya no se suman intereses, pero ningún banco te prestará más.",
+  "startrader.admin.credit_block": "Sin préstamos hasta el {date}.",
+  "startrader.admin.insolvency": "Insolvencia",
+  "startrader.admin.insolvency_do": "Declarar insolvencia",
+  "startrader.admin.insolvency_note": "Cancela la deuda, pero pierdes todo lo que tienes.",
+  "startrader.admin.insolvency_title": "¿Declarar insolvencia?",
+  "startrader.admin.insolvency_confirm": "Tu deuda de {debt} queda cancelada. Pierdes tus créditos ({credits}), toda la carga y tu nave, y te quedas con una Sparrow. Tu reputación con {lender} baja 15 y ningún banco te prestará nada durante 90 días.",
+  "startrader.admin.insolvency_lender_none": "el prestamista",
+  "startrader.admin.insolvency_done": "Insolvencia declarada: {debt} dados de baja. Empiezas de nuevo con una Sparrow."
 }

@@ -152,5 +152,22 @@
   "startrader.admin.refinance": "Rifinanzia qui",
   "startrader.admin.refinanced": "Debito spostato in questa banca al {pct} % al giorno.",
   "startrader.admin.loan_move_title": "Spostare il debito?",
-  "startrader.admin.loan_move_confirm": "Prendere in prestito qui sposta l'intero debito di {debt} a questa banca. Applica il {pct} % al giorno, più dell'attuale {old} %. Prendere comunque in prestito?"
+  "startrader.admin.loan_move_confirm": "Prendere in prestito qui sposta l'intero debito di {debt} a questa banca. Applica il {pct} % al giorno, più dell'attuale {old} %. Prendere comunque in prestito?",
+  "startrader.admin.tier_1": "Riconosciuto",
+  "startrader.admin.tier_2": "Di fiducia",
+  "startrader.admin.tier_3": "Onorato",
+  "startrader.admin.tier_max": "reputazione massima raggiunta",
+  "startrader.admin.unlock_1": "A 25: contratti di fazione",
+  "startrader.admin.unlock_2": "A 60: lasciapassare del portale -40 %",
+  "startrader.admin.unlock_3": "A 85: quartiermastro della fazione presso i suoi equipaggiatori",
+  "startrader.admin.gate_discount": "La tua reputazione presso questa fazione dà uno sconto del 40 %.",
+  "startrader.admin.arrears": "Il tuo debito ha raggiunto il tetto di {cr}: non si aggiungono più interessi, ma nessuna banca ti presterà altro.",
+  "startrader.admin.credit_block": "Nessun prestito fino al {date}.",
+  "startrader.admin.insolvency": "Insolvenza",
+  "startrader.admin.insolvency_do": "Dichiara insolvenza",
+  "startrader.admin.insolvency_note": "Cancella il debito, ma perdi tutto ciò che possiedi.",
+  "startrader.admin.insolvency_title": "Dichiarare insolvenza?",
+  "startrader.admin.insolvency_confirm": "Il tuo debito di {debt} viene cancellato. Perdi i tuoi crediti ({credits}), tutto il carico e la nave, fino a restare con uno Sparrow. La tua reputazione presso {lender} cala di 15 e nessuna banca ti presterà nulla per 90 giorni.",
+  "startrader.admin.insolvency_lender_none": "il creditore",
+  "startrader.admin.insolvency_done": "Insolvenza dichiarata: {debt} stornati. Ricominci con uno Sparrow."
 }

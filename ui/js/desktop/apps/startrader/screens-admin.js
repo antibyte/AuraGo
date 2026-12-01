@@ -7,6 +7,7 @@
     const OFFICIALS = ['o-human-1', 'o-chitari-1', 'o-synth-1'];
     const LOANS = [1000, 5000, 20000];
     const REPAY_STEP = 1000;
+    const INSOLVENT_DAYS = 90;
     const FACE_W = 132;
     const FACE_H = 150;
     const STATE_TONE = { clean: 'good', offender: 'warn', wanted: 'bad', fugitive: 'bad' };
@@ -72,7 +73,7 @@
         ST.factions.list(seed, world.loc.g).forEach(function (f) {
             local[f.key] = true;
             const value = ST.player.rep(world, f.key);
-            rows.push({ faction: f, value: value, band: ST.screensG.repBand(value), elsewhere: false });
+            rows.push({ faction: f, value: value, band: ST.screensG.repBand(value), elsewhere: false, tier: f.kind === 'major' ? ST.player.repTier(world, f.key) : -1 });
         });
         const far = [];
         Object.keys(player.rep || {}).forEach(function (key) {
@@ -80,7 +81,7 @@
             const value = ST.player.rep(world, key);
             if (Math.abs(value) < 1) return;
             const f = ST.factions.get(seed, key);
-            if (f) far.push({ faction: f, value: value, band: ST.screensG.repBand(value), elsewhere: true });
+            if (f) far.push({ faction: f, value: value, band: ST.screensG.repBand(value), elsewhere: true, tier: f.kind === 'major' ? ST.player.repTier(world, f.key) : -1 });
         });
         const order = function (a, b) { return (b.value - a.value) || byKey(a.faction.key, b.faction.key); };
         return rows.sort(order).concat(far.sort(order));
@@ -121,7 +122,11 @@
         const lenderKey = debt > 0 ? ST.player.debtLender(world) : null;
         const lender = lenderKey ? ST.factions.get(world.seed, lenderKey) : null;
         const rateNow = debt > 0 ? ST.player.loanRate(world) : null;
+        const blockedFrom = world.flags && typeof world.flags.insolvent === 'number' ? world.flags.insolvent + INSOLVENT_DAYS : 0;
+        const insolvency = debt > 0 && typeof ST.player.insolvencyQuote === 'function' ? ST.player.insolvencyQuote(world, dock) : null;
         return {
+            arrears: debt > 0 && rateNow === 0, ceiling: typeof ST.player.debtCeiling === 'function' ? ST.player.debtCeiling(world) : 0,
+            noLoansUntil: world.day < blockedFrom ? blockedFrom : null, insolvency: insolvency,
             debt: debt, loanLimit: ST.player.loanLimit(world), credits: player.credits | 0,
             interest: prices.interest, rateHere: quote.rate, rateNow: rateNow, lender: lender ? lender.name : null,
             drivers: rateDrivers(quote), moves: debt > 0 && lenderKey !== ownerKey,
@@ -156,7 +161,11 @@
             bank: bankModel(world, dock, ownerKey, prices),
             insurance: { active: active, until: active ? until : null, price: prices.insurance },
             marque: marqueRows(world, dock, owner),
-            gate: { owned: !!(player.passes && player.passes.gate), price: prices.gatePass },
+            gate: {
+                owned: !!(player.passes && player.passes.gate),
+                price: dock && typeof ST.player.gatePassPrice === 'function' ? ST.player.gatePassPrice(world, dock) : prices.gatePass,
+                base: prices.gatePass
+            },
             charter: { price: prices.charter, affordable: !!priced && (player.credits | 0) >= prices.charter, checks: dock ? ST.player.charterChecks(world, ST.player.charterDock(world) || dock) : [] },
             prices: prices,
             forgeKey: forgeKey,
@@ -410,6 +419,15 @@
             }
         }
 
+        // Major factions: the standing tier reached and what the next one unlocks (tiers at ST.player.K.REP_TIERS).
+        function tierLine(r) {
+            if (!(r.tier >= 0)) return null;
+            const parts = [];
+            if (r.tier >= 1) parts.push(t('startrader.admin.tier_' + r.tier));
+            parts.push(r.tier < 3 ? t('startrader.admin.unlock_' + (r.tier + 1)) : t('startrader.admin.tier_max'));
+            return el('span', { className: 'stt-rrow__tier', attrs: { 'data-tier': String(r.tier) }, text: parts.join(' \u00b7 ') });
+        }
+
         function repCard(m) {
             const rows = [];
             let divided = false;
@@ -425,7 +443,8 @@
                     emblem(r.faction, 28),
                     el('span', { className: 'stt-rrow__name' }, [
                         el('strong', { text: r.faction.name }),
-                        r.faction.kind === 'clan' ? el('span', { className: 'stt-adm__tag', text: t('startrader.admin.clan') }) : null
+                        r.faction.kind === 'clan' ? el('span', { className: 'stt-adm__tag', text: t('startrader.admin.clan') }) : null,
+                        tierLine(r)
                     ]),
                     el('span', { className: 'stt-rrow__bar', attrs: { role: 'meter', 'aria-valuemin': -100, 'aria-valuemax': 100, 'aria-valuenow': Math.round(r.value) } }, [
                         el('span', {
@@ -500,6 +519,8 @@
                 ].filter(Boolean)),
                 b.drivers.length ? note(fill('startrader.admin.rate_drivers', { list: b.drivers.map(function (k) { return t('startrader.admin.rate_drv_' + k); }).join(', ') }), 'stt-adm__dim') : null,
                 b.moves ? note(t('startrader.admin.rate_moves'), 'stt-adm__dim') : null,
+                b.arrears ? note(fill('startrader.admin.arrears', { cr: { cr: b.ceiling } }), 'stt-adm__warn') : null,
+                b.noLoansUntil !== null ? note(fill('startrader.admin.credit_block', { date: { day: b.noLoansUntil } }), 'stt-adm__warn') : null,
                 b.cheaper ? kit.button({
                     labelKey: 'startrader.admin.refinance', kind: 'secondary', size: 'sm',
                     onClick: function () {
@@ -511,7 +532,41 @@
                 el('div', { className: 'stt-adm__btnrow' }, loans),
                 el('div', { className: 'stt-adm__label' }, [el('span', { className: 'stt-label', text: t('startrader.admin.repay') })]),
                 el('div', { className: 'stt-adm__btnrow stt-adm__btnrow--repay' }, repayRow)
-            ]);
+            ].concat(insolvencyRow(b)));
+        }
+
+        // Insolvency: only while in debt; a refusal keeps the button clickable and says why.
+        function insolvencyRow(b) {
+            const q = b.insolvency;
+            if (!q) return [];
+            const rows = [
+                el('div', { className: 'stt-adm__label' }, [el('span', { className: 'stt-label', text: t('startrader.admin.insolvency') })]),
+                kit.button({
+                    labelKey: 'startrader.admin.insolvency_do', kind: 'danger', size: 'sm',
+                    onClick: function () { declareInsolvency(); }
+                })
+            ];
+            rows.push(note(q.ok ? t('startrader.admin.insolvency_note') : G().reasonText(ctx, q.reason), 'stt-adm__dim'));
+            return rows;
+        }
+
+        function declareInsolvency() {
+            const world = ctx.world(), dock = ctx.dock();
+            const q = ST.player.insolvencyQuote(world, dock);
+            if (!q || !q.ok) {
+                kit.toast(G().reasonText(ctx, q ? q.reason : null), 'warn');
+                return;
+            }
+            const lender = q.lender ? ST.factions.get(world.seed, q.lender) : null;
+            const sig = buildAc.signal;
+            G().confirm(ctx, 'startrader.admin.insolvency_title', fill('startrader.admin.insolvency_confirm', {
+                debt: { cr: q.debt }, credits: { cr: world.player.credits | 0 },
+                lender: lender ? lender.name : t('startrader.admin.insolvency_lender_none')
+            }), { danger: true, okKey: 'startrader.admin.insolvency_do' }).then(function (yes) {
+                if (!yes || sig.aborted) return;
+                const res = ST.player.declareInsolvency(ctx.world(), ctx.dock());
+                done(res, 'startrader.admin.insolvency_done', { debt: { cr: (res && res.debt) | 0 } }, 'buy', 'admin');
+            });
         }
 
         function repay(n) {
@@ -597,6 +652,7 @@
                     g.owned ? el('span', { className: 'stt-adm__ok', text: t('startrader.admin.gate_owned') }) : kit.creditsEl(g.price)
                 ]),
                 note(t('startrader.admin.gate_note'), 'stt-adm__dim'),
+                !g.owned && g.price < g.base ? note(t('startrader.admin.gate_discount'), 'stt-adm__ok') : null,
                 kit.button({
                     labelKey: 'startrader.admin.buy', kind: 'primary', size: 'sm', disabled: g.owned,
                     onClick: function () {

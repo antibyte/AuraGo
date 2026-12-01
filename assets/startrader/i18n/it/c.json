@@ -423,5 +423,14 @@
   "startrader.scenario.pirate.desc": "Assalta i convogli e vivi fuori dalla legge.",
   "startrader.scenario.pirate.perk": "Scafo da predone e posizione nel clan, ma una fazione ti dà già la caccia.",
   "startrader.reason.insure_easy": "Non serve in Facile: la tua nave ti viene restituita a fronte di una tariffa.",
-  "startrader.reason.insure_pod": "Serve una capsula di salvataggio."
+  "startrader.reason.insure_pod": "Serve una capsula di salvataggio.",
+  "startrader.reason.rank": "Il tuo grado è troppo basso per questa nave.",
+  "startrader.reason.rank_need": "Serve il grado {rank}.",
+  "startrader.reason.insolvency_solvent": "I tuoi beni coprono ancora il debito.",
+  "startrader.reason.insolvency_missions": "Prima completa o abbandona i lavori che trasportano un carico.",
+  "startrader.log.rank_up": "Nuovo grado: {rank}.",
+  "startrader.log.tycoon": "Il tuo patrimonio ha superato i 100 000 000 di crediti: sei un tycoon.",
+  "startrader.log.insolvent": "Insolvenza dichiarata: debito di {cr} cancellato, crediti, carico e nave ceduti.",
+  "startrader.news.tycoon": "Il capitano {name} vale oltre 100 milioni di crediti.",
+  "startrader.news.insolvent": "Il capitano {name} ha dichiarato insolvenza e ha perso tutto tranne uno Sparrow."
 }

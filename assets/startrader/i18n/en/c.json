@@ -423,5 +423,14 @@
   "startrader.scenario.pirate.desc": "Raid convoys and live outside the law.",
   "startrader.scenario.pirate.perk": "Raider hull and clan standing, but one faction already wants you.",
   "startrader.reason.insure_easy": "Not needed on Easy: your ship is returned for a fee.",
-  "startrader.reason.insure_pod": "Needs an escape pod."
+  "startrader.reason.insure_pod": "Needs an escape pod.",
+  "startrader.reason.rank": "Your rank is too low for this ship.",
+  "startrader.reason.rank_need": "Needs the rank {rank}.",
+  "startrader.reason.insolvency_solvent": "Your assets still cover the debt.",
+  "startrader.reason.insolvency_missions": "Finish or abandon the jobs that carry cargo first.",
+  "startrader.log.rank_up": "New rank: {rank}.",
+  "startrader.log.tycoon": "Your net worth passed 100,000,000 credits: you are a tycoon.",
+  "startrader.log.insolvent": "Declared insolvency: debt of {cr} wiped out, credits, cargo and ship given up.",
+  "startrader.news.tycoon": "Captain {name} is worth over 100 million credits.",
+  "startrader.news.insolvent": "Captain {name} has declared insolvency and lost everything but a Sparrow."
 }

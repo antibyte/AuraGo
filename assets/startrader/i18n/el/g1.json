@@ -185,5 +185,12 @@
   "startrader.status.goals_tip_sell": "Πούλα εκεί που η τιμή είναι υψηλότερη.",
   "startrader.status.noto_adv": "Πλεονεκτήματα",
   "startrader.status.noto_dis": "Μειονεκτήματα",
-  "startrader.status.bounty_bonus": "Οι επικηρύξεις πληρώνουν +{n} %"
+  "startrader.status.bounty_bonus": "Οι επικηρύξεις πληρώνουν +{n} %",
+  "startrader.yard.insure_title": "Να ασφαλίσεις το νέο σου πλοίο;",
+  "startrader.yard.insure_body": "Ένα ασφαλιστήριο κοστίζει {cost} για {days} ημέρες και πληρώνει με σωσίβια κάψουλα σε Κανονική ή Δύσκολη.",
+  "startrader.yard.insured": "Το ασφαλιστήριο υπογράφηκε: το πλοίο καλύπτεται για {days} ημέρες.",
+  "startrader.outfit.elite": "Λοχίας εφοδιασμού",
+  "startrader.status.goals_tycoon": "Μεγιστάνας: καθαρή αξία {cr}",
+  "startrader.status.goals_charter_done": "Καταστατικό κερδισμένο στις {date}",
+  "startrader.status.goals_tycoon_done": "Μεγιστάνας από τις {date}"
 }

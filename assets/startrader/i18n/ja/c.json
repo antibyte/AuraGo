@@ -423,5 +423,14 @@
   "startrader.scenario.pirate.desc": "船団を襲い、法の外で生きる。",
   "startrader.scenario.pirate.perk": "襲撃艇とクランでの地位を得るが、すでにひとつの派閥があなたを狙っている。",
   "startrader.reason.insure_easy": "やさしいでは不要：船は手数料と引き換えに返却されます。",
-  "startrader.reason.insure_pod": "脱出ポッドが必要です。"
+  "startrader.reason.insure_pod": "脱出ポッドが必要です。",
+  "startrader.reason.rank": "あなたのランクではこの船には足りません。",
+  "startrader.reason.rank_need": "ランク「{rank}」が必要です。",
+  "startrader.reason.insolvency_solvent": "資産でまだ負債をまかなえます。",
+  "startrader.reason.insolvency_missions": "先に、貨物を運んでいる仕事を完了または放棄してください。",
+  "startrader.log.rank_up": "新しいランク：{rank}。",
+  "startrader.log.tycoon": "純資産が1億クレジットを超えた。あなたは大富豪だ。",
+  "startrader.log.insolvent": "破産を宣告した：{cr}の負債が帳消しになり、クレジット・貨物・船を手放した。",
+  "startrader.news.tycoon": "船長{name}の資産は1億クレジットを超えた。",
+  "startrader.news.insolvent": "船長{name}が破産を宣告し、Sparrow以外のすべてを失った。"
 }

@@ -8,6 +8,7 @@
     const SLOTS = ['primary', 'secondary', 'turret', 'utility'];
     // Credits marks on the charter bar.
     const MILESTONES = [1000000, 5000000, 15000000, 25000000];
+    const TYCOON_MILESTONES = [25000000, 50000000, 75000000];
     const CAREER = ['profit', 'trades', 'jumps', 'kills', 'piracy', 'bounties', 'missions', 'days', 'distance'];
     const TIP_KEYS = {
         buy: 'startrader.status.goals_tip_buy', plan: 'startrader.status.goals_tip_plan',
@@ -203,12 +204,15 @@
                     ])
                 ]);
             });
-            const goal = ST.player.K.CHARTER;
-            const credits = world.player.credits || 0;
+            // the long goal: the charter, after the victory the tycoon net worth
+            const gl = ST.player.goal(world);
+            const tycoon = gl.id === 'tycoon';
+            const goal = tycoon ? gl.target : ST.player.K.CHARTER;
+            const credits = tycoon ? gl.value : (world.player.credits || 0);
             const fillBar = h('div', { className: 'stt-g-bar__fill' });
             fillBar.style.width = Math.round(Math.max(0, Math.min(1, credits / goal)) * 1000) / 10 + '%';
             // milestones on the bar (the amounts at or above the goal would sit on its end and are left out)
-            const ticks = MILESTONES.filter(function (m) { return m < goal; }).map(function (m) {
+            const ticks = (tycoon ? TYCOON_MILESTONES : MILESTONES).filter(function (m) { return m < goal; }).map(function (m) {
                 const tick = h('i', {
                     className: ['stt-g-bar__tick', credits >= m ? 'stt-on' : null],
                     attrs: { 'data-milestone': String(m), title: ctx.fmt.creditsShort(m), 'aria-hidden': 'true' }
@@ -218,7 +222,7 @@
             });
             const shipValue = ST.ships.value(world.player.ship) || 0;
             const dock = ST.player.charterDock(world);
-            const checks = dock ? ST.player.charterChecks(world, dock) : [];
+            const checks = dock && !tycoon ? ST.player.charterChecks(world, dock) : [];
             const conds = checks.map(function (c) {
                 const label = c.key === 'no_credits'
                     ? ctx.fill('startrader.admin.cond_no_credits', { cr: { cr: goal } })
@@ -228,16 +232,27 @@
                     h('span', { className: 'stt-status-step__text', text: label })
                 ]);
             });
-            return h('div', { className: 'stt-g-panel stt-status-card stt-status-goals' }, [
+            const wonDay = world.flags && typeof world.flags.victory === 'number' ? world.flags.victory : null;
+            const charterDone = wonDay === null ? null : h('p', {
+                className: 'stt-status-goal__val stt-status-goal__done', attrs: { 'data-goal-done': 'charter' },
+                text: ctx.fill('startrader.status.goals_charter_done', { date: dateText(wonDay) })
+            });
+            const tycoonDone = tycoon && gl.reached ? h('p', {
+                className: 'stt-status-goal__val stt-status-goal__done', attrs: { 'data-goal-done': 'tycoon' },
+                text: ctx.fill('startrader.status.goals_tycoon_done', { date: dateText(gl.day) })
+            }) : null;
+            return h('div', { className: 'stt-g-panel stt-status-card stt-status-goals', attrs: { 'data-goal': gl.id } }, [
                 h('div', { className: 'stt-status-goals__head' }, [h('h3', { className: 'stt-status-sub', text: ctx.t('startrader.status.goals_title') }), tipBtn]),
                 h('div', { className: 'stt-status-goals__cols' }, [
                     h('ul', { className: 'stt-status-steps' }, stepRows),
                     h('div', { className: 'stt-status-goal' }, [
-                        h('p', { className: 'stt-status-goal__name', text: ctx.fill('startrader.status.goals_charter', { cr: { cr: goal } }) }),
+                        h('p', { className: 'stt-status-goal__name', text: ctx.fill(tycoon ? 'startrader.status.goals_tycoon' : 'startrader.status.goals_charter', { cr: { cr: goal } }) }),
                         h('div', { className: 'stt-g-bar', attrs: { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(goal), 'aria-valuenow': String(credits) } }, [fillBar].concat(ticks)),
                         h('p', { className: 'stt-status-goal__val', text: ctx.fill('startrader.status.of', { cur: ctx.fmt.num(credits), max: ctx.fmt.num(goal) }) }),
-                        h('p', { className: 'stt-status-goal__val stt-status-goal__total', text: ctx.fill('startrader.status.goals_total', { cr: { cr: credits + shipValue } }) }),
-                        h('ul', { className: 'stt-status-steps' }, conds)
+                        tycoon ? null : h('p', { className: 'stt-status-goal__val stt-status-goal__total', text: ctx.fill('startrader.status.goals_total', { cr: { cr: credits + shipValue } }) }),
+                        h('ul', { className: 'stt-status-steps' }, conds),
+                        charterDone,
+                        tycoonDone
                     ])
                 ])
             ]);

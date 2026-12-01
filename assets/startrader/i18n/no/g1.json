@@ -185,5 +185,12 @@
   "startrader.status.goals_tip_sell": "Selg der prisen er høyere.",
   "startrader.status.noto_adv": "Fordeler",
   "startrader.status.noto_dis": "Ulemper",
-  "startrader.status.bounty_bonus": "Dusører betaler +{n} %"
+  "startrader.status.bounty_bonus": "Dusører betaler +{n} %",
+  "startrader.yard.insure_title": "Forsikre det nye skipet?",
+  "startrader.yard.insure_body": "En polise koster {cost} for {days} dager og utbetaler med en redningskapsel på Normal eller Vanskelig.",
+  "startrader.yard.insured": "Polise signert: skipet er dekket i {days} dager.",
+  "startrader.outfit.elite": "Kvartermester",
+  "startrader.status.goals_tycoon": "Storkapitalist: formue {cr}",
+  "startrader.status.goals_charter_done": "Brevet vunnet {date}",
+  "startrader.status.goals_tycoon_done": "Storkapitalist siden {date}"
 }

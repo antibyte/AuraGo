@@ -518,6 +518,15 @@ await check('hulls.catalogue', () => {
     assert.equal(hulls.roleKey('mule'), 'startrader.hull.mule.role');
 });
 
+await check('hulls.rankMin', () => {
+    const want = { leviathan: ['trade', 4], argosy: ['trade', 6], marauder: ['combat', 3], warden: ['combat', 5], bastion: ['combat', 7] };
+    for (const h of hulls.LIST) {
+        if (want[h.id]) deq(h.rankMin, { kind: want[h.id][0], index: want[h.id][1] }, h.id);
+        else assert.equal(h.rankMin, null, h.id + ' has no rank gate');
+        deepFrozen(h, 'hull ' + h.id);
+    }
+});
+
 // The contract's printed listPrice column disagrees with "hull price plus the fit0 item prices" for 7 hulls;
 // the rule's own definition is what is pinned here (see the work package report).
 const LIST_PRICE = { sparrow: 2400, mule: 14900, drifter: 39800, packhorse: 77400, caravel: 180300,

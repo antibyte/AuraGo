@@ -1968,3 +1968,9 @@
 .stt-app .stt-status .stt-g-bar__tick.stt-on { background: var(--stt-amber-hi); opacity: 1; }
 .stt-app .stt-status .stt-status-trip .stt-status-kv__v { font-weight: 700; }
 .stt-app .stt-status .stt-status-goal__total { opacity: .9; }
+
+/* round 2: quartermaster badge, standing tiers, arrears note, goal dates */
+.stt-app .stt-outfitter .stt-outfit-item__elite { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--stt-amber-hi); }
+.stt-app .stt-rrow__tier { font-size: 11px; color: var(--stt-g-ink-dim); overflow-wrap: anywhere; }
+.stt-app .stt-adm__warn { color: var(--stt-g-danger); }
+.stt-app .stt-status .stt-status-goal__done { color: var(--stt-g-ok); opacity: 1; }

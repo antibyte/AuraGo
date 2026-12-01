@@ -338,6 +338,7 @@
                     h('span', { className: 'stt-outfit-item__name', text: itemName(r.id) }),
                     h('span', { className: 'stt-outfit-item__meta', text: ctx.fill('startrader.outfit.item_meta', { tier: eq.tier, mass: eq.mass }) })
                 ];
+                if (r.elite) info.push(h('span', { className: 'stt-outfit-item__elite', text: ctx.t('startrader.outfit.elite') }));
                 if (status) info.push(h('span', { className: 'stt-outfit-item__status', text: status }));
                 itemList.appendChild(h('button', {
                     className: ['stt-outfit-item', on ? 'stt-sel' : null, !chk.ok && !fitted ? 'stt-locked' : null, fitted ? 'stt-full' : null],

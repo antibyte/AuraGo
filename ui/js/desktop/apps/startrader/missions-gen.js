@@ -12,6 +12,10 @@
     // Honest work has to compete with trading (a sparrow trader makes about 350 credits a day): the lawful job types pay
     // this much more than their template rows say. Smuggling and pirate jobs keep their rows, so crime does not gain.
     const LEGAL_PAY = { courier: 3.0, cargo_supply: 2.6, passenger: 2.6, recon: 2.0, rescue: 1.7, escort: 1.7, bounty_hunt: 1.5, blockade_run: 1.3, privateer: 1.3 };
+    // Smuggling pays double its row (no rank bonus); pirate raids keep their rows.
+    const PAY = Object.assign({}, LEGAL_PAY, { smuggling_run: 2.0 });
+    // Lawful rows earn +10 % per rank index: the combat rank for these types, the trade rank for the other lawful rows.
+    const COMBAT_PAY = ['bounty_hunt', 'escort', 'privateer'];
     const SHADY_GOVS = ['anarchy', 'pirate', 'corporate', 'monarchy'];
     const BLOCKADE_CARGO = ['medicine', 'munitions', 'alloys', 'fuel_cells'];
     const ROUND_TRIP = ['bounty_hunt', 'rescue', 'recon', 'pirate_raid'];
@@ -169,6 +173,7 @@
         if (d.tech < tpl.minTech || d.pop < tpl.minPop) return false;
         if (tpl.govs && tpl.govs.indexOf(d.government) < 0) return false;
         if (tpl.minTraffic > 0 && ST.diplomacy.traffic(cx.seed, cx.state, cx.s) < tpl.minTraffic) return false;
+        if (tpl.needs === 'owner') return cx.ownerIdx >= 0;
         if (tpl.needs === 'war') return cx.ownerIdx >= 0 && ST.diplomacy.enemiesOf(cx.state, cx.ownerIdx).length > 0;
         if (tpl.needs === 'clan') return cx.gal.clans.length > 0;
         if (tpl.needs === 'shady') return !!d.services.blackMarket || SHADY_GOVS.indexOf(d.government) >= 0;
@@ -274,11 +279,11 @@
                 const docks = docksOf(cx, cap, true);
                 if (!docks.length) return null;
                 hit = { s: cap, dock: rng.pick(docks) };
-            } else hit = firstDock(cx, rng, over.hops || tpl.hops, false);
+            } else hit = firstDock(cx, rng, over.hops || tpl.hops, false, over.dockable ? function (d) { return ST.law.canDock(cx.world, d).ok; } : null);
             if (!hit) return null;
             const data = {};
             const owner = ST.law.jurisdiction(cx.world, hit.dock.systemId).factionKey;
-            if (!over.debrief && owner && cx.ownerKey && owner !== cx.ownerKey) data.envoy = owner;
+            if (!over.debrief && !over.dockable && owner && cx.ownerKey && owner !== cx.ownerKey) data.envoy = owner;
             return { to: hit.dock.id, destS: hit.s, data: data };
         },
         cargo_supply: function (cx, rng, tpl, over) {
@@ -296,9 +301,9 @@
         },
         passenger: function (cx, rng, tpl, over, prev) {
             const mine = over.ownedBy === 'giver';
-            const hit = firstDock(cx, rng, over.hops || tpl.hops, false, mine ? function (d) {
+            const hit = firstDock(cx, rng, over.hops || tpl.hops, !!over.haven, mine ? function (d) {
                 return ST.law.jurisdiction(cx.world, d.systemId).factionKey === prev.faction;
-            } : null);
+            } : (over.haven ? function (d) { return d.clan !== null; } : null));
             if (!hit) return null;
             const persons = rng.irange((over.qty || tpl.qty)[0], (over.qty || tpl.qty)[1]);
             return { to: hit.dock.id, destS: hit.s, targetSystem: sysId(cx, hit.s), data: { persons: persons, reserve: tpl.reserve } };
@@ -444,9 +449,17 @@
         const danger = 1 + 0.1 * (5 - sec) + 0.3 * front;
         const rush = slackUsed === null ? 1 : 1 + 0.25 * (3 - slackUsed);
         const repMul = 1 + ST.util.clamp(ST.player.rep(cx.world, faction), 0, 100) / 250;
-        const service = raw0 * danger * rush * repMul * rng.range(0.92, 1.08) * (Object.prototype.hasOwnProperty.call(LEGAL_PAY, tpl.type) ? LEGAL_PAY[tpl.type] : 1);
+        const service = raw0 * danger * rush * repMul * rng.range(0.92, 1.08) * (hasOwn(PAY, tpl.type) ? PAY[tpl.type] : 1) *
+            rankMul(cx.world, tpl.type) * (tpl.payMul || 1);
         data.danger = ST.util.clamp(Math.round(0.5 * (5 - sec) + 2 * (data.ratio || 0)) + front, 0, 5);
         return ST.util.clamp(round10(service + supplyGoodsPay(cx.world, tpl, plan)), REWARD_MIN, REWARD_MAX);
+    }
+
+    // Rank pay: lawful rows grow 10 % per rank index (combat rank for combat jobs, trade rank otherwise); others stay 1.
+    function rankMul(world, type) {
+        if (!hasOwn(LEGAL_PAY, type) || !ST.player || typeof ST.player.ranks !== 'function') return 1;
+        const r = ST.player.ranks(world);
+        return 1 + 0.1 * (COMBAT_PAY.indexOf(type) >= 0 ? r.combat.index : r.trade.index);
     }
 
     // Supply jobs pay the goods at a current, bounded reference price (base x the destination's price level, clamped) plus a
@@ -489,6 +502,7 @@
         const faction = opts.faction || factionFor(cx, tpl);
         if (!faction) return null;
         const data = Object.assign({ tpl: tpl.type, accepted: null, reserve: 0, collateral: 0, given: 0 }, plan.data);
+        if (tpl.variant) data.variant = tpl.variant;
         if (over.mrole) data.mrole = over.mrole;
         if (!threatFor(cx, tpl, over, plan, rng, data).ok) return null;
         const destId = plan.targetSystem || sysId(cx, plan.destS);
@@ -498,10 +512,10 @@
         const slackUsed = slack ? rng.range(slack[0], slack[1]) : null;
         const factor = tripFactor(tpl.type);
         const days = Math.max(tpl.minDays, trip.days * factor * (slackUsed || 1));
-        const deadline = round1(cx.day + days);
+        const deadline = Math.ceil((cx.day + days) * 10 - 1e-9) / 10;
         let reward = rewardOf(cx, tpl, over, plan, data, hops, slackUsed, rng, faction);
         // A chain step's fixed reward is the service part; supply steps add the goods the player has to buy on top.
-        if (opts.fixedReward) reward = ST.util.clamp(round10(opts.fixedReward + supplyGoodsPay(cx.world, tpl, plan)), REWARD_MIN, REWARD_MAX);
+        if (opts.fixedReward) reward = ST.util.clamp(round10(opts.fixedReward * rankMul(cx.world, tpl.type) + supplyGoodsPay(cx.world, tpl, plan)), REWARD_MIN, REWARD_MAX);
         if (tpl.type === 'bounty_hunt' && data.foes) data.bounty = ST.law.npcBounty(rng, 'pirate', data.foes[0]) * 3;
         if (tpl.collateral) data.collateral = collateralOf(cx.world, plan.cargo, plan.qty);
         if (tpl.type === 'smuggling_run' || tpl.type === 'blockade_run') data.given = plan.qty;
@@ -517,9 +531,20 @@
         return m;
     }
 
+    function scenarioOf(world) {
+        const s = world && world.player && world.player.scenario;
+        return typeof s === 'string' ? s : 'trader';
+    }
+
+    function careerMul(cx, tpl) {
+        const table = D().CAREER_WEIGHTS[scenarioOf(cx.world)];
+        return table && hasOwn(table, tpl.type) ? table[tpl.type] : 1;
+    }
+
     function pickTemplate(cx, rng, exclude) {
-        const list = D().TYPES.map(function (t) { return D().TEMPLATES[t]; }).filter(function (t) { return eligible(cx, t) && exclude.indexOf(t.type) < 0; });
-        return list.length ? rng.weighted(list, function (t) { return t.weight; }) : null;
+        const all = D().TYPES.map(function (t) { return D().TEMPLATES[t]; }).concat(Object.keys(D().VARIANTS).map(function (v) { return D().VARIANTS[v]; }));
+        const list = all.filter(function (t) { return eligible(cx, t) && exclude.indexOf(t.variant || t.type) < 0; });
+        return list.length ? rng.weighted(list, function (t) { return t.weight * careerMul(cx, t); }) : null;
     }
 
     // ---- chains -------------------------------------------------------------------------------
@@ -528,6 +553,8 @@
         const d = cx.dock;
         if (!(ch.source === 'cantina' ? d.services.cantina : d.services.admin) || d.tech < ch.minTech) return false;
         if (ch.blackMarket && !d.services.blackMarket) return false;
+        if (ch.career && ch.career !== scenarioOf(world)) return false;
+        if (ch.giverClan && !clanFor(cx)) return false;
         if (world.missions.active.some(function (m) { return m.data && m.data.chain; })) return false;
         if (ch.needs === 'shady') return !!d.services.blackMarket || SHADY_GOVS.indexOf(d.government) >= 0;
         if (ch.needs === 'pair') return hostilePair(cx);
@@ -567,8 +594,10 @@
         const list = Object.keys(D().CHAINS).map(function (k) { return D().CHAINS[k]; }).filter(function (ch) { return chainEligible(cx, ch, cx.world); });
         if (!list.length) return null;
         const ch = rng.weighted(list, function (c) { return c.weight; });
-        const giver = ST.npc.make(ST.rng.stream(cx.seed, 'giver', id), ch.source === 'admin' ? 'official' : 'giver', { faction: cx.ownerKey || undefined });
-        const prev = { faction: cx.ownerKey || factionFor(cx, { type: 'courier' }), origin: cx.dock.id, systemId: cx.sys.id, to: cx.dock.id };
+        const clan = ch.giverClan ? clanFor(cx) : null;
+        const giver = ST.npc.make(ST.rng.stream(cx.seed, 'giver', id), ch.giverClan ? 'pirate' : ch.source === 'admin' ? 'official' : 'giver',
+            { faction: clan || cx.ownerKey || undefined });
+        const prev = { faction: clan || cx.ownerKey || factionFor(cx, { type: 'courier' }), origin: cx.dock.id, systemId: cx.sys.id, to: cx.dock.id };
         return buildStep(cx, rng, ch, 1, id, prev, { key: id, origin: cx.dock.id, giver: giver });
     }
 
@@ -600,7 +629,7 @@
             if (!tpl) return null;
             const m = assemble(cx, rng, tpl, id, {}, { faction: null, origin: cx.dock.id, systemId: cx.sys.id, to: cx.dock.id }, {});
             if (m) return m;
-            tried.push(tpl.type);
+            tried.push(tpl.variant || tpl.type);
         }
         return null;
     }
@@ -684,6 +713,8 @@
         travelDays: travelDays,
         tripDays: tripDays,
         tripFactor: tripFactor,
+        rankMul: rankMul,
+        PAY: PAY,
         packageFor: packageFor
     };
 })(typeof window !== 'undefined' ? window : globalThis);

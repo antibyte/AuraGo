@@ -152,5 +152,22 @@
   "startrader.admin.refinance": "Hier umschulden",
   "startrader.admin.refinanced": "Schulden zu dieser Bank verlegt: {pct} % pro Tag.",
   "startrader.admin.loan_move_title": "Schulden verlegen?",
-  "startrader.admin.loan_move_confirm": "Wenn du hier leihst, wandert deine gesamte Schuld von {debt} zu dieser Bank. Sie verlangt {pct} % pro Tag, mehr als deine bisherigen {old} %. Trotzdem leihen?"
+  "startrader.admin.loan_move_confirm": "Wenn du hier leihst, wandert deine gesamte Schuld von {debt} zu dieser Bank. Sie verlangt {pct} % pro Tag, mehr als deine bisherigen {old} %. Trotzdem leihen?",
+  "startrader.admin.tier_1": "Anerkannt",
+  "startrader.admin.tier_2": "Vertraut",
+  "startrader.admin.tier_3": "Geehrt",
+  "startrader.admin.tier_max": "höchster Ruf erreicht",
+  "startrader.admin.unlock_1": "Ab 25: Fraktionsaufträge",
+  "startrader.admin.unlock_2": "Ab 60: Torpass 40 % günstiger",
+  "startrader.admin.unlock_3": "Ab 85: Fraktions-Quartiermeister bei ihren Ausrüstern",
+  "startrader.admin.gate_discount": "Dein Ruf bei dieser Fraktion bringt 40 % Rabatt.",
+  "startrader.admin.arrears": "Deine Schulden haben die Obergrenze von {cr} erreicht: Es kommen keine Zinsen mehr hinzu, aber keine Bank leiht dir mehr.",
+  "startrader.admin.credit_block": "Keine Darlehen bis {date}.",
+  "startrader.admin.insolvency": "Insolvenz",
+  "startrader.admin.insolvency_do": "Insolvenz erklären",
+  "startrader.admin.insolvency_note": "Löscht die Schulden, aber du verlierst alles, was du besitzt.",
+  "startrader.admin.insolvency_title": "Insolvenz erklären?",
+  "startrader.admin.insolvency_confirm": "Deine Schulden von {debt} werden erlassen. Du verlierst deine Credits ({credits}), die gesamte Fracht und dein Schiff bis auf eine Sparrow. Dein Ruf bei {lender} sinkt um 15, und 90 Tage lang leiht dir keine Bank etwas.",
+  "startrader.admin.insolvency_lender_none": "der Kreditgeber",
+  "startrader.admin.insolvency_done": "Insolvenz erklärt: {debt} abgeschrieben. Du fängst mit einer Sparrow neu an."
 }

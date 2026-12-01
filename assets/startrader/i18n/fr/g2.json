@@ -152,5 +152,22 @@
   "startrader.admin.refinance": "Refinancer ici",
   "startrader.admin.refinanced": "Dette transférée à cette banque à {pct} % par jour.",
   "startrader.admin.loan_move_title": "Transférer ta dette ?",
-  "startrader.admin.loan_move_confirm": "Emprunter ici transfère toute ta dette de {debt} à cette banque. Elle prend {pct} % par jour, plus que tes {old} % actuels. Emprunter quand même ?"
+  "startrader.admin.loan_move_confirm": "Emprunter ici transfère toute ta dette de {debt} à cette banque. Elle prend {pct} % par jour, plus que tes {old} % actuels. Emprunter quand même ?",
+  "startrader.admin.tier_1": "Reconnu",
+  "startrader.admin.tier_2": "De confiance",
+  "startrader.admin.tier_3": "Honoré",
+  "startrader.admin.tier_max": "réputation maximale atteinte",
+  "startrader.admin.unlock_1": "À 25 : contrats de faction",
+  "startrader.admin.unlock_2": "À 60 : laissez-passer 40 % moins cher",
+  "startrader.admin.unlock_3": "À 85 : intendant de la faction chez ses équipementiers",
+  "startrader.admin.gate_discount": "Ta réputation auprès de cette faction donne 40 % de remise.",
+  "startrader.admin.arrears": "Ta dette a atteint le plafond de {cr} : plus d’intérêts ne s’ajoutent, mais aucune banque ne te prêtera davantage.",
+  "startrader.admin.credit_block": "Aucun prêt avant le {date}.",
+  "startrader.admin.insolvency": "Faillite",
+  "startrader.admin.insolvency_do": "Déclarer faillite",
+  "startrader.admin.insolvency_note": "Efface la dette, mais tu perds tout ce que tu possèdes.",
+  "startrader.admin.insolvency_title": "Déclarer faillite ?",
+  "startrader.admin.insolvency_confirm": "Ta dette de {debt} est effacée. Tu perds tes crédits ({credits}), toute la cargaison et ton vaisseau, jusqu’à ne garder qu’un Sparrow. Ta réputation auprès de {lender} baisse de 15 et aucune banque ne te prêtera rien pendant 90 jours.",
+  "startrader.admin.insolvency_lender_none": "le prêteur",
+  "startrader.admin.insolvency_done": "Faillite déclarée : {debt} passés en pertes. Tu repars de zéro avec un Sparrow."
 }

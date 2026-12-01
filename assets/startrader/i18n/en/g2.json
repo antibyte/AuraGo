@@ -152,5 +152,22 @@
   "startrader.admin.refinance": "Refinance here",
   "startrader.admin.refinanced": "Debt moved to this bank at {pct} % per day.",
   "startrader.admin.loan_move_title": "Move your debt?",
-  "startrader.admin.loan_move_confirm": "Borrowing here moves your whole debt of {debt} to this bank. It charges {pct} % per day, more than your current {old} %. Borrow anyway?"
+  "startrader.admin.loan_move_confirm": "Borrowing here moves your whole debt of {debt} to this bank. It charges {pct} % per day, more than your current {old} %. Borrow anyway?",
+  "startrader.admin.tier_1": "Recognised",
+  "startrader.admin.tier_2": "Trusted",
+  "startrader.admin.tier_3": "Honoured",
+  "startrader.admin.tier_max": "highest standing reached",
+  "startrader.admin.unlock_1": "At 25: faction contracts",
+  "startrader.admin.unlock_2": "At 60: gate pass 40 % off",
+  "startrader.admin.unlock_3": "At 85: faction quartermaster at its outfitters",
+  "startrader.admin.gate_discount": "Your standing with this faction takes 40 % off.",
+  "startrader.admin.arrears": "Your debt has hit the ceiling of {cr}: no more interest is added, but no bank will lend you more.",
+  "startrader.admin.credit_block": "No loans until {date}.",
+  "startrader.admin.insolvency": "Insolvency",
+  "startrader.admin.insolvency_do": "Declare insolvency",
+  "startrader.admin.insolvency_note": "Wipes out the debt, but you lose everything you own.",
+  "startrader.admin.insolvency_title": "Declare insolvency?",
+  "startrader.admin.insolvency_confirm": "Your debt of {debt} is wiped out. You lose your credits ({credits}), all cargo and your ship, down to a Sparrow. Your standing with {lender} drops by 15, and no bank will lend you anything for 90 days.",
+  "startrader.admin.insolvency_lender_none": "the lender",
+  "startrader.admin.insolvency_done": "Insolvency declared: {debt} written off. You start again with a Sparrow."
 }

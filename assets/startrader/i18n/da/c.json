@@ -423,5 +423,14 @@
   "startrader.scenario.pirate.desc": "Plyndr konvojer og lev uden for loven.",
   "startrader.scenario.pirate.perk": "Plyndrerskrog og klananseelse, men én fraktion vil allerede have dig.",
   "startrader.reason.insure_easy": "Ikke nødvendigt på Let: dit skib returneres mod et gebyr.",
-  "startrader.reason.insure_pod": "Kræver en redningskapsel."
+  "startrader.reason.insure_pod": "Kræver en redningskapsel.",
+  "startrader.reason.rank": "Din rang er for lav til dette skib.",
+  "startrader.reason.rank_need": "Kræver rangen {rank}.",
+  "startrader.reason.insolvency_solvent": "Dine værdier dækker stadig gælden.",
+  "startrader.reason.insolvency_missions": "Afslut eller opgiv først de jobs, der har last med.",
+  "startrader.log.rank_up": "Ny rang: {rank}.",
+  "startrader.log.tycoon": "Din formue har passeret 100 000 000 kreditter: du er en tycoon.",
+  "startrader.log.insolvent": "Insolvens erklæret: gæld på {cr} slettet, kreditter, last og skib afgivet.",
+  "startrader.news.tycoon": "Kaptajn {name} er over 100 millioner kreditter værd.",
+  "startrader.news.insolvent": "Kaptajn {name} har erklæret insolvens og mistet alt undtagen en Sparrow."
 }

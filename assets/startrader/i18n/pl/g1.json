@@ -185,5 +185,12 @@
   "startrader.status.goals_tip_sell": "Sprzedawaj tam, gdzie cena jest wyższa.",
   "startrader.status.noto_adv": "Zalety",
   "startrader.status.noto_dis": "Wady",
-  "startrader.status.bounty_bonus": "Nagrody płacą +{n} %"
+  "startrader.status.bounty_bonus": "Nagrody płacą +{n} %",
+  "startrader.yard.insure_title": "Ubezpieczyć nowy statek?",
+  "startrader.yard.insure_body": "Polisa kosztuje {cost} na {days} dni i wypłaca się z kapsułą ratunkową na poziomie Normalny lub Trudny.",
+  "startrader.yard.insured": "Polisa podpisana: statek jest objęty ochroną na {days} dni.",
+  "startrader.outfit.elite": "Kwatermistrz",
+  "startrader.status.goals_tycoon": "Potentat: majątek {cr}",
+  "startrader.status.goals_charter_done": "Karta zdobyta {date}",
+  "startrader.status.goals_tycoon_done": "Potentat od {date}"
 }

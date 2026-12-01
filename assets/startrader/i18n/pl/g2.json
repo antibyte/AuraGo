@@ -152,5 +152,22 @@
   "startrader.admin.refinance": "Refinansuj tutaj",
   "startrader.admin.refinanced": "Dług przeniesiony do tego banku: {pct} % dziennie.",
   "startrader.admin.loan_move_title": "Przenieść dług?",
-  "startrader.admin.loan_move_confirm": "Pożyczka tutaj przenosi cały twój dług {debt} do tego banku. Pobiera on {pct} % dziennie, więcej niż twoje obecne {old} %. Pożyczyć mimo to?"
+  "startrader.admin.loan_move_confirm": "Pożyczka tutaj przenosi cały twój dług {debt} do tego banku. Pobiera on {pct} % dziennie, więcej niż twoje obecne {old} %. Pożyczyć mimo to?",
+  "startrader.admin.tier_1": "Uznany",
+  "startrader.admin.tier_2": "Zaufany",
+  "startrader.admin.tier_3": "Honorowy",
+  "startrader.admin.tier_max": "osiągnięto najwyższą reputację",
+  "startrader.admin.unlock_1": "Przy 25: kontrakty frakcji",
+  "startrader.admin.unlock_2": "Przy 60: przepustka do bramy 40 % taniej",
+  "startrader.admin.unlock_3": "Przy 85: kwatermistrz frakcji w jej sklepach z wyposażeniem",
+  "startrader.admin.gate_discount": "Twoja reputacja u tej frakcji daje 40 % zniżki.",
+  "startrader.admin.arrears": "Twój dług osiągnął limit {cr}: odsetki już nie rosną, ale żaden bank nie pożyczy ci więcej.",
+  "startrader.admin.credit_block": "Brak pożyczek do {date}.",
+  "startrader.admin.insolvency": "Niewypłacalność",
+  "startrader.admin.insolvency_do": "Ogłoś niewypłacalność",
+  "startrader.admin.insolvency_note": "Umarza dług, ale tracisz wszystko, co posiadasz.",
+  "startrader.admin.insolvency_title": "Ogłosić niewypłacalność?",
+  "startrader.admin.insolvency_confirm": "Twój dług {debt} zostaje umorzony. Tracisz kredyty ({credits}), cały ładunek i statek, zostaje ci tylko Sparrow. Twoja reputacja u {lender} spada o 15, a przez 90 dni żaden bank nic ci nie pożyczy.",
+  "startrader.admin.insolvency_lender_none": "pożyczkodawca",
+  "startrader.admin.insolvency_done": "Niewypłacalność ogłoszona: {debt} spisano na straty. Zaczynasz od nowa ze Sparrow."
 }

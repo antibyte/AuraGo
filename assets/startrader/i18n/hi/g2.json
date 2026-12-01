@@ -152,5 +152,22 @@
   "startrader.admin.refinance": "यहाँ पुनर्वित्त करें",
   "startrader.admin.refinanced": "कर्ज़ इस बैंक में {pct} % प्रतिदिन पर ले जाया गया।",
   "startrader.admin.loan_move_title": "अपना कर्ज़ ले जाएँ?",
-  "startrader.admin.loan_move_confirm": "यहाँ उधार लेने पर आपका पूरा {debt} का कर्ज़ इस बैंक में चला जाता है। यह प्रतिदिन {pct} % लेता है, आपके मौजूदा {old} % से ज़्यादा। फिर भी उधार लें?"
+  "startrader.admin.loan_move_confirm": "यहाँ उधार लेने पर आपका पूरा {debt} का कर्ज़ इस बैंक में चला जाता है। यह प्रतिदिन {pct} % लेता है, आपके मौजूदा {old} % से ज़्यादा। फिर भी उधार लें?",
+  "startrader.admin.tier_1": "मान्यता-प्राप्त",
+  "startrader.admin.tier_2": "भरोसेमंद",
+  "startrader.admin.tier_3": "सम्मानित",
+  "startrader.admin.tier_max": "सर्वोच्च साख मिल चुकी है",
+  "startrader.admin.unlock_1": "25 पर: गुट के अनुबंध",
+  "startrader.admin.unlock_2": "60 पर: गेट पास 40 % सस्ता",
+  "startrader.admin.unlock_3": "85 पर: गुट का क्वार्टरमास्टर उसके आउटफ़िटर में",
+  "startrader.admin.gate_discount": "इस गुट में आपकी साख 40 % छूट दिलाती है।",
+  "startrader.admin.arrears": "आपका कर्ज़ {cr} की सीमा पर पहुँच गया: अब ब्याज नहीं जुड़ेगा, पर कोई बैंक आपको और उधार नहीं देगा।",
+  "startrader.admin.credit_block": "{date} तक कोई कर्ज़ नहीं।",
+  "startrader.admin.insolvency": "दिवालियापन",
+  "startrader.admin.insolvency_do": "दिवालियापन घोषित करें",
+  "startrader.admin.insolvency_note": "कर्ज़ मिट जाता है, पर आपके पास जो कुछ है वह सब चला जाता है।",
+  "startrader.admin.insolvency_title": "दिवालियापन घोषित करें?",
+  "startrader.admin.insolvency_confirm": "आपका {debt} का कर्ज़ मिट जाएगा। आप अपने क्रेडिट ({credits}), सारा माल और जहाज़ खो देंगे, बस एक Sparrow बचेगा। {lender} के साथ आपकी साख 15 घटेगी और 90 दिन तक कोई बैंक आपको कुछ उधार नहीं देगा।",
+  "startrader.admin.insolvency_lender_none": "उधार देने वाला",
+  "startrader.admin.insolvency_done": "दिवालियापन घोषित: {debt} बट्टे खाते में गए। आप एक Sparrow के साथ फिर शुरू करते हैं।"
 }

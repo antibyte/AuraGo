@@ -423,5 +423,14 @@
   "startrader.scenario.pirate.desc": "Assalta comboios e vive fora da lei.",
   "startrader.scenario.pirate.perk": "Casco de assaltante e reputação no clã, mas uma fação já te quer apanhar.",
   "startrader.reason.insure_easy": "Desnecessário em Fácil: a tua nave é-te devolvida mediante uma taxa.",
-  "startrader.reason.insure_pod": "Precisa de uma cápsula de fuga."
+  "startrader.reason.insure_pod": "Precisa de uma cápsula de fuga.",
+  "startrader.reason.rank": "A tua patente é demasiado baixa para esta nave.",
+  "startrader.reason.rank_need": "Requer a patente {rank}.",
+  "startrader.reason.insolvency_solvent": "Os teus bens ainda cobrem a dívida.",
+  "startrader.reason.insolvency_missions": "Termina ou abandona primeiro os trabalhos que levam carga.",
+  "startrader.log.rank_up": "Nova patente: {rank}.",
+  "startrader.log.tycoon": "O teu património passou os 100 000 000 de créditos: és um magnata.",
+  "startrader.log.insolvent": "Insolvência declarada: dívida de {cr} apagada, créditos, carga e nave entregues.",
+  "startrader.news.tycoon": "O capitão {name} vale mais de 100 milhões de créditos.",
+  "startrader.news.insolvent": "O capitão {name} declarou insolvência e perdeu tudo menos uma Sparrow."
 }

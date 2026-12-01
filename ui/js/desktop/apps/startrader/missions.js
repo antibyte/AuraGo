@@ -51,7 +51,12 @@
         return f ? f.name : '';
     }
 
-    function templateOf(m) { return D().TEMPLATES[m.type]; }
+    // A variant is a full template of the same base type; a job whose saved variant does not fit its type uses the base template.
+    function templateOf(m) {
+        const v = m.data && m.data.variant;
+        if (v && hasOwn(D().VARIANTS, v) && D().VARIANTS[v].type === m.type) return D().VARIANTS[v];
+        return D().TEMPLATES[m.type];
+    }
 
     // The rep consequence of a mission: chain steps may override the template values.
     function repOf(m) {
@@ -118,18 +123,25 @@
         return toDock ? { systemId: toDock.systemId, dockId: toDock.id, name: toDock.name } : null;
     }
 
+    // Variant jobs outside a chain have their own title and brief; the objective comes from the base type.
+    function variantKeys(m) {
+        const v = m.data && m.data.variant;
+        return v && !m.data.chain && templateOf(m).variant === v ? 'startrader.mission.variant.' + v + '.' : null;
+    }
+
     function describe(world, m) {
         const params = viewParams(world, m);
         const ck = chainKeys(m);
+        const vk = variantKeys(m);
         const base = 'startrader.mission.' + m.type + '.';
         const ready = m.state === 'ready';
         const t = templateOf(m);
-        let brief = text(ck ? ck + 'brief' : base + (m.data.vip ? 'vip' : 'brief'), params);
+        let brief = text(ck ? ck + 'brief' : vk ? vk + 'brief' : base + (m.data.vip ? 'vip' : 'brief'), params);
         if (!brief) brief = text(base + 'brief', params);
         const objKey = ck ? ck + 'objective' : base + 'objective.' + (ready && READY_TYPES.indexOf(m.type) >= 0 ? 'ready' : 'active');
         const lock = m.state === 'offered' ? lockText(lockKey(world, m, false), params) : null;
         return {
-            title: text(ck ? ck + 'title' : base + 'title', params), brief: brief, objective: text(objKey, params),
+            title: text(ck ? ck + 'title' : vk ? vk + 'title' : base + 'title', params), brief: brief, objective: text(objKey, params),
             giver: m.giver, art: t.art, reward: m.reward, collateral: m.data.collateral || 0, deadline: m.deadline,
             daysLeft: Math.max(0, round1(m.deadline - world.day)), dest: destOf(world, m),
             risk: ST.util.clamp(Math.round(m.data.danger || 0), 0, 5), foes: (m.data.foes || []).slice(), state: m.state,
@@ -164,11 +176,12 @@
         ST.player.log(world, text('startrader.mission.log.accept', { title: describeTitle(world, m) }));
     }
 
-    // Saved logs embed the title, and a saved TextRef keeps at most eight parameters: the title needs only these three.
+    // Saved logs embed the title, and a saved TextRef keeps at most eight parameters: the title needs only these four.
     function describeTitle(world, m) {
         const p = viewParams(world, m);
         const ck = chainKeys(m);
-        return text(ck ? ck + 'title' : 'startrader.mission.' + m.type + '.title', { to: p.to, system: p.system, cargo: p.cargo });
+        const vk = variantKeys(m);
+        return text(ck ? ck + 'title' : vk ? vk + 'title' : 'startrader.mission.' + m.type + '.title', { to: p.to, system: p.system, cargo: p.cargo, faction: p.faction });
     }
 
     function reasonOf(key, params) { return text('startrader.mission.lock.' + key, params); }
@@ -378,11 +391,32 @@
         });
     }
 
-    function onDeath(world, res) {
+    // Does this job hold hold space back (passengers on board, rescued crews in ready)?
+    function holdsReserve(m) {
+        return !!m.data && m.data.reserve > 0 && ((m.type === 'passenger' && (m.state === 'active' || m.state === 'ready')) || (m.type === 'rescue' && m.state === 'ready'));
+    }
+
+    // After an escape pod the hold may be smaller: reserve-holding jobs fail, latest deadline first (then id), until it fits.
+    function shedReserve(world, res) {
+        while (ST.ships.cargoFree(world.player, world) < 0) {
+            const holders = ensure(world).active.filter(holdsReserve).sort(function (a, b) {
+                return b.deadline - a.deadline || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+            });
+            if (!holders.length) return;
+            fail(world, holders[0], false);
+            res.changed.push(holders[0]);
+        }
+    }
+
+    // ev (optional) is the death event: with the outcome 'pod' or 'rescued' the captain lives, so passengers and rescued
+    // crews stay aboard; escorts and lost given cargo still fail.
+    function onDeath(world, res, ev) {
+        const lives = !!ev && (ev.outcome === 'pod' || ev.outcome === 'rescued');
         ensure(world).active.slice().forEach(function (m) {
-            const die = m.type === 'passenger' || m.type === 'escort' || (m.type === 'rescue' && m.state === 'ready') || lostCargo(world, m);
+            const die = m.type === 'escort' || lostCargo(world, m) || (!lives && (m.type === 'passenger' || (m.type === 'rescue' && m.state === 'ready')));
             if (die) { fail(world, m, false); res.changed.push(m); }
         });
+        if (lives) shedReserve(world, res);
     }
 
     function simMatch(m, ev) {
@@ -437,7 +471,7 @@
         if (!ev || typeof ev !== 'object' || !world) return res;
         if (ev.type === 'docked') onDocked(world, ev, res);
         else if (ev.type === 'arrived') onArrived(world, res);
-        else if (ev.type === 'death') onDeath(world, res);
+        else if (ev.type === 'death') onDeath(world, res, ev);
         else if (SIM_TYPES.indexOf(ev.type) >= 0) onSim(world, ev, res);
         res.changed = res.changed.filter(function (m, i, a) { return a.indexOf(m) === i; });
         return res;
@@ -472,6 +506,7 @@
         });
         if (Array.isArray(d.foes)) o.foes = d.foes.filter(function (h) { return ST.hulls.get(h); }).slice(0, 4);
         if (typeof d.mrole === 'string' && D().MROLES.indexOf(d.mrole) >= 0) o.mrole = d.mrole;
+        if (typeof d.variant === 'string' && hasOwn(D().VARIANTS, d.variant) && D().VARIANTS[d.variant].type === type) o.variant = d.variant;
         o.chain = null;
         const c = d.chain;
         if (c && typeof c === 'object' && hasOwn(D().CHAINS, c.id) && str(c.key) && int(c.step, 1, 3) !== null) {

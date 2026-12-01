@@ -152,5 +152,22 @@
   "startrader.admin.refinance": "Αναχρηματοδότηση εδώ",
   "startrader.admin.refinanced": "Το χρέος μεταφέρθηκε σε αυτή την τράπεζα με {pct} % την ημέρα.",
   "startrader.admin.loan_move_title": "Μεταφορά του χρέους σου;",
-  "startrader.admin.loan_move_confirm": "Αν δανειστείς εδώ, ολόκληρο το χρέος σου {debt} μεταφέρεται σε αυτή την τράπεζα. Χρεώνει {pct} % την ημέρα, περισσότερο από το τωρινό {old} %. Να δανειστείς παρ' όλα αυτά;"
+  "startrader.admin.loan_move_confirm": "Αν δανειστείς εδώ, ολόκληρο το χρέος σου {debt} μεταφέρεται σε αυτή την τράπεζα. Χρεώνει {pct} % την ημέρα, περισσότερο από το τωρινό {old} %. Να δανειστείς παρ' όλα αυτά;",
+  "startrader.admin.tier_1": "Αναγνωρισμένος",
+  "startrader.admin.tier_2": "Έμπιστος",
+  "startrader.admin.tier_3": "Τιμημένος",
+  "startrader.admin.tier_max": "επιτεύχθηκε η ανώτατη υπόληψη",
+  "startrader.admin.unlock_1": "Στο 25: συμβάσεις φατρίας",
+  "startrader.admin.unlock_2": "Στο 60: άδεια πύλης 40 % φθηνότερη",
+  "startrader.admin.unlock_3": "Στο 85: αξιωματικός εφοδιασμού της φατρίας στα καταστήματα εξοπλισμού της",
+  "startrader.admin.gate_discount": "Η υπόληψή σου στη φατρία αυτή δίνει έκπτωση 40 %.",
+  "startrader.admin.arrears": "Το χρέος σου έφτασε το όριο των {cr}: δεν προστίθενται άλλοι τόκοι, αλλά καμία τράπεζα δεν θα σου δανείσει περισσότερα.",
+  "startrader.admin.credit_block": "Χωρίς δάνεια μέχρι τις {date}.",
+  "startrader.admin.insolvency": "Αφερεγγυότητα",
+  "startrader.admin.insolvency_do": "Δήλωση αφερεγγυότητας",
+  "startrader.admin.insolvency_note": "Διαγράφει το χρέος, αλλά χάνεις ό,τι έχεις.",
+  "startrader.admin.insolvency_title": "Δήλωση αφερεγγυότητας;",
+  "startrader.admin.insolvency_confirm": "Το χρέος σου των {debt} διαγράφεται. Χάνεις τις πιστώσεις σου ({credits}), όλο το φορτίο και το πλοίο σου, μένοντας με ένα Sparrow. Η υπόληψή σου απέναντι σε {lender} πέφτει κατά 15 και καμία τράπεζα δεν θα σου δανείσει τίποτα για 90 ημέρες.",
+  "startrader.admin.insolvency_lender_none": "ο πιστωτής",
+  "startrader.admin.insolvency_done": "Δηλώθηκε αφερεγγυότητα: διαγράφηκαν {debt}. Ξεκινάς ξανά με ένα Sparrow."
 }

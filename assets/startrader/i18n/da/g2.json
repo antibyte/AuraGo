@@ -152,5 +152,22 @@
   "startrader.admin.refinance": "Omlæg her",
   "startrader.admin.refinanced": "Gæld flyttet til denne bank til {pct} % pr. dag.",
   "startrader.admin.loan_move_title": "Flyt din gæld?",
-  "startrader.admin.loan_move_confirm": "Hvis du låner her, flyttes hele din gæld på {debt} til denne bank. Den tager {pct} % om dagen, mere end dine nuværende {old} %. Vil du låne alligevel?"
+  "startrader.admin.loan_move_confirm": "Hvis du låner her, flyttes hele din gæld på {debt} til denne bank. Den tager {pct} % om dagen, mere end dine nuværende {old} %. Vil du låne alligevel?",
+  "startrader.admin.tier_1": "Anerkendt",
+  "startrader.admin.tier_2": "Betroet",
+  "startrader.admin.tier_3": "Æret",
+  "startrader.admin.tier_max": "højeste omdømme nået",
+  "startrader.admin.unlock_1": "Ved 25: fraktionskontrakter",
+  "startrader.admin.unlock_2": "Ved 60: portpas 40 % billigere",
+  "startrader.admin.unlock_3": "Ved 85: fraktionens kvartermester hos dens udstyrsforhandlere",
+  "startrader.admin.gate_discount": "Dit omdømme hos denne fraktion giver 40 % rabat.",
+  "startrader.admin.arrears": "Din gæld har nået loftet på {cr}: der lægges ikke flere renter til, men ingen bank vil låne dig mere.",
+  "startrader.admin.credit_block": "Ingen lån før {date}.",
+  "startrader.admin.insolvency": "Insolvens",
+  "startrader.admin.insolvency_do": "Erklær insolvens",
+  "startrader.admin.insolvency_note": "Sletter gælden, men du mister alt, hvad du ejer.",
+  "startrader.admin.insolvency_title": "Erklær insolvens?",
+  "startrader.admin.insolvency_confirm": "Din gæld på {debt} slettes. Du mister dine kreditter ({credits}), al last og dit skib, så du kun har en Sparrow tilbage. Dit omdømme hos {lender} falder med 15, og ingen bank låner dig noget i 90 dage.",
+  "startrader.admin.insolvency_lender_none": "kreditgiveren",
+  "startrader.admin.insolvency_done": "Insolvens erklæret: {debt} afskrevet. Du starter forfra med en Sparrow."
 }

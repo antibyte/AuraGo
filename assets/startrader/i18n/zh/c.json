@@ -423,5 +423,14 @@
   "startrader.scenario.pirate.desc": "劫掠船队，生活在法律之外。",
   "startrader.scenario.pirate.perk": "劫掠船体和帮派声望，但已有一个派系在通缉你。",
   "startrader.reason.insure_easy": "简单难度下不需要：飞船会在你支付费用后归还。",
-  "startrader.reason.insure_pod": "需要逃生舱。"
+  "startrader.reason.insure_pod": "需要逃生舱。",
+  "startrader.reason.rank": "你的军衔不够驾驶这艘船。",
+  "startrader.reason.rank_need": "需要军衔{rank}。",
+  "startrader.reason.insolvency_solvent": "你的资产仍能抵偿债务。",
+  "startrader.reason.insolvency_missions": "请先完成或放弃那些载有货物的任务。",
+  "startrader.log.rank_up": "新军衔：{rank}。",
+  "startrader.log.tycoon": "你的净资产突破1亿信用点：你是大亨了。",
+  "startrader.log.insolvent": "已宣告破产：{cr}的债务一笔勾销，信用点、货物和飞船已交出。",
+  "startrader.news.tycoon": "船长{name}的身家超过1亿信用点。",
+  "startrader.news.insolvent": "船长{name}宣告破产，除了一艘Sparrow外一无所有。"
 }

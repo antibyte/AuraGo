@@ -25,7 +25,7 @@
             combat: [0, 3, 8, 16, 32, 64, 128, 256, 512, 1024]
         },
         SCENARIOS: SCENARIOS,
-        CHARTER: 25000000, GATE_PASS: 150000, PAINT_PER_SIZE: 1500, LOAN_MIN: 100,
+        CHARTER: 25000000, GATE_PASS: 150000, PAINT_PER_SIZE: 1500, LOAN_MIN: 100, REP_TIERS: [25, 60, 85], TYCOON: 1e8,
         DEBT_CAP: 5e6, CREDIT_CAP: 2e9, NAME_MAX: 24, SPILL: 0.25, SPILL_ALLY: 60,
         OVERDRAFT_REASONS: ['fine', 'surrender', 'collateral', 'emergency_fuel']
     });
@@ -284,6 +284,14 @@
         };
     }
 
+    // Standing tier with one faction: 0 below 25, 1 from 25 (faction jobs), 2 from 60 (cheaper gate pass), 3 from 85 (quartermaster).
+    function repTier(world, key) {
+        const v = rep(world, key);
+        let tier = 0;
+        for (let i = 0; i < K.REP_TIERS.length; i++) if (v >= K.REP_TIERS[i]) tier = i + 1;
+        return tier;
+    }
+
     // ---- heat and notoriety -------------------------------------------------------------------
 
     // How hot the player is (0..100): rises with crimes, fades 1 per 10 days. A save without it starts at 4 per piracy, at most 30 (a veteran does not load as infamous).
@@ -402,8 +410,55 @@
         };
     }
 
+    // ---- progress notices and the long goal ----------------------------------------------------
+
+    function noticeRef(world, ref) {
+        log(world, ref);
+        return ref;
+    }
+
+    // Called after play steps: a rank that rose since the last call is logged and returned as a text reference. The
+    // baselines live in flags.rankTrade / flags.rankCombat (a missing one is set silently; a fall never lowers it, so a rank is announced only above the highest one announced).
+    // The first time a chartered captain's net worth reaches K.TYCOON the tycoon notice and a news item are added.
+    function progressNotices(world) {
+        const out = [];
+        if (!world || !world.player || !world.flags) return out;
+        const r = ranks(world);
+        [['trade', 'rankTrade'], ['combat', 'rankCombat']].forEach(function (pair) {
+            const now = r[pair[0]].index;
+            const was = world.flags[pair[1]];
+            if (typeof was !== 'number' || !Number.isFinite(was)) {
+                world.flags[pair[1]] = now;
+            } else if (now > was) {
+                world.flags[pair[1]] = now;
+                out.push(noticeRef(world, ST.util.text('startrader.log.rank_up', { rank: { key: r[pair[0]].key } })));
+            }
+        });
+        if (typeof world.flags.victory === 'number' && world.flags.tycoon === undefined && netWorth(world) >= K.TYCOON) {
+            world.flags.tycoon = world.day;
+            out.push(noticeRef(world, ST.util.text('startrader.log.tycoon', {})));
+            if (ST.events && typeof ST.events.pushNews === 'function') {
+                ST.events.pushNews(world, { id: 'tycoon', kind: 'player.tycoon', text: ST.util.text('startrader.news.tycoon', { name: world.player.name }) });
+            }
+        }
+        return out;
+    }
+
+    // The long goal of the captain: the charter first, then net worth K.TYCOON. { id, target, value, reached, day }.
+    function goal(world) {
+        const flags = (world && world.flags) || {};
+        if (typeof flags.victory !== 'number') {
+            return { id: 'charter', target: K.CHARTER, value: Math.max(0, world.player.credits), reached: false, day: null };
+        }
+        const done = typeof flags.tycoon === 'number';
+        return { id: 'tycoon', target: K.TYCOON, value: netWorth(world), reached: done, day: done ? flags.tycoon : null };
+    }
+
     ST.player = {
         K: K,
+        repTier: repTier,
+        progressNotices: progressNotices,
+        goal: goal,
         tripGain: tripGain,
         addTripGain: addTripGain,
         clearTrip: clearTrip,

@@ -423,5 +423,14 @@
   "startrader.scenario.pirate.desc": "Overval konvooien en leef buiten de wet.",
   "startrader.scenario.pirate.perk": "Plunderaarsromp en aanzien bij je clan, maar één factie wil je al hebben.",
   "startrader.reason.insure_easy": "Niet nodig op Makkelijk: je schip wordt tegen een vergoeding teruggegeven.",
-  "startrader.reason.insure_pod": "Vereist een reddingscapsule."
+  "startrader.reason.insure_pod": "Vereist een reddingscapsule.",
+  "startrader.reason.rank": "Je rang is te laag voor dit schip.",
+  "startrader.reason.rank_need": "Vereist de rang {rank}.",
+  "startrader.reason.insolvency_solvent": "Je bezittingen dekken de schuld nog.",
+  "startrader.reason.insolvency_missions": "Rond eerst de klussen met lading af of geef ze op.",
+  "startrader.log.rank_up": "Nieuwe rang: {rank}.",
+  "startrader.log.tycoon": "Je vermogen is boven de 100 000 000 credits uitgekomen: je bent een tycoon.",
+  "startrader.log.insolvent": "Faillissement aangevraagd: schuld van {cr} kwijtgescholden, credits, lading en schip afgestaan.",
+  "startrader.news.tycoon": "Kapitein {name} is meer dan 100 miljoen credits waard.",
+  "startrader.news.insolvent": "Kapitein {name} heeft faillissement aangevraagd en alles verloren behalve een Sparrow."
 }

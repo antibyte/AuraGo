@@ -185,5 +185,12 @@
   "startrader.status.goals_tip_sell": "到价格更高的地方出售。",
   "startrader.status.noto_adv": "优势",
   "startrader.status.noto_dis": "劣势",
-  "startrader.status.bounty_bonus": "赏金增加{n}%"
+  "startrader.status.bounty_bonus": "赏金增加{n}%",
+  "startrader.yard.insure_title": "要给新船投保吗？",
+  "startrader.yard.insure_body": "保单{days}天，费用{cost}，在普通或困难难度下以逃生舱赔付。",
+  "startrader.yard.insured": "保单已签：飞船受保{days}天。",
+  "startrader.outfit.elite": "军需官",
+  "startrader.status.goals_tycoon": "大亨：净资产{cr}",
+  "startrader.status.goals_charter_done": "于{date}赢得特许状",
+  "startrader.status.goals_tycoon_done": "于{date}成为大亨"
 }

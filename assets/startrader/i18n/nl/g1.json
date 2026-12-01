@@ -185,5 +185,12 @@
   "startrader.status.goals_tip_sell": "Verkoop waar de prijs hoger is.",
   "startrader.status.noto_adv": "Voordelen",
   "startrader.status.noto_dis": "Nadelen",
-  "startrader.status.bounty_bonus": "Premies betalen +{n} %"
+  "startrader.status.bounty_bonus": "Premies betalen +{n} %",
+  "startrader.yard.insure_title": "Je nieuwe schip verzekeren?",
+  "startrader.yard.insure_body": "Een polis kost {cost} voor {days} dagen en keert uit met een ontsnappingscapsule bij Normaal of Moeilijk.",
+  "startrader.yard.insured": "Polis getekend: het schip is {days} dagen gedekt.",
+  "startrader.outfit.elite": "Kwartiermeester",
+  "startrader.status.goals_tycoon": "Tycoon: vermogen {cr}",
+  "startrader.status.goals_charter_done": "Charter gewonnen op {date}",
+  "startrader.status.goals_tycoon_done": "Tycoon sinds {date}"
 }

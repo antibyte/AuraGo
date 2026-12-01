@@ -423,5 +423,14 @@
   "startrader.scenario.pirate.desc": "Přepadáš konvoje a žiješ mimo zákon.",
   "startrader.scenario.pirate.perk": "Nájezdnický trup a postavení u klanu, ale jedna frakce tě už chce.",
   "startrader.reason.insure_easy": "Na Lehké není třeba: tvá loď ti bude vrácena za poplatek.",
-  "startrader.reason.insure_pod": "Vyžaduje záchrannou kapsli."
+  "startrader.reason.insure_pod": "Vyžaduje záchrannou kapsli.",
+  "startrader.reason.rank": "Tvoje hodnost nestačí na tuto loď.",
+  "startrader.reason.rank_need": "Vyžaduje hodnost {rank}.",
+  "startrader.reason.insolvency_solvent": "Tvůj majetek stále kryje dluh.",
+  "startrader.reason.insolvency_missions": "Nejdřív dokonči nebo opusť zakázky, které vezou náklad.",
+  "startrader.log.rank_up": "Nová hodnost: {rank}.",
+  "startrader.log.tycoon": "Tvé jmění překročilo 100 000 000 kreditů: jsi magnát.",
+  "startrader.log.insolvent": "Vyhlášen úpadek: dluh {cr} smazán, kredity, náklad i loď odevzdány.",
+  "startrader.news.tycoon": "Kapitán {name} má jmění přes 100 milionů kreditů.",
+  "startrader.news.insolvent": "Kapitán {name} vyhlásil úpadek a přišel o všechno kromě lodi Sparrow."
 }

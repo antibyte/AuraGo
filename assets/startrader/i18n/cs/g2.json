@@ -152,5 +152,22 @@
   "startrader.admin.refinance": "Refinancovat zde",
   "startrader.admin.refinanced": "Dluh převeden k této bance za {pct} % denně.",
   "startrader.admin.loan_move_title": "Přesunout dluh?",
-  "startrader.admin.loan_move_confirm": "Půjčka zde přesune celý tvůj dluh {debt} do této banky. Ta si účtuje {pct} % denně, víc než tvých současných {old} %. Půjčit si přesto?"
+  "startrader.admin.loan_move_confirm": "Půjčka zde přesune celý tvůj dluh {debt} do této banky. Ta si účtuje {pct} % denně, víc než tvých současných {old} %. Půjčit si přesto?",
+  "startrader.admin.tier_1": "Uznávaný",
+  "startrader.admin.tier_2": "Důvěryhodný",
+  "startrader.admin.tier_3": "Ctěný",
+  "startrader.admin.tier_max": "dosaženo nejvyšší reputace",
+  "startrader.admin.unlock_1": "Od 25: zakázky frakce",
+  "startrader.admin.unlock_2": "Od 60: průjezdní povolení o 40 % levněji",
+  "startrader.admin.unlock_3": "Od 85: proviantní důstojník frakce v jejích vybavovnách",
+  "startrader.admin.gate_discount": "Tvá reputace u této frakce dává slevu 40 %.",
+  "startrader.admin.arrears": "Tvůj dluh dosáhl stropu {cr}: úrok se už nepřičítá, ale žádná banka ti víc nepůjčí.",
+  "startrader.admin.credit_block": "Žádné půjčky do {date}.",
+  "startrader.admin.insolvency": "Úpadek",
+  "startrader.admin.insolvency_do": "Vyhlásit úpadek",
+  "startrader.admin.insolvency_note": "Smaže dluh, ale přijdeš o všechno, co vlastníš.",
+  "startrader.admin.insolvency_title": "Vyhlásit úpadek?",
+  "startrader.admin.insolvency_confirm": "Tvůj dluh {debt} bude smazán. Přijdeš o kredity ({credits}), veškerý náklad a loď, zůstane ti jen Sparrow. Tvá reputace u {lender} klesne o 15 a 90 dní ti žádná banka nic nepůjčí.",
+  "startrader.admin.insolvency_lender_none": "věřitel",
+  "startrader.admin.insolvency_done": "Úpadek vyhlášen: odepsáno {debt}. Začínáš znovu se Sparrow."
 }

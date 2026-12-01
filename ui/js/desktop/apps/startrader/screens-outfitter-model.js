@@ -170,7 +170,7 @@
             const avail = r.available !== undefined ? !!r.available : !!r.ok;
             items.push({
                 id: r.id, cat: category(r.id), price: r.price, sell: ST.player.itemSellPrice(world, dock, r.id),
-                ok: avail, reason: avail ? null : (r.reason || null), fits: fits, fitReason: fitReason
+                ok: avail, reason: avail ? null : (r.reason || null), fits: fits, fitReason: fitReason, elite: !!r.elite
             });
         });
         items.sort(function (a, b) {

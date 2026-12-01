@@ -152,5 +152,22 @@
   "startrader.admin.refinance": "Refinansiera här",
   "startrader.admin.refinanced": "Skulden flyttad till den här banken med {pct} % per dag.",
   "startrader.admin.loan_move_title": "Flytta din skuld?",
-  "startrader.admin.loan_move_confirm": "Om du lånar här flyttas hela din skuld på {debt} till den här banken. Den tar {pct} % per dag, mer än dina nuvarande {old} %. Låna ändå?"
+  "startrader.admin.loan_move_confirm": "Om du lånar här flyttas hela din skuld på {debt} till den här banken. Den tar {pct} % per dag, mer än dina nuvarande {old} %. Låna ändå?",
+  "startrader.admin.tier_1": "Erkänd",
+  "startrader.admin.tier_2": "Betrodd",
+  "startrader.admin.tier_3": "Hedrad",
+  "startrader.admin.tier_max": "högsta anseende nått",
+  "startrader.admin.unlock_1": "Vid 25: fraktionsuppdrag",
+  "startrader.admin.unlock_2": "Vid 60: portpass 40 % billigare",
+  "startrader.admin.unlock_3": "Vid 85: fraktionens kvartermästare hos dess utrustare",
+  "startrader.admin.gate_discount": "Ditt anseende hos den här fraktionen ger 40 % rabatt.",
+  "startrader.admin.arrears": "Din skuld har nått taket på {cr}: ingen mer ränta läggs på, men ingen bank lånar ut mer till dig.",
+  "startrader.admin.credit_block": "Inga lån före {date}.",
+  "startrader.admin.insolvency": "Konkurs",
+  "startrader.admin.insolvency_do": "Förklara konkurs",
+  "startrader.admin.insolvency_note": "Stryker skulden, men du förlorar allt du äger.",
+  "startrader.admin.insolvency_title": "Förklara konkurs?",
+  "startrader.admin.insolvency_confirm": "Din skuld på {debt} stryks. Du förlorar dina krediter ({credits}), all last och ditt skepp, ner till en Sparrow. Ditt anseende hos {lender} sjunker med 15, och ingen bank lånar ut något till dig på 90 dagar.",
+  "startrader.admin.insolvency_lender_none": "långivaren",
+  "startrader.admin.insolvency_done": "Konkurs förklarad: {debt} avskrivet. Du börjar om med en Sparrow."
 }

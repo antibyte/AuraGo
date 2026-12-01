@@ -71,16 +71,35 @@
         return out;
     }
 
+    // The rank a hull asks for and the captain lacks: { kind: 'trade'|'combat', index, key } or null.
+    function rankBlock(world, hullId) {
+        const hull = ST.hulls.get(hullId);
+        const need = hull ? hull.rankMin : null;
+        if (!need) return null;
+        if (P().ranks(world)[need.kind].index >= need.index) return null;
+        return { kind: need.kind, index: need.index, key: 'startrader.rank.' + need.kind + '.' + need.index };
+    }
+
     function shipyardStock(world, dockArg) {
         const dock = dockOf(world, dockArg);
         if (!dock) return [];
         return yardEntries(world, dock).map(function (e) {
             let reason = null;
+            const block = rankBlock(world, e.hull.id);
             if (e.hull.techMin > dock.tech) reason = 'tech';
             else if (e.rep < e.hull.repMin) reason = 'rep';
+            else if (block) reason = 'rank';
             else if (!e.present) reason = 'stock';
-            return { id: e.hull.id, kind: 'hull', price: e.price, available: reason === null, reason: reason };
+            const row = { id: e.hull.id, kind: 'hull', price: e.price, available: reason === null, reason: reason };
+            if (reason === 'rank') row.rankNeed = block;
+            return row;
         });
+    }
+
+    // The faction quartermaster: a major faction that holds the captain in the highest standing sells all its gear.
+    function quartermaster(world, dock) {
+        const owner = site(world, dock).owner;
+        return typeof owner === 'string' && owner.indexOf('-f') > 0 && P().repTier(world, owner) >= 3;
     }
 
     function outfitEntries(world, dock) {
@@ -88,12 +107,17 @@
         const tier = dock.services.outfitter;
         if (tier < 1) return out;
         const rng = ST.rng.stream(world.seed, 'outfit', dock.id, Math.floor(world.day / 30));
+        const elite = quartermaster(world, dock);
         ST.equipment.LIST.forEach(function (item) {
             const presence = rng.next();
             const jitter = rng.range(-1, 1);
+            if (elite) {
+                out.push({ item: item, present: true, elite: true, price: Math.round(item.price * 0.9) });
+                return;
+            }
             if (item.tier > tier) return;
             out.push({
-                item: item, present: item.tier <= 1 || presence < PRESENT_P, price: Math.round(item.price * (1 + 0.08 * jitter))
+                item: item, present: item.tier <= 1 || presence < PRESENT_P, elite: false, price: Math.round(item.price * (1 + 0.08 * jitter))
             });
         });
         return out;
@@ -103,8 +127,8 @@
         const dock = dockOf(world, dockArg);
         if (!dock) return [];
         return outfitEntries(world, dock).map(function (e) {
-            const reason = e.item.techMin > dock.tech ? 'tech' : !e.present ? 'stock' : null;
-            return { id: e.item.id, kind: 'item', price: e.price, available: reason === null, reason: reason };
+            const reason = e.item.techMin > dock.tech && !e.elite ? 'tech' : !e.present ? 'stock' : null;
+            return { id: e.item.id, kind: 'item', price: e.price, available: reason === null, reason: reason, elite: e.elite };
         });
     }
 
@@ -210,9 +234,11 @@
         let reason = null;
         if (world.loc.dock !== dock.id) reason = 'not_docked';
         else if (dock.services.shipyard < 1) reason = 'service';
-        else if (!entry || !entry.present) reason = 'stock';
+        else if (!entry) reason = 'stock';
         else if (hull.techMin > dock.tech) reason = 'tech';
         else if (entry.rep < hull.repMin) reason = 'rep';
+        else if (rankBlock(world, hullId)) reason = 'rank';
+        else if (!entry.present) reason = 'stock';
         else if (['wanted', 'fugitive'].indexOf(lawState(world, entry.owner)) >= 0) reason = 'legal';
         else if (!out.cargoOk) reason = 'no_space';
         else if (out.net > world.player.credits) reason = 'no_credits';
@@ -263,7 +289,7 @@
         if (dock.services.outfitter < 1) return bad('service');
         const entry = listedItem(world, dock, itemId);
         if (!entry || !entry.present) return bad('stock');
-        if (entry.item.techMin > dock.tech) return bad('tech');
+        if (entry.item.techMin > dock.tech && !entry.elite) return bad('tech');
         const plan = swapPlan(world, slot, index, itemId);
         if (!plan.res.ok) return bad(plan.res.reason);
         const st = ST.ships.stats(plan.copy);
@@ -456,6 +482,7 @@
     const LOAN_BASE = { corporate: 0.20, commune: 0.22, democracy: 0.25, monarchy: 0.30, theocracy: 0.30, military: 0.35 };
     const LOAN_MIN_RATE = 0.08;
     const LOAN_MAX_RATE = 1.2;
+    const INSOLVENT_DAYS = 90;
 
     // The owner of the start system, for a debt the career begins with.
     function startLender(world) {
@@ -482,6 +509,17 @@
         return gov && Object.prototype.hasOwnProperty.call(LOAN_BASE, gov) ? LOAN_BASE[gov] : 0.30;
     }
 
+    // The credit base: 2000 + 2500 per trade rank index + half the assets, clamped to 2000..2e6 (loanLimit and debtCeiling share it).
+    function creditBase(world) {
+        const assets = Math.max(0, P().netWorth(world) + world.player.debt);
+        return ST.util.clamp(2000 + Math.floor(0.5 * assets) + 2500 * P().ranks(world).trade.index, 2000, 2e6);
+    }
+
+    // The debt at which interest stops: four times the credit base, at least 20000 and at most the debt cap (K.DEBT_CAP).
+    function debtCeiling(world) {
+        return Math.min(P().K.DEBT_CAP, Math.max(20000, 4 * creditBase(world)));
+    }
+
     // The daily interest in percent a lender asks of the player now: { rate, factors } with the multiplier of each driver.
     function loanQuote(world, lenderArg) {
         const p = world.player;
@@ -496,6 +534,10 @@
             war: atWarOwner(world, key) ? 1.25 : 1,
             notoriety: 1 + noto / 200
         };
+        // above the debt ceiling the bank stops adding interest to the lender it holds the debt for (the arrears)
+        if (lenderArg === undefined && p.debt >= debtCeiling(world)) {
+            return { rate: 0, lender: key, factors: Object.assign({}, factors, { arrears: 0 }) };
+        }
         const raw = lenderBase(world, key) * factors.leverage * factors.rank * factors.rep * factors.war * factors.notoriety;
         return { rate: ST.util.round(ST.util.clamp(raw, LOAN_MIN_RATE, LOAN_MAX_RATE), 4), lender: key, factors: factors };
     }
@@ -504,8 +546,8 @@
 
     function loanLimit(world) {
         const p = world.player;
-        const base = ST.util.clamp(2000 + Math.floor(0.5 * Math.max(0, P().netWorth(world) + p.debt)) + 2500 * P().ranks(world).trade.index, 2000, 2e6);
-        return Math.max(0, base - p.debt);
+        if (typeof world.flags.insolvent === 'number' && world.day < world.flags.insolvent + INSOLVENT_DAYS) return 0;
+        return Math.max(0, creditBase(world) - p.debt);
     }
 
     function currentDock(world) {
@@ -582,11 +624,34 @@
         return { dock: dock };
     }
 
-    function insure(world, dockArg) {
-        const gate = adminGate(world, dockArg, { paid: 0, until: world.player.insurance });
+    // The gate of insure(): the admin office, or with opts.yard any dock with a shipyard.
+    function yardGate(world, dockArg, none) {
+        const dock = dockOf(world, dockArg);
+        if (!dock) return { fail: fail('no_market', none) };
+        if (world.loc.dock !== dock.id) return { fail: fail('not_docked', none) };
+        if (!(dock.services.shipyard >= 1)) return { fail: fail('service', none) };
+        return { dock: dock };
+    }
+
+    // What a policy bought at the shipyard of this dock would be: { ok, cost, reason } (reason: service, not_docked, insure_easy,
+    // insure_pod, insured when a policy is running, no_credits).
+    function insuranceOffer(world, dockArg) {
+        const cost = insuranceCost(world);
+        const gate = yardGate(world, dockArg, {});
+        if (gate.fail) return { ok: false, cost: cost, reason: gate.fail.reason };
+        const block = insureBlock(world);
+        if (block) return { ok: false, cost: cost, reason: block };
+        if (world.player.insurance >= world.day) return { ok: false, cost: cost, reason: 'insured' };
+        if (cost > world.player.credits) return { ok: false, cost: cost, reason: 'no_credits' };
+        return { ok: true, cost: cost, reason: null };
+    }
+
+    function insure(world, dockArg, opts) {
+        const gate = (opts && opts.yard ? yardGate : adminGate)(world, dockArg, { paid: 0, until: world.player.insurance });
         if (gate.fail) return gate.fail;
         const block = insureBlock(world);
         if (block) return fail(block, { paid: 0, until: world.player.insurance });
+        if (world.player.insurance >= world.day) return fail('insured', { paid: 0, until: world.player.insurance });
         const price = insuranceCost(world);
         if (price > world.player.credits) return fail('no_credits', { paid: 0, until: world.player.insurance });
         P().addCredits(world, -price, 'insurance');
@@ -595,15 +660,79 @@
         return { ok: true, reason: null, paid: price, until: world.player.insurance };
     }
 
+    // The gate pass price at one dock: 40 % off from standing tier 2 with the faction behind the office.
+    function gatePassPrice(world, dockArg) {
+        const dock = dockOf(world, dockArg);
+        const owner = dock ? officeOwner(world, dock) : null;
+        return Math.round(K().GATE_PASS * (owner && P().repTier(world, owner) >= 2 ? 0.6 : 1));
+    }
+
     function buyGatePass(world, dockArg) {
         const gate = adminGate(world, dockArg, { paid: 0 });
         if (gate.fail) return gate.fail;
         if (gate.dock.tech < 6) return fail('tech', { paid: 0 });
         if (world.player.passes.gate) return fail('done', { paid: 0 });
-        if (K().GATE_PASS > world.player.credits) return fail('no_credits', { paid: 0 });
-        P().addCredits(world, -K().GATE_PASS, 'gate_pass');
+        const price = gatePassPrice(world, gate.dock);
+        if (price > world.player.credits) return fail('no_credits', { paid: 0 });
+        P().addCredits(world, -price, 'gate_pass');
         world.player.passes.gate = true;
-        return { ok: true, reason: null, paid: K().GATE_PASS };
+        return { ok: true, reason: null, paid: price };
+    }
+
+    // ---- insolvency: hand everything over to clear the debt ----------------------------------------
+
+    function cargoAssets(world) {
+        let total = 0;
+        Object.keys(world.player.cargo).forEach(function (cid) {
+            const c = ST.goods.get(cid);
+            if (c) total += Math.floor(P().cargoQty(world, cid) * c.base * 0.8);
+        });
+        return total;
+    }
+
+    // Can the captain declare insolvency at this office? The assets (credits, unmarked cargo, the ship above a bare Sparrow)
+    // must not cover the debt, and no job may hold given cargo. { ok, reason, debt, assets, hull, lender }.
+    function insolvencyQuote(world, dockArg) {
+        const p = world.player;
+        const none = { debt: p.debt, assets: 0, hull: p.ship.hull, lender: null };
+        const gate = adminGate(world, dockArg, none);
+        if (gate.fail) return gate.fail;
+        if (!(p.debt > 0)) return fail('debt', none);
+        const jobs = world.missions && Array.isArray(world.missions.active) ? world.missions.active : [];
+        if (jobs.some(function (m) { return m && (m.state === 'active' || m.state === 'ready') && m.data && m.data.given > 0; })) {
+            return fail('insolvency_missions', none);
+        }
+        const bare = ST.ships.value(ST.ships.create('sparrow', { fit: 'default' }));
+        const assets = p.credits + cargoAssets(world) + Math.max(0, ST.ships.value(p.ship) - bare) + P().unpaidClaims(world);
+        const out = { ok: assets < p.debt, reason: null, debt: p.debt, assets: assets, hull: 'sparrow', lender: lenderOf(world) };
+        if (!out.ok) out.reason = 'insolvency_solvent';
+        return out;
+    }
+
+    function declareInsolvency(world, dockArg) {
+        const q = insolvencyQuote(world, dockArg);
+        if (!q.ok) return fail(q.reason, { debt: world.player.debt });
+        const p = world.player;
+        const cleared = p.debt;
+        p.credits = 0;
+        Object.keys(p.cargo).forEach(function (cid) {
+            const n = P().cargoQty(world, cid);
+            if (n > 0) P().removeCargo(world, cid, n, { unmarked: true });
+        });
+        p.claims = {};
+        p.ship = ST.ships.create('sparrow', { fit: 'default', name: p.ship.name });
+        if (typeof ST.course === 'object' && ST.course !== null && typeof ST.course.step === 'function') ST.course.step(world);
+        p.insurance = 0;
+        p.debt = 0;
+        delete p.debtLender;
+        delete world.flags.interestCarry;
+        if (q.lender) P().addRep(world, q.lender, -15);
+        world.flags.insolvent = world.day;
+        P().log(world, textOf('startrader.log.insolvent', { cr: { cr: cleared } }));
+        if (ST.events && typeof ST.events.pushNews === 'function') {
+            ST.events.pushNews(world, { id: 'insolvent:' + world.day, kind: 'player.insolvent', text: textOf('startrader.news.insolvent', { name: p.name }) });
+        }
+        return { ok: true, reason: null, debt: cleared, hull: 'sparrow' };
     }
 
     // The conditions of the charter in the order buyCharter checks them: [{ key, ok }] with the failure reason as key.
@@ -649,7 +778,7 @@
         const ship = world.player.ship;
         const missing = Math.max(0, ST.ships.stats(ship).hp - ship.hp);
         return {
-            paint: K().PAINT_PER_SIZE * ST.hulls.get(ship.hull).size, insurance: insuranceCost(world), gatePass: K().GATE_PASS,
+            paint: K().PAINT_PER_SIZE * ST.hulls.get(ship.hull).size, insurance: insuranceCost(world), gatePass: gatePassPrice(world, dock),
             charter: K().CHARTER, loanMax: loanLimit(world), interest: loanRate(world, officeOwner(world, dock)),
             repair: Math.ceil(missing * perHpEffective(world, dock)), fuel: ST.economy.fuelPrice(world, dock)
         };
@@ -686,6 +815,12 @@
         charterDock: charterDock,
         firstSteps: firstSteps,
         shipyardStock: shipyardStock,
+        rankBlock: rankBlock,
+        gatePassPrice: gatePassPrice,
+        debtCeiling: debtCeiling,
+        insolvencyQuote: insolvencyQuote,
+        declareInsolvency: declareInsolvency,
+        insuranceOffer: insuranceOffer,
         outfitterStock: outfitterStock,
         itemSellPrice: itemSellPrice,
         shipOffer: shipOffer,

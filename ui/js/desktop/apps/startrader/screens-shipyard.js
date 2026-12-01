@@ -70,7 +70,11 @@
             .sort(function (a, b) { return a.price - b.price || (a.id < b.id ? -1 : (a.id > b.id ? 1 : 0)); })
             .forEach(function (r) {
                 const avail = r.available !== undefined ? !!r.available : !!r.ok;
-                rows.push(build(r.id, r.price, avail, avail ? null : (r.reason || null), false));
+                // a rank lock names the rank the core asks for
+                const why = r.reason === 'rank' && r.rankNeed
+                    ? { key: 'startrader.reason.rank_need', params: { rank: { key: r.rankNeed.key } } }
+                    : (r.reason || null);
+                rows.push(build(r.id, r.price, avail, avail ? null : why, false));
             });
         return {
             credits: player.credits,
@@ -736,6 +740,29 @@
                     load(true);
                     render();
                     staff.say('buy_ship');
+                    offerInsurance(w, d);
+                }
+            });
+        }
+
+        // After a purchase the yard offers a policy for the new ship when the core would sell one.
+        function offerInsurance(w, d) {
+            let offer = null;
+            try {
+                offer = typeof ST.player.insuranceOffer === 'function' ? ST.player.insuranceOffer(w, d) : null;
+            } catch (e) {
+                offer = null;
+            }
+            if (!offer || !offer.ok) return;
+            const body = ctx.fill('startrader.yard.insure_body', { cost: ctx.fmt.credits(offer.cost), days: 30 });
+            g.confirm(ctx, 'startrader.yard.insure_title', body).then(function (yes) {
+                if (!yes || !state.shown || signal.aborted) return;
+                const w2 = ctx.world(), d2 = ctx.dock();
+                if (!w2 || !d2) return;
+                const res = ST.player.insure(w2, d2, { yard: true });
+                if (g.result(ctx, res, 'startrader.yard.insured', { days: 30 }, 'yard.buy', 'shipyard')) {
+                    load(true);
+                    render();
                 }
             });
         }

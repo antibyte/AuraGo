@@ -185,5 +185,12 @@
   "startrader.status.goals_tip_sell": "価格が高い所で売ろう。",
   "startrader.status.noto_adv": "メリット",
   "startrader.status.noto_dis": "デメリット",
-  "startrader.status.bounty_bonus": "賞金が+{n} %増える"
+  "startrader.status.bounty_bonus": "賞金が+{n} %増える",
+  "startrader.yard.insure_title": "新しい船に保険をかけますか？",
+  "startrader.yard.insure_body": "保険は{days}日間で{cost}。「ふつう」または「むずかしい」では脱出ポッド付きで支払われます。",
+  "startrader.yard.insured": "保険に加入しました：船は{days}日間補償されます。",
+  "startrader.outfit.elite": "需品係",
+  "startrader.status.goals_tycoon": "大富豪：純資産{cr}",
+  "startrader.status.goals_charter_done": "{date}に特許状を獲得",
+  "startrader.status.goals_tycoon_done": "{date}に大富豪になった"
 }

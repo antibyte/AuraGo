@@ -423,5 +423,14 @@
   "startrader.scenario.pirate.desc": "Plundra konvojer och lev utanför lagen.",
   "startrader.scenario.pirate.perk": "Plundrarskrov och klanens stöd, men en fraktion vill redan åt dig.",
   "startrader.reason.insure_easy": "Behövs inte på Lätt: ditt skepp returneras mot en avgift.",
-  "startrader.reason.insure_pod": "Kräver en livkapsel."
+  "startrader.reason.insure_pod": "Kräver en livkapsel.",
+  "startrader.reason.rank": "Din grad är för låg för det här skeppet.",
+  "startrader.reason.rank_need": "Kräver graden {rank}.",
+  "startrader.reason.insolvency_solvent": "Dina tillgångar täcker fortfarande skulden.",
+  "startrader.reason.insolvency_missions": "Slutför eller överge först uppdragen som har last.",
+  "startrader.log.rank_up": "Ny grad: {rank}.",
+  "startrader.log.tycoon": "Din förmögenhet har passerat 100 000 000 krediter: du är en finansman.",
+  "startrader.log.insolvent": "Konkurs förklarad: skuld på {cr} avskriven, krediter, last och skepp avlämnade.",
+  "startrader.news.tycoon": "Kapten {name} är värd över 100 miljoner krediter.",
+  "startrader.news.insolvent": "Kapten {name} har gått i konkurs och förlorat allt utom en Sparrow."
 }

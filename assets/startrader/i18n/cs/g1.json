@@ -185,5 +185,12 @@
   "startrader.status.goals_tip_sell": "Prodávej tam, kde je cena vyšší.",
   "startrader.status.noto_adv": "Výhody",
   "startrader.status.noto_dis": "Nevýhody",
-  "startrader.status.bounty_bonus": "Odměny vyplácejí +{n} %"
+  "startrader.status.bounty_bonus": "Odměny vyplácejí +{n} %",
+  "startrader.yard.insure_title": "Pojistit novou loď?",
+  "startrader.yard.insure_body": "Pojistka stojí {cost} na {days} dní a na úrovni Běžná nebo Těžká vyplácí únikovou kapsli.",
+  "startrader.yard.insured": "Pojistka podepsána: loď je kryta na {days} dní.",
+  "startrader.outfit.elite": "Proviantní důstojník",
+  "startrader.status.goals_tycoon": "Magnát: jmění {cr}",
+  "startrader.status.goals_charter_done": "Listina získána dne {date}",
+  "startrader.status.goals_tycoon_done": "Magnát od {date}"
 }

@@ -423,5 +423,14 @@
   "startrader.scenario.pirate.desc": "काफ़िलों पर धावा बोलिए और कानून के बाहर जिएँ।",
   "startrader.scenario.pirate.perk": "लुटेरा ढाँचा और कुल में साख, पर एक गुट पहले से आपके पीछे है।",
   "startrader.reason.insure_easy": "आसान में ज़रूरी नहीं: आपका जहाज़ शुल्क लेकर लौटा दिया जाता है।",
-  "startrader.reason.insure_pod": "रक्षा पॉड चाहिए।"
+  "startrader.reason.insure_pod": "रक्षा पॉड चाहिए।",
+  "startrader.reason.rank": "आपका दर्जा इस जहाज़ के लिए बहुत कम है।",
+  "startrader.reason.rank_need": "दर्जा {rank} चाहिए।",
+  "startrader.reason.insolvency_solvent": "आपकी संपत्ति अब भी कर्ज़ को चुका सकती है।",
+  "startrader.reason.insolvency_missions": "पहले माल ढोने वाले काम पूरे करें या छोड़ दें।",
+  "startrader.log.rank_up": "नया दर्जा: {rank}।",
+  "startrader.log.tycoon": "आपकी कुल संपत्ति 100 000 000 क्रेडिट पार कर गई: आप सेठ बन गए हैं।",
+  "startrader.log.insolvent": "दिवालियापन घोषित: {cr} का कर्ज़ मिट गया, क्रेडिट, माल और जहाज़ छोड़ दिए गए।",
+  "startrader.news.tycoon": "कप्तान {name} की संपत्ति 10 करोड़ क्रेडिट से ज़्यादा है।",
+  "startrader.news.insolvent": "कप्तान {name} ने दिवालियापन घोषित किया और एक Sparrow के सिवा सब कुछ खो दिया।"
 }

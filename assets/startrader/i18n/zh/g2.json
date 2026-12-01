@@ -152,5 +152,22 @@
   "startrader.admin.refinance": "在此转贷",
   "startrader.admin.refinanced": "债务已转到这家银行，每日{pct}%。",
   "startrader.admin.loan_move_title": "转移你的债务？",
-  "startrader.admin.loan_move_confirm": "在这里借款会把你的全部债务{debt}转到这家银行。它每天收取{pct}%，高于你目前的{old}%。仍然借款吗？"
+  "startrader.admin.loan_move_confirm": "在这里借款会把你的全部债务{debt}转到这家银行。它每天收取{pct}%，高于你目前的{old}%。仍然借款吗？",
+  "startrader.admin.tier_1": "受认可",
+  "startrader.admin.tier_2": "受信任",
+  "startrader.admin.tier_3": "受尊敬",
+  "startrader.admin.tier_max": "已达到最高声望",
+  "startrader.admin.unlock_1": "达到25：派系合同",
+  "startrader.admin.unlock_2": "达到60：星门通行证便宜40 %",
+  "startrader.admin.unlock_3": "达到85：派系军需官（在其装备商处）",
+  "startrader.admin.gate_discount": "你在该派系的声望可享受40 %折扣。",
+  "startrader.admin.arrears": "你的债务已达{cr}的上限：不再累计利息，但没有银行会再借钱给你。",
+  "startrader.admin.credit_block": "{date}前不可贷款。",
+  "startrader.admin.insolvency": "破产",
+  "startrader.admin.insolvency_do": "宣告破产",
+  "startrader.admin.insolvency_note": "债务一笔勾销，但你会失去全部所有。",
+  "startrader.admin.insolvency_title": "宣告破产？",
+  "startrader.admin.insolvency_confirm": "你的{debt}债务将被勾销。你会失去信用点（{credits}）、全部货物和飞船，只剩一艘Sparrow。你在{lender}的声望下降15，并且90天内没有银行会借钱给你。",
+  "startrader.admin.insolvency_lender_none": "放贷方",
+  "startrader.admin.insolvency_done": "已宣告破产：{debt}已核销。你带着一艘Sparrow重新开始。"
 }

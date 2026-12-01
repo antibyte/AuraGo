@@ -184,6 +184,7 @@ await check('world-loan-interest', () => {
     assert.ok(Math.abs(w.player.debt - 12345 * Math.pow(1 + rate / 100, 10)) <= 1, 'the variable rate of the lender');
     const v = fresh();
     v.player.debt = 4999999;
+    v.player.credits = 1e9;
     ST.world.advance(v, 30);
     assert.equal(v.player.debt, 5e6);
     const z = fresh();
@@ -655,7 +656,7 @@ await check('player-ops-reasons', () => {
     adm.player.credits = 1e6;
     const ins = ST.player.insure(adm, A);
     eq({ ok: ins.ok, paid: ins.paid, until: ins.until }, { ok: true, paid: ST.player.insuranceCost(adm), until: adm.day + 30 });
-    assert.equal(ST.player.insure(adm, A).until, adm.day + 60, 'a second policy extends the first');
+    { const r2 = ST.player.insure(adm, A); eq({ ok: r2.ok, reason: r2.reason, paid: r2.paid, until: r2.until }, { ok: false, reason: 'insured', paid: 0, until: adm.day + 30 }, 'a policy in force is not stacked'); }
     let insured = H.listPrice('sparrow');
     ST.ships.fittedItems(adm.player.ship).forEach((e) => { insured += e.item.price; });
     assert.equal(ST.player.insuranceCost(adm), Math.max(200, Math.round(0.05 * insured)), 'premium covers hull and fittings (H3)');
@@ -715,8 +716,9 @@ await check('player-shipyard-a-rules', () => {
             const h = H.get(r.id);
             assert.equal(r.kind, 'hull');
             near(r.price, H.listPrice(r.id) * (1 - 0.001 * Math.max(0, rep)), H.listPrice(r.id) * 0.1 + 1, 'price follows listPrice');
-            const reasonWant = h.techMin > d.tech ? 'tech' : rep < h.repMin ? 'rep' : r.reason === 'stock' ? 'stock' : null;
+            const reasonWant = h.techMin > d.tech ? 'tech' : rep < h.repMin ? 'rep' : h.rankMin ? 'rank' : r.reason === 'stock' ? 'stock' : null;
             assert.equal(r.reason, reasonWant);
+            if (r.reason === 'rank') assert.equal(r.rankNeed.index, h.rankMin.index);
             assert.equal(r.available, r.reason === null);
             if (h.yardTier <= 1 && h.sale === 'any' && h.techMin <= d.tech) assert.equal(r.available, true, 'basic hulls are always present');
         });
@@ -757,6 +759,7 @@ await check('player-ship-carryover', () => {
     ST.ships.clamp(old);
     old.hp = ST.ships.stats(old).hp - 20;
     w.player.ship = old;
+    w.player.stats.profit = 1e6; // trade rank 6 opens the argosy
     assert.ok(ST.player.shipyardStock(w, SHIPYARD).find((r) => r.id === 'argosy' && r.available), 'an argosy is for sale');
     const offer = ST.player.shipOffer(w, SHIPYARD, 'argosy');
     assert.equal(offer.ok, true, offer.reason);
@@ -1413,7 +1416,7 @@ await check('review-insurance-survives-save', () => {
     adm.player.credits = 1e6;
     ST.ships.fit(adm.player.ship, 'utility', 0, 'escape_pod');
     ST.player.insure(adm, A);
-    ST.player.insure(adm, A);
+    adm.player.insurance += 30; // an older save may still hold a stacked policy
     assert.equal(adm.player.insurance, 3360);
     adm.day = 3310;
     const back = ST.save.import(ST.save.export(adm, { now: 1 })).world;
@@ -1736,6 +1739,272 @@ await check('trip-flag-survives-save', () => {
     assert.equal(ST.player.tripGain(r.world), 777, 'the trip result is saved');
     const old = ST.save.import(ST.save.export(playedWorld(), { now: 1 }));
     assert.equal(ST.player.tripGain(old.world), 0, 'a save without the flag reads as zero');
+});
+
+// ---- round 2B: ranks, standing tiers, goal, debt ceiling, insolvency, insurance at the yard ----
+
+const ADMIN_DOCK = DOCKS.find((d) => d.services.admin && d.tech >= 6);
+const majorOwner = (w, d) => { const o = ST.economy.core.jurisdiction(w, d.systemId).owner; return typeof o === 'string' && o.includes('-f') ? o : null; };
+
+await check('player-shipyard-rank-gate', () => {
+    const rich = fresh();
+    rich.player.stats.profit = 1.5e5;
+    assert.equal(ST.player.ranks(rich).trade.index, 4);
+    const yard = DOCKS.find((d) => d.services.shipyard >= 3 && d.tech >= 5 && ST.player.shipyardStock(rich, d).some((r) => r.id === 'leviathan' && r.available));
+    assert.ok(yard, 'a yard sells the leviathan to a rank-4 trader');
+    const low = at(fresh(), yard);
+    const row = ST.player.shipyardStock(low, yard).find((r) => r.id === 'leviathan');
+    assert.equal(row.reason, 'rank');
+    assert.equal(row.available, false);
+    eq(row.rankNeed, { kind: 'trade', index: 4, key: 'startrader.rank.trade.4' });
+    eq(ST.player.rankBlock(low, 'bastion'), { kind: 'combat', index: 7, key: 'startrader.rank.combat.7' });
+    assert.equal(ST.player.rankBlock(low, 'wasp'), null);
+    assert.equal(ST.player.rankBlock(low, 'nope'), null);
+    // tech and rep come before rank
+    const techLow = ST.player.shipyardStock(low, synth(yard, { tech: 0 })).find((r) => r.id === 'leviathan');
+    assert.equal(techLow.reason, 'tech');
+    assert.equal(techLow.rankNeed, undefined);
+    money(low, 1e8);
+    assert.equal(ST.player.shipOffer(low, yard, 'leviathan').reason, 'rank');
+    const refused = ST.player.buyShip(low, yard, 'leviathan');
+    assert.equal(refused.ok, false);
+    assert.equal(refused.reason, 'rank');
+    assert.equal(low.player.ship.hull, 'sparrow');
+    assert.equal(low.player.credits, 1e8, 'a refused purchase charges nothing');
+    const ok = at(jsonClone(rich), yard);
+    money(ok, 1e8);
+    const bought = ST.player.buyShip(ok, yard, 'leviathan');
+    assert.equal(bought.ok, true, bought.reason);
+    assert.equal(ok.player.ship.hull, 'leviathan');
+    // the combat gate follows combat rank
+    const cw = fresh();
+    cw.player.stats.kills = 16;
+    assert.equal(ST.player.rankBlock(cw, 'marauder'), null);
+    cw.player.stats.kills = 15;
+    assert.equal(ST.player.rankBlock(cw, 'marauder').index, 3);
+});
+
+await check('player-progress-notices', () => {
+    const w = fresh();
+    eq(ST.player.progressNotices(w), [], 'first call sets the baselines silently');
+    assert.equal(w.flags.rankTrade, 0);
+    assert.equal(w.flags.rankCombat, 0);
+    w.player.stats.profit = 2e4;
+    const n = ST.player.progressNotices(w);
+    assert.equal(n.length, 1);
+    eq(n[0], { key: 'startrader.log.rank_up', params: { rank: { key: 'startrader.rank.trade.2' } } });
+    eq(w.log[0].text, n[0]);
+    eq(ST.player.progressNotices(w), [], 'a rank is announced once');
+    w.player.stats.profit = 0;
+    eq(ST.player.progressNotices(w), [], 'a fall is silent');
+    assert.equal(w.flags.rankTrade, 2, 'the baseline is a high-water mark');
+    w.player.stats.profit = 2e4;
+    eq(ST.player.progressNotices(w), [], 'a re-rise to the old rank is not announced again');
+    w.player.stats.kills = 8;
+    assert.equal(ST.player.progressNotices(w)[0].params.rank.key, 'startrader.rank.combat.2');
+    // goal and tycoon
+    eq(ST.player.goal(w), { id: 'charter', target: 25000000, value: w.player.credits, reached: false, day: null });
+    w.player.credits = 2e9;
+    assert.equal(ST.player.progressNotices(w).length, 0, 'no tycoon before the charter');
+    w.flags.victory = w.day;
+    const t = ST.player.progressNotices(w);
+    assert.equal(t.length, 1);
+    assert.equal(t[0].key, 'startrader.log.tycoon');
+    assert.equal(w.flags.tycoon, w.day);
+    assert.ok(w.news.some((x) => x.kind === 'player.tycoon'));
+    eq(ST.player.progressNotices(w), []);
+    const g = ST.player.goal(w);
+    assert.equal(g.id, 'tycoon');
+    assert.equal(g.target, ST.player.K.TYCOON);
+    assert.equal(g.reached, true);
+    assert.equal(g.day, w.day);
+    const early = fresh();
+    early.flags.victory = 3200;
+    early.player.credits = 1e6;
+    assert.equal(ST.player.goal(early).reached, false);
+    eq(ST.player.progressNotices(early), []);
+    assert.equal(early.flags.tycoon, undefined);
+});
+
+await check('player-rep-tiers', () => {
+    eq(ST.player.K.REP_TIERS, [25, 60, 85]);
+    const w = fresh();
+    const key = 'g27-f0';
+    [[0, 0], [24.9, 0], [25, 1], [59, 1], [60, 2], [84, 2], [85, 3], [100, 3]].forEach(([v, tier]) => {
+        w.player.rep[key] = v;
+        assert.equal(ST.player.repTier(w, key), tier, 'rep ' + v);
+    });
+    assert.equal(ST.player.repTier(w, null), 0);
+    // gate pass: 40 % off from tier 2 with the faction behind the office
+    const gw = at(fresh(), ADMIN_DOCK);
+    const owner = ST.player.officeOwner(gw, ADMIN_DOCK);
+    assert.ok(owner);
+    assert.equal(ST.player.gatePassPrice(gw, ADMIN_DOCK), 150000);
+    gw.player.rep[owner] = 59;
+    assert.equal(ST.player.gatePassPrice(gw, ADMIN_DOCK), 150000);
+    gw.player.rep[owner] = 60;
+    assert.equal(ST.player.gatePassPrice(gw, ADMIN_DOCK), 90000);
+    assert.equal(ST.player.prices(gw, ADMIN_DOCK).gatePass, 90000);
+    gw.player.credits = 100000;
+    const bought = ST.player.buyGatePass(gw, ADMIN_DOCK);
+    assert.equal(bought.ok, true, bought.reason);
+    assert.equal(bought.paid, 90000);
+    assert.equal(gw.player.credits, 10000);
+    // faction quartermaster at tier 3
+    const base0 = fresh();
+    const qd = DOCKS.find((d) => d.services.outfitter >= 1 && d.services.outfitter < 3 && majorOwner(base0, d));
+    assert.ok(qd, 'a small outfitter in a major faction system');
+    const qm = at(fresh(), qd);
+    const before = ST.player.outfitterStock(qm, qd);
+    assert.ok(before.every((r) => r.elite === false));
+    assert.ok(before.length < EQ.LIST.length);
+    qm.player.rep[majorOwner(qm, qd)] = 84;
+    assert.ok(ST.player.outfitterStock(qm, qd).every((r) => r.elite === false));
+    qm.player.rep[majorOwner(qm, qd)] = 85;
+    const rows = ST.player.outfitterStock(qm, qd);
+    eq(rows.map((r) => r.id), EQ.LIST.map((i) => i.id), 'every item is listed');
+    rows.forEach((r) => {
+        assert.equal(r.elite, true);
+        assert.equal(r.available, true);
+        assert.equal(r.reason, null);
+        assert.equal(r.price, Math.round(EQ.get(r.id).price * 0.9));
+    });
+    const hard = EQ.LIST.find((i) => i.techMin > qd.tech);
+    if (hard) {
+        const q = ST.player.quoteItem(qm, hard.slot, 0, hard.id);
+        assert.notEqual(q.reason, 'tech', 'the quartermaster ignores the tech level');
+    }
+});
+
+await check('player-debt-arrears', () => {
+    const w = fresh();
+    const ceil = ST.player.debtCeiling(w);
+    assert.ok(ceil >= 20000);
+    const assets = Math.max(0, ST.player.netWorth(w) + w.player.debt);
+    const base = Math.min(2e6, Math.max(2000, 2000 + 2500 * ST.player.ranks(w).trade.index + Math.floor(0.5 * assets)));
+    assert.equal(ceil, Math.min(ST.player.K.DEBT_CAP, Math.max(20000, 4 * base)));
+    w.player.debt = ceil - 1;
+    assert.equal(ST.player.debtCeiling(w), ceil, 'the ceiling does not move with the debt');
+    assert.ok(ST.player.loanQuote(w).rate > 0);
+    assert.equal(ST.player.loanQuote(w).factors.arrears, undefined);
+    w.player.debt = ceil;
+    const q = ST.player.loanQuote(w);
+    assert.equal(q.rate, 0);
+    assert.equal(q.factors.arrears, 0);
+    assert.equal(ST.player.loanRate(w), 0);
+    assert.ok(ST.player.loanQuote(w, 'g27-f0').rate > 0, 'a named lender still quotes its own rate');
+    ST.world.advance(w, 20);
+    assert.equal(w.player.debt, ceil, 'no interest above the ceiling');
+    const rich = fresh();
+    rich.player.credits = 1e7;
+    assert.equal(ST.player.debtCeiling(rich), ST.player.K.DEBT_CAP, 'a rich captain hits the debt cap, so arrears can trigger');
+    rich.player.debt = ST.player.K.DEBT_CAP;
+    assert.equal(ST.player.loanQuote(rich).rate, 0);
+});
+
+await check('player-insolvency', () => {
+    const mk = () => {
+        const w = at(fresh(), ADMIN_DOCK);
+        w.player.debt = 1000000;
+        w.player.debtLender = ST.player.officeOwner(w, ADMIN_DOCK);
+        w.player.credits = 500;
+        w.player.ship = ST.ships.create('wasp', { fit: 'default', name: 'Old' });
+        w.player.insurance = w.day + 10;
+        return w;
+    };
+    const w = mk();
+    const lender = w.player.debtLender;
+    w.player.rep[lender] = 0;
+    ST.player.addCargo(w, G.LIST[0].id, 3, 30, 0);
+    const q = ST.player.insolvencyQuote(w, ADMIN_DOCK);
+    assert.equal(q.ok, true, q.reason);
+    assert.equal(q.debt, 1000000);
+    assert.ok(q.assets < q.debt);
+    const r = ST.player.declareInsolvency(w, ADMIN_DOCK);
+    assert.equal(r.ok, true, r.reason);
+    assert.equal(w.player.credits, 0);
+    assert.equal(w.player.debt, 0);
+    assert.equal(w.player.debtLender, undefined);
+    assert.equal(w.player.insurance, 0);
+    assert.equal(w.player.ship.hull, 'sparrow');
+    assert.equal(w.player.ship.name, 'Old');
+    assert.equal(Object.keys(w.player.cargo).length, 0);
+    assert.equal(w.player.rep[lender], -15);
+    assert.equal(w.flags.insolvent, w.day);
+    assert.ok(w.news.some((n) => n.kind === 'player.insolvent'));
+    assert.equal(w.log[0].text.key, 'startrader.log.insolvent');
+    // no loans for 90 days
+    assert.equal(ST.player.loanLimit(w), 0);
+    assert.equal(ST.player.loan(w, 500).reason, 'limit');
+    w.day += 89;
+    assert.equal(ST.player.loanLimit(w), 0);
+    w.day += 1;
+    assert.ok(ST.player.loanLimit(w) > 0);
+    // survives the save clamp, with the progress flags
+    ST.player.progressNotices(w);
+    w.flags.tycoon = 3300;
+    const back = ST.save.clamp(jsonClone(w));
+    ['insolvent', 'rankTrade', 'rankCombat', 'tycoon'].forEach((k) => assert.equal(back.flags[k], w.flags[k], k + ' survives the clamp'));
+    // refusals
+    assert.equal(ST.player.declareInsolvency(w, ADMIN_DOCK).reason, 'debt');
+    // a fitted Sparrow is surrendered with its fit; unpaid bounty claims count as assets and are cleared
+    const sp = mk();
+    sp.player.ship = ST.ships.create('sparrow', { fit: 'default', name: 'Fitted' });
+    ST.ships.fit(sp.player.ship, 'utility', 0, 'escape_pod');
+    const bareValue = ST.ships.value(ST.ships.create('sparrow', { fit: 'default' }));
+    assert.ok(ST.ships.value(sp.player.ship) > bareValue, 'the Sparrow carries a fit');
+    sp.player.claims = { any: 1234 };
+    const spBase = ST.player.insolvencyQuote(sp, ADMIN_DOCK);
+    assert.equal(spBase.assets, sp.player.credits + (ST.ships.value(sp.player.ship) - bareValue) + 1234);
+    const spr = ST.player.declareInsolvency(sp, ADMIN_DOCK);
+    assert.equal(spr.ok, true, spr.reason);
+    assert.equal(ST.ships.value(sp.player.ship), bareValue, 'the fit is gone');
+    assert.equal(sp.player.ship.name, 'Fitted');
+    eq(sp.player.claims, {});
+    assert.equal(ST.player.unpaidClaims(sp), 0);
+    const rich = mk();
+    rich.player.credits = 2e6;
+    assert.equal(ST.player.insolvencyQuote(rich, ADMIN_DOCK).reason, 'insolvency_solvent');
+    assert.equal(ST.player.declareInsolvency(rich, ADMIN_DOCK).ok, false);
+    assert.equal(rich.player.debt, 1000000, 'a refusal changes nothing');
+    const jobs = mk();
+    jobs.missions = { active: [{ id: 'x', state: 'active', data: { given: 4 } }] };
+    assert.equal(ST.player.insolvencyQuote(jobs, ADMIN_DOCK).reason, 'insolvency_missions');
+    const noOffice = synth(ADMIN_DOCK, { services: Object.assign({}, ADMIN_DOCK.services, { admin: false }) });
+    assert.equal(ST.player.insolvencyQuote(mk(), noOffice).reason, 'service');
+    assert.equal(ST.player.insolvencyQuote(fresh(), ADMIN_DOCK).reason, 'not_docked');
+});
+
+await check('player-insure-at-yard', () => {
+    const w = at(fresh(), SHIPYARD);
+    ST.ships.fit(w.player.ship, 'utility', 0, 'escape_pod');
+    w.player.credits = 1e6;
+    const offer = ST.player.insuranceOffer(w, SHIPYARD);
+    assert.equal(offer.ok, true, offer.reason);
+    assert.equal(offer.cost, ST.player.insuranceCost(w));
+    const r = ST.player.insure(w, SHIPYARD, { yard: true });
+    assert.equal(r.ok, true, r.reason);
+    assert.equal(r.paid, offer.cost);
+    assert.equal(w.player.insurance, w.day + 30);
+    assert.equal(ST.player.insuranceOffer(w, SHIPYARD).reason, 'insured');
+    // without the yard option the admin gate applies
+    const noAdmin = synth(SHIPYARD, { services: Object.assign({}, SHIPYARD.services, { admin: false }) });
+    const v = at(fresh(), SHIPYARD);
+    ST.ships.fit(v.player.ship, 'utility', 0, 'escape_pod');
+    v.player.credits = 1e6;
+    assert.equal(ST.player.insure(v, noAdmin).reason, 'service');
+    assert.equal(ST.player.insure(v, noAdmin, { yard: true }).ok, true);
+    // refusals
+    assert.equal(ST.player.insuranceOffer(w, BARE).reason, 'service');
+    assert.equal(ST.player.insuranceOffer(fresh(), SHIPYARD).reason, 'not_docked');
+    const poor = at(fresh(), SHIPYARD);
+    ST.ships.fit(poor.player.ship, 'utility', 0, 'escape_pod');
+    poor.player.credits = 1;
+    assert.equal(ST.player.insuranceOffer(poor, SHIPYARD).reason, 'no_credits');
+    const noPod = at(fresh(), SHIPYARD);
+    assert.equal(ST.player.insuranceOffer(noPod, SHIPYARD).reason, 'insure_pod');
+    assert.equal(ST.player.insure(noPod, SHIPYARD, { yard: true }).reason, 'insure_pod');
+    assert.equal(ST.player.insure(UNDOCKED(), SHIPYARD, { yard: true }).reason, 'not_docked');
 });
 
 summary();

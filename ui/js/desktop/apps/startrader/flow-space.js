@@ -421,6 +421,7 @@
             if ((ev.type === 'crime' || ev.type === 'kill') && ST.law && ST.law.onSimEvent) {
                 guard(() => ST.law.onSimEvent(world, ev), 'law');
             }
+            if (ev.type === 'kill' && typeof S.notices === 'function') guard(() => S.notices(), 'notices');
             if (simTypes().indexOf(ev.type) >= 0 && ST.missions && ST.missions.onEvent) {
                 guard(() => {
                     const res = ST.missions.onEvent(world, ev);

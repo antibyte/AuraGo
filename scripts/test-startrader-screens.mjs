@@ -2147,5 +2147,108 @@ await check('difficulty-lines-from-params', async () => {
     assert.equal(dict['startrader.difficulty.normal.facts'], 'The standard game. Recommended for a first career.');
 });
 
+// Round 2C: rank lock text, standing tiers, arrears and insolvency, the tycoon goal, quartermaster badge.
+await gate('yard-rank-lock-line', CORE, async () => {
+    const { dict } = loadKeys();
+    const ST = fullST();
+    const world = newWorld(ST);
+    const dock = dockWhere(ST, world, (d) => d.services.shipyard >= 2) || ST.world.dock(world);
+    world.loc.dock = dock.id;
+    const real = ST.player.shipyardStock;
+    const target = ST.hulls.LIST.find((h) => h.id !== world.player.ship.hull).id;
+    ST.player.shipyardStock = (w, d) => real(w, d).map((r) => (r.id === target
+        ? Object.assign({}, r, { available: false, reason: 'rank', rankNeed: { kind: 'trade', index: 2, key: 'startrader.rank.trade.2' } }) : r));
+    const m = ST.screens.shipyard.model(world, dock);
+    const row = m.rows.find((r) => r.hull === target);
+    assert.equal(row.ok, false);
+    assert.equal(row.reason.key, 'startrader.reason.rank_need');
+    assert.equal(row.reason.params.rank.key, 'startrader.rank.trade.2');
+    assert.ok(dict['startrader.reason.rank_need'].includes('{rank}'));
+    ST.player.shipyardStock = real;
+});
+
+await gate('admin-tiers-arrears-insolvency', CORE.concat(['screens-admin']), async () => {
+    const ST = fullST();
+    const world = newWorld(ST);
+    const dock = dockWhere(ST, world, (d) => d.services.admin) || ST.world.dock(world);
+    world.loc.dock = dock.id;
+    const major = ST.factions.list(world.seed, world.loc.g).find((f) => f.kind === 'major');
+    world.player.rep[major.key] = 60;
+    let m = ST.screens.admin.model(world, dock);
+    const row = m.rep.find((r) => r.faction.key === major.key);
+    assert.equal(row.tier, 2, 'a major faction carries its tier');
+    assert.ok(m.rep.filter((r) => r.faction.kind !== 'major').every((r) => r.tier === -1), 'clans carry none');
+    assert.equal(m.gate.price, ST.player.gatePassPrice(world, dock));
+    assert.equal(m.gate.base, ST.player.K.GATE_PASS);
+    assert.equal(m.bank.arrears, false);
+    assert.equal(m.bank.insolvency, null, 'no debt, no insolvency row');
+    world.player.debt = ST.player.debtCeiling(world) + 1000;
+    world.player.credits = 0;
+    m = ST.screens.admin.model(world, dock);
+    assert.equal(m.bank.arrears, true, 'debt at the ceiling shows the arrears');
+    assert.ok(m.bank.insolvency && m.bank.insolvency.ok, 'a broke captain may declare');
+    assert.equal(m.bank.noLoansUntil, null);
+    world.flags.insolvent = world.day;
+    m = ST.screens.admin.model(world, dock);
+    assert.equal(m.bank.noLoansUntil, world.day + 90, 'no loans for 90 days');
+});
+
+await gate('status-tycoon-goal', CORE.concat(['screens-shipyard', 'screens-outfitter-model', 'screens-outfitter', 'screens-status']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-shipyard', 'screens-outfitter-model', 'screens-outfitter', 'screens-status']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    world.flags.victory = 12;
+    const ctx = screenCtx(H, world, ST.world.dock(world), { actions: { commit() {}, changed() {}, back() {}, isActive: () => true } });
+    const status = ST.screens.status.create(ctx);
+    status.show({ from: 'hub', section: 'ship' });
+    const root = status.root;
+    assert.equal(root.querySelector('.stt-status-goals').attrs.get('data-goal'), 'tycoon');
+    eq(root.querySelectorAll('.stt-g-bar__tick').filter((n) => n.attrs.has('data-milestone')).map((n) => n.attrs.get('data-milestone')), ['25000000', '50000000', '75000000']);
+    assert.ok(root.textContent.includes('Tycoon: net worth'), 'the tycoon goal name');
+    assert.ok(root.textContent.includes('Charter won on'), 'the charter date');
+    assert.equal(root.querySelectorAll('.stt-status-goal__done').length, 1);
+    world.flags.tycoon = 40;
+    status.refresh();
+    assert.equal(root.querySelectorAll('.stt-status-goal__done').length, 2);
+    assert.ok(root.textContent.includes('Tycoon on'), 'the tycoon date');
+    status.dispose();
+    ctx.abort();
+});
+
+await gate('outfit-elite-flag', CORE, async () => {
+    const ST = fullST();
+    const world = newWorld(ST);
+    const dock = dockWhere(ST, world, (d) => d.services.outfitter >= 1) || ST.world.dock(world);
+    const real = ST.player.outfitterStock;
+    ST.player.outfitterStock = (w, d) => real(w, d).map((r, i) => Object.assign({}, r, { elite: i === 0 }));
+    const m = ST.screens.outfitter.model(world, dock, null);
+    ST.player.outfitterStock = real;
+    assert.ok(m.items.some((r) => r.elite === true), 'elite rows are marked');
+    assert.ok(m.items.some((r) => r.elite === false));
+});
+
+await gate('admin-render-arrears-insolvency', CORE.concat(['screens-admin']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-admin']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    const dock = dockWhere(ST, world, (d) => d.services.admin) || ST.world.dock(world);
+    world.loc.dock = dock.id;
+    const major = ST.factions.list(world.seed, world.loc.g).find((f) => f.kind === 'major');
+    world.player.rep[major.key] = 30;
+    world.player.debt = ST.player.debtCeiling(world) + 500;
+    world.player.credits = 0;
+    const ctx = screenCtx(H, world, dock, { actions: { commit() {}, changed() {}, back() {}, isActive: () => true } });
+    const admin = ST.screens.admin.create(ctx);
+    admin.show({ from: 'hub' });
+    const text = admin.root.textContent;
+    assert.ok(text.includes('At 60: gate pass 40 % off'), 'the next unlock of a tier-1 faction');
+    assert.ok(text.includes('no bank will lend you more'), 'the arrears note');
+    assert.ok(btnByLabel(admin.root, 'Declare insolvency'), 'the insolvency button');
+    admin.dispose();
+    ctx.abort();
+});
+
 summary();
 if (pending) console.log('PENDING ' + pending + ' check(s) wait for files that are not on disk yet');

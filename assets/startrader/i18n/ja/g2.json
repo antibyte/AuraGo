@@ -152,5 +152,22 @@
   "startrader.admin.refinance": "ここで借り換え",
   "startrader.admin.refinanced": "借金をこの銀行に移しました（1日 {pct} %）。",
   "startrader.admin.loan_move_title": "負債を移しますか？",
-  "startrader.admin.loan_move_confirm": "ここで借りると、負債全体{debt}がこの銀行に移ります。金利は1日{pct} %で、現在の{old} %より高くなります。それでも借りますか？"
+  "startrader.admin.loan_move_confirm": "ここで借りると、負債全体{debt}がこの銀行に移ります。金利は1日{pct} %で、現在の{old} %より高くなります。それでも借りますか？",
+  "startrader.admin.tier_1": "認められた存在",
+  "startrader.admin.tier_2": "信頼された存在",
+  "startrader.admin.tier_3": "名誉ある存在",
+  "startrader.admin.tier_max": "最高の評判に到達",
+  "startrader.admin.unlock_1": "25で：派閥の契約",
+  "startrader.admin.unlock_2": "60で：ゲート通行証が40 %引き",
+  "startrader.admin.unlock_3": "85で：派閥の需品係（その装備店で）",
+  "startrader.admin.gate_discount": "この派閥での評判により、40 %引きになります。",
+  "startrader.admin.arrears": "負債が上限の{cr}に達しました。これ以上利息は加算されませんが、どの銀行もこれ以上貸してくれません。",
+  "startrader.admin.credit_block": "{date}まで借入不可。",
+  "startrader.admin.insolvency": "破産",
+  "startrader.admin.insolvency_do": "破産を宣告する",
+  "startrader.admin.insolvency_note": "負債は帳消しになりますが、持っているものをすべて失います。",
+  "startrader.admin.insolvency_title": "破産を宣告しますか？",
+  "startrader.admin.insolvency_confirm": "{debt}の負債が帳消しになります。クレジット（{credits}）、すべての貨物、船を失い、Sparrowだけが残ります。{lender}での評判が15下がり、90日間はどの銀行からも借りられません。",
+  "startrader.admin.insolvency_lender_none": "貸し手",
+  "startrader.admin.insolvency_done": "破産を宣告しました：{debt}が償却されました。Sparrowで再出発します。"
 }

@@ -423,5 +423,14 @@
   "startrader.scenario.pirate.desc": "Asalta convoyes y vive al margen de la ley.",
   "startrader.scenario.pirate.perk": "Casco de asaltante y reputación de clan, pero una facción ya te busca.",
   "startrader.reason.insure_easy": "No hace falta en Fácil: tu nave te es devuelta a cambio de una tarifa.",
-  "startrader.reason.insure_pod": "Necesita una cápsula de escape."
+  "startrader.reason.insure_pod": "Necesita una cápsula de escape.",
+  "startrader.reason.rank": "Tu rango es demasiado bajo para esta nave.",
+  "startrader.reason.rank_need": "Requiere el rango {rank}.",
+  "startrader.reason.insolvency_solvent": "Tus bienes aún cubren la deuda.",
+  "startrader.reason.insolvency_missions": "Termina o abandona primero los trabajos que llevan carga.",
+  "startrader.log.rank_up": "Nuevo rango: {rank}.",
+  "startrader.log.tycoon": "Tu patrimonio superó los 100 000 000 de créditos: eres un magnate.",
+  "startrader.log.insolvent": "Insolvencia declarada: deuda de {cr} cancelada; créditos, carga y nave entregados.",
+  "startrader.news.tycoon": "El capitán {name} vale más de 100 millones de créditos.",
+  "startrader.news.insolvent": "El capitán {name} ha declarado insolvencia y lo ha perdido todo salvo una Sparrow."
 }

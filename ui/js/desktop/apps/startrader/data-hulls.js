@@ -9,22 +9,23 @@
         rangeMin: 60, rangeMax: 220, tankHops: 2
     };
 
-    // id | role | size | price | techMin | yardTier | sale | repMin | npcRoles | cargo | hidden
+    // id | role | size | price | techMin | yardTier | sale | repMin | npcRoles | cargo | hidden | rankMin
+    // rankMin: "-" or t<n> (trade rank index n) / c<n> (combat rank index n) needed to buy the hull
     const TRADE = [
-        'sparrow|starter|1|1500|0|1|any|0|civ,trader|10|0',
-        'mule|freighter|2|14000|1|1|any|0|trader,civ|28|0',
-        'drifter|smuggler|1|38000|3|1|any|0|trader,pirate,hunter|18|6',
-        'packhorse|freighter|2|72000|2|2|any|0|trader|55|0',
-        'caravel|armed_merchant|2|160000|4|2|any|0|trader,hunter|45|0',
-        'leviathan|bulk|3|640000|5|3|any|0|trader|130|0',
-        'argosy|flagship|3|4500000|7|3|any|0|trader|220|0',
-        'stiletto|yacht|1|260000|6|2|any|0|civ,hunter|16|0',
-        'wasp|fighter|1|26000|2|1|any|0|hunter,pirate|4|0',
-        'corsair|raider|1|58000|3|1|shady|0|pirate,hunter|14|0',
-        'marauder|frigate|2|420000|5|3|shady|0|pirate|36|0',
-        'lancer|interceptor|1|120000|5|2|faction|40|police,navy|6|0',
-        'warden|corvette|2|520000|6|3|faction|60|police,navy|20|0',
-        'bastion|cruiser|4|9000000|8|3|faction|85|navy|40|0'
+        'sparrow|starter|1|1500|0|1|any|0|civ,trader|10|0|-',
+        'mule|freighter|2|14000|1|1|any|0|trader,civ|28|0|-',
+        'drifter|smuggler|1|38000|3|1|any|0|trader,pirate,hunter|18|6|-',
+        'packhorse|freighter|2|72000|2|2|any|0|trader|55|0|-',
+        'caravel|armed_merchant|2|160000|4|2|any|0|trader,hunter|45|0|-',
+        'leviathan|bulk|3|640000|5|3|any|0|trader|130|0|t4',
+        'argosy|flagship|3|4500000|7|3|any|0|trader|220|0|t6',
+        'stiletto|yacht|1|260000|6|2|any|0|civ,hunter|16|0|-',
+        'wasp|fighter|1|26000|2|1|any|0|hunter,pirate|4|0|-',
+        'corsair|raider|1|58000|3|1|shady|0|pirate,hunter|14|0|-',
+        'marauder|frigate|2|420000|5|3|shady|0|pirate|36|0|c3',
+        'lancer|interceptor|1|120000|5|2|faction|40|police,navy|6|0|-',
+        'warden|corvette|2|520000|6|3|faction|60|police,navy|20|0|c5',
+        'bastion|cruiser|4|9000000|8|3|faction|85|navy|40|0|c7'
     ];
 
     // id | hp | shield | energy | speed | accel | turn | fuel | fuelRate | range | P | S | T | U | mass | radius
@@ -103,6 +104,15 @@
         return out;
     }
 
+    // 't4' / 'c3' -> { kind: 'trade'|'combat', index }; '-' -> null
+    function parseRankMin(cell, id) {
+        if (cell === '-') return null;
+        const kind = cell && cell.charAt(0) === 't' ? 'trade' : cell && cell.charAt(0) === 'c' ? 'combat' : null;
+        const index = Number(cell ? cell.slice(1) : NaN);
+        if (!kind || !Number.isInteger(index) || index < 1 || index > 9) throw new Error('startrader: bad rankMin at ' + id);
+        return { kind: kind, index: index };
+    }
+
     function buildHull(tradeRow, flightRow) {
         const t = tradeRow.split('|');
         const f = flightRow.split('|');
@@ -114,7 +124,7 @@
             hp: Number(f[1]), shield: Number(f[2]), energy: Number(f[3]), speed: Number(f[4]),
             accel: Number(f[5]), turn: Number(f[6]), cargo: Number(t[9]), hidden: Number(t[10]),
             fuel: Number(f[7]), fuelRate: Number(f[8]), range: Number(f[9]), slots: slots,
-            mass: Number(f[14]), radius: Number(f[15]), repMin: Number(t[7]), npcRoles: t[8].split(','),
+            mass: Number(f[14]), radius: Number(f[15]), repMin: Number(t[7]), rankMin: parseRankMin(t[11], t[0]), npcRoles: t[8].split(','),
             fit0: {
                 primary: expand(fit[0], slots.primary, t[0]), secondary: expand(fit[1], slots.secondary, t[0]),
                 turret: expand(fit[2], slots.turret, t[0]), utility: expand(fit[3], slots.utility, t[0])

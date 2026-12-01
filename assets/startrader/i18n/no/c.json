@@ -423,5 +423,14 @@
   "startrader.scenario.pirate.desc": "Raid konvoier og lev utenfor loven.",
   "startrader.scenario.pirate.perk": "Raiderskrog og klananseelse, men en fraksjon vil allerede ha deg.",
   "startrader.reason.insure_easy": "Ikke nødvendig på Lett: skipet ditt leveres tilbake mot et gebyr.",
-  "startrader.reason.insure_pod": "Krever en redningskapsel."
+  "startrader.reason.insure_pod": "Krever en redningskapsel.",
+  "startrader.reason.rank": "Rangen din er for lav for dette skipet.",
+  "startrader.reason.rank_need": "Krever rangen {rank}.",
+  "startrader.reason.insolvency_solvent": "Verdiene dine dekker fortsatt gjelden.",
+  "startrader.reason.insolvency_missions": "Fullfør eller oppgi først jobbene som har last.",
+  "startrader.log.rank_up": "Ny rang: {rank}.",
+  "startrader.log.tycoon": "Formuen din har passert 100 000 000 kreditter: du er en storkapitalist.",
+  "startrader.log.insolvent": "Konkurs erklært: gjeld på {cr} slettet, kreditter, last og skip avgitt.",
+  "startrader.news.tycoon": "Kaptein {name} er verdt over 100 millioner kreditter.",
+  "startrader.news.insolvent": "Kaptein {name} har erklært konkurs og mistet alt unntatt en Sparrow."
 }

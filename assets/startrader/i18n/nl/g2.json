@@ -152,5 +152,22 @@
   "startrader.admin.refinance": "Hier herfinancieren",
   "startrader.admin.refinanced": "Schuld verplaatst naar deze bank tegen {pct} % per dag.",
   "startrader.admin.loan_move_title": "Je schuld verplaatsen?",
-  "startrader.admin.loan_move_confirm": "Hier lenen verplaatst je hele schuld van {debt} naar deze bank. Die rekent {pct} % per dag, meer dan je huidige {old} %. Toch lenen?"
+  "startrader.admin.loan_move_confirm": "Hier lenen verplaatst je hele schuld van {debt} naar deze bank. Die rekent {pct} % per dag, meer dan je huidige {old} %. Toch lenen?",
+  "startrader.admin.tier_1": "Erkend",
+  "startrader.admin.tier_2": "Vertrouwd",
+  "startrader.admin.tier_3": "Geëerd",
+  "startrader.admin.tier_max": "hoogste aanzien bereikt",
+  "startrader.admin.unlock_1": "Bij 25: factiecontracten",
+  "startrader.admin.unlock_2": "Bij 60: poortpas 40 % goedkoper",
+  "startrader.admin.unlock_3": "Bij 85: kwartiermeester van de factie bij haar uitrusters",
+  "startrader.admin.gate_discount": "Je aanzien bij deze factie geeft 40 % korting.",
+  "startrader.admin.arrears": "Je schuld heeft het plafond van {cr} bereikt: er komt geen rente meer bij, maar geen bank leent je meer.",
+  "startrader.admin.credit_block": "Geen leningen tot {date}.",
+  "startrader.admin.insolvency": "Faillissement",
+  "startrader.admin.insolvency_do": "Faillissement aanvragen",
+  "startrader.admin.insolvency_note": "Wist de schuld uit, maar je verliest alles wat je bezit.",
+  "startrader.admin.insolvency_title": "Faillissement aanvragen?",
+  "startrader.admin.insolvency_confirm": "Je schuld van {debt} wordt kwijtgescholden. Je verliest je credits ({credits}), alle lading en je schip, tot op een Sparrow na. Je aanzien bij {lender} daalt met 15 en 90 dagen lang leent geen bank je iets.",
+  "startrader.admin.insolvency_lender_none": "de geldschieter",
+  "startrader.admin.insolvency_done": "Faillissement aangevraagd: {debt} afgeschreven. Je begint opnieuw met een Sparrow."
 }

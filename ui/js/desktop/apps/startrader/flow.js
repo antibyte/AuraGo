@@ -73,6 +73,13 @@
             safe(() => kit.toast(r, tone || 'info'), 'toast');
         };
 
+        // Progress notices of the core (a rank that rose, the tycoon): each is logged once and shown here as a good toast.
+        S.notices = () => {
+            if (!S.world || !ST.player || typeof ST.player.progressNotices !== 'function') return;
+            const refs = safe(() => ST.player.progressNotices(S.world), 'notices');
+            if (Array.isArray(refs)) refs.forEach((r) => S.toast(r, 'good'));
+        };
+
         // The stored course is checked against the ship and the place; the player reads what became of it (the map need not be open).
         S.courseStep = (world) => {
             if (!world || typeof ST.course !== 'object' || !ST.course || typeof ST.course.step !== 'function') return '';
@@ -470,6 +477,9 @@
             S.refreshers.add(fn);
             return () => S.refreshers.delete(fn);
         }
+
+        // every refresh after a commit (changed() itself stays as it is) looks for new progress notices
+        S.refreshers.add(() => S.notices());
 
         const screenCtx = {
             el: kit.el, kit: kit, t: t, fill: fill, text: ctx.texts.text, fmt: ctx.fmt, world: () => S.world, dock: worldDock,
