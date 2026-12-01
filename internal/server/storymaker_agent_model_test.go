@@ -43,8 +43,12 @@ func TestStorymakerAgentModelChoiceIsListedSavedAndFallsBack(t *testing.T) {
 		t.Fatalf("answer = %+v, want the empty choice and the main model", answer)
 	}
 
+	adminToken, _, err := s.TokenManager.Create("storymaker admin", []string{desktopScopeRead, desktopScopeWrite, "admin"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	put := func(body string) *httptest.ResponseRecorder {
-		return storymakerRequest(s, token, http.MethodPut, "/agent/model", strings.NewReader(body), map[string]string{"Content-Type": "application/json"})
+		return storymakerRequest(s, adminToken, http.MethodPut, "/agent/model", strings.NewReader(body), map[string]string{"Content-Type": "application/json"})
 	}
 	if w := put(`{"provider":"img","model":"sd"}`); w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), "model_unavailable") {
 		t.Fatalf("media provider = %d %s, want 422 model_unavailable", w.Code, w.Body.String())
@@ -91,5 +95,36 @@ func TestStorymakerAgentModelChoiceIsListedSavedAndFallsBack(t *testing.T) {
 	decodeBody(t, storymakerRequest(s, token, http.MethodGet, "/agent/model", nil, nil), &answer)
 	if !answer.Fallback || answer.Agent["fallback"] != true || answer.Agent["available"] != true || answer.Agent["model"] != "test-model" {
 		t.Fatalf("fallback answer = %+v", answer)
+	}
+}
+
+// The model choice is written into the global config.yaml, so a token with only desktop write scope is refused.
+func TestStorymakerAgentModelPutNeedsAdmin(t *testing.T) {
+	s, _, token := storymakerAgentRouteFixture(t, storymakerBlockingRun)
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	const original = `storymaker:
+  agent:
+    enabled: true
+`
+	if err := os.WriteFile(path, []byte(original), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	next := *s.ConfigSnapshot()
+	next.ConfigPath = path
+	next.Providers = []config.ProviderEntry{{ID: "alt", Name: "Alt", Type: "openai", Model: "alt-small"}}
+	s.replaceConfigSnapshot(&next)
+
+	w := storymakerRequest(s, token, http.MethodPut, "/agent/model", strings.NewReader(`{"provider":"alt","model":"alt-small"}`), map[string]string{"Content-Type": "application/json"})
+	if w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), "admin_required") {
+		t.Fatalf("PUT without admin = %d %s, want 403 admin_required", w.Code, w.Body.String())
+	}
+	if saved, _ := os.ReadFile(path); string(saved) != original {
+		t.Fatalf("config file changed: %s", saved)
+	}
+	if got := s.ConfigSnapshot().Storymaker.Agent; got.Provider != "" || got.Model != "" {
+		t.Fatalf("running config changed: %+v", got)
+	}
+	if w := storymakerRequest(s, token, http.MethodGet, "/agent/model", nil, nil); w.Code != http.StatusOK {
+		t.Fatalf("GET = %d, want 200", w.Code)
 	}
 }

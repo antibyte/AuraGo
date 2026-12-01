@@ -101,6 +101,11 @@ func handleStorymakerAgentModel(s *Server, w http.ResponseWriter, r *http.Reques
 		if !ok {
 			return
 		}
+		// The choice lands in the global config.yaml, so a Bearer token needs admin scope.
+		if !requestHasAdmin(s, r) {
+			writeStorymakerError(w, http.StatusForbidden, "admin_required", "Admin scope is required to change the Storymaker agent model.", nil)
+			return
+		}
 		var choice storymakerModelChoice
 		if !decodeStorymakerAgentBody(w, r, &choice, `{"provider": "...", "model": "..."}`) {
 			return

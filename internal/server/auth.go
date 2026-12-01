@@ -448,6 +448,25 @@ func requireAdminUnlessGET(s *Server, next http.Handler) http.Handler {
 	})
 }
 
+// requestHasAdmin is the in-handler form of requireAdmin's Bearer check: a Bearer
+// token must validate with the "admin" scope; any other request that already got
+// past authentication (browser session or auth disabled) is the built-in admin.
+func requestHasAdmin(s *Server, r *http.Request) bool {
+	rawToken, isBearer := bearerCredential(r.Header.Get("Authorization"))
+	if !isBearer {
+		return true
+	}
+	if s == nil || rawToken == "" {
+		return false
+	}
+	tm := s.currentTokenManager()
+	if tm == nil {
+		return false
+	}
+	_, ok := tm.Validate(rawToken, "admin")
+	return ok
+}
+
 // requireAdmin protects destructive/admin endpoints. Browser sessions are the
 // built-in admin identity; API Bearer tokens must explicitly carry admin scope.
 func requireAdmin(s *Server, next http.Handler) http.Handler {
