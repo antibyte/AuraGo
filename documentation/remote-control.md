@@ -198,6 +198,10 @@ known_hosts file is corrected.
 Successful and failed installs are recorded in the audit log as
 `desktop_remote_agent_installed` and `desktop_remote_agent_install_failed`.
 
+If `remote_control.ssh_insecure_host_key` is on, the probe reports `insecure_host_key: true` and
+the dialog shows a warning before you install, because the enrollment token and any password
+then go to a host whose identity is not verified. The install is not blocked.
+
 ### API
 
 - `POST /api/desktop/remote-agent/probe?device_id=ID`: runs the check.

@@ -13657,5 +13657,10 @@
   "desktop.qc_remote_agent_err_admin": "Administratörsrättigheter krävs på Windows.",
   "desktop.qc_remote_agent_err_in_progress": "En installation pågår redan för den här enheten.",
   "desktop.qc_remote_agent_err_failed": "Installationen misslyckades. Se utdata nedan.",
-  "desktop.qc_remote_agent_err_host_key_changed": "Enhetens SSH-värdnyckel har ändrats. Inget gjordes; kontrollera enheten innan du litar på den igen."
+  "desktop.qc_remote_agent_err_host_key_changed": "Enhetens SSH-värdnyckel har ändrats. Inget gjordes; kontrollera enheten innan du litar på den igen.",
+  "desktop.qc_remote_agent_err_device_not_found": "Den här enheten finns inte längre i inventariet.",
+  "desktop.qc_remote_agent_err_credentials_missing": "SSH-inloggningsuppgifterna för den här enheten är ofullständiga. Fyll i dem i enhetens inställningar.",
+  "desktop.qc_remote_agent_err_detect_failed": "Enhetens operativsystem kunde inte identifieras via SSH.",
+  "desktop.qc_remote_agent_err_personalize_failed": "Agenten kunde inte förberedas på servern. Inget ändrades på enheten.",
+  "desktop.qc_remote_agent_insecure_host_key": "Kontrollen av SSH-värdnyckeln är avstängd (remote_control.ssh_insecure_host_key). Registreringstoken och eventuella lösenord skickas till den här värden utan skydd mot förfalskning av identitet."
 }

@@ -27815,7 +27815,11 @@ if (appId === 'pixel') {
             windows_admin_required: 'desktop.qc_remote_agent_err_admin',
             install_in_progress: 'desktop.qc_remote_agent_err_in_progress',
             install_failed: 'desktop.qc_remote_agent_err_failed',
-            host_key_changed: 'desktop.qc_remote_agent_err_host_key_changed'
+            host_key_changed: 'desktop.qc_remote_agent_err_host_key_changed',
+            device_not_found: 'desktop.qc_remote_agent_err_device_not_found',
+            ssh_credentials_missing: 'desktop.qc_remote_agent_err_credentials_missing',
+            detect_failed: 'desktop.qc_remote_agent_err_detect_failed',
+            personalize_failed: 'desktop.qc_remote_agent_err_personalize_failed'
         };
 
         function canInstall(device) {
@@ -27972,6 +27976,7 @@ if (appId === 'pixel') {
                     ${row(t('desktop.qc_remote_agent_row_agent'), p.installed ? t('desktop.qc_remote_agent_installed') : t('desktop.qc_remote_agent_not_installed'))}
                     ${row(t('desktop.qc_remote_agent_row_server'), p.supervisor_url || '-', 'vd-qc-ra-mono')}
                 </dl>`;
+                if (p.insecure_host_key === true) html += `<div class="vd-qc-ra-notice vd-qc-ra-notice-warn" role="alert">${esc(t('desktop.qc_remote_agent_insecure_host_key'))}</div>`;
                 if (blocker) html += `<div class="vd-qc-ra-notice vd-qc-ra-notice-err" role="alert">${esc(blocker)}</div>`;
                 if (passwordNote) html += `<div class="vd-qc-ra-notice vd-qc-ra-notice-err" role="alert">${esc(passwordNote)}</div>`;
                 if (useStored) html += `<div class="vd-qc-ra-notice">${esc(t('desktop.qc_remote_agent_stored_password'))}</div>`;

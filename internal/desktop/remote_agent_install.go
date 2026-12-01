@@ -86,6 +86,9 @@ type remoteAgentProbeResponse struct {
 	SSHUser              string `json:"ssh_user"`
 	StoredPassword       bool   `json:"stored_password"`
 	Installed            bool   `json:"installed"`
+	// InsecureHostKey is true when SSH host key verification is switched off
+	// (remote_control.ssh_insecure_host_key), so the dialog can warn first.
+	InsecureHostKey bool `json:"insecure_host_key"`
 }
 
 type remoteAgentInstallResponse struct {
@@ -149,6 +152,7 @@ func (d *remoteAgentDeps) probe(r *http.Request, deviceID string) (*remoteAgentP
 	resp.OS, resp.Arch, resp.PlatformSupported = host.OS, host.Arch, host.Supported
 	resp.Privilege, resp.SSHUser = host.Privilege, conn.user
 	resp.StoredPassword, resp.Installed = host.StoredPassword, host.Installed
+	resp.InsecureHostKey = conn.insecureHostKey
 	if host.Supported && d.opts.BinaryAvailable != nil {
 		resp.BinaryAvailable = d.opts.BinaryAvailable(host.OS, host.Arch)
 	}
@@ -158,13 +162,14 @@ func (d *remoteAgentDeps) probe(r *http.Request, deviceID string) (*remoteAgentP
 // ---- connection ----
 
 type remoteAgentConn struct {
-	client         *ssh.Client
-	sftp           *sftp.Client
-	user           string
-	deviceName     string
-	storedPassword bool
-	secret         []byte
-	stop           func() bool
+	client          *ssh.Client
+	sftp            *sftp.Client
+	user            string
+	deviceName      string
+	storedPassword  bool
+	insecureHostKey bool
+	secret          []byte
+	stop            func() bool
 }
 
 func (c *remoteAgentConn) Close() {
@@ -210,7 +215,10 @@ func (d *remoteAgentDeps) connect(ctx context.Context, deviceID string) (*remote
 		d.logger.Warn("remote agent: SSH config failed", "device_id", deviceID, "error", err)
 		return nil, newFileAccessError(http.StatusBadGateway, "ssh_unreachable", "the SSH connection could not be prepared")
 	}
-	if !res.InsecureHostKey {
+	conn.insecureHostKey = res.InsecureHostKey
+	if res.InsecureHostKey {
+		d.logger.Warn("remote agent: SSH host key verification is disabled (remote_control.ssh_insecure_host_key); the enrollment token and any password go to an unverified host", "device_id", deviceID)
+	} else {
 		inner := res.Config.HostKeyCallback
 		res.Config.HostKeyCallback = func(hostname string, remoteAddr net.Addr, key ssh.PublicKey) error {
 			err := inner(hostname, remoteAddr, key)

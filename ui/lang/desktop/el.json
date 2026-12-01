@@ -13657,5 +13657,10 @@
   "desktop.qc_remote_agent_err_admin": "Στα Windows απαιτούνται δικαιώματα διαχειριστή.",
   "desktop.qc_remote_agent_err_in_progress": "Εκτελείται ήδη εγκατάσταση για αυτή τη συσκευή.",
   "desktop.qc_remote_agent_err_failed": "Η εγκατάσταση απέτυχε. Δείτε την έξοδο παρακάτω.",
-  "desktop.qc_remote_agent_err_host_key_changed": "Το κλειδί κεντρικού υπολογιστή SSH της συσκευής άλλαξε. Δεν έγινε τίποτα· ελέγξτε τη συσκευή πριν την εμπιστευτείτε ξανά."
+  "desktop.qc_remote_agent_err_host_key_changed": "Το κλειδί κεντρικού υπολογιστή SSH της συσκευής άλλαξε. Δεν έγινε τίποτα· ελέγξτε τη συσκευή πριν την εμπιστευτείτε ξανά.",
+  "desktop.qc_remote_agent_err_device_not_found": "Αυτή η συσκευή δεν υπάρχει πλέον στο απόθεμα.",
+  "desktop.qc_remote_agent_err_credentials_missing": "Τα διαπιστευτήρια SSH αυτής της συσκευής είναι ελλιπή. Συμπλήρωσέ τα στις ρυθμίσεις της συσκευής.",
+  "desktop.qc_remote_agent_err_detect_failed": "Το λειτουργικό σύστημα της συσκευής δεν ήταν δυνατό να εντοπιστεί μέσω SSH.",
+  "desktop.qc_remote_agent_err_personalize_failed": "Ο πράκτορας δεν ήταν δυνατό να προετοιμαστεί στον διακομιστή. Δεν άλλαξε τίποτα στη συσκευή.",
+  "desktop.qc_remote_agent_insecure_host_key": "Ο έλεγχος του κλειδιού υπολογιστή SSH είναι απενεργοποιημένος (remote_control.ssh_insecure_host_key). Το διακριτικό εγγραφής και τυχόν κωδικός πρόσβασης αποστέλλονται σε αυτόν τον υπολογιστή χωρίς προστασία από πλαστοπροσωπία."
 }

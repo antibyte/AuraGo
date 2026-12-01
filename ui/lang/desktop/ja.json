@@ -13657,5 +13657,10 @@
   "desktop.qc_remote_agent_err_admin": "Windows では管理者権限が必要です。",
   "desktop.qc_remote_agent_err_in_progress": "このデバイスではすでにインストールが実行中です。",
   "desktop.qc_remote_agent_err_failed": "インストールに失敗しました。下の出力を確認してください。",
-  "desktop.qc_remote_agent_err_host_key_changed": "このデバイスの SSH ホストキーが変更されました。何も実行していません。再び信頼する前にデバイスを確認してください。"
+  "desktop.qc_remote_agent_err_host_key_changed": "このデバイスの SSH ホストキーが変更されました。何も実行していません。再び信頼する前にデバイスを確認してください。",
+  "desktop.qc_remote_agent_err_device_not_found": "このデバイスはインベントリに存在しません。",
+  "desktop.qc_remote_agent_err_credentials_missing": "このデバイスのSSH認証情報が不完全です。デバイスの設定で入力してください。",
+  "desktop.qc_remote_agent_err_detect_failed": "SSH経由でデバイスのOSを検出できませんでした。",
+  "desktop.qc_remote_agent_err_personalize_failed": "サーバー上でエージェントを準備できませんでした。デバイスには何も変更を加えていません。",
+  "desktop.qc_remote_agent_insecure_host_key": "SSHホストキーの検証がオフになっています (remote_control.ssh_insecure_host_key)。登録トークンとパスワードは、なりすましに対する保護なしでこのホストに送信されます。"
 }

@@ -300,6 +300,7 @@ func TestRemoteAgentInstallOverSSH(t *testing.T) {
 		"remote_control_enabled": true, "supervisor_url": "wss://aura.example/api/remote/ws", "supervisor_error": "",
 		"os": "linux", "arch": "amd64", "platform_supported": true, "binary_available": true,
 		"privilege": "sudo_password", "ssh_user": "alice", "stored_password": true, "installed": false,
+		"insecure_host_key": true,
 	}
 	for k, v := range want {
 		if probe[k] != v {

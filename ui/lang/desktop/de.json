@@ -13657,5 +13657,10 @@
   "desktop.qc_remote_agent_err_admin": "Unter Windows sind Administratorrechte erforderlich.",
   "desktop.qc_remote_agent_err_in_progress": "Für dieses Gerät läuft bereits eine Installation.",
   "desktop.qc_remote_agent_err_failed": "Die Installation ist fehlgeschlagen. Siehe die Ausgabe unten.",
-  "desktop.qc_remote_agent_err_host_key_changed": "Der SSH-Hostschlüssel dieses Geräts hat sich geändert. Es wurde nichts ausgeführt; prüfe das Gerät, bevor du ihm erneut vertraust."
+  "desktop.qc_remote_agent_err_host_key_changed": "Der SSH-Hostschlüssel dieses Geräts hat sich geändert. Es wurde nichts ausgeführt; prüfe das Gerät, bevor du ihm erneut vertraust.",
+  "desktop.qc_remote_agent_err_device_not_found": "Dieses Gerät existiert nicht mehr im Inventar.",
+  "desktop.qc_remote_agent_err_credentials_missing": "Die SSH-Zugangsdaten dieses Geräts sind unvollständig. Ergänze sie in den Geräteeinstellungen.",
+  "desktop.qc_remote_agent_err_detect_failed": "Das Betriebssystem des Geräts konnte nicht per SSH erkannt werden.",
+  "desktop.qc_remote_agent_err_personalize_failed": "Der Agent konnte auf dem Server nicht vorbereitet werden. Auf dem Gerät wurde nichts geändert.",
+  "desktop.qc_remote_agent_insecure_host_key": "Die Prüfung des SSH-Hostschlüssels ist ausgeschaltet (remote_control.ssh_insecure_host_key). Das Registrierungs-Token und ein eventuelles Passwort werden ohne Schutz vor Identitätsvortäuschung an diesen Host gesendet."
 }

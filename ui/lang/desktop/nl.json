@@ -13657,5 +13657,10 @@
   "desktop.qc_remote_agent_err_admin": "Op Windows zijn beheerdersrechten vereist.",
   "desktop.qc_remote_agent_err_in_progress": "Er loopt al een installatie voor dit apparaat.",
   "desktop.qc_remote_agent_err_failed": "De installatie is mislukt. Zie de uitvoer hieronder.",
-  "desktop.qc_remote_agent_err_host_key_changed": "De SSH-hostsleutel van dit apparaat is gewijzigd. Er is niets uitgevoerd; controleer het apparaat voordat je het opnieuw vertrouwt."
+  "desktop.qc_remote_agent_err_host_key_changed": "De SSH-hostsleutel van dit apparaat is gewijzigd. Er is niets uitgevoerd; controleer het apparaat voordat je het opnieuw vertrouwt.",
+  "desktop.qc_remote_agent_err_device_not_found": "Dit apparaat bestaat niet meer in de inventaris.",
+  "desktop.qc_remote_agent_err_credentials_missing": "De SSH-inloggegevens van dit apparaat zijn onvolledig. Vul ze aan in de apparaatinstellingen.",
+  "desktop.qc_remote_agent_err_detect_failed": "Het besturingssysteem van het apparaat kon niet via SSH worden herkend.",
+  "desktop.qc_remote_agent_err_personalize_failed": "De agent kon niet op de server worden voorbereid. Er is niets op het apparaat gewijzigd.",
+  "desktop.qc_remote_agent_insecure_host_key": "Controle van de SSH-hostsleutel staat uit (remote_control.ssh_insecure_host_key). Het inschrijvingstoken en eventuele wachtwoorden worden zonder bescherming tegen imitatie naar deze host verzonden."
 }

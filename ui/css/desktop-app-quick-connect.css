@@ -2291,6 +2291,7 @@ body[data-animations="false"] .vd-qc-notify {
     overflow-wrap: anywhere;
 }
 .vd-quick-connect .vd-qc-ra-notice-err { border-color: var(--qc-err); }
+.vd-quick-connect .vd-qc-ra-notice-warn { border-color: var(--qc-warn); }
 .vd-quick-connect .vd-qc-ra-notice-ok { border-color: var(--qc-ok); }
 .vd-quick-connect .vd-qc-ra-hint { font-size: 12px; color: var(--qc-text-dim); }
 .vd-quick-connect .vd-qc-ra-output summary { cursor: pointer; font-size: 12px; color: var(--qc-text-dim); }

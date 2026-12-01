@@ -13657,5 +13657,10 @@
   "desktop.qc_remote_agent_err_admin": "Windows 上需要管理员权限。",
   "desktop.qc_remote_agent_err_in_progress": "该设备已有安装正在进行。",
   "desktop.qc_remote_agent_err_failed": "安装失败。请查看下方输出。",
-  "desktop.qc_remote_agent_err_host_key_changed": "该设备的 SSH 主机密钥已更改。未执行任何操作；请先检查设备再重新信任。"
+  "desktop.qc_remote_agent_err_host_key_changed": "该设备的 SSH 主机密钥已更改。未执行任何操作；请先检查设备再重新信任。",
+  "desktop.qc_remote_agent_err_device_not_found": "此设备已不在清单中。",
+  "desktop.qc_remote_agent_err_credentials_missing": "此设备的 SSH 凭据不完整。请在设备设置中补全。",
+  "desktop.qc_remote_agent_err_detect_failed": "无法通过 SSH 检测设备的操作系统。",
+  "desktop.qc_remote_agent_err_personalize_failed": "无法在服务器上准备代理。设备上未做任何更改。",
+  "desktop.qc_remote_agent_insecure_host_key": "SSH 主机密钥验证已关闭（remote_control.ssh_insecure_host_key）。注册令牌和任何密码将在没有防冒充保护的情况下发送到此主机。"
 }

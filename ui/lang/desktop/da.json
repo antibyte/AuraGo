@@ -13657,5 +13657,10 @@
   "desktop.qc_remote_agent_err_admin": "Der kræves administratorrettigheder på Windows.",
   "desktop.qc_remote_agent_err_in_progress": "Der kører allerede en installation for denne enhed.",
   "desktop.qc_remote_agent_err_failed": "Installationen mislykkedes. Se output nedenfor.",
-  "desktop.qc_remote_agent_err_host_key_changed": "Enhedens SSH-værtsnøgle er ændret. Intet blev gjort; tjek enheden, før du stoler på den igen."
+  "desktop.qc_remote_agent_err_host_key_changed": "Enhedens SSH-værtsnøgle er ændret. Intet blev gjort; tjek enheden, før du stoler på den igen.",
+  "desktop.qc_remote_agent_err_device_not_found": "Denne enhed findes ikke længere i inventaret.",
+  "desktop.qc_remote_agent_err_credentials_missing": "SSH-legitimationsoplysningerne for denne enhed er ufuldstændige. Udfyld dem i enhedens indstillinger.",
+  "desktop.qc_remote_agent_err_detect_failed": "Enhedens operativsystem kunne ikke registreres via SSH.",
+  "desktop.qc_remote_agent_err_personalize_failed": "Agenten kunne ikke gøres klar på serveren. Der blev ikke ændret noget på enheden.",
+  "desktop.qc_remote_agent_insecure_host_key": "Kontrol af SSH-værtsnøglen er slået fra (remote_control.ssh_insecure_host_key). Tilmeldingstokenet og en eventuel adgangskode sendes til denne vært uden beskyttelse mod efterligning."
 }

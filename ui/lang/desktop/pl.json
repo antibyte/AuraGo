@@ -13657,5 +13657,10 @@
   "desktop.qc_remote_agent_err_admin": "W systemie Windows wymagane są uprawnienia administratora.",
   "desktop.qc_remote_agent_err_in_progress": "Dla tego urządzenia trwa już instalacja.",
   "desktop.qc_remote_agent_err_failed": "Instalacja nie powiodła się. Zobacz wyjście poniżej.",
-  "desktop.qc_remote_agent_err_host_key_changed": "Klucz hosta SSH tego urządzenia zmienił się. Nic nie wykonano; sprawdź urządzenie, zanim znowu mu zaufasz."
+  "desktop.qc_remote_agent_err_host_key_changed": "Klucz hosta SSH tego urządzenia zmienił się. Nic nie wykonano; sprawdź urządzenie, zanim znowu mu zaufasz.",
+  "desktop.qc_remote_agent_err_device_not_found": "To urządzenie nie istnieje już w inwentarzu.",
+  "desktop.qc_remote_agent_err_credentials_missing": "Dane logowania SSH tego urządzenia są niekompletne. Uzupełnij je w ustawieniach urządzenia.",
+  "desktop.qc_remote_agent_err_detect_failed": "Nie udało się wykryć systemu operacyjnego urządzenia przez SSH.",
+  "desktop.qc_remote_agent_err_personalize_failed": "Nie udało się przygotować agenta na serwerze. Na urządzeniu nic nie zmieniono.",
+  "desktop.qc_remote_agent_insecure_host_key": "Weryfikacja klucza hosta SSH jest wyłączona (remote_control.ssh_insecure_host_key). Token rejestracji i ewentualne hasło są wysyłane do tego hosta bez ochrony przed podszyciem się."
 }

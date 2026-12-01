@@ -13657,5 +13657,10 @@
   "desktop.qc_remote_agent_err_admin": "Les droits d’administrateur sont requis sous Windows.",
   "desktop.qc_remote_agent_err_in_progress": "Une installation est déjà en cours pour cet appareil.",
   "desktop.qc_remote_agent_err_failed": "L’installation a échoué. Voir la sortie ci-dessous.",
-  "desktop.qc_remote_agent_err_host_key_changed": "La clé d’hôte SSH de cet appareil a changé. Rien n’a été fait ; vérifiez l’appareil avant de lui refaire confiance."
+  "desktop.qc_remote_agent_err_host_key_changed": "La clé d’hôte SSH de cet appareil a changé. Rien n’a été fait ; vérifiez l’appareil avant de lui refaire confiance.",
+  "desktop.qc_remote_agent_err_device_not_found": "Cet appareil n'existe plus dans l'inventaire.",
+  "desktop.qc_remote_agent_err_credentials_missing": "Les identifiants SSH de cet appareil sont incomplets. Complète-les dans les paramètres de l'appareil.",
+  "desktop.qc_remote_agent_err_detect_failed": "Le système d'exploitation de l'appareil n'a pas pu être détecté via SSH.",
+  "desktop.qc_remote_agent_err_personalize_failed": "L'agent n'a pas pu être préparé sur le serveur. Rien n'a été modifié sur l'appareil.",
+  "desktop.qc_remote_agent_insecure_host_key": "La vérification de la clé d'hôte SSH est désactivée (remote_control.ssh_insecure_host_key). Le jeton d'enrôlement et tout mot de passe sont envoyés à cet hôte sans protection contre l'usurpation d'identité."
 }

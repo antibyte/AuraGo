@@ -13657,5 +13657,10 @@
   "desktop.qc_remote_agent_err_admin": "Windows पर एडमिनिस्ट्रेटर अधिकार आवश्यक हैं।",
   "desktop.qc_remote_agent_err_in_progress": "इस डिवाइस के लिए इंस्टॉलेशन पहले से चल रहा है।",
   "desktop.qc_remote_agent_err_failed": "इंस्टॉलेशन विफल रहा। नीचे आउटपुट देखें।",
-  "desktop.qc_remote_agent_err_host_key_changed": "इस डिवाइस की SSH होस्ट कुंजी बदल गई है। कुछ नहीं किया गया; दोबारा भरोसा करने से पहले डिवाइस जाँचें।"
+  "desktop.qc_remote_agent_err_host_key_changed": "इस डिवाइस की SSH होस्ट कुंजी बदल गई है। कुछ नहीं किया गया; दोबारा भरोसा करने से पहले डिवाइस जाँचें।",
+  "desktop.qc_remote_agent_err_device_not_found": "यह डिवाइस अब इन्वेंटरी में मौजूद नहीं है।",
+  "desktop.qc_remote_agent_err_credentials_missing": "इस डिवाइस के SSH क्रेडेंशियल अधूरे हैं। उन्हें डिवाइस सेटिंग्स में पूरा करें।",
+  "desktop.qc_remote_agent_err_detect_failed": "SSH के ज़रिए डिवाइस का ऑपरेटिंग सिस्टम पहचाना नहीं जा सका।",
+  "desktop.qc_remote_agent_err_personalize_failed": "सर्वर पर एजेंट तैयार नहीं किया जा सका। डिवाइस पर कुछ भी नहीं बदला गया।",
+  "desktop.qc_remote_agent_insecure_host_key": "SSH होस्ट कुंजी का सत्यापन बंद है (remote_control.ssh_insecure_host_key)। नामांकन टोकन और कोई भी पासवर्ड नकल (impersonation) से सुरक्षा के बिना इस होस्ट को भेजे जाते हैं।"
 }
