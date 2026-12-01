@@ -159,7 +159,7 @@ func (kg *KnowledgeGraph) exploreLike(q knowledgeGraphQueryer, query string, lim
 	likePattern := "%" + dbutil.EscapeLike(query) + "%"
 	rows, err := q.Query(`
 		SELECT id,label,properties,protected FROM kg_nodes
-		WHERE LOWER(id) LIKE ? ESCAPE '\' OR LOWER(label) LIKE ? ESCAPE '\' OR LOWER(properties) LIKE ? ESCAPE '\'
+		WHERE aurago_lower(id) LIKE ? ESCAPE '\' OR aurago_lower(label) LIKE ? ESCAPE '\' OR aurago_lower(properties) LIKE ? ESCAPE '\'
 		ORDER BY id
 		LIMIT ?
 	`, likePattern, likePattern, likePattern, limit)

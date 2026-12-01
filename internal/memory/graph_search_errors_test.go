@@ -130,3 +130,29 @@ func TestKGSearchReportsDatabaseFailureInsteadOfEmptyResult(t *testing.T) {
 		t.Fatalf("SearchWithOptions = %s, want a JSON error instead of an empty result", raw)
 	}
 }
+
+func TestKGLikeSearchFoldsNonASCIICase(t *testing.T) {
+	kg := newTestKG(t)
+	if err := kg.AddNode("ueb", "Überwachung", map[string]string{"type": "service", "note": "Äpfel"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := kg.db.Exec(`DROP TABLE kg_nodes_fts`); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{"über", "ÜBER", "äpfel"} {
+		found := false
+		for _, n := range kg.SearchForContextStructured(q, 5, 800).Nodes {
+			found = found || n.ID == "ueb"
+		}
+		if !found {
+			t.Errorf("SearchForContext LIKE fallback missed %q", q)
+		}
+		nodes, err := kg.exploreLike(kg.db, q, 5)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(nodes) != 1 || nodes[0].ID != "ueb" {
+			t.Errorf("exploreLike %q = %v", q, nodes)
+		}
+	}
+}

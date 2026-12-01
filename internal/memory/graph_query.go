@@ -346,7 +346,7 @@ func lexicalLikeScore(query string, columns ...string) (string, []interface{}) {
 		seen[term] = true
 		matches := make([]string, 0, len(columns))
 		for _, column := range columns {
-			matches = append(matches, "LOWER("+column+`) LIKE ? ESCAPE '\'`)
+			matches = append(matches, kgLowerFunc+"("+column+`) LIKE ? ESCAPE '\'`)
 			args = append(args, "%"+dbutil.EscapeLike(term)+"%")
 		}
 		scores = append(scores, "CASE WHEN ("+strings.Join(matches, " OR ")+") THEN 1 ELSE 0 END")
