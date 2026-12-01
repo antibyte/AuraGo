@@ -60,7 +60,9 @@ if(hold)await new Promise((resolve,reject)=>{opt.signal.addEventListener('abort'
 const old=entries[body.path];entries[body.path]={...old,description:opt.method==='POST'?'AI mountain description':body.description,tags:opt.method==='POST'?[...old.tags,'mountain']:body.tags,version:old.version+'1'};return structuredClone(entries[body.path]);}
 throw Error('Unexpected API '+url);
 };
-window.mount=(readonly=false)=>{GalleryApp.render(document.getElementById('host'),'gallery-test',{t,esc,api,readonly,mediaPreviewURL:()=>'/image.svg',confirmDialog:async(title,message)=>{confirmations.push({title,message});return accept},notify:()=>{}})};
+window.mount=(readonly=false)=>{GalleryApp.render(document.getElementById('host'),'gallery-test',{t,esc,api,readonly,mediaPreviewURL:()=>'/image.svg',confirmDialog:async(title,message)=>{confirmations.push({title,message});return accept},notify:()=>{},showContextMenu:(x,y,items)=>{window.menu=items}})};
+window.menu=null;
+document.addEventListener('click',e=>{if(!e.target.closest('.vd-context-menu'))window.menu=null});
 window.setInput=(selector,value)=>{const e=document.querySelector(selector);e.value=value;e.dispatchEvent(new Event('input',{bubbles:true}))};
 window.postCount=()=>requests.filter(r=>r.method==='POST').length;
 mount();</script></html>`
@@ -90,6 +92,13 @@ func TestGalleryMetadataBrowser(t *testing.T) {
 	page.MustSetViewport(1400, 960, 1, false)
 	page.MustWaitLoad()
 	waitForJSBool(t, page, `()=>document.querySelectorAll('[data-gallery-item]').length===21 && !document.querySelector('[data-gallery-analyze-all]').disabled`)
+	// The desktop closes context menus on a document click (the fixture's listener mimics it): the sort menu's opening click
+	// must not reach it.
+	page.MustElement(`[data-gallery-sort-menu]`).MustClick()
+	page.MustEval(`()=>new Promise(r=>setTimeout(r,100))`)
+	if !page.MustEval(`()=>Array.isArray(window.menu)&&window.menu.length>0`).Bool() {
+		t.Fatal("the sort menu closed again on the opening click")
+	}
 	page.MustEval(`()=>{const s=document.querySelector('[data-gallery-category]');s.value='Musikcover';s.dispatchEvent(new Event('change'))}`)
 	waitForJSBool(t, page, `()=>document.querySelectorAll('[data-gallery-item]').length===1`)
 	page.MustEval(`()=>{const s=document.querySelector('[data-gallery-category]');s.value='';s.dispatchEvent(new Event('change'));setInput('[data-gallery-search]','mountain')}`)

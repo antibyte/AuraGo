@@ -774,7 +774,8 @@
             if (nav) { go(Number(nav.dataset.edNav)); return; }
             if (event.target.closest('[data-ed-detail-back]') || event.target.closest('[data-ed-detail-close]')) { closeSelf(); return; }
             const size = event.target.closest('[data-ed-detail-size]');
-            if (size) { ed.bus.emit('panel-size-menu', { kind: 'inspector', anchor: size }); return; }
+            // the desktop closes context menus on a document click; the opening click must not reach it
+            if (size) { event.stopPropagation(); ed.bus.emit('panel-size-menu', { kind: 'inspector', anchor: size }); return; }
             if (event.target.closest('[data-ed-detail-test]')) { ed.bus.emit('node-test', { nodeId: node.id }); return; }
             const rm = event.target.closest('[data-ed-conn-remove]');
             if (rm) { if (!ed.readonly && !ed.runView) core.removeConnection(ed, rm.dataset.edConnRemove); return; }

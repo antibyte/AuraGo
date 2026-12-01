@@ -970,6 +970,8 @@
             if (target.closest('[data-gallery-reload], [data-gallery-retry]')) { loadLibrary(); return; }
             const sortButton = target.closest('[data-gallery-sort-menu]');
             if (sortButton) {
+                // the desktop closes context menus on a document click; the opening click must not reach it
+                event.stopPropagation();
                 if (typeof ctx.showContextMenu === 'function') {
                     const rect = sortButton.getBoundingClientRect();
                     ctx.showContextMenu(rect.left, rect.bottom + 4, M.sortPopoverItems(menuModel()));

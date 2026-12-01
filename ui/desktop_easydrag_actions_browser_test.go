@@ -337,6 +337,40 @@ func TestEasyDragActionsAgreeBrowser(t *testing.T) {
 	s.failOnPageErrors("actions agree")
 }
 
+// TestEasyDragMenuOpenersSurviveShellClickBrowser clicks the buttons that open a menu with a real click while the shell's
+// document click closer is installed (the fixture cuts the shell before init(), so it is missing there). Without the
+// stopPropagation at each opener, that document click closes the menu again at once.
+func TestEasyDragMenuOpenersSurviveShellClickBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	s := startEasyDragSmokeWith(t, easyDragSmokeOptions{})
+	p := s.page
+	p.MustEval(`()=>document.addEventListener('click',e=>{if(!e.target.closest('.vd-context-menu'))aurora.closeContextMenu()})`)
+	const open = `()=>{const m=aurora.state.contextMenu;return !!m&&document.querySelectorAll('.vd-context-menu .vd-context-item').length>0}`
+	check := func(name, selector string) {
+		t.Helper()
+		p.MustElement(selector).MustClick()
+		p.MustEval(`()=>new Promise(r=>setTimeout(r,150))`)
+		if !p.MustEval(open).Bool() {
+			t.Errorf("%s: the menu closed again on the opening click", name)
+		}
+		p.MustEval(`()=>aurora.closeContextMenu()`)
+		p.MustEval(`()=>new Promise(r=>setTimeout(r,150))`)
+	}
+
+	s.wait(`()=>document.querySelectorAll('.ed-flow-card').length===1`)
+	check("home card menu", `[data-ed-card-menu]`)
+	p.MustElement(".ed-flow-card h3").MustClick()
+	s.wait(`()=>document.querySelectorAll('.ed-node').length===4 && document.querySelectorAll('.ed-edge').length===3`)
+	s.settle()
+	check("editor more menu", `[data-ed-cmd="more"]`)
+	check("palette size menu", `[data-ed-palette-size]`)
+	p.MustEval(`()=>{const ed=edFixture.editor();ed.bus.emit('open-detail',{nodeId:ed.model.doc.nodes.find(n=>!ed.model.info(n.type).trigger).id});}`)
+	s.wait(`()=>!!document.querySelector('[data-ed-detail-size]')`)
+	s.settle()
+	check("detail size menu", `[data-ed-detail-size]`)
+	s.failOnPageErrors("menu openers")
+}
+
 // TestEasyDragActionsMenuClicksBrowser clicks real entries of the "more" menu and of a card menu while the desktop animates:
 // a menu that is closing stays in the DOM with vd-context-menu-closing, and its action must still run.
 func TestEasyDragActionsMenuClicksBrowser(t *testing.T) {

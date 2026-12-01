@@ -427,7 +427,11 @@
             if (item && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); addByClick(item.dataset.edType); }
         });
         bag.listen(el.querySelector('[data-ed-palette-close]'), 'click', () => setOpen(false));
-        bag.listen(el.querySelector('[data-ed-palette-size]'), 'click', event => ed.bus.emit('panel-size-menu', { kind: 'palette', anchor: event.currentTarget || el.querySelector('[data-ed-palette-size]') }));
+        bag.listen(el.querySelector('[data-ed-palette-size]'), 'click', event => {
+            // the desktop closes context menus on a document click; the opening click must not reach it
+            event.stopPropagation();
+            ed.bus.emit('panel-size-menu', { kind: 'palette', anchor: event.currentTarget || el.querySelector('[data-ed-palette-size]') });
+        });
 
         function focusSearch() { setOpen(true); input.focus(); input.select(); }
 

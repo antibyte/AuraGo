@@ -763,7 +763,8 @@
             const tg = event.target.closest('[data-ed-toggle]');
             if (tg) { event.stopPropagation(); toggle(flows.find(x => x.id === tg.dataset.edToggle), tg); return; }
             const menu = event.target.closest('[data-ed-card-menu]');
-            if (menu) { const r = menu.getBoundingClientRect(); cardMenu(flows.find(x => x.id === menu.dataset.edCardMenu), r.left, r.bottom); return; }
+            // the desktop closes context menus on a document click; the opening click must not reach it
+            if (menu) { event.stopPropagation(); const r = menu.getBoundingClientRect(); cardMenu(flows.find(x => x.id === menu.dataset.edCardMenu), r.left, r.bottom); return; }
             const tpl = event.target.closest('[data-ed-template]');
             if (tpl) { if (!createOff()) create({ template: tpl.dataset.edTemplate }); return; }
             const card = event.target.closest('[data-ed-flow]');

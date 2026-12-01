@@ -638,7 +638,7 @@
             else if (cmd === 'test') test();
             else if (cmd === 'cancel') runs.cancel();
             else if (cmd === 'publish') publishNow();
-            else if (cmd === 'more') moreMenu(b);
+            else if (cmd === 'more') { event.stopPropagation(); /* the desktop closes context menus on a document click; the opening click must not reach it */ moreMenu(b); }
             else if (cmd === 'exit-run-view') exitRunView();
             else if (cmd === 'approval-review') {
                 const gateId = ED.durable && ED.durable.info(ed.run)?.approval_gate_id;
