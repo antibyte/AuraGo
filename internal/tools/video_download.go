@@ -310,9 +310,41 @@ func nativeRunYtDlp(ctx context.Context, cfg *config.Config, args []string) (str
 	return stdout.String(), stderr.String(), nil
 }
 
+// videoDownloadBind is the one bind mount of the yt-dlp container. It is used
+// both in the container's HostConfig and as the trusted bind string.
+func videoDownloadBind(downloadDir string) string {
+	return downloadDir + ":" + videoDownloadContainerDir
+}
+
+// videoDownloadTrustedBind returns the bind string that may skip the Docker
+// bind policy. The resolved (symlink-free) download folder must lie strictly
+// below the resolved data directory and may not be a sensitive host path.
+func videoDownloadTrustedBind(cfg *config.Config, downloadDir string) (string, bool) {
+	root := detectAuraGoInstallRoot(strings.TrimSpace(cfg.Directories.WorkspaceDir))
+	dataDir := strings.TrimSpace(cfg.Directories.DataDir)
+	if dataDir == "" {
+		dataDir = filepath.Join(root, "data")
+	} else if !filepath.IsAbs(dataDir) {
+		dataDir = filepath.Join(root, dataDir)
+	}
+	resolvedData, err := secureResolveFinalPath(filepath.Clean(dataDir))
+	if err != nil {
+		return "", false
+	}
+	resolvedDL, err := secureResolveFinalPath(filepath.Clean(downloadDir))
+	if err != nil {
+		return "", false
+	}
+	dl, data := cleanDockerHostPath(resolvedDL), cleanDockerHostPath(resolvedData)
+	if !dockerPathEqualOrWithin(dl, data) || dockerPathEqualOrWithin(data, dl) || isSensitiveDockerHostPath(dl) {
+		return "", false
+	}
+	return videoDownloadBind(resolvedDL), true
+}
+
 func videoDownloadHostConfig(downloadDir string) map[string]interface{} {
 	return map[string]interface{}{
-		"Binds":          []string{downloadDir + ":" + videoDownloadContainerDir},
+		"Binds":          []string{videoDownloadBind(downloadDir)},
 		"NetworkMode":    "bridge",
 		"Memory":         int64(512 << 20),
 		"NanoCpus":       int64(1_000_000_000),
@@ -344,16 +376,32 @@ func dockerRunYtDlp(ctx context.Context, cfg *config.Config, args []string, logg
 	if err := os.MkdirAll(downloadDir, 0755); err != nil {
 		return "", "", fmt.Errorf("create download directory: %w", err)
 	}
+	trustedBind, trusted := videoDownloadTrustedBind(cfg, downloadDir)
+	bindDir := downloadDir
+	if trusted {
+		bindDir = strings.TrimSuffix(trustedBind, ":"+videoDownloadContainerDir)
+	}
 
 	name := fmt.Sprintf("aurago_yt_dlp_%d", time.Now().UnixNano())
 	body := map[string]interface{}{
 		"Image":      image,
 		"Cmd":        args,
 		"WorkingDir": videoDownloadContainerDir,
-		"HostConfig": videoDownloadHostConfig(downloadDir),
+		"HostConfig": videoDownloadHostConfig(bindDir),
 	}
 	payload, _ := json.Marshal(body)
-	data, code, err := dockerRequestContext(ctx, dockerCfg, http.MethodPost, "/containers/create?name="+url.QueryEscape(name), string(payload))
+	// A download folder strictly below the data directory (symlinks resolved,
+	// not a sensitive path) is pinned by code as a trusted bind, like the
+	// Software Store's catalog binds. Any other folder goes through the normal
+	// Docker bind policy; agent-supplied Docker calls always keep that policy.
+	createPath := "/containers/create?name=" + url.QueryEscape(name)
+	var data []byte
+	var code int
+	if trusted {
+		data, code, err = DockerCreateRequestContextWithTrustedBinds(ctx, dockerCfg, createPath, string(payload), []string{trustedBind})
+	} else {
+		data, code, err = dockerRequestContext(ctx, dockerCfg, http.MethodPost, createPath, string(payload))
+	}
 	if err != nil {
 		return "", "", fmt.Errorf("create yt-dlp container: %w", err)
 	}

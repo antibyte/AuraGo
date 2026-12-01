@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -401,5 +403,117 @@ func TestVideoDownloadResultOmitsHostPathAndBoundsText(t *testing.T) {
 	info := decoded["info"].(map[string]interface{})
 	if got := []rune(info["description"].(string)); len(got) > 203 {
 		t.Fatalf("description runes = %d", len(got))
+	}
+}
+
+func TestVideoDownloadTrustedBind(t *testing.T) {
+	tmp := t.TempDir()
+	workdir := filepath.Join(tmp, "agent_workspace", "workdir")
+	for _, d := range []string{workdir, filepath.Join(tmp, "data", "downloads"), filepath.Join(tmp, "bin"), filepath.Join(workdir, "dl"), filepath.Join(tmp, "outside")} {
+		if err := os.MkdirAll(d, 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cfgFor := func(dataDir string) *config.Config {
+		cfg := &config.Config{}
+		cfg.Directories.WorkspaceDir = workdir
+		cfg.Directories.DataDir = dataDir
+		return cfg
+	}
+	for _, dataDir := range []string{filepath.Join(tmp, "data"), "./data"} {
+		cfg := cfgFor(dataDir)
+		dl := filepath.Join(tmp, "data", "downloads")
+		resolved, err := secureResolveFinalPath(dl)
+		if err != nil {
+			t.Fatal(err)
+		}
+		bind, ok := videoDownloadTrustedBind(cfg, dl)
+		if !ok || bind != videoDownloadBind(resolved) {
+			t.Fatalf("DataDir %q: bind = %q, %v; want %q, true", dataDir, bind, ok, videoDownloadBind(resolved))
+		}
+	}
+	cfg := cfgFor(filepath.Join(tmp, "data"))
+	for _, dir := range []string{filepath.Join(tmp, "data"), tmp, filepath.Join(tmp, "bin"), filepath.Join(workdir, "dl")} {
+		if bind, ok := videoDownloadTrustedBind(cfg, dir); ok {
+			t.Fatalf("%q trusted (%q), want not trusted", dir, bind)
+		}
+	}
+	t.Run("symlink out of the data dir", func(t *testing.T) {
+		link := filepath.Join(tmp, "data", "downloads2")
+		if err := os.Symlink(filepath.Join(tmp, "outside"), link); err != nil {
+			t.Skipf("symlink not available: %v", err)
+		}
+		if bind, ok := videoDownloadTrustedBind(cfg, link); ok {
+			t.Fatalf("symlinked download dir trusted (%q)", bind)
+		}
+	})
+}
+
+func runDockerRunYtDlpFake(t *testing.T, downloadDirCfg string) (bindsSeen []string, err error) {
+	t.Helper()
+	configureDockerSecurityTestPermissions(t, false)
+	tmp := t.TempDir()
+	workdir := filepath.Join(tmp, "agent_workspace", "workdir")
+	if mkErr := os.MkdirAll(workdir, 0755); mkErr != nil {
+		t.Fatal(mkErr)
+	}
+	host := fakeDockerHost(t, func(w http.ResponseWriter, r *http.Request) {
+		p := r.URL.Path
+		switch {
+		case r.Method == http.MethodPost && strings.HasSuffix(p, "/containers/create"):
+			body, _ := io.ReadAll(r.Body)
+			var req struct {
+				HostConfig struct {
+					Binds []string `json:"Binds"`
+				} `json:"HostConfig"`
+			}
+			_ = json.Unmarshal(body, &req)
+			bindsSeen = req.HostConfig.Binds
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"Id":"c1"}`))
+		case r.Method == http.MethodPost && strings.HasSuffix(p, "/start"):
+			w.WriteHeader(http.StatusNoContent)
+		case r.Method == http.MethodPost && strings.HasSuffix(p, "/wait"):
+			_, _ = w.Write([]byte(`{"StatusCode":0}`))
+		case r.Method == http.MethodGet && strings.Contains(p, "/logs"):
+			w.WriteHeader(http.StatusOK)
+		case r.Method == http.MethodDelete:
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			_, _ = w.Write([]byte("OK"))
+		}
+	})
+	cfg := &config.Config{}
+	cfg.Docker.Host = host
+	cfg.Tools.VideoDownload.Mode = "docker"
+	cfg.Tools.VideoDownload.ContainerImage = "example/yt-dlp:test"
+	cfg.Tools.VideoDownload.DownloadDir = downloadDirCfg
+	cfg.Directories.WorkspaceDir = workdir
+	cfg.Directories.DataDir = filepath.Join(tmp, "data")
+	_, _, err = dockerRunYtDlp(context.Background(), cfg, []string{"--version"}, nil)
+	return bindsSeen, err
+}
+
+// Before the trusted-bind fix a download folder below the data directory failed
+// with "bind mount host path ... must stay within the configured workspace".
+func TestDockerRunYtDlpUsesTrustedDownloadBind(t *testing.T) {
+	binds, err := runDockerRunYtDlpFake(t, "data/downloads")
+	if err != nil {
+		t.Fatalf("dockerRunYtDlp() error = %v", err)
+	}
+	if len(binds) != 1 || !strings.HasSuffix(filepath.ToSlash(binds[0]), "/data/downloads:"+videoDownloadContainerDir) {
+		t.Fatalf("Binds = %v", binds)
+	}
+}
+
+// A download folder inside the agent workspace is not trusted and still passes
+// the normal Docker bind policy.
+func TestDockerRunYtDlpWorkspaceDownloadDirUsesNormalPolicy(t *testing.T) {
+	binds, err := runDockerRunYtDlpFake(t, "agent_workspace/workdir/dl")
+	if err != nil {
+		t.Fatalf("dockerRunYtDlp() error = %v", err)
+	}
+	if len(binds) != 1 || !strings.HasSuffix(filepath.ToSlash(binds[0]), "/workdir/dl:"+videoDownloadContainerDir) {
+		t.Fatalf("Binds = %v", binds)
 	}
 }
