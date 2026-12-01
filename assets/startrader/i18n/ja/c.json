@@ -32,7 +32,7 @@
   "startrader.reason.refused": "入港を拒否されました。",
   "startrader.reason.done": "すでに完了しています。",
   "startrader.reason.debt": "先に借金を返してください。",
-  "startrader.reason.limit": "借入限度額を超えています。",
+  "startrader.reason.limit": "ここで借りられるのは最大{limit}までです。",
   "startrader.reason.livery": "その塗装色は使えません。",
   "startrader.reason.partial": "手持ちのクレジットでは一部しか実行できませんでした。",
   "startrader.reason.mission_cargo": "その積荷は任務用のため、売却できません。",
@@ -58,7 +58,7 @@
   "startrader.npc.merchant.greet.naive.2": "こんにちは！ 値段はたぶん大丈夫だと思います。何でも聞いてくださいね。",
   "startrader.npc.merchant.greet.hothead.0": "手短にしろ。でなきゃ出ていけ。",
   "startrader.npc.merchant.greet.hothead.1": "何の用だ？ こっちは暇じゃないんだ！",
-  "startrader.npc.merchant.greet.hothead.2": "またあんたか？ まあいい。要るものを言え。",
+  "startrader.npc.merchant.greet.hothead.2": "また客か？まあいい。必要なものを言え。",
   "startrader.npc.merchant.greet.jovial.0": "ハッ！ お客だ！ 寄った寄った、今日はいい取引がある！",
   "startrader.npc.merchant.greet.jovial.1": "いらっしゃい、いらっしゃい！ 商売は上々、気分も上々だ！",
   "startrader.npc.merchant.greet.jovial.2": "おやおや、誰が来たかと思えば！ 一緒に稼ごうじゃないか。",
@@ -313,8 +313,8 @@
   "startrader.npc.official.wanted.1": "あなたの記録は問題です。当局に相談してください。",
   "startrader.npc.official.loan_ok.0": "融資を承認しました。利息にご注意を。",
   "startrader.npc.official.loan_ok.1": "資金を送金しました。利息は日ごとにかかります。",
-  "startrader.npc.official.loan_refused.0": "申請は却下されました。リスクが高すぎます。",
-  "startrader.npc.official.loan_refused.1": "本日は融資できません。まず信用を改善してください。",
+  "startrader.npc.official.loan_refused.0": "申請は却下されました。貸し出せる額を超えています。",
+  "startrader.npc.official.loan_refused.1": "本日は融資できません。もっと少ない額で申請してください。",
   "startrader.npc.official.farewell.0": "以上です。ごきげんよう。",
   "startrader.npc.official.farewell.1": "次の方どうぞ。",
   "startrader.npc.official.farewell.2": "ご利用ありがとうございました。ごきげんよう。",
@@ -419,5 +419,7 @@
   "startrader.scenario.hunter.perk": "機敏な戦闘機。手配中の海賊には賞金がかかっており、管理局で受け取れる。",
   "startrader.scenario.pirate.name": "海賊",
   "startrader.scenario.pirate.desc": "船団を襲い、法の外で生きる。",
-  "startrader.scenario.pirate.perk": "襲撃艇とクランでの地位を得るが、すでにひとつの派閥があなたを狙っている。"
+  "startrader.scenario.pirate.perk": "襲撃艇とクランでの地位を得るが、すでにひとつの派閥があなたを狙っている。",
+  "startrader.reason.insure_easy": "やさしいでは不要：船は手数料と引き換えに返却されます。",
+  "startrader.reason.insure_pod": "脱出ポッドが必要です。"
 }

@@ -78,5 +78,7 @@
   "startrader.view.unit_u": "eh",
   "startrader.view.unit_ku": "ku",
   "startrader.hud.nav_jump_clear": "Sprong vrij over {dist}",
-  "startrader.hud.nav_ship": "Schip in nood"
+  "startrader.hud.nav_ship": "Schip in nood",
+  "startrader.hud.nav_rescue_slow": "Vertraag tot onder {speed} u/s om de bemanning aan boord te nemen",
+  "startrader.hud.jump_ready": "SPRONG [J] · {name}"
 }

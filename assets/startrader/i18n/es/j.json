@@ -78,5 +78,7 @@
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
   "startrader.hud.nav_jump_clear": "Vía libre para saltar en {dist}",
-  "startrader.hud.nav_ship": "Nave siniestrada"
+  "startrader.hud.nav_ship": "Nave siniestrada",
+  "startrader.hud.nav_rescue_slow": "Reduce por debajo de {speed} u/s para subir a la tripulación",
+  "startrader.hud.jump_ready": "SALTO [J] · {name}"
 }

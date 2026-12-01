@@ -158,7 +158,7 @@
         return {
             world: world, seed: seed, day: world.day, dock: dock, dockId: dock.id, systemId: dock.systemId, g: p.g, s: p.s,
             st: st, owner: jur.owner, jgov: jur.government, repOwner: repOwner, entry: entry, merch: merch, mood: mood,
-            haggled: mer && mer.haggled ? mer.haggled : {}, table: contrabandTable(world, jur.owner, jur.government),
+            haggled: mer && mer.haggled && (mer.haggledDay === undefined || mer.haggledDay === Math.floor(world.day)) ? mer.haggled : {}, table: contrabandTable(world, jur.owner, jur.government),
             lawTable: lawTableOf(world, jur.owner, jur.government),
             fx: effectsOf(world, dock), P: P, T: dock.tech, e: dock.economy, size: (20 + 16 * P) * K.MARKET_SCALE,
             tax: taxOf(dock, repOwner, st, jur.owner, world), backRoom: !!(dock.services && dock.services.blackMarket),

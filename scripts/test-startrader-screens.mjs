@@ -1695,12 +1695,11 @@ await gate('hub-hint-and-closed-tabs', CORE.concat(['screens-hub']), async () =>
     hub.refresh();
     assert.equal(hint().hidden, true, 'a course that ends here still blocks the step text');
     courseOnly = false;
-    // tips hidden: the star map pointer
+    // tips hidden: no hint at all (H1)
     world.flags.tipsOff = true;
     hub.refresh();
-    assert.equal(hint().textContent, dict['startrader.hub.noCourse']);
-    hint().click();
-    assert.equal(seen[2], 'map');
+    assert.equal(hint().textContent, '');
+    assert.equal(hint().hidden, true);
     // every step done and no course: the same pointer
     delete world.flags.tipsOff;
     world.player.stats.jumps = 1;
@@ -1708,6 +1707,8 @@ await gate('hub-hint-and-closed-tabs', CORE.concat(['screens-hub']), async () =>
     world.player.stats.profit = 10;
     hub.refresh();
     assert.equal(hint().textContent, dict['startrader.hub.noCourse']);
+    hint().click();
+    assert.equal(seen[2], 'map');
     // closed tabs: key and click say why
     const toasts = ctx.log.toasts;
     toasts.length = 0;

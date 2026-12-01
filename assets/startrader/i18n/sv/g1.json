@@ -151,13 +151,13 @@
   "startrader.status.noto_tier_1": "Känd",
   "startrader.status.noto_tier_2": "Beryktad",
   "startrader.status.noto_tier_3": "Ökänd",
-  "startrader.status.noto_fx_pirates": "Pirater tänker sig för två gånger: +{n} %",
+  "startrader.status.noto_fx_pirates": "Pirater bedömer dig som starkare: +{n} %",
   "startrader.status.noto_fx_toll": "Piratavgifter: -{n} %",
-  "startrader.status.noto_fx_bluff": "Bluff mot pirater fungerar: +{n} %",
-  "startrader.status.noto_fx_traders": "Handlare ger med sig: +{n} %",
+  "startrader.status.noto_fx_bluff": "Att bluffa pirater fungerar: +{n} poäng",
+  "startrader.status.noto_fx_traders": "Handlare ger efter: +{n} poäng",
   "startrader.status.noto_fx_fence": "Hälare betalar mer för stöldgods i bakrummet: +{n} %",
-  "startrader.status.noto_fx_police": "Polisen skannar oftare: +{n} %",
-  "startrader.status.noto_fx_hunters": "Prisjägare när du är efterlyst: x{n}",
+  "startrader.status.noto_fx_police": "Polisen skannar mer: +{n} poäng",
+  "startrader.status.noto_fx_hunters": "Prisjägare när du är efterlyst: ×{n}",
   "startrader.status.noto_fx_hunters_offender": "Prisjägare kan också komma efter en lagbrytare",
   "startrader.status.noto_fx_loans": "Lån kostar mer: +{n} %",
   "startrader.status.net_worth": "Nettoförmögenhet",
@@ -179,5 +179,8 @@
   "startrader.status.goals_tip_buy": "Fliken Marknad, tangent 1.",
   "startrader.status.goals_tip_plan": "Stjärnkarta, tangent 6: välj ett mål.",
   "startrader.status.goals_tip_land": "L lyfter, P snabbreser, L landar.",
-  "startrader.status.goals_tip_sell": "Sälj där priset är högre."
+  "startrader.status.goals_tip_sell": "Sälj där priset är högre.",
+  "startrader.status.noto_adv": "Fördelar",
+  "startrader.status.noto_dis": "Nackdelar",
+  "startrader.status.bounty_bonus": "Dusörer betalar +{n} %"
 }

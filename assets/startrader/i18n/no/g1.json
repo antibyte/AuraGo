@@ -151,13 +151,13 @@
   "startrader.status.noto_tier_1": "Kjent",
   "startrader.status.noto_tier_2": "Beryktet",
   "startrader.status.noto_tier_3": "Fryktet",
-  "startrader.status.noto_fx_pirates": "Pirater tenker seg om to ganger: +{n} %",
+  "startrader.status.noto_fx_pirates": "Pirater vurderer deg som sterkere: +{n} %",
   "startrader.status.noto_fx_toll": "Piratavgift: -{n} %",
-  "startrader.status.noto_fx_bluff": "Bløff mot pirater virker: +{n} %",
-  "startrader.status.noto_fx_traders": "Handelsfolk gir etter: +{n} %",
+  "startrader.status.noto_fx_bluff": "Bløff mot pirater virker: +{n} poeng",
+  "startrader.status.noto_fx_traders": "Handelsfolk gir etter: +{n} poeng",
   "startrader.status.noto_fx_fence": "Hælere betaler mer for stjålet gods på bakrommet: +{n} %",
-  "startrader.status.noto_fx_police": "Politiet skanner oftere: +{n} %",
-  "startrader.status.noto_fx_hunters": "Dusørjegere når du er ettersøkt: x{n}",
+  "startrader.status.noto_fx_police": "Politiet skanner mer: +{n} poeng",
+  "startrader.status.noto_fx_hunters": "Dusørjegere når du er etterlyst: ×{n}",
   "startrader.status.noto_fx_hunters_offender": "Dusørjegere kan også komme etter en lovbryter",
   "startrader.status.noto_fx_loans": "Lån koster mer: +{n} %",
   "startrader.status.net_worth": "Formue",
@@ -179,5 +179,8 @@
   "startrader.status.goals_tip_buy": "Fanen Marked, tast 1.",
   "startrader.status.goals_tip_plan": "Stjernekart, tast 6: velg et mål.",
   "startrader.status.goals_tip_land": "L tar av, P hurtigreiser, L lander.",
-  "startrader.status.goals_tip_sell": "Selg der prisen er høyere."
+  "startrader.status.goals_tip_sell": "Selg der prisen er høyere.",
+  "startrader.status.noto_adv": "Fordeler",
+  "startrader.status.noto_dis": "Ulemper",
+  "startrader.status.bounty_bonus": "Dusører betaler +{n} %"
 }

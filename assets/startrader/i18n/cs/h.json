@@ -26,7 +26,7 @@
   "startrader.map.gate_to": "Brána do galaxie {galaxy}",
   "startrader.map.gate_pass": "Tvé průjezdní povolení platí",
   "startrader.map.gate_fee": "Poplatek za bránu {fee}",
-  "startrader.map.gate_note": "Skoková brána. Zadokuj u ní za letu a přejdeš do jiné galaxie.",
+  "startrader.map.gate_note": "Skoková brána. Přilétni na 600 jednotek, pomaleji než 120 jednotek za sekundu, a stiskni J. Poplatek je 400 až 900 kreditů, pokud nemáš průjezdní povolení.",
   "startrader.map.route": "Skoky: {jumps}, {days} d, palivo {fuel}",
   "startrader.map.route_fuel": "Tvé nádrže tě celou cestu neponesou. Natankuj po cestě.",
   "startrader.map.no_route": "S touto lodí tam žádná trasa nevede.",

@@ -389,12 +389,14 @@ await check('missions-courier-supply-smuggle', () => {
     const best = ST.galaxy.dockables(GAL.systems[ST.galaxy.parseId(q.mission.to).s])[0];
     w3.known[G] = { visited: [], prices: {} };
     w3.known[G].prices[best.id] = { day: w3.day, buy: {}, sell: { [q.mission.cargo]: 5000 } };
+    const offeredCollateral = q.mission.data.collateral;
     const sm3 = accepted(w3, q.dock, q.mission);
     const base = ST.goods.get(sm3.cargo).base;
     assert.equal(sm3.data.given, sm3.qty);
     assert.equal(w3.player.cargo[sm3.cargo].mission[sm3.id], sm3.data.given);
     assert.equal(ST.player.cargoQty(w3, sm3.cargo), 0, 'marked units do not count as free stock');
-    assert.equal(sm3.data.collateral, round10(1.5 * sm3.data.given * Math.max(base, 5000)));
+    assert.equal(sm3.data.collateral, offeredCollateral, 'collateral is frozen at the offer (L5)');
+    assert.ok(sm3.data.collateral > 0 && base > 0);
     assert.equal(ST.missions.describe(w3, sm3).collateral, sm3.data.collateral);
     const sellDock = DOCKS.find((d) => ST.economy.market(w3, d));
     const quote = ST.economy.quote(w3, sellDock, sm3.cargo, 1, 'sell');
@@ -1727,7 +1729,7 @@ await check('dialogue-bribe-fail-crime', () => {
     const wanted = policeRun(4, (x) => { x.player.credits = 100; x.player.legal[OWNER] = { fine: 200, bounty: 4000, crimes: 2, last: x.day }; });
     assert.equal(wanted.convo.node, 'wanted');
     assert.ok(wanted.convo.choices.find((x) => x.id === 'surrender').enabled);
-    assert.equal(wanted.convo.vars.bribeCostWanted, round10(0.5 * 4000));
+    assert.equal(wanted.convo.vars.bribeCostWanted, round10(0.4 * 4000));
     ST.dialogue.choose(wanted.w, wanted.sim, wanted.convo, 'surrender');
     assert.equal(wanted.convo.node, 'surrendered');
     assert.equal(wanted.w.player.debt, 4200 - 100, 'the shortfall became debt');
@@ -2377,6 +2379,151 @@ await check('supply-chain-step-pays-goods-on-top', () => {
     assert.ok(hit.reward >= round10(step.reward + lo) - 10 && hit.reward <= round10(step.reward + hi) + 10, 'fixed service fee + bounded goods: ' + hit.reward);
     // the other steps deliver given goods or no goods and keep their fixed reward
     ST.missionsData.CHAINS.relic_hunt.steps.slice(1).forEach((s) => assert.notEqual(s.type, 'cargo_supply'));
+});
+
+const EN_D = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'assets/startrader/i18n/en/d.json'), 'utf8'));
+
+await check('polish-hunter-flee-roll', () => {
+    const open = (v, fast) => {
+        const w = variantWorld(v);
+        w.player.legal[OWNER] = { fine: 0, bounty: 4000, crimes: 2, last: w.day };
+        const hunter = entOf(2, 'hunter', { hull: 'wasp', stats: { speed: 100, boost: 1 } });
+        const sim = makeSim(w, hunter);
+        sim.ents[0].stats = { speed: fast ? 400 : 20, boost: 1 };
+        sim.tick = 300 + v;
+        return { w, sim, convo: ST.dialogue.open(w, sim, { from: 2, kind: 'hunter', state: 'open', data: { bounty: 4000, group: [2] } }) };
+    };
+    const hn = open(2, true);
+    assert.equal(hn.convo.node, 'claim');
+    const fleeCh = hn.convo.choices.find((c) => c.id === 'flee');
+    assert.ok(fleeCh && fleeCh.enabled);
+    // persistent: 0.1 lower than the pirate formula
+    const pirateP = ST.dialogueVars.pFlee(hn.w, hn.sim, hn.sim.ents[1]);
+    assert.ok(Math.abs(hn.convo.vars.pFlee - (pirateP - 0.1)) < 1e-9, 'hunter pFlee = pirate pFlee - 0.1');
+    assert.ok(open(2, false).convo.vars.pFlee < hn.convo.vars.pFlee, 'slower ship, lower chance');
+    let ok = 0;
+    let fail = 0;
+    for (let v = 2; v < 400 && (ok < 3 || fail < 1); v++) {
+        const r = open(v, true);
+        if (r.convo.node !== 'claim') continue;
+        ST.dialogue.choose(r.w, r.sim, r.convo, 'flee');
+        const rows = ST.dialogue.close(r.w, r.sim, r.convo);
+        if (r.convo.node === 'flee_ok') {
+            ok += 1;
+            assert.ok(rows.some((x) => x.kind === 'stance' && x.stance === 'neutral' && x.calm === true));
+            assert.ok(rows.some((x) => x.kind === 'release'));
+            assert.ok(!rows.some((x) => x.kind === 'attack'));
+        } else {
+            fail += 1;
+            assert.equal(r.convo.node, 'fled');
+            assert.ok(rows.some((x) => x.kind === 'attack' && x.delay === 0));
+        }
+    }
+    assert.ok(ok >= 3 && fail >= 1, 'both roll branches occur: ' + ok + '/' + fail);
+    // a hopeless chase still rolls (never a sure fight, never a sure escape)
+    const slow = open(2, false).convo.vars.pFlee;
+    assert.ok(slow >= 0.05 && slow < 0.5);
+    ['startrader.dlg.hunter.flee_ok', 'startrader.dlg.hunter.fled', 'startrader.dlg.log.hunter.flee_ok', 'startrader.dlg.log.hunter.fled'].forEach((k) => assert.ok(EN_D[k], k));
+});
+
+await check('polish-police-labels', () => {
+    const wanted = policeRun(4, (x) => { x.player.legal[OWNER] = { fine: 200, bounty: 4000, crimes: 2, last: x.day }; });
+    const req = policeRun(1, null);
+    assert.equal(wanted.convo.node, 'wanted');
+    assert.equal(req.convo.node, 'request');
+    ['startrader.dlg.police_scan.wanted.c.run', 'startrader.dlg.police_scan.request.c.run', 'startrader.dlg.police_scan.bribe_fail.c.run'].forEach((k) => {
+        assert.ok(/refuse the scan/.test(EN_D[k]) && /crime/.test(EN_D[k]) && /open fire/.test(EN_D[k]), k + ': ' + EN_D[k]);
+    });
+    assert.equal(req.convo.choices.find((c) => c.id === 'run').text.key, 'startrader.dlg.police_scan.request.c.run');
+    // surrender labels say the shortfall goes on the debt
+    ['startrader.dlg.police_scan.wanted.c.surrender', 'startrader.dlg.hail_police.surrender_offer.c.surrender'].forEach((k) => {
+        assert.ok(EN_D[k].includes('{settleCost}') && /shortfall goes on your debt/.test(EN_D[k]), k);
+    });
+    const sur = wanted.convo.choices.find((c) => c.id === 'surrender');
+    assert.equal(sur.text.params.settleCost.cr, 4200, 'the settle cost param is given');
+    // running really is a crime and an attack
+    ST.dialogue.choose(wanted.w, wanted.sim, wanted.convo, 'run');
+    assert.equal(wanted.convo.node, 'ran');
+    assert.ok(ST.dialogue.close(wanted.w, wanted.sim, wanted.convo).some((r) => r.kind === 'attack'));
+    assert.ok(ST.law.status(wanted.w, OWNER).crimes > 2);
+});
+
+await check('polish-roadside-bribe-eligibility', () => {
+    const bribeOf = (run) => run.convo.choices.find((c) => c.id === 'bribe');
+    // clean and nothing illegal aboard: no bribe
+    const none = policeRun(1, (x) => { x.player.cargo = { textiles: { qty: 3, cost: 0, hot: 0 } }; });
+    assert.equal(none.convo.node, 'request');
+    assert.equal(bribeOf(none).enabled, false);
+    assert.equal(bribeOf(none).hint.key, 'startrader.dlg.hint.no_bribe');
+    // clean with contraband: allowed, then once per 5-day period and faction
+    const dirty = policeRun(2, (x) => { x.player.credits = 90000; x.player.cargo = { dreamdust: { qty: 4, cost: 0, hot: 0 } }; });
+    assert.equal(bribeOf(dirty).enabled, true);
+    assert.ok(Math.abs(dirty.convo.vars.pBribe - ST.law.bribeChance(ST.law.jurisdiction(dirty.w).government, 'clean', ST.law.jurisdiction(dirty.w).security)) < 1e-9, 'chance = law.bribeChance');
+    ST.dialogue.choose(dirty.w, dirty.sim, dirty.convo, 'bribe');
+    assert.ok(['bribed', 'bribe_fail'].includes(dirty.convo.node));
+    const again = ST.dialogue.open(dirty.w, makeSim(dirty.w, entOf(2, 'police', { faction: OWNER, hull: 'lancer' })), dirty.hail);
+    const second = again.choices.find((c) => c.id === 'bribe');
+    if (again.node === 'request') {
+        assert.equal(second.enabled, false);
+        assert.equal(second.hint.key, 'startrader.dlg.hint.once');
+    }
+    dirty.w.day += 5;
+    const later = ST.dialogue.open(dirty.w, makeSim(dirty.w, entOf(2, 'police', { faction: OWNER, hull: 'lancer' })), dirty.hail);
+    if (later.node === 'request') assert.equal(later.choices.find((c) => c.id === 'bribe').enabled, true, 'free again in the next period');
+    // a failed bribe stays a crime
+    let failed = 0;
+    for (let v = 0; v < 150 && failed < 1; v++) {
+        const r = policeRun(100 + v, (x) => { x.player.credits = 90000; x.player.cargo = { dreamdust: { qty: 4, cost: 0, hot: 0 } }; });
+        ST.dialogue.choose(r.w, r.sim, r.convo, 'bribe');
+        if (r.convo.node === 'bribe_fail') { failed += 1; assert.equal(ST.law.status(r.w, OWNER).crimes, 1); }
+    }
+    assert.equal(failed, 1);
+    // wanted: office cost and bounty limit
+    const wanted = policeRun(4, (x) => { x.player.credits = 90000; x.player.legal[OWNER] = { fine: 0, bounty: 4000, crimes: 2, last: x.day }; });
+    assert.equal(wanted.convo.vars.bribeCostWanted, ST.law.bribeCost(wanted.w, OWNER, 0));
+    assert.equal(bribeOf(wanted).enabled, true);
+    const big = policeRun(5, (x) => { x.player.legal[OWNER] = { fine: 0, bounty: 12000, crimes: 2, last: x.day }; });
+    assert.ok(!bribeOf(big), 'no bribe above 10 000');
+    assert.ok(EN_D['startrader.dlg.hint.no_bribe']);
+});
+
+await check('polish-collateral-frozen-and-text', () => {
+    const w = worldWith('sparrow', (x) => { x.player.credits = 500000; });
+    const q = findOffer(w, (x) => x.type === 'smuggling_run' || x.type === 'blockade_run');
+    assert.ok(q, 'a collateral job is offered');
+    const offered = q.mission.data.collateral;
+    assert.ok(offered > 0);
+    // a price jump between offer and accept does not change it
+    const dest = ST.galaxy.dockables(GAL.systems[ST.galaxy.parseId(q.mission.to).s])[0];
+    w.known[G] = w.known[G] || { visited: [], prices: {} };
+    w.known[G].prices = w.known[G].prices || {};
+    w.known[G].prices[dest.id] = { day: w.day, buy: {}, sell: { [q.mission.cargo]: 90000 } };
+    const m = accepted(w, q.dock, q.mission);
+    assert.equal(m.data.collateral, offered, 'frozen at the offer');
+    assert.equal(ST.missions.describe(w, m).collateral, offered);
+    assert.ok(/charged if the job fails/.test(EN_D['startrader.mission.ui.collateral']));
+    assert.ok(!/cargo is lost|Losing the cargo/.test(EN_D['startrader.mission.smuggling_run.brief'] + EN_D['startrader.mission.blockade_run.brief']));
+});
+
+await check('polish-blockade-destinations-never-refuse', () => {
+    let seen = 0;
+    for (let n = 0; n < 6; n++) {
+        const w = worldWith('bastion', (x) => { x.player.credits = 900000; });
+        // everybody dislikes the captain a little: hostile standing closes some ports
+        MAJORS.forEach((k, i) => ST.player.setRep(w, k, i % 2 ? -70 : 10 + 5 * n));
+        MAJORS.forEach((x) => MAJORS.forEach((y) => { if (idx(x) < idx(y)) declareWar(w, x, y); }));
+        const docks = SERVICED.filter((d) => d.services.admin);
+        for (let k = 0; k < 6; k++) {
+            docks.forEach((d) => {
+                ST.missions.board(w, d).filter((m) => m.type === 'blockade_run').forEach((m) => {
+                    seen += 1;
+                    assert.equal(ST.law.canDock(w, dockById(m.to)).ok, true, 'blockade destination ' + m.to + ' accepts the captain');
+                });
+            });
+            w.day += 5;
+        }
+    }
+    assert.ok(seen > 0, 'blockade offers were checked: ' + seen);
 });
 
 summary();

@@ -26,7 +26,7 @@
   "startrader.map.gate_to": "Tor nach {galaxy}",
   "startrader.map.gate_pass": "Dein Torpass ist gültig",
   "startrader.map.gate_fee": "Torgebühr {fee}",
-  "startrader.map.gate_note": "Ein Sprungtor. Docke im Flug daran an, um in eine andere Galaxie zu wechseln.",
+  "startrader.map.gate_note": "Ein Sprungtor. Flieg auf 600 Einheiten heran, langsamer als 120 Einheiten pro Sekunde, und drücke J. Die Gebühr beträgt 400 bis 900 Credits, außer du besitzt einen Torpass.",
   "startrader.map.route": "{jumps} Sprünge, {days} T, Treibstoff {fuel}",
   "startrader.map.route_fuel": "Dein Tank reicht nicht für die ganze Strecke. Tanke unterwegs nach.",
   "startrader.map.no_route": "Mit diesem Schiff gibt es keine Route dorthin.",

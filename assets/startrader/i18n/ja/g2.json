@@ -80,14 +80,14 @@
   "startrader.admin.claimed": "賞金{count}件、合計{amount}を受け取りました。",
   "startrader.admin.no_claims": "ここで受け取れる賞金はありません。",
   "startrader.admin.marque": "私掠免許",
-  "startrader.admin.marque_note": "免許があれば、この勢力と交戦中の敵の船を、その法を破らずに攻撃できます。",
+  "startrader.admin.marque_note": "免許があれば、この勢力の敵の船を、その法を破らずに攻撃できます。この派閥での評判が20以上で、前科がないことが必要です。価格は5,000から評判1ポイントにつき30を引いた額で、最低2,000です。",
   "startrader.admin.marque_vs": "{faction}への私掠免許",
   "startrader.admin.marque_held": "所持中",
   "startrader.admin.marque_bought": "{faction}への私掠免許が発行されました。",
   "startrader.admin.no_war": "この勢力は交戦中でないため、免許は発行されていません。",
   "startrader.admin.buy": "購入",
   "startrader.admin.insure": "保険",
-  "startrader.admin.insure_note": "船を失った場合、保険により、同じ級の船体が標準装備つきで支給されます。",
+  "startrader.admin.insure_note": "ふつうかむずかしいで、脱出ポッドがある場合のみ支払われます：保険が有効なら、ポッドが装備つきの同じ船体であなたを連れ戻します。",
   "startrader.admin.insured": "{amount}で契約しました。",
   "startrader.admin.insured_until": "{date}まで加入",
   "startrader.admin.gate": "ゲート通行証",
@@ -145,5 +145,7 @@
   "startrader.admin.rate_drv_notoriety": "悪名",
   "startrader.admin.rate_moves": "ここで借りると、借金全額がこの銀行に移ります。",
   "startrader.admin.refinance": "ここで借り換え",
-  "startrader.admin.refinanced": "借金をこの銀行に移しました（1日 {pct} %）。"
+  "startrader.admin.refinanced": "借金をこの銀行に移しました（1日 {pct} %）。",
+  "startrader.admin.loan_move_title": "負債を移しますか？",
+  "startrader.admin.loan_move_confirm": "ここで借りると、負債全体{debt}がこの銀行に移ります。金利は1日{pct} %で、現在の{old} %より高くなります。それでも借りますか？"
 }

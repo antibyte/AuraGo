@@ -151,13 +151,13 @@
   "startrader.status.noto_tier_1": "Γνωστός",
   "startrader.status.noto_tier_2": "Διαβόητος",
   "startrader.status.noto_tier_3": "Περιβόητος",
-  "startrader.status.noto_fx_pirates": "Οι πειρατές το ξανασκέφτονται: +{n} %",
+  "startrader.status.noto_fx_pirates": "Οι πειρατές εκτιμούν τη δύναμή σου υψηλότερα: +{n} %",
   "startrader.status.noto_fx_toll": "Πειρατικά διόδια: -{n} %",
-  "startrader.status.noto_fx_bluff": "Το μπλόφα στους πειρατές πετυχαίνει: +{n} %",
-  "startrader.status.noto_fx_traders": "Οι έμποροι υποχωρούν: +{n} %",
+  "startrader.status.noto_fx_bluff": "Η μπλόφα στους πειρατές πιάνει: +{n} βαθμοί",
+  "startrader.status.noto_fx_traders": "Οι έμποροι υποχωρούν: +{n} βαθμοί",
   "startrader.status.noto_fx_fence": "Οι ρεσεπτάδες πληρώνουν περισσότερο για κλεμμένα εμπορεύματα στο πίσω δωμάτιο: +{n} %",
-  "startrader.status.noto_fx_police": "Η αστυνομία σαρώνει συχνότερα: +{n} %",
-  "startrader.status.noto_fx_hunters": "Κυνηγοί επικηρυγμένων όταν σε καταζητούν: x{n}",
+  "startrader.status.noto_fx_police": "Η αστυνομία σαρώνει περισσότερο: +{n} βαθμοί",
+  "startrader.status.noto_fx_hunters": "Κυνηγοί επικηρύξεων όταν σε καταζητούν: ×{n}",
   "startrader.status.noto_fx_hunters_offender": "Κυνηγοί επικηρυγμένων μπορεί να έρθουν και για έναν παραβάτη",
   "startrader.status.noto_fx_loans": "Τα δάνεια κοστίζουν περισσότερο: +{n} %",
   "startrader.status.net_worth": "Καθαρή περιουσία",
@@ -179,5 +179,8 @@
   "startrader.status.goals_tip_buy": "Καρτέλα Αγορά, πλήκτρο 1.",
   "startrader.status.goals_tip_plan": "Χάρτης άστρων, πλήκτρο 6: διάλεξε προορισμό.",
   "startrader.status.goals_tip_land": "L απογειώνει, P γρήγορο ταξίδι, L προσγειώνει.",
-  "startrader.status.goals_tip_sell": "Πούλα εκεί που η τιμή είναι υψηλότερη."
+  "startrader.status.goals_tip_sell": "Πούλα εκεί που η τιμή είναι υψηλότερη.",
+  "startrader.status.noto_adv": "Πλεονεκτήματα",
+  "startrader.status.noto_dis": "Μειονεκτήματα",
+  "startrader.status.bounty_bonus": "Οι επικηρύξεις πληρώνουν +{n} %"
 }

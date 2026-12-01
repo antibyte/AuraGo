@@ -151,7 +151,8 @@
         m.data.accepted = world.day;
         if (GIVEN_TYPES.indexOf(m.type) >= 0 && m.cargo) {
             m.data.given = ST.player.addCargo(world, m.cargo, m.qty, 0, 0, { mission: m.id });
-            m.data.collateral = round10(1.5 * m.data.given * Math.max(ST.goods.get(m.cargo).base, bestPrice(world, m.cargo)));
+            // the collateral is frozen at the offer; only a job without one (a granted job) is priced now
+            if (!(m.data.collateral > 0)) m.data.collateral = round10(1.5 * m.data.given * Math.max(ST.goods.get(m.cargo).base, bestPrice(world, m.cargo)));
         }
         if (m.type === 'privateer' && !(world.player.marque && world.player.marque[m.faction])) {
             if (!world.player.marque) world.player.marque = {};

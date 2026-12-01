@@ -78,5 +78,7 @@
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
   "startrader.hud.nav_jump_clear": "{dist}后可跳跃",
-  "startrader.hud.nav_ship": "遇险船"
+  "startrader.hud.nav_ship": "遇险船",
+  "startrader.hud.nav_rescue_slow": "减速到{speed} u/s以下以接船员上船",
+  "startrader.hud.jump_ready": "跳跃 [J] · {name}"
 }

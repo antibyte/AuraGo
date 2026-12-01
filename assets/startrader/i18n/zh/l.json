@@ -15,6 +15,9 @@
   "startrader.flow.otherWindow": "StarTrader已在另一个窗口中运行",
   "startrader.flow.otherWindowHint": "两个窗口会互相覆盖对方的存档。请关闭另一个窗口，或切回那个窗口。",
   "startrader.flow.otherWindowShow": "显示那个窗口",
-  "startrader.flow.noCourseHint": "未设定航线。请在星图(M)上规划，或按P快速旅行到本地的港口。",
-  "startrader.flow.missionFailed": "任务失败：{title}"
+  "startrader.flow.noCourseHint": "尚未设定航线。请在星图 (M) 上规划一条，或在星系图 (M) 上选一个港口并按P。",
+  "startrader.flow.missionFailed": "任务失败：{title}",
+  "startrader.flow.courseHint": "P飞向跳跃点，J进行跳跃。",
+  "startrader.flow.arrived": "已抵达{system}。",
+  "startrader.flow.arrivedCourse": "已抵达{system}。航线完成。在星系图 (M) 上选一个港口，然后按P飞过去。"
 }

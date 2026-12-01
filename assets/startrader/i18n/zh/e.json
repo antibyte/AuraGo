@@ -79,5 +79,11 @@
   "startrader.sim.rescue.done": "船员已获救。+{cr}",
   "startrader.sim.rescue.trap": "是陷阱！",
   "startrader.sim.rescue.left": "你把遇险船只抛在了身后。",
-  "startrader.sim.travel.enc.hunter": "遭到拦截：赏金猎人！"
+  "startrader.sim.travel.enc.hunter": "遭到拦截：赏金猎人！",
+  "startrader.sim.travel.log.pirate": "快速旅行：海盗把我拖出了航程。",
+  "startrader.sim.travel.log.police": "快速旅行：警察巡逻队拦下我进行扫描。",
+  "startrader.sim.travel.log.trader": "快速旅行：一名商人呼叫我，我退出了航程。",
+  "startrader.sim.travel.log.distress": "快速旅行：收到求救信号，我退出了航程。",
+  "startrader.sim.travel.log.derelict": "快速旅行：在一艘废弃船旁，我退出了航程。",
+  "startrader.sim.travel.log.hunter": "快速旅行：一名赏金猎人把我拖出了航程。"
 }

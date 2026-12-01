@@ -151,13 +151,13 @@
   "startrader.status.noto_tier_1": "Connu",
   "startrader.status.noto_tier_2": "Notoire",
   "startrader.status.noto_tier_3": "Tristement célèbre",
-  "startrader.status.noto_fx_pirates": "Les pirates y réfléchissent à deux fois : +{n} %",
+  "startrader.status.noto_fx_pirates": "Les pirates te jugent plus fort : +{n} %",
   "startrader.status.noto_fx_toll": "Péages pirates : -{n} %",
-  "startrader.status.noto_fx_bluff": "Le bluff face aux pirates marche mieux : +{n} %",
-  "startrader.status.noto_fx_traders": "Les marchands cèdent : +{n} %",
+  "startrader.status.noto_fx_bluff": "Bluffer les pirates marche : +{n} points",
+  "startrader.status.noto_fx_traders": "Les marchands cèdent : +{n} points",
   "startrader.status.noto_fx_fence": "Les receleurs paient plus cher la marchandise volée dans l'arrière-boutique : +{n} %",
-  "startrader.status.noto_fx_police": "La police scanne plus souvent : +{n} %",
-  "startrader.status.noto_fx_hunters": "Chasseurs de primes quand tu es recherché : x{n}",
+  "startrader.status.noto_fx_police": "La police scanne plus : +{n} points",
+  "startrader.status.noto_fx_hunters": "Chasseurs de primes quand tu es recherché : ×{n}",
   "startrader.status.noto_fx_hunters_offender": "Des chasseurs de primes peuvent aussi venir pour un contrevenant",
   "startrader.status.noto_fx_loans": "Les prêts coûtent plus cher : +{n} %",
   "startrader.status.net_worth": "Patrimoine",
@@ -179,5 +179,8 @@
   "startrader.status.goals_tip_buy": "Onglet Marché, touche 1.",
   "startrader.status.goals_tip_plan": "Carte stellaire, touche 6 : choisis une destination.",
   "startrader.status.goals_tip_land": "L décolle, P voyage rapide, L atterrit.",
-  "startrader.status.goals_tip_sell": "Vends là où le prix est plus élevé."
+  "startrader.status.goals_tip_sell": "Vends là où le prix est plus élevé.",
+  "startrader.status.noto_adv": "Avantages",
+  "startrader.status.noto_dis": "Inconvénients",
+  "startrader.status.bounty_bonus": "Les primes paient +{n} %"
 }

@@ -79,5 +79,11 @@
   "startrader.sim.rescue.done": "Mannskap reddet. +{cr}",
   "startrader.sim.rescue.trap": "Det var en felle!",
   "startrader.sim.rescue.left": "Du forlot det havarerte skipet.",
-  "startrader.sim.travel.enc.hunter": "Stoppet: en dusørjeger!"
+  "startrader.sim.travel.enc.hunter": "Stoppet: en dusørjeger!",
+  "startrader.sim.travel.log.pirate": "Hurtigreise: pirater dro meg ut av reisen.",
+  "startrader.sim.travel.log.police": "Hurtigreise: en politipatrulje stoppet meg for en skanning.",
+  "startrader.sim.travel.log.trader": "Hurtigreise: en handelsmann ropte på meg, og jeg forlot reisen.",
+  "startrader.sim.travel.log.distress": "Hurtigreise: jeg forlot reisen ved et nødrop.",
+  "startrader.sim.travel.log.derelict": "Hurtigreise: jeg forlot reisen ved siden av et vrak.",
+  "startrader.sim.travel.log.hunter": "Hurtigreise: en dusørjeger dro meg ut av reisen."
 }

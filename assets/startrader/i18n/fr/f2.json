@@ -86,8 +86,9 @@
   "startrader.hub.step.sell": "Vends les biens avec profit",
   "startrader.hub.nextStep": "Ensuite : {step}",
   "startrader.hub.noCourse": "Aucun cap · Carte stellaire (6)",
-  "startrader.market.marginTip": "Profit par unité en vendant à {place}",
+  "startrader.market.marginTip": "Profit par unité en vendant à {place} (vu {ago})",
   "startrader.market.cheapest": "Moins cher vu : {cr} à {place} ({ago})",
   "startrader.market.haggleDone": "Tu ne peux marchander chaque bien qu’une fois par visite.",
-  "startrader.market.tankFull": "Le réservoir est plein."
+  "startrader.market.tankFull": "Le réservoir est plein.",
+  "startrader.market.oldPrice": "ancien"
 }

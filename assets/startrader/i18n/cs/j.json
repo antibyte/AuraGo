@@ -78,5 +78,7 @@
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
   "startrader.hud.nav_jump_clear": "Volno ke skoku za {dist}",
-  "startrader.hud.nav_ship": "Postižená loď"
+  "startrader.hud.nav_ship": "Postižená loď",
+  "startrader.hud.nav_rescue_slow": "Zpomal pod {speed} u/s a vezmi posádku na palubu",
+  "startrader.hud.jump_ready": "SKOK [J] · {name}"
 }

@@ -80,14 +80,14 @@
   "startrader.admin.claimed": "Löste in {count} dusörer värda {amount}.",
   "startrader.admin.no_claims": "Inga dusörer att lösa in här.",
   "startrader.admin.marque": "Kaperbrev",
-  "startrader.admin.marque_note": "Ett kaperbrev låter dig angripa skepp från en fiende i krig med den här makten utan att bryta mot dess lag.",
+  "startrader.admin.marque_note": "Ett kaperbrev låter dig angripa skepp som tillhör en fiende till denna makt utan att bryta mot dess lag. Du behöver anseende 20 eller bättre och ett rent rulleblad hos denna fraktion. Priset är 5 000 minus 30 per anseendepoäng, minst 2 000.",
   "startrader.admin.marque_vs": "Kaperbrev mot {faction}",
   "startrader.admin.marque_held": "Innehas",
   "startrader.admin.marque_bought": "Kaperbrev mot {faction} utfärdat.",
   "startrader.admin.no_war": "Den här makten är inte i krig, så inga kaperbrev erbjuds.",
   "startrader.admin.buy": "Köp",
   "startrader.admin.insure": "Försäkring",
-  "startrader.admin.insure_note": "Om ditt skepp går förlorat ger försäkringen dig ett skrov av samma klass med dess standardmonteringar.",
+  "startrader.admin.insure_note": "Betalar bara ut med en livkapsel på Normal eller Svår: Kapseln för dig tillbaka i samma skrov med dess monteringar, om försäkringen gäller.",
   "startrader.admin.insured": "Försäkring tecknad för {amount}.",
   "startrader.admin.insured_until": "Försäkrad till {date}",
   "startrader.admin.gate": "Portpass",
@@ -145,5 +145,7 @@
   "startrader.admin.rate_drv_notoriety": "dåligt rykte",
   "startrader.admin.rate_moves": "Tar du lån här flyttas hela din skuld till den här banken.",
   "startrader.admin.refinance": "Refinansiera här",
-  "startrader.admin.refinanced": "Skulden flyttad till den här banken med {pct} % per dag."
+  "startrader.admin.refinanced": "Skulden flyttad till den här banken med {pct} % per dag.",
+  "startrader.admin.loan_move_title": "Flytta din skuld?",
+  "startrader.admin.loan_move_confirm": "Om du lånar här flyttas hela din skuld på {debt} till den här banken. Den tar {pct} % per dag, mer än dina nuvarande {old} %. Låna ändå?"
 }

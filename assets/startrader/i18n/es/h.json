@@ -26,7 +26,7 @@
   "startrader.map.gate_to": "Puerta a {galaxy}",
   "startrader.map.gate_pass": "Tu pase de puerta es válido",
   "startrader.map.gate_fee": "Tasa de puerta {fee}",
-  "startrader.map.gate_note": "Una puerta de salto. Atraca en ella en vuelo para cruzar a otra galaxia.",
+  "startrader.map.gate_note": "Una puerta de salto. Acércate a menos de 600 unidades, a menos de 120 unidades por segundo, y pulsa J. La tarifa es de 400 a 900 créditos, salvo que tengas un pase de puerta.",
   "startrader.map.route": "{jumps} saltos, {days} d, comb. {fuel}",
   "startrader.map.route_fuel": "Tus depósitos no te llevan hasta el final. Reposta por el camino.",
   "startrader.map.no_route": "No hay ruta hasta allí con esta nave.",

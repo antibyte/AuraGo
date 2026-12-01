@@ -235,13 +235,18 @@ await check('world-launch-land', () => {
             assert.equal(r.deny.key, 'startrader.law.deny.hostile');
         });
         eq(w, before, 'a refusal changes nothing');
-        // haggled resets only on a later day
+        // haggled resets on every new docking (H8): a second visit on the same day can haggle again
         ST.world.land(w, null, home);
-        eq(w.merchants[home].haggled, { water: 1 }, 'same day keeps the haggle');
-        ST.world.launch(w);
+        eq(w.merchants[home].haggled, {}, 'a new docking resets the haggle');
+        w.merchants[home].haggled = { water: -1 };
+        // the captain stays docked: the day changes, the record is dead for readers and the next write starts fresh
+        w.merchants[home].haggledDay = Math.floor(w.day);
         w.day += 2;
-        ST.world.land(w, null, home);
-        eq(w.merchants[home].haggled, {}, 'a later day resets it');
+        assert.equal(ST.economy.market(w, ST.world.dock(w)).goods.water.haggled, null, 'a later day while docked reads as not haggled');
+        ST.npc.setMood(w, home, 0);
+        eq(w.merchants[home].haggled, {}, 'a later day while docked resets the record');
+        assert.equal(w.merchants[home].haggledDay, Math.floor(w.day));
+        ST.world.launch(w);
         ST.world.launch(w);
         assert.equal(ST.world.land(w, null, 'g27-s9999-b0').reason, 'invalid');
     });
@@ -427,7 +432,9 @@ await check('world-death-difficulty', () => {
         const rp = ST.world.death(pod, null);
         assert.equal(rp.outcome, 'pod');
         assert.equal(pod.player.ship.hull, 'mule');
-        eq(pod.player.ship.fit, H.get('mule').fit0, 'an insured hull comes back with the default fit');
+        const fitted = ST.util.deepCopy(pod.player.ship.fit);
+        assert.equal(fitted.primary[0], null);
+        eq(pod.player.ship.fit, fitted, 'an insured hull comes back with its fittings (H3)');
         assert.equal(pod.player.insurance, 0);
         assert.equal(pod.loc.dock, pod.flags.lastDock);
         assert.equal(pod.day, day0 + 2);
@@ -629,13 +636,38 @@ await check('player-ops-reasons', () => {
     const noOffice = synth(A, { services: Object.assign({}, A.services, { admin: false }) });
     assert.equal(reason(ST.player.insure(UNDOCKED(), A)), 'not_docked');
     assert.equal(reason(ST.player.insure(adm, noOffice)), 'service');
+    // the policy is only sold where it pays: Normal or Hard and an escape pod fitted (the core refuses otherwise)
+    adm.player.credits = 1e6;
+    const noPod = jsonClone(adm);
+    assert.equal(noPod.settings.difficulty, 'normal');
+    assert.equal(ST.player.insureBlock(noPod), 'insure_pod');
+    { const r = ST.player.insure(noPod, A); eq({ ok: r.ok, reason: r.reason, paid: r.paid }, { ok: false, reason: 'insure_pod', paid: 0 }, 'no escape pod: refused'); }
+    assert.equal(noPod.player.credits, 1e6, 'a refused policy charges nothing');
+    assert.equal(noPod.player.insurance, adm.player.insurance);
+    ST.ships.fit(adm.player.ship, 'utility', 0, 'escape_pod');
+    const easyW = jsonClone(adm);
+    easyW.settings.difficulty = 'easy';
+    { const r = ST.player.insure(easyW, A); eq({ ok: r.ok, reason: r.reason, paid: r.paid }, { ok: false, reason: 'insure_easy', paid: 0 }, 'Easy: refused'); }
+    assert.equal(easyW.player.credits, 1e6, 'a refused policy charges nothing');
+    assert.equal(easyW.player.insurance, adm.player.insurance);
     adm.player.credits = 10;
     assert.equal(reason(ST.player.insure(adm, A)), 'no_credits');
     adm.player.credits = 1e6;
     const ins = ST.player.insure(adm, A);
     eq({ ok: ins.ok, paid: ins.paid, until: ins.until }, { ok: true, paid: ST.player.insuranceCost(adm), until: adm.day + 30 });
     assert.equal(ST.player.insure(adm, A).until, adm.day + 60, 'a second policy extends the first');
-    assert.equal(ST.player.insuranceCost(adm), Math.max(200, Math.round(0.05 * H.listPrice('sparrow'))));
+    let insured = H.listPrice('sparrow');
+    ST.ships.fittedItems(adm.player.ship).forEach((e) => { insured += e.item.price; });
+    assert.equal(ST.player.insuranceCost(adm), Math.max(200, Math.round(0.05 * insured)), 'premium covers hull and fittings (H3)');
+    adm.settings.difficulty = 'easy';
+    assert.equal(ST.player.insureBlock(adm), 'insure_easy');
+    adm.settings.difficulty = 'normal';
+    assert.equal(ST.player.insureBlock(adm), null, 'Normal with an escape pod fitted: the policy pays');
+    assert.equal(ST.player.insureBlock(noPod), 'insure_pod', 'Normal without an escape pod');
+    const limRes = ST.player.loan(adm, 1e9 | 0);
+    assert.equal(limRes.reason, 'limit');
+    eq(limRes.params, { limit: { cr: ST.player.loanLimit(adm) } }, 'the limit travels with the refusal (H4)');
+    assert.equal(ST.player.charterDock(adm).id, adm.loc.dock, 'charter conditions follow the current dock (H5)');
     const lowAdmin = synth(A, { tech: 3 });
     assert.equal(reason(ST.player.buyGatePass(adm, noOffice)), 'service');
     assert.equal(reason(ST.player.buyGatePass(adm, lowAdmin)), 'tech');
@@ -1379,6 +1411,7 @@ await check('review-insurance-survives-save', () => {
     const A = ST.world.dock(adm);
     adm.day = 3300;
     adm.player.credits = 1e6;
+    ST.ships.fit(adm.player.ship, 'utility', 0, 'escape_pod');
     ST.player.insure(adm, A);
     ST.player.insure(adm, A);
     assert.equal(adm.player.insurance, 3360);
@@ -1582,7 +1615,8 @@ await check('loan-interest-uses-variable-rate', () => {
     assert.equal(res.wholeDays, 1);
     assert.equal(Math.floor(w.day), day + 1);
     assert.equal(w.player.debt, 100000 + Math.floor(100000 * rate / 100 + 1e-9), 'one day at the quoted rate, whole credits only');
-    assert.notEqual(rate, ST.player.K.INTEREST * 100, 'not the old fixed rate');
+    assert.notEqual(rate, 0.4, 'not the old fixed rate');
+    assert.equal(ST.player.K.INTEREST, undefined, 'the dead constant is gone (H4)');
     // a thousand credits over 100 days grow by the compounded amount, within one credit (the carry keeps the fractions)
     const v = jsonClone(base);
     ST.world.diplo(v, 27).wars = [];

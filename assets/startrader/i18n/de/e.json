@@ -79,5 +79,11 @@
   "startrader.sim.rescue.done": "Besatzung gerettet. +{cr}",
   "startrader.sim.rescue.trap": "Es war eine Falle!",
   "startrader.sim.rescue.left": "Du hast das havarierte Schiff zurückgelassen.",
-  "startrader.sim.travel.enc.hunter": "Abgefangen: ein Kopfgeldjäger!"
+  "startrader.sim.travel.enc.hunter": "Abgefangen: ein Kopfgeldjäger!",
+  "startrader.sim.travel.log.pirate": "Schnellreise: Piraten haben mich aus der Reise gerissen.",
+  "startrader.sim.travel.log.police": "Schnellreise: Eine Polizeipatrouille hat mich für einen Scan gestoppt.",
+  "startrader.sim.travel.log.trader": "Schnellreise: Ein Händler hat mich angefunkt, und ich habe die Reise verlassen.",
+  "startrader.sim.travel.log.distress": "Schnellreise: Bei einem Notruf habe ich die Reise verlassen.",
+  "startrader.sim.travel.log.derelict": "Schnellreise: Neben einem Wrack habe ich die Reise verlassen.",
+  "startrader.sim.travel.log.hunter": "Schnellreise: Ein Kopfgeldjäger hat mich aus der Reise gerissen."
 }

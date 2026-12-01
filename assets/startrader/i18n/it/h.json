@@ -26,7 +26,7 @@
   "startrader.map.gate_to": "Portale per {galaxy}",
   "startrader.map.gate_pass": "Il tuo lasciapassare è valido",
   "startrader.map.gate_fee": "Pedaggio {fee}",
-  "startrader.map.gate_note": "Un portale di salto. Attracca in volo per passare in un'altra galassia.",
+  "startrader.map.gate_note": "Un portale di salto. Avvicinati a meno di 600 unità, a meno di 120 unità al secondo, e premi J. La tariffa è di 400-900 crediti, a meno che tu abbia un lasciapassare del portale.",
   "startrader.map.route": "{jumps} salti, {days} g, carb. {fuel}",
   "startrader.map.route_fuel": "I tuoi serbatoi non bastano per tutto il viaggio. Fai rifornimento lungo la rotta.",
   "startrader.map.no_route": "Nessuna rotta fin là con questa nave.",

@@ -1585,4 +1585,16 @@ await check('eco-cantina-route-one', () => {
     assert.ok(g2['startrader.cantina.route'].includes('jumps'));
 });
 
+await check('merchant-greeting-first-meeting', () => {
+    // H9: the plain greeting is also the first one a new career hears, so no variant may claim an earlier meeting
+    const frag = readFragment('c');
+    const greets = Object.keys(frag).filter((k) => /^startrader\.npc\.merchant\.greet\.[a-z]+\.\d$/.test(k));
+    assert.ok(greets.length >= 18);
+    greets.forEach((k) => assert.ok(!/\bagain\b|\bback\b/i.test(frag[k]), 'returning-visitor wording in ' + k));
+    const g2 = readFragment('g2');
+    assert.match(g2['startrader.admin.insure_note'], /escape pod/);
+    assert.match(g2['startrader.admin.marque_note'], /standing 20/);
+    assert.match(frag['startrader.reason.limit'], /\{limit\}/);
+});
+
 summary();

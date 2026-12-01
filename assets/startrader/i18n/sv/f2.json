@@ -86,8 +86,9 @@
   "startrader.hub.step.sell": "Sälj varor med vinst",
   "startrader.hub.nextStep": "Nästa: {step}",
   "startrader.hub.noCourse": "Ingen kurs satt · Stjärnkarta (6)",
-  "startrader.market.marginTip": "Vinst per enhet vid försäljning i {place}",
+  "startrader.market.marginTip": "Vinst per enhet vid försäljning i {place} (sett {ago})",
   "startrader.market.cheapest": "Billigast sett: {cr} i {place} ({ago})",
   "startrader.market.haggleDone": "Du kan bara pruta om varje vara en gång per besök.",
-  "startrader.market.tankFull": "Tanken är full."
+  "startrader.market.tankFull": "Tanken är full.",
+  "startrader.market.oldPrice": "gammal"
 }

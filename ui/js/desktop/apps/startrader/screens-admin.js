@@ -157,7 +157,7 @@
             insurance: { active: active, until: active ? until : null, price: prices.insurance },
             marque: marqueRows(world, dock, owner),
             gate: { owned: !!(player.passes && player.passes.gate), price: prices.gatePass },
-            charter: { price: prices.charter, affordable: !!priced && (player.credits | 0) >= prices.charter, checks: dock ? ST.player.charterChecks(world, dock) : [] },
+            charter: { price: prices.charter, affordable: !!priced && (player.credits | 0) >= prices.charter, checks: dock ? ST.player.charterChecks(world, ST.player.charterDock(world) || dock) : [] },
             prices: prices,
             forgeKey: forgeKey,
             forge: { available: !!quote.available, cost: quote.cost | 0 },
@@ -443,15 +443,31 @@
 
         function pct(v) { return ST.util.round(v, 2).toFixed(2); }
 
+        function doLoan(n) {
+            const res = ST.player.loan(ctx.world(), n);
+            done(res, 'startrader.admin.loaned', { amount: { cr: n } }, 'buy', 'admin', { ok: 'loan_ok', fail: 'loan_refused' });
+        }
+
+        // Borrowing moves the whole debt here; at a dearer bank than the current lender that is asked first.
+        function borrow(n, b) {
+            if (!(b.debt > 0 && b.moves && b.rateNow !== null && b.rateHere > b.rateNow)) {
+                doLoan(n);
+                return;
+            }
+            const sig = buildAc.signal;
+            G().confirm(ctx, 'startrader.admin.loan_move_title', fill('startrader.admin.loan_move_confirm', {
+                debt: { cr: b.debt }, old: pct(b.rateNow), pct: pct(b.rateHere)
+            })).then(function (yes) {
+                if (yes && !sig.aborted) doLoan(n);
+            });
+        }
+
         function bankCard(m) {
             const b = m.bank;
             const loans = LOANS.map(function (n) {
                 return kit.button({
                     label: credits(n), kind: 'secondary', size: 'sm', disabled: n > b.loanLimit,
-                    onClick: function () {
-                        const res = ST.player.loan(ctx.world(), n);
-                        done(res, 'startrader.admin.loaned', { amount: { cr: n } }, 'buy', 'admin', { ok: 'loan_ok', fail: 'loan_refused' });
-                    }
+                    onClick: function () { borrow(n, b); }
                 });
             });
             const cap = Math.min(b.debt, b.credits);
@@ -561,6 +577,12 @@
                 kit.button({
                     labelKey: 'startrader.admin.insure', kind: 'primary', size: 'sm', disabled: ins.active,
                     onClick: function () {
+                        // locked, it stays clickable and says why a policy would not help
+                        const block = ST.player.insureBlock(ctx.world());
+                        if (block) {
+                            kit.toast(G().reasonText(ctx, block), 'warn');
+                            return;
+                        }
                         const res = ST.player.insure(ctx.world(), ctx.dock());
                         done(res, 'startrader.admin.insured', { amount: { cr: (res && res.paid) | 0 } }, 'buy', 'admin');
                     }

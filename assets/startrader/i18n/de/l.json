@@ -15,6 +15,9 @@
   "startrader.flow.otherWindow": "StarTrader läuft bereits in einem anderen Fenster",
   "startrader.flow.otherWindowHint": "Zwei Fenster würden gegenseitig ihre Spielstände überschreiben. Schließe das andere Fenster oder wechsle zu ihm zurück.",
   "startrader.flow.otherWindowShow": "Dieses Fenster zeigen",
-  "startrader.flow.noCourseHint": "Kein Kurs gesetzt. Plane einen auf der Sternkarte (M) oder reise mit P schnell zu einem Hafen hier.",
-  "startrader.flow.missionFailed": "Auftrag gescheitert: {title}"
+  "startrader.flow.noCourseHint": "Kein Kurs gesetzt. Plane einen auf der Sternenkarte (M) oder wähle einen Hafen auf der Systemkarte (M) und drücke P.",
+  "startrader.flow.missionFailed": "Auftrag gescheitert: {title}",
+  "startrader.flow.courseHint": "P fliegt zum Sprungpunkt, J springt.",
+  "startrader.flow.arrived": "In {system} angekommen.",
+  "startrader.flow.arrivedCourse": "In {system} angekommen. Kurs abgeschlossen. Wähle einen Hafen auf der Systemkarte (M), dann fliegt P dorthin."
 }

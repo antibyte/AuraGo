@@ -79,5 +79,11 @@
   "startrader.sim.rescue.done": "Bemanning gered. +{cr}",
   "startrader.sim.rescue.trap": "Het was een valstrik!",
   "startrader.sim.rescue.left": "Je liet het gestrande schip achter je.",
-  "startrader.sim.travel.enc.hunter": "Onderschept: een premiejager!"
+  "startrader.sim.travel.enc.hunter": "Onderschept: een premiejager!",
+  "startrader.sim.travel.log.pirate": "Snelreis: piraten trokken me uit de reis.",
+  "startrader.sim.travel.log.police": "Snelreis: een politiepatrouille stopte me voor een scan.",
+  "startrader.sim.travel.log.trader": "Snelreis: een handelaar riep me aan en ik verliet de reis.",
+  "startrader.sim.travel.log.distress": "Snelreis: ik verliet de reis bij een noodoproep.",
+  "startrader.sim.travel.log.derelict": "Snelreis: ik verliet de reis naast een wrak.",
+  "startrader.sim.travel.log.hunter": "Snelreis: een premiejager trok me uit de reis."
 }

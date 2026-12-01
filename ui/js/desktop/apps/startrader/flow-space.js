@@ -32,6 +32,7 @@
         let wasActive = true;
         let musicClock = 0;
         let watchBucket = -1;
+        const failToasted = new Set();
         let hyperToken = 0;
         let hyperState = null;
         let deathT = 0;
@@ -424,6 +425,7 @@
                 guard(() => {
                     const res = ST.missions.onEvent(world, ev);
                     if (res && Array.isArray(res.msgs)) res.msgs.forEach((m) => hudMsg(m, 'info'));
+                    toastSimFailures(world, res);
                 }, 'missions');
             }
             if (ev.type === 'hail' && ev.state === 'cancel') cancelComm();
@@ -488,6 +490,16 @@
             });
         }
 
+        // A mission that fails through a sim event (escort, passenger or rescue target destroyed) gets its toast and the error sound once.
+        function toastSimFailures(world, res) {
+            if (!res || !Array.isArray(res.changed) || !ST.missions || typeof ST.missions.describeTitle !== 'function') return;
+            ST.flowLogic.newFailures(res.changed, failToasted).forEach((m) => {
+                const title = ST.missions.describeTitle(world, m);
+                S.toast({ key: 'startrader.flow.missionFailed', params: { title: title } }, 'bad');
+                if (S.ctx.sfx) guard(() => S.ctx.sfx.play('error'), 'sfx');
+            });
+        }
+
         function flushClockNews() {
             const before = S.pendingDays > 0 ? missionSnapshot() : [];
             S.flushClock();
@@ -530,9 +542,11 @@
                 syncInput();
                 return;
             }
-            S.courseStep(world);
+            const courseResult = S.courseStep(world);
             const next = guard(() => ST.sim.create(world, { from: gate ? 'gate' : 'jump', fromS: fromS }), 'sim');
             if (!next) return;
+            // arrival: name the system; when the course ended here, say what comes next
+            guard(() => S.toast(ST.flowLogic.arrivalToast(courseResult, ST.world.system(world).name), 'info'), 'arrive');
             presetNav(next);
             S.gateOk = null;
             ac.showNews(jumped.news);

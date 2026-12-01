@@ -5,7 +5,7 @@
 
     const COMMON = ['credits', 'free', 'security', 'owner', 'ownerName', 'clan', 'lawKey', 'state', 'fine', 'bounty', 'repKey', 'rep',
         'ratio', 'lawful', 'entCargo', 'entCargoValue', 'hasEntCargo', 'npcFaction', 'lastOk', 'takenValue', 'mrole', 'settleCost', 'pBribe',
-        'bribeCost', 'bribeWanted', 'bribeCostWanted', 'forgedBounty', 'limit'];
+        'bribeCost', 'bribeWanted', 'bribeCostWanted', 'bribeElig', 'bribeOk', 'forgedBounty', 'limit'];
     const CR_VARS = ['toll', 'payoff', 'fine', 'bounty', 'bribeCost', 'bribeCostWanted', 'settleCost', 'scanFine', 'scanValue', 'bigBounty',
         'demandValue', 'offerPrice', 'helpReward', 'reward', 'survivorReward', 'drink', 'forgeCost', 'payAmount', 'entCargoValue',
         'robValue', 'takenValue', 'credits', 'forgedBounty', 'limit', 'fuelUnit', 'fuelTotal', 'fuelSomeTotal', 'fuelPaid'];
@@ -124,11 +124,11 @@
         const st = ST.law.status(world, key);
         const flagKey = 'forged.' + key;
         const forged = key && Object.prototype.hasOwnProperty.call(world.flags, flagKey) ? Number(world.flags[flagKey]) || 0 : 0;
+        const rb = ST.law.roadsideBribe(world, key, contrabandValue(world, key, jur.government));
         return {
             state: st.state, fine: st.fine, bounty: st.bounty, settleCost: st.fine + st.bounty, limit: ST.law.FUGITIVE_AT,
             pBribe: ST.law.bribeChance(jur.government, st.state, jur.security),
-            bribeCost: round10(Math.max(250, 0.4 * (contrabandValue(world, key, jur.government) + st.fine))),
-            bribeWanted: st.bounty <= 10000, bribeCostWanted: round10(0.5 * st.bounty), forgedBounty: forged
+            bribeCost: rb.cost, bribeWanted: st.bounty <= 10000, bribeCostWanted: rb.cost, bribeElig: rb.eligible, bribeOk: rb.ok, forgedBounty: forged
         };
     }
 
@@ -297,6 +297,7 @@
             v.payoff = round10(0.6 * b);
             v.mistaken = b < 500;
             v.pBluff = pBluffOf(v.ratio, npc ? npc.temper : '');
+            v.pFlee = clamp(fleeChanceOf(world, sim, ent) - 0.1, 0.05, 0.85); // hunters are persistent
         } else if (treeId === 'trader_greet') traderVars(world, sim, v, ent, npc, rng, hail);
         else if (treeId === 'distress') distressVars(world, v, hail, rng);
         else if (treeId === 'derelict') derelictVars(v, rng);
@@ -594,6 +595,7 @@
             const key = repTarget(convo, effect.who);
             if (key) { ST.player.addRep(world, key, effect.rep); touch(convo); }
         } else if (effect.lawCrime) applyCrime(world, convo, effect);
+        else if (effect.bribeMark) ST.law.markRoadsideBribe(world, v.lawKey);
         else if (effect.settle !== undefined) {
             ST.law.settle(world, v.lawKey, { mult: effect.settle, allowDebt: effect.debt === true, confiscate: true });
             touch(convo);

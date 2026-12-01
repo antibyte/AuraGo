@@ -32,7 +32,7 @@
   "startrader.reason.refused": "Dokking ble nektet.",
   "startrader.reason.done": "Allerede gjort.",
   "startrader.reason.debt": "Gjør opp gjelden først.",
-  "startrader.reason.limit": "Det er mer enn du har lov til å låne.",
+  "startrader.reason.limit": "Mer enn {limit} kan du ikke låne her.",
   "startrader.reason.livery": "Disse malingsfargene er ikke gyldige.",
   "startrader.reason.partial": "Bare deler av det kunne gjøres med kredittene dine.",
   "startrader.reason.mission_cargo": "Den lasten hører til et oppdrag og kan ikke selges.",
@@ -58,7 +58,7 @@
   "startrader.npc.merchant.greet.naive.2": "Hei der! Jeg tror prisene er greie, men spør meg om hva som helst.",
   "startrader.npc.merchant.greet.hothead.0": "Fatt deg i korthet eller stikk.",
   "startrader.npc.merchant.greet.hothead.1": "Hva vil du? Jeg har ikke hele dagen!",
-  "startrader.npc.merchant.greet.hothead.2": "Deg igjen? Greit. Si hva du trenger.",
+  "startrader.npc.merchant.greet.hothead.2": "En kunde til? Greit. Si hva du trenger.",
   "startrader.npc.merchant.greet.jovial.0": "Ha! En kunde! Kom nærmere, tilbudene er heite i dag.",
   "startrader.npc.merchant.greet.jovial.1": "Velkommen, velkommen! Forretningene går bra, og humøret også!",
   "startrader.npc.merchant.greet.jovial.2": "Se hvem som har kommet! La oss tjene litt penger sammen.",
@@ -313,8 +313,8 @@
   "startrader.npc.official.wanted.1": "Rullebladet ditt er et problem. Snakk med myndighetene.",
   "startrader.npc.official.loan_ok.0": "Lånet er innvilget. Merk deg renten.",
   "startrader.npc.official.loan_ok.1": "Midler overført. Renten løper daglig.",
-  "startrader.npc.official.loan_refused.0": "Søknaden din er avslått. Risikoen er for høy.",
-  "startrader.npc.official.loan_refused.1": "Intet lån til deg i dag. Forbedre anseelsen din først.",
+  "startrader.npc.official.loan_refused.0": "Søknaden din er avslått. Det er mer enn jeg kan låne deg.",
+  "startrader.npc.official.loan_refused.1": "Ingen lån til deg i dag. Be om mindre.",
   "startrader.npc.official.farewell.0": "Det var alt. God dag.",
   "startrader.npc.official.farewell.1": "Neste, vær så god.",
   "startrader.npc.official.farewell.2": "Kontoret takker. God dag.",
@@ -419,5 +419,7 @@
   "startrader.scenario.hunter.perk": "Smidig jager: etterlyste pirater har dusører du kan hente på administrasjonskontorene.",
   "startrader.scenario.pirate.name": "Pirat",
   "startrader.scenario.pirate.desc": "Raid konvoier og lev utenfor loven.",
-  "startrader.scenario.pirate.perk": "Raiderskrog og klananseelse, men en fraksjon vil allerede ha deg."
+  "startrader.scenario.pirate.perk": "Raiderskrog og klananseelse, men en fraksjon vil allerede ha deg.",
+  "startrader.reason.insure_easy": "Ikke nødvendig på Lett: skipet ditt leveres tilbake mot et gebyr.",
+  "startrader.reason.insure_pod": "Krever en redningskapsel."
 }

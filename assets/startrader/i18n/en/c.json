@@ -32,7 +32,7 @@
   "startrader.reason.refused": "Docking was refused.",
   "startrader.reason.done": "Already done.",
   "startrader.reason.debt": "Clear your debt first.",
-  "startrader.reason.limit": "That is more than you are allowed to borrow.",
+  "startrader.reason.limit": "The most you can borrow here is {limit}.",
   "startrader.reason.livery": "Those paint colours are not valid.",
   "startrader.reason.partial": "Only part of it could be done with your credits.",
   "startrader.reason.mission_cargo": "That cargo belongs to a mission and cannot be sold.",
@@ -58,7 +58,7 @@
   "startrader.npc.merchant.greet.naive.2": "Hi there! I think everything is priced okay, but ask me anything.",
   "startrader.npc.merchant.greet.hothead.0": "Make it quick or get out.",
   "startrader.npc.merchant.greet.hothead.1": "What do you want? I have not got all day!",
-  "startrader.npc.merchant.greet.hothead.2": "You again? Fine. Say what you need.",
+  "startrader.npc.merchant.greet.hothead.2": "Another customer? Fine. Say what you need.",
   "startrader.npc.merchant.greet.jovial.0": "Ha! A customer! Come closer, the deals are hot today.",
   "startrader.npc.merchant.greet.jovial.1": "Welcome, welcome! Business is good, so is my mood!",
   "startrader.npc.merchant.greet.jovial.2": "Look who has arrived! Let us make some money together.",
@@ -313,8 +313,8 @@
   "startrader.npc.official.wanted.1": "Your record is a problem. Speak to the authorities.",
   "startrader.npc.official.loan_ok.0": "The loan is approved. Mind the interest.",
   "startrader.npc.official.loan_ok.1": "Funds transferred. Interest runs daily.",
-  "startrader.npc.official.loan_refused.0": "Your request is denied. The risk is too high.",
-  "startrader.npc.official.loan_refused.1": "No loan for you today. Improve your standing first.",
+  "startrader.npc.official.loan_refused.0": "Your request is denied. That is more than I can lend you.",
+  "startrader.npc.official.loan_refused.1": "No loan for you today. Ask for less.",
   "startrader.npc.official.farewell.0": "That will be all. Good day.",
   "startrader.npc.official.farewell.1": "Next, please.",
   "startrader.npc.official.farewell.2": "The office thanks you. Good day.",
@@ -419,5 +419,7 @@
   "startrader.scenario.hunter.perk": "Agile fighter: wanted pirates carry bounties you can claim at admin offices.",
   "startrader.scenario.pirate.name": "Pirate",
   "startrader.scenario.pirate.desc": "Raid convoys and live outside the law.",
-  "startrader.scenario.pirate.perk": "Raider hull and clan standing, but one faction already wants you."
+  "startrader.scenario.pirate.perk": "Raider hull and clan standing, but one faction already wants you.",
+  "startrader.reason.insure_easy": "Not needed on Easy: your ship is returned for a fee.",
+  "startrader.reason.insure_pod": "Needs an escape pod."
 }

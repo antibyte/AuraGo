@@ -151,13 +151,13 @@
   "startrader.status.noto_tier_1": "知られた",
   "startrader.status.noto_tier_2": "悪名高い",
   "startrader.status.noto_tier_3": "札付き",
-  "startrader.status.noto_fx_pirates": "海賊がためらう：+{n} %",
+  "startrader.status.noto_fx_pirates": "海賊があなたを強いと見なす：+{n} %",
   "startrader.status.noto_fx_toll": "海賊の通行料：-{n} %",
-  "startrader.status.noto_fx_bluff": "海賊へのはったりが通じる：+{n} %",
-  "startrader.status.noto_fx_traders": "商人が折れる：+{n} %",
+  "startrader.status.noto_fx_bluff": "海賊へのはったりが通る：+{n}ポイント",
+  "startrader.status.noto_fx_traders": "商人が折れる：+{n}ポイント",
   "startrader.status.noto_fx_fence": "故買屋が奥の部屋で盗品を高く買う：+{n} %",
-  "startrader.status.noto_fx_police": "警察のスキャンが増える：+{n} %",
-  "startrader.status.noto_fx_hunters": "指名手配中の賞金稼ぎ：x{n}",
+  "startrader.status.noto_fx_police": "警察のスキャンが増える：+{n}ポイント",
+  "startrader.status.noto_fx_hunters": "手配中の賞金稼ぎ：×{n}",
   "startrader.status.noto_fx_hunters_offender": "違反者にも賞金稼ぎが来ることがある",
   "startrader.status.noto_fx_loans": "融資の費用が増える：+{n} %",
   "startrader.status.net_worth": "純資産",
@@ -179,5 +179,8 @@
   "startrader.status.goals_tip_buy": "市場タブ、1キー。",
   "startrader.status.goals_tip_plan": "星図、6キー: 目的地を選ぶ。",
   "startrader.status.goals_tip_land": "Lで離陸、Pでクイックトラベル、Lで着陸。",
-  "startrader.status.goals_tip_sell": "価格が高い所で売ろう。"
+  "startrader.status.goals_tip_sell": "価格が高い所で売ろう。",
+  "startrader.status.noto_adv": "メリット",
+  "startrader.status.noto_dis": "デメリット",
+  "startrader.status.bounty_bonus": "賞金が+{n} %増える"
 }

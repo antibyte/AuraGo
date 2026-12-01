@@ -25,7 +25,7 @@
             combat: [0, 3, 8, 16, 32, 64, 128, 256, 512, 1024]
         },
         SCENARIOS: SCENARIOS,
-        CHARTER: 25000000, GATE_PASS: 150000, PAINT_PER_SIZE: 1500, INTEREST: 0.004, LOAN_MIN: 100,
+        CHARTER: 25000000, GATE_PASS: 150000, PAINT_PER_SIZE: 1500, LOAN_MIN: 100,
         DEBT_CAP: 5e6, CREDIT_CAP: 2e9, NAME_MAX: 24, SPILL: 0.25, SPILL_ALLY: 60,
         OVERDRAFT_REASONS: ['fine', 'surrender', 'collateral', 'emergency_fuel']
     });

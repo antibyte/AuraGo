@@ -80,14 +80,14 @@
   "startrader.admin.claimed": "Cobradas {count} recompensas no valor de {amount}.",
   "startrader.admin.no_claims": "Aqui não há recompensas para cobrar.",
   "startrader.admin.marque": "Cartas de corso",
-  "startrader.admin.marque_note": "Uma carta permite atacar as naves de um inimigo em guerra com esta potência sem infringir a sua lei.",
+  "startrader.admin.marque_note": "Uma carta permite-te atacar as naves de um inimigo em guerra com esta potência sem infringir a sua lei. Precisas de reputação 20 ou melhor e registo limpo com esta fação. O preço é 5 000 menos 30 por ponto de reputação, no mínimo 2 000.",
   "startrader.admin.marque_vs": "Corso contra {faction}",
   "startrader.admin.marque_held": "Possuída",
   "startrader.admin.marque_bought": "Carta de corso contra {faction} emitida.",
   "startrader.admin.no_war": "Esta potência não está em guerra, por isso não há cartas à venda.",
   "startrader.admin.buy": "Comprar",
   "startrader.admin.insure": "Seguro",
-  "startrader.admin.insure_note": "Se perderes a nave, a apólice dá-te um casco da mesma classe com o equipamento de série.",
+  "startrader.admin.insure_note": "Só paga com uma cápsula de fuga em Normal ou Difícil: a cápsula traz-te de volta no mesmo casco com o seu equipamento, se a apólice estiver em vigor.",
   "startrader.admin.insured": "Apólice assinada por {amount}.",
   "startrader.admin.insured_until": "Segurado até {date}",
   "startrader.admin.gate": "Passe de portal",
@@ -145,5 +145,7 @@
   "startrader.admin.rate_drv_notoriety": "notoriedade",
   "startrader.admin.rate_moves": "Pedir um empréstimo aqui transfere toda a tua dívida para este banco.",
   "startrader.admin.refinance": "Refinanciar aqui",
-  "startrader.admin.refinanced": "Dívida transferida para este banco a {pct} % por dia."
+  "startrader.admin.refinanced": "Dívida transferida para este banco a {pct} % por dia.",
+  "startrader.admin.loan_move_title": "Mudar a tua dívida?",
+  "startrader.admin.loan_move_confirm": "Pedir emprestado aqui muda toda a tua dívida de {debt} para este banco. Cobra {pct} % ao dia, mais do que os teus atuais {old} %. Pedir emprestado mesmo assim?"
 }

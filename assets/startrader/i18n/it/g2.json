@@ -80,14 +80,14 @@
   "startrader.admin.claimed": "Riscosse {count} taglie per {amount}.",
   "startrader.admin.no_claims": "Qui non ci sono taglie da riscuotere.",
   "startrader.admin.marque": "Lettere di corsa",
-  "startrader.admin.marque_note": "Una lettera ti permette di attaccare le navi di un nemico in guerra con questa potenza senza violarne la legge.",
+  "startrader.admin.marque_note": "Una lettera ti permette di attaccare le navi di un nemico in guerra con questa potenza senza infrangere la sua legge. Servono reputazione 20 o migliore e fedina pulita presso questa fazione. Il prezzo è 5 000 meno 30 per punto di reputazione, almeno 2 000.",
   "startrader.admin.marque_vs": "Lettera di corsa contro {faction}",
   "startrader.admin.marque_held": "Posseduta",
   "startrader.admin.marque_bought": "Lettera di corsa contro {faction} rilasciata.",
   "startrader.admin.no_war": "Questa potenza non è in guerra, perciò non si offrono lettere.",
   "startrader.admin.buy": "Compra",
   "startrader.admin.insure": "Assicurazione",
-  "startrader.admin.insure_note": "Se la nave va perduta, la polizza ti dà uno scafo della stessa classe con le sue dotazioni standard.",
+  "startrader.admin.insure_note": "Paga solo con una capsula di salvataggio in Normale o Difficile: la capsula ti riporta nello stesso scafo con le sue dotazioni, se la polizza è in vigore.",
   "startrader.admin.insured": "Polizza firmata per {amount}.",
   "startrader.admin.insured_until": "Assicurata fino al {date}",
   "startrader.admin.gate": "Lasciapassare del portale",
@@ -145,5 +145,7 @@
   "startrader.admin.rate_drv_notoriety": "fama",
   "startrader.admin.rate_moves": "Chiedere un prestito qui sposta tutto il tuo debito in questa banca.",
   "startrader.admin.refinance": "Rifinanzia qui",
-  "startrader.admin.refinanced": "Debito spostato in questa banca al {pct} % al giorno."
+  "startrader.admin.refinanced": "Debito spostato in questa banca al {pct} % al giorno.",
+  "startrader.admin.loan_move_title": "Spostare il debito?",
+  "startrader.admin.loan_move_confirm": "Prendere in prestito qui sposta l'intero debito di {debt} a questa banca. Applica il {pct} % al giorno, più dell'attuale {old} %. Prendere comunque in prestito?"
 }

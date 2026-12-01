@@ -32,7 +32,7 @@
   "startrader.reason.refused": "Η πρόσδεση απορρίφθηκε.",
   "startrader.reason.done": "Έγινε ήδη.",
   "startrader.reason.debt": "Εξόφλησε πρώτα το χρέος σου.",
-  "startrader.reason.limit": "Αυτό ξεπερνά όσα επιτρέπεται να δανειστείς.",
+  "startrader.reason.limit": "Δεν μπορείς να δανειστείς εδώ πάνω από {limit}.",
   "startrader.reason.livery": "Αυτά τα χρώματα βαφής δεν είναι έγκυρα.",
   "startrader.reason.partial": "Με τις πιστώσεις σου έγινε μόνο ένα μέρος.",
   "startrader.reason.mission_cargo": "Αυτό το φορτίο ανήκει σε αποστολή και δεν μπορεί να πουληθεί.",
@@ -58,7 +58,7 @@
   "startrader.npc.merchant.greet.naive.2": "Γεια σου! Νομίζω ότι οι τιμές είναι σωστές, αλλά ρώτα με ό,τι θες.",
   "startrader.npc.merchant.greet.hothead.0": "Γρήγορα, αλλιώς φύγε.",
   "startrader.npc.merchant.greet.hothead.1": "Τι θες; Δεν έχω όλη μέρα!",
-  "startrader.npc.merchant.greet.hothead.2": "Πάλι εσύ; Εντάξει. Πες τι χρειάζεσαι.",
+  "startrader.npc.merchant.greet.hothead.2": "Άλλος πελάτης; Εντάξει. Πες τι χρειάζεσαι.",
   "startrader.npc.merchant.greet.jovial.0": "Χα! Πελάτης! Έλα πιο κοντά, οι προσφορές είναι καυτές σήμερα.",
   "startrader.npc.merchant.greet.jovial.1": "Καλώς ήρθες, καλώς ήρθες! Η δουλειά πάει καλά, κι η διάθεσή μου το ίδιο!",
   "startrader.npc.merchant.greet.jovial.2": "Δες ποιος ήρθε! Ας βγάλουμε λίγα λεφτά μαζί.",
@@ -313,8 +313,8 @@
   "startrader.npc.official.wanted.1": "Το μητρώο σου είναι πρόβλημα. Μίλα με τις αρχές.",
   "startrader.npc.official.loan_ok.0": "Το δάνειο εγκρίθηκε. Πρόσεχε τον τόκο.",
   "startrader.npc.official.loan_ok.1": "Τα κεφάλαια μεταφέρθηκαν. Ο τόκος τρέχει καθημερινά.",
-  "startrader.npc.official.loan_refused.0": "Το αίτημά σου απορρίφθηκε. Ο κίνδυνος είναι πολύ μεγάλος.",
-  "startrader.npc.official.loan_refused.1": "Σήμερα δεν υπάρχει δάνειο για σένα. Βελτίωσε πρώτα τη θέση σου.",
+  "startrader.npc.official.loan_refused.0": "Το αίτημά σας απορρίφθηκε. Είναι περισσότερα από όσα μπορώ να σας δανείσω.",
+  "startrader.npc.official.loan_refused.1": "Σήμερα δεν υπάρχει δάνειο για εσάς. Ζητήστε λιγότερα.",
   "startrader.npc.official.farewell.0": "Αυτά για σήμερα. Καλή μέρα.",
   "startrader.npc.official.farewell.1": "Επόμενος, παρακαλώ.",
   "startrader.npc.official.farewell.2": "Το γραφείο σε ευχαριστεί. Καλή μέρα.",
@@ -419,5 +419,7 @@
   "startrader.scenario.hunter.perk": "Ευκίνητο μαχητικό: οι καταζητούμενοι πειρατές κουβαλούν επικηρύξεις που εισπράττεις στα γραφεία διοίκησης.",
   "startrader.scenario.pirate.name": "Πειρατής",
   "startrader.scenario.pirate.desc": "Λεηλάτησε νηοπομπές και ζήσε έξω από τον νόμο.",
-  "startrader.scenario.pirate.perk": "Ληστρικό κύτος και θέση στη συμμορία, αλλά μια φατρία σε θέλει ήδη."
+  "startrader.scenario.pirate.perk": "Ληστρικό κύτος και θέση στη συμμορία, αλλά μια φατρία σε θέλει ήδη.",
+  "startrader.reason.insure_easy": "Δεν χρειάζεται στην Εύκολη: το πλοίο σου επιστρέφεται έναντι αντιτίμου.",
+  "startrader.reason.insure_pod": "Χρειάζεται κάψουλα διαφυγής."
 }

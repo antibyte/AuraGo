@@ -151,13 +151,13 @@
   "startrader.status.noto_tier_1": "Conhecido",
   "startrader.status.noto_tier_2": "Notório",
   "startrader.status.noto_tier_3": "Infame",
-  "startrader.status.noto_fx_pirates": "Os piratas pensam duas vezes: +{n} %",
+  "startrader.status.noto_fx_pirates": "Os piratas consideram-te mais forte: +{n} %",
   "startrader.status.noto_fx_toll": "Portagens piratas: -{n} %",
-  "startrader.status.noto_fx_bluff": "Fazer bluff com piratas resulta: +{n} %",
-  "startrader.status.noto_fx_traders": "Os comerciantes cedem: +{n} %",
+  "startrader.status.noto_fx_bluff": "Fazer bluff aos piratas funciona: +{n} pontos",
+  "startrader.status.noto_fx_traders": "Os comerciantes cedem: +{n} pontos",
   "startrader.status.noto_fx_fence": "Os receptadores pagam mais por mercadoria roubada nas traseiras: +{n} %",
-  "startrader.status.noto_fx_police": "A polícia faz mais scans: +{n} %",
-  "startrader.status.noto_fx_hunters": "Caçadores de recompensas quando és procurado: x{n}",
+  "startrader.status.noto_fx_police": "A polícia faz mais scans: +{n} pontos",
+  "startrader.status.noto_fx_hunters": "Caçadores de recompensas quando és procurado: ×{n}",
   "startrader.status.noto_fx_hunters_offender": "Também podem aparecer caçadores de recompensas por um infrator",
   "startrader.status.noto_fx_loans": "Os empréstimos custam mais: +{n} %",
   "startrader.status.net_worth": "Património",
@@ -179,5 +179,8 @@
   "startrader.status.goals_tip_buy": "Separador Mercado, tecla 1.",
   "startrader.status.goals_tip_plan": "Mapa, tecla 6: escolhe um destino.",
   "startrader.status.goals_tip_land": "L descola, P viaja depressa, L aterra.",
-  "startrader.status.goals_tip_sell": "Vende onde o preço for mais alto."
+  "startrader.status.goals_tip_sell": "Vende onde o preço for mais alto.",
+  "startrader.status.noto_adv": "Vantagens",
+  "startrader.status.noto_dis": "Desvantagens",
+  "startrader.status.bounty_bonus": "As recompensas pagam +{n} %"
 }

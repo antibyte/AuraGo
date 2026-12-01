@@ -260,6 +260,10 @@
             sim.flags.travelLastEnc = tv.trip;
             sim.flags.travelIntrAt = sim.t;
             H().msg(sim, 'startrader.sim.travel.enc.' + kind, {}, kind === 'pirate' || kind === 'hunter' ? 'alert' : 'warn');
+            // the captain's log: one line per encounter (what the encounter does after the hail is logged by the dialogue)
+            if (world && Array.isArray(world.log) && ST.player && ST.player.log && ST.util && ST.util.text) {
+                ST.player.log(world, ST.util.text('startrader.sim.travel.log.' + kind, {}));
+            }
         }
         tv.landed = kind === null;
         H().emit(sim, { type: 'travel', id: 1, state: 'drop', x: x, y: y, heading: heading, enc: kind });

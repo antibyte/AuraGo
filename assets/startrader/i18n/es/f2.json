@@ -86,8 +86,9 @@
   "startrader.hub.step.sell": "Vende bienes con beneficio",
   "startrader.hub.nextStep": "Siguiente: {step}",
   "startrader.hub.noCourse": "Sin rumbo · Mapa estelar (6)",
-  "startrader.market.marginTip": "Beneficio por unidad si se vende en {place}",
+  "startrader.market.marginTip": "Beneficio por unidad si se vende en {place} (visto {ago})",
   "startrader.market.cheapest": "Más barato visto: {cr} en {place} ({ago})",
   "startrader.market.haggleDone": "Solo puedes regatear cada bien una vez por visita.",
-  "startrader.market.tankFull": "El depósito está lleno."
+  "startrader.market.tankFull": "El depósito está lleno.",
+  "startrader.market.oldPrice": "antiguo"
 }

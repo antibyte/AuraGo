@@ -80,14 +80,14 @@
   "startrader.admin.claimed": "已领取{count}笔赏金，共{amount}。",
   "startrader.admin.no_claims": "这里没有可领的赏金。",
   "startrader.admin.marque": "私掠许可证",
-  "startrader.admin.marque_note": "持有许可证，你可以攻击与本势力交战的敌方船只，而不触犯其法律。",
+  "startrader.admin.marque_note": "持有许可证，你就可以攻击该势力敌人的船只而不违反其法律。你需要在该派系有20或更高的声望和清白记录。价格为5 000减去每点声望30，最低2 000。",
   "startrader.admin.marque_vs": "针对{faction}的许可证",
   "startrader.admin.marque_held": "已持有",
   "startrader.admin.marque_bought": "已签发针对{faction}的私掠许可证。",
   "startrader.admin.no_war": "本势力未处于战争中，故不发许可证。",
   "startrader.admin.buy": "购买",
   "startrader.admin.insure": "保险",
-  "startrader.admin.insure_note": "飞船损失时，保单会赔给你一艘同级船体及其标准装备。",
+  "startrader.admin.insure_note": "仅在普通或困难难度下且拥有逃生舱时赔付：保单有效的话，逃生舱会让你带着同一艘船体及其装备回来。",
   "startrader.admin.insured": "已签订保单，金额{amount}。",
   "startrader.admin.insured_until": "保至{date}",
   "startrader.admin.gate": "星门通行证",
@@ -145,5 +145,7 @@
   "startrader.admin.rate_drv_notoriety": "恶名",
   "startrader.admin.rate_moves": "在此借款会把你的全部债务转到这家银行。",
   "startrader.admin.refinance": "在此转贷",
-  "startrader.admin.refinanced": "债务已转到这家银行，每日{pct}%。"
+  "startrader.admin.refinanced": "债务已转到这家银行，每日{pct}%。",
+  "startrader.admin.loan_move_title": "转移你的债务？",
+  "startrader.admin.loan_move_confirm": "在这里借款会把你的全部债务{debt}转到这家银行。它每天收取{pct}%，高于你目前的{old}%。仍然借款吗？"
 }

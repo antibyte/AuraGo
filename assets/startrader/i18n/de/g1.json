@@ -151,13 +151,13 @@
   "startrader.status.noto_tier_1": "Bekannt",
   "startrader.status.noto_tier_2": "Berüchtigt",
   "startrader.status.noto_tier_3": "Verrufen",
-  "startrader.status.noto_fx_pirates": "Piraten überlegen es sich zweimal: +{n} %",
+  "startrader.status.noto_fx_pirates": "Piraten schätzen dich stärker ein: +{n} %",
   "startrader.status.noto_fx_toll": "Piratenzoll: -{n} %",
-  "startrader.status.noto_fx_bluff": "Bluffen bei Piraten gelingt eher: +{n} %",
-  "startrader.status.noto_fx_traders": "Händler geben nach: +{n} %",
+  "startrader.status.noto_fx_bluff": "Bluffen bei Piraten klappt: +{n} Punkte",
+  "startrader.status.noto_fx_traders": "Händler geben nach: +{n} Punkte",
   "startrader.status.noto_fx_fence": "Hehler zahlen im Hinterzimmer mehr für heiße Ware: +{n} %",
-  "startrader.status.noto_fx_police": "Polizei scannt öfter: +{n} %",
-  "startrader.status.noto_fx_hunters": "Kopfgeldjäger bei Fahndung: x{n}",
+  "startrader.status.noto_fx_police": "Polizei scannt öfter: +{n} Punkte",
+  "startrader.status.noto_fx_hunters": "Kopfgeldjäger bei Fahndung: ×{n}",
   "startrader.status.noto_fx_hunters_offender": "Auch hinter einem Straftäter können Kopfgeldjäger her sein",
   "startrader.status.noto_fx_loans": "Darlehen kosten mehr: +{n} %",
   "startrader.status.net_worth": "Vermögen",
@@ -179,5 +179,8 @@
   "startrader.status.goals_tip_buy": "Reiter Markt, Taste 1.",
   "startrader.status.goals_tip_plan": "Sternkarte, Taste 6: Ziel wählen.",
   "startrader.status.goals_tip_land": "L startet, P Schnellreise, L landet.",
-  "startrader.status.goals_tip_sell": "Dort verkaufen, wo der Preis höher ist."
+  "startrader.status.goals_tip_sell": "Dort verkaufen, wo der Preis höher ist.",
+  "startrader.status.noto_adv": "Vorteile",
+  "startrader.status.noto_dis": "Nachteile",
+  "startrader.status.bounty_bonus": "Kopfgelder zahlen +{n} % mehr"
 }

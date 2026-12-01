@@ -86,8 +86,9 @@
   "startrader.hub.step.sell": "Sell goods at a profit",
   "startrader.hub.nextStep": "Next: {step}",
   "startrader.hub.noCourse": "No course set · Star map (6)",
-  "startrader.market.marginTip": "Profit per unit if sold at {place}",
+  "startrader.market.marginTip": "Profit per unit if sold at {place} (seen {ago})",
   "startrader.market.cheapest": "Cheapest seen: {cr} at {place} ({ago})",
   "startrader.market.haggleDone": "You can haggle over each good once per visit.",
-  "startrader.market.tankFull": "The tank is full."
+  "startrader.market.tankFull": "The tank is full.",
+  "startrader.market.oldPrice": "old"
 }

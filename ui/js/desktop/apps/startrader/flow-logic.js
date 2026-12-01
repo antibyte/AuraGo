@@ -337,7 +337,8 @@
         const shown = Number(flags.flightHints) || 0;
         if (shown >= 3) return null;
         flags.flightHints = shown + 1;
-        return 'startrader.flow.flightHint';
+        // a stored course already exists: say what the keys do now instead of telling the player to set one
+        return world.course && Array.isArray(world.course.path) ? 'startrader.flow.courseHint' : 'startrader.flow.flightHint';
     }
 
     // The snapshot entries ({ m, title }) whose mission is now marked failed, at most three.
@@ -345,8 +346,25 @@
         return (Array.isArray(before) ? before : []).filter(function (b) { return b && b.m && b.m.state === 'failed'; }).slice(0, 3);
     }
 
+    // The arrival toast after a jump or gate: when the stored course ended here (ST.course.step said 'arrived') it names the next step too.
+    function arrivalToast(courseResult, system) {
+        return { key: courseResult === 'arrived' ? 'startrader.flow.arrivedCourse' : 'startrader.flow.arrived', params: { system: system || '' } };
+    }
+
+    // The missions of a mission-event result that are now failed and not yet announced; `seen` (a Set of mission ids) makes each one count once.
+    function newFailures(changed, seen) {
+        const out = [];
+        (Array.isArray(changed) ? changed : []).forEach(function (m) {
+            if (!m || m.state !== 'failed' || seen.has(m.id)) return;
+            seen.add(m.id);
+            if (seen.size > 64) seen.delete(seen.values().next().value);
+            out.push(m);
+        });
+        return out;
+    }
+
     ST.flowLogic = {
-        launchHint: launchHint, failedMissions: failedMissions,
+        launchHint: launchHint, failedMissions: failedMissions, arrivalToast: arrivalToast, newFailures: newFailures,
         STATES: STATES, OVERLAYS: OVERLAYS, TRANSITIONS: TRANSITIONS, OVERLAYS_IN: OVERLAYS_IN, ACTION_MAP: ACTION_MAP, DT: DT, MAX_STEPS: MAX_STEPS,
         SLOTS: SLOTS, FORCED_AUTOSAVES: FORCED_AUTOSAVES, MAX_OVERLAYS: MAX_OVERLAYS, LOAD_REASONS: LOAD_REASONS, IDLE_INPUT: IDLE_INPUT,
         DEFAULTS: DEFAULTS, sanitize: sanitize, makeStorage: makeStorage, stepCount: stepCount, routeEvent: routeEvent,

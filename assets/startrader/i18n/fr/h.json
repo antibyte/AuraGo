@@ -26,7 +26,7 @@
   "startrader.map.gate_to": "Portail vers {galaxy}",
   "startrader.map.gate_pass": "Ton laissez-passer est valide",
   "startrader.map.gate_fee": "Droit de passage {fee}",
-  "startrader.map.gate_note": "Un portail de saut. Amarre-toi au portail en vol pour passer dans une autre galaxie.",
+  "startrader.map.gate_note": "Un portail de saut. Approche-toi à moins de 600 unités, à moins de 120 unités par seconde, et appuie sur J. Le tarif est de 400 à 900 crédits, sauf si tu as un laissez-passer de portail.",
   "startrader.map.route": "{jumps} sauts, {days} j, carburant {fuel}",
   "startrader.map.route_fuel": "Tes réservoirs ne te mèneront pas jusqu’au bout. Fais le plein en route.",
   "startrader.map.no_route": "Aucune route vers cet endroit avec ce vaisseau.",

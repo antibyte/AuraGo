@@ -79,5 +79,11 @@
   "startrader.sim.rescue.done": "Equipaggio soccorso. +{cr}",
   "startrader.sim.rescue.trap": "Era una trappola!",
   "startrader.sim.rescue.left": "Hai lasciato la nave in avaria alle tue spalle.",
-  "startrader.sim.travel.enc.hunter": "Intercettati: un cacciatore di taglie!"
+  "startrader.sim.travel.enc.hunter": "Intercettati: un cacciatore di taglie!",
+  "startrader.sim.travel.log.pirate": "Viaggio rapido: dei pirati mi hanno strappato dal viaggio.",
+  "startrader.sim.travel.log.police": "Viaggio rapido: una pattuglia della polizia mi ha fermato per una scansione.",
+  "startrader.sim.travel.log.trader": "Viaggio rapido: un commerciante mi ha chiamato e sono uscito dal viaggio.",
+  "startrader.sim.travel.log.distress": "Viaggio rapido: sono uscito dal viaggio per una richiesta di soccorso.",
+  "startrader.sim.travel.log.derelict": "Viaggio rapido: sono uscito dal viaggio accanto a un relitto.",
+  "startrader.sim.travel.log.hunter": "Viaggio rapido: un cacciatore di taglie mi ha strappato dal viaggio."
 }

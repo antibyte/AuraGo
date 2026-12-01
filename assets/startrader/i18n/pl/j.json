@@ -78,5 +78,7 @@
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
   "startrader.hud.nav_jump_clear": "Skok możliwy za {dist}",
-  "startrader.hud.nav_ship": "Statek w niebezpieczeństwie"
+  "startrader.hud.nav_ship": "Statek w niebezpieczeństwie",
+  "startrader.hud.nav_rescue_slow": "Zwolnij poniżej {speed} u/s, by zabrać załogę na pokład",
+  "startrader.hud.jump_ready": "SKOK [J] · {name}"
 }

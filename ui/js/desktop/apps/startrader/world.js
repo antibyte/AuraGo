@@ -223,7 +223,7 @@
         world.flags.lastDock = dockId;
         if (dockId !== ST.galaxy.startDock(world.seed, world.player.scenario)) world.flags.landedElsewhere = 1;
         const m = world.merchants[dockId];
-        if (m && Math.floor(world.day) > Math.floor(m.day)) m.haggled = {};
+        if (m) m.haggled = {};
         ST.economy.remember(world, dock);
         const news = notify(world, { type: 'docked', dockId: dockId });
         logText(world, 'startrader.log.docked', { dock: dock.name });
@@ -360,8 +360,9 @@
             advance(world, 1);
         } else if (stats.escape > 0) {
             outcome = 'pod';
-            const hull = p.insurance >= world.day ? p.ship.hull : 'sparrow';
-            p.ship = ST.ships.create(hull, { fit: 'default', name: p.ship.name });
+            // a policy in force returns the same hull with its fittings; without one the pod brings a sparrow
+            if (p.insurance >= world.day) p.ship = ST.ships.create(p.ship.hull, { fit: p.ship.fit, livery: p.ship.livery, name: p.ship.name });
+            else p.ship = ST.ships.create('sparrow', { fit: 'default', name: p.ship.name });
             p.insurance = 0;
             dock = lastDockOf(world);
             moveTo(world, dock);

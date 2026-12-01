@@ -86,8 +86,9 @@
   "startrader.hub.step.sell": "Prodej zboží se ziskem",
   "startrader.hub.nextStep": "Další krok: {step}",
   "startrader.hub.noCourse": "Kurz nenastaven · Hvězdná mapa (6)",
-  "startrader.market.marginTip": "Zisk na kus při prodeji: {place}",
+  "startrader.market.marginTip": "Zisk na jednotku při prodeji v {place} (viděno {ago})",
   "startrader.market.cheapest": "Nejlevněji viděno: {cr} – {place} ({ago})",
   "startrader.market.haggleDone": "O každé zboží se můžeš při návštěvě smlouvat jen jednou.",
-  "startrader.market.tankFull": "Nádrž je plná."
+  "startrader.market.tankFull": "Nádrž je plná.",
+  "startrader.market.oldPrice": "staré"
 }

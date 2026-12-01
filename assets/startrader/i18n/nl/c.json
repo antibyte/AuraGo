@@ -32,7 +32,7 @@
   "startrader.reason.refused": "Aanmeren is geweigerd.",
   "startrader.reason.done": "Al gedaan.",
   "startrader.reason.debt": "Los eerst je schuld af.",
-  "startrader.reason.limit": "Dat is meer dan je mag lenen.",
+  "startrader.reason.limit": "Meer dan {limit} kun je hier niet lenen.",
   "startrader.reason.livery": "Die verfkleuren zijn ongeldig.",
   "startrader.reason.partial": "Je credits reikten maar voor een deel.",
   "startrader.reason.mission_cargo": "Die lading hoort bij een opdracht en kan niet worden verkocht.",
@@ -58,7 +58,7 @@
   "startrader.npc.merchant.greet.naive.2": "Dag! Ik denk dat alles redelijk geprijsd is, maar vraag me gerust wat.",
   "startrader.npc.merchant.greet.hothead.0": "Maak het kort of ga weg.",
   "startrader.npc.merchant.greet.hothead.1": "Wat wil je? Ik heb niet de hele dag!",
-  "startrader.npc.merchant.greet.hothead.2": "Jij weer? Vooruit. Zeg wat je nodig hebt.",
+  "startrader.npc.merchant.greet.hothead.2": "Nog een klant? Prima. Zeg maar wat je nodig hebt.",
   "startrader.npc.merchant.greet.jovial.0": "Ha! Een klant! Kom dichterbij, de deals zijn vandaag heet!",
   "startrader.npc.merchant.greet.jovial.1": "Welkom, welkom! De zaken gaan goed, mijn humeur ook!",
   "startrader.npc.merchant.greet.jovial.2": "Kijk eens wie er is! Laten we samen wat geld verdienen.",
@@ -313,8 +313,8 @@
   "startrader.npc.official.wanted.1": "Uw dossier is een probleem. Spreek de autoriteiten.",
   "startrader.npc.official.loan_ok.0": "De lening is goedgekeurd. Let op de rente.",
   "startrader.npc.official.loan_ok.1": "Fondsen overgemaakt. De rente loopt dagelijks.",
-  "startrader.npc.official.loan_refused.0": "Uw aanvraag is afgewezen. Het risico is te hoog.",
-  "startrader.npc.official.loan_refused.1": "Vandaag geen lening voor u. Verbeter eerst uw aanzien.",
+  "startrader.npc.official.loan_refused.0": "Uw aanvraag is afgewezen. Dat is meer dan ik u kan lenen.",
+  "startrader.npc.official.loan_refused.1": "Vandaag geen lening voor u. Vraag om minder.",
   "startrader.npc.official.farewell.0": "Dat was het. Goedendag.",
   "startrader.npc.official.farewell.1": "Volgende, alstublieft.",
   "startrader.npc.official.farewell.2": "Het kantoor dankt u. Goedendag.",
@@ -419,5 +419,7 @@
   "startrader.scenario.hunter.perk": "Wendbare jager: gezochte piraten dragen premies die je op kantoren kunt innen.",
   "startrader.scenario.pirate.name": "Piraat",
   "startrader.scenario.pirate.desc": "Overval konvooien en leef buiten de wet.",
-  "startrader.scenario.pirate.perk": "Plunderaarsromp en aanzien bij je clan, maar één factie wil je al hebben."
+  "startrader.scenario.pirate.perk": "Plunderaarsromp en aanzien bij je clan, maar één factie wil je al hebben.",
+  "startrader.reason.insure_easy": "Niet nodig op Makkelijk: je schip wordt tegen een vergoeding teruggegeven.",
+  "startrader.reason.insure_pod": "Vereist een reddingscapsule."
 }

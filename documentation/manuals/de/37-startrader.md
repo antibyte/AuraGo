@@ -41,7 +41,7 @@ ersetzen soll. Deine nummerierten Speicherplätze bleiben unberührt.
 
 | Schwierigkeit | Wenn dein Schiff zerstört wird |
 | --- | --- |
-| Einfach | Das Schiff wird dir im zuletzt besuchten Hafen zurückgegeben. Du zahlst eine Gebühr von 10 % des Schiffswerts (oder alles, was du hast, wenn weniger da ist). Das Schiff wird repariert und aufgetankt. |
+| Einfach | Das Schiff wird dir im zuletzt besuchten Hafen zurückgegeben. Du zahlst eine Gebühr von 10 % des Schiffswerts (oder alles, was du hast, wenn weniger da ist). Das Schiff wird repariert und aufgetankt. Deine Fracht geht verloren. |
 | Normal | Hat das Schiff eine Rettungskapsel, rettet die Kapsel deine Karriere: Du wachst im letzten Hafen auf, mit deinem versicherten Rumpf oder mit einer Sparrow, und zwei Tage vergehen. Ohne Kapsel ist das Schiff verloren, und du kannst den Autosave laden, wenn es einen gibt. |
 | Schwer | Eiserner Mann: Du kannst nicht von Hand speichern, und wer im Flug aufgibt, gilt als verloren. Eine Rettungskapsel rettet deine Karriere wie bei Normal: Du wachst im letzten Hafen auf, mit deinem versicherten Rumpf oder mit einer Sparrow. Ohne Kapsel beendet ein verlorenes Schiff die Karriere. |
 
@@ -87,8 +87,8 @@ Jeder Hafen hat einen Händler mit Gesicht, Volk, Laune und Vorlieben. Der Händ
 Markt zeigt den Händler, die Waren mit Preis und Bestand, die Handelsleiste, den Treibstoff und den Hinterraum.
 
 - Menge: Wähle, wie viele Einheiten du kaufst oder verkaufst.
-- Feilschen: einmal pro Ware und Besuch. Ergebnis: ein besserer Preis (eine kleinere Spanne), keine Änderung oder eine Beleidigung. Eine
-  Beleidigung macht den Händler unfreundlicher und vergrößert die Spanne für diese Ware für den Rest deines Besuchs.
+- Feilschen: einmal pro Ware und Besuch; bei jedem Andocken und an jedem neuen Tag, während du angedockt bleibst, beginnt es neu. Ergebnis: ein besserer Preis (eine kleinere Spanne), keine Änderung oder eine Beleidigung. Eine
+  Beleidigung gilt für diesen Besuch: Sie macht den Händler unfreundlicher und vergrößert die Spanne für diese Ware für den Rest deines Besuchs.
 - Hinterraum: Schwarzmärkte haben einen Hinterraum für illegale Waren, mit einer größeren Spanne.
 
 Preise richten sich nach dem Grundpreis der Ware, der Wirtschaft und dem Techniklevel des Hafens, dem Bestand,
@@ -108,7 +108,7 @@ Teure Waren, Hightech und Luxus, sind knapp, und ihr Preis bewegt sich schnell, 
 
 Preise, die du in anderen Häfen gesehen hast, merkt sich das Spiel. Die Handelsleiste zeigt den besten Verkaufspreis,
 den du anderswo gesehen hast, und den günstigsten Kaufpreis, den du gesehen hast, jeweils mit Hafen und Alter des
-Preises. Eine Warenkarte zeigt den Gewinn je Einheit, markiert mit ◆, wenn ein dir bekannter Hafen mindestens 10 %
+Preises. Ein Preis, der älter als 20 Tage ist, ist als **alt** markiert und gibt keinen Gewinnhinweis. Eine Warenkarte zeigt den Gewinn je Einheit, markiert mit ◆, wenn ein dir bekannter Hafen mindestens 10 %
 mehr zahlt als der Kaufpreis dieses Hafens. Ein Handelscomputer merkt sich jeden Hafen eines Systems, wenn du dort
 ankommst, und hört Nachrichten aus größerer Ferne.
 
@@ -124,7 +124,7 @@ illegal, schon gefeilscht oder Tank voll. Den Grund, warum du nicht kaufen kanns
   im Hinterraum eines Schwarzmarkts verkauft, und der Scan einer Patrouille findet und beschlagnahmt sie. Ein Ruf von
   40 oder mehr bei der Fraktion, der das System gehört, gilt dort als Genehmigung: Du handelst sie am Schalter, und
   ein Scan lässt sie durch.
-- Illegale Waren verkaufst du nur im Hinterraum eines Schwarzmarkts, zu hohen Preisen.
+- Illegale Waren verkaufst du nur im Hinterraum eines Schwarzmarkts, zu hohen Preisen. Unter Anarchie oder einer Piratenregierung verkaufst du sie auch am Schalter vorne, und dort hat der Markt einen eigenen Filterreiter dafür.
 
 Gestohlene Fracht ist heiß. Legale Märkte zahlen dafür weniger und können dich melden. Hehler zahlen gut dafür.
 Achte auf Nachrichten und Kneipengerüchte über Knappheit, Feste, Streiks und Kriege, aber denk daran, dass manche
@@ -182,7 +182,7 @@ Das Verwaltungsbüro gehört der Fraktion, der das System gehört. Seine Reiter 
   deinem Handelsrang, von deinem Ruf bei der Fraktion dieser Bank, vom Krieg und von deiner Bekanntheit. Eine Bank, deren Fraktion im Krieg
   ist, verlangt mehr. Der Satz liegt meist bei etwa 0,1 bis 0,6 % pro Tag (Grenzen 0,08 bis 1,2 %). Die Bankkarte zeigt deinen aktuellen
   Zinssatz und den Geldgeber. Sie zeigt auch den Satz, den diese Bank dir berechnen würde. Ein Darlehen bei einer Bank verschiebt deine
-  ganze Schuld zu ihr. Bietet eine andere Bank einen niedrigeren Satz, schiebt ein Knopf dort deine Schulden ohne Gebühr dorthin.
+  ganze Schuld zu ihr. Verlangt sie mehr als dein bisheriger Geldgeber, fragt das Spiel vorher nach. Bietet eine andere Bank einen niedrigeren Satz, schiebt ein Knopf dort deine Schulden ohne Gebühr dorthin.
 - **Kopfgelder**: Hol dir die Kopfgelder der Piraten, die du erledigt hast.
 - **Kaperbriefe**: nur angeboten, solange diese Fraktion im Krieg ist.
 - **Versicherung**: eine Police für 30 Tage (siehe Tod und Versicherung).
@@ -207,8 +207,8 @@ Nachdem du einen Navigationspunkt gesetzt hast, nennt das Fenster ihn.
 ## Fliegen
 
 Nach dem Start fliegst du in der Echtzeit-Weltraumansicht. Das Schiff driftet ein wenig weiter, wie ein Arcade-Gefährt,
-also lenke früh und bremse, bevor du ankommst. Startest du ohne Kurs, erinnert dich das Spiel daran, einen auf der
-Sternkarte (**M**) zu planen oder mit **P** in einen Hafen des Systems schnell zu reisen. Die Warnung bei wenig
+also lenke früh und bremse, bevor du ankommst. Auf deinen ersten Flügen richtet sich die Startanzeige nach deinem Zustand. Ohne Kurs fordert sie dich auf, einen auf der
+Sternkarte (**M**) zu planen oder auf der Systemkarte einen Hafen zu wählen und **P** zu drücken. Mit gesetztem Kurs sagt sie, dass **P** zum Sprungpunkt fliegt und **J** springt. Die Warnung bei wenig
 Treibstoff erinnert dich daran, dass **G** einen Händler um Treibstoff ruft.
 
 Die 2D- und die 3D-Ansicht zeigen dieselbe Szene: dieselbe Himmelsfarbe für jedes System, denselben Schadensrauch,
@@ -280,7 +280,7 @@ die zwei Feuertasten.
 
 - **Schnellreise (P)** fliegt dich in einem kurzen Aufblitzen zum gewählten Körper, zum Tor oder zum Sprungpunkt.
   Ab und zu unterbricht eine Begegnung den Flug unterwegs (ein Händler, eine Patrouille, ein Pirat, ein Notruf oder
-  ein Wrack); das Spiel sagt es dir, und danach drückst du P erneut. Begegnungen unterwegs folgen denselben Regeln wie im normalen Flug: Ein Pirat kann zuerst einen
+  ein Wrack); das Spiel sagt es dir, und jede Begegnung schreibt außerdem eine Zeile ins Logbuch. Danach drückst du P erneut. Begegnungen unterwegs folgen denselben Regeln wie im normalen Flug: Ein Pirat kann zuerst einen
   Wegzoll verlangen, eine Patrouille scannt dich höchstens einmal pro Besuch im Raum einer Fraktion, und gesuchte
   Kapitäne können auf Kopfgeldjäger treffen. Längere Reisen treffen auf mehr Begegnungen als kurze. Nur Piraten, die
   feindlich sind, dich verfolgen oder nah sind (etwa 3 000 Einheiten), stoppen die Schnellreise und den Zeitraffer.
@@ -320,9 +320,9 @@ Ein Sprung bringt dich zu einem anderen System derselben Galaxie.
 
 Die Marke **JUMP** auf der Fluganzeige zeigt, ob du springen kannst. Ohne Kurs ist sie gedimmt. Rot ist sie, solange
 etwas den Sprung blockiert, zum Beispiel ein Planet näher als 2 500 Einheiten; das Navigationsfenster zeigt dann, wie
-weit du noch fliegen musst. Sie leuchtet, wenn **J** das Laden startet. Ein abgebrochener Sprung nennt seine Ursache.
+weit du noch fliegen musst. Sie leuchtet, wenn **J** das Laden startet. Ein abgebrochener Sprung nennt seine Ursache. Ist ein Sprung zum Sprungpunkt des Kurses oder zu einem Tor bereit, ersetzt die Anzeige **SPRUNG [J] · System** die Landeanzeige; **LANDEN [L]** hat Vorrang, wenn ein Hafen in Landeweite ist. Die NAV-Zeile nennt den Grund, wenn ein Sprung blockiert ist: Treibstoff, Reichweite, die Torgebühr, das Andocken, ein manövrierunfähiges Schiff und so weiter.
 
-Der Hyperraumtunnel dauert etwa drei Sekunden. Tanke im Hafen auf, bevor du weit fliegst.
+Der Hyperraumtunnel dauert etwa drei Sekunden. Tanke im Hafen auf, bevor du weit fliegst. Nach einem Sprung meldet das Spiel „In {System} angekommen“. Am Ende eines Kurses nennt es zusätzlich den nächsten Schritt: Wähle einen Hafen auf der Systemkarte, dann fliegt **P** dorthin.
 
 **Erzwungener Sprung.** Braucht ein Sprung auf einer Hyperraumstraße mehr Treibstoff, als im Tank ist, fragt das Spiel
 vorher nach. Die Frage nennt den Schaden in Punkten und in Prozent des Rumpfs sowie die Tage der Reise. Ein
@@ -354,10 +354,10 @@ verfolgen selbst. Raketen folgen ihrem Ziel.
   Anfänger auf schwache Räuber; im gesetzlosen Raum auf starke. Verlangt ein Pirat einen Wegzoll oder Fracht, ist
   **Abhauen** eine Chance, keine Gewissheit. Je schneller dein Schiff im Vergleich zum Piraten ist (Triebwerksschub und
   Nachbrenner zählen), und je leerer dein Laderaum ist, desto besser ist deine Chance. Misslingt die Flucht, eröffnet
-  der Pirat sofort das Feuer.
+  der Pirat sofort das Feuer. **Abhauen** bei einem Kopfgeldjäger ist ein Geschwindigkeitswurf wie bei Piraten, etwas schwerer, weil Kopfgeldjäger hartnäckig sind.
 - **Notrufe.** Wenn du einen Notruf mit **Zu Hilfe eilen** beantwortest, wird das angeschlagene Schiff als dein
   Navigationspunkt markiert. Flieg hin und werde neben ihm langsam: innerhalb von etwa 250 Einheiten und unter 60
-  Einheiten pro Sekunde. Erst dann wird die Besatzung gerettet, und du bekommst die Belohnung. Oder du merkst, dass es
+  Einheiten pro Sekunde. Erst dann wird die Besatzung gerettet, und du bekommst die Belohnung. Innerhalb von etwa 500 Einheiten und schneller als 60 Einheiten pro Sekunde sagt dir die NAV-Zeile, dass du langsamer werden sollst. Oder du merkst, dass es
   eine Falle war, und Piraten tauchen auf. **P** (Schnellreise) und der Autopilot können dich dorthin bringen.
 - **Hilfe rufen (G)** klappt, solange dein Tank nicht voll ist und kein feindliches Schiff in der Nähe ist. Ein Händler
   etwa 2 200 Einheiten entfernt antwortet und öffnet sofort ein Gespräch. Seine Begrüßung bietet Treibstoff zum
@@ -404,10 +404,11 @@ wenn das Opfer überlebt.
 
 - Die Polizei kontrolliert Schiffe in ihrem Raum. Hast du Schmuggelware dabei, kann sie gefunden werden. Bei hoher Bekanntheit kontrolliert die Polizei dich häufiger.
   Waren unter Embargo gelten bei einer Kontrolle als Schmuggelware, genau wie illegale Waren. Du kannst dich fügen,
-  die Polizei bestechen, fliehen oder kämpfen. Eine verweigerte Kontrolle ist selbst eine Straftat. Versteckte Laderäume können
+  die Polizei bestechen, fliehen oder kämpfen. Wer **Fliehen** wählt, verweigert die Kontrolle: Das ist eine Straftat, und die Patrouille eröffnet das Feuer. Versteckte Laderäume können
   manche Schmuggelware verbergen.
 - **Bußgelder** zahlst du im Verwaltungsbüro der Fraktion. Bist du bei einer Fraktion gesucht, deckt die Zahlung dort auch das
   1,25-Fache des Kopfgelds. Zahlst du im Büro einer anderen Fraktion, kostet das 10 % mehr.
+- **Sich ergeben** gegenüber einer Patrouille, die dich anfunkt, während du gesucht wirst, begleicht Bußgeld und Kopfgeld. Was du nicht zahlen kannst, geht auf deine Schulden, mit Zinsen.
 - Ein **Kopfgeld** verblasst langsam: etwa 2 % alle zehn Tage, mindestens 25 Kredit jedes Mal. Ein Bußgeld, das 45 Tage
   unbezahlt bleibt, wird zu einem Kopfgeld in Höhe des 1,5-Fachen des Bußgelds.
 - Ein Flüchtiger kann im Verwaltungsbüro dieser Fraktion nichts begleichen; das Büro lässt sich auf einen Flüchtigen nicht ein.
@@ -419,22 +420,23 @@ wenn das Opfer überlebt.
 - Bestechung wird im Verwaltungsbüro einem Schuldner angeboten oder einem gesuchten Kapitän mit einem Kopfgeld von höchstens
   10 000 Kredit. Die Chance hängt von der Regierung ab (Anarchie und Piraterie lassen sich leicht kaufen, Militär und Theokratie
   schwer), von der Sicherheit des Systems und von deinem Status. Eine misslungene Bestechung ist eine Straftat für sich.
+- Eine Bestechung im Verwaltungsbüro kostet das 0,6-Fache des Bußgelds, mindestens 200, bei einem Schuldner, oder das 0,4-Fache des Kopfgelds bei einem gesuchten Kapitän. Eine gelungene Bestechung löscht das Bußgeld oder halbiert das Kopfgeld. Du kannst im Büro alle fünf Tage einmal bestechen.
+- **Bestechung bei einer Kontrolle** wird einem Schuldner angeboten, einem gesuchten Kapitän mit einem Kopfgeld von höchstens 10 000 Kredit oder einem sauberen Kapitän mit Schmuggelware. Die Chance wird genauso berechnet. Du kannst es einmal pro fünf Tage und Fraktion versuchen, und ein misslungener Versuch verbraucht diesen Versuch. Der Preis ist das 0,4-Fache des Kopfgelds bei einem gesuchten Kapitän; bei Schmuggelware der größere Wert aus 250 und dem 0,4-Fachen des Warenwerts plus Bußgeld; bei einem Schuldner der größere Wert aus 200 und dem 0,6-Fachen des Bußgelds. Eine abgelehnte Bestechung ist eine Straftat.
 - Gefälschte Papiere reinigen deine Akte bei dieser Fraktion für eine Weile. Das Büro nennt den Preis. Eine Kontrolle kann die
   Papiere trotzdem prüfen.
 
 ### Kaperbriefe
 
 Führt eine Fraktion Krieg mit einer anderen Macht, kann ihr Verwaltungsbüro dir einen Kaperbrief gegen diese Macht verkaufen.
-Der Brief gilt 60 Tage. In dieser Zeit zählen Angriffe auf die Schiffe der genannten Feindmacht nicht als Straftaten gegen die
+Der Brief gilt 60 Tage, und zum Kauf brauchst du Ruf 20 oder mehr bei der ausstellenden Fraktion und ein sauberes Register. In dieser Zeit zählen Angriffe auf die Schiffe der genannten Feindmacht nicht als Straftaten gegen die
 Fraktion, die den Brief ausgestellt hat.
 
 ## Aufträge
 
 Das Auftragsbrett der Kantine bietet Verträge vom Barkeeper an. Jeder hat einen Auftraggeber, ein Ziel, eine Belohnung, eine
 Frist und eine Wirkung auf deinen Ruf. Die Belohnung steigt mit Entfernung, Gefahr und Frist. Du kannst höchstens sechs Aufträge
-gleichzeitig tragen. Lieferverträge zahlen die Waren, die du lieferst, zu ihrem Wert plus einen Aufschlag und eine
-Gebühr für die Reise. Sie sind ein sicheres, bescheidenes Einkommen, kein Jackpot. Schmuggelfahrten und Blockadedurchbrüche verlangen eine Kaution, die du verlierst, wenn der Auftrag
-scheitert. Kannst du die Kaution nicht mit deinen Credits und dem, was die Bank dir noch leihen würde, decken, ist der
+gleichzeitig tragen. Lieferverträge zahlen die Waren, die du lieferst, zu einem Referenzpreis (dem Grundpreis, skaliert mit dem Preisniveau des Ziels, zwischen 0,8 und 1,3) plus 10 % Aufschlag und eine
+Gebühr für die Reise. Sie sind ein sicheres, bescheidenes Einkommen, kein Jackpot. Schmuggelfahrten und Blockadedurchbrüche verlangen eine Kaution. Sie wird beim Angebot festgelegt und fällt an, wenn der Auftrag aus irgendeinem Grund scheitert, auch wenn du ihn abbrichst. Ein Blockadedurchbruch schickt dich nie in einen Hafen, der dich abweisen würde. Kannst du die Kaution nicht mit deinen Credits und dem, was die Bank dir noch leihen würde, decken, ist der
 Auftrag gesperrt, und die Karte sagt es; solche Aufträge sind auf das abgestimmt, was du decken kannst, deshalb bekommt
 ein armer Kapitän kleine Ladungen. Einfache Kurier-, Versorgungs- und Passagieraufträge werden auch angeboten, wenn dein
 Ruf bei ihrer Fraktion leicht negativ ist (bis −15), damit du dich wieder hocharbeiten kannst.
@@ -446,7 +448,7 @@ einhalten, warnt dich die Karte.
 Es gibt diese Arten: Kurier, Frachtversorgung, Passagier, Kopfgeldjagd, Schmuggelfahrt, Eskorte, Rettung, Blockadedurchbruch,
 Kaperauftrag, Piratenangriff und Aufklärung. Manche Aufträge sind Dreistufenketten, etwa die Suche nach einem verschollenen
 Frachter. Jeder Auftrag hat seine eigene Wirkung auf den Ruf, für Erfolg und für Misserfolg. Du kannst einen Auftrag auch
-abbrechen. Ein Auftrag, der scheitert, zum Beispiel weil seine Frist abgelaufen ist, wird mit einer Meldung angekündigt.
+abbrechen. Ein Auftrag, der scheitert, zum Beispiel weil seine Frist abgelaufen ist, wird mit einer Meldung angekündigt. Scheitert er im Flug, etwa weil ein Eskorten-, Passagier- oder Rettungsziel zerstört wird, erscheint ein Hinweis.
 Auch das Logbuch hält es fest.
 
 ## Ruf, Fraktionen und Ränge
@@ -455,24 +457,24 @@ Jede Fraktion und jeder Piratenclan hat ihren eigenen Ruf bei dir, von −100 bi
 bei ihr; Verbrechen und Angriffe senken ihn. Der Ruf verändert die Preise der Werft eines Hafens und bestimmt, welche Rümpfe du
 kaufen darfst.
 
-**Bekanntheit** ist, wie gut das Gesetz deinen Namen kennt. Sie steigt mit Verbrechen, die Zeugen haben: am meisten durch Piraterie, dann durch Mord und Angriffe auf Polizisten, ein wenig durch Körperverletzung. Auch offene Kopfgelder erhöhen sie. Sie verblasst langsam, um einen Punkt alle zehn Tage.
+**Bekanntheit** ist, wie gut das Gesetz deinen Namen kennt. Sie steigt mit Verbrechen, die Zeugen haben und Hitze erzeugen: am meisten durch Piraterie, dann durch Mord und Angriffe auf Polizisten, ein wenig durch Körperverletzung. Schmuggel und die übrigen Verbrechen erhöhen sie nicht. Auch offene Kopfgelder erhöhen sie. Sie verblasst langsam, um einen Punkt alle zehn Tage.
 
 Bekanntheit hat Vorteile. Piraten respektieren dich und greifen dich seltener an, und ihre Wegzölle sind niedriger. Bluffen gelingt öfter. Händler geben schneller nach, wenn du ihre Fracht verlangst. Hehler zahlen im Hinterraum mehr für gestohlene Waren.
 
 Sie hat aber auch Nachteile. Die Polizei kontrolliert dich häufiger. Kopfgeldjäger finden dich öfter; bei hoher Bekanntheit finden sie dich auch, wenn du nur Bußgeldschuldner bist. Darlehen kosten mehr.
 
-Der Reiter Schiff zeigt deine Bekanntheit, ihre Stufe (von kaum bekannt bis zum berüchtigtsten Grad) und die Wirkungen mit ihrer Stärke.
+Der Reiter Schiff zeigt deine Bekanntheit und ihre Stufe (von kaum bekannt bis zum berüchtigtsten Grad). Die Wirkungen stehen in zwei Gruppen, **Vorteile** und **Nachteile**, jeweils mit ihrer Stärke. Die Chancen von Bluffen, Händlern und Polizei sind in Prozentpunkten angegeben; der Piraten-Effekt ist ein Stärkeverhältnis in Prozent; Zoll, Hehler und Darlehen in Prozent.
 
 Die Fraktionen sind im Frieden, im Krieg oder dazwischen: feindselig, freundlich, verbündet und so weiter. Alle zehn Tage kann eine
 Fraktion den Krieg erklären, Frieden schließen, einen Handelspakt oder ein Bündnis schließen oder ein Grenzsystem an ihren Feind
 verlieren. Krieg verändert die Preise der Waren, die er braucht. Die Nachrichten berichten über jede Änderung.
 
-**Kriege** wirken sich jetzt direkt auf dich aus. In Häfen einer Fraktion, die im Krieg ist, kostet Treibstoff 20 % mehr, Reparaturen 25 % mehr und Versicherung 50 % mehr. Die Kopfzeile des Hafens zeigt, dass die Fraktion des Hafens im Krieg ist, und mit wem. Ein Hafen weist dich in zwei Fällen ab: wenn du einen Kaperbrief gegen seine Fraktion trägst, oder wenn du mit ihrem Feind verbündet bist (Ruf 60 oder mehr), während dein Ruf bei der Fraktion des Hafens unter 20 liegt.
+**Kriege** wirken sich jetzt direkt auf dich aus. In Häfen einer Fraktion, die im Krieg ist, kostet Treibstoff 20 % mehr, Reparaturen 25 % mehr und Versicherung 50 % mehr. Die Kopfzeile des Hafens zeigt, dass die Fraktion des Hafens im Krieg ist, und mit wem. Ein Hafen weist dich in zwei Fällen ab: wenn du einen Kaperbrief gegen seine Fraktion trägst; dann nennt der Hafen die Tage, die der Brief noch gilt. Oder wenn du ein Freund ihres Feindes bist (Ruf 60 oder mehr bei diesem Feind), während dein Ruf bei der Fraktion des Hafens unter 20 liegt; dann nennt der Hafen den Ausweg: deinen Ruf bei ihr auf 20 heben oder deinen Ruf beim Feind unter 60 sinken lassen.
 
 Ein Kaperauftrag endet, wenn sein Krieg endet. Du wirst für die Abschüsse bezahlt, die du gemacht hast, der Kaperbrief des Auftrags wird zurückgezogen, und es gibt keine Strafe.
 
 Deine Ränge folgen deiner Karriere: Der Handelsrang wächst mit deinem Gesamtgewinn, der Kampfrang mit deinen Abschüssen. Der
-Reiter Schiff zeigt beide, und das Logbuch hält fest, was passiert ist.
+Reiter Schiff zeigt beide, und das Logbuch hält fest, was passiert ist. Der Kampfrang erhöht außerdem Kopfgeldzahlungen um 5 % je Rangstufe, höchstens 45 %; der Reiter Schiff zeigt diesen Bonus unter der Karte des Kampfrangs.
 
 ## Schiffe und Ausrüstung
 
@@ -507,14 +509,21 @@ Reparaturdrohnen, eine Rettungskapsel, ein Andockcomputer, eine Tarnvorrichtung 
 ## Tod und Versicherung
 
 Was passiert, wenn dein Schiff zerstört wird, hängt von der Schwierigkeit ab (siehe Eine Karriere beginnen). Die Versicherung
-hilft bei Normal und Schwer: Nach einer Rettungskapsel bekommst du denselben Rumpf mit der Standardausstattung,
-wenn die Police noch gilt. Eine Police kostet 5 % des Listenpreises des Rumpfs, mindestens 200 Kredit, und deckt 30 Tage. Kaufst
-du sie erneut, während sie gilt, kommen 30 Tage hinzu.
+hilft bei Normal und Schwer, aber nur mit einer Rettungskapsel an Bord: Die Kapsel bringt dich im selben Rumpf zurück,
+mit seinen Einbauten, seiner Lackierung und seinem Namen, wenn die Police noch gilt. Ohne Police bringt die Kapsel eine
+Sparrow. Auf Einfach ist die Versicherung gesperrt: Das Schiff wird gegen eine Gebühr zurückgegeben.
+
+Die Police kostet 5 % des Listenpreises des Rumpfs plus des Listenpreises aller Einbauten, mindestens 200 Kredit. In
+Häfen einer Fraktion im Krieg kostet sie 50 % mehr. Sie deckt 30 Tage. Kaufst du sie erneut, während sie gilt, kommen
+30 Tage hinzu. Die Schaltfläche **Versicherung** ist auf Einfach und bei einem Schiff ohne Rettungskapsel gesperrt; der
+Grund steht dort.
 
 ## Geld: Darlehen, Torpass und Charter
 
+Das In-Game-Hilfethema **Geld und Krieg** fasst diesen Abschnitt kurz zusammen.
+
 - **Darlehen** bei der Verwaltungsbank: mindestens 100 Kredit, bis zu einer Grenze, die von deinem Nettovermögen und deinem Handelsrang
-  abhängt. Die Zinsen sind veränderlich und werden jeden Tag auf deine ganze Schuld berechnet. Meist liegen sie bei etwa 0,1 bis 0,6 % pro Tag. Der Satz hängt von der Bank ab, die deine Schulden hält, von deiner Schuld im Vergleich zu deinem Besitz, von deinem Handelsrang, von deinem Ruf bei der Fraktion der Bank, vom Krieg und von deiner Bekanntheit. Details stehen unter Bank im Reiter Verwaltung. Du kannst einen Teil oder alles zurückzahlen.
+  abhängt. Die Zinsen sind veränderlich und werden jeden Tag auf deine ganze Schuld berechnet. Meist liegen sie bei etwa 0,1 bis 0,6 % pro Tag. Der Satz hängt von der Bank ab, die deine Schulden hält, von deiner Schuld im Vergleich zu deinem Besitz, von deinem Handelsrang, von deinem Ruf bei der Fraktion der Bank, vom Krieg und von deiner Bekanntheit. Details stehen unter Bank im Reiter Verwaltung. Du kannst einen Teil oder alles zurückzahlen. Ein zu großes Darlehen wird abgelehnt, und die Absage nennt dir die höchste Summe, die du dort leihen kannst. Leihst du bei einer Bank, deren Satz höher ist als der deines bisherigen Geldgebers, fragt das Spiel vorher nach, weil die ganze Schuld dorthin wandert.
 - **Torpass**: 150 000 Kredit, gekauft im Verwaltungsbüro eines Hafens mit Techniklevel 6 oder höher.
 - **Handelsdynastie-Charter**: 25 000 000 Kredit, gekauft im Verwaltungsbüro eines Hafens mit Techniklevel 8 oder höher oder im
   Verwaltungsbüro der Hauptstadt einer Fraktion. Du brauchst einen Ruf von mindestens null bei der Fraktion, der das System gehört,

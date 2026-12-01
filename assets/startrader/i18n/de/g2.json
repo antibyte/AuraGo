@@ -80,14 +80,14 @@
   "startrader.admin.claimed": "Kopfgelder eingelöst: {count}, im Wert von {amount}.",
   "startrader.admin.no_claims": "Hier gibt es keine Kopfgelder einzulösen.",
   "startrader.admin.marque": "Kaperbriefe",
-  "startrader.admin.marque_note": "Ein Kaperbrief erlaubt dir, Schiffe eines Feindes dieser Macht anzugreifen, ohne ihr Recht zu brechen.",
+  "startrader.admin.marque_note": "Ein Kaperbrief erlaubt dir, Schiffe eines Feindes dieser Macht anzugreifen, ohne ihr Recht zu brechen. Du brauchst Ruf 20 oder besser und ein sauberes Register bei dieser Fraktion. Der Preis beträgt 5 000 minus 30 pro Rufpunkt, mindestens 2 000.",
   "startrader.admin.marque_vs": "Kaperbrief gegen {faction}",
   "startrader.admin.marque_held": "Im Besitz",
   "startrader.admin.marque_bought": "Kaperbrief gegen {faction} ausgestellt.",
   "startrader.admin.no_war": "Diese Macht führt keinen Krieg, daher werden keine Briefe angeboten.",
   "startrader.admin.buy": "Kaufen",
   "startrader.admin.insure": "Versicherung",
-  "startrader.admin.insure_note": "Geht dein Schiff verloren, erhältst du mit der Police einen Rumpf derselben Klasse mit Standardeinbauten.",
+  "startrader.admin.insure_note": "Zahlt nur mit einer Rettungskapsel auf Normal oder Schwer: Die Kapsel bringt dich im selben Rumpf mit seinen Einbauten zurück, wenn die Police gilt.",
   "startrader.admin.insured": "Police über {amount} unterzeichnet.",
   "startrader.admin.insured_until": "Versichert bis {date}",
   "startrader.admin.gate": "Torpass",
@@ -145,5 +145,7 @@
   "startrader.admin.rate_drv_notoriety": "Bekanntheit",
   "startrader.admin.rate_moves": "Ein Darlehen hier verlegt deine gesamten Schulden zu dieser Bank.",
   "startrader.admin.refinance": "Hier umschulden",
-  "startrader.admin.refinanced": "Schulden zu dieser Bank verlegt: {pct} % pro Tag."
+  "startrader.admin.refinanced": "Schulden zu dieser Bank verlegt: {pct} % pro Tag.",
+  "startrader.admin.loan_move_title": "Schulden verlegen?",
+  "startrader.admin.loan_move_confirm": "Wenn du hier leihst, wandert deine gesamte Schuld von {debt} zu dieser Bank. Sie verlangt {pct} % pro Tag, mehr als deine bisherigen {old} %. Trotzdem leihen?"
 }

@@ -80,14 +80,14 @@
   "startrader.admin.claimed": "Hentet {count} dusører til en verdi av {amount}.",
   "startrader.admin.no_claims": "Ingen dusører å hente her.",
   "startrader.admin.marque": "Kaperbrev",
-  "startrader.admin.marque_note": "Et kaperbrev lar deg angripe skip fra en fiende av denne makten uten å bryte dens lov.",
+  "startrader.admin.marque_note": "Et kaperbrev lar deg angripe skip tilhørende en fiende av denne makten uten å bryte dens lov. Du må ha omdømme 20 eller bedre og et rent rulleblad hos denne fraksjonen. Prisen er 5 000 minus 30 per omdømmepoeng, minst 2 000.",
   "startrader.admin.marque_vs": "Kaperbrev mot {faction}",
   "startrader.admin.marque_held": "Innehas",
   "startrader.admin.marque_bought": "Kaperbrev mot {faction} utstedt.",
   "startrader.admin.no_war": "Denne makten er ikke i krig, så ingen kaperbrev tilbys.",
   "startrader.admin.buy": "Kjøp",
   "startrader.admin.insure": "Forsikring",
-  "startrader.admin.insure_note": "Går skipet tapt, gir forsikringen deg et skrog av samme klasse med standardmonteringene.",
+  "startrader.admin.insure_note": "Betaler bare ut med en redningskapsel på Normal eller Vanskelig: Kapselen bringer deg tilbake i samme skrog med monteringene, hvis polisen er i kraft.",
   "startrader.admin.insured": "Polise tegnet for {amount}.",
   "startrader.admin.insured_until": "Forsikret til {date}",
   "startrader.admin.gate": "Gatepass",
@@ -145,5 +145,7 @@
   "startrader.admin.rate_drv_notoriety": "beryktethet",
   "startrader.admin.rate_moves": "Tar du opp lån her, flyttes hele gjelden din til denne banken.",
   "startrader.admin.refinance": "Refinansier her",
-  "startrader.admin.refinanced": "Gjeld flyttet til denne banken til {pct} % per dag."
+  "startrader.admin.refinanced": "Gjeld flyttet til denne banken til {pct} % per dag.",
+  "startrader.admin.loan_move_title": "Flytte gjelden din?",
+  "startrader.admin.loan_move_confirm": "Hvis du låner her, flyttes hele gjelden din på {debt} til denne banken. Den tar {pct} % per dag, mer enn dine nåværende {old} %. Låne likevel?"
 }

@@ -32,7 +32,7 @@
   "startrader.reason.refused": "A atracagem foi recusada.",
   "startrader.reason.done": "Já está feito.",
   "startrader.reason.debt": "Salda primeiro a tua dívida.",
-  "startrader.reason.limit": "Isso é mais do que podes pedir emprestado.",
+  "startrader.reason.limit": "Aqui não podes pedir emprestado mais do que {limit}.",
   "startrader.reason.livery": "Essas cores de pintura não são válidas.",
   "startrader.reason.partial": "Só foi possível fazer uma parte disto com os teus créditos.",
   "startrader.reason.mission_cargo": "Essa carga pertence a uma missão e não pode ser vendida.",
@@ -58,7 +58,7 @@
   "startrader.npc.merchant.greet.naive.2": "Olá! Acho que os preços estão bem, mas pergunta-me o que quiseres.",
   "startrader.npc.merchant.greet.hothead.0": "Despacha-te ou põe-te a andar.",
   "startrader.npc.merchant.greet.hothead.1": "Que queres? Não tenho o dia todo!",
-  "startrader.npc.merchant.greet.hothead.2": "Tu outra vez? Está bem. Diz o que precisas.",
+  "startrader.npc.merchant.greet.hothead.2": "Mais um cliente? Pronto. Diz o que precisas.",
   "startrader.npc.merchant.greet.jovial.0": "Ha! Um cliente! Chega-te cá, os negócios estão quentes hoje.",
   "startrader.npc.merchant.greet.jovial.1": "Bem-vindo, bem-vindo! O negócio vai bem, e o meu humor também!",
   "startrader.npc.merchant.greet.jovial.2": "Vê só quem chegou! Vamos fazer dinheiro juntos.",
@@ -313,8 +313,8 @@
   "startrader.npc.official.wanted.1": "O seu registo é um problema. Fale com as autoridades.",
   "startrader.npc.official.loan_ok.0": "O empréstimo está aprovado. Atenção aos juros.",
   "startrader.npc.official.loan_ok.1": "Fundos transferidos. Os juros correm diariamente.",
-  "startrader.npc.official.loan_refused.0": "O seu pedido foi negado. O risco é demasiado alto.",
-  "startrader.npc.official.loan_refused.1": "Hoje não há empréstimo. Melhore primeiro a sua reputação.",
+  "startrader.npc.official.loan_refused.0": "O seu pedido foi negado. É mais do que lhe posso emprestar.",
+  "startrader.npc.official.loan_refused.1": "Hoje não há empréstimo para si. Peça menos.",
   "startrader.npc.official.farewell.0": "É tudo. Bom dia.",
   "startrader.npc.official.farewell.1": "Próximo, por favor.",
   "startrader.npc.official.farewell.2": "O gabinete agradece. Bom dia.",
@@ -419,5 +419,7 @@
   "startrader.scenario.hunter.perk": "Caça ágil: os piratas procurados trazem recompensas que podes reclamar nos gabinetes da administração.",
   "startrader.scenario.pirate.name": "Pirata",
   "startrader.scenario.pirate.desc": "Assalta comboios e vive fora da lei.",
-  "startrader.scenario.pirate.perk": "Casco de assaltante e reputação no clã, mas uma fação já te quer apanhar."
+  "startrader.scenario.pirate.perk": "Casco de assaltante e reputação no clã, mas uma fação já te quer apanhar.",
+  "startrader.reason.insure_easy": "Desnecessário em Fácil: a tua nave é-te devolvida mediante uma taxa.",
+  "startrader.reason.insure_pod": "Precisa de uma cápsula de fuga."
 }

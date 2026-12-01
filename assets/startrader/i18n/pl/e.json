@@ -79,5 +79,11 @@
   "startrader.sim.rescue.done": "Załoga uratowana. +{cr}",
   "startrader.sim.rescue.trap": "To była pułapka!",
   "startrader.sim.rescue.left": "Uszkodzony statek został za tobą.",
-  "startrader.sim.travel.enc.hunter": "Zatrzymani: łowca nagród!"
+  "startrader.sim.travel.enc.hunter": "Zatrzymani: łowca nagród!",
+  "startrader.sim.travel.log.pirate": "Szybka podróż: piraci wyrwali mnie z podróży.",
+  "startrader.sim.travel.log.police": "Szybka podróż: patrol policji zatrzymał mnie do skanu.",
+  "startrader.sim.travel.log.trader": "Szybka podróż: handlarz mnie wywołał i podróż została przerwana.",
+  "startrader.sim.travel.log.distress": "Szybka podróż: podróż przerwana przy wezwaniu pomocy.",
+  "startrader.sim.travel.log.derelict": "Szybka podróż: podróż przerwana obok wraku.",
+  "startrader.sim.travel.log.hunter": "Szybka podróż: łowca nagród wyrwał mnie z podróży."
 }

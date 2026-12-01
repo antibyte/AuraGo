@@ -78,5 +78,7 @@
  "startrader.view.canvas": "Tactical view of the system",
  "startrader.view.unit_u": "u",
  "startrader.view.unit_ku": "ku",
- "startrader.hud.nav_jump_clear": "Jump clear in {dist}"
+ "startrader.hud.nav_jump_clear": "Jump clear in {dist}",
+ "startrader.hud.nav_rescue_slow": "Slow below {speed} u/s to take the crew aboard",
+ "startrader.hud.jump_ready": "JUMP [J] · {name}"
 }

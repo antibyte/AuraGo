@@ -86,8 +86,9 @@
   "startrader.hub.step.sell": "Sprzedaj towary z zyskiem",
   "startrader.hub.nextStep": "Dalej: {step}",
   "startrader.hub.noCourse": "Brak kursu · Mapa gwiazd (6)",
-  "startrader.market.marginTip": "Zysk na sztukę przy sprzedaży: {place}",
+  "startrader.market.marginTip": "Zysk na jednostkę przy sprzedaży w {place} (widziano {ago})",
   "startrader.market.cheapest": "Najtaniej widziano: {cr} – {place} ({ago})",
   "startrader.market.haggleDone": "Podczas jednej wizyty możesz targować się o każdy towar tylko raz.",
-  "startrader.market.tankFull": "Zbiornik jest pełny."
+  "startrader.market.tankFull": "Zbiornik jest pełny.",
+  "startrader.market.oldPrice": "stare"
 }

@@ -32,7 +32,7 @@
   "startrader.reason.refused": "Dokování bylo zamítnuto.",
   "startrader.reason.done": "Už hotovo.",
   "startrader.reason.debt": "Nejdřív splať dluh.",
-  "startrader.reason.limit": "To je víc, než si smíš půjčit.",
+  "startrader.reason.limit": "Víc než {limit} si tu půjčit nemůžeš.",
   "startrader.reason.livery": "Tyto barvy laku nejsou platné.",
   "startrader.reason.partial": "Za tvé kredity šlo provést jen část.",
   "startrader.reason.mission_cargo": "Ten náklad patří k úkolu a nelze ho prodat.",
@@ -58,7 +58,7 @@
   "startrader.npc.merchant.greet.naive.2": "Ahoj! Myslím, že ceny jsou v pořádku, ale ptej se na cokoli.",
   "startrader.npc.merchant.greet.hothead.0": "Rychle, nebo vypadni.",
   "startrader.npc.merchant.greet.hothead.1": "Co chceš? Nemám na to celý den!",
-  "startrader.npc.merchant.greet.hothead.2": "Zase ty? Dobře. Řekni, co potřebuješ.",
+  "startrader.npc.merchant.greet.hothead.2": "Další zákazník? Dobře. Řekni, co potřebuješ.",
   "startrader.npc.merchant.greet.jovial.0": "Ha! Zákazník! Jen blíž, obchody jsou dnes žhavé.",
   "startrader.npc.merchant.greet.jovial.1": "Vítej, vítej! Obchod jde dobře a já mám taky dobrou náladu!",
   "startrader.npc.merchant.greet.jovial.2": "Koho to tu máme! Vydělejme si spolu nějaké peníze.",
@@ -313,8 +313,8 @@
   "startrader.npc.official.wanted.1": "Váš záznam je problém. Obraťte se na úřady.",
   "startrader.npc.official.loan_ok.0": "Půjčka schválena. Pozor na úrok.",
   "startrader.npc.official.loan_ok.1": "Prostředky převedeny. Úrok běží denně.",
-  "startrader.npc.official.loan_refused.0": "Vaše žádost je zamítnuta. Riziko je příliš vysoké.",
-  "startrader.npc.official.loan_refused.1": "Dnes žádná půjčka. Nejdřív si zlepšete postavení.",
+  "startrader.npc.official.loan_refused.0": "Vaše žádost je zamítnuta. To je víc, než vám mohu půjčit.",
+  "startrader.npc.official.loan_refused.1": "Dnes pro vás žádná půjčka. Žádejte méně.",
   "startrader.npc.official.farewell.0": "To je vše. Přeji dobrý den.",
   "startrader.npc.official.farewell.1": "Další, prosím.",
   "startrader.npc.official.farewell.2": "Úřad děkuje. Dobrý den.",
@@ -419,5 +419,7 @@
   "startrader.scenario.hunter.perk": "Mrštná stíhačka: hledaní piráti nesou odměny, které vyzvedneš na úřadech.",
   "startrader.scenario.pirate.name": "Pirát",
   "startrader.scenario.pirate.desc": "Přepadáš konvoje a žiješ mimo zákon.",
-  "startrader.scenario.pirate.perk": "Nájezdnický trup a postavení u klanu, ale jedna frakce tě už chce."
+  "startrader.scenario.pirate.perk": "Nájezdnický trup a postavení u klanu, ale jedna frakce tě už chce.",
+  "startrader.reason.insure_easy": "Na Lehké není třeba: tvá loď ti bude vrácena za poplatek.",
+  "startrader.reason.insure_pod": "Vyžaduje záchrannou kapsli."
 }

@@ -359,7 +359,8 @@
             for (let i = 0; i < list.length; i++) {
                 const owner = ST.diplomacy.ownerKey(cx.seed, cx.state, list[i]);
                 if (enemies.indexOf(owner) < 0) continue;
-                const docks = docksOf(cx, list[i], false);
+                // a dock that would refuse the captain (standing, record, war refusals) is no destination
+                const docks = docksOf(cx, list[i], false, function (d) { return ST.law.canDock(cx.world, d).ok; });
                 if (!docks.length) continue;
                 return { to: rng.pick(docks).id, destS: list[i], targetSystem: sysId(cx, list[i]), cargo: rng.pick(BLOCKADE_CARGO),
                     qty: clampQty(cx, rng.irange(tpl.qty[0], tpl.qty[1])), data: { vs: owner } };

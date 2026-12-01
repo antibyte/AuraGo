@@ -151,13 +151,13 @@
   "startrader.status.noto_tier_1": "Known",
   "startrader.status.noto_tier_2": "Notorious",
   "startrader.status.noto_tier_3": "Infamous",
-  "startrader.status.noto_fx_pirates": "Pirates think twice: +{n} %",
+  "startrader.status.noto_fx_pirates": "Pirates rate you stronger: +{n} %",
   "startrader.status.noto_fx_toll": "Pirate tolls: -{n} %",
-  "startrader.status.noto_fx_bluff": "Bluffing pirates works: +{n} %",
-  "startrader.status.noto_fx_traders": "Traders give in: +{n} %",
+  "startrader.status.noto_fx_bluff": "Bluffing pirates works: +{n} points",
+  "startrader.status.noto_fx_traders": "Traders give in: +{n} points",
   "startrader.status.noto_fx_fence": "Fences pay for hot goods in the back room: +{n} %",
-  "startrader.status.noto_fx_police": "Police scan more: +{n} %",
-  "startrader.status.noto_fx_hunters": "Bounty hunters when wanted: x{n}",
+  "startrader.status.noto_fx_police": "Police scan more: +{n} points",
+  "startrader.status.noto_fx_hunters": "Bounty hunters when wanted: ×{n}",
   "startrader.status.noto_fx_hunters_offender": "Hunters may also come for an offender",
   "startrader.status.noto_fx_loans": "Loans cost more: +{n} %",
   "startrader.status.net_worth": "Net worth",
@@ -179,5 +179,8 @@
   "startrader.status.goals_tip_buy": "Market tab, key 1.",
   "startrader.status.goals_tip_plan": "Star map, key 6: pick a destination.",
   "startrader.status.goals_tip_land": "L launches, P quick-travels, L lands.",
-  "startrader.status.goals_tip_sell": "Sell where the price is higher."
+  "startrader.status.goals_tip_sell": "Sell where the price is higher.",
+  "startrader.status.noto_adv": "Advantages",
+  "startrader.status.noto_dis": "Disadvantages",
+  "startrader.status.bounty_bonus": "Bounties pay +{n} %"
 }

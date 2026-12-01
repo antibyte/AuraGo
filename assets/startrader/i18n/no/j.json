@@ -78,5 +78,7 @@
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
   "startrader.hud.nav_jump_clear": "Fri for hopp om {dist}",
-  "startrader.hud.nav_ship": "Havarert skip"
+  "startrader.hud.nav_ship": "Havarert skip",
+  "startrader.hud.nav_rescue_slow": "Senk farten under {speed} u/s for å ta mannskapet om bord",
+  "startrader.hud.jump_ready": "HOPP [J] · {name}"
 }

@@ -42,7 +42,7 @@ numbered slots are not touched.
 
 | Difficulty | When your ship is destroyed |
 | --- | --- |
-| Easy | The ship is returned to you at the last port you visited. You pay a fee of 10 % of the ship's value (or what you have, if less), and the ship is repaired and refuelled. |
+| Easy | The ship is returned to you at the last port you visited. You pay a fee of 10 % of the ship's value (or what you have, if less), and the ship is repaired and refuelled. The cargo you carry is lost. |
 | Normal | If the ship has an escape pod, the pod saves your career: you wake up at your last port in your insured hull or in a Sparrow, and two days pass. Without a pod the ship is lost, and you can load the autosave if there is one. |
 | Hard | Iron man. You cannot save by hand, and quitting in flight counts as a loss. An escape pod saves your career as on Normal: you wake up at your last port in your insured hull or in a Sparrow. Without a pod a lost ship ends the career. |
 
@@ -86,7 +86,7 @@ Each port has a merchant with a face, a species, a temper and tastes. The mercha
 market shows the merchant, the goods with their prices and stock, the trade bar, the fuel and the back room.
 
 - Quantity: choose how many units to buy or sell.
-- Haggling: once per good and visit. Result: a better price (a smaller spread), no change, or an insult. An insult makes
+- Haggling: once per good and visit; the record starts fresh on every docking and on each new day while you stay docked. Result: a better price (a smaller spread), no change, or an insult. An insult lasts for that visit: it makes
   the merchant less friendly and widens the spread for that good for the rest of your visit.
 - The back room: black markets have a back room for illegal goods, at a higher spread.
 
@@ -105,7 +105,7 @@ high tech and luxury, are scarce, and their price moves quickly when you buy or 
 - **Tastes.** Some merchants like or dislike certain goods, which moves their price for those goods.
 
 Prices you have seen at other ports are remembered. The trade bar shows the best sell price you have seen elsewhere
-and the cheapest buy price you have seen, each with its port and the age of the price. A goods card shows the profit
+and the cheapest buy price you have seen, each with its port and the age of the price. A price older than 20 days is marked **old**, and it gives no profit hint. A goods card shows the profit
 per unit, marked with ◆, when a port you know pays at least 10 per cent more than this port's buy price. A Trade
 Computer remembers every port of a system when you arrive there, and it hears news from farther away.
 
@@ -120,7 +120,7 @@ haggled, or tank full. The reason for not being able to buy is also shown in the
   the strictest corporate factions) they are contraband: they sell only in the back room of a black market, and a
   patrol's scan finds and seizes them. A reputation of 40 or more with the faction that owns the system counts as a
   permit there: you trade them at the counter, and a scan lets them pass.
-- Illegal goods sell only in the back room of a black market, at high prices.
+- Illegal goods sell only in the back room of a black market, at high prices. Under anarchy and pirate rule they sell at the front counter too, which has its own filter tab for them.
 
 Stolen cargo is hot. Lawful markets pay less for it and may report you. Fences pay well for it. Watch the
 news and the cantina rumours for shortages, festivals, strikes and wars, but remember that some rumours
@@ -177,7 +177,7 @@ The admin office belongs to the faction that owns the system. Its tabs cover:
   you are in debt compared with what you own, on your trade rank, on your standing with that bank's faction, on war and on your notoriety.
   A bank whose faction is at war charges more. The rate is usually between about 0.1 and 0.6 per cent per day (limits 0.08 to 1.2 per cent).
   The bank card shows your current rate, **Your rate**, and the lender. It also shows the rate this bank would charge you, **Rate here**.
-  Borrowing at a bank moves your whole debt to it. If another bank offers a lower rate, **Refinance here** moves your debt there without a fee.
+  Borrowing at a bank moves your whole debt to it. If that bank asks more than your current lender, the game asks first. If another bank offers a lower rate, **Refinance here** moves your debt there without a fee.
 - **Bounties**: collect the bounties of the pirates you brought down.
 - **Letters of marque**: offered only while this faction is at war.
 - **Insurance**: a policy for 30 days (see Death and insurance).
@@ -202,8 +202,8 @@ After you set a navigation point, the panel names it.
 ## Flying
 
 You fly in the real-time space view after you launch. The ship keeps drifting a little, like an arcade craft,
-so turn early and brake before you arrive. If you launch without a course, the game reminds you to plan one on the
-star map (**M**), or to quick-travel to a port in the system with **P**. The low-fuel warning reminds you that **G**
+so turn early and brake before you arrive. On your first flights the launch hint follows your state. Without a course it tells you to plan one on the
+star map (**M**), or to pick a port on the system map and press **P**. With a course set, it says that **P** flies to the jump point and **J** jumps. The low-fuel warning reminds you that **G**
 calls a trader for fuel.
 
 The 2D and the 3D view show the same scene: the same sky colour for each system, the same damage smoke, the same
@@ -274,7 +274,7 @@ the view, the time warp, hail, dock, jump, autopilot, cruise, board, target and 
 ### Quick travel, cruise, time warp and autopilot
 
 - **Quick travel (P)** flies you in a short flash to the selected body, the gate or the jump point. Now and then an
-  encounter interrupts it on the way (a trader, a patrol, a pirate, a distress call or a derelict). The game says so.
+  encounter interrupts it on the way (a trader, a patrol, a pirate, a distress call or a derelict). The game says so, and each encounter writes a line in the captain's log.
   Press P again to go on. Encounters on the way follow the same rules as in normal flight: a pirate may first demand
   a toll, a patrol scans you at most once per visit to a faction's space, and wanted captains may meet bounty
   hunters. Longer trips meet more encounters than short ones. Only pirates that are hostile, chase you or are close
@@ -312,9 +312,9 @@ A jump takes you to another system of the same galaxy.
 
 The **JUMP** mark on the flight display shows whether you can jump. It is dim without a course. It is red while
 something blocks the jump, for example a planet closer than 2 500 units; the navigation panel then shows how far you
-still have to fly. It is lit when **J** will start the charge. A cancelled jump names its cause.
+still have to fly. It is lit when **J** will start the charge. A cancelled jump names its cause. When a jump is ready toward the course's jump point or a gate, the prompt **JUMP [J] · system** takes the place of the landing prompt; **LAND [L]** wins when a port is in landing range. The NAV line names why a jump is blocked: fuel, range, the gate fee, docking, a disabled ship and so on.
 
-The hyperspace tunnel lasts about three seconds. Refuel at a port before you go far.
+The hyperspace tunnel lasts about three seconds. Refuel at a port before you go far. After a jump the game says **Arrived in** the system. At the end of a course it also names the next step: pick a port on the system map, and **P** flies there.
 
 **Strained jump.** If a jump along a hyperlane needs more fuel than you have in the tank, the game asks first. The
 question names the damage, in points and per cent of the hull, and the days of the trip. A strained jump empties the
@@ -345,10 +345,10 @@ allowance; turrets track on their own. Missiles follow their target.
 - **Pirates** match their strength to yours and to the security of the system. In well-policed space a beginner
   meets weak raiders; in lawless space, strong ones. When a pirate demands a toll or cargo, **Run for it** is a chance,
   not a certainty. The faster your ship is compared to the pirate's (engine boosters and an afterburner count), and
-  the emptier your hold, the better your chance. If it fails, the pirate opens fire at once.
+  the emptier your hold, the better your chance. If it fails, the pirate opens fire at once. A bounty hunter's **Run for it** is a speed roll like the pirates', a little harder, because hunters are persistent.
 - **Distress calls.** If you answer a distress call with **Go to their aid**, the stricken ship is marked as your navigation
   point. Fly to it and slow down next to it: within about 250 units, below 60 units per second. Only then are the
-  crew rescued and you get the reward. Or you find out that it was a trap, and pirates appear. **P** (quick travel)
+  crew rescued and you get the reward. Within about 500 units of it and faster than 60 units per second, the NAV line tells you to slow down. Or you find out that it was a trap, and pirates appear. **P** (quick travel)
   and the autopilot can take you there.
 - **Call for help (G)** works while your tank is not full and no hostile ship is near. A trader about 2 200 units
   away answers and opens a conversation at once. Its greeting offers fuel at three times the fuel price of your
@@ -394,9 +394,10 @@ survives.
 
 - Police scan ships in their space. If you carry contraband, it can be found. Police scan you more often when your notoriety is high.
   Goods under embargo count as contraband in a scan, just like illegal goods. You may comply, bribe them, run or
-  fight. Refusing a scan is itself a crime. Hidden compartments can hide some contraband.
+  fight. Choosing **Run** refuses the scan: that is a crime, and the patrol opens fire. Hidden compartments can hide some contraband.
 - **Fines** are paid at the admin office of the faction. When you are wanted by a faction, paying there also
   settles 1.25 times the bounty. Paying at another faction's office costs 10 per cent more.
+- **Surrender** to a patrol that hails you while you are wanted settles the fine and the bounty. A shortfall goes on your debt, with interest.
 - A **bounty** fades slowly: about 2 per cent every ten days, at least 25 credits each time. A fine that is
   not paid for 45 days turns into a bounty of 1.5 times the fine.
 - A fugitive cannot settle anything at that faction's office; the office refuses to deal with a fugitive. A
@@ -409,22 +410,24 @@ survives.
   or less. The chance depends on the government (anarchy and pirate governments are easy to buy, military and
   theocratic ones are hard), on the security of the system and on your status. A refused bribe is a crime of
   its own.
+- An office bribe costs 0.6 times the fine, at least 200, for an offender, or 0.4 times the bounty for a wanted captain. A successful bribe clears the fine or halves the bounty. You can try one bribe at an office every five days.
+- **Roadside bribes** are offered at a scan to an offender, to a wanted captain with a bounty of 10 000 credits or less, or to a clean captain who carries contraband. The chance is worked out the same way. You may try once per five days per faction, and a failed attempt uses up that try. The price is 0.4 times the bounty for a wanted captain; for contraband it is the larger of 250 and 0.4 times the value of the cargo plus the fine; for an offender it is the larger of 200 and 0.6 times the fine. A refused bribe is a crime.
 - Forged papers clear your record with that faction for a while. The office quotes the price. A scan can still
   check the papers.
 
 ### Letters of marque
 
 While a faction is at war with another power, its admin office may sell you a letter of marque against that
-power. A letter lasts 60 days. For that time, attacks on the named enemy's ships do not count as crimes against
+power. A letter lasts 60 days, and you need a standing of 20 or more with the issuing faction and a clean record to buy one. For that time, attacks on the named enemy's ships do not count as crimes against
 the faction that issued the letter.
 
 ## Missions
 
 The cantina mission board offers contracts from the bartender. Each one has a giver, a destination, a reward,
 a deadline and a reputation effect. Rewards grow with the distance, the danger and the deadline. You can
-carry six missions at a time. Supply contracts pay the goods you deliver at their value plus a premium, and a fee
-for the trip. They are a safe, modest income, not a jackpot. Smuggling runs and blockade runs hold a collateral that you lose
-when the job fails. If you cannot cover the collateral with your credits and what the bank would still lend you, the
+carry six missions at a time. Supply contracts pay for the goods you deliver at a reference price (the base price, scaled by the price level of the
+destination, within 0.8 to 1.3) plus a premium of 10 per cent, and a fee for the trip. They are a safe, modest income, not a jackpot. Smuggling runs and blockade runs hold a collateral. It is fixed when the job is offered, and it is charged if the job fails for any reason, abandoning it
+included. A blockade run never sends you to a port that would turn you away. If you cannot cover the collateral with your credits and what the bank would still lend you, the
 job is locked and the card says so; such jobs are sized to what you can cover, so a poor captain gets small loads.
 Simple courier, supply and passenger jobs are offered even when your standing with their faction is slightly negative
 (down to -15), so you can work your way back.
@@ -437,7 +440,7 @@ The kinds of mission are courier, cargo supply, passenger, bounty hunt, smugglin
 run, privateer contract, pirate raid and reconnaissance. Some missions are three-step chains, for example
 following a missing freighter. Each mission has its own reputation effect for success and for failure. You can
 also abandon a mission. A mission that fails, for example because its deadline has passed, is announced with a
-message. The log records it too.
+message. One that fails in flight, when an escort, a passenger or a rescue target is destroyed, shows a toast. The log records it too.
 
 ## Reputation, factions and ranks
 
@@ -445,24 +448,24 @@ Each faction and each pirate clan has its own reputation for you, from −100 to
 faction raises your reputation with it; crimes and attacks lower it. Reputation changes the prices of a port's
 shipyard and decides which hulls you may buy.
 
-**Notoriety** is how well the law knows your name. It rises with crimes that have witnesses: piracy most, then murder and attacks on police, and a little for assault. Open bounties raise it too. It fades slowly, by one point every ten days.
+**Notoriety** is how well the law knows your name. It rises with the crimes that have witnesses and carry heat: piracy most, then murder and attacks on police, and a little for assault. Smuggling and the other crimes do not add to it. Open bounties raise it too. It fades slowly, by one point every ten days.
 
 Notoriety has advantages. Pirates respect you and attack you less often, and their tolls are lower. Bluffing works better. Traders give in sooner when you demand their cargo. Fences pay more for stolen goods in a back room.
 
 It has costs too. Police scan you more often. Bounty hunters find you more often; from a high notoriety they find you even when you are only an offender. Loans cost more.
 
-The Ship tab shows your notoriety, its level (from unknown up to infamous) and the effects with their size.
+The Ship tab shows your notoriety and its level (from unknown up to infamous). Its effects are in two groups, **Advantages** and **Disadvantages**, each with its size. Bluffing, trader and police effects are chances in percentage points; the pirate effect is a strength ratio in per cent; tolls, fences and loans are in per cent.
 
 The factions are at peace, at war or somewhere between: hostile, friendly, allied and so on. Every ten days a
 faction may declare war, make peace, sign a trade pact or an alliance, or lose a border system to its enemy. War
 changes the prices of the goods it needs. The news tells you about each change.
 
-**Wars** now affect you directly. At ports of a faction at war, fuel costs 20 per cent more, repairs 25 per cent more and insurance 50 per cent more. The hub header shows **At war with ...** for the port's faction. A port turns you away in two cases. The first is when you carry a letter of marque against its faction. The second is when you are allied with its enemy (a standing of 60 or more) while your standing with the port's faction is below 20.
+**Wars** now affect you directly. At ports of a faction at war, fuel costs 20 per cent more, repairs 25 per cent more and insurance 50 per cent more. The hub header shows **At war with ...** for the port's faction. A port turns you away in two cases. The first is when you carry a letter of marque against its faction; the port says how many days the letter has left. The second is when you are a friend of its enemy (a standing of 60 or more with that enemy) while your standing with the port's faction is below 20; the port then names the way out: raise your standing with it to 20, or let your standing with the enemy fall below 60.
 
 A privateer contract ends when its war ends. You are paid for the kills you made, the contract's letter of marque is withdrawn, and there is no penalty.
 
 Your ranks follow your career: the trade rank grows with your lifetime profit, and the combat rank with your
-kills. The Ship tab shows both, and the log records what happened.
+kills. The Ship tab shows both, and the log records what happened. Combat rank also raises bounty payouts by 5 per cent for each rank step, up to 45 per cent; the Ship tab shows this bonus under the combat rank card.
 
 ## Ships and equipment
 
@@ -496,15 +499,21 @@ drives (Mk 1 to 3), a fuel scoop, cargo racks, a hidden compartment, a cargo sco
 
 ## Death and insurance
 
-What happens when your ship is destroyed depends on the difficulty (see Starting a career). The insurance policy
-helps on Normal and Hard: after an escape pod, you get the same hull with its standard fittings, if the
-policy is still in force. A policy costs 5 per cent of the hull's list price, at least 200 credits, and covers 30
-days. Buying again while it is in force adds 30 days.
+What happens when your ship is destroyed depends on the difficulty (see Starting a career). Insurance pays out only on
+Normal and Hard, and only with an escape pod fitted. The pod then brings you back in the same hull, with its fittings,
+livery and name, if the policy is still in force. Without a policy the pod brings a Sparrow. On Easy the policy is
+locked: the ship is returned to you for a fee instead.
+
+The premium is 5 per cent of the hull's list price plus the list price of everything fitted, at least 200 credits. At
+ports of a faction at war it costs 50 per cent more. A policy covers 30 days, and buying again while it is in force adds
+30 days. The **Insure** button is locked on Easy and on a ship without an escape pod; the reason is shown there.
 
 ## Money: loans, gate pass and the charter
 
+The in-game help topic **Money and war** sums up this section in short.
+
 - **Loans** from the admin bank: at least 100 credits, up to a limit that depends on your net worth and your trade
-  rank. The interest is variable and charged every day on your whole debt. It is usually between about 0.1 and 0.6 per cent per day. The rate depends on the bank that holds your debt, on your debt compared with what you own, on your trade rank, on your standing with that bank's faction, on war and on your notoriety. Details are under Bank in the admin office. You can repay part of the debt or all of it.
+  rank. The interest is variable and charged every day on your whole debt. It is usually between about 0.1 and 0.6 per cent per day. The rate depends on the bank that holds your debt, on your debt compared with what you own, on your trade rank, on your standing with that bank's faction, on war and on your notoriety. Details are under Bank in the admin office. You can repay part of the debt or all of it. A loan that is too large is refused, and the refusal names the most you can borrow there. Borrowing at a bank whose rate is higher than your current lender's asks first, because the whole debt moves there.
 - **Gate pass**: 150 000 credits, bought at an admin office of a port with tech level 6 or higher.
 - **Trade Dynasty charter**: 25 000 000 credits, bought at an admin office of a port with tech level 8 or higher, or
   of a faction's capital. You need a reputation of at least zero with the faction that owns the system, a clean or

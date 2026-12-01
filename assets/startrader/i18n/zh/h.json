@@ -26,7 +26,7 @@
   "startrader.map.gate_to": "通往{galaxy}的星门",
   "startrader.map.gate_pass": "你的星门通行证有效",
   "startrader.map.gate_fee": "星门费 {fee}",
-  "startrader.map.gate_note": "星门。在飞行中停靠它，即可进入另一条银河。",
+  "startrader.map.gate_note": "星门。飞到600单位以内，速度低于每秒120单位，然后按J。费用为400到900信用点，持有星门通行证则免费。",
   "startrader.map.route": "{jumps}次跃迁，{days}天，燃料 {fuel}",
   "startrader.map.route_fuel": "你的油箱撑不到终点。请在途中加油。",
   "startrader.map.no_route": "这艘船无法到达那里。",

@@ -86,8 +86,9 @@
   "startrader.hub.step.sell": "Vende mercadorias com lucro",
   "startrader.hub.nextStep": "Seguinte: {step}",
   "startrader.hub.noCourse": "Sem rumo · Mapa (6)",
-  "startrader.market.marginTip": "Lucro por unidade se vendido em {place}",
+  "startrader.market.marginTip": "Lucro por unidade se vendido em {place} (visto {ago})",
   "startrader.market.cheapest": "Mais barato visto: {cr} em {place} ({ago})",
   "startrader.market.haggleDone": "Só podes regatear cada mercadoria uma vez por visita.",
-  "startrader.market.tankFull": "O depósito está cheio."
+  "startrader.market.tankFull": "O depósito está cheio.",
+  "startrader.market.oldPrice": "antigo"
 }

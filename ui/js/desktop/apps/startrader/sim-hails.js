@@ -402,7 +402,10 @@
 
     function rescueTick(sim, world) {
         const p = sim.ents[0];
+        // sim.flags.rescueSlow: a pending rescue ship is near (twice the range) but the ship is faster than the boarding speed (the HUD says so)
+        let slow = false;
         if (sim.end && sim.end.kind !== 'death') {
+            sim.flags.rescueSlow = false;
             // leaving the system (jump, gate, dock) drops a pending rescue
             let left = false;
             sim.ents.forEach(function (e) {
@@ -430,8 +433,12 @@
                 sim.nav.x = e.x;
                 sim.nav.y = e.y;
             }
-            if (p.hp > 0 && !p.flags.docking && !sim.jump && dist(e, p) <= K().RESCUE_RANGE && Math.hypot(p.vx, p.vy) <= K().RESCUE_SPEED) finishRescue(sim, world, e);
+            const gap = dist(e, p);
+            const speed = Math.hypot(p.vx, p.vy);
+            if (p.hp > 0 && !p.flags.docking && !sim.jump && gap <= K().RESCUE_RANGE && speed <= K().RESCUE_SPEED) finishRescue(sim, world, e);
+            else if (p.hp > 0 && gap <= 2 * K().RESCUE_RANGE && speed > K().RESCUE_SPEED) slow = true;
         }
+        sim.flags.rescueSlow = slow;
     }
 
     function triggers(sim, world, r) {

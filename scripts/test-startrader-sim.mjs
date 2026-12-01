@@ -2121,6 +2121,8 @@ await check('sim.travel.encounter', () => withProps(ST.law, { scanChance: () => 
         assert.equal(f.sim.flags.travelLastEnc, 1);
         const msgs = ofType(events, 'msg').map((e) => e.text.key);
         assert.ok(msgs.includes('startrader.sim.travel.enc.' + kind), 'the drop-out names the reason');
+        const logLines = f.world.log.filter((l) => l.text && l.text.key === 'startrader.sim.travel.log.' + kind);
+        assert.equal(logLines.length, 1, kind + ' is in the log once');
     });
 }));
 
@@ -2430,6 +2432,10 @@ await check('sim.distress.arrival_pays_once', () => {
     const none = run(f.sim, f.world, 2);
     assert.ok(!msgKeys(none).includes('startrader.sim.rescue.done'), 'above 60 u/s it does not count');
     assert.equal(f.world.player.credits, credits0);
+    assert.equal(f.sim.flags.rescueSlow, true, 'within 500 u and too fast: the slow hint');
+    park(f.sim, f.ship.x - 900, f.ship.y, 0, 120, 0);
+    run(f.sim, f.world, 1);
+    assert.equal(f.sim.flags.rescueSlow, false, 'too far for the hint');
     park(f.sim, f.ship.x - 200, f.ship.y, 0, 0, 0);
     const ev = run(f.sim, f.world, 3);
     assert.ok(msgKeys(ev).includes('startrader.sim.rescue.done'));

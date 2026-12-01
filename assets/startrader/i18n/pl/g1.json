@@ -151,13 +151,13 @@
   "startrader.status.noto_tier_1": "Znany",
   "startrader.status.noto_tier_2": "Osławiony",
   "startrader.status.noto_tier_3": "Niesławny",
-  "startrader.status.noto_fx_pirates": "Piraci dwa razy się zastanowią: +{n} %",
+  "startrader.status.noto_fx_pirates": "Piraci oceniają twoją siłę wyżej: +{n} %",
   "startrader.status.noto_fx_toll": "Myto piratów: -{n} %",
-  "startrader.status.noto_fx_bluff": "Blef wobec piratów działa: +{n} %",
-  "startrader.status.noto_fx_traders": "Handlarze ustępują: +{n} %",
+  "startrader.status.noto_fx_bluff": "Blef wobec piratów działa: +{n} pkt",
+  "startrader.status.noto_fx_traders": "Handlarze ustępują: +{n} pkt",
   "startrader.status.noto_fx_fence": "Paserzy płacą na zapleczu więcej za kradzione towary: +{n} %",
-  "startrader.status.noto_fx_police": "Policja częściej skanuje: +{n} %",
-  "startrader.status.noto_fx_hunters": "Łowcy nagród, gdy jesteś poszukiwany: x{n}",
+  "startrader.status.noto_fx_police": "Policja częściej skanuje: +{n} pkt",
+  "startrader.status.noto_fx_hunters": "Łowcy nagród, gdy cię poszukują: ×{n}",
   "startrader.status.noto_fx_hunters_offender": "Łowcy nagród mogą ruszyć także za przestępcą",
   "startrader.status.noto_fx_loans": "Pożyczki kosztują więcej: +{n} %",
   "startrader.status.net_worth": "Majątek",
@@ -179,5 +179,8 @@
   "startrader.status.goals_tip_buy": "Karta Rynek, klawisz 1.",
   "startrader.status.goals_tip_plan": "Mapa gwiazd, klawisz 6: wybierz cel.",
   "startrader.status.goals_tip_land": "L startuje, P szybka podróż, L ląduje.",
-  "startrader.status.goals_tip_sell": "Sprzedawaj tam, gdzie cena jest wyższa."
+  "startrader.status.goals_tip_sell": "Sprzedawaj tam, gdzie cena jest wyższa.",
+  "startrader.status.noto_adv": "Zalety",
+  "startrader.status.noto_dis": "Wady",
+  "startrader.status.bounty_bonus": "Nagrody płacą +{n} %"
 }

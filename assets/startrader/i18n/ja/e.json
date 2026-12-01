@@ -79,5 +79,11 @@
   "startrader.sim.rescue.done": "乗組員を救助した。+{cr}",
   "startrader.sim.rescue.trap": "罠だった！",
   "startrader.sim.rescue.left": "遭難船を後にした。",
-  "startrader.sim.travel.enc.hunter": "拿捕された：賞金稼ぎだ！"
+  "startrader.sim.travel.enc.hunter": "拿捕された：賞金稼ぎだ！",
+  "startrader.sim.travel.log.pirate": "クイックトラベル：海賊に航行から引きずり出された。",
+  "startrader.sim.travel.log.police": "クイックトラベル：警察の巡視隊にスキャンのため止められた。",
+  "startrader.sim.travel.log.trader": "クイックトラベル：商人に呼びかけられ、航行を中断した。",
+  "startrader.sim.travel.log.distress": "クイックトラベル：遭難信号を受けて航行を中断した。",
+  "startrader.sim.travel.log.derelict": "クイックトラベル：漂流船の横で航行を中断した。",
+  "startrader.sim.travel.log.hunter": "クイックトラベル：賞金稼ぎに航行から引きずり出された。"
 }

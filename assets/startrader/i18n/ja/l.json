@@ -15,6 +15,9 @@
   "startrader.flow.otherWindow": "StarTraderはすでに別のウィンドウで実行中です",
   "startrader.flow.otherWindowHint": "2つのウィンドウは互いのセーブを上書きしてしまいます。もう一方を閉じるか、そちらに戻ってください。",
   "startrader.flow.otherWindowShow": "そのウィンドウを表示",
-  "startrader.flow.noCourseHint": "針路が未設定です。星図(M)で立てるか、Pキーでこの星系の港へクイックトラベルしてください。",
-  "startrader.flow.missionFailed": "ミッション失敗: {title}"
+  "startrader.flow.noCourseHint": "針路が未設定です。星図 (M) で設定するか、システムマップ (M) で港を選んでPを押してください。",
+  "startrader.flow.missionFailed": "ミッション失敗: {title}",
+  "startrader.flow.courseHint": "Pでジャンプポイントへ飛び、Jでジャンプします。",
+  "startrader.flow.arrived": "{system}に到着しました。",
+  "startrader.flow.arrivedCourse": "{system}に到着しました。針路を完了しました。システムマップ (M) で港を選ぶと、Pでそこへ飛べます。"
 }

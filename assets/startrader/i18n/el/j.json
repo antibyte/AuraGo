@@ -78,5 +78,7 @@
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
   "startrader.hud.nav_jump_clear": "Ελεύθερο για άλμα σε {dist}",
-  "startrader.hud.nav_ship": "Πλοίο σε κίνδυνο"
+  "startrader.hud.nav_ship": "Πλοίο σε κίνδυνο",
+  "startrader.hud.nav_rescue_slow": "Επιβράδυνε κάτω από {speed} u/s για να πάρεις το πλήρωμα στο πλοίο",
+  "startrader.hud.jump_ready": "ΑΛΜΑ [J] · {name}"
 }

@@ -26,7 +26,7 @@
   "startrader.map.gate_to": "Gate to {galaxy}",
   "startrader.map.gate_pass": "Your gate pass is valid",
   "startrader.map.gate_fee": "Gate fee {fee}",
-  "startrader.map.gate_note": "A jump gate. Dock at it in flight to cross into another galaxy.",
+  "startrader.map.gate_note": "A jump gate. Fly within 600 units of it, slower than 120 units per second, and press J. The fee is 400 to 900 credits unless you hold a gate pass.",
   "startrader.map.route": "{jumps} jumps, {days} d, fuel {fuel}",
   "startrader.map.route_fuel": "Your tanks cannot carry you the whole way. Refuel on the route.",
   "startrader.map.no_route": "No route to there with this ship.",

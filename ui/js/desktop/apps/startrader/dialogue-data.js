@@ -86,9 +86,12 @@
     // ---- police scan --------------------------------------------------------------------------
 
     function bribeBranch(costVar, failTo) {
+        // eligible per the office rules (bribeElig), once per faction and 5-day window (bribeOk); every attempt uses the window
+        const mark = { bribeMark: 1 };
         return {
-            enable: { credits: costVar }, hint: 'no_credits',
-            roll: okFail('pBribe', [{ pay: costVar, quiet: true }, leave(false)], 'bribed', [{ lawCrime: 'bribery' }], failTo)
+            enable: { credits: costVar, var: 'bribeOk' },
+            hint: [{ ok: { credits: costVar }, name: 'no_credits' }, { ok: { var: 'bribeElig' }, name: 'no_bribe' }, { ok: { var: 'bribeOk' }, name: 'once' }],
+            roll: okFail('pBribe', [mark, { pay: costVar, quiet: true }, leave(false)], 'bribed', [mark, { lawCrime: 'bribery' }], failTo)
         };
     }
 
@@ -309,7 +312,7 @@
     // ---- bounty hunter ------------------------------------------------------------------------
 
     TREES.hunter = {
-        id: 'hunter', scene: null, vars: ['payoff', 'mistaken', 'pBluff'],
+        id: 'hunter', scene: null, vars: ['payoff', 'mistaken', 'pBluff', 'pFlee'],
         start: [{ if: ifVar('mistaken'), to: 'mistaken' }, { to: 'claim' }],
         abort: { effects: [attack(0)], to: null },
         nodes: {
@@ -320,10 +323,10 @@
                     choice('payoff', { enable: { credits: 'payoff' }, hint: 'no_credits', effects: [{ pay: 'payoff', quiet: true }], to: 'paid' }),
                     choice('bluff', { text: 'c.bluff', roll: okFail('pBluff', [out('flee')], 'bluff_ok', [attack(0)], 'bluff_fail') }),
                     choice('fight', { text: 'c.fight', effects: [attack(0)], to: 'fight' }),
-                    choice('flee', { text: 'c.flee', effects: [attack(3)], to: 'fight' })
+                    fleeChoice()
                 ]
             }),
-            paid: node(1, { enter: [leave(false)] }), bluff_ok: node(2), bluff_fail: node(3), fight: node(3)
+            paid: node(1, { enter: [leave(false)] }), bluff_ok: node(2), bluff_fail: node(3), fight: node(3), flee_ok: node(2), fled: node(3)
         }
     };
 

@@ -86,8 +86,9 @@
   "startrader.hub.step.sell": "Vendi le merci con profitto",
   "startrader.hub.nextStep": "Prossimo: {step}",
   "startrader.hub.noCourse": "Nessuna rotta · Mappa stellare (6)",
-  "startrader.market.marginTip": "Profitto per unità se venduto a {place}",
+  "startrader.market.marginTip": "Profitto per unità se venduto a {place} (visto {ago})",
   "startrader.market.cheapest": "Più economico visto: {cr} a {place} ({ago})",
   "startrader.market.haggleDone": "Puoi contrattare su ogni merce una sola volta per visita.",
-  "startrader.market.tankFull": "Il serbatoio è pieno."
+  "startrader.market.tankFull": "Il serbatoio è pieno.",
+  "startrader.market.oldPrice": "vecchio"
 }

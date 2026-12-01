@@ -32,7 +32,7 @@
   "startrader.reason.refused": "停靠被拒绝。",
   "startrader.reason.done": "已经完成。",
   "startrader.reason.debt": "请先还清债务。",
-  "startrader.reason.limit": "超出你可借的额度。",
+  "startrader.reason.limit": "你在这里最多只能借{limit}。",
   "startrader.reason.livery": "这些涂装颜色无效。",
   "startrader.reason.partial": "你的信用点只够办成一部分。",
   "startrader.reason.mission_cargo": "该货物属于任务，不能出售。",
@@ -58,7 +58,7 @@
   "startrader.npc.merchant.greet.naive.2": "你好呀！我觉得价格都还行，有什么尽管问我。",
   "startrader.npc.merchant.greet.hothead.0": "快点说，不然就滚。",
   "startrader.npc.merchant.greet.hothead.1": "要什么？我可没一整天闲工夫！",
-  "startrader.npc.merchant.greet.hothead.2": "又是你？行吧。要什么就说。",
+  "startrader.npc.merchant.greet.hothead.2": "又来一位顾客？行吧。说说你要什么。",
   "startrader.npc.merchant.greet.jovial.0": "哈！来客人啦！靠近点，今天的买卖火着呢。",
   "startrader.npc.merchant.greet.jovial.1": "欢迎欢迎！生意好，我心情也好！",
   "startrader.npc.merchant.greet.jovial.2": "瞧瞧谁来了！一起赚点钱吧。",
@@ -313,8 +313,8 @@
   "startrader.npc.official.wanted.1": "你的记录有问题。去找当局说清楚。",
   "startrader.npc.official.loan_ok.0": "贷款已批准。留意利息。",
   "startrader.npc.official.loan_ok.1": "资金已划转。利息按日计算。",
-  "startrader.npc.official.loan_refused.0": "申请被驳回。风险太高。",
-  "startrader.npc.official.loan_refused.1": "今天不给你贷款。先改善你的信誉。",
+  "startrader.npc.official.loan_refused.0": "申请被驳回。这超过了我能借给你的额度。",
+  "startrader.npc.official.loan_refused.1": "今天不给你贷款。少申请一点。",
   "startrader.npc.official.farewell.0": "就这些。再见。",
   "startrader.npc.official.farewell.1": "下一位。",
   "startrader.npc.official.farewell.2": "办公室谢谢你。再见。",
@@ -419,5 +419,7 @@
   "startrader.scenario.hunter.perk": "灵活战斗机：被通缉的海盗身上有赏金，可到行政处领取。",
   "startrader.scenario.pirate.name": "海盗",
   "startrader.scenario.pirate.desc": "劫掠船队，生活在法律之外。",
-  "startrader.scenario.pirate.perk": "劫掠船体和帮派声望，但已有一个派系在通缉你。"
+  "startrader.scenario.pirate.perk": "劫掠船体和帮派声望，但已有一个派系在通缉你。",
+  "startrader.reason.insure_easy": "简单难度下不需要：飞船会在你支付费用后归还。",
+  "startrader.reason.insure_pod": "需要逃生舱。"
 }

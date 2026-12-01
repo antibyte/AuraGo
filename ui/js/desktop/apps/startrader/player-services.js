@@ -518,7 +518,8 @@
         if (!dock) return fail('not_docked', none);
         if (!dock.services.admin) return fail('service', none);
         if (!Number.isInteger(amount) || amount < K().LOAN_MIN) return fail('qty', none);
-        if (amount > loanLimit(world)) return fail('limit', none);
+        const limit = loanLimit(world);
+        if (amount > limit) return fail('limit', Object.assign({ params: { limit: { cr: limit } } }, none));
         world.player.debt += amount;
         world.player.debtLender = officeOwner(world, dock);
         P().addCredits(world, amount, 'loan');
@@ -553,10 +554,24 @@
         return { ok: true, reason: null, paid: paid };
     }
 
+    // 5 % of the hull's list price plus the list price of everything fitted, at least 200.
+    function insuredValue(world) {
+        let total = ST.hulls.listPrice(world.player.ship.hull);
+        ST.ships.fittedItems(world.player.ship).forEach(function (e) { total += e.item.price; });
+        return total;
+    }
+
     function insuranceCost(world) {
-        let cost = Math.max(200, Math.round(0.05 * ST.hulls.listPrice(world.player.ship.hull)));
+        let cost = Math.max(200, Math.round(0.05 * insuredValue(world)));
         if (atWarOwner(world, officeOwner(world, currentDock(world)))) cost = Math.round(cost * 1.5);
         return cost;
+    }
+
+    // Why a policy is pointless right now ('easy' or 'no_pod'), or null. The policy only pays with an escape pod on Normal and Hard.
+    function insureBlock(world) {
+        if (world.settings.difficulty === 'easy') return 'insure_easy';
+        if (!(ST.ships.stats(world.player.ship).escape > 0)) return 'insure_pod';
+        return null;
     }
 
     function adminGate(world, dockArg, none) {
@@ -570,6 +585,8 @@
     function insure(world, dockArg) {
         const gate = adminGate(world, dockArg, { paid: 0, until: world.player.insurance });
         if (gate.fail) return gate.fail;
+        const block = insureBlock(world);
+        if (block) return fail(block, { paid: 0, until: world.player.insurance });
         const price = insuranceCost(world);
         if (price > world.player.credits) return fail('no_credits', { paid: 0, until: world.player.insurance });
         P().addCredits(world, -price, 'insurance');
@@ -603,6 +620,12 @@
             { key: 'debt', ok: world.player.debt === 0 },
             { key: 'no_credits', ok: K().CHARTER <= world.player.credits }
         ];
+    }
+
+    // The dock whose conditions the charter screens show: the current dock, else the last one the ship used.
+    function charterDock(world) {
+        const id = world.loc.dock || world.flags.lastDock;
+        return id ? ST.galaxy.dock(world.seed, id) : null;
     }
 
     function buyCharter(world, dockArg) {
@@ -660,6 +683,7 @@
 
     Object.assign(ST.player, {
         charterChecks: charterChecks,
+        charterDock: charterDock,
         firstSteps: firstSteps,
         shipyardStock: shipyardStock,
         outfitterStock: outfitterStock,
@@ -688,6 +712,7 @@
         debtLender: lenderOf,
         officeOwner: officeOwner,
         refinance: refinance,
-        insuranceCost: insuranceCost
+        insuranceCost: insuranceCost,
+        insureBlock: insureBlock
     });
 })(typeof window !== 'undefined' ? window : globalThis);

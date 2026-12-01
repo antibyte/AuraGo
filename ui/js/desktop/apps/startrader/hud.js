@@ -76,6 +76,7 @@
         let nf1 = null;
         let disposed = false;
         let lastNow = 0;
+        let jumpPrompt = null;
         let lastWrite = -1e9;
         let lastRadar = -1e9;
         let lawAt = -1e9;
@@ -660,6 +661,8 @@
         function writeJump(sim, world) {
             let state = 'off';
             let need = 0;
+            let why = null;
+            jumpPrompt = null;
             if (sim.jump) {
                 state = 'charging';
             } else {
@@ -676,22 +679,70 @@
                     const cj = ST.sim && ST.sim.canJump ? ST.sim.canJump(sim, world) : { ok: true };
                     // a gate jump ignores the clearance and flies to the gate when out of range (what J does); it needs the fee or a pass
                     let ok = cj.ok || (gate && cj.reason === 'near_body');
+                    if (!ok && cj.reason !== 'near_body') why = cj.reason;
                     if (ok && gate && nv && nv.kind !== 'jump') {
                         try {
                             const g = ST.routes && ST.world ? ST.routes.gateOf(ST.world.galaxy(world), sim.s) : null;
                             const pl = world.player;
-                            if (g && !(pl.passes && pl.passes.gate) && pl.credits < ST.routes.gateFee(world.seed, sim.g, g.toG)) ok = false;
+                            if (g && !(pl.passes && pl.passes.gate) && pl.credits < ST.routes.gateFee(world.seed, sim.g, g.toG)) {
+                                ok = false;
+                                why = 'gate_fee';
+                            }
                         } catch (e) {
                             ok = true;
                         }
                     }
+                    if (ok && !gate) {
+                        why = hopReason(sim, world, nv, hop);
+                        if (why) ok = false;
+                    }
                     state = ok ? 'ready' : 'blocked';
                     if (state === 'blocked' && cj.reason === 'near_body') need = cj.need;
+                    if (state === 'ready' && nv && (nv.kind === 'jump' || nv.kind === 'gate')) jumpPrompt = jumpPromptText(sim, world, nv);
                 }
             }
             setAttr(flagEls.jump, 'data-state', state);
-            setHidden(nav.clear, !(need > 0));
-            setText(nav.clear, need > 0 ? fill('startrader.hud.nav_jump_clear', { dist: dist(Math.ceil(need)) }) : '');
+            // one short line in the NAV slot: the crew to take aboard first, else why J does not start (the clearance distance or the refusal)
+            const C = ST.sim && ST.sim.C;
+            let line = '';
+            if (sim.flags && sim.flags.rescueSlow === true && !sim.end) line = fill('startrader.hud.nav_rescue_slow', { speed: C && C.RESCUE_SPEED > 0 ? C.RESCUE_SPEED : 60 });
+            else if (need > 0) line = fill('startrader.hud.nav_jump_clear', { dist: dist(Math.ceil(need)) });
+            else if (state === 'blocked' && why && REASON_SET[why]) line = fill('startrader.sim.reason.' + why, {});
+            setHidden(nav.clear, line === '');
+            setText(nav.clear, line);
+        }
+
+        // The jump reason a course hop adds to canJump: the destination is out of range or the tank is too low for a hop the lane does not allow strained.
+        function hopReason(sim, world, nv, hop) {
+            const toS = nv && nv.kind === 'jump' && Number.isInteger(nv.id) ? nv.id : (hop && hop.kind === 'jump' ? hop.s : null);
+            if (toS === null || !ST.routes || typeof ST.routes.check !== 'function' || !ST.world || typeof ST.world.galaxy !== 'function') return null;
+            try {
+                const p = sim.ents && sim.ents[0];
+                if (!p || !p.stats) return null;
+                const c = ST.routes.check(ST.world.galaxy(world), sim.s, toS, p.stats, world.player.ship.fuel);
+                if (!c || c.ok || (c.reason === 'fuel' && c.lane)) return null;
+                return c.reason === 'fuel' ? 'fuel' : 'range';
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // JUMP [J] · system (the gate: the galaxy behind it), shown in the landing prompt's place.
+        function jumpPromptText(sim, world, nv) {
+            let name = '';
+            try {
+                if (nv.kind === 'jump') {
+                    const sys = ST.galaxy && ST.galaxy.system ? ST.galaxy.system(world.seed, sim.g, nv.id) : null;
+                    name = sys && sys.name ? sys.name : '';
+                } else {
+                    const gate = ST.routes && ST.world ? ST.routes.gateOf(ST.world.galaxy(world), sim.s) : null;
+                    const gs = gate && ST.galaxy ? ST.galaxy.universe(world.seed).galaxies : null;
+                    name = gs && gs[gate.toG] && gs[gate.toG].name ? gs[gate.toG].name : '';
+                }
+            } catch (e) {
+                name = '';
+            }
+            return fill('startrader.hud.jump_ready', { name: name || navLabel(nv, world) });
         }
 
         function navLabel(nv, world) {
@@ -707,7 +758,18 @@
             } catch (e) {
                 info = null;
             }
-            if (!info || sim.travel) {
+            if (sim.travel || (jumpPrompt && !(info && info.kind === 'ready'))) {
+                // a ready jump takes the landing prompt's place unless a port is in landing range
+                if (jumpPrompt && !sim.travel) {
+                    setHidden(land, false);
+                    setAttr(land, 'data-kind', 'ready');
+                    setText(land, jumpPrompt);
+                } else {
+                    setHidden(land, true);
+                }
+                return;
+            }
+            if (!info) {
                 setHidden(land, true);
                 return;
             }
@@ -830,10 +892,10 @@
             setHidden(sosBtn, !(st.fuel > 0 && fuel < st.fuel * 0.25 && !sim.end));
             setText(speed.value, num(sim.end || !(p.hp > 0) ? 0 : Math.hypot(p.vx || 0, p.vy || 0)) + ' ' + t('startrader.hud.unit_speed'));
             writeNav(sim, world, p);
+            writeJump(sim, world);
             writeLand(sim, world);
             writeTravel(sim, world);
             writeFlags(sim, p, st);
-            writeJump(sim, world);
             writeLaw(sim, world, now);
             writeWeapons(p);
             writeTarget(sim, world, p, st);

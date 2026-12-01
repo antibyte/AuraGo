@@ -32,7 +32,7 @@
   "startrader.reason.refused": "Odmówiono zgody na dokowanie.",
   "startrader.reason.done": "Już zrobione.",
   "startrader.reason.debt": "Najpierw spłać dług.",
-  "startrader.reason.limit": "To więcej, niż wolno ci pożyczyć.",
+  "startrader.reason.limit": "Więcej niż {limit} nie pożyczysz tu.",
   "startrader.reason.livery": "Te kolory lakieru są nieprawidłowe.",
   "startrader.reason.partial": "Za twoje kredyty udało się zrobić tylko część.",
   "startrader.reason.mission_cargo": "Ten ładunek należy do zlecenia i nie można go sprzedać.",
@@ -58,7 +58,7 @@
   "startrader.npc.merchant.greet.naive.2": "Cześć! Chyba wszystko wycenione w porządku, ale pytaj śmiało.",
   "startrader.npc.merchant.greet.hothead.0": "Szybko, albo wynocha.",
   "startrader.npc.merchant.greet.hothead.1": "Czego chcesz? Nie mam całego dnia!",
-  "startrader.npc.merchant.greet.hothead.2": "Ty znowu? Dobra. Mów, czego potrzebujesz.",
+  "startrader.npc.merchant.greet.hothead.2": "Kolejny klient? Dobrze. Powiedz, czego potrzebujesz.",
   "startrader.npc.merchant.greet.jovial.0": "Ha! Klient! Podejdź bliżej, dziś okazje aż parzą!",
   "startrader.npc.merchant.greet.jovial.1": "Witam, witam! Interes się kręci, humor też!",
   "startrader.npc.merchant.greet.jovial.2": "Patrzcie, kto przyleciał! Zróbmy razem trochę pieniędzy.",
@@ -313,8 +313,8 @@
   "startrader.npc.official.wanted.1": "Twoje akta to problem. Porozmawiaj z władzami.",
   "startrader.npc.official.loan_ok.0": "Pożyczka zatwierdzona. Uwaga na odsetki.",
   "startrader.npc.official.loan_ok.1": "Środki przelane. Odsetki naliczane codziennie.",
-  "startrader.npc.official.loan_refused.0": "Wniosek odrzucony. Ryzyko zbyt wysokie.",
-  "startrader.npc.official.loan_refused.1": "Dziś pożyczki nie będzie. Najpierw popraw swoją pozycję.",
+  "startrader.npc.official.loan_refused.0": "Wniosek odrzucony. To więcej, niż mogę ci pożyczyć.",
+  "startrader.npc.official.loan_refused.1": "Dziś żadnej pożyczki. Poproś o mniej.",
   "startrader.npc.official.farewell.0": "To wszystko. Dobrego dnia.",
   "startrader.npc.official.farewell.1": "Następny, proszę.",
   "startrader.npc.official.farewell.2": "Urząd dziękuje. Dobrego dnia.",
@@ -419,5 +419,7 @@
   "startrader.scenario.hunter.perk": "Zwinny myśliwiec: poszukiwani piraci mają nagrody, które odbierzesz w urzędach.",
   "startrader.scenario.pirate.name": "Pirat",
   "startrader.scenario.pirate.desc": "Napady na konwoje i życie poza prawem.",
-  "startrader.scenario.pirate.perk": "Kadłub rajdera i pozycja w klanie, ale jedna frakcja już cię ściga."
+  "startrader.scenario.pirate.perk": "Kadłub rajdera i pozycja w klanie, ale jedna frakcja już cię ściga.",
+  "startrader.reason.insure_easy": "Niepotrzebne na Łatwym: twój statek zostanie ci zwrócony za opłatą.",
+  "startrader.reason.insure_pod": "Wymaga kapsuły ratunkowej."
 }

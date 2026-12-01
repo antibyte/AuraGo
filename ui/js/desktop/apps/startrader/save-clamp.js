@@ -295,7 +295,9 @@
             keysOf(v.haggled).forEach(function (cid) {
                 if (ST.goods.get(cid) && (v.haggled[cid] === -1 || v.haggled[cid] === 0 || v.haggled[cid] === 1)) haggled[cid] = v.haggled[cid];
             });
-            return { mood: clampNum(v.mood, -1, 1, 0), day: clampNum(v.day, 0, 1e7, 0), haggled: haggled };
+            const out = { mood: clampNum(v.mood, -1, 1, 0), day: clampNum(v.day, 0, 1e7, 0), haggled: haggled };
+            if (typeof v.haggledDay === 'number' && isFinite(v.haggledDay)) out.haggledDay = Math.floor(clampNum(v.haggledDay, 0, 1e7, 0));
+            return out;
         }, note, 'merchants');
     }
 

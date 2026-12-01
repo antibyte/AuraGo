@@ -80,14 +80,14 @@
   "startrader.admin.claimed": "Odebrano nagrody ({count}) o wartości {amount}.",
   "startrader.admin.no_claims": "Brak nagród do odebrania tutaj.",
   "startrader.admin.marque": "Listy kaperskie",
-  "startrader.admin.marque_note": "List pozwala atakować statki wroga tej władzy bez łamania jej prawa.",
+  "startrader.admin.marque_note": "List kaperski pozwala atakować statki wroga tej potęgi bez łamania jej prawa. Potrzebujesz reputacji 20 lub wyższej i czystej kartoteki u tej frakcji. Cena to 5 000 minus 30 za punkt reputacji, co najmniej 2 000.",
   "startrader.admin.marque_vs": "List kaperski przeciw: {faction}",
   "startrader.admin.marque_held": "Posiadany",
   "startrader.admin.marque_bought": "Wystawiono list kaperski przeciw: {faction}.",
   "startrader.admin.no_war": "Ta władza nie prowadzi wojny, więc listów nie ma w ofercie.",
   "startrader.admin.buy": "Kup",
   "startrader.admin.insure": "Ubezpieczenie",
-  "startrader.admin.insure_note": "Jeśli statek przepadnie, polisa daje ci kadłub tej samej klasy ze standardowym wyposażeniem.",
+  "startrader.admin.insure_note": "Wypłaca tylko z kapsułą ratunkową na Normalnym lub Trudnym: kapsuła przywraca cię w tym samym kadłubie z wyposażeniem, jeśli polisa obowiązuje.",
   "startrader.admin.insured": "Polisa podpisana na {amount}.",
   "startrader.admin.insured_until": "Ubezpieczony do {date}",
   "startrader.admin.gate": "Przepustka do bramy",
@@ -145,5 +145,7 @@
   "startrader.admin.rate_drv_notoriety": "zła sława",
   "startrader.admin.rate_moves": "Pożyczka tutaj przenosi cały twój dług do tego banku.",
   "startrader.admin.refinance": "Refinansuj tutaj",
-  "startrader.admin.refinanced": "Dług przeniesiony do tego banku: {pct} % dziennie."
+  "startrader.admin.refinanced": "Dług przeniesiony do tego banku: {pct} % dziennie.",
+  "startrader.admin.loan_move_title": "Przenieść dług?",
+  "startrader.admin.loan_move_confirm": "Pożyczka tutaj przenosi cały twój dług {debt} do tego banku. Pobiera on {pct} % dziennie, więcej niż twoje obecne {old} %. Pożyczyć mimo to?"
 }

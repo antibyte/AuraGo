@@ -15,6 +15,9 @@
   "startrader.flow.otherWindow": "StarTrader körs redan i ett annat fönster",
   "startrader.flow.otherWindowHint": "Två fönster skulle skriva över varandras sparningar. Stäng det andra fönstret eller gå tillbaka till det.",
   "startrader.flow.otherWindowShow": "Visa det fönstret",
-  "startrader.flow.noCourseHint": "Ingen kurs satt. Lägg en på stjärnkartan (M), eller snabbresa till en hamn här med P.",
-  "startrader.flow.missionFailed": "Uppdraget misslyckades: {title}"
+  "startrader.flow.noCourseHint": "Ingen kurs satt. Planera en på stjärnkartan (M), eller välj en hamn på systemkartan (M) och tryck på P.",
+  "startrader.flow.missionFailed": "Uppdraget misslyckades: {title}",
+  "startrader.flow.courseHint": "P flyger till hoppunkten, J hoppar.",
+  "startrader.flow.arrived": "Framme i {system}.",
+  "startrader.flow.arrivedCourse": "Framme i {system}. Kursen är slutförd. Välj en hamn på systemkartan (M), så flyger P dit."
 }

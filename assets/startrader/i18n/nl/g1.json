@@ -151,13 +151,13 @@
   "startrader.status.noto_tier_1": "Bekend",
   "startrader.status.noto_tier_2": "Berucht",
   "startrader.status.noto_tier_3": "Zwaar berucht",
-  "startrader.status.noto_fx_pirates": "Piraten denken twee keer na: +{n} %",
+  "startrader.status.noto_fx_pirates": "Piraten schatten je sterker in: +{n} %",
   "startrader.status.noto_fx_toll": "Piratentol: -{n} %",
-  "startrader.status.noto_fx_bluff": "Bluffen bij piraten werkt: +{n} %",
-  "startrader.status.noto_fx_traders": "Handelaren geven toe: +{n} %",
+  "startrader.status.noto_fx_bluff": "Bluffen bij piraten werkt: +{n} punten",
+  "startrader.status.noto_fx_traders": "Handelaren geven toe: +{n} punten",
   "startrader.status.noto_fx_fence": "Helers betalen in de achterkamer meer voor gestolen waar: +{n} %",
-  "startrader.status.noto_fx_police": "Politie scant vaker: +{n} %",
-  "startrader.status.noto_fx_hunters": "Premiejagers als je gezocht wordt: x{n}",
+  "startrader.status.noto_fx_police": "Politie scant vaker: +{n} punten",
+  "startrader.status.noto_fx_hunters": "Premiejagers als je gezocht wordt: ×{n}",
   "startrader.status.noto_fx_hunters_offender": "Ook voor een overtreder kunnen premiejagers komen",
   "startrader.status.noto_fx_loans": "Leningen kosten meer: +{n} %",
   "startrader.status.net_worth": "Vermogen",
@@ -179,5 +179,8 @@
   "startrader.status.goals_tip_buy": "Tabblad Markt, toets 1.",
   "startrader.status.goals_tip_plan": "Sterrenkaart, toets 6: kies een bestemming.",
   "startrader.status.goals_tip_land": "L stijgt op, P reist snel, L landt.",
-  "startrader.status.goals_tip_sell": "Verkoop waar de prijs hoger is."
+  "startrader.status.goals_tip_sell": "Verkoop waar de prijs hoger is.",
+  "startrader.status.noto_adv": "Voordelen",
+  "startrader.status.noto_dis": "Nadelen",
+  "startrader.status.bounty_bonus": "Premies betalen +{n} %"
 }

@@ -86,8 +86,9 @@
   "startrader.hub.step.sell": "Waren mit Gewinn verkaufen",
   "startrader.hub.nextStep": "Als Nächstes: {step}",
   "startrader.hub.noCourse": "Kein Kurs gesetzt · Sternkarte (6)",
-  "startrader.market.marginTip": "Gewinn pro Einheit bei Verkauf in {place}",
+  "startrader.market.marginTip": "Gewinn pro Einheit bei Verkauf in {place} (gesehen {ago})",
   "startrader.market.cheapest": "Billigster Preis: {cr} in {place} ({ago})",
   "startrader.market.haggleDone": "Du kannst pro Besuch nur einmal um jede Ware feilschen.",
-  "startrader.market.tankFull": "Der Tank ist voll."
+  "startrader.market.tankFull": "Der Tank ist voll.",
+  "startrader.market.oldPrice": "alt"
 }

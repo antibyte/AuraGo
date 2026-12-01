@@ -79,5 +79,11 @@
   "startrader.sim.rescue.done": "Besättningen räddad. +{cr}",
   "startrader.sim.rescue.trap": "Det var en fälla!",
   "startrader.sim.rescue.left": "Du lämnade det havererade skeppet bakom dig.",
-  "startrader.sim.travel.enc.hunter": "Avbruten: en prisjägare!"
+  "startrader.sim.travel.enc.hunter": "Avbruten: en prisjägare!",
+  "startrader.sim.travel.log.pirate": "Snabbresa: pirater drog mig ur resan.",
+  "startrader.sim.travel.log.police": "Snabbresa: en polispatrull stoppade mig för en skanning.",
+  "startrader.sim.travel.log.trader": "Snabbresa: en handlare anropade mig och jag lämnade resan.",
+  "startrader.sim.travel.log.distress": "Snabbresa: jag lämnade resan vid ett nödrop.",
+  "startrader.sim.travel.log.derelict": "Snabbresa: jag lämnade resan bredvid ett vrak.",
+  "startrader.sim.travel.log.hunter": "Snabbresa: en prisjägare drog mig ur resan."
 }

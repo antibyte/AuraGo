@@ -1935,3 +1935,30 @@
 .stt-app .stt-status .stt-status-goal__name { margin: 0; font-size: 13px; }
 .stt-app .stt-status .stt-status-goal__val { margin: 0; font-size: 12px; opacity: .75; }
 .stt-app.stt-w-narrow .stt-status .stt-status-goals__cols { grid-template-columns: minmax(0, 1fr); }
+
+.stt-app .stt-status .stt-status-fxhead {
+    display: block;
+    margin-top: 6px;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.stt-app .stt-status .stt-status-fxhead--good,
+.stt-app .stt-status .stt-status-effects--good {
+    color: var(--stt-g-ok);
+}
+
+.stt-app .stt-status .stt-status-fxhead--bad,
+.stt-app .stt-status .stt-status-effects--bad {
+    color: var(--stt-g-danger);
+}
+
+.stt-app .stt-status .stt-status-bonus {
+    color: var(--stt-g-ok);
+}
+
+.stt-app .stt-status .stt-status-fxbox {
+    display: flex;
+    flex-direction: column;
+}

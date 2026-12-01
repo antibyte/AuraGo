@@ -26,7 +26,7 @@
   "startrader.map.gate_to": "{galaxy} का गेट",
   "startrader.map.gate_pass": "आपका गेट पास वैध है",
   "startrader.map.gate_fee": "गेट शुल्क {fee}",
-  "startrader.map.gate_note": "जंप गेट। दूसरी आकाशगंगा में जाने के लिए उड़ान में इस पर डॉक करें।",
+  "startrader.map.gate_note": "जंप गेट। इसके 600 इकाई के भीतर, 120 इकाई प्रति सेकंड से धीमे उड़िए और J दबाइए। शुल्क 400 से 900 क्रेडिट है, जब तक आपके पास गेट पास न हो।",
   "startrader.map.route": "{jumps} जंप, {days} दिन, ईंधन {fuel}",
   "startrader.map.route_fuel": "आपके टैंक पूरा रास्ता नहीं ढो सकते। मार्ग में ईंधन भरवाइए।",
   "startrader.map.no_route": "इस जहाज़ से वहाँ का कोई मार्ग नहीं।",

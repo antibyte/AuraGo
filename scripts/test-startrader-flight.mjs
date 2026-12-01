@@ -665,7 +665,8 @@ await check('hud-jump-states', HUD, () => {
     env.ST.sim.canJump = () => ({ ok: false, reason: 'disabled', need: 0 });
     hud.update(sim, world, { now: 4000, events: [] });
     assert.equal(jump().getAttribute('data-state'), 'blocked', 'another canJump reason blocks too');
-    assert.equal(clear().hidden, true, 'the distance line is for the clearance only');
+    assert.equal(clear().hidden, false, 'another reason shows its text in the same slot');
+    assert.equal(clear().textContent, 'startrader.sim.reason.disabled{}');
     sim.nav = { kind: null, id: null, x: 0, y: 0 };
     hud.update(sim, world, { now: 5000, events: [] });
     assert.equal(jump().getAttribute('data-state'), 'off');
@@ -2269,6 +2270,82 @@ await check('hud-radar-follows-pixel-ratio', HUD, () => {
     hud.update(sim, world, { now: 2000, events: [], viewKind: '2d' });
     assert.equal(cv.width, w1);
     hud.dispose();
+});
+
+await check('hud-jump-prompt-and-rescue-slow', HUD, () => {
+    const env = makeEnv();
+    const { hud } = mkHud(env);
+    const sim = mkSim();
+    const world = mkWorld();
+    env.ST.sim.canJump = () => ({ ok: true, reason: null, need: 0 });
+    env.ST.sim.landInfo = () => null;
+    env.ST.galaxy = { system: (seed, g, s) => ({ name: 'Vean' + s }), universe: () => ({ galaxies: [{ name: 'A' }, { name: 'B' }, { name: 'Andromeda' }] }) };
+    const prompt = () => byClass(hud.root, 'stt-hud-land')[0];
+    const clear = () => byClass(hud.root, 'stt-hud-nav-clear')[0];
+    const show = () => { hud.update(sim, world, frame()); };
+    show();
+    assert.equal(prompt().hidden, true, 'no target, no prompt');
+    sim.nav = { kind: 'jump', id: 3, x: 12400, y: 0 };
+    show();
+    assert.equal(prompt().hidden, false);
+    assert.equal(prompt().getAttribute('data-kind'), 'ready', 'the landing prompt style');
+    assert.equal(prompt().textContent, 'startrader.hud.jump_ready{"name":"Vean3"}');
+    env.ST.sim.canJump = () => ({ ok: false, reason: 'disabled', need: 0 });
+    show();
+    assert.equal(prompt().hidden, true, 'a blocked jump has no prompt');
+    assert.equal(clear().textContent, 'startrader.sim.reason.disabled{}');
+    // a port in landing range keeps its own prompt
+    env.ST.sim.canJump = () => ({ ok: true, reason: null, need: 0 });
+    env.ST.sim.landInfo = () => ({ kind: 'ready', bodyId: 'g0-s0-b1', reason: null, deny: null, auto: false });
+    show();
+    assert.ok(prompt().textContent.startsWith('startrader.hud.land_ready'));
+    env.ST.sim.landInfo = () => ({ kind: 'noport', bodyId: 'g0-s0-b1', reason: 'no_port', deny: null, auto: false });
+    show();
+    assert.ok(prompt().textContent.startsWith('startrader.hud.jump_ready'), 'a body without a port does not hide the jump');
+    env.ST.sim.landInfo = () => null;
+    // a gate: the galaxy behind it
+    sim.nav = { kind: 'gate', id: null, x: 0, y: 0 };
+    env.ST.world = { galaxy: () => ({}) };
+    env.ST.routes = { gateOf: () => ({ toG: 2 }), gateFee: () => 500 };
+    world.player.credits = 900;
+    world.player.passes = { gate: false };
+    show();
+    assert.equal(prompt().textContent, 'startrader.hud.jump_ready{"name":"Andromeda"}');
+    // the rescue speed hint takes the NAV slot
+    sim.nav = { kind: null, id: null, x: 0, y: 0 };
+    sim.flags.rescueSlow = true;
+    show();
+    assert.equal(clear().hidden, false);
+    assert.equal(clear().textContent.indexOf('startrader.hud.nav_rescue_slow'), 0, clear().textContent);
+    sim.flags.rescueSlow = false;
+    show();
+    assert.equal(clear().hidden, true);
+    hud.dispose();
+});
+
+await check('flow-logic-hints-arrival-failures', ['flow-logic'], () => {
+    const env = makeEnv({ modules: ['flow-logic'] });
+    const L = env.ST.flowLogic;
+    const nav = { nav: { kind: 'jump', id: 2 } };
+    const none = { nav: { kind: null } };
+    const withCourse = { flags: {}, course: { g: 0, path: [0, 2], toG: null }, player: { stats: { jumps: 0 } } };
+    assert.equal(L.launchHint(withCourse, nav), 'startrader.flow.courseHint', 'a set course: what P and J do');
+    const noCourse = { flags: {}, player: { stats: { jumps: 0 } } };
+    assert.equal(L.launchHint(noCourse, nav), 'startrader.flow.flightHint', 'a nav target without a course keeps the key hint');
+    assert.equal(L.launchHint(withCourse, none), 'startrader.flow.noCourseHint');
+    deq([1, 2, 3].map(() => L.launchHint(withCourse, nav)), ['startrader.flow.courseHint', 'startrader.flow.courseHint', null], 'the same cap of three shows');
+    const text = JSON.parse(fs.readFileSync(path.join(path.dirname(textFile), 'l.json'), 'utf8'));
+    assert.equal(text['startrader.flow.noCourseHint'], 'No course set. Plan one on the star map (M), or pick a port on the system map (M) and press P.');
+    assert.equal(text['startrader.flow.courseHint'], 'P flies to the jump point, J jumps.');
+    deq(L.arrivalToast('arrived', 'Vean'), { key: 'startrader.flow.arrivedCourse', params: { system: 'Vean' } });
+    deq(L.arrivalToast('onroute', 'Vean'), { key: 'startrader.flow.arrived', params: { system: 'Vean' } });
+    assert.equal(text['startrader.flow.arrived'], 'Arrived in {system}.');
+    assert.ok(text['startrader.flow.arrivedCourse'].includes('Course complete. Pick a port on the system map (M), then P flies there.'));
+    const seen = new Set();
+    const a = { id: 'm1', state: 'failed' };
+    const b = { id: 'm2', state: 'active' };
+    deq(L.newFailures([a, b], seen).map((m) => m.id), ['m1'], 'only failed missions');
+    deq(L.newFailures([a, { id: 'm3', state: 'failed' }], seen).map((m) => m.id), ['m3'], 'each mission once');
 });
 
 console.log((failed ? 'FAILED' : 'ok') + ' ' + passed + ' passed' + (pending ? ', ' + pending + ' pending' : ''));

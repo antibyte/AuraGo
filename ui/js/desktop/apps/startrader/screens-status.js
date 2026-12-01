@@ -195,7 +195,7 @@
             const credits = world.player.credits || 0;
             const fillBar = h('div', { className: 'stt-g-bar__fill' });
             fillBar.style.width = Math.round(Math.max(0, Math.min(1, credits / goal)) * 1000) / 10 + '%';
-            const dock = (ctx.dock && ctx.dock()) || (world.flags && world.flags.lastDock ? ST.galaxy.dock(world.seed, world.flags.lastDock) : null);
+            const dock = ST.player.charterDock(world);
             const checks = dock ? ST.player.charterChecks(world, dock) : [];
             const conds = checks.map(function (c) {
                 const label = c.key === 'no_credits'
@@ -480,7 +480,7 @@
             body.appendChild(h('div', { className: 'stt-status-loglist' }, frag));
         }
 
-        function rankCard(titleKey, rank, credits) {
+        function rankCard(titleKey, rank, credits, extra) {
             const fill = h('div', { className: 'stt-g-bar__fill' });
             fill.style.width = Math.round(Math.max(0, Math.min(1, rank.progress || 0)) * 1000) / 10 + '%';
             const next = rank.next === null || rank.next === undefined
@@ -490,25 +490,46 @@
                 h('span', { className: 'stt-status-ranklabel', text: ctx.t(titleKey) }),
                 h('strong', { className: 'stt-status-rankname', text: ctx.t(rank.key) }),
                 h('div', { className: 'stt-g-bar' }, [fill]),
-                h('span', { className: 'stt-status-ranknext', text: next })
+                h('span', { className: 'stt-status-ranknext', text: next }),
+                extra ? h('span', { className: 'stt-status-ranknext stt-status-bonus', text: extra }) : null
             ]);
         }
 
-        // Tier name and the non-zero effects of the notoriety n (numbers match the sim, dialogue, law, economy and loan rules).
+        // The non-zero effects of the notoriety n, as { good, bad } lists (numbers match the sim, dialogue, law, economy and loan rules).
+        // Pirates, bluff, traders and police change a chance, so they are percentage points; numbers use the locale formatter.
         function notorietyEffects(n) {
-            const f = function (key, v) { return ctx.fill(key, { n: String(v) }); };
-            const out = [];
+            const f = function (key, v) { return ctx.fill(key, { n: ctx.fmt.num(v, Number.isInteger(v) ? 0 : 1) }); };
+            const out = { good: [], bad: [] };
             if (n <= 0) return out;
-            out.push(f('startrader.status.noto_fx_pirates', Math.round(n / 2)));
-            out.push(f('startrader.status.noto_fx_toll', Math.round(n / 3)));
-            out.push(f('startrader.status.noto_fx_bluff', Math.round(0.4 * n)));
-            out.push(f('startrader.status.noto_fx_traders', Math.round(n / 2)));
-            if (Math.round(0.08 * n) > 0) out.push(f('startrader.status.noto_fx_fence', Math.round(0.08 * n)));
-            out.push(f('startrader.status.noto_fx_police', Math.round(0.4 * n)));
-            out.push(f('startrader.status.noto_fx_hunters', (1 + n / 50).toFixed(1).replace(/\.0$/, '')));
-            if (n >= 50) out.push(ctx.t('startrader.status.noto_fx_hunters_offender'));
-            if (Math.round(n / 2) > 0) out.push(f('startrader.status.noto_fx_loans', Math.round(n / 2)));
+            out.good.push(f('startrader.status.noto_fx_pirates', Math.round(n / 2)));
+            out.good.push(f('startrader.status.noto_fx_toll', Math.round(n / 3)));
+            out.good.push(f('startrader.status.noto_fx_bluff', Math.round(0.4 * n)));
+            out.good.push(f('startrader.status.noto_fx_traders', Math.round(n / 2)));
+            // hotSaleFactor adds 0.08 * n / 100 to the back-room factor HOT_BACK, so the price rises by 0.08 * n / HOT_BACK percent
+            const hotBack = ST.economy && ST.economy.K && ST.economy.K.HOT_BACK > 0 ? ST.economy.K.HOT_BACK : 0.9;
+            const fence = Math.round(0.08 * n / hotBack);
+            if (fence > 0) out.good.push(f('startrader.status.noto_fx_fence', fence));
+            out.bad.push(f('startrader.status.noto_fx_police', Math.round(0.4 * n)));
+            out.bad.push(f('startrader.status.noto_fx_hunters', Math.round((1 + n / 50) * 10) / 10));
+            if (n >= 50) out.bad.push(ctx.t('startrader.status.noto_fx_hunters_offender'));
+            if (Math.round(n / 2) > 0) out.bad.push(f('startrader.status.noto_fx_loans', Math.round(n / 2)));
             return out;
+        }
+
+        function effectGroups(n) {
+            const fx = notorietyEffects(n);
+            const nodes = [];
+            [['good', 'startrader.status.noto_adv'], ['bad', 'startrader.status.noto_dis']].forEach(function (g) {
+                if (!fx[g[0]].length) return;
+                nodes.push(h('span', { className: 'stt-status-fxhead stt-status-fxhead--' + g[0], text: ctx.t(g[1]) }));
+                nodes.push(h('ul', { className: 'stt-status-effects stt-status-effects--' + g[0] }, fx[g[0]].map(function (t) { return h('li', { text: t }); })));
+            });
+            return nodes;
+        }
+
+        function bountyNote() {
+            const bonus = ST.law && typeof ST.law.bountyBonus === 'function' ? Number(ST.law.bountyBonus(ctx.world())) || 0 : 0;
+            return bonus > 0 ? ctx.fill('startrader.status.bounty_bonus', { n: ctx.fmt.num(bonus) }) : null;
         }
 
         function renderRanks(world) {
@@ -519,14 +540,14 @@
             nfill.style.width = notoriety + '%';
             const cards = h('div', { className: 'stt-status-ranks' }, [
                 rankCard('startrader.status.rank_trade', r.trade, true),
-                rankCard('startrader.status.rank_combat', r.combat, false),
+                rankCard('startrader.status.rank_combat', r.combat, false, bountyNote()),
                 h('article', { className: 'stt-g-panel stt-status-rank' }, [
                     h('span', { className: 'stt-status-ranklabel', text: ctx.t('startrader.status.notoriety') }),
                     h('strong', { className: 'stt-status-rankname', text: ctx.fmt.num(notoriety) }),
                     h('div', { className: 'stt-g-bar' }, [nfill]),
                     h('span', { className: 'stt-status-ranknext', text: ctx.t(notoriety >= 80 ? 'startrader.status.noto_tier_3' : notoriety >= 50 ? 'startrader.status.noto_tier_2' : notoriety >= 20 ? 'startrader.status.noto_tier_1' : 'startrader.status.noto_tier_0') }),
                     h('span', { className: 'stt-status-ranknext', text: ctx.t('startrader.status.notoriety_note') }),
-                    h('ul', { className: 'stt-status-effects' }, notorietyEffects(notoriety).map(function (t) { return h('li', { text: t }); }))
+                    h('div', { className: 'stt-status-fxbox' }, effectGroups(notoriety))
                 ])
             ]);
             const counts = visitedCounts(world);

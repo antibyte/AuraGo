@@ -79,5 +79,11 @@
   "startrader.sim.rescue.done": "Tripulação resgatada. +{cr}",
   "startrader.sim.rescue.trap": "Era uma armadilha!",
   "startrader.sim.rescue.left": "Deixaste para trás a nave sinistrada.",
-  "startrader.sim.travel.enc.hunter": "Intercetado: um caçador de recompensas!"
+  "startrader.sim.travel.enc.hunter": "Intercetado: um caçador de recompensas!",
+  "startrader.sim.travel.log.pirate": "Viagem rápida: piratas arrancaram-me da viagem.",
+  "startrader.sim.travel.log.police": "Viagem rápida: uma patrulha da polícia parou-me para um scan.",
+  "startrader.sim.travel.log.trader": "Viagem rápida: um comerciante chamou-me e saí da viagem.",
+  "startrader.sim.travel.log.distress": "Viagem rápida: saí da viagem perante um pedido de socorro.",
+  "startrader.sim.travel.log.derelict": "Viagem rápida: saí da viagem junto a um destroço.",
+  "startrader.sim.travel.log.hunter": "Viagem rápida: um caçador de recompensas arrancou-me da viagem."
 }

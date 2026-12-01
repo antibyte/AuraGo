@@ -79,5 +79,11 @@
   "startrader.sim.rescue.done": "Το πλήρωμα σώθηκε. +{cr}",
   "startrader.sim.rescue.trap": "Ήταν παγίδα!",
   "startrader.sim.rescue.left": "Άφησες πίσω το ναυάγιο.",
-  "startrader.sim.travel.enc.hunter": "Αναχαίτιση: κυνηγός επικηρυγμένων!"
+  "startrader.sim.travel.enc.hunter": "Αναχαίτιση: κυνηγός επικηρυγμένων!",
+  "startrader.sim.travel.log.pirate": "Γρήγορο ταξίδι: πειρατές με τράβηξαν έξω από το ταξίδι.",
+  "startrader.sim.travel.log.police": "Γρήγορο ταξίδι: περίπολος της αστυνομίας με σταμάτησε για σάρωση.",
+  "startrader.sim.travel.log.trader": "Γρήγορο ταξίδι: ένας έμπορος με φώναξε και βγήκα από το ταξίδι.",
+  "startrader.sim.travel.log.distress": "Γρήγορο ταξίδι: βγήκα από το ταξίδι σε σήμα κινδύνου.",
+  "startrader.sim.travel.log.derelict": "Γρήγορο ταξίδι: βγήκα από το ταξίδι δίπλα σε ένα ναυάγιο.",
+  "startrader.sim.travel.log.hunter": "Γρήγορο ταξίδι: ένας κυνηγός επικηρύξεων με τράβηξε έξω από το ταξίδι."
 }

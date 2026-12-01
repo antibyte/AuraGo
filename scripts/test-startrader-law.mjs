@@ -857,9 +857,11 @@ await check('law-claims', () => {
     const credits0 = w.player.credits;
     const paid = ST.law.claimBounties(w, dock);
     assert.equal(paid.ok, true);
-    assert.equal(paid.paid, 700 + 350);
     assert.equal(paid.count, 2);
-    assert.equal(w.player.credits - credits0, 1050);
+    const claimBonus = ST.law.bountyBonus(w);
+    assert.equal(paid.bonus, claimBonus);
+    assert.equal(w.player.credits - credits0, 1050 + round10(1050 * claimBonus / 100), 'rank bonus on top of the claims (L8)');
+    assert.equal(paid.paid, w.player.credits - credits0);
     deq(w.player.claims, {});
     assert.equal(ST.law.claimBounties(w, dock).ok, false, 'nothing left');
     // large payouts make news; other offices only pay their own claims
@@ -1094,6 +1096,97 @@ await check('law-scan-chance-notoriety-embargo', () => {
     near(ST.law.scanChance(w, found.jur.factionKey, 2), 0.15 + 0.16 + 0.3, 1e-9, 'embargo bonus at security 2');
     setCargo(w, {});
     assert.equal(ST.law.carriesContraband(w, found.jur.factionKey), false);
+});
+
+await check('law-polish-war-refusal-params', () => {
+    const w = fresh();
+    const lawful = ['democracy', 'corporate', 'monarchy', 'theocracy', 'military', 'commune'];
+    const d = findDock(w, (x, jur) => lawful.includes(x.government) && jur.factionKey);
+    const owner = ST.law.jurisdiction(w, d.systemId).factionKey;
+    const [foe] = majors(w).filter((k) => k !== owner);
+    w.diplo[G].wars = [];
+    place(w, d);
+    declareWar(w, owner, foe);
+    ST.player.setRep(w, foe, 70);
+    ST.player.setRep(w, owner, 0);
+    const friend = ST.law.canDock(w, d).reason;
+    assert.equal(friend.key, 'startrader.law.deny.enemy_friend');
+    assert.ok(friend.params.enemy, 'the enemy is named');
+    ST.player.setRep(w, foe, 0);
+    declareWar(w, foe, owner);
+    w.player.marque[foe] = { vs: owner, until: w.day + 30 };
+    const marque = ST.law.canDock(w, d).reason;
+    assert.equal(marque.key, 'startrader.law.deny.marque');
+    assert.equal(marque.params.days, 30, 'days until the marque ends');
+    w.day += 12;
+    w.player.marque[foe].until = w.day + 7.2;
+    assert.equal(ST.law.canDock(w, d).reason.params.days, 8, 'rounded up');
+    const en = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'assets/startrader/i18n/en/d.json'), 'utf8'));
+    assert.ok(en['startrader.law.deny.marque'].includes('{days}'));
+    assert.ok(en['startrader.law.deny.enemy_friend'].includes('{enemy}') && en['startrader.law.deny.enemy_friend'].includes('20') && en['startrader.law.deny.enemy_friend'].includes('60'));
+});
+
+await check('law-polish-roadside-bribe-rules', () => {
+    const w = fresh();
+    const [a, b] = majors(w);
+    // clean: only with contraband
+    assert.equal(ST.law.roadsideBribe(w, a, 0).eligible, false);
+    assert.equal(ST.law.roadsideBribe(w, a, 0).reason, 'not_eligible');
+    const clean = ST.law.roadsideBribe(w, a, 1000);
+    assert.equal(clean.eligible, true);
+    assert.equal(clean.cost, Math.max(250, round10(0.4 * 1000)));
+    // offender
+    w.player.legal[a] = { fine: 2000, bounty: 0, crimes: 1, last: w.day };
+    assert.equal(ST.law.roadsideBribe(w, a, 0).eligible, true);
+    assert.equal(ST.law.roadsideBribe(w, a, 0).cost, Math.max(200, round10(0.6 * 2000)), 'the office cost');
+    assert.equal(ST.law.roadsideBribe(w, a, 5000).cost, round10(0.4 * (5000 + 2000)));
+    // wanted: office bounty limit and cost
+    w.player.legal[a] = { fine: 0, bounty: 4000, crimes: 1, last: w.day };
+    assert.equal(ST.law.roadsideBribe(w, a, 0).cost, round10(0.4 * 4000));
+    assert.equal(ST.law.bribeCost(w, a, 0), round10(0.4 * 4000));
+    w.player.legal[a] = { fine: 0, bounty: 12000, crimes: 1, last: w.day };
+    assert.equal(ST.law.roadsideBribe(w, a, 9000).eligible, false, 'above 10 000 no bribe');
+    w.player.legal[a] = { fine: 0, bounty: 30000, crimes: 1, last: w.day };
+    assert.equal(ST.law.roadsideBribe(w, a, 9000).eligible, false, 'fugitives never');
+    // once per faction and 5-day period
+    assert.equal(ST.law.roadsideBribe(w, b, 500).ok, true);
+    ST.law.markRoadsideBribe(w, b);
+    const used = ST.law.roadsideBribe(w, b, 500);
+    assert.equal(used.ok, false);
+    assert.equal(used.reason, 'once');
+    assert.equal(ST.law.roadsideBribe(w, a, 0).free, true, 'other factions are unaffected');
+    w.day = (Math.floor(w.day / 5) + 1) * 5;
+    assert.equal(ST.law.roadsideBribe(w, b, 500).ok, true, 'the next period');
+    // the chance is the law's
+    assert.ok(ST.law.bribeChance('democracy', 'clean', 2) > 0);
+});
+
+await check('law-polish-bounty-bonus', () => {
+    assert.equal(ST.law.bountyBonus(fresh()), 5 * ST.player.ranks(fresh()).combat.index);
+    const expect = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45];
+    [0, 3, 8, 16, 32, 64, 128, 256, 512, 1024, 5000].forEach((kills) => {
+        const w = fresh();
+        w.player.stats.kills = kills;
+        const idx = ST.player.ranks(w).combat.index;
+        assert.equal(ST.law.bountyBonus(w), expect[idx], 'kills ' + kills);
+        assert.ok(ST.law.bountyBonus(w) <= 45);
+    });
+    // payout carries it
+    const w = fresh();
+    const { dock, owner } = setupAdminDock(w);
+    w.player.stats.kills = 64;
+    ST.law.addBountyClaim(w, owner, 1000);
+    const c0 = w.player.credits;
+    const res = ST.law.claimBounties(w, dock);
+    assert.equal(res.bonus, 25);
+    assert.equal(res.paid, 1250);
+    assert.equal(w.player.credits - c0, 1250);
+    assert.ok(w.log.some((l) => l.text.key === 'startrader.law.log.claims_paid_bonus'));
+    const w2 = fresh();
+    const s2 = setupAdminDock(w2);
+    w2.player.stats.kills = 0;
+    ST.law.addBountyClaim(w2, s2.owner, 1000);
+    assert.equal(ST.law.claimBounties(w2, s2.dock).paid, 1000, 'rank 0 pays plain');
 });
 
 await check('law-keys-in-en', () => {

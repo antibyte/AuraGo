@@ -86,8 +86,9 @@
   "startrader.hub.step.sell": "Sælg varer med fortjeneste",
   "startrader.hub.nextStep": "Næste: {step}",
   "startrader.hub.noCourse": "Ingen kurs lagt · Stjernekort (6)",
-  "startrader.market.marginTip": "Fortjeneste pr. enhed ved salg i {place}",
+  "startrader.market.marginTip": "Fortjeneste pr. enhed ved salg i {place} (set {ago})",
   "startrader.market.cheapest": "Billigst set: {cr} i {place} ({ago})",
   "startrader.market.haggleDone": "Du kan kun prutte om hver vare én gang pr. besøg.",
-  "startrader.market.tankFull": "Tanken er fuld."
+  "startrader.market.tankFull": "Tanken er fuld.",
+  "startrader.market.oldPrice": "gammel"
 }

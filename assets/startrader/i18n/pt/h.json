@@ -26,7 +26,7 @@
   "startrader.map.gate_to": "Portal para {galaxy}",
   "startrader.map.gate_pass": "O teu passe de portal é válido",
   "startrader.map.gate_fee": "Taxa do portal {fee}",
-  "startrader.map.gate_note": "Um portal de salto. Atraca nele em voo para passar a outra galáxia.",
+  "startrader.map.gate_note": "Um portal de salto. Aproxima-te a menos de 600 unidades, a menos de 120 unidades por segundo, e prime J. A taxa é de 400 a 900 créditos, a menos que tenhas um passe de portal.",
   "startrader.map.route": "{jumps} saltos, {days} d, comb. {fuel}",
   "startrader.map.route_fuel": "Os teus depósitos não te levam até ao fim. Reabastece pelo caminho.",
   "startrader.map.no_route": "Sem rota até lá com esta nave.",

@@ -26,7 +26,7 @@
   "startrader.map.gate_to": "Poort naar {galaxy}",
   "startrader.map.gate_pass": "Je poortpas is geldig",
   "startrader.map.gate_fee": "Poortheffing {fee}",
-  "startrader.map.gate_note": "Een sprongpoort. Leg er tijdens de vlucht aan om naar een andere melkweg over te steken.",
+  "startrader.map.gate_note": "Een sprongpoort. Vlieg binnen 600 eenheden ervan, langzamer dan 120 eenheden per seconde, en druk op J. De prijs is 400 tot 900 credits, tenzij je een poortpas hebt.",
   "startrader.map.route": "{jumps} sprongen, {days} d, brandstof {fuel}",
   "startrader.map.route_fuel": "Je tanks brengen je niet helemaal. Tank onderweg bij.",
   "startrader.map.no_route": "Met dit schip is er geen route daarheen.",

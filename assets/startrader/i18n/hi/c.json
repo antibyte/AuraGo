@@ -32,7 +32,7 @@
   "startrader.reason.refused": "डॉकिंग से मना कर दिया गया।",
   "startrader.reason.done": "पहले ही हो चुका है।",
   "startrader.reason.debt": "पहले अपना कर्ज़ चुकाएँ।",
-  "startrader.reason.limit": "यह आपकी उधार-सीमा से ज़्यादा है।",
+  "startrader.reason.limit": "आप यहाँ {limit} से ज़्यादा उधार नहीं ले सकते।",
   "startrader.reason.livery": "ये रंग मान्य नहीं हैं।",
   "startrader.reason.partial": "आपके क्रेडिट से केवल कुछ हिस्सा हो पाया।",
   "startrader.reason.mission_cargo": "यह माल मिशन का है और बेचा नहीं जा सकता।",
@@ -58,7 +58,7 @@
   "startrader.npc.merchant.greet.naive.2": "नमस्ते! मेरे हिसाब से सब दाम ठीक हैं, पर कुछ भी पूछ लीजिए।",
   "startrader.npc.merchant.greet.hothead.0": "जल्दी बोलो, वरना निकलो।",
   "startrader.npc.merchant.greet.hothead.1": "क्या चाहिए? मेरे पास दिन भर का वक़्त नहीं है!",
-  "startrader.npc.merchant.greet.hothead.2": "फिर तुम? ठीक है। बोलो क्या चाहिए।",
+  "startrader.npc.merchant.greet.hothead.2": "एक और ग्राहक? ठीक है। बताइए, क्या चाहिए।",
   "startrader.npc.merchant.greet.jovial.0": "हा! ग्राहक! पास आइए, आज सौदे गरमागरम हैं।",
   "startrader.npc.merchant.greet.jovial.1": "स्वागत, स्वागत! धंधा बढ़िया है, मिज़ाज भी!",
   "startrader.npc.merchant.greet.jovial.2": "देखो कौन आया! चलिए मिलकर कुछ कमाते हैं।",
@@ -313,8 +313,8 @@
   "startrader.npc.official.wanted.1": "आपका रिकॉर्ड समस्या है। अधिकारियों से बात कीजिए।",
   "startrader.npc.official.loan_ok.0": "ऋण मंज़ूर। ब्याज का ध्यान रखिए।",
   "startrader.npc.official.loan_ok.1": "रकम भेज दी गई। ब्याज रोज़ चलता है।",
-  "startrader.npc.official.loan_refused.0": "आपका अनुरोध अस्वीकृत। जोखिम बहुत ऊँचा है।",
-  "startrader.npc.official.loan_refused.1": "आज आपको ऋण नहीं मिलेगा। पहले अपनी साख सुधारिए।",
+  "startrader.npc.official.loan_refused.0": "आपका अनुरोध अस्वीकृत। यह उस राशि से ज़्यादा है जो मैं आपको उधार दे सकता हूँ।",
+  "startrader.npc.official.loan_refused.1": "आज आपको ऋण नहीं मिलेगा। कम माँगिए।",
   "startrader.npc.official.farewell.0": "बस इतना ही। नमस्कार।",
   "startrader.npc.official.farewell.1": "अगला, कृपया।",
   "startrader.npc.official.farewell.2": "दफ़्तर आपका आभारी है। नमस्कार।",
@@ -419,5 +419,7 @@
   "startrader.scenario.hunter.perk": "फुर्तीला लड़ाकू: वांछित लुटेरों पर इनाम है, जो आप प्रशासन दफ़्तरों में वसूल सकते हैं।",
   "startrader.scenario.pirate.name": "लुटेरा",
   "startrader.scenario.pirate.desc": "काफ़िलों पर धावा बोलिए और कानून के बाहर जिएँ।",
-  "startrader.scenario.pirate.perk": "लुटेरा ढाँचा और कुल में साख, पर एक गुट पहले से आपके पीछे है।"
+  "startrader.scenario.pirate.perk": "लुटेरा ढाँचा और कुल में साख, पर एक गुट पहले से आपके पीछे है।",
+  "startrader.reason.insure_easy": "आसान में ज़रूरी नहीं: आपका जहाज़ शुल्क लेकर लौटा दिया जाता है।",
+  "startrader.reason.insure_pod": "रक्षा पॉड चाहिए।"
 }

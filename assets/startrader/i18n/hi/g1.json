@@ -151,13 +151,13 @@
   "startrader.status.noto_tier_1": "जाना-पहचाना",
   "startrader.status.noto_tier_2": "बदनाम",
   "startrader.status.noto_tier_3": "कुख्यात",
-  "startrader.status.noto_fx_pirates": "समुद्री डाकू दो बार सोचते हैं: +{n} %",
+  "startrader.status.noto_fx_pirates": "समुद्री डाकू आपको ज़्यादा ताक़तवर मानते हैं: +{n} %",
   "startrader.status.noto_fx_toll": "डाकुओं का शुल्क: -{n} %",
-  "startrader.status.noto_fx_bluff": "डाकुओं को झाँसा देना कारगर: +{n} %",
-  "startrader.status.noto_fx_traders": "व्यापारी झुक जाते हैं: +{n} %",
+  "startrader.status.noto_fx_bluff": "समुद्री डाकुओं पर बहाना चलता है: +{n} अंक",
+  "startrader.status.noto_fx_traders": "व्यापारी झुक जाते हैं: +{n} अंक",
   "startrader.status.noto_fx_fence": "पिछले कमरे में चोरी के माल का ज़्यादा दाम मिलता है: +{n} %",
-  "startrader.status.noto_fx_police": "पुलिस ज़्यादा स्कैन करती है: +{n} %",
-  "startrader.status.noto_fx_hunters": "वांछित होने पर इनामी शिकारी: x{n}",
+  "startrader.status.noto_fx_police": "पुलिस ज़्यादा स्कैन करती है: +{n} अंक",
+  "startrader.status.noto_fx_hunters": "वांछित होने पर इनाम-शिकारी: ×{n}",
   "startrader.status.noto_fx_hunters_offender": "अपराधी के पीछे भी इनामी शिकारी आ सकते हैं",
   "startrader.status.noto_fx_loans": "ऋण महँगे: +{n} %",
   "startrader.status.net_worth": "कुल संपत्ति",
@@ -179,5 +179,8 @@
   "startrader.status.goals_tip_buy": "बाज़ार टैब, कुंजी 1।",
   "startrader.status.goals_tip_plan": "तारा नक्शा, कुंजी 6: मंज़िल चुनें।",
   "startrader.status.goals_tip_land": "L उड़ान भरता है, P त्वरित यात्रा, L उतारता है।",
-  "startrader.status.goals_tip_sell": "जहाँ दाम ज़्यादा हो वहाँ बेचें।"
+  "startrader.status.goals_tip_sell": "जहाँ दाम ज़्यादा हो वहाँ बेचें।",
+  "startrader.status.noto_adv": "फ़ायदे",
+  "startrader.status.noto_dis": "नुकसान",
+  "startrader.status.bounty_bonus": "इनाम +{n} % ज़्यादा देते हैं"
 }

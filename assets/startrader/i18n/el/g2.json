@@ -80,14 +80,14 @@
   "startrader.admin.claimed": "Εισπράχθηκαν {count} επικηρύξεις αξίας {amount}.",
   "startrader.admin.no_claims": "Δεν υπάρχουν επικηρύξεις για είσπραξη εδώ.",
   "startrader.admin.marque": "Γράμματα καταδρομής",
-  "startrader.admin.marque_note": "Ένα γράμμα καταδρομής σου επιτρέπει να επιτίθεσαι στα πλοία ενός εχθρού αυτής της δύναμης χωρίς να παραβιάζεις τον νόμο της.",
+  "startrader.admin.marque_note": "Ένα γράμμα σού επιτρέπει να επιτίθεσαι στα πλοία ενός εχθρού της δύναμης αυτής χωρίς να παραβιάζεις τον νόμο της. Χρειάζεσαι υπόληψη 20 ή καλύτερη και καθαρό ιστορικό στη φατρία αυτή. Η τιμή είναι 5 000 μείον 30 ανά βαθμό υπόληψης, τουλάχιστον 2 000.",
   "startrader.admin.marque_vs": "Γράμμα καταδρομής κατά της φατρίας {faction}",
   "startrader.admin.marque_held": "Κατέχεται",
   "startrader.admin.marque_bought": "Εκδόθηκε γράμμα καταδρομής κατά της φατρίας {faction}.",
   "startrader.admin.no_war": "Αυτή η φατρία δεν είναι σε πόλεμο, οπότε δεν προσφέρονται γράμματα καταδρομής.",
   "startrader.admin.buy": "Αγορά",
   "startrader.admin.insure": "Ασφάλιση",
-  "startrader.admin.insure_note": "Αν χαθεί το πλοίο σου, το ασφαλιστήριο σου δίνει κύτος της ίδιας κατηγορίας με τα βασικά του εξαρτήματα.",
+  "startrader.admin.insure_note": "Πληρώνει μόνο με κάψουλα διαφυγής σε Κανονική ή Δύσκολη: η κάψουλα σε επιστρέφει στο ίδιο κύτος με τα εξαρτήματά του, αν το ασφαλιστήριο ισχύει.",
   "startrader.admin.insured": "Υπογράφηκε ασφαλιστήριο για {amount}.",
   "startrader.admin.insured_until": "Ασφαλισμένο έως {date}",
   "startrader.admin.gate": "Άδεια πύλης",
@@ -145,5 +145,7 @@
   "startrader.admin.rate_drv_notoriety": "φήμη",
   "startrader.admin.rate_moves": "Αν δανειστείς εδώ, όλο σου το χρέος μεταφέρεται σε αυτή την τράπεζα.",
   "startrader.admin.refinance": "Αναχρηματοδότηση εδώ",
-  "startrader.admin.refinanced": "Το χρέος μεταφέρθηκε σε αυτή την τράπεζα με {pct} % την ημέρα."
+  "startrader.admin.refinanced": "Το χρέος μεταφέρθηκε σε αυτή την τράπεζα με {pct} % την ημέρα.",
+  "startrader.admin.loan_move_title": "Μεταφορά του χρέους σου;",
+  "startrader.admin.loan_move_confirm": "Αν δανειστείς εδώ, ολόκληρο το χρέος σου {debt} μεταφέρεται σε αυτή την τράπεζα. Χρεώνει {pct} % την ημέρα, περισσότερο από το τωρινό {old} %. Να δανειστείς παρ' όλα αυτά;"
 }

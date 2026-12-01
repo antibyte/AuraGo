@@ -189,7 +189,10 @@
         const e = world.merchants[dockId] || (world.merchants[dockId] = { mood: next, day: world.day, haggled: {} });
         e.mood = next;
         e.day = world.day;
-        if (!e.haggled) e.haggled = {};
+        // the haggle record belongs to one day; a record of an earlier day is dropped (old saves without haggledDay keep theirs)
+        const today = Math.floor(world.day);
+        if (!e.haggled || (e.haggledDay !== undefined && e.haggledDay !== today)) e.haggled = {};
+        e.haggledDay = today;
         return next;
     }
 

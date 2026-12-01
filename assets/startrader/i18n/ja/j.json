@@ -78,5 +78,7 @@
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
   "startrader.hud.nav_jump_clear": "あと{dist}でジャンプ可能",
-  "startrader.hud.nav_ship": "遭難船"
+  "startrader.hud.nav_ship": "遭難船",
+  "startrader.hud.nav_rescue_slow": "乗組員を収容するため{speed} u/s未満に減速",
+  "startrader.hud.jump_ready": "ジャンプ [J] · {name}"
 }

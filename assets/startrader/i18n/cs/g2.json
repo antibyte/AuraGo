@@ -80,14 +80,14 @@
   "startrader.admin.claimed": "Vyzvednuty odměny ({count}) v hodnotě {amount}.",
   "startrader.admin.no_claims": "Tady není co vyzvednout.",
   "startrader.admin.marque": "Kaperské listy",
-  "startrader.admin.marque_note": "List ti dovoluje napadat lodě nepřítele, který je s touto mocností ve válce, aniž bys porušil její zákon.",
+  "startrader.admin.marque_note": "Kaperský list ti dovolí napadat lodě nepřítele této mocnosti, aniž bys porušil její zákon. Potřebuješ u této frakce reputaci 20 nebo lepší a čistý rejstřík. Cena je 5 000 minus 30 za bod reputace, nejméně 2 000.",
   "startrader.admin.marque_vs": "Kaperský list proti frakci {faction}",
   "startrader.admin.marque_held": "Vlastněno",
   "startrader.admin.marque_bought": "Kaperský list proti frakci {faction} vystaven.",
   "startrader.admin.no_war": "Tato mocnost není ve válce, takže se žádné listy nenabízejí.",
   "startrader.admin.buy": "Koupit",
   "startrader.admin.insure": "Pojištění",
-  "startrader.admin.insure_note": "Když o loď přijdeš, pojistka ti dá trup stejné třídy se standardní výbavou.",
+  "startrader.admin.insure_note": "Vyplácí jen se záchrannou kapslí na Běžné nebo Těžké: kapsle tě vrátí ve stejném trupu s jeho výbavou, pokud je pojistka platná.",
   "startrader.admin.insured": "Pojistka podepsána za {amount}.",
   "startrader.admin.insured_until": "Pojištěno do {date}",
   "startrader.admin.gate": "Průjezdní povolení",
@@ -145,5 +145,7 @@
   "startrader.admin.rate_drv_notoriety": "pověst",
   "startrader.admin.rate_moves": "Půjčka zde převede celý tvůj dluh k této bance.",
   "startrader.admin.refinance": "Refinancovat zde",
-  "startrader.admin.refinanced": "Dluh převeden k této bance za {pct} % denně."
+  "startrader.admin.refinanced": "Dluh převeden k této bance za {pct} % denně.",
+  "startrader.admin.loan_move_title": "Přesunout dluh?",
+  "startrader.admin.loan_move_confirm": "Půjčka zde přesune celý tvůj dluh {debt} do této banky. Ta si účtuje {pct} % denně, víc než tvých současných {old} %. Půjčit si přesto?"
 }

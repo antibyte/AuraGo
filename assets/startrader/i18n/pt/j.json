@@ -78,5 +78,7 @@
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
   "startrader.hud.nav_jump_clear": "Salto livre em {dist}",
-  "startrader.hud.nav_ship": "Nave sinistrada"
+  "startrader.hud.nav_ship": "Nave sinistrada",
+  "startrader.hud.nav_rescue_slow": "Reduz abaixo de {speed} u/s para embarcar a tripulação",
+  "startrader.hud.jump_ready": "SALTO [J] · {name}"
 }

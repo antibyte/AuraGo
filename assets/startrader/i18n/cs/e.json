@@ -79,5 +79,11 @@
   "startrader.sim.rescue.done": "Posádka zachráněna. +{cr}",
   "startrader.sim.rescue.trap": "Byla to past!",
   "startrader.sim.rescue.left": "Postižené plavidlo jsi nechal za sebou.",
-  "startrader.sim.travel.enc.hunter": "Zadrženi: lovec odměn!"
+  "startrader.sim.travel.enc.hunter": "Zadrženi: lovec odměn!",
+  "startrader.sim.travel.log.pirate": "Rychlé cestování: piráti mě vytrhli z cesty.",
+  "startrader.sim.travel.log.police": "Rychlé cestování: policejní hlídka mě zastavila ke skenu.",
+  "startrader.sim.travel.log.trader": "Rychlé cestování: obchodník mě zavolal a cesta byla přerušena.",
+  "startrader.sim.travel.log.distress": "Rychlé cestování: cesta přerušena kvůli tísňovému volání.",
+  "startrader.sim.travel.log.derelict": "Rychlé cestování: cesta přerušena u vraku.",
+  "startrader.sim.travel.log.hunter": "Rychlé cestování: lovec odměn mě vytrhl z cesty."
 }

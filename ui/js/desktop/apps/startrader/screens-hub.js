@@ -425,8 +425,11 @@
             const course = safe(() => ctx.actions.course(), null);
             // a set course always has the slot: its hop text, or nothing when it ends here
             if (!hasHop && !course) {
-                const step = world.flags && world.flags.tipsOff ? null : openStep(world);
-                if (step) {
+                const tipsOff = !!(world.flags && world.flags.tipsOff);
+                const step = tipsOff ? null : openStep(world);
+                if (tipsOff) {
+                    text = '';
+                } else if (step) {
                     text = fill('startrader.hub.nextStep', { step: t('startrader.hub.step.' + step.id) });
                     tab = STEP_TAB[step.id];
                 } else {

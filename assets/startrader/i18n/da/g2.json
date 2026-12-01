@@ -80,14 +80,14 @@
   "startrader.admin.claimed": "Hævede dusører: {count}, til en værdi af {amount}.",
   "startrader.admin.no_claims": "Ingen dusører at hæve her.",
   "startrader.admin.marque": "Kaperbreve",
-  "startrader.admin.marque_note": "Et brev giver dig lov til at angribe skibe fra en fjende i krig med denne magt uden at bryde dens lov.",
+  "startrader.admin.marque_note": "Et kaperbrev lader dig angribe skibe tilhørende en fjende af denne magt uden at bryde dens lov. Du skal have omdømme 20 eller bedre og en ren straffeattest hos denne fraktion. Prisen er 5 000 minus 30 pr. omdømmepoint, mindst 2 000.",
   "startrader.admin.marque_vs": "Kaperbrev mod {faction}",
   "startrader.admin.marque_held": "Ejes",
   "startrader.admin.marque_bought": "Kaperbrev mod {faction} udstedt.",
   "startrader.admin.no_war": "Denne magt er ikke i krig, så der tilbydes ingen breve.",
   "startrader.admin.buy": "Køb",
   "startrader.admin.insure": "Forsikring",
-  "startrader.admin.insure_note": "Hvis dit skib går tabt, giver policen dig et skrog af samme klasse med standardmonteringer.",
+  "startrader.admin.insure_note": "Udbetaler kun med en redningskapsel på Normal eller Svær: Kapslen bringer dig tilbage i samme skrog med dets monteringer, hvis policen er i kraft.",
   "startrader.admin.insured": "Police tegnet for {amount}.",
   "startrader.admin.insured_until": "Forsikret til {date}",
   "startrader.admin.gate": "Portpas",
@@ -145,5 +145,7 @@
   "startrader.admin.rate_drv_notoriety": "berygtethed",
   "startrader.admin.rate_moves": "Hvis du låner her, flyttes hele din gæld til denne bank.",
   "startrader.admin.refinance": "Omlæg her",
-  "startrader.admin.refinanced": "Gæld flyttet til denne bank til {pct} % pr. dag."
+  "startrader.admin.refinanced": "Gæld flyttet til denne bank til {pct} % pr. dag.",
+  "startrader.admin.loan_move_title": "Flyt din gæld?",
+  "startrader.admin.loan_move_confirm": "Hvis du låner her, flyttes hele din gæld på {debt} til denne bank. Den tager {pct} % om dagen, mere end dine nuværende {old} %. Vil du låne alligevel?"
 }

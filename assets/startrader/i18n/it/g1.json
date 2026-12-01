@@ -151,13 +151,13 @@
   "startrader.status.noto_tier_1": "Conosciuto",
   "startrader.status.noto_tier_2": "Malfamato",
   "startrader.status.noto_tier_3": "Famigerato",
-  "startrader.status.noto_fx_pirates": "I pirati ci pensano due volte: +{n} %",
+  "startrader.status.noto_fx_pirates": "I pirati ti ritengono più forte: +{n} %",
   "startrader.status.noto_fx_toll": "Pedaggi dei pirati: -{n} %",
-  "startrader.status.noto_fx_bluff": "Il bluff con i pirati funziona: +{n} %",
-  "startrader.status.noto_fx_traders": "I mercanti cedono: +{n} %",
+  "startrader.status.noto_fx_bluff": "Bluffare con i pirati funziona: +{n} punti",
+  "startrader.status.noto_fx_traders": "I commercianti cedono: +{n} punti",
   "startrader.status.noto_fx_fence": "I ricettatori pagano di più la merce rubata nel retrobottega: +{n} %",
-  "startrader.status.noto_fx_police": "La polizia scansiona di più: +{n} %",
-  "startrader.status.noto_fx_hunters": "Cacciatori di taglie quando sei ricercato: x{n}",
+  "startrader.status.noto_fx_police": "La polizia scansiona di più: +{n} punti",
+  "startrader.status.noto_fx_hunters": "Cacciatori di taglie quando sei ricercato: ×{n}",
   "startrader.status.noto_fx_hunters_offender": "I cacciatori di taglie possono mettersi sulle tracce anche di un trasgressore",
   "startrader.status.noto_fx_loans": "I prestiti costano di più: +{n} %",
   "startrader.status.net_worth": "Patrimonio netto",
@@ -179,5 +179,8 @@
   "startrader.status.goals_tip_buy": "Scheda Mercato, tasto 1.",
   "startrader.status.goals_tip_plan": "Mappa stellare, tasto 6: scegli una meta.",
   "startrader.status.goals_tip_land": "L decolla, P viaggio rapido, L atterra.",
-  "startrader.status.goals_tip_sell": "Vendi dove il prezzo è più alto."
+  "startrader.status.goals_tip_sell": "Vendi dove il prezzo è più alto.",
+  "startrader.status.noto_adv": "Vantaggi",
+  "startrader.status.noto_dis": "Svantaggi",
+  "startrader.status.bounty_bonus": "Le taglie pagano +{n} %"
 }

@@ -15,6 +15,9 @@
   "startrader.flow.otherWindow": "StarTrader पहले से दूसरी विंडो में चल रहा है",
   "startrader.flow.otherWindowHint": "दो विंडो एक-दूसरे के सेव पर लिख देंगी। दूसरी विंडो बंद कीजिए, या उसी पर लौट जाइए।",
   "startrader.flow.otherWindowShow": "वह विंडो दिखाएँ",
-  "startrader.flow.noCourseHint": "कोई मार्ग तय नहीं। तारा नक्शे (M) पर मार्ग बनाएँ, या P से यहाँ किसी बंदरगाह तक त्वरित यात्रा करें।",
-  "startrader.flow.missionFailed": "मिशन विफल: {title}"
+  "startrader.flow.noCourseHint": "कोई मार्ग तय नहीं। तारा-मानचित्र (M) पर एक योजना बनाइए, या सिस्टम मानचित्र (M) पर बंदरगाह चुनकर P दबाइए।",
+  "startrader.flow.missionFailed": "मिशन विफल: {title}",
+  "startrader.flow.courseHint": "P जंप बिंदु तक उड़ाता है, J जंप करता है।",
+  "startrader.flow.arrived": "{system} पहुँच गए।",
+  "startrader.flow.arrivedCourse": "{system} पहुँच गए। मार्ग पूरा हुआ। सिस्टम मानचित्र (M) पर बंदरगाह चुनिए, फिर P वहाँ उड़ाता है।"
 }

@@ -86,8 +86,9 @@
   "startrader.hub.step.sell": "高价卖出货物获利",
   "startrader.hub.nextStep": "下一步：{step}",
   "startrader.hub.noCourse": "未设定航线 · 星图 (6)",
-  "startrader.market.marginTip": "在{place}出售时每件的利润",
+  "startrader.market.marginTip": "在{place}出售时每件的利润（{ago}看到的价格）",
   "startrader.market.cheapest": "见过的最低价：{place}，{cr}（{ago}）",
   "startrader.market.haggleDone": "每次到访，每种货物只能讨价还价一次。",
-  "startrader.market.tankFull": "油箱已满。"
+  "startrader.market.tankFull": "油箱已满。",
+  "startrader.market.oldPrice": "旧"
 }

@@ -79,5 +79,11 @@
   "startrader.sim.rescue.done": "Équipage secouru. +{cr}",
   "startrader.sim.rescue.trap": "C’était un piège !",
   "startrader.sim.rescue.left": "Tu as laissé le vaisseau en détresse derrière toi.",
-  "startrader.sim.travel.enc.hunter": "Interception : un chasseur de primes !"
+  "startrader.sim.travel.enc.hunter": "Interception : un chasseur de primes !",
+  "startrader.sim.travel.log.pirate": "Voyage rapide : des pirates m’ont arraché au voyage.",
+  "startrader.sim.travel.log.police": "Voyage rapide : une patrouille de police m’a arrêté pour un scan.",
+  "startrader.sim.travel.log.trader": "Voyage rapide : un marchand m’a hélé et j’ai quitté le voyage.",
+  "startrader.sim.travel.log.distress": "Voyage rapide : j’ai quitté le voyage à un appel de détresse.",
+  "startrader.sim.travel.log.derelict": "Voyage rapide : j’ai quitté le voyage près d’une épave.",
+  "startrader.sim.travel.log.hunter": "Voyage rapide : un chasseur de primes m’a arraché au voyage."
 }

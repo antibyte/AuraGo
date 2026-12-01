@@ -4,8 +4,8 @@
     const ST = root.StarTrader = root.StarTrader || {};
     ST.screens = ST.screens || {};
 
-    const TOPICS = ['controls', 'trading', 'flight', 'law', 'careers'];
-    const PARAGRAPHS = { controls: 3, trading: 5, flight: 5, law: 4, careers: 4 };
+    const TOPICS = ['controls', 'trading', 'flight', 'law', 'money', 'careers'];
+    const PARAGRAPHS = { controls: 3, trading: 5, flight: 5, law: 4, money: 6, careers: 4 };
     const QUALITIES = ['auto', 'low', 'medium', 'high', 'ultra'];
     const SLOT_ORDER = ['auto', '1', '2', '3'];
 

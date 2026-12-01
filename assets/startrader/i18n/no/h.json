@@ -26,7 +26,7 @@
   "startrader.map.gate_to": "Gate til {galaxy}",
   "startrader.map.gate_pass": "Gatepassen din er gyldig",
   "startrader.map.gate_fee": "Gateavgift {fee}",
-  "startrader.map.gate_note": "En hoppgate. Legg til kai ved den under flyging for å krysse til en annen galakse.",
+  "startrader.map.gate_note": "En hoppgate. Fly innen 600 enheter fra den, saktere enn 120 enheter per sekund, og trykk J. Gebyret er 400 til 900 kreditter, med mindre du har et gatepass.",
   "startrader.map.route": "{jumps} hopp, {days} d, drivstoff {fuel}",
   "startrader.map.route_fuel": "Tankene dine rekker ikke hele veien. Fyll drivstoff underveis.",
   "startrader.map.no_route": "Ingen rute dit med dette skipet.",

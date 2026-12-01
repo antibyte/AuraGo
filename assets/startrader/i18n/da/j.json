@@ -78,5 +78,7 @@
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
   "startrader.hud.nav_jump_clear": "Fri til spring om {dist}",
-  "startrader.hud.nav_ship": "Havareret skib"
+  "startrader.hud.nav_ship": "Havareret skib",
+  "startrader.hud.nav_rescue_slow": "Sænk farten under {speed} u/s for at tage besætningen om bord",
+  "startrader.hud.jump_ready": "SPRING [J] · {name}"
 }

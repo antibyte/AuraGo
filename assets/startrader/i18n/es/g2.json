@@ -80,14 +80,14 @@
   "startrader.admin.claimed": "Cobradas {count} recompensas por valor de {amount}.",
   "startrader.admin.no_claims": "Aquí no hay recompensas que cobrar.",
   "startrader.admin.marque": "Patentes de corso",
-  "startrader.admin.marque_note": "Una patente te permite atacar las naves de un enemigo en guerra con esta potencia sin quebrantar su ley.",
+  "startrader.admin.marque_note": "Una patente te permite atacar las naves de un enemigo en guerra con esta potencia sin quebrantar su ley. Necesitas reputación 20 o mejor y un historial limpio con esta facción. El precio es 5 000 menos 30 por punto de reputación, como mínimo 2 000.",
   "startrader.admin.marque_vs": "Patente contra {faction}",
   "startrader.admin.marque_held": "En tu poder",
   "startrader.admin.marque_bought": "Patente de corso contra {faction} expedida.",
   "startrader.admin.no_war": "Esta potencia no está en guerra, así que no hay patentes en oferta.",
   "startrader.admin.buy": "Comprar",
   "startrader.admin.insure": "Seguro",
-  "startrader.admin.insure_note": "Si pierdes la nave, la póliza te da un casco de la misma clase con su equipo estándar.",
+  "startrader.admin.insure_note": "Solo paga con una cápsula de escape en Normal o Difícil: la cápsula te devuelve en el mismo casco con sus equipos, si la póliza está en vigor.",
   "startrader.admin.insured": "Póliza firmada por {amount}.",
   "startrader.admin.insured_until": "Asegurada hasta {date}",
   "startrader.admin.gate": "Pase de puerta",
@@ -145,5 +145,7 @@
   "startrader.admin.rate_drv_notoriety": "mala fama",
   "startrader.admin.rate_moves": "Pedir un préstamo aquí traslada toda tu deuda a este banco.",
   "startrader.admin.refinance": "Refinanciar aquí",
-  "startrader.admin.refinanced": "Deuda trasladada a este banco al {pct} % diario."
+  "startrader.admin.refinanced": "Deuda trasladada a este banco al {pct} % diario.",
+  "startrader.admin.loan_move_title": "¿Mover tu deuda?",
+  "startrader.admin.loan_move_confirm": "Pedir prestado aquí traslada toda tu deuda de {debt} a este banco. Cobra un {pct} % diario, más que tu actual {old} %. ¿Pedir prestado de todos modos?"
 }

@@ -342,6 +342,31 @@
         return ST.util.clamp(p, 0.02, 0.97);
     }
 
+    // One cost rule for office and roadside bribes: a wanted captain pays 0.4 x bounty, a captain carrying contraband
+    // (value cv) 0.4 x (cv + fine) but at least 250, an offender without contraband 0.6 x fine but at least 200.
+    function bribeCost(world, key, contrabandValue) {
+        const st = status(world, key);
+        const cv = Math.max(0, Number(contrabandValue) || 0);
+        if (st.state === 'wanted') return round10(0.4 * st.bounty);
+        if (cv > 0) return Math.max(250, round10(0.4 * (cv + st.fine)));
+        return st.state === 'offender' ? Math.max(200, round10(0.6 * st.fine)) : 0;
+    }
+
+    // Roadside (scan) bribe rules: offender, wanted up to a bounty of 10 000, or a clean captain carrying contraband;
+    // one attempt per faction and 5-day period. -> { eligible, free, ok, cost, reason: null | 'not_eligible' | 'once' }
+    function roadsideBribe(world, key, contrabandValue) {
+        const st = status(world, key);
+        const cv = Math.max(0, Number(contrabandValue) || 0);
+        const eligible = isMajor(key) && (st.state === 'offender' || (st.state === 'wanted' && st.bounty <= 10000) || (st.state === 'clean' && cv > 0));
+        const free = world.flags['bribe.scan.' + key] !== Math.floor(world.day / 5);
+        const cost = eligible ? bribeCost(world, key, cv) : 0;
+        return { eligible: eligible, free: free, ok: eligible && free, cost: cost, reason: !eligible ? 'not_eligible' : (free ? null : 'once') };
+    }
+
+    function markRoadsideBribe(world, key) {
+        if (key) world.flags['bribe.scan.' + key] = Math.floor(world.day / 5);
+    }
+
     function bribe(world, dockArg, opts) {
         const dock = dockOf(world, dockArg);
         const none = function (reason) { return { ok: false, cost: 0, chance: 0, text: text('startrader.law.' + reason), reason: text('startrader.law.' + reason) }; };
@@ -354,7 +379,7 @@
         const window = Math.floor(world.day / 5);
         const flag = 'bribe.' + dock.id;
         if (world.flags[flag] === window) return none('deny.once');
-        const cost = st.state === 'offender' ? Math.max(200, round10(0.6 * st.fine)) : round10(0.4 * st.bounty);
+        const cost = bribeCost(world, key, 0);
         if (world.player.credits < cost) return none('deny.no_credits');
         world.flags[flag] = window;
         const chance = bribeChance(jur.government, st.state, jur.security);
@@ -429,13 +454,21 @@
         if (!m) return null;
         const marque = world.player && world.player.marque ? world.player.marque : {};
         const held = Object.keys(marque).some(function (k) { return hasMarque(world, k, owner); });
-        if (held) return text('startrader.law.deny.marque', { faction: factionName(world, owner) });
+        if (held) {
+            let left = 1;
+            Object.keys(marque).forEach(function (k) { if (hasMarque(world, k, owner)) left = Math.max(left, Math.ceil(marque[k].until - world.day)); });
+            return text('startrader.law.deny.marque', { faction: factionName(world, owner), days: left });
+        }
         const state = diploFor(world, Number(m[1]));
         if (!state || !ST.diplomacy) return null;
         if (ST.player.rep(world, owner) >= 20) return null;
         const g = Number(m[1]);
-        const friend = ST.diplomacy.enemiesOf(state, Number(m[2])).some(function (idx) { return ST.player.rep(world, 'g' + g + '-f' + idx) >= 60; });
-        return friend ? text('startrader.law.deny.enemy_friend', { faction: factionName(world, owner) }) : null;
+        let enemyKey = '';
+        ST.diplomacy.enemiesOf(state, Number(m[2])).forEach(function (idx) {
+            if (!enemyKey && ST.player.rep(world, 'g' + g + '-f' + idx) >= 60) enemyKey = 'g' + g + '-f' + idx;
+        });
+        const friend = enemyKey !== '';
+        return friend ? text('startrader.law.deny.enemy_friend', { faction: factionName(world, owner), enemy: factionName(world, enemyKey) }) : null;
     }
 
     function canDock(world, dockArg) {
@@ -729,6 +762,13 @@
         return claims[key];
     }
 
+    // Combat rank pays on claims: +5 % per rank index, at most +45 %.
+    function bountyBonus(world) {
+        const r = ST.player && typeof ST.player.ranks === 'function' ? ST.player.ranks(world) : null;
+        const idx = r && r.combat ? Number(r.combat.index) || 0 : 0;
+        return ST.util.clamp(5 * Math.floor(idx), 0, 45);
+    }
+
     function claimBounties(world, dockArg) {
         const dock = dockOf(world, dockArg);
         const bad = function (reason) { return { ok: false, paid: 0, count: 0, reason: text('startrader.law.' + reason) }; };
@@ -747,12 +787,16 @@
             }
         });
         if (paid <= 0) return bad('deny.nothing');
+        const bonus = bountyBonus(world);
+        const extra = bonus > 0 ? round10(paid * bonus / 100) : 0;
+        paid += extra;
         ST.player.addCredits(world, paid, 'bounty');
-        ST.player.log(world, text('startrader.law.log.claims_paid', { amount: { cr: paid }, faction: owner ? factionName(world, owner) : '' }));
+        ST.player.log(world, text(extra > 0 ? 'startrader.law.log.claims_paid_bonus' : 'startrader.law.log.claims_paid',
+            { amount: { cr: paid }, faction: owner ? factionName(world, owner) : '', bonus: bonus }));
         if (paid >= 10000 && ST.events && typeof ST.events.pushNews === 'function') {
             ST.events.pushNews(world, { kind: 'law.bounty_paid', text: text('startrader.law.news.bounty_paid', { name: world.player.name, amount: { cr: paid } }), art: 'police' });
         }
-        return { ok: true, paid: paid, count: count, reason: null };
+        return { ok: true, paid: paid, count: count, bonus: bonus, reason: null };
     }
 
     function npcBounty(rng, role, hullId) {
@@ -786,6 +830,10 @@
         settle: settle,
         bribeChance: bribeChance,
         bribe: bribe,
+        bribeCost: bribeCost,
+        roadsideBribe: roadsideBribe,
+        markRoadsideBribe: markRoadsideBribe,
+        bountyBonus: bountyBonus,
         forge: forge,
         forgeQuote: forgeQuote,
         canDock: canDock,

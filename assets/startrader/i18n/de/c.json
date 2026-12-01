@@ -32,7 +32,7 @@
   "startrader.reason.refused": "Das Andocken wurde verweigert.",
   "startrader.reason.done": "Bereits erledigt.",
   "startrader.reason.debt": "Begleiche zuerst deine Schulden.",
-  "startrader.reason.limit": "Das ist mehr, als du leihen darfst.",
+  "startrader.reason.limit": "Mehr als {limit} kannst du hier nicht leihen.",
   "startrader.reason.livery": "Diese Lackfarben sind ungültig.",
   "startrader.reason.partial": "Mit deinen Credits ging nur ein Teil davon.",
   "startrader.reason.mission_cargo": "Diese Fracht gehört zu einem Auftrag und kann nicht verkauft werden.",
@@ -58,7 +58,7 @@
   "startrader.npc.merchant.greet.naive.2": "Hallo! Ich glaube, die Preise stimmen so, aber frag mich ruhig.",
   "startrader.npc.merchant.greet.hothead.0": "Mach schnell oder verschwinde.",
   "startrader.npc.merchant.greet.hothead.1": "Was willst du? Ich hab nicht den ganzen Tag Zeit!",
-  "startrader.npc.merchant.greet.hothead.2": "Du schon wieder? Meinetwegen. Sag, was du brauchst.",
+  "startrader.npc.merchant.greet.hothead.2": "Noch ein Kunde? Na gut. Sag, was du brauchst.",
   "startrader.npc.merchant.greet.jovial.0": "Ha! Kundschaft! Komm näher, die Geschäfte laufen heute heiß!",
   "startrader.npc.merchant.greet.jovial.1": "Willkommen, willkommen! Das Geschäft geht gut, meine Laune auch!",
   "startrader.npc.merchant.greet.jovial.2": "Sieh mal einer an! Lass uns zusammen etwas Geld verdienen.",
@@ -313,8 +313,8 @@
   "startrader.npc.official.wanted.1": "Ihre Akte ist ein Problem. Wenden Sie sich an die Behörden.",
   "startrader.npc.official.loan_ok.0": "Das Darlehen ist bewilligt. Achten Sie auf die Zinsen.",
   "startrader.npc.official.loan_ok.1": "Mittel überwiesen. Die Zinsen laufen täglich.",
-  "startrader.npc.official.loan_refused.0": "Ihr Antrag ist abgelehnt. Das Risiko ist zu hoch.",
-  "startrader.npc.official.loan_refused.1": "Heute kein Darlehen für Sie. Verbessern Sie zuerst Ihr Ansehen.",
+  "startrader.npc.official.loan_refused.0": "Ihr Antrag ist abgelehnt. Das ist mehr, als ich Ihnen leihen kann.",
+  "startrader.npc.official.loan_refused.1": "Heute kein Kredit für Sie. Fragen Sie nach weniger.",
   "startrader.npc.official.farewell.0": "Das wäre alles. Guten Tag.",
   "startrader.npc.official.farewell.1": "Der Nächste, bitte.",
   "startrader.npc.official.farewell.2": "Das Amt dankt Ihnen. Guten Tag.",
@@ -419,5 +419,7 @@
   "startrader.scenario.hunter.perk": "Wendiger Jäger: Gesuchte Piraten tragen Kopfgelder, die du in den Verwaltungsämtern einlöst.",
   "startrader.scenario.pirate.name": "Pirat",
   "startrader.scenario.pirate.desc": "Überfalle Konvois und lebe außerhalb des Gesetzes.",
-  "startrader.scenario.pirate.perk": "Plünderer-Rumpf und Ansehen beim Clan, aber eine Fraktion will dich schon jetzt haben."
+  "startrader.scenario.pirate.perk": "Plünderer-Rumpf und Ansehen beim Clan, aber eine Fraktion will dich schon jetzt haben.",
+  "startrader.reason.insure_easy": "Auf Leicht nicht nötig: Dein Schiff wird gegen eine Gebühr zurückgegeben.",
+  "startrader.reason.insure_pod": "Braucht eine Rettungskapsel."
 }

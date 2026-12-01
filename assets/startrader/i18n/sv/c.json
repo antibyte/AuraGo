@@ -32,7 +32,7 @@
   "startrader.reason.refused": "Dockningen nekades.",
   "startrader.reason.done": "Redan klart.",
   "startrader.reason.debt": "Betala av skulden först.",
-  "startrader.reason.limit": "Det är mer än du får låna.",
+  "startrader.reason.limit": "Mer än {limit} kan du inte låna här.",
   "startrader.reason.livery": "De lackfärgerna är inte giltiga.",
   "startrader.reason.partial": "Dina krediter räckte bara till en del av det.",
   "startrader.reason.mission_cargo": "Lasten tillhör ett uppdrag och kan inte säljas.",
@@ -58,7 +58,7 @@
   "startrader.npc.merchant.greet.naive.2": "Hej där! Jag tror att allt är rimligt prissatt, men fråga mig vad du vill.",
   "startrader.npc.merchant.greet.hothead.0": "Fort, annars ut med dig.",
   "startrader.npc.merchant.greet.hothead.1": "Vad vill du? Jag har inte hela dagen!",
-  "startrader.npc.merchant.greet.hothead.2": "Du igen? Nåväl. Säg vad du behöver.",
+  "startrader.npc.merchant.greet.hothead.2": "Ännu en kund? Bra. Säg vad du behöver.",
   "startrader.npc.merchant.greet.jovial.0": "Ha! En kund! Kom närmare, affärerna är heta i dag.",
   "startrader.npc.merchant.greet.jovial.1": "Välkommen, välkommen! Det går bra för affärerna, och för humöret också!",
   "startrader.npc.merchant.greet.jovial.2": "Se vem som kom! Låt oss tjäna lite pengar tillsammans.",
@@ -313,8 +313,8 @@
   "startrader.npc.official.wanted.1": "Ditt register är ett problem. Tala med myndigheterna.",
   "startrader.npc.official.loan_ok.0": "Lånet är beviljat. Se upp med räntan.",
   "startrader.npc.official.loan_ok.1": "Medlen är överförda. Räntan löper dagligen.",
-  "startrader.npc.official.loan_refused.0": "Din ansökan avslås. Risken är för hög.",
-  "startrader.npc.official.loan_refused.1": "Inget lån åt dig i dag. Förbättra ditt anseende först.",
+  "startrader.npc.official.loan_refused.0": "Din ansökan avslås. Det är mer än jag kan låna ut till dig.",
+  "startrader.npc.official.loan_refused.1": "Inget lån åt dig i dag. Be om mindre.",
   "startrader.npc.official.farewell.0": "Det var allt. God dag.",
   "startrader.npc.official.farewell.1": "Nästa, tack.",
   "startrader.npc.official.farewell.2": "Kontoret tackar. God dag.",
@@ -419,5 +419,7 @@
   "startrader.scenario.hunter.perk": "Kvickt jaktskepp: efterlysta pirater bär dusörer som du kan lösa in vid förvaltningskontor.",
   "startrader.scenario.pirate.name": "Pirat",
   "startrader.scenario.pirate.desc": "Plundra konvojer och lev utanför lagen.",
-  "startrader.scenario.pirate.perk": "Plundrarskrov och klanens stöd, men en fraktion vill redan åt dig."
+  "startrader.scenario.pirate.perk": "Plundrarskrov och klanens stöd, men en fraktion vill redan åt dig.",
+  "startrader.reason.insure_easy": "Behövs inte på Lätt: ditt skepp returneras mot en avgift.",
+  "startrader.reason.insure_pod": "Kräver en livkapsel."
 }

@@ -9,7 +9,7 @@
     const CANCEL_IDS = Object.freeze(['bye', 'leave', 'decline', 'ignore', 'back']);
     const ORDER = ['cargo', 'credits', 'jettison', 'crime', 'damage', 'spawn', 'ambush', 'beacon', 'reinforce', '@action', 'stance', 'ultimatum', 'warn'];
     const HINTS = ['no_credits', 'no_cargo', 'no_police', 'needs_scanner', 'slots_full', 'no_fuel', 'no_medicine', 'no_space', 'once',
-        'no_rumours', 'not_shady', 'too_wanted'];
+        'no_rumours', 'not_shady', 'too_wanted', 'no_bribe'];
     const MAX_STEPS = 12;
     const MAX_AUTO = 8;
 

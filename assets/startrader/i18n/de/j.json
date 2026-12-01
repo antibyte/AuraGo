@@ -78,5 +78,7 @@
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
   "startrader.hud.nav_jump_clear": "Sprung frei in {dist}",
-  "startrader.hud.nav_ship": "Havariertes Schiff"
+  "startrader.hud.nav_ship": "Havariertes Schiff",
+  "startrader.hud.nav_rescue_slow": "Langsamer als {speed} u/s werden, um die Besatzung aufzunehmen",
+  "startrader.hud.jump_ready": "SPRUNG [J] · {name}"
 }

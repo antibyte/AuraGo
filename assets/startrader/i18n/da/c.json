@@ -32,7 +32,7 @@
   "startrader.reason.refused": "Dokning blev nægtet.",
   "startrader.reason.done": "Allerede gjort.",
   "startrader.reason.debt": "Betal først din gæld.",
-  "startrader.reason.limit": "Det er mere, end du må låne.",
+  "startrader.reason.limit": "Mere end {limit} kan du ikke låne her.",
   "startrader.reason.livery": "Disse malingsfarver er ikke gyldige.",
   "startrader.reason.partial": "Kun en del kunne gennemføres for dine kreditter.",
   "startrader.reason.mission_cargo": "Den last hører til en mission og kan ikke sælges.",
@@ -58,7 +58,7 @@
   "startrader.npc.merchant.greet.naive.2": "Hej med dig! Jeg tror, priserne er i orden, men spørg mig endelig.",
   "startrader.npc.merchant.greet.hothead.0": "Fat dig i korthed, eller forsvind.",
   "startrader.npc.merchant.greet.hothead.1": "Hvad vil du? Jeg har ikke hele dagen!",
-  "startrader.npc.merchant.greet.hothead.2": "Dig igen? Fint. Sig, hvad du skal bruge.",
+  "startrader.npc.merchant.greet.hothead.2": "Endnu en kunde? Fint. Sig, hvad du skal bruge.",
   "startrader.npc.merchant.greet.jovial.0": "Ha! En kunde! Kom nærmere, tilbuddene er varme i dag.",
   "startrader.npc.merchant.greet.jovial.1": "Velkommen, velkommen! Forretningen går godt, og det gør humøret også!",
   "startrader.npc.merchant.greet.jovial.2": "Se, hvem der er kommet! Lad os tjene lidt penge sammen.",
@@ -313,8 +313,8 @@
   "startrader.npc.official.wanted.1": "Din sag er et problem. Tal med myndighederne.",
   "startrader.npc.official.loan_ok.0": "Lånet er bevilget. Pas på renten.",
   "startrader.npc.official.loan_ok.1": "Midlerne er overført. Renten løber dagligt.",
-  "startrader.npc.official.loan_refused.0": "Din anmodning er afslået. Risikoen er for høj.",
-  "startrader.npc.official.loan_refused.1": "Intet lån til dig i dag. Forbedr først dit omdømme.",
+  "startrader.npc.official.loan_refused.0": "Din anmodning er afslået. Det er mere, end jeg kan låne dig.",
+  "startrader.npc.official.loan_refused.1": "Intet lån til dig i dag. Bed om mindre.",
   "startrader.npc.official.farewell.0": "Det var alt. God dag.",
   "startrader.npc.official.farewell.1": "Næste, tak.",
   "startrader.npc.official.farewell.2": "Kontoret takker. God dag.",
@@ -419,5 +419,7 @@
   "startrader.scenario.hunter.perk": "Hurtig jager: eftersøgte pirater bærer dusører, du kan kræve på forvaltningskontorer.",
   "startrader.scenario.pirate.name": "Pirat",
   "startrader.scenario.pirate.desc": "Plyndr konvojer og lev uden for loven.",
-  "startrader.scenario.pirate.perk": "Plyndrerskrog og klananseelse, men én fraktion vil allerede have dig."
+  "startrader.scenario.pirate.perk": "Plyndrerskrog og klananseelse, men én fraktion vil allerede have dig.",
+  "startrader.reason.insure_easy": "Ikke nødvendigt på Let: dit skib returneres mod et gebyr.",
+  "startrader.reason.insure_pod": "Kræver en redningskapsel."
 }

@@ -78,5 +78,7 @@
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
   "startrader.hud.nav_jump_clear": "Salto libero tra {dist}",
-  "startrader.hud.nav_ship": "Nave in avaria"
+  "startrader.hud.nav_ship": "Nave in avaria",
+  "startrader.hud.nav_rescue_slow": "Rallenta sotto {speed} u/s per imbarcare l'equipaggio",
+  "startrader.hud.jump_ready": "SALTO [J] · {name}"
 }

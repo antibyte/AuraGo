@@ -15,6 +15,9 @@
   "startrader.flow.otherWindow": "StarTrader è già in esecuzione in un'altra finestra",
   "startrader.flow.otherWindowHint": "Due finestre si sovrascriverebbero i salvataggi a vicenda. Chiudi l'altra finestra, oppure torna a quella.",
   "startrader.flow.otherWindowShow": "Mostra quella finestra",
-  "startrader.flow.noCourseHint": "Nessuna rotta. Tracciane una sulla mappa stellare (M) o fai un viaggio rapido verso un porto qui con P.",
-  "startrader.flow.missionFailed": "Missione fallita: {title}"
+  "startrader.flow.noCourseHint": "Nessuna rotta impostata. Pianificane una sulla mappa stellare (M), oppure scegli un porto sulla mappa del sistema (M) e premi P.",
+  "startrader.flow.missionFailed": "Missione fallita: {title}",
+  "startrader.flow.courseHint": "P vola al punto di salto, J salta.",
+  "startrader.flow.arrived": "Arrivato in {system}.",
+  "startrader.flow.arrivedCourse": "Arrivato in {system}. Rotta completata. Scegli un porto sulla mappa del sistema (M), poi P vola là."
 }

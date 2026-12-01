@@ -26,7 +26,7 @@
   "startrader.map.gate_to": "{galaxy}へのゲート",
   "startrader.map.gate_pass": "ゲート通行証は有効です",
   "startrader.map.gate_fee": "ゲート通行料 {fee}",
-  "startrader.map.gate_note": "ジャンプゲート。飛行中にここへ入港すると、別の銀河へ渡れます。",
+  "startrader.map.gate_note": "ジャンプゲート。600単位以内まで近づき、毎秒120単位未満に減速してJを押します。料金は400～900クレジットで、ゲート通行証があれば不要です。",
   "startrader.map.route": "{jumps}ジャンプ、{days}日、燃料 {fuel}",
   "startrader.map.route_fuel": "燃料が全行程に足りません。途中で補給してください。",
   "startrader.map.no_route": "この船ではそこへの経路がありません。",

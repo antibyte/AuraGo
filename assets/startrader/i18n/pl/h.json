@@ -26,7 +26,7 @@
   "startrader.map.gate_to": "Brama do {galaxy}",
   "startrader.map.gate_pass": "Twoja przepustka do bramy jest ważna",
   "startrader.map.gate_fee": "Opłata za bramę {fee}",
-  "startrader.map.gate_note": "Brama skokowa. Zadokuj przy niej w locie, by przejść do innej galaktyki.",
+  "startrader.map.gate_note": "Brama skokowa. Podleć na 600 jednostek, wolniej niż 120 jednostek na sekundę, i naciśnij J. Opłata to 400 do 900 kredytów, chyba że masz przepustkę do bramy.",
   "startrader.map.route": "Skoki: {jumps}, {days} d, paliwo {fuel}",
   "startrader.map.route_fuel": "Twoje zbiorniki nie wystarczą na całą drogę. Zatankuj po drodze.",
   "startrader.map.no_route": "Tym statkiem nie dolecisz tam żadną trasą.",

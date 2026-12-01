@@ -80,14 +80,14 @@
   "startrader.admin.claimed": "Claimed {count} bounties worth {amount}.",
   "startrader.admin.no_claims": "No bounties to claim here.",
   "startrader.admin.marque": "Letters of marque",
-  "startrader.admin.marque_note": "A letter lets you attack the ships of an enemy at war with this power without breaking its law.",
+  "startrader.admin.marque_note": "A letter lets you attack the ships of an enemy at war with this power without breaking its law. It needs standing 20 or better and a clean record with this faction. The price is 5,000 less 30 per point of standing, at least 2,000.",
   "startrader.admin.marque_vs": "Marque against {faction}",
   "startrader.admin.marque_held": "Held",
   "startrader.admin.marque_bought": "Letter of marque against {faction} issued.",
   "startrader.admin.no_war": "This power is not at war, so no letters are on offer.",
   "startrader.admin.buy": "Buy",
   "startrader.admin.insure": "Insurance",
-  "startrader.admin.insure_note": "If your ship is lost, the policy gives you a hull of the same class with its standard fittings.",
+  "startrader.admin.insure_note": "Pays out only with an escape pod on Normal or Hard: the pod brings you back in the same hull with its fittings, if the policy is in force.",
   "startrader.admin.insured": "Policy signed for {amount}.",
   "startrader.admin.insured_until": "Insured until {date}",
   "startrader.admin.gate": "Gate pass",
@@ -145,5 +145,7 @@
   "startrader.admin.rate_drv_notoriety": "notoriety",
   "startrader.admin.rate_moves": "Borrowing here moves your whole debt to this bank.",
   "startrader.admin.refinance": "Refinance here",
-  "startrader.admin.refinanced": "Debt moved to this bank at {pct} % per day."
+  "startrader.admin.refinanced": "Debt moved to this bank at {pct} % per day.",
+  "startrader.admin.loan_move_title": "Move your debt?",
+  "startrader.admin.loan_move_confirm": "Borrowing here moves your whole debt of {debt} to this bank. It charges {pct} % per day, more than your current {old} %. Borrow anyway?"
 }

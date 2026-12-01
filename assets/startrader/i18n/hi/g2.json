@@ -80,14 +80,14 @@
   "startrader.admin.claimed": "{amount} मूल्य के {count} इनाम वसूले।",
   "startrader.admin.no_claims": "यहाँ वसूलने को कोई इनाम नहीं।",
   "startrader.admin.marque": "मार्क-पत्र",
-  "startrader.admin.marque_note": "मार्क-पत्र से आप इस सत्ता के साथ युद्धरत शत्रु के जहाज़ों पर इसका कानून तोड़े बिना हमला कर सकते हैं।",
+  "startrader.admin.marque_note": "मार्क-पत्र आपको इस शक्ति के शत्रु के जहाज़ों पर उसका क़ानून तोड़े बिना हमला करने देता है। इसके लिए इस गुट में साख 20 या बेहतर और साफ़ रिकॉर्ड चाहिए। क़ीमत 5 000 में से साख के हर अंक पर 30 घटाकर है, कम से कम 2 000।",
   "startrader.admin.marque_vs": "{faction} के विरुद्ध मार्क-पत्र",
   "startrader.admin.marque_held": "पास में",
   "startrader.admin.marque_bought": "{faction} के विरुद्ध मार्क-पत्र जारी हुआ।",
   "startrader.admin.no_war": "यह सत्ता युद्ध में नहीं है, इसलिए कोई पत्र उपलब्ध नहीं।",
   "startrader.admin.buy": "ख़रीदें",
   "startrader.admin.insure": "बीमा",
-  "startrader.admin.insure_note": "जहाज़ खो जाए तो पॉलिसी आपको उसी वर्ग का ढाँचा मानक उपकरणों के साथ देती है।",
+  "startrader.admin.insure_note": "सामान्य या कठिन में केवल रक्षा पॉड के साथ भुगतान करता है: पॉलिसी लागू हो तो पॉड आपको उसी ढाँचे में उसके उपकरणों समेत वापस लाता है।",
   "startrader.admin.insured": "{amount} की पॉलिसी पर हस्ताक्षर हुए।",
   "startrader.admin.insured_until": "{date} तक बीमित",
   "startrader.admin.gate": "गेट पास",
@@ -145,5 +145,7 @@
   "startrader.admin.rate_drv_notoriety": "बदनामी",
   "startrader.admin.rate_moves": "यहाँ से ऋण लेने पर आपका पूरा कर्ज़ इस बैंक में चला जाता है।",
   "startrader.admin.refinance": "यहाँ पुनर्वित्त करें",
-  "startrader.admin.refinanced": "कर्ज़ इस बैंक में {pct} % प्रतिदिन पर ले जाया गया।"
+  "startrader.admin.refinanced": "कर्ज़ इस बैंक में {pct} % प्रतिदिन पर ले जाया गया।",
+  "startrader.admin.loan_move_title": "अपना कर्ज़ ले जाएँ?",
+  "startrader.admin.loan_move_confirm": "यहाँ उधार लेने पर आपका पूरा {debt} का कर्ज़ इस बैंक में चला जाता है। यह प्रतिदिन {pct} % लेता है, आपके मौजूदा {old} % से ज़्यादा। फिर भी उधार लें?"
 }

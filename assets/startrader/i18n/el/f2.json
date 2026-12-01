@@ -86,8 +86,9 @@
   "startrader.hub.step.sell": "Πούλησε αγαθά με κέρδος",
   "startrader.hub.nextStep": "Επόμενο: {step}",
   "startrader.hub.noCourse": "Δεν έχει οριστεί πορεία · Χάρτης άστρων (6)",
-  "startrader.market.marginTip": "Κέρδος ανά μονάδα αν πουληθεί: {place}",
+  "startrader.market.marginTip": "Κέρδος ανά μονάδα αν πουληθεί στο {place} (τιμή πριν από {ago})",
   "startrader.market.cheapest": "Φθηνότερη τιμή που είδες: {cr} – {place} ({ago})",
   "startrader.market.haggleDone": "Μπορείς να παζαρέψεις κάθε αγαθό μία φορά ανά επίσκεψη.",
-  "startrader.market.tankFull": "Η δεξαμενή είναι γεμάτη."
+  "startrader.market.tankFull": "Η δεξαμενή είναι γεμάτη.",
+  "startrader.market.oldPrice": "παλιό"
 }

@@ -80,14 +80,14 @@
   "startrader.admin.claimed": "Premies geïnd: {count}, ter waarde van {amount}.",
   "startrader.admin.no_claims": "Hier zijn geen premies te innen.",
   "startrader.admin.marque": "Kaperbrieven",
-  "startrader.admin.marque_note": "Met een brief mag je schepen aanvallen van een vijand van deze macht, zonder haar wet te breken.",
+  "startrader.admin.marque_note": "Met een kaperbrief mag je schepen van een vijand van deze macht aanvallen zonder haar wet te breken. Je hebt aanzien 20 of beter en een schoon strafblad bij deze factie nodig. De prijs is 5 000 min 30 per punt aanzien, minimaal 2 000.",
   "startrader.admin.marque_vs": "Kaperbrief tegen {faction}",
   "startrader.admin.marque_held": "In bezit",
   "startrader.admin.marque_bought": "Kaperbrief tegen {faction} uitgegeven.",
   "startrader.admin.no_war": "Deze macht is niet in oorlog, dus er worden geen brieven aangeboden.",
   "startrader.admin.buy": "Kopen",
   "startrader.admin.insure": "Verzekering",
-  "startrader.admin.insure_note": "Als je schip verloren gaat, geeft de polis je een romp van dezelfde klasse met de standaarduitrusting.",
+  "startrader.admin.insure_note": "Keert alleen uit met een reddingscapsule op Normaal of Moeilijk: de capsule brengt je terug in dezelfde romp met de uitrusting, als de polis van kracht is.",
   "startrader.admin.insured": "Polis getekend voor {amount}.",
   "startrader.admin.insured_until": "Verzekerd tot {date}",
   "startrader.admin.gate": "Poortpas",
@@ -145,5 +145,7 @@
   "startrader.admin.rate_drv_notoriety": "beruchtheid",
   "startrader.admin.rate_moves": "Als je hier leent, gaat je hele schuld naar deze bank.",
   "startrader.admin.refinance": "Hier herfinancieren",
-  "startrader.admin.refinanced": "Schuld verplaatst naar deze bank tegen {pct} % per dag."
+  "startrader.admin.refinanced": "Schuld verplaatst naar deze bank tegen {pct} % per dag.",
+  "startrader.admin.loan_move_title": "Je schuld verplaatsen?",
+  "startrader.admin.loan_move_confirm": "Hier lenen verplaatst je hele schuld van {debt} naar deze bank. Die rekent {pct} % per dag, meer dan je huidige {old} %. Toch lenen?"
 }

@@ -15,6 +15,9 @@
   "startrader.flow.otherWindow": "StarTrader kører allerede i et andet vindue",
   "startrader.flow.otherWindowHint": "To vinduer ville overskrive hinandens gemmefiler. Luk det andet vindue, eller gå tilbage til det.",
   "startrader.flow.otherWindowShow": "Vis det vindue",
-  "startrader.flow.noCourseHint": "Ingen kurs lagt. Læg en på stjernekortet (M), eller hurtigrejs til en havn her med P.",
-  "startrader.flow.missionFailed": "Mission mislykkedes: {title}"
+  "startrader.flow.noCourseHint": "Ingen kurs sat. Planlæg en på stjernekortet (M), eller vælg en havn på systemkortet (M) og tryk på P.",
+  "startrader.flow.missionFailed": "Mission mislykkedes: {title}",
+  "startrader.flow.courseHint": "P flyver til springpunktet, J springer.",
+  "startrader.flow.arrived": "Ankommet til {system}.",
+  "startrader.flow.arrivedCourse": "Ankommet til {system}. Kursen er fuldført. Vælg en havn på systemkortet (M), så flyver P dertil."
 }

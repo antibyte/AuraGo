@@ -86,8 +86,9 @@
   "startrader.hub.step.sell": "माल मुनाफ़े पर बेचें",
   "startrader.hub.nextStep": "अगला: {step}",
   "startrader.hub.noCourse": "कोई मार्ग तय नहीं · तारा नक्शा (6)",
-  "startrader.market.marginTip": "{place} में बेचने पर प्रति इकाई मुनाफ़ा",
+  "startrader.market.marginTip": "{place} में बेचने पर प्रति इकाई मुनाफ़ा ({ago} पहले देखा)",
   "startrader.market.cheapest": "सबसे सस्ता देखा: {place} में {cr} ({ago})",
   "startrader.market.haggleDone": "हर माल पर एक यात्रा में एक ही बार मोलभाव कर सकते हैं।",
-  "startrader.market.tankFull": "टैंक भरा है।"
+  "startrader.market.tankFull": "टैंक भरा है।",
+  "startrader.market.oldPrice": "पुराना"
 }

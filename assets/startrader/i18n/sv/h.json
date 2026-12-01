@@ -26,7 +26,7 @@
   "startrader.map.gate_to": "Port till {galaxy}",
   "startrader.map.gate_pass": "Ditt portpass är giltigt",
   "startrader.map.gate_fee": "Portavgift {fee}",
-  "startrader.map.gate_note": "En hoppport. Docka vid den under flygning för att korsa in i en annan galax.",
+  "startrader.map.gate_note": "En hoppport. Flyg inom 600 enheter från den, långsammare än 120 enheter per sekund, och tryck på J. Avgiften är 400 till 900 krediter, om du inte har ett portpass.",
   "startrader.map.route": "{jumps} hopp, {days} d, bränsle {fuel}",
   "startrader.map.route_fuel": "Dina tankar räcker inte hela vägen. Tanka längs rutten.",
   "startrader.map.no_route": "Ingen rutt dit med det här skeppet.",

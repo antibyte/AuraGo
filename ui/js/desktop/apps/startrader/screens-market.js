@@ -304,6 +304,11 @@
             return list.find((e) => !d || e.dockId !== d.id) || null;
         }
 
+        // The age of a remembered price; prices older than the stale limit are marked as old.
+        function agoOld(b, w) {
+            return fmt.ago(b.day, w.day) + (b.stale ? ' · ' + t('startrader.market.oldPrice') : '');
+        }
+
         function placeName(b) {
             const pl = b ? ST.galaxy.dock(world().seed, b.dockId) : null;
             return pl ? pl.name : '';
@@ -313,7 +318,7 @@
         function marginOf(r) {
             if (r.qty > 0 || !r.legality || !r.legality.canBuy || r.buy <= 0) return null;
             const b = bestFor(r.id, 'sell');
-            if (!b || b.price - r.buy < 0.1 * r.buy) return null;
+            if (!b || b.stale || b.price - r.buy < 0.1 * r.buy) return null;
             return { margin: b.price - r.buy, best: b };
         }
 
@@ -366,7 +371,7 @@
                 c.hold.textContent = reserved;
                 const m = marginOf(r);
                 c.hint.textContent = m ? fmt.signed(m.margin) + ' ' + String.fromCodePoint(0x25c6) : '';
-                c.hint.title = m ? fill('startrader.market.marginTip', { place: placeName(m.best) }) : '';
+                c.hint.title = m ? fill('startrader.market.marginTip', { place: placeName(m.best), ago: fmt.ago(m.best.day, world().day) }) : '';
                 if (m) c.hint.dataset.tone = 'good';
                 else delete c.hint.dataset.tone;
             }
@@ -475,10 +480,10 @@
                 if (r.marked > 0) parts.push(reservedNote(r));
                 tradeInfo.textContent = parts.join(' · ');
                 const b = bestFor(r.id, 'sell');
-                tradeBest.textContent = b ? fill('startrader.market.bestSell', { cr: { cr: b.price }, place: placeName(b), ago: fmt.ago(b.day, w.day) }) : '';
+                tradeBest.textContent = b ? fill('startrader.market.bestSell', { cr: { cr: b.price }, place: placeName(b), ago: agoOld(b, w) }) : '';
                 const c = l.canBuy ? bestFor(r.id, 'buy') : null;
                 const cheaper = c && c.price < r.buy;
-                tradeCheap.textContent = cheaper ? fill('startrader.market.cheapest', { cr: { cr: c.price }, place: placeName(c), ago: fmt.ago(c.day, w.day) }) : '';
+                tradeCheap.textContent = cheaper ? fill('startrader.market.cheapest', { cr: { cr: c.price }, place: placeName(c), ago: agoOld(c, w) }) : '';
                 tradeCheap.hidden = !cheaper;
             } else {
                 tradeInfo.textContent = '';
@@ -494,7 +499,7 @@
             lock(maxBtn, l.maxBuy === 0);
             lock(allBtn, l.maxSell === 0);
             const rec = w.merchants && w.merchants[d.id];
-            const haggled = rec && rec.haggled ? rec.haggled[selected] : undefined;
+            const haggled = rec && rec.haggled && (rec.haggledDay === undefined || rec.haggledDay === Math.floor(w.day)) ? rec.haggled[selected] : undefined;
             lock(haggleBtn, !r || haggled !== undefined || !(l.canBuy || l.canSell));
             noSell.hidden = !(r && r.qty > 0 && !l.canSell);
             const why = r && l.maxBuy === 0 ? buyReason(l) : null;
@@ -632,15 +637,18 @@
         }
 
         function buildFilter() {
-            const cats = room === 'back' ? FRONT_CATS.concat(['illegal']) : FRONT_CATS;
+            // under rough rule illegal goods trade at the front counter, so the category shows there too
+            const withIllegal = room === 'back' || rowsFor(world(), dock(), 'front', 'illegal').some((r) => r.room === 'front');
+            const cats = withIllegal ? FRONT_CATS.concat(['illegal']) : FRONT_CATS;
+            const tabKey = room + (withIllegal ? '+i' : '');
             if (cats.indexOf(filter) < 0) filter = 'all';
-            let w = filterTabs[room];
+            let w = filterTabs[tabKey];
             if (!w) {
                 const items = [{ id: 'all', labelKey: 'startrader.market.filter.all' }].concat(cats.map((c) => ({
                     id: c, labelKey: ST.goods.catKey ? ST.goods.catKey(c) : 'startrader.goods.cat.' + c
                 })));
                 w = kit.tabs({ items: items, value: filter, onChange: (id) => { filter = id; buildGrid(false); updateTrade(); } });
-                filterTabs[room] = w;
+                filterTabs[tabKey] = w;
             }
             w.set(filter);
             if (filterHost.firstChild !== w.root) filterHost.replaceChildren(w.root);

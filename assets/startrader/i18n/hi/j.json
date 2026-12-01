@@ -78,5 +78,7 @@
   "startrader.view.unit_u": "u",
   "startrader.view.unit_ku": "ku",
   "startrader.hud.nav_jump_clear": "{dist} में जंप के लिए रास्ता साफ़",
-  "startrader.hud.nav_ship": "संकटग्रस्त जहाज़"
+  "startrader.hud.nav_ship": "संकटग्रस्त जहाज़",
+  "startrader.hud.nav_rescue_slow": "चालक दल को चढ़ाने के लिए {speed} u/s से नीचे धीमे हों",
+  "startrader.hud.jump_ready": "जंप [J] · {name}"
 }

@@ -86,8 +86,9 @@
   "startrader.hub.step.sell": "品物を利益を出して売る",
   "startrader.hub.nextStep": "次: {step}",
   "startrader.hub.noCourse": "針路未設定 · 星図 (6)",
-  "startrader.market.marginTip": "{place}で売った場合の1個あたりの利益",
+  "startrader.market.marginTip": "{place}で売った場合の1個あたりの利益（{ago}時点）",
   "startrader.market.cheapest": "最安値: {place}で{cr}（{ago}）",
   "startrader.market.haggleDone": "値切りは、1回の訪問につき品物ごとに1度までです。",
-  "startrader.market.tankFull": "タンクは満タンです。"
+  "startrader.market.tankFull": "タンクは満タンです。",
+  "startrader.market.oldPrice": "古い"
 }

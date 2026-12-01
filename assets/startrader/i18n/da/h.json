@@ -26,7 +26,7 @@
   "startrader.map.gate_to": "Port til {galaxy}",
   "startrader.map.gate_pass": "Dit portpas er gyldigt",
   "startrader.map.gate_fee": "Portafgift {fee}",
-  "startrader.map.gate_note": "En port. Dok ved den under flyvning for at krydse til en anden galakse.",
+  "startrader.map.gate_note": "En port. Flyv inden for 600 enheder af den, langsommere end 120 enheder i sekundet, og tryk på J. Gebyret er 400 til 900 kreditter, medmindre du har et portpas.",
   "startrader.map.route": "{jumps} spring, {days} d, brændstof {fuel}",
   "startrader.map.route_fuel": "Dine tanke kan ikke føre dig hele vejen. Tank op undervejs.",
   "startrader.map.no_route": "Ingen rute dertil med dette skib.",
