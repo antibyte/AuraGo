@@ -25,7 +25,7 @@ const byId = Object.fromEntries(pack.clips.map(c => [c.id, c]));
 check('the pack holds the seven clips', ['zombie-idle', 'zombie-walk', 'zombie-slow-walk', 'zombie-twitch-walk', 'zombie-drag-run', 'zombie-fall', 'zombie-get-up'].every(id => byId[id]) && pack.clips.length === 7);
 check('gait ground speeds match the pack', Object.entries(Z.gaits).every(([id, v]) => byId[id] && Math.abs(byId[id].groundSpeed - v) < 0.001));
 check('get-up duration matches the pack', Math.abs(byId['zombie-get-up'].duration - Z.getUpClip) < 0.01);
-check('the zombie is about 2.6 m tall (scale ' + Z.scale.toFixed(3) + ')', Math.abs(Z.scale * Z.modelHeight - 2.6) < 1e-9 && pack.model_height === Z.modelHeight);
+check('the zombie is about 3.25 m tall (scale ' + Z.scale.toFixed(3) + ')', Math.abs(Z.scale * Z.modelHeight - 3.25) < 1e-9 && pack.model_height === Z.modelHeight);
 
 /* placement */
 const placed = [];

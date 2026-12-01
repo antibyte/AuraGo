@@ -199,7 +199,7 @@ by a simple stand-in shape. The Canvas 2D view draws the spider as a top-down sh
 
 ### The zombie
 
-Every track has one zombie: the Zombert desktop pet in its VARCO zombie clips, about 2.6 m tall. It
+Every track has one zombie: the Zombert desktop pet in its VARCO zombie clips, about 3.25 m tall. It
 stands on a straight of at least 240 m, clear of the spider loop, the start line, animal crossings,
 ramps, pads, the line and trackside furniture. Its place is fixed per track, measured along the
 track: `alpenpass` 2080 m, `wuesten-canyon` 1176 m, `neon-hafen` 1011 m, `salzsee` 2436 m,
@@ -783,7 +783,7 @@ What each group checks:
   advance and a real collision brakes the player. Run it with
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test ./ui -run '^TestDesktopAuraDriftLandmarksBrowser$' -count=1 -v`.
 - **Zombie** (`scripts/test-aura-drift-zombie.mjs`) checks the pack's seven clips against the
-  simulation constants (gait speeds, get-up length, 2.6 m scale), placement on all eight tracks (on a
+  simulation constants (gait speeds, get-up length, 3.25 m scale), placement on all eight tracks (on a
   straight, clear of the spider, crossings, ramps, pads, furniture and destructibles, and the same for
   every seed), a schedule that is pure, continuous, on one half and inside its stretch, the flight,
   lying, get-up and return timing, the heavy-car and jump cases, identical ghost physics, slow cars that

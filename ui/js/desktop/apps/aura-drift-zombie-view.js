@@ -13,6 +13,7 @@
 
     /* Top-down marker for the 2D fallback renderer: a small figure with arms forward, facing +x. */
     AD.drawZombie2D = function (c, k) {
+        k *= 1.25;                           /* the marker grew with the body (2.6 m -> 3.25 m) */
         c.fillStyle = '#6f8f5a'; c.strokeStyle = '#2f3d27'; c.lineWidth = Math.max(1, 0.2 * k);
         c.beginPath(); c.ellipse(0, 0, 0.5 * k, 0.9 * k, 0, 0, Math.PI * 2); c.fill(); c.stroke();
         c.beginPath(); c.arc(0.1 * k, 0, 0.45 * k, 0, Math.PI * 2); c.fill();
