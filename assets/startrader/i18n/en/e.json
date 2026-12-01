@@ -86,5 +86,11 @@
   "startrader.sim.stance.hostile": "Hostile",
   "startrader.sim.stance.neutral": "Neutral",
   "startrader.sim.stance.friendly": "Friendly",
-  "startrader.sim.travel.resume": "Quick travel interrupted. Press P to go on."
+  "startrader.sim.travel.resume": "Quick travel interrupted. Press P to go on.",
+  "startrader.sim.poi.debris": "Debris field on the scope: drifting cargo pods in the belt.",
+  "startrader.sim.poi.storm": "Ion storm on the scope: it drains shields and energy.",
+  "startrader.sim.poi.storm_in": "Ion storm! Shields and energy are draining.",
+  "startrader.sim.blockade": "{system} is under blockade: a pirate picket holds the docks.",
+  "startrader.sim.pack_call": "The pirates call their pack to the fight!",
+  "startrader.sim.surrender": "A {hull} cuts its drives and surrenders. It can be boarded."
 }

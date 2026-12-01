@@ -513,5 +513,8 @@
   "startrader.mission.variant.convoy_escort.title": "Συνοδεία νηοπομπής",
   "startrader.mission.variant.convoy_escort.brief": "Ο/Η {giver} χρειάζεται ένοπλη συνοδεία για μια νηοπομπή που αναχωρεί από το {from}. Αναμένεται δυνατή πειρατική αγέλη.",
   "startrader.mission.variant.faction_contract.title": "Σύμβαση για τη φατρία {faction}",
-  "startrader.mission.variant.faction_contract.brief": "Ο/Η {giver} σού εμπιστεύεται ένα επίσημο έγγραφο για το {to}. Η αμοιβή είναι {reward}· φτάσε πριν από {deadline}."
+  "startrader.mission.variant.faction_contract.brief": "Ο/Η {giver} σού εμπιστεύεται ένα επίσημο έγγραφο για το {to}. Η αμοιβή είναι {reward}· φτάσε πριν από {deadline}.",
+  "startrader.mission.cargo_supply.event": "Ο/Η {giver} χρειάζεται {qty} μονάδες {cargo} στο {to} ({event} εκεί). Η αμοιβή είναι {reward}.",
+  "startrader.mission.variant.blockade_relief.title": "Άρση αποκλεισμού για το {to}",
+  "startrader.mission.variant.blockade_relief.brief": "Ο/Η {giver} χρειάζεται να περάσουν {qty} μονάδες {cargo} από πειρατική περίπολο ως το {to}. Αν η δουλειά αποτύχει, σου κοστίζει {collateral}."
 }

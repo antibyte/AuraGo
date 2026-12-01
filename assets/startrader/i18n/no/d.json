@@ -513,5 +513,8 @@
   "startrader.mission.variant.convoy_escort.title": "Konvoieskorte",
   "startrader.mission.variant.convoy_escort.brief": "{giver} trenger en bevæpnet eskorte til en konvoi som forlater {from}. En stor piratflokk ventes.",
   "startrader.mission.variant.faction_contract.title": "Kontrakt for {faction}",
-  "startrader.mission.variant.faction_contract.brief": "{giver} betror deg et offisielt budskap til {to}. Betalingen er {reward}; vær der før {deadline}."
+  "startrader.mission.variant.faction_contract.brief": "{giver} betror deg et offisielt budskap til {to}. Betalingen er {reward}; vær der før {deadline}.",
+  "startrader.mission.cargo_supply.event": "{giver} trenger {qty} enheter {cargo} ved {to} ({event} der). Betalingen er {reward}.",
+  "startrader.mission.variant.blockade_relief.title": "Blokadeløsning for {to}",
+  "startrader.mission.variant.blockade_relief.brief": "{giver} trenger {qty} enheter {cargo} forbi en piratvakt til {to}. Mislykkes jobben, koster det deg {collateral}."
 }

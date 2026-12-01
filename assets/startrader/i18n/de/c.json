@@ -432,5 +432,6 @@
   "startrader.log.tycoon": "Dein Vermögen hat 100 000 000 Credits überschritten: Du bist ein Tycoon.",
   "startrader.log.insolvent": "Insolvenz erklärt: Schulden von {cr} erlassen, Credits, Fracht und Schiff abgegeben.",
   "startrader.news.tycoon": "Kapitän {name} besitzt über 100 Millionen Credits.",
-  "startrader.news.insolvent": "Kapitän {name} hat Insolvenz erklärt und alles bis auf eine Sparrow verloren."
+  "startrader.news.insolvent": "Kapitän {name} hat Insolvenz erklärt und alles bis auf eine Sparrow verloren.",
+  "startrader.rumour.cheap": "Waren sind günstig bei {dock} ({system}): {goods} gibt es dort fast geschenkt."
 }

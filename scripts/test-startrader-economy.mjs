@@ -1257,7 +1257,7 @@ await check('events-rumour-false-share', () => {
         rs.forEach((r) => {
             total++;
             assert.ok(['event', 'price', 'pirates'].includes(r.kind));
-            assert.match(r.text.key, /^startrader\.rumour\.(event\.[a-z_]+|price|pirates)$/);
+            assert.match(r.text.key, /^startrader\.rumour\.(event\.[a-z_]+|price|cheap|pirates)$/);
             if (!r.truth) {
                 lies++;
                 if (r.kind === 'event') {
@@ -1619,6 +1619,209 @@ await check('trade-journal-helpers', () => {
     const frag = readFragment('c');
     assert.equal(frag['startrader.log.trade.buy'], 'Bought {qty} {good} for {total}.');
     assert.match(frag['startrader.log.trade.sell'], /{gain} against what you paid/);
+});
+
+// ---- round 3A: market information (tips, rumour weights, local freight) ------------------------------
+
+await check('events-tips', () => {
+    const w = fresh();
+    const dock = DOCKS[5];
+    dockAt(w, DOCKS[0]);
+    const g = 27;
+    const d = Math.floor(w.day);
+    const ev = (id, kind, over) => Object.assign({ id: id, kind: kind, g: g, s: ST.galaxy.parseId(dock.id).s, dock: dock.id, faction: null, commodity: null, start: d - 1, end: d + 6, source: 'seed' }, over);
+    w.events = [
+        ev('t-short', 'shortage', { commodity: 'grain' }), ev('t-sur', 'surplus', { commodity: 'ore' }), ev('t-pl', 'plague'),
+        ev('t-fe', 'festival'), ev('t-bo', 'boom'), ev('t-st', 'strike'), ev('t-bl', 'blockade', { dock: null }),
+        ev('t-ill', 'shortage', { commodity: 'dreamdust' }), ev('t-late', 'shortage', { commodity: 'water', start: d + 11, end: d + 20 }),
+        ev('t-old', 'shortage', { commodity: 'protein', start: d - 9, end: d - 2 })
+    ];
+    const tips = ST.events.tips(w, g);
+    const find = (cid, side) => tips.find((t) => t.cid === cid && t.side === side && t.dockId === dock.id);
+    const est = (cid, f) => Math.round(G.get(cid).base * f);
+    assert.equal(find('grain', 'sell').est, est('grain', 1.7));
+    assert.equal(find('ore', 'buy').est, est('ore', 0.6));
+    assert.equal(find('medicine', 'sell').est, est('medicine', 2.0));
+    ['spirits', 'spices', 'art', 'exotic_fabrics'].forEach((c) => assert.equal(find(c, 'sell').est, est(c, 1.4), 'festival ' + c));
+    ['machinery', 'tools', 'electronics', 'robots'].forEach((c) => assert.equal(find(c, 'sell').est, est(c, 1.3), 'boom ' + c));
+    assert.ok(!find('dreamdust', 'sell'), 'illegal goods give no tip');
+    assert.ok(!find('water', 'sell') && !find('protein', 'sell'), 'only events running or starting within 10 days');
+    assert.equal(tips.filter((t) => t.source === 'event' && t.dockId === dock.id && !['small_arms', 'munitions', 'combat_drones'].includes(t.cid)).length, 1 + 1 + 1 + 4 + 4, 'strike and blockade give none');
+    tips.forEach((t) => { assert.equal(t.s, ST.galaxy.parseId(t.dockId).s); assert.ok(['buy', 'sell'].includes(t.side)); assertJsonSafe(t, 'tip'); });
+    assert.equal(ST.events.tips(w, g), tips, 'cached while nothing changes');
+    // an event sell tip only exists where the dock buys the good at its front counter
+    tips.filter((t) => t.source === 'event' && t.side === 'sell').forEach((t) => {
+        const lg = ST.economy.legality(w, t.dockId, t.cid);
+        assert.ok(lg && lg.canSell && lg.room === 'front', 'sell tip ' + t.cid + ' at ' + t.dockId + ' is sellable there');
+    });
+    // rumour tips: flag tip.<dock>.<good> = day * 2 + (sell ? 1 : 0), valid for 10 days
+    w.events = [];
+    w.flags['tip.' + dock.id + '.grain'] = d * 2 + 1;
+    w.flags['tip.' + dock.id + '.ore'] = (d - 4) * 2;
+    w.flags['tip.' + dock.id + '.water'] = (d - 11) * 2 + 1;
+    const r = ST.events.tips(w, g).filter((t) => t.source === 'rumour');
+    assert.equal(r.length, 2);
+    const grain = r.find((t) => t.cid === 'grain');
+    assert.deepEqual([grain.side, grain.est, grain.day, grain.source], ['sell', est('grain', 1.3), d, 'rumour']);
+    const ore = r.find((t) => t.cid === 'ore');
+    assert.deepEqual([ore.side, ore.est, ore.day], ['buy', est('ore', 0.75), d - 4]);
+    // wars: weapons are wanted around the warring owners (restricted goods count as legal)
+    const w2 = fresh();
+    const st = w2.diplo[27];
+    const own = st.owners[w2.loc.s];
+    assert.ok(own >= 0);
+    st.wars = [{ a: own, b: (own + 1) % ST.galaxy.galaxy(SEED, 27).factions.length, since: 300, exhaustion: 0 }];
+    const war = ST.events.tips(w2, 27).filter((t) => t.side === 'sell' && ['small_arms', 'munitions', 'combat_drones'].includes(t.cid));
+    // weapons are restricted: a war tip only appears at docks that buy them over the front counter (often none)
+    war.forEach((t) => { const lg = ST.economy.legality(w2, t.dockId, t.cid); assert.ok(lg && lg.canSell && lg.room === 'front', 'war tip ' + t.cid + ' at ' + t.dockId + ' is sellable'); });
+});
+
+await check('events-rumour-weights', () => {
+    const tally = { price: 0, event: 0, pirates: 0 };
+    let n = 0;
+    for (let i = 0; i < 400; i++) {
+        const w = fresh();
+        w.day = 3200 + i * 3;
+        const d = DOCKS[(i * 11) % DOCKS.length];
+        w.loc.s = ST.galaxy.parseId(d.id).s;
+        ST.events.rumour(w, d).forEach((r) => {
+            n++;
+            tally[r.kind]++;
+            if (r.kind === 'price') assert.ok(['buy', 'sell'].includes(r.side), 'price items carry a side');
+            if (r.text.key === 'startrader.rumour.cheap') assert.equal(r.side, 'buy');
+        });
+    }
+    assert.ok(n > 600);
+    assert.ok((tally.price + tally.event) / n >= 0.5, 'trade tips and events lead: ' + JSON.stringify(tally));
+    assert.ok(tally.pirates / n <= 0.25, 'pirate warnings stay rare: ' + JSON.stringify(tally));
+    assert.match(readFragment('c')['startrader.rumour.cheap'], /\{goods\}/);
+});
+
+await check('events-rumour-tip-noted', () => {
+    const w = fresh();
+    const dock = DOCKS[7];
+    const d = Math.floor(w.day);
+    const item = (cid, side, over) => Object.assign({ text: null, truth: true, kind: 'price', side: side, systemId: null, dockId: dock.id, commodity: cid }, over);
+    const before = ST.events.tips(w);
+    assert.ok(!before.some((t) => t.source === 'rumour' && t.dockId === dock.id && t.cid === 'grain'), 'no rumour tip yet');
+    assert.equal(ST.events.noteTip(w, item('grain', 'sell')), true);
+    assert.equal(w.flags['tip.' + dock.id + '.grain'], d * 2 + 1);
+    const after = ST.events.tips(w);
+    assert.notEqual(after, before, 'noteTip invalidates the tips cache');
+    assert.ok(after.some((t) => t.source === 'rumour' && t.dockId === dock.id && t.cid === 'grain' && t.side === 'sell'), 'the noted rumour is a tip');
+    assert.equal(ST.events.tips(w), after, 'and the cache holds while nothing changes');
+    assert.equal(ST.events.noteTip(w, item('ore', 'buy')), true);
+    assert.equal(w.flags['tip.' + dock.id + '.ore'], d * 2);
+    assert.equal(ST.events.noteTip(w, item('water', 'sell', { truth: false })), false, 'a lie is not noted');
+    assert.equal(ST.events.noteTip(w, { kind: 'pirates', truth: true, dockId: null, commodity: null }), false);
+    assert.equal(ST.events.noteTip(w, item('nope', 'sell')), false);
+    // the newest 12 stay, tips older than 10 days go
+    w.flags['tip.' + dock.id + '.protein'] = (d - 12) * 2;
+    ['textiles', 'tools', 'alloys', 'chemicals', 'polymers', 'biomass', 'spices', 'spirits', 'machinery', 'robots', 'medicine', 'crystals'].forEach((cid, i) => {
+        w.day = d + 1 + i * 0.01;
+        ST.events.noteTip(w, item(cid, 'sell'));
+    });
+    const keys = Object.keys(w.flags).filter((k) => k.startsWith('tip.'));
+    assert.equal(keys.length, 12);
+    assert.ok(!keys.includes('tip.' + dock.id + '.protein'));
+    assert.ok(!keys.includes('tip.' + dock.id + '.grain'), 'the oldest of the newest go over the cap');
+    w.day = d + 1;
+    // survives the save clamp (keys <= 64 chars, numeric values)
+    const back = ST.save.import(ST.save.export(w));
+    assert.equal(back.ok, true);
+    keys.forEach((k) => assert.equal(back.world.flags[k], w.flags[k], k));
+    assert.ok(ST.events.tips(back.world, 27).length >= 1);
+});
+
+const flowWorld = () => {
+    // a day whose freight moves something (the galaxy has cheap and dear docks next to each other on about one day in five)
+    for (let k = 0; k < 80; k++) {
+        const w = fresh();
+        w.day = base.day + k;
+        const before = {};
+        const gal = ST.galaxy.galaxy(SEED, w.loc.g);
+        [w.loc.s].concat(ST.galaxy.systemsNear(gal, w.loc.s, 200)).forEach((s) => ST.galaxy.dockables(gal.systems[s]).forEach((d) => { before[d.id] = ST.economy.market(w, d); }));
+        const clone = jsonClone(w);
+        const moves = ST.economy.flow(clone, clone.day - 1, clone.day);
+        if (moves.length) return { w: w, before: before, moves: moves, after: clone };
+    }
+    throw new Error('no freight day found');
+};
+
+await check('economy-flow-moves-stock', () => {
+    const f = flowWorld();
+    assert.ok(f.moves.length >= 1 && f.moves.length <= 2);
+    assert.equal(new Set(f.moves.map((m) => m.cid)).size, f.moves.length, 'distinct goods');
+    assert.equal(new Set(f.moves.map((m) => m.to)).size, f.moves.length, 'distinct destinations');
+    f.moves.forEach((m) => {
+        assert.ok(m.qty >= 1 && Number.isInteger(m.qty));
+        const a = f.before[m.from].goods[m.cid];
+        const b = f.before[m.to].goods[m.cid];
+        assert.ok(a.level <= 0.85 && a.stock >= 6, 'source is cheap and stocked');
+        assert.ok(b.level >= 1.25, 'destination is dear');
+        // conservation: the (whole-unit) stock of the moved good summed over all docks of the flow area is exactly the same before and after
+        const stockOf = (w, id, cid) => Math.round(ST.economy.market(w, id).goods[cid].stock);
+        const ids = Object.keys(f.before);
+        const sum = (w) => ids.reduce((acc, id) => acc + stockOf(w, id, m.cid), 0);
+        assert.equal(sum(f.after), sum(f.w), 'sum of ' + m.cid + ' over all docks is conserved');
+        assert.equal(stockOf(f.after, m.from, m.cid), stockOf(f.w, m.from, m.cid) - m.qty, 'source loses exactly qty');
+        assert.equal(stockOf(f.after, m.to, m.cid), stockOf(f.w, m.to, m.cid) + m.qty, 'destination gains exactly qty');
+        // goods that did not move keep their state at a touched dock
+        G.LIST.map((c) => c.id).filter((id) => !f.moves.some((x) => x.cid === id)).forEach((cid) => assert.equal(stockOf(f.after, m.from, cid), stockOf(f.w, m.from, cid), 'untouched good ' + cid + ' unchanged'));
+        assert.equal(f.after.markets[m.from].day, f.after.day, 'written in the trade snapshot format');
+        assert.equal(Object.keys(f.after.markets[m.from].stock).length, G.LIST.length);
+    });
+    // nothing moves while the clock stays inside one day
+    const idle = jsonClone(f.w);
+    eq(ST.economy.flow(idle, idle.day, idle.day + 0.4), []);
+    assert.equal(Object.keys(idle.markets || {}).length, 0);
+    ST.economy.advance(idle, idle.day, idle.day + 0.5);
+    assert.equal(Object.keys(idle.markets || {}).length, 0, 'advance inside one day does nothing');
+    const adv = jsonClone(f.w);
+    ST.economy.advance(adv, adv.day - 1, adv.day);
+    eq(Object.keys(adv.markets).sort(), Object.keys(f.after.markets).sort(), 'advance runs the same flow');
+});
+
+await check('economy-flow-deterministic', () => {
+    const f = flowWorld();
+    const a = jsonClone(f.w);
+    const b = jsonClone(f.w);
+    const ra = ST.economy.flow(a, a.day - 1, a.day);
+    const rb = ST.economy.flow(b, b.day - 1, b.day);
+    eq(ra, rb);
+    eq(a.markets, b.markets);
+    const c = jsonClone(f.w);
+    const rc = ST.economy.flow(c, c.day - 3, c.day);
+    assert.ok(rc.length >= 1);
+});
+
+await check('economy-flow-bounded', () => {
+    const w = fresh();
+    let seen = 0;
+    for (let i = 0; i < 90; i++) {
+        w.day += 1;
+        ST.economy.advance(w, w.day - 1, w.day);
+        assert.ok(Object.keys(w.markets || {}).length <= 120, 'market cap');
+        seen += Object.keys(w.markets || {}).length;
+    }
+    assert.ok(seen > 0, 'freight left entries behind');
+    Object.keys(w.markets).forEach((id) => {
+        const ctx = ctxFor(w, id);
+        G.LIST.forEach((c) => {
+            const v = w.markets[id].stock[c.id];
+            const gs = core.goodState(ctx, c);
+            assert.ok(Number.isInteger(v) && v >= 0 && v <= 4 * gs.S + 40, id + ' ' + c.id + ' ' + v);
+        });
+    });
+    assertJsonSafe(w.markets, 'markets');
+    // a long jump moves at most three days of freight
+    const j = jsonClone(base);
+    for (let k = 0; k < 30; k++) {
+        j.day = base.day + k;
+        const x = jsonClone(j);
+        const y = jsonClone(j);
+        eq(ST.economy.flow(x, x.day - 3, x.day), ST.economy.flow(y, y.day - 300, y.day), 'at most three days at once');
+    }
 });
 
 summary();

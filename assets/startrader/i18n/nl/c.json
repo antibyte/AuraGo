@@ -432,5 +432,6 @@
   "startrader.log.tycoon": "Je vermogen is boven de 100 000 000 credits uitgekomen: je bent een tycoon.",
   "startrader.log.insolvent": "Faillissement aangevraagd: schuld van {cr} kwijtgescholden, credits, lading en schip afgestaan.",
   "startrader.news.tycoon": "Kapitein {name} is meer dan 100 miljoen credits waard.",
-  "startrader.news.insolvent": "Kapitein {name} heeft faillissement aangevraagd en alles verloren behalve een Sparrow."
+  "startrader.news.insolvent": "Kapitein {name} heeft faillissement aangevraagd en alles verloren behalve een Sparrow.",
+  "startrader.rumour.cheap": "Goederen zijn goedkoop bij {dock} ({system}): {goods} gaat daar voor een prikkie van de hand."
 }

@@ -83,8 +83,37 @@
         return {
             system: system, owner: ownerFaction(world, galaxy, state, s), security: security, traffic: traffic, visited: visited,
             bodies: system.bodies.map(function (b) { return { body: b, kindKey: 'startrader.body.' + b.kind, dock: b.dock }; }),
-            docks: docks, gate: gate
+            docks: docks, gate: gate, poi: g === world.loc.g ? poiOf(world, s) : null
         };
+    }
+
+    // The three goods an economy makes cheap (top production) and the three it pays most for (top consumption), ties by id.
+    function econHint(econ) {
+        const top = function (field) {
+            return ST.goods.LIST.filter(function (c) { return (c[field][econ] || 0) > 0; }).sort(function (a, b) {
+                return c2(b, field, econ) - c2(a, field, econ) || (a.id < b.id ? -1 : 1);
+            }).slice(0, 3).map(function (c) { return c.id; });
+        };
+        return { cheap: top('prod'), dear: top('cons') };
+    }
+
+    function c2(c, field, econ) { return c[field][econ] || 0; }
+
+    // The legend text of one economy: "Cheap: a, b, c. Dear: d, e, f." (F is the filler of the screen; without it the template is replaced by hand).
+    function econLabel(econ, T, F) {
+        const h = econHint(econ);
+        const names = function (ids) { return ids.map(function (id) { return T(ST.goods.nameKey(id)); }).join(', '); };
+        const params = { cheap: names(h.cheap), dear: names(h.dear) };
+        if (typeof F === 'function') return F('startrader.map.econ_hint', params);
+        return String(T('startrader.map.econ_hint')).replace('{cheap}', params.cheap).replace('{dear}', params.dear);
+    }
+
+    // The points of interest of a system in this 5-day window (stub-safe: the traffic module may not offer a plan).
+    function poiOf(world, s) {
+        const t = ST.simTraffic;
+        if (!t || typeof t.poiPlan !== 'function') return null;
+        const plan = safe(function () { return t.poiPlan(world.seed, world.loc.g, s, Math.floor(world.day)); }, null);
+        return plan && (plan.storm || plan.debris) ? { storm: !!plan.storm, debris: !!plan.debris } : null;
     }
 
     function tooltip(world, g, s) {
@@ -151,6 +180,6 @@
 
 
     ST.mapModel = {
-        panel: panel, tooltip: tooltip, search: search, checkLabel: checkLabel, diploFor: diploFor, shipStats: shipStats
+        panel: panel, econHint: econHint, econLabel: econLabel, tooltip: tooltip, search: search, checkLabel: checkLabel, diploFor: diploFor, shipStats: shipStats
     };
 })(typeof window !== 'undefined' ? window : globalThis);

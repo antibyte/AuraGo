@@ -432,5 +432,6 @@
   "startrader.log.tycoon": "Twój majątek przekroczył 100 000 000 kredytów: jesteś potentatem.",
   "startrader.log.insolvent": "Ogłoszono niewypłacalność: dług {cr} umorzony, kredyty, ładunek i statek oddane.",
   "startrader.news.tycoon": "Majątek kapitana {name} przekroczył 100 milionów kredytów.",
-  "startrader.news.insolvent": "Kapitan {name} ogłosił niewypłacalność: wszystko stracone poza Sparrow."
+  "startrader.news.insolvent": "Kapitan {name} ogłosił niewypłacalność: wszystko stracone poza Sparrow.",
+  "startrader.rumour.cheap": "Towary są tanie w {dock} ({system}): {goods} idzie tam za bezcen."
 }

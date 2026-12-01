@@ -86,6 +86,7 @@
                 E('strong', { className: 'stt-map__dock-name', text: dock.name }),
                 E('span', { className: 'stt-map__dock-line', text: F('startrader.map.dock_line', { economy: T(ST.goods.econKey(dock.economy)), government: T('startrader.gov.' + dock.government) }) })
             ]));
+            box.appendChild(E('div', { className: 'stt-map__muted', text: ST.mapModel.econLabel(dock.economy, T, F) }));
             if (visited) {
                 const tags = [E('span', { className: 'stt-map__tag stt-num', text: F('startrader.map.tech', { tech: dock.tech }) })];
                 SERVICES.forEach(function (key) {
@@ -140,6 +141,10 @@
                 }
                 const key = checkLabel(tm, here);
                 if (key) sideBody.appendChild(E('div', { className: 'stt-map__state', data: { state: here || (tm.check && tm.check.ok) ? 'ok' : 'bad' }, text: T(key) }));
+            }
+            if (model.poi) {
+                if (model.poi.debris) sideBody.appendChild(E('div', { className: 'stt-map__muted', text: T('startrader.map.poi_debris') }));
+                if (model.poi.storm) sideBody.appendChild(E('div', { className: 'stt-map__muted', text: T('startrader.map.poi_storm') }));
             }
             if (model.gate) {
                 const lines = [E('strong', { text: F('startrader.map.gate_to', { galaxy: model.gate.toName }) })];

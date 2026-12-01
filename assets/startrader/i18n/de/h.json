@@ -55,7 +55,7 @@
   "startrader.map.nav_set": "Navigationspunkt gesetzt.",
   "startrader.map.jump_zone": "Sprungsperrzone",
   "startrader.map.war": "{a} im Krieg mit {b}",
-  "startrader.map.price_age": "Verblasste Farben bedeuten alte Preise.",
+  "startrader.map.price_age": "Verblasst: ältere Preise · ~: Gerücht",
   "startrader.map.buy": "Kaufen",
   "startrader.map.sell": "Verkaufen",
   "startrader.map.pick_goods": "Preise zeigen für",
@@ -99,5 +99,8 @@
   "startrader.map.ship_eta": "Autopilot-Ankunft",
   "startrader.map.dist_value": "{dist} u",
   "startrader.map.nav_line": "Navigation: {name}",
+  "startrader.map.econ_hint": "Günstig: {cheap}. Teuer: {dear}.",
+  "startrader.map.poi_debris": "In diesem Zeitfenster treibt hier ein Trümmerfeld: Wracks zum Bergen.",
+  "startrader.map.poi_storm": "In diesem Zeitfenster wird hier ein Ionensturm erwartet.",
   "startrader.map.keys_hub": "O schaltet die Ebenen durch. / sucht. Enter plant eine Route, nochmals Enter setzt den Kurs."
 }

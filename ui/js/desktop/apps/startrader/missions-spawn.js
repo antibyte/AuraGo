@@ -95,9 +95,11 @@
         },
         blockade_run: function (ctx, m) {
             if (m.targetSystem !== ctx.systemId || m.state !== 'active' || !m.data.foes) return [];
+            const relief = m.data.evt === 'blockade';
+            const clan = relief ? clanOf(ctx.world, ctx.sim.g, ctx.sim.s) : null;
             return m.data.foes.map(function (hull) {
                 return specOf(m, 'blockade', {
-                    role: 'navy', hull: hull, faction: m.data.vs || null, at: { kind: 'body', id: m.to, dist: 2500 },
+                    role: relief ? 'pirate' : 'navy', hull: hull, faction: relief ? clan : m.data.vs || null, at: { kind: 'body', id: m.to, dist: 2500 },
                     stance: 'hostile', ai: { state: 'patrol', dest: null }, group: m.id
                 });
             });

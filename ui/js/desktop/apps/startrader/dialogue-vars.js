@@ -538,6 +538,7 @@
         ST.player.addCredits(world, -v.drink, 'drink');
         world.flags['rumour.' + dock.id] = Math.floor(world.day) + ':' + (count + 1);
         v.rumour = list[count].text;
+        ST.events.noteTip(world, list[count]);
         v.rumoursLeft = Math.max(0, Math.min(RUMOUR_MAX, list.length) - (count + 1));
         v.credits = world.player.credits;
         v.lastOk = true;

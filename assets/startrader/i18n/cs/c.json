@@ -432,5 +432,6 @@
   "startrader.log.tycoon": "Tvé jmění překročilo 100 000 000 kreditů: jsi magnát.",
   "startrader.log.insolvent": "Vyhlášen úpadek: dluh {cr} smazán, kredity, náklad i loď odevzdány.",
   "startrader.news.tycoon": "Kapitán {name} má jmění přes 100 milionů kreditů.",
-  "startrader.news.insolvent": "Kapitán {name} vyhlásil úpadek a přišel o všechno kromě lodi Sparrow."
+  "startrader.news.insolvent": "Kapitán {name} vyhlásil úpadek a přišel o všechno kromě lodi Sparrow.",
+  "startrader.rumour.cheap": "Zboží je levné v doku {dock} ({system}): {goods} se tam skoro rozdává."
 }

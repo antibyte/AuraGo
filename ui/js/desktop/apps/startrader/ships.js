@@ -32,7 +32,8 @@
             shield: ['shield_1', 'shield_1', 'shield_2', 'shield_3'],
             armour: { item: 'armour_1', tier: 2 },
             scanner: { roles: ['police', 'navy'], item: 'scanner_1' },
-            ecm: { roles: ['navy'], item: 'ecm', tier: 2 }
+            ecm: { roles: ['navy'], item: 'ecm', tier: 2 },
+            afterburner: { roles: ['pirate', 'hunter', 'police'], tier: 3, item: 'afterburner' }
         }
     });
 
@@ -449,6 +450,7 @@
             if (t >= L.armour.tier) upgradeInto(ship, L.armour.item, false);
             if (L.scanner.roles.indexOf(role) >= 0) upgradeInto(ship, L.scanner.item, false);
             if (L.ecm.roles.indexOf(role) >= 0 && t >= L.ecm.tier) upgradeInto(ship, L.ecm.item, false);
+            if (L.afterburner.roles.indexOf(role) >= 0 && t >= L.afterburner.tier) upgradeInto(ship, L.afterburner.item, false);
         }
         return sanitizeFit(hull, ship.fit);
     }

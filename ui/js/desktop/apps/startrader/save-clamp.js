@@ -228,7 +228,15 @@
         const list = function (a, fn) { return Array.isArray(a) ? a.filter(isObj).map(fn).filter(Boolean).slice(0, 64) : []; };
         const nudged = {};
         keysOf(raw.nudged).forEach(function (k) { if (/^\d{1,2}-\d{1,2}$/.test(k) && fin(raw.nudged[k])) nudged[k] = raw.nudged[k]; });
-        return {
+        const push = {};
+        keysOf(raw.push).forEach(function (k) {
+            const mm = /^(\d{1,2})>(\d{1,2})$/.exec(k);
+            if (mm && +mm[1] < m && +mm[2] < m && fin(raw.push[k])) {
+                const pv = clampInt(raw.push[k], 0, 4, 0);
+                if (pv > 0) push[k] = pv;
+            }
+        });
+        const out = {
             g: g, epoch: clampInt(raw.epoch, 0, 1e7, 0), relations: rel,
             owners: raw.owners.map(function (v) { return Number.isInteger(v) && v >= -1 && v < m ? v : -1; }),
             wars: list(raw.wars, function (w) {
@@ -241,6 +249,8 @@
             truces: list(raw.truces, function (t) { return idx(t.a) && idx(t.b) ? { a: t.a, b: t.b, until: clampInt(t.until, 0, 1e7, 0) } : null; }),
             nudged: nudged
         };
+        if (Object.keys(push).length) out.push = push;
+        return out;
     }
 
     function cleanPriceMap(src) {

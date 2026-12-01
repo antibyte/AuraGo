@@ -55,7 +55,7 @@
   "startrader.map.nav_set": "Navigační bod nastaven.",
   "startrader.map.jump_zone": "Zóna zákazu skoku",
   "startrader.map.war": "{a} ve válce s frakcí {b}",
-  "startrader.map.price_age": "Vybledlé barvy znamenají staré ceny.",
+  "startrader.map.price_age": "Vybledlé: starší ceny · ~: z doslechu",
   "startrader.map.buy": "Nákup",
   "startrader.map.sell": "Prodej",
   "startrader.map.pick_goods": "Zobrazit ceny pro",
@@ -99,5 +99,8 @@
   "startrader.map.ship_eta": "Příchod autopilotem",
   "startrader.map.dist_value": "{dist} u",
   "startrader.map.nav_line": "Navigace: {name}",
+  "startrader.map.econ_hint": "Levné: {cheap}. Drahé: {dear}.",
+  "startrader.map.poi_debris": "V tomto okně se tu vznáší pole trosek: vraky k vyprošťování.",
+  "startrader.map.poi_storm": "V tomto okně se tu očekává iontová bouře.",
   "startrader.map.keys_hub": "O přepíná překryvy. / hledá. Enter naplánuje trasu, další Enter nastaví kurz."
 }

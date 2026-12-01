@@ -55,7 +55,7 @@
   "startrader.map.nav_set": "Ponto de navegação definido.",
   "startrader.map.jump_zone": "Zona sem saltos",
   "startrader.map.war": "{a} em guerra com {b}",
-  "startrader.map.price_age": "Cores esbatidas indicam preços antigos.",
+  "startrader.map.price_age": "Esbatido: preços antigos · ~: rumor",
   "startrader.map.buy": "Comprar",
   "startrader.map.sell": "Vender",
   "startrader.map.pick_goods": "Mostrar preços de",
@@ -99,5 +99,8 @@
   "startrader.map.ship_eta": "Chegada em piloto automático",
   "startrader.map.dist_value": "{dist} u",
   "startrader.map.nav_line": "Navegação: {name}",
+  "startrader.map.econ_hint": "Barato: {cheap}. Caro: {dear}.",
+  "startrader.map.poi_debris": "Um campo de destroços vagueia aqui nesta janela: restos para recuperar.",
+  "startrader.map.poi_storm": "Espera-se aqui uma tempestade iónica nesta janela.",
   "startrader.map.keys_hub": "A tecla O alterna as sobreposições. / pesquisa. Enter planeia uma rota, Enter de novo define o rumo."
 }

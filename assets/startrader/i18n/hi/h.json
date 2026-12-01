@@ -55,7 +55,7 @@
   "startrader.map.nav_set": "नेव बिंदु तय हुआ।",
   "startrader.map.jump_zone": "जंप वर्जित क्षेत्र",
   "startrader.map.war": "{a} और {b} में युद्ध",
-  "startrader.map.price_age": "फीके रंग यानी पुराने दाम।",
+  "startrader.map.price_age": "फीका: पुराने दाम · ~: अफ़वाह",
   "startrader.map.buy": "ख़रीद",
   "startrader.map.sell": "बिक्री",
   "startrader.map.pick_goods": "इसके दाम दिखाएँ",
@@ -99,5 +99,8 @@
   "startrader.map.ship_eta": "ऑटोपायलट पहुँच समय",
   "startrader.map.dist_value": "{dist} u",
   "startrader.map.nav_line": "नेविगेशन: {name}",
+  "startrader.map.econ_hint": "सस्ता: {cheap}। महँगा: {dear}।",
+  "startrader.map.poi_debris": "इस अवधि में यहाँ मलबे का क्षेत्र बह रहा है: निकालने लायक मलबे वाले जहाज़।",
+  "startrader.map.poi_storm": "इस अवधि में यहाँ आयन तूफ़ान आने की संभावना है।",
   "startrader.map.keys_hub": "O ओवरले घुमाता है। / खोजता है। Enter मार्ग बनाता है, दोबारा Enter दिशा तय करता है।"
 }

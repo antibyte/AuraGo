@@ -106,7 +106,8 @@
             persons: d.persons || 0, targets: d.targets || 0, kills: d.kills || 0, reward: { cr: m.reward },
             faction: factionName(world, m.faction), vs: d.vs ? factionName(world, d.vs) : '',
             foe: d.foes && d.foes[0] ? { hull: d.foes[0] } : '', foes: d.foes ? d.foes.length : 0,
-            deadline: { day: m.deadline }, collateral: { cr: d.collateral || 0 }
+            deadline: { day: m.deadline }, collateral: { cr: d.collateral || 0 },
+            event: d.evt ? { key: 'startrader.event.' + d.evt } : ''
         };
     }
 
@@ -136,7 +137,7 @@
         const base = 'startrader.mission.' + m.type + '.';
         const ready = m.state === 'ready';
         const t = templateOf(m);
-        let brief = text(ck ? ck + 'brief' : vk ? vk + 'brief' : base + (m.data.vip ? 'vip' : 'brief'), params);
+        let brief = text(ck ? ck + 'brief' : vk ? vk + 'brief' : base + (m.data.vip ? 'vip' : m.data.evt && m.type === 'cargo_supply' ? 'event' : 'brief'), params);
         if (!brief) brief = text(base + 'brief', params);
         const objKey = ck ? ck + 'objective' : base + 'objective.' + (ready && READY_TYPES.indexOf(m.type) >= 0 ? 'ready' : 'active');
         const lock = m.state === 'offered' ? lockText(lockKey(world, m, false), params) : null;
@@ -505,6 +506,7 @@
             if (Array.isArray(d[k])) o[k] = d[k].filter(function (b) { return typeof b === 'string' && DOCK_RE.test(b); }).slice(0, 3);
         });
         if (Array.isArray(d.foes)) o.foes = d.foes.filter(function (h) { return ST.hulls.get(h); }).slice(0, 4);
+        if (typeof d.evt === 'string' && ST.events && ST.events.KINDS.indexOf(d.evt) >= 0) o.evt = d.evt;
         if (typeof d.mrole === 'string' && D().MROLES.indexOf(d.mrole) >= 0) o.mrole = d.mrole;
         if (typeof d.variant === 'string' && hasOwn(D().VARIANTS, d.variant) && D().VARIANTS[d.variant].type === type) o.variant = d.variant;
         o.chain = null;

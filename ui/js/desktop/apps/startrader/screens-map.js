@@ -261,8 +261,8 @@
             if (!w) return;
             const st = view_.state();
             const items = [];
-            const chip = function (color, text) {
-                return E('span', { className: 'stt-map__lg' }, [swatch(color), E('span', { text: text })]);
+            const chip = function (color, text, title) {
+                return E('span', { className: 'stt-map__lg', attrs: title ? { title: title } : {} }, [swatch(color), E('span', { text: text })]);
             };
             if (mode === 'galaxy') {
                 if (overlay === 'political') {
@@ -293,7 +293,7 @@
                     items.push(E('span', { className: 'stt-map__lg', text: T('startrader.map.legend_security_high') }));
                 } else if (overlay === 'economy') {
                     ST.goods.ECONOMIES.forEach(function (id) {
-                        items.push(chip(ST.mapMath.economyColor(id), T(ST.goods.econKey(id))));
+                        items.push(chip(ST.mapMath.economyColor(id), T(ST.goods.econKey(id)), ST.mapModel.econLabel(id, T, F)));
                     });
                 } else if (overlay === 'price') {
                     const good = commodity ? ST.goods.get(commodity) : null;

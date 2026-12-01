@@ -19,7 +19,8 @@
         SLOT_DAYS: 30, COUNT_P: [0.50, 0.38, 0.12], NEWS_RANGE: 150, NEWS_RANGE_TRADE: 300, LOOKAHEAD: 10,
         ROLL_NEWS_MAX: 6, NEWS_CAP: 60, WORLD_EVENTS_MAX: 64, DIP_MAX: 10, FACTOR_MIN: 0.4, FACTOR_MAX: 2.5,
         FRONTLINE: 1.15, RUMOUR_EVENT_RANGE: 200, RUMOUR_PRICE_RANGE: 150, RUMOUR_PIRATE_RANGE: 150,
-        RUMOUR_PRICE_RATIO: 1.25, RUMOUR_FALSE: 0.25, SLOT_CACHE: 4096,
+        RUMOUR_PRICE_RATIO: 1.25, RUMOUR_CHEAP_RATIO: 0.75, RUMOUR_FALSE: 0.25, SLOT_CACHE: 4096, TIP_DAYS: 10, TIP_MAX: 12,
+        TIP_FACTORS: { plague: { medicine: 2.0 }, festival: { spirits: 1.4, spices: 1.4, art: 1.4, exotic_fabrics: 1.4 }, boom: { machinery: 1.3, tools: 1.3, electronics: 1.3, robots: 1.3 }, war_demand: { small_arms: 1.5, munitions: 1.5, combat_drones: 1.5 } },
         DAYS: { shortage: [5, 15], surplus: [5, 15], festival: [5, 8], plague: [10, 30], strike: [5, 12], boom: [15, 30], blockade: [5, 12] },
         // Price factors of the dock events (rule 2); war_demand is applied per war state in effects().
         FACTORS: {
@@ -357,6 +358,98 @@
         return out;
     }
 
+
+    // ---- market tips (map price fallback) -------------------------------------------------------
+
+    // Goods a running or coming event moves, with the side the player acts on and the price factor (rule C2).
+    function tipRows(ev) {
+        const out = [];
+        if (ev.kind === 'shortage' && ev.commodity) out.push({ cid: ev.commodity, side: 'sell', f: 1.7 });
+        else if (ev.kind === 'surplus' && ev.commodity) out.push({ cid: ev.commodity, side: 'buy', f: 0.6 });
+        else if (K.TIP_FACTORS[ev.kind]) Object.keys(K.TIP_FACTORS[ev.kind]).forEach(function (cid) { out.push({ cid: cid, side: 'sell', f: K.TIP_FACTORS[ev.kind][cid] }); });
+        return out;
+    }
+
+    function tipSig(world, g, evs, flagKeys) {
+        const st = ST.economy.diploOf(world, g);
+        const wars = g === world.loc.g ? st.wars.map(function (w) { return w.a + '-' + w.b; }).join(',') : '';
+        return [world.seed, g, world.loc.s, newsRange(world), Math.floor(world.day), evs.map(function (e) { return e.id; }).join(','), wars,
+            flagKeys.map(function (k) { return k + '=' + world.flags[k]; }).join(',')].join('|');
+    }
+
+    let tipMemo = null;
+
+    // Price hints the player holds for galaxy g: [{ dockId, s, cid, side, est, day, source }] sorted by dock, good and side.
+    // The list is cached while nothing it depends on changes; callers must not modify it.
+    function tips(world, gArg) {
+        const g = typeof gArg === 'number' ? gArg : world.loc.g;
+        if (!world.flags) world.flags = {};
+        const evs = Array.isArray(world.events) ? world.events.filter(function (e) { return e && e.g === g; }) : [];
+        const flagKeys = Object.keys(world.flags).filter(function (k) { return k.indexOf('tip.') === 0; }).sort();
+        const sig = tipSig(world, g, evs, flagKeys);
+        if (tipMemo && tipMemo.world === world && tipMemo.sig === sig) return tipMemo.list;
+        const day = Math.floor(world.day);
+        const gal = ST.galaxy.galaxy(world.seed, g);
+        const seen = {};
+        const out = [];
+        const add = function (dockId, cid, side, est, tday, source) {
+            const key = dockId + '|' + cid + '|' + side + '|' + source;
+            const c = ST.goods.get(cid);
+            const p = ST.galaxy.parseId(dockId);
+            if (seen[key] || !c || c.legal === 'illegal' || !p || p.g !== g) return;
+            // a sell tip only makes sense where the dock buys the good at its front counter
+            if (source === 'event' && side === 'sell') {
+                const lg = ST.economy.legality(world, dockId, cid);
+                if (!lg || !lg.canSell || lg.room !== 'front') return;
+            }
+            seen[key] = true;
+            out.push({ dockId: dockId, s: p.s, cid: cid, side: side, est: est, day: tday, source: source });
+        };
+        const fromEvent = function (ev) {
+            if (ev.start > day + K.TIP_DAYS || (typeof ev.end === 'number' && ev.end <= day)) return;
+            let ids = [];
+            if (ev.dock) ids = [ev.dock];
+            else if (gal && gal.systems[ev.s]) ids = ST.galaxy.dockables(gal.systems[ev.s]).map(function (d) { return d.id; });
+            tipRows(ev).forEach(function (r) {
+                const c = ST.goods.get(r.cid);
+                if (c) ids.forEach(function (id) { add(id, r.cid, r.side, Math.round(c.base * r.f), day, 'event'); });
+            });
+        };
+        evs.forEach(function (ev) { if (ev.kind !== 'war_demand' || ev.source !== 'diplo') fromEvent(ev); });
+        if (g === world.loc.g) {
+            warsInRange(world).forEach(function (r) {
+                fromEvent({ kind: 'war_demand', g: g, s: r.s, dock: null, commodity: null, start: r.w.since * ST.diplomacy.EPOCH_DAYS, end: null });
+            });
+        }
+        flagKeys.forEach(function (k) {
+            const m = /^tip\.(g\d+-s\d+-b\d+)\.([a-z0-9_]+)$/.exec(k);
+            const v = Number(world.flags[k]);
+            const c = m ? ST.goods.get(m[2]) : null;
+            if (!c || !Number.isFinite(v) || Math.floor(v / 2) < day - K.TIP_DAYS) return;
+            const sell = v % 2 === 1;
+            add(m[1], m[2], sell ? 'sell' : 'buy', Math.round(c.base * (sell ? 1.3 : 0.75)), Math.floor(v / 2), 'rumour');
+        });
+        out.sort(function (a, b) { return a.dockId < b.dockId ? -1 : a.dockId > b.dockId ? 1 : a.cid < b.cid ? -1 : a.cid > b.cid ? 1 : a.side < b.side ? -1 : a.side > b.side ? 1 : a.source < b.source ? -1 : 1; });
+        tipMemo = { world: world, sig: sig, list: out };
+        return out;
+    }
+
+    // Remembers the price hint of a rumour as a flag tip.<dock>.<good> = day * 2 + (1 for a sell tip); keeps the 12 newest from the last 10 days.
+    function noteTip(world, item) {
+        if (!item || item.kind !== 'price' || item.truth === false || typeof item.dockId !== 'string' || !ST.goods.get(item.commodity)) return false;
+        if (!world.flags) world.flags = {};
+        const day = Math.floor(world.day);
+        world.flags['tip.' + item.dockId + '.' + item.commodity] = day * 2 + (item.side === 'buy' ? 0 : 1);
+        const keys = Object.keys(world.flags).filter(function (k) { return k.indexOf('tip.') === 0; });
+        const live = [];
+        keys.forEach(function (k) {
+            if (Math.floor(Number(world.flags[k]) / 2) < day - K.TIP_DAYS || !Number.isFinite(Number(world.flags[k]))) delete world.flags[k]; else live.push(k);
+        });
+        live.sort(function (a, b) { return world.flags[b] - world.flags[a] || (a < b ? -1 : 1); });
+        live.slice(K.TIP_MAX).forEach(function (k) { delete world.flags[k]; });
+        return true;
+    }
+
     // ---- rumours ------------------------------------------------------------------------------
 
     function eventRumour(world, ev, truth) {
@@ -368,7 +461,7 @@
         // a war-demand rumour about a system without a dockable body names the system once (its own text without {dock})
         const key = 'startrader.rumour.event.' + ev.kind + (ev.kind === 'war_demand' && !dock ? '.system' : '');
         return {
-            text: ST.util.text(key, params), truth: truth, kind: 'event', systemId: sys.id,
+            text: ST.util.text(key, params), truth: truth, kind: 'event', evKind: ev.kind, systemId: sys.id,
             dockId: ev.dock, commodity: ev.commodity
         };
     }
@@ -383,24 +476,49 @@
         return out;
     }
 
-    function priceTip(world, here, near) {
+        // Up to two "buyers pay well elsewhere" tips (best ratio) and one "cheap over there" tip from the docks nearby.
+    function priceTips(world, here, near) {
         const local = ST.economy.market(world, here);
-        const cands = near;
-        for (let i = 0; i < cands.length; i++) {
-            if (cands[i].id === here.id) continue;
-            const m = ST.economy.market(world, cands[i]);
+        const sells = [];
+        let cheap = null;
+        near.forEach(function (d) {
+            if (d.id === here.id) return;
+            const m = ST.economy.market(world, d);
             for (let j = 0; j < m.rows.length; j++) {
                 const lr = local.rows[j];
-                if (lr.s0 > 0 && lr.canBuy && m.rows[j].mid >= K.RUMOUR_PRICE_RATIO * lr.mid) {
-                    const sys = ST.galaxy.system(world.seed, ST.galaxy.parseId(cands[i].systemId).g, ST.galaxy.parseId(cands[i].systemId).s);
-                    return {
-                        text: ST.util.text('startrader.rumour.price', { goods: { commodity: m.rows[j].id }, dock: cands[i].name, system: sys.name }),
-                        truth: true, kind: 'price', systemId: sys.id, dockId: cands[i].id, commodity: m.rows[j].id
-                    };
+                const r = m.rows[j];
+                if (lr.legal === 'illegal' || r.legal === 'illegal') continue;
+                if (lr.s0 > 0 && lr.canBuy && r.canSell && r.mid >= K.RUMOUR_PRICE_RATIO * lr.mid) sells.push({ ratio: r.mid / lr.mid, dock: d, cid: r.id });
+                if (r.s0 > 0 && r.canBuy && lr.canSell && r.mid <= K.RUMOUR_CHEAP_RATIO * lr.mid) {
+                    const ratio = lr.mid / r.mid;
+                    if (!cheap || ratio > cheap.ratio || (ratio === cheap.ratio && (d.id < cheap.dock.id || (d.id === cheap.dock.id && r.id < cheap.cid)))) cheap = { ratio: ratio, dock: d, cid: r.id };
                 }
             }
-        }
-        return null;
+        });
+        sells.sort(function (a, b) { return b.ratio - a.ratio || (a.dock.id < b.dock.id ? -1 : a.dock.id > b.dock.id ? 1 : a.cid < b.cid ? -1 : 1); });
+        const picked = [];
+        sells.forEach(function (e) {
+            if (picked.length < 2 && !picked.some(function (p) { return p.cid === e.cid; })) picked.push(e);
+        });
+        const out = picked.map(function (e) { return tipItem(world, e, 'startrader.rumour.price', 'sell'); });
+        if (cheap) out.push(tipItem(world, cheap, 'startrader.rumour.cheap', 'buy'));
+        return out;
+    }
+
+    function tipItem(world, e, key, side) {
+        const p = ST.galaxy.parseId(e.dock.systemId);
+        const sys = ST.galaxy.system(world.seed, p.g, p.s);
+        return {
+            text: ST.util.text(key, { goods: { commodity: e.cid }, dock: e.dock.name, system: sys.name }),
+            truth: true, kind: 'price', side: side, systemId: sys.id, dockId: e.dock.id, commodity: e.cid
+        };
+    }
+
+    // Trade hints (price tips and the market events) are mentioned about 3:2:1 against war news and pirate warnings.
+    function rumourWeight(item) {
+        if (item.kind === 'price') return 3;
+        if (item.kind === 'pirates') return 1;
+        return item.evKind === 'blockade' || item.evKind === 'war_demand' ? 2 : 3;
     }
 
     function pirateTip(world, gal) {
@@ -428,7 +546,7 @@
             const c = rng.pick(ST.goods.LIST);
             return {
                 text: ST.util.text('startrader.rumour.price', { goods: { commodity: c.id }, dock: dock.name, system: sys.name }),
-                truth: false, kind: 'price', systemId: sys.id, dockId: dock.id, commodity: c.id
+                truth: false, kind: 'price', side: 'sell', systemId: sys.id, dockId: dock.id, commodity: c.id
             };
         }
         const real = active(world, sys.id).concat(upcoming(world, sys.id, K.LOOKAHEAD)).map(function (e) { return e.kind; });
@@ -456,14 +574,13 @@
         warsInRange(world).forEach(function (r) {
             pool.push(eventRumour(world, { kind: 'war_demand', g: g, s: r.s, dock: r.dock ? r.dock.id : null, commodity: null, start: r.w.since * ST.diplomacy.EPOCH_DAYS, end: null }, true));
         });
-        const tip = priceTip(world, here, docksOf(world, gal, nearSystems(world, gal, K.RUMOUR_PRICE_RANGE)));
-        if (tip) pool.push(tip);
+        priceTips(world, here, docksOf(world, gal, nearSystems(world, gal, K.RUMOUR_PRICE_RANGE))).forEach(function (t) { pool.push(t); });
         const pirates = pirateTip(world, gal);
         if (pirates) pool.push(pirates);
         const out = [];
         for (let i = 0; i < n; i++) {
             const lie = rng.chance(K.RUMOUR_FALSE);
-            const item = !lie && pool.length ? pool[rng.int(pool.length)] : falseRumour(world, rng, gal);
+            const item = !lie && pool.length ? rng.weighted(pool, rumourWeight) : falseRumour(world, rng, gal);
             out.push(item);
         }
         return out;
@@ -479,6 +596,8 @@
         effects: effects,
         pushNews: pushNews,
         rumour: rumour,
+        tips: tips,
+        noteTip: noteTip,
         onDiplomacy: onDiplomacy,
         clearCache: function () { slotCache.clear(); }
     };

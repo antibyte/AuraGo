@@ -19,7 +19,7 @@
         STALE_DAYS: 20, KNOWN_PER_GALAXY: 40, KNOWN_GALAXIES: 4, MARKET_TTL: 60, MARKETS_SOFT: 80, MARKETS_HARD: 120,
         MERCHANTS_CAP: 80, NOISE_DAYS: 7, NOISE_AMP: 0.3, SPECIALTY_MUL: 1.5, SPECIALTY_PRICE: 0.85, HOT_FRONT: 0.6,
         HOT_BACK: 0.9, TASTE_UP: 1.05, TASTE_DOWN: 0.95, RMAX: 3, RMAX_UNSTOCKED: 1.5, SATURATION_MUL: 3, SATURATION_ADD: 20,
-        MEMO_MAX: 4096
+        MEMO_MAX: 4096, FLOW_RANGE: 200, FLOW_DOCKS: 16, FLOW_DAYS: 3, FLOW_PAIRS: 2, FLOW_SRC_LEVEL: 0.85, FLOW_DST_LEVEL: 1.25, FLOW_MIN_STOCK: 6
     });
 
     const ROUGH = { anarchy: 1, pirate: 1 };
@@ -496,10 +496,95 @@
         if (n > K.MERCHANTS_CAP) dropOldest(mer, n - K.MERCHANTS_CAP, -Infinity, now);
     }
 
+    // ---- NPC freight (rule C5) ----------------------------------------------------------------
+
+    // Docks of the current system and the systems within FLOW_RANGE of it, nearest system first, docks by id inside a system (at most FLOW_DOCKS).
+    function flowDocks(world) {
+        const gal = ST.galaxy.galaxy(world.seed, world.loc.g);
+        if (!gal || !gal.systems[world.loc.s]) return [];
+        const list = [world.loc.s].concat(ST.galaxy.systemsNear(gal, world.loc.s, K.FLOW_RANGE));
+        const docks = [];
+        // the current system first, then the others as systemsNear orders them (by distance, ties by id): the cap cuts the far docks, not the near ones
+        list.forEach(function (s) {
+            ST.galaxy.dockables(gal.systems[s]).slice().sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; }).forEach(function (d) { docks.push(d); });
+        });
+        return docks.slice(0, K.FLOW_DOCKS);
+    }
+
+    // Local freight: per day (up to 3 days at once) at most two transfers of a good from a cheap, well stocked dock to a dear one
+    // within 200 units. Both markets are written in the trade snapshot format and then moved by qty. Uses its own rng stream.
+    function flow(world, fromDay, toDay) {
+        if (!(Math.floor(toDay) > Math.floor(fromDay))) return [];
+        const days = Math.min(K.FLOW_DAYS, Math.floor(toDay) - Math.floor(fromDay));
+        const states = [];
+        flowDocks(world).forEach(function (dock) {
+            const ctx = ctxOf(world, dock);
+            if (!ctx) return;
+            const goods = {};
+            ST.goods.LIST.forEach(function (c) {
+                const gs = goodState(ctx, c);
+                const stock = stockNow(ctx, gs);
+                goods[c.id] = { gs: gs, stock: stock, level: midAt(gs, stock, gs.ev) / midAt(gs, gs.S, 1) };
+            });
+            states.push({ dock: dock, goods: goods });
+        });
+        const pairs = [];
+        states.forEach(function (src) {
+            states.forEach(function (dst) {
+                if (src === dst) return;
+                ST.goods.LIST.forEach(function (c) {
+                    const a = src.goods[c.id];
+                    const b = dst.goods[c.id];
+                    if (a.level > K.FLOW_SRC_LEVEL || a.stock < K.FLOW_MIN_STOCK || !a.gs.canBuy || a.gs.room !== 'front') return;
+                    if (b.level < K.FLOW_DST_LEVEL || b.gs.room !== 'front' || b.gs.noDemand) return;
+                    pairs.push({ cid: c.id, src: src, dst: dst, gap: b.level - a.level });
+                });
+            });
+        });
+        pairs.sort(function (a, b) {
+            return b.gap - a.gap || (a.cid < b.cid ? -1 : a.cid > b.cid ? 1 : 0) ||
+                (a.src.dock.id < b.src.dock.id ? -1 : a.src.dock.id > b.src.dock.id ? 1 : 0) || (a.dst.dock.id < b.dst.dock.id ? -1 : a.dst.dock.id > b.dst.dock.id ? 1 : 0);
+        });
+        const taken = [];
+        pairs.forEach(function (p) {
+            if (taken.length >= K.FLOW_PAIRS) return;
+            if (taken.some(function (t) { return t.cid === p.cid || t.dst === p.dst; })) return;
+            taken.push(p);
+        });
+        const rng = ST.rng.stream(world.seed, 'flow', world.loc.g, Math.floor(toDay));
+        const moves = [];
+        taken.forEach(function (p) {
+            const j = rng.range(0.8, 1.2);
+            const qty = Math.floor(Math.min(0.2 * p.src.goods[p.cid].stock, 0.2 * p.dst.goods[p.cid].gs.S) * days * j);
+            if (qty >= 1) moves.push({ p: p, qty: qty });
+        });
+        if (!moves.length) return [];
+        if (!world.markets) world.markets = {};
+        const entries = {};
+        const entryOf = function (st) {
+            if (!entries[st.dock.id]) {
+                const stock = {};
+                // a market entry lists every good (save-clamp fills missing ones with 0 and rounds): the trade snapshot format, so untouched goods keep their current rounded value
+                ST.goods.LIST.forEach(function (c) { stock[c.id] = Math.max(0, Math.round(st.goods[c.id].stock)); });
+                entries[st.dock.id] = world.markets[st.dock.id] = { day: world.day, stock: stock };
+            }
+            return entries[st.dock.id];
+        };
+        moves.forEach(function (m) {
+            const a = entryOf(m.p.src);
+            const b = entryOf(m.p.dst);
+            // whole units leave one dock and arrive at the other, on top of the rounded current values: the sum of the good over all docks is conserved exactly
+            a.stock[m.p.cid] -= m.qty;
+            b.stock[m.p.cid] += m.qty;
+        });
+        return moves.map(function (m) { return { cid: m.p.cid, from: m.p.src.dock.id, to: m.p.dst.dock.id, qty: m.qty }; });
+    }
+
     // Market state only changes by whole days, so nothing is pruned while the clock stays inside one day.
     function advance(world, fromDay, toDay) {
         const now = toDay === undefined ? world.day : toDay;
         if (fromDay !== undefined && Math.floor(now) <= Math.floor(fromDay)) return;
+        if (fromDay !== undefined) flow(world, fromDay, now);
         pruneMarkets(world, now);
         pruneMerchants(world, now);
     }
@@ -519,6 +604,7 @@
         bestKnown: bestKnown,
         fuelPrice: fuelPrice,
         advance: advance,
+        flow: flow,
         equilibrium: equilibrium,
         priceLevel: priceLevel,
         diploOf: diploOf,

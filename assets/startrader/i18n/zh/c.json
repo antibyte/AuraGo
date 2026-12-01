@@ -432,5 +432,6 @@
   "startrader.log.tycoon": "你的净资产突破1亿信用点：你是大亨了。",
   "startrader.log.insolvent": "已宣告破产：{cr}的债务一笔勾销，信用点、货物和飞船已交出。",
   "startrader.news.tycoon": "船长{name}的身家超过1亿信用点。",
-  "startrader.news.insolvent": "船长{name}宣告破产，除了一艘Sparrow外一无所有。"
+  "startrader.news.insolvent": "船长{name}宣告破产，除了一艘Sparrow外一无所有。",
+  "startrader.rumour.cheap": "{dock}（{system}）的货物很便宜：那里的{goods}几乎是白送。"
 }

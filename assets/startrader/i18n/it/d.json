@@ -513,5 +513,8 @@
   "startrader.mission.variant.convoy_escort.title": "Scorta al convoglio",
   "startrader.mission.variant.convoy_escort.brief": "{giver} ha bisogno di una scorta armata per un convoglio in partenza da {from}. Si prevede un forte branco di pirati.",
   "startrader.mission.variant.faction_contract.title": "Contratto per {faction}",
-  "startrader.mission.variant.faction_contract.brief": "{giver} ti affida un dispaccio ufficiale per {to}. Il compenso è {reward}; arriva prima di {deadline}."
+  "startrader.mission.variant.faction_contract.brief": "{giver} ti affida un dispaccio ufficiale per {to}. Il compenso è {reward}; arriva prima di {deadline}.",
+  "startrader.mission.cargo_supply.event": "{giver} ha bisogno di {qty} unità di {cargo} a {to} ({event} in corso). Il compenso è {reward}.",
+  "startrader.mission.variant.blockade_relief.title": "Soccorso al blocco di {to}",
+  "startrader.mission.variant.blockade_relief.brief": "{giver} ha bisogno che {qty} unità di {cargo} superino un picchetto pirata fino a {to}. Fallire il lavoro ti costa {collateral}."
 }

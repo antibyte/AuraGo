@@ -432,5 +432,6 @@
   "startrader.log.tycoon": "Ta fortune a dépassé 100 000 000 de crédits : tu es un nabab.",
   "startrader.log.insolvent": "Faillite déclarée : dette de {cr} effacée, crédits, cargaison et vaisseau abandonnés.",
   "startrader.news.tycoon": "Le capitaine {name} vaut plus de 100 millions de crédits.",
-  "startrader.news.insolvent": "Le capitaine {name} a déclaré faillite et a tout perdu sauf un Sparrow."
+  "startrader.news.insolvent": "Le capitaine {name} a déclaré faillite et a tout perdu sauf un Sparrow.",
+  "startrader.rumour.cheap": "Les marchandises sont bon marché à {dock} ({system}) : {goods} y part pour une bouchée de pain."
 }

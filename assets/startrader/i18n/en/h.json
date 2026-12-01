@@ -55,7 +55,7 @@
   "startrader.map.nav_set": "Navigation point set.",
   "startrader.map.jump_zone": "No-jump zone",
   "startrader.map.war": "{a} at war with {b}",
-  "startrader.map.price_age": "Faded colours mean old prices.",
+  "startrader.map.price_age": "Faded: older prices \u00b7 ~: rumoured",
   "startrader.map.buy": "Buy",
   "startrader.map.sell": "Sell",
   "startrader.map.pick_goods": "Show prices for",
@@ -99,5 +99,8 @@
   "startrader.map.ship_dist": "Distance",
   "startrader.map.ship_eta": "Autopilot ETA",
   "startrader.map.dist_value": "{dist} u",
-  "startrader.map.nav_line": "Navigation: {name}"
+  "startrader.map.nav_line": "Navigation: {name}",
+  "startrader.map.econ_hint": "Cheap: {cheap}. Dear: {dear}.",
+  "startrader.map.poi_debris": "A debris field drifts here this window: wrecks to salvage.",
+  "startrader.map.poi_storm": "An ion storm is expected here this window."
 }

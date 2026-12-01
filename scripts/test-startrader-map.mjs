@@ -1547,4 +1547,78 @@ await check('map-hub-tab-keys-picker', () => {
 });
 
 console.log('pending ' + pendingCount);
+// ---- round 3A: rumoured prices and the economy legend ---------------------------------------------------
+
+await check('map-price-cell-rumour', () => {
+    const g = ST.galaxy.START_G;
+    const galaxy = ST.galaxy.galaxy(SEED, g);
+    const { s, docks } = richSystem(galaxy);
+    const good = ST.goods.LIST.find((c) => c.base % 5 === 0 && c.legal !== 'illegal');
+    const w = mkWorld(g, 0);
+    const d = Math.floor(w.day);
+    assert.equal(M.priceCell(w, g, s, good.id, 'sell'), null, 'no data and no tip');
+    w.flags = {};
+    w.flags['tip.' + docks[0].id + '.' + good.id] = d * 2 + 1;
+    const sell = M.priceCell(w, g, s, good.id, 'sell');
+    assert.equal(sell.rumour, true);
+    assert.equal(sell.alpha, 0.45);
+    assert.equal(sell.dockId, docks[0].id);
+    assert.equal(sell.price, Math.round(good.base * 1.3));
+    assert.equal(M.priceCell(w, g, s, good.id, 'buy'), null, 'a sell tip says nothing about the buy price');
+    w.flags['tip.' + docks[1].id + '.' + good.id] = d * 2;
+    const buy = M.priceCell(w, g, s, good.id, 'buy');
+    assert.equal(buy.price, Math.round(good.base * 0.75));
+    assert.equal(buy.dockId, docks[1].id);
+    assert.equal(buy.color, M.priceCell(Object.assign({}, w, { known: {} }), g, s, good.id, 'buy').color);
+    // a price the player has seen wins over a rumour, and old rumours fade out
+    w.known[g] = { visited: [], prices: { [docks[0].id]: { day: w.day, buy: { [good.id]: good.base }, sell: { [good.id]: good.base } } } };
+    const seen = M.priceCell(w, g, s, good.id, 'sell');
+    assert.equal(seen.price, good.base);
+    assert.ok(!seen.rumour);
+    w.known[g].prices = {};
+    w.day += 12;
+    assert.equal(M.priceCell(w, g, s, good.id, 'sell'), null, 'tips last 10 days');
+    assert.match(read('ui/js/desktop/apps/startrader/map-view-galaxy.js'), /cell\.rumour \? '~' : ''/);
+    assert.match(JSON.parse(read(FRAGMENT))['startrader.map.price_age'], /~: rumoured/);
+});
+
+await check('map-econ-hint', () => {
+    const MM = ST.mapModel;
+    assert.ok(MM && typeof MM.econHint === 'function' && typeof MM.econLabel === 'function');
+    const T = (key) => '[' + key.replace('startrader.goods.', '').replace('.name', '') + ']';
+    ST.goods.ECONOMIES.forEach((econ) => {
+        const h = MM.econHint(econ);
+        assert.ok(h.cheap.length >= 1 && h.cheap.length <= 3 && h.dear.length >= 1 && h.dear.length <= 3, econ);
+        const want = (field) => ST.goods.LIST.filter((c) => (c[field][econ] || 0) > 0)
+            .sort((a, b) => (b[field][econ] - a[field][econ]) || (a.id < b.id ? -1 : 1)).slice(0, 3).map((c) => c.id);
+        eq(h.cheap, want('prod'), econ + ' cheap');
+        eq(h.dear, want('cons'), econ + ' dear');
+        const label = MM.econLabel(econ, (k) => (k === 'startrader.map.econ_hint' ? 'Cheap: {cheap}. Dear: {dear}.' : T(k)));
+        assert.ok(label.startsWith('Cheap: ') && label.indexOf('{') < 0, label);
+        assert.equal(MM.econLabel(econ, T, (k, p) => k + '|' + p.cheap + '|' + p.dear).split('|')[0], 'startrader.map.econ_hint');
+    });
+    const frag = JSON.parse(read(FRAGMENT));
+    assert.match(frag['startrader.map.econ_hint'], /\{cheap\}.*\{dear\}/);
+    assert.ok(frag['startrader.map.poi_debris'] && frag['startrader.map.poi_storm']);
+    // the system panel carries the points of interest of this window when the traffic module offers a plan
+    const g = ST.galaxy.START_G;
+    const w = mkWorld(g, 0);
+    const near = laneNeighbours(ST.galaxy.galaxy(SEED, g), 0)[0];
+    const had = ST.simTraffic;
+    try {
+        delete ST.simTraffic;
+        assert.equal(ST.screens.map.panel(w, g, near).poi, null, 'no traffic module: no line');
+        let args = null;
+        ST.simTraffic = { poiPlan: (seed, gg, ss, day) => { args = [seed, gg, ss, day]; return { storm: true, debris: false, seed: 5 }; } };
+        eq(ST.screens.map.panel(w, g, near).poi, { storm: true, debris: false });
+        eq(args, [SEED, g, near, Math.floor(w.day)]);
+        ST.simTraffic = { poiPlan: () => ({ storm: false, debris: false, seed: 5 }) };
+        assert.equal(ST.screens.map.panel(w, g, near).poi, null, 'quiet system: no line');
+        ST.simTraffic = { poiPlan: () => { throw new Error('boom'); } };
+        assert.equal(ST.screens.map.panel(w, g, near).poi, null, 'a failing plan is ignored');
+    } finally {
+        if (had === undefined) delete ST.simTraffic; else ST.simTraffic = had;
+    }
+});
+
 summary();

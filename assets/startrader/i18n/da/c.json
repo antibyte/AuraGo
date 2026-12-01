@@ -432,5 +432,6 @@
   "startrader.log.tycoon": "Din formue har passeret 100 000 000 kreditter: du er en tycoon.",
   "startrader.log.insolvent": "Insolvens erklæret: gæld på {cr} slettet, kreditter, last og skib afgivet.",
   "startrader.news.tycoon": "Kaptajn {name} er over 100 millioner kreditter værd.",
-  "startrader.news.insolvent": "Kaptajn {name} har erklæret insolvens og mistet alt undtagen en Sparrow."
+  "startrader.news.insolvent": "Kaptajn {name} har erklæret insolvens og mistet alt undtagen en Sparrow.",
+  "startrader.rumour.cheap": "Varer er billige ved {dock} ({system}): {goods} går for en slikken sand dér."
 }

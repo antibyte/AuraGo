@@ -55,7 +55,7 @@
   "startrader.map.nav_set": "Το σημείο πλοήγησης ορίστηκε.",
   "startrader.map.jump_zone": "Ζώνη απαγόρευσης άλματος",
   "startrader.map.war": "{a} σε πόλεμο με {b}",
-  "startrader.map.price_age": "Τα ξεθωριασμένα χρώματα δείχνουν παλιές τιμές.",
+  "startrader.map.price_age": "Ξεθωριασμένο: παλιότερες τιμές · ~: φήμη",
   "startrader.map.buy": "Αγορά",
   "startrader.map.sell": "Πώληση",
   "startrader.map.pick_goods": "Εμφάνιση τιμών για",
@@ -99,5 +99,8 @@
   "startrader.map.ship_eta": "Άφιξη με αυτόματο πιλότο",
   "startrader.map.dist_value": "{dist} u",
   "startrader.map.nav_line": "Πλοήγηση: {name}",
+  "startrader.map.econ_hint": "Φθηνά: {cheap}. Ακριβά: {dear}.",
+  "startrader.map.poi_debris": "Ένα πεδίο συντριμμιών παρασύρεται εδώ σε αυτό το παράθυρο: ναυάγια για ανάκτηση.",
+  "startrader.map.poi_storm": "Αναμένεται ιοντική καταιγίδα εδώ σε αυτό το παράθυρο.",
   "startrader.map.keys_hub": "Το O εναλλάσσει τις επικαλύψεις. Το / ψάχνει. Το Enter χαράσσει διαδρομή, ξανά Enter ορίζει την πορεία."
 }

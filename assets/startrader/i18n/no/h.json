@@ -55,7 +55,7 @@
   "startrader.map.nav_set": "Navigasjonspunkt satt.",
   "startrader.map.jump_zone": "Hoppforbudssone",
   "startrader.map.war": "{a} i krig med {b}",
-  "startrader.map.price_age": "Bleke farger betyr gamle priser.",
+  "startrader.map.price_age": "Utvisket: eldre priser · ~: rykte",
   "startrader.map.buy": "Kjøp",
   "startrader.map.sell": "Selg",
   "startrader.map.pick_goods": "Vis priser for",
@@ -99,5 +99,8 @@
   "startrader.map.ship_eta": "Autopilot-ankomst",
   "startrader.map.dist_value": "{dist} u",
   "startrader.map.nav_line": "Navigasjon: {name}",
+  "startrader.map.econ_hint": "Billig: {cheap}. Dyrt: {dear}.",
+  "startrader.map.poi_debris": "Et vrakfelt driver her i dette vinduet: vrak som kan berges.",
+  "startrader.map.poi_storm": "En ionestorm ventes her i dette vinduet.",
   "startrader.map.keys_hub": "O blar gjennom lagene. / søker. Enter planlegger en rute, Enter igjen setter kursen."
 }

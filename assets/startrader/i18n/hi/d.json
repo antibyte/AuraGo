@@ -513,5 +513,8 @@
   "startrader.mission.variant.convoy_escort.title": "क़ाफ़िले की रक्षा",
   "startrader.mission.variant.convoy_escort.brief": "{giver} को {from} से निकलने वाले क़ाफ़िले के लिए हथियारबंद सुरक्षा चाहिए। लुटेरों के बड़े झुंड की आशंका है।",
   "startrader.mission.variant.faction_contract.title": "{faction} के लिए अनुबंध",
-  "startrader.mission.variant.faction_contract.brief": "{giver} आपको {to} के लिए एक सरकारी डाक सौंपता है। भुगतान {reward} है; {deadline} से पहले पहुँचिए।"
+  "startrader.mission.variant.faction_contract.brief": "{giver} आपको {to} के लिए एक सरकारी डाक सौंपता है। भुगतान {reward} है; {deadline} से पहले पहुँचिए।",
+  "startrader.mission.cargo_supply.event": "{giver} को {to} पर {qty} इकाई {cargo} चाहिए ({event} वहाँ)। भुगतान {reward} है।",
+  "startrader.mission.variant.blockade_relief.title": "{to} के लिए नाकाबंदी राहत",
+  "startrader.mission.variant.blockade_relief.brief": "{giver} को {qty} इकाई {cargo} लुटेरों की चौकी के पार {to} तक पहुँचानी है। काम विफल हुआ तो आपको {collateral} चुकाना होगा।"
 }

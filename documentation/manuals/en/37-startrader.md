@@ -117,6 +117,10 @@ and the cheapest buy price you have seen, each with its port and the age of the 
 per unit, marked with ◆, when a port you know pays at least 10 per cent more than this port's buy price. A Trade
 Computer remembers every port of a system when you arrive there, and it hears news from farther away.
 
+Freighters also move goods. When days pass, a little stock moves from a port with a surplus to a port with a shortage, when both
+ports are within about 200 units of the system you are in. So prices drift back, and a route that paid well a few days ago may
+pay less, even if you have not traded there.
+
 A greyed-out button tells you why when you click it: not enough credits, hold full, no stock, illegal here, already
 haggled, or tank full. The reason for not being able to buy is also shown in the trade bar.
 
@@ -180,7 +184,9 @@ the slots, and the arrow keys step through the tabs.
 The bartender talks to you. Ask for news or a rumour, and check the mission board. You can carry up to six
 missions at a time.
 
-- The topic is **Rumours · price**. Nothing is charged until you buy a drink for a rumour, and a port gives up to three rumours a day.
+- The topic is **Rumours · price**. Nothing is charged until you buy a drink for a rumour, and a port gives up to three rumours a day. Most rumours now carry a trade tip: a port that pays well for a good, or a port
+  where a good is cheap. Others name a coming event, such as a shortage, a plague, a festival, a boom, a strike, a blockade or a
+  war. Warnings about pirates are rarer. Some rumours are wrong, and a wrong rumour never reaches the price map.
 - **The board** says when new jobs arrive, as **New jobs in 3 d** (the number counts the days to go). The board is renewed every five days.
 - **Job cards** show the collateral of a job that has one.
 - **End conversation** closes a talk in port.
@@ -216,6 +222,16 @@ the days. In flight, **J** jumps to the next system on the route. In a tight sys
 further apart, and the legend says so. Double stars are drawn with their companion. A planned course that the ship
 can no longer fly, for example after it has bought a hull with a shorter range, is planned again or dropped, and
 the game says so.
+
+**Rumoured prices.** The Prices overlay also shows prices you have only heard about. A rumoured price comes from a news event
+(a shortage, a plague, a festival, a boom or a war) or from a cantina rumour that named a port. It is drawn faded, with a **~**
+in front of the number, and it is valid for ten days. The map remembers up to twelve of them. A price you have seen yourself in
+that system always wins over a rumour. A rumoured sell price from an event is shown only at a port that buys that good over
+its front counter, so the weapon prices of a war appear only where weapons sell openly. The legend reads "Faded: older prices · ~: rumoured".
+
+**Economy legend.** The legend of the Economy overlay says what each economy sells cheap and buys dear: "Cheap: {cheap}. Dear: {dear}.",
+naming the three goods it produces most and the three it consumes most. The port box in the side panel shows the same line. If
+a debris field or an ion storm is due in the system this window, the side panel says so.
 
 In flight, the side panel of the system map shows the distance to the selected world and an estimated autopilot time.
 After you set a navigation point, the panel names it. In the system view, the rows of the worlds and the port cards in the side panel are clickable, and a click selects them. In flight, **Fly there** sets the selected world as your navigation point and starts quick travel at once, as **P** does. If quick travel is refused, the game says why.
@@ -348,6 +364,24 @@ Some systems have a gate to a neighbouring galaxy. Fly within 600 units of the g
 per second), and press **J**. Going through costs one day and a fee of 400 to 900 credits, which depends on the
 galaxy you enter. A gate pass removes the fee.
 
+### Space events
+
+The space around the systems changes from one five-day window to the next. The events come from the system and the day, so
+the same seed gives the same events.
+
+- **Debris fields.** A system in an asteroid belt has a debris field in about one window in three. It holds cargo pods of cheap
+  legal goods, and now and then one of a dear good. The pods drift slowly and do not expire. Scoop them as usual. Once you have
+  salvaged from a field, it does not come back in that window.
+- **Ion storms.** A storm is a circle of about 2 000 units, in about one window in seven. Every ship inside loses shield and
+  energy: each second, 15 % of its maximum shield and 30 % of its maximum energy. The hull is not touched. The radar shows the
+  storm as a dashed violet ring when it is in range, and the scope warns you when you fly into it.
+- **Blockade pickets.** A system under a blockade has a pirate picket: two pirate ships, or three in a more dangerous system,
+  2 000 to 2 600 units from its busiest port, on the side away from you. The system also has more pirates than usual.
+- **Distress calls and derelicts** are more common in safe systems, of security 4 or 5. When you enter one, a distress call
+  appears with a chance of 14 % (6 % elsewhere), and a derelict with 12 % (5 % elsewhere).
+- **Pods drift to a slow ship.** Below 80 units per second, your ship draws cargo pods within 300 units toward it, even without a
+  tractor beam. The pods are scooped when they reach you.
+
 ## Fighting and fleeing
 
 Fire the primary weapons with **Space** and the secondary weapons with **F**. Target a ship with **R**
@@ -380,6 +414,16 @@ allowance; turrets track on their own. Missiles follow their target.
   flight display shows the call button when the tank is below a quarter. A call is refused, and the game says why,
   when the tank is full, when a hostile ship is near, while a hail, a docking or a jump charge is under way, or
   within four minutes of the last call.
+- **Packs.** Pirates help each other. A pirate that is not fighting already, and sees a packmate attack a target within about
+  4 000 units, joins that target if its own strength is at least half of the target's. Two helpers at most join one target.
+  The game warns you when a pack joins a fight with you. Under starter protection, packs do not join against you.
+- **Surrender.** A pirate with less than a quarter of its hull left, hit in the last 10 seconds and weaker than the ship that hit
+  it, may give up. This is a coin toss, made once per pirate. A surrendering ship cuts its drives: it is disabled for 45 seconds,
+  and you can board it with **B**. Destroying it still counts as a kill, with its bounty. If it is left alone for the 45 seconds,
+  it turns neutral for good, leaves the system and never attacks again.
+- **Afterburners.** Pirates, hunters and police ships from tier 3 carry an afterburner. A pursuer with one boosts to close a long
+  gap, while it has more than 40 % of its energy. A fleeing ship with one boosts away while it has energy left. Under starter
+  protection a pursuer does not boost against you.
 - **Cloak (K)** needs a cloaking device and enough energy.
 
 When your ship is destroyed, the cargo you carry is lost, and the rules of your difficulty decide the rest (see
@@ -494,13 +538,14 @@ The steps pay the amounts above before any rank bonus. A rank bonus is added whe
 
 ### Pay and ranks
 
-A job's pay is its trip fee (distance, danger, deadline and your standing) plus, for supply jobs, the goods. Two factors
+A job's pay is its trip fee (distance, danger, deadline and your standing) plus, for supply jobs, the goods. Three factors
 change the fee:
 
 - **Rank bonus.** Each rank step adds 10 per cent to the fee. Courier, supply, passenger, recon, rescue and blockade jobs
   use your trade rank. Bounty hunts, escorts and privateer contracts use your combat rank. Pirate raids get no rank
   bonus, and the goods of a supply job are not raised.
 - **Smuggling.** Smuggling runs pay double: their trip fee is multiplied by 2. They get no rank bonus.
+- **Event jobs.** The trip fee of an event supply job or a blockade relief job is multiplied by 1.25 (see Event supply and Blockade relief below).
 
 Some jobs have their own name and rules:
 
@@ -513,6 +558,15 @@ Some jobs have their own name and rules:
   ambushes the convoy on the way. It pays 1.5 times the fee.
 - **Faction contract** (courier from the admin office of the system's owner). Its card reads "Contract for" followed by the faction. It is locked below standing 25 with that
   faction. It pays 1.35 times the fee. Standing +4 when it is done, −6 when it fails.
+
+- **Event supply** (cargo supply). While a shortage, a plague, a festival, a boom, a strike or a war is running, or due within ten
+  days, in a system within about 300 units of the one the board is in, a supply job may ask for a good that the event makes dear
+  at its port, but only a good that the port buys over its front counter. The card names the event in brackets after the
+  port, as in "(Festival there)". The trip fee is 25 % higher, and the goods are not raised.
+- **Blockade relief** (blockade run). While a blockade is running, or starts within three days, in a system within about 300 units
+  of the one the board is in, the board may offer a run of goods past a pirate picket into that blockaded system. It needs no
+  war. The card reads "Blockade relief for" followed by the port. Its cargo is a legal good that the destination buys over its
+  front counter, so the load can always be sold there. The trip fee is 25 % higher, and a failed run costs its collateral.
 
 ## Reputation, factions and ranks
 
@@ -535,6 +589,11 @@ changes the prices of the goods it needs. The news tells you about each change.
 **Wars** now affect you directly. At ports of a faction at war, fuel costs 20 per cent more, repairs 25 per cent more and insurance 50 per cent more. The hub header shows **At war with ...** for the port's faction. A port turns you away in two cases. The first is when you carry a letter of marque against its faction; the port says how many days the letter has left. The second is when you are a friend of its enemy (a standing of 60 or more with that enemy) while your standing with the port's faction is below 20; the port then names the way out: raise your standing with it to 20, or let your standing with the enemy fall below 60.
 
 A privateer contract ends when its war ends. You are paid for the kills you made, the contract's letter of marque is withdrawn, and there is no penalty.
+
+Your deeds also move the war itself. Each kill made under a letter of marque, and each finished privateer contract, pushes the
+front of that war in favour of the faction that issued the letter, for the rest of the ten-day epoch. The push adds up to four
+points, which makes that faction a little more likely to attack and to take a border system. The diplomatic effect of your deeds
+on a pair of factions is capped at 10 points per pair in each ten-day epoch.
 
 Your ranks follow your career: the trade rank grows with your lifetime profit, and the combat rank with your
 kills. The Ship tab shows both, and the log records what happened. Combat rank also raises bounty payouts by 5 per cent for each rank step, up to 45 per cent; the Ship tab shows this bonus under the combat rank card.

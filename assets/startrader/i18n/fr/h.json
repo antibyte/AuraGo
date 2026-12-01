@@ -55,7 +55,7 @@
   "startrader.map.nav_set": "Point de navigation fixé.",
   "startrader.map.jump_zone": "Zone sans saut",
   "startrader.map.war": "{a} en guerre contre {b}",
-  "startrader.map.price_age": "Les couleurs pâles indiquent des prix anciens.",
+  "startrader.map.price_age": "Pâle : prix anciens · ~ : rumeur",
   "startrader.map.buy": "Achat",
   "startrader.map.sell": "Vente",
   "startrader.map.pick_goods": "Afficher les prix de",
@@ -99,5 +99,8 @@
   "startrader.map.ship_eta": "Arrivée en pilote auto",
   "startrader.map.dist_value": "{dist} u",
   "startrader.map.nav_line": "Navigation : {name}",
+  "startrader.map.econ_hint": "Bon marché : {cheap}. Cher : {dear}.",
+  "startrader.map.poi_debris": "Un champ de débris dérive ici pendant cette fenêtre : des épaves à récupérer.",
+  "startrader.map.poi_storm": "Une tempête ionique est attendue ici pendant cette fenêtre.",
   "startrader.map.keys_hub": "O fait défiler les calques. / lance la recherche. Entrée trace une route, Entrée de nouveau fixe le cap."
 }

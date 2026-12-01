@@ -100,6 +100,23 @@
             c.arc(px, py, rr, 0, Math.PI * 2);
             c.stroke();
         }
+        // an ion storm (point of interest): a dashed violet ring at its true size
+        const storm = sim.pois && sim.pois.storm;
+        if (storm) {
+            const sm = map(storm.x, storm.y);
+            const sx = C + sm[0] * scale;
+            const sy = C - sm[1] * scale;
+            const sr = storm.r * scale;
+            if (Math.hypot(sx - C, sy - C) <= R + sr) {
+                c.save();
+                c.strokeStyle = 'rgba(190,140,255,0.8)';
+                c.setLineDash([4, 3]);
+                c.beginPath();
+                c.arc(sx, sy, Math.max(3, sr), 0, Math.PI * 2);
+                c.stroke();
+                c.restore();
+            }
+        }
         c.restore();
         let plotted = 0;
         let rim = 0;

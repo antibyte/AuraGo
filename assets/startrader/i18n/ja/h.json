@@ -55,7 +55,7 @@
   "startrader.map.nav_set": "航法目標を設定しました。",
   "startrader.map.jump_zone": "ジャンプ禁止区域",
   "startrader.map.war": "{a}は{b}と交戦中",
-  "startrader.map.price_age": "色が薄いほど古い価格です。",
+  "startrader.map.price_age": "薄い色：古い価格 · ~：噂",
   "startrader.map.buy": "買",
   "startrader.map.sell": "売",
   "startrader.map.pick_goods": "価格を表示する品",
@@ -99,5 +99,8 @@
   "startrader.map.ship_eta": "自動操縦の到着予想",
   "startrader.map.dist_value": "{dist} u",
   "startrader.map.nav_line": "航法: {name}",
+  "startrader.map.econ_hint": "安い：{cheap}。高い：{dear}。",
+  "startrader.map.poi_debris": "この期間、ここに残骸帯が漂っている：引き揚げられる残骸がある。",
+  "startrader.map.poi_storm": "この期間、ここでイオン嵐が予想されている。",
   "startrader.map.keys_hub": "O でオーバーレイを巡回。/ で検索。Enter で経路を計画し、もう一度 Enter で針路を設定。"
 }

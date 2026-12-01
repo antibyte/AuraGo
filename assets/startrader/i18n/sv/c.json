@@ -432,5 +432,6 @@
   "startrader.log.tycoon": "Din förmögenhet har passerat 100 000 000 krediter: du är en finansman.",
   "startrader.log.insolvent": "Konkurs förklarad: skuld på {cr} avskriven, krediter, last och skepp avlämnade.",
   "startrader.news.tycoon": "Kapten {name} är värd över 100 miljoner krediter.",
-  "startrader.news.insolvent": "Kapten {name} har gått i konkurs och förlorat allt utom en Sparrow."
+  "startrader.news.insolvent": "Kapten {name} har gått i konkurs och förlorat allt utom en Sparrow.",
+  "startrader.rumour.cheap": "Varor är billiga vid {dock} ({system}): {goods} går för en spottstyver där."
 }

@@ -55,7 +55,7 @@
   "startrader.map.nav_set": "Navigeringspunkt satt.",
   "startrader.map.jump_zone": "Hoppförbudszon",
   "startrader.map.war": "{a} i krig med {b}",
-  "startrader.map.price_age": "Bleka färger betyder gamla priser.",
+  "startrader.map.price_age": "Blekt: äldre priser · ~: rykte",
   "startrader.map.buy": "Köp",
   "startrader.map.sell": "Sälj",
   "startrader.map.pick_goods": "Visa priser för",
@@ -99,5 +99,8 @@
   "startrader.map.ship_eta": "Autopilotens ankomst",
   "startrader.map.dist_value": "{dist} u",
   "startrader.map.nav_line": "Navigering: {name}",
+  "startrader.map.econ_hint": "Billigt: {cheap}. Dyrt: {dear}.",
+  "startrader.map.poi_debris": "Ett vrakfält driver här under det här fönstret: vrak att bärga.",
+  "startrader.map.poi_storm": "En jonstorm väntas här under det här fönstret.",
   "startrader.map.keys_hub": "O växlar överlägg. / söker. Retur planerar en rutt, Retur igen lägger kursen."
 }

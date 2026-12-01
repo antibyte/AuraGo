@@ -231,7 +231,9 @@
 
     function actPursue(sim, e, tgt) {
         const stand = STANDOFF[e.role] || 600;
-        seek(sim, e, tgt.x, tgt.y, stand);
+        const d = seek(sim, e, tgt.x, tgt.y, stand);
+        // C7: a pursuer with an afterburner closes a long gap with it (never against a protected starter, never below 40 % energy)
+        e.ctl.boost = e.stats.boost > 1 && d > 2 * stand && e.energy > 0.4 * e.maxEnergy && !(tgt.id === 1 && H().starterProtected(sim));
     }
 
     function actLoot(sim, e) {

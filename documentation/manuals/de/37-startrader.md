@@ -120,6 +120,11 @@ Preises. Ein Preis, der älter als 20 Tage ist, ist als **alt** markiert und gib
 mehr zahlt als der Kaufpreis dieses Hafens. Ein Handelscomputer merkt sich jeden Hafen eines Systems, wenn du dort
 ankommst, und hört Nachrichten aus größerer Ferne.
 
+Auch Frachter bewegen Waren. Wenn Tage vergehen, wandert ein wenig Bestand von einem Hafen mit Überschuss zu einem Hafen mit
+Knappheit, wenn beide Häfen nicht weiter als etwa 200 Einheiten von dem System entfernt liegen, in dem du bist. So sinken die
+Preise wieder in Richtung Normal. Eine Route, die vor ein paar Tagen viel brachte, bringt vielleicht weniger, auch wenn du dort
+nicht gehandelt hast.
+
 Ein ausgegrauter Knopf sagt dir den Grund, wenn du ihn anklickst: nicht genug Kredit, Laderaum voll, kein Bestand, hier
 illegal, schon gefeilscht oder Tank voll. Den Grund, warum du nicht kaufen kannst, zeigt auch die Handelsleiste.
 
@@ -184,7 +189,10 @@ fragt vorher nach. Mit den Tasten **[** und **]** wechselst du durch die Plätze
 Der Barkeeper spricht mit dir. Frag nach Neuigkeiten oder einem Gerücht und sieh dir das Auftragsbrett an. Du kannst
 höchstens sechs Aufträge gleichzeitig tragen.
 
-- Das Thema heißt **Gerüchte · Preis**. Nichts wird berechnet, bis du einem Gerücht einen Drink kaufst, und ein Hafen erzählt dir höchstens drei Gerüchte am Tag.
+- Das Thema heißt **Gerüchte · Preis**. Nichts wird berechnet, bis du einem Gerücht einen Drink kaufst, und ein Hafen erzählt dir höchstens drei Gerüchte am Tag. Die meisten Gerüchte enthalten jetzt einen Handelshinweis: Ein Hafen
+  zahlt gut für eine Ware, oder eine Ware ist dort günstig. Andere nennen ein bevorstehendes Ereignis, etwa eine Knappheit, eine
+  Seuche, ein Fest, einen Boom, einen Streik, eine Blockade oder einen Krieg. Warnungen vor Piraten sind seltener. Manche
+  Gerüchte sind falsch; ein falsches Gerücht erreicht nie die Preiskarte.
 - **Das Brett** sagt, wann neue Aufträge kommen: **Neue Aufträge in 3 T** (die Zahl sind die Tage bis dahin). Es wird alle fünf Tage erneuert.
 - **Auftragskarten** zeigen die Kaution eines Auftrags, der eine hat.
 - **Gespräch beenden** schließt ein Gespräch im Hafen.
@@ -221,6 +229,15 @@ Sprünge, Treibstoff und Tage. Im Flug springt dir **J** zum nächsten System au
 die Legende sagt es. Doppelsterne sind mit ihrem Begleiter gezeichnet. Eine geplante Route, die das Schiff nicht
 mehr fliegen kann, zum Beispiel nach dem Kauf eines Rumpfes mit kürzerer Reichweite, wird neu geplant oder
 verworfen, und das Spiel sagt es dir.
+
+**Gerüchtepreise.** Die Überlagerung Preise zeigt auch Preise, die du nur gehört hast. Ein Gerüchtepreis stammt aus einer Nachricht über
+ein Ereignis (Knappheit, Seuche, Fest, Boom, Krieg) oder aus einem Kneipengerücht, das einen Hafen nennt. Er ist verblasst gezeichnet,
+mit einem **~** vor der Zahl, und gilt zehn Tage. Die Karte merkt sich bis zu zwölf davon. Ein Preis, den du selbst in diesem System
+gesehen hast, gilt vor einem Gerücht. Die Legende lautet „Verblasst: ältere Preise · ~: Gerücht“. Ein Verkaufspreis aus einem Ereignis zeigt sich nur in einem Hafen, der diese Ware am Schalter kauft; die Waffenpreise eines Krieges erscheinen also nur dort, wo Waffen offen verkauft werden.
+
+**Wirtschaftslegende.** Die Legende der Überlagerung Wirtschaft sagt, was jede Wirtschaft günstig verkauft und teuer kauft: „Günstig: {cheap}. Teuer: {dear}.“.
+Sie nennt die drei Waren, die sie am meisten herstellt, und die drei, die sie am meisten verbraucht. Das Seitenfenster des Hafens
+zeigt dieselbe Zeile. Ist in diesem Zeitfenster im System ein Trümmerfeld oder ein Ionensturm zu erwarten, sagt das Seitenfenster es ebenfalls.
 
 Im Flug zeigt das Seitenfenster der Systemkarte die Entfernung zur gewählten Welt und eine geschätzte Autopilot-Zeit.
 Nachdem du einen Navigationspunkt gesetzt hast, nennt das Fenster ihn. In der Systemansicht sind die Zeilen der Welten und die Hafenkarten im Seitenfenster anklickbar; ein Klick wählt sie aus. Im Flug setzt **Hinfliegen** die gewählte Welt als Navigationspunkt und startet sofort die Schnellreise, wie **P** es tut. Wird die Schnellreise abgelehnt, sagt das Spiel, warum.
@@ -356,6 +373,25 @@ Manche Systeme haben ein Tor zu einer Nachbargalaxie. Flieg innerhalb von 600 Ei
 120 Einheiten pro Sekunde), und drück **J**. Der Durchflug kostet einen Tag und eine Gebühr von 400 bis 900 Kredit, die
 von der Galaxie abhängt, die du betrittst. Ein Torpass hebt die Gebühr auf.
 
+### Ereignisse im Weltraum
+
+Der Raum um die Systeme ändert sich von einem Fünf-Tage-Zeitfenster zum nächsten. Die Ereignisse hängen von System und Tag ab;
+derselbe Seed ergibt dieselben Ereignisse.
+
+- **Trümmerfelder.** Ein System im Asteroidengürtel hat in etwa einem von drei Zeitfenstern ein Trümmerfeld. Es enthält Frachtkapseln
+  mit billigen legalen Waren und ab und zu einer mit einer teuren Ware. Die Kapseln treiben langsam und verfallen nicht. Sammle sie
+  wie üblich ein. Hast du einmal aus einem Feld geborgen, kommt es in diesem Zeitfenster nicht wieder.
+- **Ionenstürme.** Ein Sturm ist ein Kreis von etwa 2 000 Einheiten, in etwa einem von sieben Zeitfenstern. Jedes Schiff darin verliert
+  Schilde und Energie: jede Sekunde 15 % seiner maximalen Schilde und 30 % seiner maximalen Energie. Der Rumpf bleibt unberührt. Das
+  Radar zeigt den Sturm als gestrichelten violetten Ring, wenn er in Reichweite ist, und das Seitenfenster warnt dich, wenn du hineinfliegst.
+- **Piratenposten.** Ein System unter Blockade hat einen Piratenposten: zwei Piratenschiffe, in einem gefährlicheren System drei, etwa
+  2 000 bis 2 600 Einheiten vom verkehrsreichsten Hafen entfernt, auf der Seite, die dir abgewandt ist. Das System hat außerdem mehr
+  Piraten als sonst.
+- **Notrufe und Wracks** sind in sicheren Systemen mit Sicherheit 4 oder 5 häufiger. Beim Eintritt in ein solches System erscheint ein
+  Notruf mit 14 % (sonst 6 %), ein Wrack mit 12 % (sonst 5 %).
+- **Kapseln treiben zu einem langsamen Schiff.** Fliegst du langsamer als 80 Einheiten pro Sekunde, treiben Frachtkapseln innerhalb
+  von 300 Einheiten zu deinem Schiff, auch ohne Traktorstrahl. Aufgenommen werden sie, wenn sie dich erreichen.
+
 ## Kämpfen und fliehen
 
 Primärwaffen feuerst du mit **Leertaste**, Sekundärwaffen mit **F**. Ein Ziel wählst du mit **R** (das nächste feindliche
@@ -390,6 +426,17 @@ verfolgen selbst. Raketen folgen ihrem Ziel.
   liegt. Ein Anruf wird abgelehnt, und das Spiel sagt, warum: wenn der Tank voll ist, wenn ein feindliches Schiff in
   der Nähe ist, während ein Anfunken, ein Andocken oder ein Sprungaufladen läuft, oder innerhalb von vier Minuten nach
   dem letzten Anruf.
+- **Rudel.** Piraten helfen einander. Ein Pirat, der gerade nicht kämpft und sieht, wie ein Rudelkamerad innerhalb von etwa
+  4 000 Einheiten ein Ziel angreift, schließt sich diesem Ziel an, wenn seine eigene Stärke mindestens halb so groß ist wie
+  die des Ziels. Höchstens zwei Helfer schließen sich einem Ziel an. Das Spiel warnt dich, wenn sich ein Rudel dem Kampf
+  mit dir anschließt. Unter Startschutz kommen Rudel nicht gegen dich zu Hilfe.
+- **Sich ergeben.** Ein Pirat, der weniger als ein Viertel seines Rumpfs übrig hat, in den letzten 10 Sekunden getroffen wurde und
+  schwächer ist als das Schiff, das ihn getroffen hat, kann sich ergeben. Das ist ein Münzwurf, einmal pro Pirat. Ein sich ergebendes
+  Schiff schaltet die Triebwerke ab: Es ist 45 Sekunden manövrierunfähig, und du kannst es mit **B** entern. Es zu zerstören zählt
+  trotzdem als Abschuss, mit Kopfgeld. Lässt du es die 45 Sekunden in Ruhe, wird es für immer neutral, verlässt das System und greift nie wieder an.
+- **Nachbrenner.** Piraten, Jäger und Polizeischiffe ab Stufe 3 haben einen Nachbrenner. Ein Verfolger mit Nachbrenner beschleunigt, um
+  eine große Lücke zu schließen, solange er mehr als 40 % seiner Energie hat. Ein fliehendes Schiff mit Nachbrenner beschleunigt
+  ebenfalls, solange ihm Energie bleibt. Unter Startschutz beschleunigt ein Verfolger nicht gegen dich.
 - **Tarnung (K)** braucht ein Tarngerät und genug Energie.
 
 Wenn dein Schiff zerstört wird, geht die Fracht verloren, und die Regeln deiner Schwierigkeit entscheiden über den Rest
@@ -507,13 +554,14 @@ bekommt (siehe Lohn und Ränge).
 ### Lohn und Ränge
 
 Der Lohn eines Auftrags besteht aus der Reisegebühr (Entfernung, Gefahr, Frist und dein Ruf) und bei Versorgungsaufträgen
-aus den Waren. Zwei Faktoren ändern die Gebühr:
+aus den Waren. Drei Faktoren ändern die Gebühr:
 
 - **Rangbonus.** Jede Rangstufe erhöht die Gebühr um 10 %. Kurier-, Versorgungs-, Passagier-, Aufklärungs-, Rettungs- und
   Blockadeaufträge nutzen deinen Handelsrang. Kopfgeldjagden, Eskorten und Kaperaufträge nutzen deinen Kampfrang.
   Piratenangriffe bekommen keinen Rangbonus, und die Waren eines Versorgungsauftrags werden nicht erhöht.
 - **Schmuggel.** Schmuggelfahrten zahlen das Doppelte: Ihre Reisegebühr wird mit 2 multipliziert. Sie bekommen keinen
   Rangbonus.
+- **Ereignisaufträge.** Die Reisegebühr einer Ereignislieferung und einer Blockadeentlastung wird mit 1,25 multipliziert (siehe unten).
 
 Manche Aufträge haben einen eigenen Namen und eigene Regeln:
 
@@ -526,6 +574,15 @@ Manche Aufträge haben einen eigenen Namen und eigene Regeln:
   oder vier Schiffen überfällt den Konvoi unterwegs. Er zahlt das 1,5-Fache der Gebühr.
 - **Fraktionsauftrag** (Kurier aus dem Verwaltungsbüro des Eigentümers des Systems). Die Karte heißt „Auftrag für“ mit der Fraktion. Er ist unter Ruf 25 bei dieser Fraktion
   gesperrt. Er zahlt das 1,35-Fache der Gebühr. Ruf +4, wenn er erledigt ist, −6, wenn er scheitert.
+
+- **Ereignislieferung** (Frachtversorgung). Läuft in einem System innerhalb von etwa 300 Einheiten vom Ort des Bretts eine Knappheit,
+  eine Seuche, ein Fest, ein Boom, ein Streik oder ein Krieg, oder steht sie innerhalb von zehn Tagen bevor, kann ein Versorgungsauftrag
+  die Ware verlangen, die das Ereignis im Zielhafen teuer macht, aber nur eine Ware, die der Zielhafen am Schalter kauft. Die Karte nennt
+  hinter dem Hafen das Ereignis in Klammern. Die Reisegebühr ist 25 % höher, die Waren werden nicht erhöht.
+- **Blockadeentlastung** (Blockadedurchbruch). Läuft oder beginnt innerhalb von drei Tagen eine Blockade in einem System innerhalb von
+  etwa 300 Einheiten vom Ort des Bretts, kann dir das Brett einen Lauf anbieten: Waren an einem Piratenposten vorbei in das blockierte
+  System. Dafür brauchst du keinen Krieg. Die Karte lautet „Blockadeentlastung für“ mit dem Hafen. Die Fracht ist eine legale Ware, die der Zielhafen am Schalter kauft,
+  die Ladung lässt sich dort also immer verkaufen. Die Reisegebühr ist 25 % höher, und ein gescheiterter Lauf kostet die Kaution.
 
 ## Ruf, Fraktionen und Ränge
 
@@ -548,6 +605,11 @@ verlieren. Krieg verändert die Preise der Waren, die er braucht. Die Nachrichte
 **Kriege** wirken sich jetzt direkt auf dich aus. In Häfen einer Fraktion, die im Krieg ist, kostet Treibstoff 20 % mehr, Reparaturen 25 % mehr und Versicherung 50 % mehr. Die Kopfzeile des Hafens zeigt, dass die Fraktion des Hafens im Krieg ist, und mit wem. Ein Hafen weist dich in zwei Fällen ab: wenn du einen Kaperbrief gegen seine Fraktion trägst; dann nennt der Hafen die Tage, die der Brief noch gilt. Oder wenn du ein Freund ihres Feindes bist (Ruf 60 oder mehr bei diesem Feind), während dein Ruf bei der Fraktion des Hafens unter 20 liegt; dann nennt der Hafen den Ausweg: deinen Ruf bei ihr auf 20 heben oder deinen Ruf beim Feind unter 60 sinken lassen.
 
 Ein Kaperauftrag endet, wenn sein Krieg endet. Du wirst für die Abschüsse bezahlt, die du gemacht hast, der Kaperbrief des Auftrags wird zurückgezogen, und es gibt keine Strafe.
+
+Deine Taten verschieben außerdem den Krieg selbst. Jeder Abschuss unter einem Kaperbrief und jeder abgeschlossene Kaperauftrag drückt
+die Front dieses Krieges zugunsten der Fraktion, die den Brief ausgestellt hat, bis zum Ende der Zehn-Tage-Epoche. Der Druck beträgt
+höchstens vier Punkte und macht diese Fraktion etwas eher angriffsbereit und grenznahe Systeme eher einnehmbar. Die diplomatische
+Wirkung deiner Taten auf ein Fraktionspaar ist auf 10 Punkte je Paar und Zehn-Tage-Epoche begrenzt.
 
 Deine Ränge folgen deiner Karriere: Der Handelsrang wächst mit deinem Gesamtgewinn, der Kampfrang mit deinen Abschüssen. Der
 Reiter Schiff zeigt beide, und das Logbuch hält fest, was passiert ist. Der Kampfrang erhöht außerdem Kopfgeldzahlungen um 5 % je Rangstufe, höchstens 45 %; der Reiter Schiff zeigt diesen Bonus unter der Karte des Kampfrangs.

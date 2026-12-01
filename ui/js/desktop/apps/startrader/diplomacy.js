@@ -11,7 +11,9 @@
     };
     const NEWS_ART = { war: 'war', front: 'battle', ceasefire: 'peace', alliance: 'peace', pact: 'peace' };
     const DEED_DELTA = { marque_kill: -1, privateer_done: -2, envoy_done: 2 };
-    const DEED_CAP = 5;
+    const DEED_CAP = 10;
+    const PUSH_W = { marque_kill: 1, privateer_done: 2 };
+    const PUSH_MAX = 4;
     const CTX_CACHE = 3;
     const ctxCache = new Map();
 
@@ -398,6 +400,10 @@
         return out;
     }
 
+    function pushOf(st, a, b) {
+        return st.push && st.push[a + '>' + b] ? st.push[a + '>' + b] : 0;
+    }
+
     function stepFront(S) {
         const rng = S.rs('front');
         S.flips = S.st.wars.map(function () { return 0; });
@@ -407,14 +413,16 @@
                 const sa = strength(S, counts, war, war.a);
                 const sb = strength(S, counts, war, war.b);
                 const adv = (sa - sb) / (sa + sb);
-                const aIsAttacker = rng.chance(ST.util.clamp(0.5 + 0.6 * adv, 0.15, 0.85));
+                const pa = pushOf(S.st, war.a, war.b);
+                const pb = pushOf(S.st, war.b, war.a);
+                const aIsAttacker = rng.chance(ST.util.clamp(0.5 + 0.6 * adv + 0.08 * (pa - pb), 0.15, 0.85));
                 const att = aIsAttacker ? war.a : war.b;
                 const def = aIsAttacker ? war.b : war.a;
                 if (counts[def] <= S.ctx.floorD[def] || counts[att] >= S.ctx.ceilA[att]) continue;
                 const targets = frontTargets(S, att, def);
                 if (!targets.length) continue;
                 const s = rng.pick(targets);
-                if (!rng.chance(0.40)) continue;
+                if (!rng.chance(0.40 + 0.05 * pushOf(S.st, att, def))) continue;
                 S.st.owners[s] = att;
                 counts[att] += 1;
                 counts[def] -= 1;
@@ -485,6 +493,7 @@
             for (let b = a + 1; b < ctx.m; b++) setRel(st, a, b, clampPair(st, a, b, st.relations[a][b]));
         }
         st.nudged = {};
+        delete st.push;
         st.epoch = e;
         return finishNews(S);
     }
@@ -628,6 +637,12 @@
         const p = majorPair(state, a, b);
         const delta = Object.prototype.hasOwnProperty.call(DEED_DELTA, kind) ? DEED_DELTA[kind] : 0;
         if (!p || delta === 0) return 0;
+        const w = PUSH_W[kind] || 0;
+        if (w > 0) {
+            if (!state.push) state.push = {};
+            const pk = p.a + '>' + p.b;
+            state.push[pk] = Math.min(PUSH_MAX, (state.push[pk] || 0) + w);
+        }
         const key = Math.min(p.a, p.b) + '-' + Math.max(p.a, p.b);
         const used = state.nudged[key] || 0;
         const capped = ST.util.clamp(used + delta, -DEED_CAP, DEED_CAP) - used;

@@ -454,8 +454,81 @@
         }
     }
 
+    // C7: a beaten pirate (hull < 25 %, hit within 10 s, outgunned) may give up once: the sim rng is drawn once per ship.
+    function trySurrender(sim, e, r) {
+        const f = e.flags;
+        if (f.surrenderRolled || e.hp / e.maxHp >= 0.25 || f.lastHit === undefined || sim.t - f.lastHit >= 10) return false;
+        const thId = ST.simAi.threatOf(sim, e) || (f.attackedBy[1] !== undefined && sim.t - f.attackedBy[1] < 10 ? 1 : 0);
+        const th = thId ? H().ent(sim, thId) : null;
+        if (!th || ST.simAi.ratio(sim, e, th) >= 1) return false;
+        f.surrenderRolled = true;
+        if (!r.chance(0.5)) return false;
+        e.disabled = 45;
+        f.stanceSet = { stance: 'neutral', until: sim.t + 45 };
+        f.fleeing = true;
+        f.surrenderUntil = sim.t + 45;
+        e.stance = 'neutral';
+        setState(sim, e, 'flee', { target: th.id });
+        const pl = sim.ents[0];
+        if (th.id === 1 || dist(e, pl) <= H().scanRange(pl)) H().msg(sim, 'startrader.sim.surrender', { hull: { hull: e.hull } }, 'info');
+        return true;
+    }
+
+    // C7: a pirate within 4 km of a packmate in a fight (same faction or group, hit within 8 s) joins the same target; two helpers at most.
+    function packHelp(sim, world, e, P) {
+        const f = e.flags;
+        const mates = [];
+        for (let i = 1; i < sim.ents.length; i++) {
+            const o = sim.ents[i];
+            if (o === e || o.role !== 'pirate' || o.hp <= 0 || o.disabled > 0 || o.ai.state !== 'attack' || !o.ai.target) continue;
+            if (!(o.flags.group && o.flags.group === f.group) && !(o.faction && o.faction === e.faction)) continue;
+            if (o.flags.lastHit === undefined || sim.t - o.flags.lastHit >= 8) continue;
+            const d = dist(o, e);
+            if (d < 4000) mates.push({ o: o, d: d });
+        }
+        // nearest mate first; a mate whose target is no use (gone, down, a pirate, protected, too strong) falls through to the next one
+        mates.sort(function (a, b) { return a.d - b.d || a.o.id - b.o.id; });
+        let tgt = null;
+        for (let m = 0; m < mates.length && !tgt; m++) {
+            const c = H().ent(sim, mates[m].o.ai.target);
+            if (!c || c.hp <= 0 || c.disabled > 0 || c.role === 'pirate') continue;
+            if (c.id === 1 && (H().starterProtected(sim) || e.stance === 'friendly')) continue;
+            if (perceivedRatio(sim, world, e, c) < 0.5) continue;
+            tgt = c;
+        }
+        if (!tgt) return false;
+        let helpers = 0;
+        for (let i = 1; i < sim.ents.length; i++) {
+            const o = sim.ents[i];
+            if (o !== e && o.hp > 0 && o.ai.state === 'attack' && o.ai.target === tgt.id && o.flags.helpFor === tgt.id) helpers += 1;
+        }
+        if (helpers >= 2) return false;
+        f.helpFor = tgt.id;
+        setState(sim, e, 'attack', { target: tgt.id });
+        if (tgt.id === 1) H().msgEvery(sim, 'pack', 20, 'startrader.sim.pack_call', {}, 'warn');
+        return true;
+    }
+
+    // C7: after the 45 s the surrendered pirate recovers and leaves the system for good (jumpout, never attack again, stays neutral).
+    function endSurrender(sim, e, r) {
+        const f = e.flags;
+        if (f.surrenderUntil === undefined || sim.t < f.surrenderUntil || e.disabled > 0) return false;
+        delete f.surrenderUntil;
+        f.fleeing = true;
+        f.stanceSet = { stance: 'neutral', until: 1e9 };
+        e.stance = 'neutral';
+        setState(sim, e, 'jumpout', { dest: ringDest(sim, r, Math.atan2(e.y, e.x)), target: 0 });
+        return true;
+    }
+
     function pirate(sim, world, e, r, P) {
         const st = e.ai.state;
+        if (st !== 'attack' && e.flags.helpFor !== undefined) delete e.flags.helpFor;
+        if (e.flags.surrenderUntil !== undefined) {
+            endSurrender(sim, e, r);
+            return;
+        }
+        if (trySurrender(sim, e, r)) return;
         if (e.flags.fleeing || st === 'flee' || st === 'leave') return;
         const p = sim.ents[0];
         const tgt = e.ai.target ? H().ent(sim, e.ai.target) : null;
@@ -485,6 +558,7 @@
             return;
         }
         if (e.stance === 'hostile' && dist(e, p) <= 5000) return setState(sim, e, 'attack', { target: 1 });
+        if (packHelp(sim, world, e, P)) return;
         const th = nearestEnemy(sim, e, 2500);
         if (th) {
             if (fleeWanted(sim, e, th, P)) startFlee(sim, e, th);

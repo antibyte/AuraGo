@@ -109,8 +109,13 @@
             const level = data.state && ST.diplomacy ? ST.diplomacy.security(world.seed, data.state, s) : data.galaxy.systems[s].security0;
             out = { color: M.securityColor(level), alpha: 1 };
         } else if (look.overlay === 'price') {
-            const cell = look.commodity ? M.priceCell(world, data.g, s, look.commodity, look.side) : null;
-            out = cell ? { color: cell.color, alpha: cell.alpha, text: String(Math.round(cell.price)) } : { color: M.NO_DATA, alpha: 0.3 };
+            let cell = null;
+            if (look.commodity) {
+                // the tip list is read once per paint data, not once per star
+                if (!data.tips) data.tips = ST.events && typeof ST.events.tips === 'function' ? ST.events.tips(world, data.g) : [];
+                cell = M.withTips(data.tips, function () { return M.priceCell(world, data.g, s, look.commodity, look.side); });
+            }
+            out = cell ? { color: cell.color, alpha: cell.alpha, text: (cell.rumour ? '~' : '') + String(Math.round(cell.price)) } : { color: M.NO_DATA, alpha: 0.3 };
         }
         memo[s] = out;
         return out;

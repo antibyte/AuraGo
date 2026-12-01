@@ -513,5 +513,8 @@
   "startrader.mission.variant.convoy_escort.title": "Escolta de comboio",
   "startrader.mission.variant.convoy_escort.brief": "{giver} precisa de uma escolta armada para um comboio que parte de {from}. Espera-se uma matilha forte de piratas.",
   "startrader.mission.variant.faction_contract.title": "Contrato para {faction}",
-  "startrader.mission.variant.faction_contract.brief": "{giver} confia-te um despacho oficial para {to}. O pagamento é {reward}; chega antes de {deadline}."
+  "startrader.mission.variant.faction_contract.brief": "{giver} confia-te um despacho oficial para {to}. O pagamento é {reward}; chega antes de {deadline}.",
+  "startrader.mission.cargo_supply.event": "{giver} precisa de {qty} unidades de {cargo} em {to} ({event} lá). O pagamento é {reward}.",
+  "startrader.mission.variant.blockade_relief.title": "Alívio do bloqueio de {to}",
+  "startrader.mission.variant.blockade_relief.brief": "{giver} precisa de {qty} unidades de {cargo} para passar um posto pirata até {to}. Falhar o trabalho custa-te {collateral}."
 }

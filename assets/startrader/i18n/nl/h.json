@@ -55,7 +55,7 @@
   "startrader.map.nav_set": "Navigatiepunt ingesteld.",
   "startrader.map.jump_zone": "Verboden sprongzone",
   "startrader.map.war": "{a} in oorlog met {b}",
-  "startrader.map.price_age": "Vervaagde kleuren betekenen oude prijzen.",
+  "startrader.map.price_age": "Vervaagd: oudere prijzen · ~: gerucht",
   "startrader.map.buy": "Kopen",
   "startrader.map.sell": "Verkopen",
   "startrader.map.pick_goods": "Prijzen tonen voor",
@@ -99,5 +99,8 @@
   "startrader.map.ship_eta": "Aankomst autopilot",
   "startrader.map.dist_value": "{dist} u",
   "startrader.map.nav_line": "Navigatie: {name}",
+  "startrader.map.econ_hint": "Goedkoop: {cheap}. Duur: {dear}.",
+  "startrader.map.poi_debris": "In dit tijdvak drijft hier een wrakstukkenveld: wrakken om te bergen.",
+  "startrader.map.poi_storm": "In dit tijdvak wordt hier een ionenstorm verwacht.",
   "startrader.map.keys_hub": "O wisselt de lagen. / zoekt. Enter plant een route, nogmaals Enter stelt de koers in."
 }

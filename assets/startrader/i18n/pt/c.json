@@ -432,5 +432,6 @@
   "startrader.log.tycoon": "O teu património passou os 100 000 000 de créditos: és um magnata.",
   "startrader.log.insolvent": "Insolvência declarada: dívida de {cr} apagada, créditos, carga e nave entregues.",
   "startrader.news.tycoon": "O capitão {name} vale mais de 100 milhões de créditos.",
-  "startrader.news.insolvent": "O capitão {name} declarou insolvência e perdeu tudo menos uma Sparrow."
+  "startrader.news.insolvent": "O capitão {name} declarou insolvência e perdeu tudo menos uma Sparrow.",
+  "startrader.rumour.cheap": "As mercadorias estão baratas em {dock} ({system}): lá vendem {goods} a preço de saldo."
 }

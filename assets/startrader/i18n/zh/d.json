@@ -513,5 +513,8 @@
   "startrader.mission.variant.convoy_escort.title": "船队护航",
   "startrader.mission.variant.convoy_escort.brief": "{giver}需要为一支离开{from}的船队提供武装护航。预计会有一大群海盗。",
   "startrader.mission.variant.faction_contract.title": "{faction}的合同",
-  "startrader.mission.variant.faction_contract.brief": "{giver}把一份发往{to}的官方急件托付给你。报酬{reward}；请在{deadline}前赶到。"
+  "startrader.mission.variant.faction_contract.brief": "{giver}把一份发往{to}的官方急件托付给你。报酬{reward}；请在{deadline}前赶到。",
+  "startrader.mission.cargo_supply.event": "{giver}需要把{qty}单位{cargo}送到{to}（当地：{event}）。酬金{reward}。",
+  "startrader.mission.variant.blockade_relief.title": "为{to}解除封锁",
+  "startrader.mission.variant.blockade_relief.brief": "{giver}需要把{qty}单位{cargo}运过海盗哨线送到{to}。任务失败会让你损失{collateral}。"
 }

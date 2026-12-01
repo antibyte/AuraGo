@@ -55,7 +55,7 @@
   "startrader.map.nav_set": "Punkt nawigacyjny ustawiony.",
   "startrader.map.jump_zone": "Strefa zakazu skoku",
   "startrader.map.war": "{a} w stanie wojny z {b}",
-  "startrader.map.price_age": "Wyblakłe kolory oznaczają stare ceny.",
+  "startrader.map.price_age": "Wyblakłe: starsze ceny · ~: plotka",
   "startrader.map.buy": "Kup",
   "startrader.map.sell": "Sprzedaj",
   "startrader.map.pick_goods": "Pokaż ceny dla",
@@ -99,5 +99,8 @@
   "startrader.map.ship_eta": "Dotarcie autopilotem",
   "startrader.map.dist_value": "{dist} u",
   "startrader.map.nav_line": "Nawigacja: {name}",
+  "startrader.map.econ_hint": "Tanio: {cheap}. Drogo: {dear}.",
+  "startrader.map.poi_debris": "W tym oknie dryfuje tu pole szczątków: wraki do wydobycia.",
+  "startrader.map.poi_storm": "W tym oknie spodziewana jest tu burza jonowa.",
   "startrader.map.keys_hub": "O przełącza nakładki. / szuka. Enter planuje trasę, ponowny Enter ustawia kurs."
 }

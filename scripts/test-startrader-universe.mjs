@@ -1047,14 +1047,15 @@ await check('diplo-nudge-deed', () => {
     assert.equal(st.relations[0][1], 0);
     const applied = [];
     for (let i = 0; i < 5; i++) applied.push(DP.deed(st, 'envoy_done', 0, 1));
-    assert.deepEqual(applied, [2, 2, 1, 0, 0]);
-    assert.equal(st.relations[0][1], 5);
+    assert.deepEqual(applied, [2, 2, 2, 2, 2], 'the epoch cap is ten');
+    assert.equal(DP.deed(st, 'envoy_done', 0, 1), 0, 'the sixth deed hits the cap');
+    assert.equal(st.relations[0][1], 10);
     assert.equal(DP.deed(st, 'privateer_done', 1, 0), -2);
     assert.equal(DP.deed(st, 'privateer_done', 1, 0), -2);
     assert.equal(DP.deed(st, 'privateer_done', 1, 0), -2);
     assert.equal(DP.deed(st, 'privateer_done', 1, 0), -2);
     assert.equal(DP.deed(st, 'privateer_done', 1, 0), -2);
-    assert.ok(st.nudged['0-1'] >= -5 && st.nudged['0-1'] <= 5, 'cap ' + st.nudged['0-1']);
+    assert.ok(st.nudged['0-1'] >= -10 && st.nudged['0-1'] <= 10, 'cap ' + st.nudged['0-1']);
     assert.equal(DP.deed(st, 'rescue', 'g27-c0', 0), 0);
     assert.equal(DP.deed(st, 'rescue', 0, 'g27-c1'), 0);
     assert.equal(DP.deed(st, 'rescue', 0, 0), 0);
@@ -1204,6 +1205,52 @@ await check('perf-diplomacy', () => {
         }));
     }
     perfCheck('diplomacy median', median(times), 30);
+});
+
+await check('diplo-front-push', () => {
+    // deeds fill the push map (employer > enemy): marque kill +1, privateer +2, capped at 4, independent of the epoch cap
+    const st = DP.init(SEED, 27);
+    assert.equal(st.push, undefined, 'a fresh state has no push');
+    DP.deed(st, 'marque_kill', 0, 1);
+    deq(st.push, { '0>1': 1 });
+    DP.deed(st, 'privateer_done', 0, 1);
+    assert.equal(st.push['0>1'], 3);
+    for (let i = 0; i < 6; i++) DP.deed(st, 'privateer_done', 0, 1);
+    assert.equal(st.push['0>1'], 4, 'push is capped at four even when the relation cap is spent');
+    DP.deed(st, 'envoy_done', 1, 0);
+    assert.equal(st.push['1>0'], undefined, 'envoy deeds do not push');
+    DP.deed(st, 'marque_kill', 'g27-c0', 1);
+    assert.equal(Object.keys(st.push).length, 1, 'clans and non-pairs do not push');
+    // a war front pushed by one side gains more systems for it over a set of wars (same draws, shifted odds)
+    let plain = 0;
+    let pushed = 0;
+    let wars = 0;
+    for (let g = 0; g < 40 && wars < 8; g++) {
+        const base = DP.init(SEED, g);
+        for (let e = 1; e < 120 && !base.wars.length; e++) DP.advance(SEED, base, e * 10);
+        if (!base.wars.length) continue;
+        const w = base.wars[0];
+        const count = (s) => s.owners.filter((o) => o === w.a).length - s.owners.filter((o) => o === w.b).length;
+        const a = jsonClone(base);
+        const b = jsonClone(base);
+        b.push = { [w.a + '>' + w.b]: 4 };
+        DP.advance(SEED, a, (a.epoch + 1) * 10);
+        DP.advance(SEED, b, (b.epoch + 1) * 10);
+        plain += count(a);
+        pushed += count(b);
+        wars++;
+    }
+    assert.ok(wars >= 4, 'wars seen ' + wars);
+    assert.ok(pushed >= plain, 'push favours the pushing side: ' + pushed + ' vs ' + plain);
+});
+
+await check('diplo-push-cleared-and-clamped', () => {
+    const st = DP.init(SEED, 27);
+    DP.deed(st, 'privateer_done', 0, 1);
+    assert.ok(st.push);
+    DP.advance(SEED, st, (st.epoch + 1) * 10);
+    assert.equal(st.push, undefined, 'the epoch run clears the push');
+    assert.equal(st.nudged && Object.keys(st.nudged).length, 0);
 });
 
 summary();

@@ -275,6 +275,10 @@
         if (st.tractor > 0 && d <= st.tractor && ST.ships.cargoFree(world.player, world) >= 1 && d > 1) {
             pod.vx = (p.x - pod.x) / d * 150;
             pod.vy = (p.y - pod.y) / d * 150;
+        } else if (!(st.tractor > 0) && d > 1 && d <= 300 && Math.hypot(p.vx, p.vy) < 80 && ST.ships.cargoFree(world.player, world) >= 1) {
+            // C8: a slow ship draws the pods in close by: they drift toward it at 70 u/s relative to the ship
+            pod.vx = p.vx + (p.x - pod.x) / d * 70;
+            pod.vy = p.vy + (p.y - pod.y) / d * 70;
         }
         if (d > reach || (!(st.cargoScoop > 0) && Math.hypot(pod.vx - p.vx, pod.vy - p.vy) > 150)) return;
         const n = Math.min(pod.qty, ST.ships.cargoFree(world.player, world));
@@ -288,6 +292,8 @@
             return;
         }
         pod.qty -= got;
+        // C1: the first salvage pod of a debris field sets this system's 5-day salvage mark
+        if (pod.flags && pod.flags.poi && world.flags) world.flags['salvage.' + sim.info.systemId] = Math.floor(world.day / 5);
         H().emit(sim, { type: 'scoop', id: pod.id, by: 1, commodity: pod.commodity, qty: got, hot: pod.hot, x: pod.x, y: pod.y, flags: pod.flags });
         H().msg(sim, 'startrader.sim.scooped', { qty: got, commodity: pod.commodity });
     }
@@ -489,6 +495,7 @@
         pods: pods,
         collide: collide,
         jettison: jettison,
+        addPod: addPod,
         reportCrime: reportCrime,
         flushPending: flushPending,
         legalKill: legalKill,

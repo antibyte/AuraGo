@@ -513,5 +513,8 @@
   "startrader.mission.variant.convoy_escort.title": "Convoy escort",
   "startrader.mission.variant.convoy_escort.brief": "{giver} needs an armed escort for a convoy leaving {from}. A strong pirate pack is expected.",
   "startrader.mission.variant.faction_contract.title": "Contract for {faction}",
-  "startrader.mission.variant.faction_contract.brief": "{giver} trusts you with an official dispatch for {to}. The pay is {reward}; be there before {deadline}."
+  "startrader.mission.variant.faction_contract.brief": "{giver} trusts you with an official dispatch for {to}. The pay is {reward}; be there before {deadline}.",
+  "startrader.mission.cargo_supply.event": "{giver} needs {qty} units of {cargo} at {to} ({event} there). The pay is {reward}.",
+  "startrader.mission.variant.blockade_relief.title": "Blockade relief for {to}",
+  "startrader.mission.variant.blockade_relief.brief": "{giver} needs {qty} units of {cargo} run past a pirate picket to {to}. Failing the job costs you {collateral}."
 }

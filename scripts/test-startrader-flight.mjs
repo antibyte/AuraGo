@@ -1015,6 +1015,23 @@ await check('hud-radar-roles', HUD, () => {
     hud.dispose();
 });
 
+await check('hud-radar-storm-ring', HUD, () => {
+    const env = makeEnv();
+    const { hud } = mkHud(env);
+    const sim = mkSim();
+    const world = mkWorld();
+    const cv = findAll(hud.root, (n) => n.tag === 'canvas')[0];
+    const ctx = cv.getContext('2d');
+    ctx.calls.length = 0;
+    hud.update(sim, world, { now: 0, events: [], viewKind: '2d' });
+    assert.equal(ctx.calls.filter((c) => c[0] === 'setLineDash').length, 0, 'no storm, no dashed ring');
+    sim.pois = { storm: { x: 600, y: 300, r: 2000 }, debris: null };
+    ctx.calls.length = 0;
+    hud.update(sim, world, { now: 100, events: [], viewKind: '2d' });
+    assert.ok(ctx.calls.some((c) => c[0] === 'setLineDash' && c[1] && c[1].length === 2), 'the ion storm is a dashed ring on the scope');
+    hud.dispose();
+});
+
 // ---- view2d ------------------------------------------------------------------------------------------------------
 function mkView(o = {}) {
     const env = makeEnv();

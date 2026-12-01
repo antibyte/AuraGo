@@ -432,5 +432,6 @@
   "startrader.log.tycoon": "Your net worth passed 100,000,000 credits: you are a tycoon.",
   "startrader.log.insolvent": "Declared insolvency: debt of {cr} wiped out, credits, cargo and ship given up.",
   "startrader.news.tycoon": "Captain {name} is worth over 100 million credits.",
-  "startrader.news.insolvent": "Captain {name} has declared insolvency and lost everything but a Sparrow."
+  "startrader.news.insolvent": "Captain {name} has declared insolvency and lost everything but a Sparrow.",
+  "startrader.rumour.cheap": "Goods are cheap at {dock} ({system}): {goods} is going for a song there."
 }

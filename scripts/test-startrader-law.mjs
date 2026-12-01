@@ -1217,4 +1217,46 @@ await check('law-keys-in-en', () => {
     assert.ok(scanCore('missions-data').length === 0);
 });
 
+await check('law-diplo-push-clamped', () => {
+    const w = fresh();
+    const raw = () => JSON.parse(JSON.stringify(w));
+    const m = w.diplo[G].relations.length;
+    // an old save without push loads without one
+    const old = raw();
+    delete old.diplo[G].push;
+    assert.equal(ST.save.clamp(old).diplo[G].push, undefined);
+    // good keys survive, values are clamped, bad keys, out-of-range ids and junk are dropped
+    const hostile = raw();
+    hostile.diplo[G].push = { '0>1': 9, '1>0': 2, ['0>' + m]: 3, '99>0': 1, 'x>1': 2, '0>2': -4, '0>3': 'a', '2>1': 0, '1-2': 3 };
+    const got = ST.save.clamp(hostile).diplo[G].push;
+    deq(got, { '0>1': 4, '1>0': 2 });
+    const none = raw();
+    none.diplo[G].push = { '0>0x': 3 };
+    assert.equal(ST.save.clamp(none).diplo[G].push, undefined, 'empty after cleaning: omitted');
+    const junk = raw();
+    junk.diplo[G].push = [1, 2];
+    assert.equal(ST.save.clamp(junk).diplo[G].push, undefined);
+    // a real push survives the round trip
+    ST.diplomacy.deed(w.diplo[G], 'privateer_done', 0, 1);
+    deq(ST.save.clamp(raw()).diplo[G].push, { '0>1': 2 });
+});
+
+await check('law-prune-salvage-and-tip-flags', () => {
+    const w = fresh();
+    w.day = 400.5;
+    const d = Math.floor(w.day);
+    const win = Math.floor(w.day / 5);
+    w.flags['salvage.g27-s1'] = win - 1;
+    w.flags['salvage.g27-s2'] = win;
+    w.flags['tip.g27-s1-b0.grain'] = (d - 11) * 2 + 1;
+    w.flags['tip.g27-s2-b0.grain'] = (d - 10) * 2;
+    w.flags['tip.g27-s3-b0.ore'] = d * 2 + 1;
+    ST.law.decay(w, 1);
+    assert.equal(w.flags['salvage.g27-s1'], undefined, 'an old salvage window goes');
+    assert.equal(w.flags['salvage.g27-s2'], win, 'the current window stays');
+    assert.equal(w.flags['tip.g27-s1-b0.grain'], undefined, 'a tip older than 10 days goes');
+    assert.equal(w.flags['tip.g27-s2-b0.grain'], (d - 10) * 2, 'a tip of exactly 10 days stays');
+    assert.equal(w.flags['tip.g27-s3-b0.ore'], d * 2 + 1, 'a fresh tip stays');
+});
+
 summary();

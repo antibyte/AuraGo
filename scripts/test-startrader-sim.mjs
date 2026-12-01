@@ -2791,4 +2791,364 @@ await check('sim.notoriety.hunter_weights', () => {
     near(hunterW(), 2 * (1 + 50 / 50), 1e-9, 'fugitive at n = 50: x2');
 });
 
+// ---- round 3C: living space (points of interest, blockade picket, pirate pack, surrender, pursuer boost, pod pull) -------------
+
+const fixedR = (label) => ST.rng.stream('t3c', label);
+const firstGood = () => ST.goods.LIST[0].id;
+
+await check('sim-poi-plan-deterministic', () => {
+    const g = baseWorld.loc.g;
+    const a = ST.simTraffic.poiPlan(SEED, g, SYS, 12);
+    eq(a, ST.simTraffic.poiPlan(SEED, g, SYS, 12), 'same inputs, same plan');
+    eq(a, ST.simTraffic.poiPlan(SEED, g, SYS, 14.9), 'one plan per five-day window');
+    eq(Object.keys(a).sort(), ['debris', 'seed', 'storm']);
+    assert.equal(typeof a.storm, 'boolean');
+    assert.equal(typeof a.debris, 'boolean');
+    let storms = 0;
+    let debris = 0;
+    let n = 0;
+    for (let s = 0; s < GAL.systems.length; s++) {
+        for (let d = 0; d < 40; d += 5) {
+            const p = ST.simTraffic.poiPlan(SEED, g, s, d);
+            n += 1;
+            if (p.storm) storms += 1;
+            if (p.debris) {
+                debris += 1;
+                assert.ok(GAL.systems[s].belt, 'debris only in belt systems');
+            }
+        }
+    }
+    assert.ok(storms / n > 0.08 && storms / n < 0.24, 'storm rate near 15 %: ' + storms / n);
+    assert.ok(debris > 0, 'some belt systems carry debris');
+    const windows = new Set();
+    for (let d = 0; d < 100; d += 5) windows.add(ST.simTraffic.poiPlan(SEED, g, SYS, d).seed);
+    assert.ok(windows.size > 15, 'the placement seed changes with the window');
+});
+
+function debrisCase() {
+    for (let s = 0; s < GAL.systems.length; s++) {
+        const sys = GAL.systems[s];
+        if (!sys.belt || !sys.bodies.some((b) => b.dock)) continue;
+        for (let d = 0; d < 400; d += 5) {
+            if (ST.simTraffic.poiPlan(SEED, baseWorld.loc.g, s, d).debris) return { s, day: d, sys };
+        }
+    }
+    return null;
+}
+
+await check('sim-debris-pods', () => {
+    const c = debrisCase();
+    assert.ok(c, 'a belt system with debris exists');
+    const f = mk({ system: c.s, quiet: false, setup: (w) => { w.day = c.day; } });
+    const pods = f.sim.pods.filter((p) => p.flags.poi);
+    assert.ok(pods.length >= 4 && pods.length <= 8, 'four to seven field pods plus at most one rich pod: ' + pods.length);
+    const belt = f.sim.info.belt;
+    const mid = (belt.r0 + belt.r1) / 2;
+    const a0 = Math.atan2(pods[0].y, pods[0].x);
+    pods.forEach((p) => {
+        near(Math.hypot(p.x, p.y), mid, 1, 'on the belt mid radius');
+        const da = Math.abs(Math.atan2(Math.sin(Math.atan2(p.y, p.x) - a0), Math.cos(Math.atan2(p.y, p.x) - a0)));
+        assert.ok(da <= 0.17, 'one belt angle +-0.08 rad: ' + da);
+        assert.equal(p.life, 1e9);
+        assert.ok(Math.hypot(p.vx, p.vy) <= 4.0001, 'drift <= 4 u/s');
+        const good = ST.goods.get ? ST.goods.get(p.commodity) : ST.goods.LIST.find((x) => x.id === p.commodity);
+        assert.equal(good.legal, 'legal');
+    });
+    assert.ok(pods.filter((p) => ST.goods.LIST.find((x) => x.id === p.commodity).base > 150).length <= 1, 'at most one rich pod');
+    assert.ok(f.sim.pois && f.sim.pois.debris, 'sim.pois keeps the debris field');
+    // scooping the first pod sets the salvage mark of the window, and a marked window has no field
+    const pod = pods[0];
+    park(f.sim, pod.x, pod.y, 0, 0, 0);
+    pod.vx = 0;
+    pod.vy = 0;
+    run(f.sim, f.world, 6);
+    assert.equal(f.world.flags['salvage.' + f.sim.info.systemId], Math.floor(c.day / 5));
+    const again = mk({ system: c.s, quiet: false, setup: (w) => { w.day = c.day + 1; w.flags['salvage.' + c.sys.id] = Math.floor(c.day / 5); } });
+    assert.equal(again.sim.pods.filter((p) => p.flags.poi).length, 0, 'salvaged: no field in the same window');
+    const next = mk({ system: c.s, quiet: false, setup: (w) => { w.day = c.day + 1; } });
+    assert.ok(next.sim.pods.filter((p) => p.flags.poi).length >= 4, 'unsalvaged: the field is there');
+});
+
+await check('sim-ion-storm-drain', () => {
+    let f = null;
+    let storm = null;
+    for (let seed = 1; seed < 40 && !storm; seed++) {
+        f = mk({ quiet: false });
+        f.sim.ents.length = 1;
+        f.sim.traffic.queue = [];
+        ST.simTraffic.placePois(f.sim, f.world, { storm: true, debris: false, seed });
+        storm = f.sim.pois.storm;
+    }
+    assert.ok(storm, 'a storm is placed');
+    assert.equal(storm.r, 2000);
+    f.sim.bodies.filter((b) => b.dock).forEach((b) => assert.ok(Math.hypot(b.x - storm.x, b.y - storm.y) >= 3000, 'clear of the docks'));
+    const { sim, world, p } = f;
+    const other = addEnt(sim, world, { role: 'trader', hull: 'mule', at: atPoint(storm.x + 300, storm.y), ai: { state: 'idle' } });
+    p.stats = Object.assign({}, p.stats, { shieldRegen: 0, energyRegen: 0 });
+    other.stats = Object.assign({}, other.stats, { shieldRegen: 0, energyRegen: 0 });
+    park(sim, storm.x, storm.y, 0, 0, 0);
+    p.shield = p.maxShield;
+    p.energy = p.maxEnergy;
+    other.shield = other.maxShield;
+    const ev = run(sim, world, 60, IDLE, null);
+    near(p.shield, Math.max(0, p.maxShield * 0.85), 0.001 * Math.max(1, p.maxShield) + 0.5, 'player shield loses 15 % of max in a second');
+    near(p.energy, p.maxEnergy * 0.7, 0.001 * p.maxEnergy + 0.5, 'player energy loses 30 % of max in a second');
+    if (other.maxShield > 0) assert.ok(other.shield < other.maxShield, 'other ships are drained too');
+    const warn = ofType(ev, 'msg').length;
+    assert.ok(warn >= 1 && warn <= 2, 'the player is told at most every six seconds: ' + warn);
+    park(sim, storm.x + 5000, storm.y, 0, 0, 0);
+    p.shield = p.maxShield;
+    p.energy = p.maxEnergy;
+    run(sim, world, 60);
+    assert.equal(p.shield, p.maxShield, 'outside the storm nothing drains');
+    assert.equal(p.energy, p.maxEnergy);
+});
+
+await check('sim-distress-security', () => {
+    const count = (system, probe) => {
+        let hit = 0;
+        const N = 300;
+        for (let i = 0; i < N; i++) {
+            const w = jsonClone(baseWorld);
+            w.loc.s = system;
+            w.loc.dock = null;
+            w.day = 3 + i * 0.37;
+            const sys = ST.galaxy.system(SEED, w.loc.g, system);
+            const sim = ST.sim.create(w, { from: 'dock', dockId: sys.bodies.find((b) => b.dock).id });
+            if (probe(sim)) hit += 1;
+        }
+        return hit / N;
+    };
+    let high = -1;
+    let low = -1;
+    for (let s = 0; s < GAL.systems.length && (high < 0 || low < 0); s++) {
+        const sys = GAL.systems[s];
+        if (!sys.bodies.some((b) => b.dock) || sys.gate) continue;
+        const sim = ST.sim.create(Object.assign(jsonClone(baseWorld), { loc: Object.assign({}, baseWorld.loc, { s, dock: null }) }), { from: 'dock', dockId: sys.bodies.find((b) => b.dock).id });
+        if (sim.info.security >= 4 && high < 0) high = s;
+        if (sim.info.security <= 2 && low < 0) low = s;
+    }
+    assert.ok(high >= 0 && low >= 0, 'a safe and a lawless system exist');
+    const dist = (sim) => sim.ents.some((e) => e.flags.distress);
+    const der = (sim) => sim.ents.some((e) => e.flags.derelict);
+    const dh = count(high, dist);
+    const dl = count(low, dist);
+    assert.ok(dh > dl, 'distress calls are more common at security 4-5: ' + dh + ' vs ' + dl);
+    assert.ok(dh > 0.08 && dh < 0.22, 'about 14 %: ' + dh);
+    const rh = count(high, der);
+    const rl = count(low, der);
+    assert.ok(rh > rl, 'derelicts too: ' + rh + ' vs ' + rl);
+    assert.ok(rh > 0.06 && rh < 0.2, 'about 12 %: ' + rh);
+});
+
+await check('sim-blockade-picket', () => {
+    const plain = mk({ quiet: false });
+    assert.equal(plain.sim.ents.filter((e) => e.flags.blockade).length, 0);
+    const base = ST.simTraffic.targets(plain.sim, plain.world).pirate;
+    const stub = () => [{ kind: 'blockade', s: SYS }];
+    withProps(ST.events, { active: stub }, () => {
+        const f = mk({ quiet: false });
+        const pick = f.sim.ents.filter((e) => e.flags.blockade);
+        assert.equal(pick.length, f.sim.info.danger >= 2 ? 3 : 2, 'two pirates, three at danger 2+');
+        assert.ok(pick.every((e) => e.role === 'pirate' && e.flags.group === pick[0].flags.group));
+        const docks = f.sim.bodies.filter((b) => b.dock);
+        pick.forEach((e) => {
+            const d = Math.min.apply(null, docks.map((b) => Math.hypot(b.x - e.x, b.y - e.y)));
+            assert.ok(d <= 2600.5, 'within 2600 of a dock: ' + d);
+        });
+        const t = ST.simTraffic.targets(f.sim, f.world).pirate;
+        assert.equal(t - base, 2, 'two more pirates wanted while the blockade runs');
+        assert.ok(ofType(f.sim.events, 'msg').length > ofType(plain.sim.events, 'msg').length, 'the picket is announced');
+        const again = mk({ quiet: false });
+        eq(again.sim.ents.map((e) => [e.id, Math.round(e.x), Math.round(e.y)]), f.sim.ents.map((e) => [e.id, Math.round(e.x), Math.round(e.y)]), 'deterministic');
+    });
+});
+
+function packWorld(starter) {
+    const f = mk();
+    f.sim.flags.starter = !!starter;
+    const clan = f.sim.info.clans[0];
+    const mkPirate = (x) => addEnt(f.sim, f.world, { role: 'pirate', hull: 'corsair', faction: clan, tier: 1, at: atPoint(x, 6000), ai: { state: 'idle' }, pin: false });
+    const victim = addEnt(f.sim, f.world, { role: 'trader', hull: 'mule', at: atPoint(5000, 6000), ai: { state: 'idle' } });
+    const lead = mkPirate(5400);
+    lead.flags.lastHit = f.sim.t;
+    return { f, clan, mkPirate, victim, lead };
+}
+
+await check('sim-pirate-pack-help', () => {
+    const { f, mkPirate, victim, lead } = packWorld(false);
+    lead.ai.state = 'attack';
+    lead.ai.target = victim.id;
+    const mates = [mkPirate(8800), mkPirate(8900), mkPirate(9000)];
+    mates.forEach((m) => { m.stance = 'neutral'; });
+    mates.forEach((m) => ST.simAiRoles.decide(f.sim, f.world, m, fixedR('pack')));
+    const joined = mates.filter((m) => m.ai.state === 'attack' && m.ai.target === victim.id);
+    assert.equal(joined.length, 2, 'two helpers at most');
+    // a stale fight (hit more than 8 s ago) calls nobody
+    const stale = packWorld(false);
+    stale.lead.ai.state = 'attack';
+    stale.lead.ai.target = stale.victim.id;
+    stale.lead.flags.lastHit = stale.f.sim.t - 9;
+    const m2 = stale.mkPirate(8800);
+    ST.simAiRoles.decide(stale.f.sim, stale.f.world, m2, fixedR('pack2'));
+    assert.notEqual(m2.ai.state, 'attack', 'no recent hit, no call');
+    // a protected starter is not ganged up on
+    const prot = packWorld(true);
+    prot.lead.ai.state = 'attack';
+    prot.lead.ai.target = 1;
+    const m3 = prot.mkPirate(8800);
+    m3.stance = 'neutral';
+    ST.simAiRoles.decide(prot.f.sim, prot.f.world, m3, fixedR('pack3'));
+    assert.equal(m3.flags.helpFor, undefined, 'easy protection: no pack help against the player');
+    const open3 = packWorld(false);
+    open3.lead.ai.state = 'attack';
+    open3.lead.ai.target = 1;
+    const m4 = open3.mkPirate(8800);
+    m4.stance = 'neutral';
+    open3.f.sim.flags.starter = false;
+    open3.f.sim.info.difficulty = 'normal';
+    ST.simAiRoles.decide(open3.f.sim, open3.f.world, m4, fixedR('pack4'));
+    assert.equal(m4.flags.helpFor, 1, 'unprotected player: the pack joins');
+    assert.ok(ofType(ST.sim.drain(open3.f.sim), 'msg').length >= 1, 'and the player hears the call');
+});
+
+await check('sim-pirate-surrender', () => {
+    let surrendered = 0;
+    const N = 24;
+    for (let i = 0; i < N; i++) {
+        const f = mk();
+        const clan = f.sim.info.clans[0];
+        const pir = addEnt(f.sim, f.world, { role: 'pirate', hull: 'sparrow', faction: clan, tier: 0, at: atPoint(9000, 9000), ai: { state: 'idle' }, pin: false });
+        const navy = addEnt(f.sim, f.world, { role: 'navy', hull: 'bastion', tier: 3, faction: f.sim.info.owner, at: atPoint(9800, 9000), ai: { state: 'idle' } });
+        pir.hp = pir.maxHp * 0.2;
+        pir.flags.lastHit = f.sim.t;
+        pir.flags.attackedBy[navy.id] = f.sim.t;
+        ST.simAiRoles.decide(f.sim, f.world, pir, fixedR('sur' + i));
+        assert.equal(pir.flags.surrenderRolled, true, 'rolled once');
+        if (pir.disabled > 0) {
+            surrendered += 1;
+            assert.equal(pir.disabled, 45);
+            assert.equal(pir.stance, 'neutral');
+            assert.equal(pir.flags.stanceSet.stance, 'neutral');
+            assert.equal(pir.flags.fleeing, true);
+            assert.equal(pir.ai.state, 'flee');
+        } else {
+            ST.simAiRoles.decide(f.sim, f.world, pir, fixedR('sur-b' + i));
+            assert.equal(pir.disabled, 0, 'no second roll');
+        }
+    }
+    assert.ok(surrendered >= 5 && surrendered <= 19, 'about half surrender: ' + surrendered + '/' + N);
+    // healthy, or not hit recently, or the stronger side: no roll at all
+    const f = mk();
+    const pir = addEnt(f.sim, f.world, { role: 'pirate', hull: 'sparrow', faction: f.sim.info.clans[0], tier: 0, at: atPoint(9000, 9000), ai: { state: 'idle' }, pin: false });
+    const navy = addEnt(f.sim, f.world, { role: 'navy', hull: 'bastion', tier: 3, faction: f.sim.info.owner, at: atPoint(9800, 9000), ai: { state: 'idle' } });
+    pir.flags.attackedBy[navy.id] = f.sim.t;
+    pir.flags.lastHit = f.sim.t;
+    ST.simAiRoles.decide(f.sim, f.world, pir, fixedR('sur-h'));
+    assert.equal(pir.flags.surrenderRolled, undefined, 'hull above 25 %');
+    pir.hp = pir.maxHp * 0.2;
+    pir.flags.lastHit = f.sim.t - 11;
+    ST.simAiRoles.decide(f.sim, f.world, pir, fixedR('sur-s'));
+    assert.equal(pir.flags.surrenderRolled, undefined, 'no recent hit');
+
+    // recovery: the surrendered pirate comes round after 45 s, leaves for good, never attacks again and is despawned at the ring
+    let rec = null;
+    for (let i = 0; i < 24 && !rec; i++) {
+        const g = mk();
+        const clan = g.sim.info.clans[0];
+        const sp = addEnt(g.sim, g.world, { role: 'pirate', hull: 'sparrow', faction: clan, tier: 0, at: atPoint(9000, 9000), ai: { state: 'idle' }, pin: false });
+        const nv = addEnt(g.sim, g.world, { role: 'navy', hull: 'bastion', tier: 3, faction: g.sim.info.owner, at: atPoint(9800, 9000), ai: { state: 'idle' } });
+        sp.hp = sp.maxHp * 0.2;
+        sp.flags.lastHit = g.sim.t;
+        sp.flags.attackedBy[nv.id] = g.sim.t;
+        ST.simAiRoles.decide(g.sim, g.world, sp, fixedR('sur' + i));
+        if (sp.disabled > 0) rec = { g, sp, nv };
+    }
+    assert.ok(rec, 'one of the pirates surrenders');
+    assert.ok(rec.sp.flags.surrenderUntil > rec.g.sim.t + 40, 'the surrender has an explicit end');
+    const until = rec.sp.flags.surrenderUntil;
+    const states = new Set();
+    let back = false;
+    rec.nv.hp = 0; // nobody finishes the pirate off
+    rec.nv.flags.remove = 'test';
+    for (let n = 0; n < 40 && !rec.sp.flags.remove && rec.sp.hp > 0; n++) {
+        run(rec.g.sim, rec.g.world, 100);
+        states.add(rec.sp.ai.state);
+        if (rec.g.sim.t < until) assert.equal(rec.sp.ai.state, 'flee', 'stays surrendered until the end');
+        else back = back || rec.sp.disabled <= 0;
+    }
+    assert.ok(back, 'the pirate recovers after the surrender');
+    assert.ok(!states.has('attack') && !states.has('pursue'), 'it never goes back to the fight: ' + [...states].join(','));
+    assert.equal(rec.sp.flags.surrenderUntil, undefined, 'the surrender is over');
+    assert.equal(rec.sp.flags.fleeing, true);
+    assert.equal(rec.sp.stance, 'neutral');
+    assert.ok(!ST.sim.hostile(rec.g.sim, rec.sp, rec.g.sim.ents[0]), 'and it does not mass-lock the player');
+    assert.ok(states.has('jumpout'), 'it departs: ' + [...states].join(','));
+    assert.ok(rec.sp.flags.remove, 'and is despawned once it has jumped out');
+});
+
+await check('sim-pursuer-boost', () => {
+    ['corsair', 'wasp', 'stiletto'].forEach((hull) => {
+        ['hunter', 'pirate', 'police'].forEach((role) => {
+            const t1 = ST.ships.loadout(hull, role, 1, fixedR('lo' + hull + role));
+            assert.ok(!t1.utility.includes('afterburner'), 'tier 1 has no afterburner');
+        });
+    });
+    ['corsair', 'wasp', 'stiletto', 'marauder', 'lancer', 'warden'].forEach((hull) => ['hunter', 'pirate', 'police'].forEach((role) => {
+        if (ST.hulls.get(hull) && ST.hulls.get(hull).npcRoles.includes(role)) assert.ok(!ST.ships.loadout(hull, role, 2, fixedR('lo2' + hull + role)).utility.includes('afterburner'), 'tier 2 keeps its old speed: no afterburner');
+    }));
+    const withBurner = ['corsair', 'wasp', 'stiletto', 'marauder', 'lancer', 'warden'].filter((hull) => ST.hulls.get(hull) && ['hunter', 'pirate', 'police'].some((role) => ST.hulls.get(hull).npcRoles.includes(role) && ST.ships.loadout(hull, role, 3, fixedR('lo3b' + hull + role)).utility.includes('afterburner')));
+    assert.ok(withBurner.length >= 1, 'tier 3 loadouts carry an afterburner on some hulls: ' + withBurner.join(','));
+    ['trader', 'civ', 'navy'].forEach((role) => {
+        const l = ST.ships.loadout('lancer', role, 3, fixedR('lo3' + role));
+        assert.ok(!l.utility.includes('afterburner'), role + ' never gets one');
+    });
+    const hull = withBurner[0];
+    const make = (starter) => {
+        const f = mk();
+        f.sim.flags.starter = starter;
+        f.sim.info.difficulty = 'normal';
+        const p = park(f.sim, 0, 0, 0, 0, 0);
+        const role = ST.hulls.get(hull).npcRoles.includes('hunter') ? 'hunter' : 'pirate';
+        const e = addEnt(f.sim, f.world, { role, hull, tier: 3, at: atPoint(9000, 9000), ai: { state: 'pursue', target: 1 }, pin: false });
+        return { f, e, p };
+    };
+    const go = make(false);
+    assert.ok(go.e.stats.boost > 1, 'the spawned pursuer has an afterburner');
+    run(go.f.sim, go.f.world, 3);
+    assert.equal(go.e.ctl.boost, true, 'a far pursuer boosts');
+    go.e.energy = go.e.maxEnergy * 0.3;
+    run(go.f.sim, go.f.world, 2);
+    assert.equal(go.e.ctl.boost, false, 'low energy: no boost');
+    const prot = make(true);
+    run(prot.f.sim, prot.f.world, 3);
+    assert.equal(prot.e.ctl.boost, false, 'a protected starter is never chased with a boost');
+});
+
+await check('sim-pod-pull', () => {
+    const f = mk();
+    const { sim, world } = f;
+    const j = farFromBodies(sim);
+    const p = park(sim, j.x, j.y, 0, 0, 0);
+    const pod = ST.simHit.addPod(sim, null, firstGood(), 3, false, 0, 0, p.x + 250, p.y);
+    run(sim, world, 2);
+    assert.ok(pod.vx < -60 && pod.vx > -72, 'a slow ship draws the pod at about 70 u/s: ' + pod.vx);
+    const before = ST.player.cargoUsed ? ST.player.cargoUsed(world) : 0;
+    run(sim, world, 400);
+    assert.equal(sim.pods.filter((x) => x.id === pod.id).length, 0, 'the pod was scooped');
+    assert.ok(world.player.cargo[firstGood()] >= 3 || Object.keys(world.player.cargo).length > 0, 'cargo arrived');
+    void before;
+    // a fast ship, or a pod beyond 300 units, or a full hold: no pull
+    const g = mk();
+    const q = park(g.sim, j.x, j.y, 0, 100, 0);
+    const pod2 = ST.simHit.addPod(g.sim, null, firstGood(), 3, false, 0, 0, q.x + 250, q.y);
+    run(g.sim, g.world, 2);
+    assert.ok(Math.abs(pod2.vy) < 1 && pod2.vx > -5, 'speed >= 80: the pod keeps drifting');
+    const h = mk();
+    const r2 = park(h.sim, j.x, j.y, 0, 0, 0);
+    const pod3 = ST.simHit.addPod(h.sim, null, firstGood(), 3, false, 0, 0, r2.x + 350, r2.y);
+    run(h.sim, h.world, 2);
+    assert.ok(Math.abs(pod3.vx) < 1, 'more than 300 away: no pull');
+});
+
 summary();

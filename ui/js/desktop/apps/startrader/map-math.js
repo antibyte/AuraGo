@@ -91,18 +91,44 @@
         return Object.prototype.hasOwnProperty.call(ECONOMY, id) ? ECONOMY[id] : NO_DATA;
     }
 
-    /** Cheapest buy or best sell price the player knows in a system, as a colour cell. */
+    let tipOverride = null;
+    let tipWarned = false;
+
+    /** Runs fn with a tip list the caller computed once (a map paint asks for hundreds of cells); priceCell then skips the tips() signature work. */
+    function withTips(list, fn) {
+        tipOverride = Array.isArray(list) ? list : null;
+        try { return fn(); } finally { tipOverride = null; }
+    }
+
+    /** Best price hint (news or rumour) for one good in one system, or null: { price, day, dockId }. */
+    function tipBest(world, g, s, commodityId, side) {
+        if (!ST.events || typeof ST.events.tips !== 'function') return null;
+        let best = null;
+        try {
+            (tipOverride || ST.events.tips(world, g)).forEach(function (t) {
+                if (t.s !== s || t.cid !== commodityId || t.side !== side) return;
+                if (!best || (side === 'buy' ? t.est < best.price : t.est > best.price)) best = { price: t.est, day: t.day, dockId: t.dockId, rumour: true };
+            });
+        } catch (e) {
+            if (!tipWarned && typeof console !== 'undefined') { tipWarned = true; console.warn('StarTrader: price tips failed', e); }
+            return null;
+        }
+        return best;
+    }
+
+    /** Cheapest buy or best sell price the player knows in a system, as a colour cell; without a seen price a rumoured one (rumour: true, alpha 0.45). */
     function priceCell(world, g, s, commodityId, side) {
         if (!world || !ST.galaxy) return null;
         const system = ST.galaxy.system(world.seed, g, s);
         const known = world.known && world.known[g];
         const good = ST.goods && ST.goods.get(commodityId);
-        if (!system || !known || !known.prices || !good || !(good.base > 0)) return null;
+        if (!system || !good || !(good.base > 0)) return null;
+        const seen = known && known.prices ? known.prices : {};
         const field = side === 'sell' ? 'sell' : 'buy';
         const docks = ST.galaxy.dockables(system);
         let best = null;
         for (let i = 0; i < docks.length; i++) {
-            const entry = known.prices[docks[i].id];
+            const entry = seen[docks[i].id];
             const table = entry && entry[field];
             const price = table ? table[commodityId] : undefined;
             if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) continue;
@@ -110,6 +136,7 @@
                 (price === best.price && entry.day > best.day);
             if (better) best = { price: price, day: entry.day, dockId: docks[i].id };
         }
+        if (!best) best = tipBest(world, g, s, commodityId, field);
         if (!best) return null;
         const ratio = best.price / good.base;
         let u = clamp(ST.util.invLerp(0.6, 1.6, ratio), 0, 1);
@@ -117,7 +144,7 @@
         const age = Math.max(0, world.day - best.day);
         return {
             price: best.price, day: best.day, dockId: best.dockId, ratio: ratio,
-            color: ST.util.mixHex(PRICE_GOOD, PRICE_BAD, u), alpha: clamp(1 - age / 60, 0.35, 1)
+            color: ST.util.mixHex(PRICE_GOOD, PRICE_BAD, u), alpha: best.rumour ? 0.45 : clamp(1 - age / 60, 0.35, 1), rumour: !!best.rumour
         };
     }
 
@@ -430,6 +457,7 @@
         securityColor: securityColor,
         economyColor: economyColor,
         priceCell: priceCell,
+        withTips: withTips,
         reach: reach,
         nextHop: nextHop,
         clampCenter: clampCenter,

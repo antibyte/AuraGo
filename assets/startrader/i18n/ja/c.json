@@ -432,5 +432,6 @@
   "startrader.log.tycoon": "純資産が1億クレジットを超えた。あなたは大富豪だ。",
   "startrader.log.insolvent": "破産を宣告した：{cr}の負債が帳消しになり、クレジット・貨物・船を手放した。",
   "startrader.news.tycoon": "船長{name}の資産は1億クレジットを超えた。",
-  "startrader.news.insolvent": "船長{name}が破産を宣告し、Sparrow以外のすべてを失った。"
+  "startrader.news.insolvent": "船長{name}が破産を宣告し、Sparrow以外のすべてを失った。",
+  "startrader.rumour.cheap": "{dock}（{system}）では商品が安い。{goods}が捨て値で出回っているそうだ。"
 }

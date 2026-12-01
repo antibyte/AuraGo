@@ -58,6 +58,12 @@
         return st === 'wanted' || st === 'fugitive';
     }
 
+    // A8: a running blockade event in this system raises the pirate population and posts a picket.
+    function blockaded(sim, world) {
+        if (!world || !ST.events || typeof ST.events.active !== 'function') return false;
+        return ST.events.active(world, sim.info.systemId).some(function (ev) { return ev.kind === 'blockade'; });
+    }
+
     function targets(sim, world) {
         const info = sim.info;
         const P = ST.simAi.params(info.difficulty);
@@ -69,6 +75,7 @@
         out.police = info.owner ? clamp(Math.round(0.4 + info.security), 0, 6) + (wantedOwner(sim, world) ? 1 : 0) : 0;
         out.pirate = clamp(Math.round((5 - info.security) * 0.8 * P.piratePop), 0, 6) + (info.haven ? 1 : 0);
         out.navy = info.war ? (info.frontline ? 6 : 3) : 0;
+        if (blockaded(sim, world)) out.pirate += 2;
         if (H().starterProtected(sim)) out.pirate = Math.max(0, out.pirate - 1);
         let over = out.trader + out.civ + out.police + out.pirate + out.navy - 32;
         ['trader', 'civ', 'pirate'].forEach(function (role) {
@@ -417,7 +424,7 @@
     }
 
     function placeDistress(sim, world, r) {
-        if (sim.flags.distressDone || !r.chance(0.06)) return;
+        if (sim.flags.distressDone || !r.chance(sim.info.security >= 4 ? 0.14 : 0.06)) return;
         const spot = farSpot(sim, r, 4000, function () { return laneSpot(sim, r); });
         if (!spot) return;
         sim.flags.distressDone = true;
@@ -431,7 +438,7 @@
     function placeDerelict(sim, world, r) {
         if (sim.flags.derelictDone) return;
         sim.flags.derelictDone = true;
-        if (!r.chance(0.05)) return;
+        if (!r.chance(sim.info.security >= 4 ? 0.12 : 0.05)) return;
         const spot = farSpot(sim, r, 4000, function () { return laneSpot(sim, r); });
         if (!spot) return;
         const list = Object.keys(DERELICT_WEIGHTS);
@@ -450,6 +457,136 @@
         specs.forEach(function (spec) { sim.traffic.queue.push({ spec: spec, at: sim.t + (spec.delay || 0), free: true }); });
     }
 
+    // ---- points of interest (C1): a debris field with salvage pods in belt systems, an ion storm anywhere -----------------------
+
+    // Pure plan of a system for a 5-day window: { storm, debris, seed } (seed feeds the placement stream of placePois).
+    function poiPlan(seed, g, s, day) {
+        const window = Math.floor((Number(day) || 0) / 5);
+        const key = 'g' + g + '-s' + s;
+        const r = ST.rng.stream(seed, 'poi', key, window);
+        const system = ST.galaxy && typeof ST.galaxy.system === 'function' ? ST.galaxy.system(seed, g, s) : null;
+        const storm = r.chance(0.15);
+        const debris = r.chance(0.35) && !!(system && system.belt);
+        return { storm: storm, debris: debris, seed: ST.rng.seedOf(seed, 'poi-place', key, window) };
+    }
+
+    function placeDebris(sim, world, r) {
+        const belt = sim.info.belt;
+        if (!belt) return null;
+        const mark = Math.floor(world.day / 5);
+        if (world.flags && world.flags['salvage.' + sim.info.systemId] === mark) return null;
+        const mid = (belt.r0 + belt.r1) / 2;
+        const angle = r.range(0, TWO_PI);
+        const legal = ST.goods.LIST.filter(function (c) { return c.legal === 'legal'; });
+        const cheap = legal.filter(function (c) { return c.base <= 150; });
+        const rich = legal.filter(function (c) { return c.base >= 400; });
+        const n = r.irange(4, 7);
+        const made = [];
+        const drop = function (cid, qty) {
+            const a = angle + r.range(-0.08, 0.08);
+            const x = Math.cos(a) * mid;
+            const y = Math.sin(a) * mid;
+            const da = r.range(0, TWO_PI);
+            const sp = r.range(0, 4);
+            const pod = ST.simHit.addPod(sim, null, cid, qty, false, Math.cos(da) * sp, Math.sin(da) * sp, x, y);
+            pod.life = 1e9;
+            pod.flags.poi = true;
+            made.push(pod.id);
+        };
+        for (let i = 0; i < n; i++) {
+            const c = r.weighted(cheap, function (row) { return 1 / row.base; });
+            if (c) drop(c.id, r.irange(2, 6));
+        }
+        if (r.chance(0.15)) {
+            const c = r.pick(rich);
+            if (c) drop(c.id, r.irange(1, 3));
+        }
+        return { angle: angle, radius: mid, pods: made.length };
+    }
+
+    function placeStorm(sim, r) {
+        const docks = sim.bodies.filter(function (b) { return b.dock; });
+        let orbit = 0;
+        docks.forEach(function (b) { orbit = Math.max(orbit, Math.hypot(b.x, b.y)); });
+        if (!(orbit > 0)) orbit = sim.info.ring;
+        const star = sim.bodies[0];
+        const clear = (star ? star.r : 0) + K().JUMP_CLEAR;
+        for (let n = 0; n < 8; n++) {
+            const rad = orbit * r.range(0.4, 0.8);
+            const a = r.range(0, TWO_PI);
+            const x = Math.cos(a) * rad;
+            const y = Math.sin(a) * rad;
+            if (Math.hypot(x, y) < clear) continue;
+            if (docks.some(function (b) { return Math.hypot(b.x - x, b.y - y) < 3000; })) continue;
+            return { x: x, y: y, r: 2000 };
+        }
+        return null;
+    }
+
+    function placePois(sim, world, plan) {
+        const pl = plan || poiPlan(sim.info.seed, sim.g, sim.s, world.day);
+        const r = ST.rng.fromState(ST.rng.seedOf(pl.seed, 'place'));
+        const pois = { storm: null, debris: null };
+        if (pl.debris) pois.debris = placeDebris(sim, world, r);
+        if (pl.storm) pois.storm = placeStorm(sim, r);
+        sim.pois = pois;
+        const p = sim.ents[0];
+        const seen = function (x, y, rad) { return p && Math.hypot(x - p.x, y - p.y) - rad <= H().scanRange(p); };
+        if (pois.debris && seen(Math.cos(pois.debris.angle) * pois.debris.radius, Math.sin(pois.debris.angle) * pois.debris.radius, 0)) H().msg(sim, 'startrader.sim.poi.debris');
+        if (pois.storm && seen(pois.storm.x, pois.storm.y, pois.storm.r)) H().msg(sim, 'startrader.sim.poi.storm');
+        return pois;
+    }
+
+    // An ion storm strips shields and energy of every ship inside (every 6 ticks): 15 % / 30 % of the maximum per second.
+    function stormTick(sim) {
+        const st = sim.pois && sim.pois.storm;
+        if (!st || sim.tick % 6 !== 0) return;
+        const k = 6 * K().DT;
+        for (let i = 0; i < sim.ents.length; i++) {
+            const e = sim.ents[i];
+            if (e.hp <= 0 || Math.hypot(e.x - st.x, e.y - st.y) > st.r) continue;
+            e.shield = Math.max(0, e.shield - 0.15 * e.maxShield * k);
+            e.energy = Math.max(0, e.energy - 0.30 * e.maxEnergy * k);
+            if (i === 0) H().msgEvery(sim, 'storm', 6, 'startrader.sim.poi.storm_in', {}, 'warn');
+        }
+    }
+
+    // ---- blockade picket (A8) ----------------------------------------------------------------------------------------------------
+
+    function placePicket(sim, world, r) {
+        if (!blockaded(sim, world)) return;
+        let top = null;
+        let pop = -1;
+        sim.bodies.forEach(function (b) {
+            if (!b.dock) return;
+            const d = ST.galaxy.dock(sim.info.seed, b.id);
+            const p = d ? Number(d.pop) || 0 : 0;
+            if (p > pop) { pop = p; top = b; }
+        });
+        if (!top) return;
+        const pl = sim.ents[0];
+        const n = sim.info.danger >= 2 ? 3 : 2;
+        const group = 'bk' + sim.nextId;
+        // the picket sits on the side of the dock that is farthest from the player
+        let base = r.range(0, TWO_PI);
+        let far = -1;
+        for (let k = 0; k < 6; k++) {
+            const a = base + k * TWO_PI / 6;
+            const d = Math.hypot(top.x + Math.cos(a) * 2300 - pl.x, top.y + Math.sin(a) * 2300 - pl.y);
+            if (d > far) { far = d; base = a; }
+        }
+        for (let i = 0; i < n; i++) {
+            const a = base + (i - (n - 1) / 2) * 0.35;
+            const rad = r.range(2000, 2600);
+            const spec = pirateSpec(sim, world, r, { kind: 'point', x: top.x + Math.cos(a) * rad, y: top.y + Math.sin(a) * rad });
+            spec.flags = { group: group };
+            const ent = spawnSpec(sim, world, spec, r, true);
+            if (ent) ent.flags.blockade = true;
+        }
+        const sys = ST.galaxy.system(sim.info.seed, sim.g, sim.s);
+        H().msg(sim, 'startrader.sim.blockade', { system: sys ? sys.name : sim.info.systemId }, 'warn');
+    }
+
     function init(sim, world, r) {
         const t = targets(sim, world);
         sim.traffic.targets = t;
@@ -466,6 +603,10 @@
         queueMissions(sim, world);
         recount(sim);
         drainQueue(sim, world, r);
+        // after the queue: the initial traffic ids and rng draws stay the same as without points of interest
+        placePicket(sim, world, r);
+        placePois(sim, world, null);
+        recount(sim);
     }
 
     // ---- queue, spawning and despawning ------------------------------------------------------------------------------------------
@@ -593,6 +734,7 @@
         if (sim.tick % 1800 === 0) tr.targets = targets(sim, world);
         if (sim.tick % 240 === 0) spawnPeriod(sim, world, r);
         if (sim.tick % 60 === 30) despawnPeriod(sim, world);
+        stormTick(sim);
     }
 
     // ---- backup (rule 10) -------------------------------------------------------------------------------------------------------------
@@ -632,6 +774,8 @@
         danger: danger,
         pirateSpec: pirateSpec,
         pirateRatio: pirateRatio,
+        poiPlan: poiPlan,
+        placePois: placePois,
         HULL_WEIGHTS: HULL_WEIGHTS
     };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -513,5 +513,8 @@
   "startrader.mission.variant.convoy_escort.title": "Konvoi-Geleit",
   "startrader.mission.variant.convoy_escort.brief": "{giver} braucht eine bewaffnete Eskorte für einen Konvoi, der {from} verlässt. Ein starkes Piratenrudel wird erwartet.",
   "startrader.mission.variant.faction_contract.title": "Auftrag für {faction}",
-  "startrader.mission.variant.faction_contract.brief": "{giver} vertraut dir eine amtliche Depesche für {to} an. Die Bezahlung beträgt {reward}; sei vor {deadline} dort."
+  "startrader.mission.variant.faction_contract.brief": "{giver} vertraut dir eine amtliche Depesche für {to} an. Die Bezahlung beträgt {reward}; sei vor {deadline} dort.",
+  "startrader.mission.cargo_supply.event": "{giver} braucht {qty} Einheiten {cargo} in {to} ({event} dort). Die Bezahlung beträgt {reward}.",
+  "startrader.mission.variant.blockade_relief.title": "Blockadeentlastung für {to}",
+  "startrader.mission.variant.blockade_relief.brief": "{giver} braucht {qty} Einheiten {cargo} an einem Piratenposten vorbei nach {to}. Scheitert der Auftrag, kostet dich das {collateral}."
 }

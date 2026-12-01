@@ -203,12 +203,28 @@
         faction_contract: {
             type: 'courier', source: 'admin', weight: 4, needs: 'owner', minRep: 25, hops: [1, 4], payMul: 1.35,
             rep: { ok: 4, fail: -6 }, giver: 'official'
+        },
+        // The jobs half of the blockade event: the same run without a war, against a pirate picket (data.evt 'blockade').
+        blockade_relief: {
+            type: 'blockade_run', weight: 4, needs: 'blockade', allow: ['clean', 'offender'],
+            threat: { pool: 'pirate', min: 2, max: 3, maxRatio: 1.667, when: 'always' }
         }
     };
     const VARIANTS = {};
     Object.keys(VARIANT_DEFS).forEach(function (id) {
         VARIANTS[id] = Object.assign({}, TEMPLATES[VARIANT_DEFS[id].type], VARIANT_DEFS[id], { variant: id });
     });
+
+    // Goods a running or coming event makes dear, by event kind (cargo_supply jobs with data.evt). null: the event names it
+    // (shortage: its commodity; strike: a good the dock produces). Only legal goods the dock buys at its front counter are ever picked.
+    const EVENT_GOODS = {
+        shortage: null, strike: null,
+        plague: ['medicine'],
+        festival: ['spirits', 'spices', 'art', 'exotic_fabrics'],
+        boom: ['machinery', 'tools', 'electronics', 'robots'],
+        war_demand: ['medicine', 'ship_parts', 'alloys', 'fuel_cells'],
+        blockade: ['medicine', 'munitions', 'alloys', 'fuel_cells']
+    };
 
     const POOLS = {
         pirate: ['wasp', 'corsair', 'marauder'],
@@ -218,5 +234,5 @@
     };
 
     ST.missionsData = deepFreeze({ TYPES: TYPES, TEMPLATES: TEMPLATES, VARIANTS: VARIANTS, CAREER_WEIGHTS: CAREER_WEIGHTS, CHAINS: CHAINS,
-        POOLS: POOLS, MROLES: MROLES });
+        EVENT_GOODS: EVENT_GOODS, POOLS: POOLS, MROLES: MROLES });
 })(typeof window !== 'undefined' ? window : globalThis);

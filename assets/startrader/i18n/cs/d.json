@@ -513,5 +513,8 @@
   "startrader.mission.variant.convoy_escort.title": "Doprovod konvoje",
   "startrader.mission.variant.convoy_escort.brief": "{giver} potřebuje ozbrojený doprovod pro konvoj odlétající z {from}. Čeká se silná pirátská smečka.",
   "startrader.mission.variant.faction_contract.title": "Zakázka pro frakci {faction}",
-  "startrader.mission.variant.faction_contract.brief": "{giver} ti svěřuje úřední depeši pro {to}. Odměna je {reward}; buď tam před {deadline}."
+  "startrader.mission.variant.faction_contract.brief": "{giver} ti svěřuje úřední depeši pro {to}. Odměna je {reward}; buď tam před {deadline}.",
+  "startrader.mission.cargo_supply.event": "{giver} potřebuje {qty} jednotek zboží {cargo} do {to} ({event}). Odměna je {reward}.",
+  "startrader.mission.variant.blockade_relief.title": "Proražení blokády pro {to}",
+  "startrader.mission.variant.blockade_relief.brief": "{giver} potřebuje dostat {qty} jednotek zboží {cargo} přes pirátskou hlídku do {to}. Selhání práce tě bude stát {collateral}."
 }

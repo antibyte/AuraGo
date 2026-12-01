@@ -685,6 +685,9 @@
             // Short-lived families only matter on the day they were written (rumour.<dock> "day:count", stsim.pk.<system> day*100+count).
             else if (name.indexOf('rumour.') === 0 && Number(String(flags[name]).split(':')[0]) < Math.floor(world.day)) delete flags[name];
             else if (name.indexOf('stsim.pk.') === 0 && Math.floor(Number(flags[name]) / 100) < Math.floor(world.day)) delete flags[name];
+            // salvage.<system> = 5-day window of the last wreck looted there; tip.<dock>.<good> = day * 2 + side (kept 10 days, as events.noteTip does)
+            else if (name.indexOf('salvage.') === 0 && Number(flags[name]) < window) delete flags[name];
+            else if (name.indexOf('tip.') === 0 && Math.floor(Number(flags[name]) / 2) < Math.floor(world.day) - 10) delete flags[name];
         });
     }
 

@@ -165,6 +165,45 @@
     }
 
     function secOf(cx, s) { return ST.diplomacy.security(cx.seed, cx.state, s); }
+
+    // Systems (this one and those within 300 units) with a demand-kind event running or due within 10 days: [{ s, evs }].
+    // Cached on cx; empty when the event module is missing.
+    function eventSystems(cx) {
+        if (cx.evSys) return cx.evSys;
+        const out = [];
+        if (ST.events && typeof ST.events.active === 'function' && typeof ST.events.upcoming === 'function') {
+            [cx.s].concat(ST.galaxy.systemsNear(cx.gal, cx.s, 300)).forEach(function (s) {
+                const id = 'g' + cx.g + '-s' + s;
+                const evs = ST.events.active(cx.world, id).concat(ST.events.upcoming(cx.world, id, 10))
+                    .filter(function (ev) { return hasOwn(D().EVENT_GOODS, ev.kind); });
+                if (evs.length) out.push({ s: s, evs: evs });
+            });
+        }
+        cx.evSys = out;
+        return out;
+    }
+
+    // Systems with a blockade running or starting within 3 days.
+    function reliefSystems(cx) {
+        return eventSystems(cx).filter(function (e) {
+            return e.evs.some(function (ev) { return ev.kind === 'blockade' && ev.start <= cx.day + 3; });
+        }).map(function (e) { return e.s; });
+    }
+
+    // Does this dock buy the good from the player at its front counter (legal there, with demand)?
+    function dockBuys(cx, dock, cid) {
+        const lg = ST.economy.legality(cx.world, dock, cid);
+        return !!lg && lg.canSell && lg.room === 'front';
+    }
+
+    // Legal goods the event makes dear at this dock, limited to goods the dock buys over the front counter.
+    function eventCargo(cx, ev, dock) {
+        let ids;
+        if (ev.kind === 'shortage') ids = ev.commodity ? [ev.commodity] : [];
+        else if (ev.kind === 'strike') ids = ST.goods.LIST.filter(function (c) { return (c.prod[dock.economy] || 0) >= 2; }).map(function (c) { return c.id; });
+        else ids = D().EVENT_GOODS[ev.kind] || [];
+        return ids.filter(function (id) { const c = ST.goods.get(id); return c && c.legal === 'legal' && dockBuys(cx, dock, id); });
+    }
     function sysId(cx, s) { return 'g' + cx.g + '-s' + s; }
 
     function eligible(cx, tpl) {
@@ -174,6 +213,7 @@
         if (tpl.govs && tpl.govs.indexOf(d.government) < 0) return false;
         if (tpl.minTraffic > 0 && ST.diplomacy.traffic(cx.seed, cx.state, cx.s) < tpl.minTraffic) return false;
         if (tpl.needs === 'owner') return cx.ownerIdx >= 0;
+        if (tpl.needs === 'blockade') return reliefSystems(cx).length > 0;
         if (tpl.needs === 'war') return cx.ownerIdx >= 0 && ST.diplomacy.enemiesOf(cx.state, cx.ownerIdx).length > 0;
         if (tpl.needs === 'clan') return cx.gal.clans.length > 0;
         if (tpl.needs === 'shady') return !!d.services.blackMarket || SHADY_GOVS.indexOf(d.government) >= 0;
@@ -288,6 +328,10 @@
         },
         cargo_supply: function (cx, rng, tpl, over) {
             if (over.fence) return planFence(cx, rng, tpl, over);
+            if (!over.hops && eventSystems(cx).length && rng.chance(0.6)) {
+                const hit = planEventSupply(cx, rng, tpl);
+                if (hit) return hit;
+            }
             const list = candidates(cx, over.hops || tpl.hops, rng);
             for (let i = 0; i < list.length; i++) {
                 const docks = docksOf(cx, list[i], false);
@@ -359,6 +403,7 @@
                 data: { persons: persons, reserve: tpl.reserve, waypoints: [body.id] } };
         },
         blockade_run: function (cx, rng, tpl) {
+            if (tpl.variant === 'blockade_relief') return planRelief(cx, rng, tpl);
             const enemies = ST.diplomacy.enemiesOf(cx.state, cx.ownerIdx).map(function (i) { return 'g' + cx.g + '-f' + i; });
             const list = candidates(cx, tpl.hops, rng);
             for (let i = 0; i < list.length; i++) {
@@ -391,6 +436,49 @@
             return { to: cx.dock.id, destS: s, targetSystem: sysId(cx, s), data: { waypoints: ids, seen: [] } };
         }
     };
+
+    // A supply job for goods an event nearby makes dear: the first reachable dock whose system event names a legal good.
+    function planEventSupply(cx, rng, tpl) {
+        const byS = {};
+        eventSystems(cx).forEach(function (e) { byS[e.s] = e.evs; });
+        const list = candidates(cx, tpl.hops, rng);
+        for (let i = 0; i < list.length; i++) {
+            if (!byS[list[i]]) continue;
+            const docks = docksOf(cx, list[i], false);
+            for (let j = 0; j < docks.length; j++) {
+                for (let k = 0; k < byS[list[i]].length; k++) {
+                    const ev = byS[list[i]][k];
+                    if (ev.dock && ev.dock !== docks[j].id) continue;
+                    const goods = eventCargo(cx, ev, docks[j]);
+                    if (goods.length) {
+                        return { to: docks[j].id, destS: list[i], cargo: rng.pick(goods), qty: clampQty(cx, rng.irange(tpl.qty[0], tpl.qty[1])), data: { evt: ev.kind } };
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    // Blockade relief: run cargo to a dock in a blockaded system (no war, no faction enemy), against a pirate picket.
+    function planRelief(cx, rng, tpl) {
+        const ok = reliefSystems(cx);
+        const list = candidates(cx, tpl.hops, rng);
+        for (let i = 0; i < list.length; i++) {
+            if (ok.indexOf(list[i]) < 0) continue;
+            const docks = docksOf(cx, list[i], false, function (d) { return ST.law.canDock(cx.world, d).ok; });
+            if (!docks.length) continue;
+            // only legal goods the destination buys at its front counter: a relief load must be deliverable
+            const first = rng.irange(0, docks.length - 1);
+            for (let n = 0; n < docks.length; n++) {
+                const dk = docks[(first + n) % docks.length];
+                const pickable = BLOCKADE_CARGO.filter(function (id) { const c = ST.goods.get(id); return c && c.legal === 'legal' && dockBuys(cx, dk, id); });
+                if (!pickable.length) continue;
+                return { to: dk.id, destS: list[i], targetSystem: sysId(cx, list[i]), cargo: rng.pick(pickable),
+                    qty: clampQty(cx, rng.irange(tpl.qty[0], tpl.qty[1])), data: { evt: 'blockade' } };
+            }
+        }
+        return null;
+    }
 
     function planPickup(cx, rng, over, prev) {
         const list = candidates(cx, over.hops, rng);
@@ -450,7 +538,7 @@
         const rush = slackUsed === null ? 1 : 1 + 0.25 * (3 - slackUsed);
         const repMul = 1 + ST.util.clamp(ST.player.rep(cx.world, faction), 0, 100) / 250;
         const service = raw0 * danger * rush * repMul * rng.range(0.92, 1.08) * (hasOwn(PAY, tpl.type) ? PAY[tpl.type] : 1) *
-            rankMul(cx.world, tpl.type) * (tpl.payMul || 1);
+            rankMul(cx.world, tpl.type) * (tpl.payMul || 1) * (data.evt ? 1.25 : 1);
         data.danger = ST.util.clamp(Math.round(0.5 * (5 - sec) + 2 * (data.ratio || 0)) + front, 0, 5);
         return ST.util.clamp(round10(service + supplyGoodsPay(cx.world, tpl, plan)), REWARD_MIN, REWARD_MAX);
     }
@@ -541,10 +629,15 @@
         return table && hasOwn(table, tpl.type) ? table[tpl.type] : 1;
     }
 
+    // Supply jobs are likelier while events nearby make goods dear: +50 % per event system, at most two.
+    function eventMul(cx, tpl) {
+        return tpl.type === 'cargo_supply' && !tpl.variant ? 1 + 0.5 * Math.min(2, eventSystems(cx).length) : 1;
+    }
+
     function pickTemplate(cx, rng, exclude) {
         const all = D().TYPES.map(function (t) { return D().TEMPLATES[t]; }).concat(Object.keys(D().VARIANTS).map(function (v) { return D().VARIANTS[v]; }));
         const list = all.filter(function (t) { return eligible(cx, t) && exclude.indexOf(t.variant || t.type) < 0; });
-        return list.length ? rng.weighted(list, function (t) { return t.weight * careerMul(cx, t); }) : null;
+        return list.length ? rng.weighted(list, function (t) { return t.weight * careerMul(cx, t) * eventMul(cx, t); }) : null;
     }
 
     // ---- chains -------------------------------------------------------------------------------

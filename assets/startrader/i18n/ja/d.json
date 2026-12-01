@@ -513,5 +513,8 @@
   "startrader.mission.variant.convoy_escort.title": "船団護衛",
   "startrader.mission.variant.convoy_escort.brief": "{giver}は{from}を出る船団に武装護衛を求めている。大規模な海賊の群れが予想される。",
   "startrader.mission.variant.faction_contract.title": "{faction}からの契約",
-  "startrader.mission.variant.faction_contract.brief": "{giver}は{to}宛ての公式な急送文書をあなたに託している。報酬は{reward}。{deadline}までに着くこと。"
+  "startrader.mission.variant.faction_contract.brief": "{giver}は{to}宛ての公式な急送文書をあなたに託している。報酬は{reward}。{deadline}までに着くこと。",
+  "startrader.mission.cargo_supply.event": "{giver}は{to}に{cargo}を{qty}単位必要としている（現地：{event}）。報酬は{reward}。",
+  "startrader.mission.variant.blockade_relief.title": "{to}の封鎖解除支援",
+  "startrader.mission.variant.blockade_relief.brief": "{giver}は、{qty}単位の{cargo}を海賊の哨戒線を越えて{to}まで運びたがっています。失敗すると{collateral}を失います。"
 }

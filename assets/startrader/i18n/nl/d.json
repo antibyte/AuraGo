@@ -513,5 +513,8 @@
   "startrader.mission.variant.convoy_escort.title": "Konvooibegeleiding",
   "startrader.mission.variant.convoy_escort.brief": "{giver} heeft een gewapende escorte nodig voor een konvooi dat {from} verlaat. Een sterke piratenroedel wordt verwacht.",
   "startrader.mission.variant.faction_contract.title": "Contract voor {faction}",
-  "startrader.mission.variant.faction_contract.brief": "{giver} vertrouwt je een officieel bericht voor {to} toe. De betaling is {reward}; wees er vóór {deadline}."
+  "startrader.mission.variant.faction_contract.brief": "{giver} vertrouwt je een officieel bericht voor {to} toe. De betaling is {reward}; wees er vóór {deadline}.",
+  "startrader.mission.cargo_supply.event": "{giver} heeft {qty} eenheden {cargo} nodig bij {to} ({event} daar). De beloning is {reward}.",
+  "startrader.mission.variant.blockade_relief.title": "Blokkade-ontzet voor {to}",
+  "startrader.mission.variant.blockade_relief.brief": "{giver} wil {qty} eenheden {cargo} langs een piratenpost naar {to} krijgen. Mislukt de klus, dan kost het je {collateral}."
 }

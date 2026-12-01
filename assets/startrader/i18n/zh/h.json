@@ -55,7 +55,7 @@
   "startrader.map.nav_set": "导航点已设定。",
   "startrader.map.jump_zone": "禁跃区",
   "startrader.map.war": "{a}与{b}交战",
-  "startrader.map.price_age": "颜色变淡表示价格已旧。",
+  "startrader.map.price_age": "褪色：较旧价格 · ~：传闻",
   "startrader.map.buy": "买入",
   "startrader.map.sell": "卖出",
   "startrader.map.pick_goods": "显示价格：",
@@ -99,5 +99,8 @@
   "startrader.map.ship_eta": "自动驾驶预计到达",
   "startrader.map.dist_value": "{dist} u",
   "startrader.map.nav_line": "导航：{name}",
+  "startrader.map.econ_hint": "便宜：{cheap}。昂贵：{dear}。",
+  "startrader.map.poi_debris": "本时段这里漂着一片残骸场：有残骸可打捞。",
+  "startrader.map.poi_storm": "本时段预计这里会有离子风暴。",
   "startrader.map.keys_hub": "O 循环切换图层。/ 搜索。Enter 规划航线，再按 Enter 设定航向。"
 }
