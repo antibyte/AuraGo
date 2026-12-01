@@ -662,8 +662,27 @@ func TestDesktopAuraDriftQualityMatrixBrowser(t *testing.T) {
 // auraDriftSteer holds the throttle, then one steer key, through real key events
 // and checks that the car's aim point moves to the matching side of the screen.
 // kind is the renderer the page must be using ("three" or "canvas2d").
-func auraDriftSteer(t *testing.T, page *rod.Page, trackID string, key input.Key, wantRight bool, kind string) {
+//
+// The fixture page carries one shared 3 minute deadline, which on slow software
+// GL ran out across the four cases of a subtest (CI: "context deadline exceeded"
+// after 181 s). base must therefore be the page without that deadline
+// (page.CancelTimeout()); every case gets its own bounded budget here, and a
+// timeout or panic reports the game state.
+func auraDriftSteer(t *testing.T, base *rod.Page, trackID string, key input.Key, wantRight bool, kind string) {
 	t.Helper()
+	page := base.Timeout(4 * time.Minute)
+	defer page.CancelTimeout()
+	defer func() {
+		if r := recover(); r != nil {
+			err := rod.Try(func() {
+				t.Logf("%s %s: game state at failure: %s", trackID, kind, base.Timeout(10*time.Second).MustEval(`()=>JSON.stringify(window.AuraDriftApp.stats()[0]||{}).slice(0,1500)`).Str())
+			})
+			if err != nil {
+				t.Logf("%s %s: no game state available: %v", trackID, kind, err)
+			}
+			panic(r)
+		}
+	}()
 	page.MustEval(`async id=>{await AuraDriftApp.debug.start({mode:'time_trial',trackId:id,laps:1});}`, trackID)
 	auraDriftSkipCountdown(t, page)
 	if stats, raw := auraDriftReadStats(t, page); stats.Renderer.Kind != kind {
@@ -746,7 +765,9 @@ func TestDesktopAuraDriftSteeringBrowser(t *testing.T) {
 		if !auraDriftHasWebGL(page) {
 			t.Skip("this browser has no WebGL2")
 		}
-		auraDriftReopen(page, map[string]interface{}{"quality": "medium"}, "")
+		// Steering geometry does not depend on quality; low keeps software GL fast.
+		page = page.CancelTimeout()
+		auraDriftReopen(page, map[string]interface{}{"quality": "low"}, "")
 		for _, track := range tracks {
 			auraDriftSteer(t, page, track, input.ArrowRight, true, "three")
 			auraDriftSteer(t, page, track, input.ArrowLeft, false, "three")
@@ -757,6 +778,7 @@ func TestDesktopAuraDriftSteeringBrowser(t *testing.T) {
 
 	t.Run("canvas2d", func(t *testing.T) {
 		page := auraDriftFixtureWithout(t, "aura-drift-render3d.js")
+		page = page.CancelTimeout()
 		page.MustEval(`async()=>{await fixtureOpen('aura-drift');}`)
 		for _, track := range tracks {
 			auraDriftSteer(t, page, track, input.ArrowRight, true, "canvas2d")

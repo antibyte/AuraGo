@@ -322,6 +322,8 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	page.MustElement("[data-category=user]").MustClick()
 	userID := page.MustEval(`()=>SynthStudioPresets.presets.find(p=>p.category==='user').id`).Str()
 	tracksBeforeUser := page.MustEval(`()=>synthInstance().project().tracks.length`).Int()
+	// The category click re-renders the library list; wait for the user row before clicking its insert button.
+	waitForJSBool(t, page, fmt.Sprintf(`()=>!!document.querySelector('[data-library-id=%q] [data-insert]')`, userID))
 	page.MustEval(fmt.Sprintf(`()=>{document.querySelector('[data-library-id=%q] [data-insert]').click();}`, userID))
 	waitForJSBool(t, page, fmt.Sprintf(`()=>synthInstance().project().tracks.length===%d`, tracksBeforeUser+1))
 	check("user synth inserts as an instrument", fmt.Sprintf(`()=>synthInstance().project().tracks.at(-1).instrument===%q`, userID))

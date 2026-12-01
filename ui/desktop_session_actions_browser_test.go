@@ -492,14 +492,22 @@ func TestDesktopSessionActionsSheetsPendingEditsBrowser(t *testing.T) {
 			t.Fatalf("Sheets did not start from a persisted clean workbook: %s", page.MustEval(`()=>JSON.stringify({participant:sheetSessionParticipant.inspect(),dirty:SheetsApp.instances.get('test').session.dirty,path:SheetsApp.instances.get('test').path})`).Str())
 		}
 		page.MustEval(`async()=>{SheetsApp.instances.get('test').session.suspend();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));}`)
-		rect := page.MustEval(`async cell=>{const app=SheetsApp.instances.get('test'),range=app.book.getActiveSheet().getRange(cell);range.activate();await new Promise(resolve=>setTimeout(resolve,150));const cellRect=range.getCellRect(),base=document.querySelector('[data-engine]').getBoundingClientRect();window.sheetGridTargetDiagnostic={x:base.left+cellRect.left+20,y:base.top+cellRect.top+10,cellRect,baseRect:base.toJSON()};return{x:window.sheetGridTargetDiagnostic.x,y:window.sheetGridTargetDiagnostic.y};}`, "A2")
-		page.Mouse.MustMoveTo(rect.Get("x").Num(), rect.Get("y").Num())
-		page.Mouse.MustClick(proto.InputMouseButtonLeft)
-		if err := page.Mouse.Click(proto.InputMouseButtonLeft, 2); err != nil {
-			t.Fatal(err)
+		// After a reload Univer's skeleton header can cover the grid for a few hundred ms, and a double click on it
+		// never starts editing: wait until the grid canvas is under the point, and retry the double click a bounded
+		// number of times (the diagnostic below is kept for the final failure).
+		for attempt := 0; attempt < 3; attempt++ {
+			rect := page.MustEval(`async cell=>{const app=SheetsApp.instances.get('test'),range=app.book.getActiveSheet().getRange(cell);range.activate();await new Promise(resolve=>setTimeout(resolve,150));const cellRect=range.getCellRect(),base=document.querySelector('[data-engine]').getBoundingClientRect(),p={x:base.left+cellRect.left+20,y:base.top+cellRect.top+10};for(let i=0;i<100&&!document.elementFromPoint(p.x,p.y)?.id?.startsWith('univer-sheet-main-canvas');i++)await new Promise(resolve=>setTimeout(resolve,50));window.sheetGridTargetDiagnostic={x:p.x,y:p.y,cellRect,baseRect:base.toJSON()};return p;}`, "A2")
+			page.Mouse.MustMoveTo(rect.Get("x").Num(), rect.Get("y").Num())
+			page.Mouse.MustClick(proto.InputMouseButtonLeft)
+			if err := page.Mouse.Click(proto.InputMouseButtonLeft, 2); err != nil {
+				t.Fatal(err)
+			}
+			page.MustEval(`()=>{window.sheetGridEditTimedOut=false;setTimeout(()=>{window.sheetGridEditTimedOut=true;},3000);}`)
+			page.MustWait(`()=>SheetsApp.instances.get('test').book.isCellEditing()===true||sheetGridEditTimedOut===true`)
+			if page.MustEval(`()=>SheetsApp.instances.get('test').book.isCellEditing()===true`).Bool() {
+				break
+			}
 		}
-		page.MustEval(`()=>{window.sheetGridEditTimedOut=false;setTimeout(()=>{window.sheetGridEditTimedOut=true;},4000);}`)
-		page.MustWait(`()=>SheetsApp.instances.get('test').book.isCellEditing()===true||sheetGridEditTimedOut===true`)
 		if !page.MustEval(`()=>SheetsApp.instances.get('test').book.isCellEditing()===true`).Bool() {
 			t.Fatalf("Sheets grid cell did not enter edit mode after double-click: %s", page.MustEval(`()=>JSON.stringify({editing:SheetsApp.instances.get('test')?.book?.isCellEditing?.(),target:sheetGridTargetDiagnostic,activeElement:{tag:document.activeElement?.tagName,className:document.activeElement?.className,contentEditable:document.activeElement?.contentEditable,ariaLabel:document.activeElement?.getAttribute('aria-label'),outer:document.activeElement?.outerHTML?.slice(0,300)},elementsAtPoint:document.elementsFromPoint(sheetGridTargetDiagnostic.x,sheetGridTargetDiagnostic.y).slice(0,8).map(element=>({tag:element.tagName,className:element.className,ariaLabel:element.getAttribute('aria-label'),text:element.textContent?.slice(0,60)})),selection:SheetsApp.instances.get('test')?.book?.getActiveSheet()?.getActiveRange?.()?.getRange?.(),host:document.getElementById('host')?.getBoundingClientRect()?.toJSON()})`).Str())
 		}
