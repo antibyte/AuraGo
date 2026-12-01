@@ -80,5 +80,20 @@
   "startrader.hud.nav_jump_clear": "Volno ke skoku za {dist}",
   "startrader.hud.nav_ship": "Postižená loď",
   "startrader.hud.nav_rescue_slow": "Zpomal pod {speed} u/s a vezmi posádku na palubu",
-  "startrader.hud.jump_ready": "SKOK [J] · {name}"
+  "startrader.hud.jump_ready": "SKOK [J] · {name}",
+  "startrader.hud.jump_charging": "SKOK SE NABÍJÍ · {name}",
+  "startrader.hud.msg_kill_bounty": "{name} zničen: +{amount} nárok na odměnu. Vyzvedni si ho v úřadu.",
+  "startrader.hud.intent_attack": "Útočí na tebe",
+  "startrader.hud.intent_fight": "V boji",
+  "startrader.hud.intent_flee": "Prchá",
+  "startrader.hud.intent_loot": "Rabuje",
+  "startrader.hud.intent_escort": "Doprovází",
+  "startrader.hud.intent_patrol": "Hlídkuje",
+  "startrader.hud.intent_trade": "Obchoduje",
+  "startrader.hud.intent_idle": "Nečinný",
+  "startrader.hud.intent_wait": "Volá tě",
+  "startrader.hud.target_disabled": "VYŘAZEN {s} s",
+  "startrader.hud.target_adrift": "ZTRACENÝ V PROSTORU",
+  "startrader.hud.target_board": "Abordovat [B]",
+  "startrader.hud.target_threat": "Hrozba: {theirs} DPS proti tvým {yours} DPS"
 }

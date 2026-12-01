@@ -80,5 +80,20 @@
   "startrader.hud.nav_jump_clear": "{dist} में जंप के लिए रास्ता साफ़",
   "startrader.hud.nav_ship": "संकटग्रस्त जहाज़",
   "startrader.hud.nav_rescue_slow": "चालक दल को चढ़ाने के लिए {speed} u/s से नीचे धीमे हों",
-  "startrader.hud.jump_ready": "जंप [J] · {name}"
+  "startrader.hud.jump_ready": "जंप [J] · {name}",
+  "startrader.hud.jump_charging": "जंप चार्ज हो रहा है · {name}",
+  "startrader.hud.msg_kill_bounty": "{name} नष्ट: +{amount} इनाम-दावा। इसे प्रशासन दफ़्तर में वसूलें।",
+  "startrader.hud.intent_attack": "तुम पर हमला कर रहा है",
+  "startrader.hud.intent_fight": "लड़ाई में",
+  "startrader.hud.intent_flee": "भाग रहा है",
+  "startrader.hud.intent_loot": "लूट रहा है",
+  "startrader.hud.intent_escort": "सुरक्षा दे रहा है",
+  "startrader.hud.intent_patrol": "गश्त पर",
+  "startrader.hud.intent_trade": "व्यापार कर रहा है",
+  "startrader.hud.intent_idle": "निष्क्रिय",
+  "startrader.hud.intent_wait": "तुम्हें बुला रहा है",
+  "startrader.hud.target_disabled": "बेकार {s} s",
+  "startrader.hud.target_adrift": "बहता हुआ",
+  "startrader.hud.target_board": "चढ़ें [B]",
+  "startrader.hud.target_threat": "ख़तरा: {theirs} DPS बनाम तुम्हारे {yours} DPS"
 }

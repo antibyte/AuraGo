@@ -389,7 +389,6 @@
         const owner = d.owner || '';
         ST.player.addCredits(world, d.reward, 'dialogue');
         if (/^g\d+-[fc]\d+$/.test(owner)) ST.player.addRep(world, owner, 4);
-        if (/^g\d+-f\d+$/.test(owner)) ST.law.deed(world, 'rescue', owner, null);
         const f = owner ? ST.factions.get(world.seed, owner) : null;
         ST.events.pushNews(world, { kind: 'dlg.news', text: text('startrader.dlg.news.rescue', { name: world.player.name, faction: f ? f.name : '' }), art: 'distress' });
         ST.player.log(world, text('startrader.dlg.log.distress.rescued', {}));

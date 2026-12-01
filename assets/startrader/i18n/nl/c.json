@@ -404,6 +404,8 @@
   "startrader.log.death.dead": "Je schip werd vernietigd en je overleefde het niet.",
   "startrader.log.death.gameover": "Je schip werd vernietigd. Dit was het einde van je loopbaan.",
   "startrader.log.trade_big": "Een grote handel werd afgesloten.",
+  "startrader.log.trade.buy": "{qty} {good} gekocht voor {total}.",
+  "startrader.log.trade.sell": "{qty} {good} verkocht voor {total} ({gain} ten opzichte van wat je betaalde).",
   "startrader.log.reported": "Iemand heeft je gestolen waar bij de autoriteiten gemeld.",
   "startrader.haggle.better": "De handelaar gaat akkoord met een betere prijs.",
   "startrader.haggle.same": "De handelaar geeft op de prijs niet mee.",

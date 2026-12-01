@@ -549,6 +549,7 @@
         grant: grant,
         sanitize: sanitize,
         markReady: function (world, m) { const msgs = []; markReady(world, m, msgs); return msgs; },
-        describeTitle: describeTitle
+        describeTitle: describeTitle,
+        repOf: repOf
     };
 })(typeof window !== 'undefined' ? window : globalThis);

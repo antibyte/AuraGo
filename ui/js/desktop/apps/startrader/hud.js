@@ -234,7 +234,8 @@
         const tg = {
             root: mk('div', 'stt-hud-target stt-hud-panel'), sprite: mk('canvas', 'stt-hud-sprite'), name: mk('div', 'stt-hud-target-name', ''),
             sub: mk('div', 'stt-hud-target-sub', ''), tag: mk('div', 'stt-hud-target-tag', ''), dist: mk('div', 'stt-hud-target-dist', ''),
-            hull: gauge('hull'), shield: gauge('shield'), cargo: mk('div', 'stt-hud-cargo'), bounty: mk('div', 'stt-hud-bounty', '')
+            hull: gauge('hull'), shield: gauge('shield'), cargo: mk('div', 'stt-hud-cargo'), bounty: mk('div', 'stt-hud-bounty', ''),
+            intent: mk('div', 'stt-hud-target-intent', ''), threat: mk('div', 'stt-hud-target-threat', '')
         };
         tg.sprite.width = SPRITE_PX;
         tg.sprite.height = SPRITE_PX;
@@ -247,8 +248,10 @@
         tg.root.appendChild(tg.name);
         tg.root.appendChild(tg.sub);
         tg.root.appendChild(tg.tag);
+        tg.root.appendChild(tg.intent);
         tg.root.appendChild(tg.hull.root);
         tg.root.appendChild(tg.shield.root);
+        tg.root.appendChild(tg.threat);
         tg.root.appendChild(tg.cargo);
         tg.root.appendChild(tg.bounty);
 
@@ -424,7 +427,9 @@
                         const h = (rec && rec.hull) || ev.hull;
                         name = h ? hullName(h) : '';
                     }
-                    say('startrader.hud.msg_kill', { name: name || t('startrader.hud.unknown') }, 'good', now);
+                    const kn = name || t('startrader.hud.unknown');
+                    if (ev.bounty > 0) say('startrader.hud.msg_kill_bounty', { name: kn, amount: { cr: ev.bounty } }, 'good', now);
+                    else say('startrader.hud.msg_kill', { name: kn }, 'good', now);
                 }
                 break;
             // The core posts its own line for the moment of a scoop, a missile lock, the hull alarm, the police call, a stopped
@@ -508,9 +513,32 @@
             setText(tg.dist, dist(d));
             setBar(tg.hull.bar, e.maxHp > 0 ? e.hp / e.maxHp : 0);
             setBar(tg.shield.bar, e.maxShield > 0 ? e.shield / e.maxShield : 0);
+            writeIntent(sim, e, p, d);
             writeCargo(e, d, st);
             setHidden(tg.bounty, !(e.bounty > 0));
             if (e.bounty > 0) setText(tg.bounty, fill('startrader.hud.bounty', { amount: num(e.bounty) }));
+        }
+
+        // What the target is doing (its AI state), or its disabled timer with the boarding hint when the player can board it now.
+        function writeIntent(sim, e, p, d) {
+            const C = (ST.sim && ST.sim.C) || {};
+            let line;
+            if (e.disabled > 0) {
+                const adrift = !!(e.flags && (e.flags.derelict || e.flags.distress));
+                line = adrift ? t('startrader.hud.target_adrift') : fill('startrader.hud.target_disabled', { s: num(Math.ceil(e.disabled)) });
+                const near = d <= (e.stats.radius || 0) + (p.stats.radius || 0) + (C.BOARD_GAP || 60) && Math.hypot(e.vx - p.vx, e.vy - p.vy) <= (C.BOARD_SPEED || 30);
+                if (near) line += ' · ' + t('startrader.hud.target_board');
+            } else {
+                const s = e.ai ? e.ai.state : 'idle';
+                const key = s === 'attack' || s === 'pursue' ? (e.ai.target === p.id ? 'attack' : 'fight') : s === 'flee' ? 'flee' : s === 'loot' ? 'loot' : s === 'escort' ? 'escort' : s === 'wait' ? 'wait'
+                    : s === 'patrol' || s === 'scan' ? 'patrol' : (s === 'travel' || s === 'dock' || s === 'jumpout' || s === 'leave') && e.role === 'trader' ? 'trade' : 'idle';
+                line = t('startrader.hud.intent_' + key);
+            }
+            setText(tg.intent, line);
+            const sw = ST.simWeapons;
+            const hasDps = sw && typeof sw.dps === 'function';
+            setHidden(tg.threat, !hasDps);
+            if (hasDps) setText(tg.threat, fill('startrader.hud.target_threat', { theirs: num(sw.dps(e)), yours: num(sw.dps(p)) }));
         }
 
         function writeCargo(e, d, st) {
@@ -665,6 +693,8 @@
             jumpPrompt = null;
             if (sim.jump) {
                 state = 'charging';
+                // the charging jump keeps its own prompt (never the nearest body's "charging" refusal)
+                jumpPrompt = jumpPromptText(sim, world, sim.jump.gate ? { kind: 'gate' } : { kind: 'jump', id: sim.jump.toS }, 'startrader.hud.jump_charging');
             } else {
                 let hop = null;
                 try {
@@ -728,7 +758,7 @@
         }
 
         // JUMP [J] · system (the gate: the galaxy behind it), shown in the landing prompt's place.
-        function jumpPromptText(sim, world, nv) {
+        function jumpPromptText(sim, world, nv, key) {
             let name = '';
             try {
                 if (nv.kind === 'jump') {
@@ -742,7 +772,7 @@
             } catch (e) {
                 name = '';
             }
-            return fill('startrader.hud.jump_ready', { name: name || navLabel(nv, world) });
+            return fill(key || 'startrader.hud.jump_ready', { name: name || navLabel(nv, world) });
         }
 
         function navLabel(nv, world) {
@@ -758,7 +788,7 @@
             } catch (e) {
                 info = null;
             }
-            if (sim.travel || (jumpPrompt && !(info && info.kind === 'ready'))) {
+            if (sim.travel || sim.jump || (jumpPrompt && !(info && info.kind === 'ready'))) {
                 // a ready jump takes the landing prompt's place unless a port is in landing range
                 if (jumpPrompt && !sim.travel) {
                     setHidden(land, false);

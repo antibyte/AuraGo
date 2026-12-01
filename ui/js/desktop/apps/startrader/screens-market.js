@@ -101,6 +101,7 @@
         const allCards = new Map();
         const tradeIcons = new Map();
         const filterTabs = {};
+        const preferSide = new Map();
         let roomBtn = null;
         let roomBtnLabel = null;
         let fitRaf = 0;
@@ -265,8 +266,19 @@
             return { maxBuy: maxBuy, maxSell: maxSell, canBuy: canBuy, canSell: canSell, row: row };
         }
 
+        // The active side: the one the player last used on this good (Buy, Sell, Max buy, Sell all) while it still works,
+        // otherwise buying, or selling when only that is possible. The quantity stepper follows it.
         function sideNow(l) {
+            const pref = l.row ? preferSide.get(l.row.id) : null;
+            if (pref === 'sell' && l.maxSell > 0) return 'sell';
+            if (pref === 'buy' && l.maxBuy > 0) return 'buy';
             return l.maxBuy === 0 && l.maxSell > 0 ? 'sell' : 'buy';
+        }
+
+        function useSide(side) {
+            if (!selected || preferSide.get(selected) === side) return;
+            preferSide.set(selected, side);
+            updateTrade();
         }
 
         function setQty(v) {
@@ -450,6 +462,7 @@
             selected = id;
             paintSelection();
             qty = 1;
+            preferSide.delete(id);
             updateTrade();
             if (focus) cards.get(id).btn.focus();
         }
@@ -491,8 +504,9 @@
                 tradeCheap.textContent = '';
                 tradeCheap.hidden = true;
             }
-            stepper.setMax(Math.max(l.maxBuy, l.maxSell, 1));
-            qty = Math.min(Math.max(1, qty), Math.max(l.maxBuy, l.maxSell, 1));
+            const stepMax = Math.max(sideNow(l) === 'sell' ? l.maxSell : l.maxBuy, 1);
+            stepper.setMax(stepMax);
+            qty = Math.min(Math.max(1, qty), stepMax);
             stepper.set(qty);
             lock(buyBtn, l.maxBuy === 0);
             lock(sellBtn, l.maxSell === 0);
@@ -562,6 +576,7 @@
 
         // Max and All: a locked one says why instead of doing nothing.
         function maxQty(side) {
+            useSide(side);
             const l = limits();
             const n = side === 'buy' ? l.maxBuy : l.maxSell;
             if (n > 0) {
@@ -573,14 +588,27 @@
             reasonToast(side === 'buy' ? buyReason(l) : sellReason(l));
         }
 
+        // The trade journal: one captain's log line per trade, and after a sale a toast with the realised gain; the gain also
+        // adds to the result of the current trip (cleared when the ship launches).
+        function journal(w, row, r, side) {
+            const gain = Math.round(r.profit) || 0;
+            const gainRef = { key: 'startrader.fmt.credits', params: { n: fmt.signed(gain) } };
+            if (typeof ST.player.logTrade === 'function') ST.player.logTrade(w, side, row.id, r.qty, r.total, side === 'sell' ? gainRef : '');
+            if (side !== 'sell') return;
+            if (typeof ST.player.addTripGain === 'function') ST.player.addTripGain(w, gain);
+            ctx.kit.toast({ key: 'startrader.market.sold', params: { qty: { qty: r.qty }, good: { commodity: row.id }, gain: gainRef } }, gain < 0 ? 'bad' : 'good');
+        }
+
         function trade(side) {
             const w = world();
             const d = dock();
             const row = rowOf(selected);
             if (!w || !d || !row) return;
+            useSide(side);
             const hotBefore = row.hot;
             const r = ST.economy.trade(w, d, row.id, qty, side);
             if (r && r.ok) {
+                journal(w, row, r, side);
                 play(side === 'buy' ? 'buy' : 'sell');
                 say(side === 'sell' && hotBefore > 0 ? 'hot_goods' : side + '_ok');
                 setEvent('deal');
@@ -674,6 +702,7 @@
             if (!d || !d.services || !d.services.blackMarket) return;
             room = room === 'front' ? 'back' : 'front';
             selected = null;
+            preferSide.clear();
             filter = 'all';
             applyRoom();
             buildFilter();
@@ -705,6 +734,7 @@
             room = p.room === 'back' && d.services && d.services.blackMarket ? 'back' : 'front';
             filter = 'all';
             selected = p.commodity || null;
+            preferSide.clear();
             qty = 1;
             gridKey = '';
             moodEvent = null;

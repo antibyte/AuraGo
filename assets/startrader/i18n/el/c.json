@@ -404,6 +404,8 @@
   "startrader.log.death.dead": "Το πλοίο σου καταστράφηκε και δεν επέζησες.",
   "startrader.log.death.gameover": "Το πλοίο σου καταστράφηκε. Αυτό ήταν το τέλος της καριέρας σου.",
   "startrader.log.trade_big": "Ολοκληρώθηκε μια μεγάλη συναλλαγή.",
+  "startrader.log.trade.buy": "Αγοράστηκαν {qty} {good} για {total}.",
+  "startrader.log.trade.sell": "Πουλήθηκαν {qty} {good} για {total} ({gain} σε σχέση με όσα πλήρωσες).",
   "startrader.log.reported": "Κάποιος κατήγγειλε στις αρχές τα κλεμμένα εμπορεύματά σου.",
   "startrader.haggle.better": "Ο έμπορος δέχεται καλύτερη τιμή.",
   "startrader.haggle.same": "Ο έμπορος δεν κουνιέται από την τιμή.",

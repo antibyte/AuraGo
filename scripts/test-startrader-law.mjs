@@ -854,8 +854,11 @@ await check('law-claims', () => {
     const denied = ST.law.claimBounties(w2, dock);
     assert.equal(denied.ok, false);
     assert.equal(w2.player.claims[owner], 700, 'claims stay');
+    assert.equal(ST.law.payableClaims(w2, dock), 0, 'payableClaims: wanted, nothing payable');
     const credits0 = w.player.credits;
+    const payable = ST.law.payableClaims(w, dock);
     const paid = ST.law.claimBounties(w, dock);
+    assert.equal(payable, paid.paid, 'payableClaims says what claimBounties pays');
     assert.equal(paid.ok, true);
     assert.equal(paid.count, 2);
     const claimBonus = ST.law.bountyBonus(w);
@@ -870,6 +873,7 @@ await check('law-claims', () => {
     assert.ok(w.news.some((n) => n.kind === 'law.bounty_paid'));
     const other = majors(w).find((m) => m !== owner);
     ST.law.addBountyClaim(w, other, 900);
+    assert.equal(ST.law.payableClaims(w, dock), 0, 'a foreign office claim is not payable here');
     assert.equal(ST.law.claimBounties(w, dock).ok, false);
     assert.equal(w.player.claims[other], 900);
     // npc bounties
@@ -963,13 +967,19 @@ await check('law-deed-adapter', () => {
     ST.diplomacy.deed = function (state, kind, x, y) { calls.push([state.g, kind, x, y]); return 0; };
     try {
         ST.law.deed(w, 'marque_kill', a, b);
-        ST.law.deed(w, 'rescue', a, null);
         ST.law.deed(w, 'unknown_kind', a, b);
         ST.law.deed(w, 'envoy_done', 'g27-c0', b);
         ST.law.deed(w, 'envoy_done', null, b);
         ST.law.deed(w, 'privateer_done', 'g99-f0', b);
     } finally { ST.diplomacy.deed = real; }
-    deq(calls, [[27, 'marque_kill', a, b], [27, 'rescue', a, null]]);
+    deq(calls, [[27, 'marque_kill', a, b]], 'the dead rescue deed is no longer a deed');
+    ST.law.deed(w, 'rescue', a, null);
+    deq(calls, [[27, 'marque_kill', a, b]]);
+    const st = ST.world.diplo(w, 27);
+    const snap = JSON.stringify(st);
+    assert.equal(ST.diplomacy.deed(st, 'rescue', a, b), 0);
+    assert.equal(JSON.stringify(st), snap, 'rescue is not a diplomacy deed kind');
+    assert.doesNotThrow(() => ST.law.deed(w, 'envoy_done', a, b));
 });
 
 await check('law-json', () => {

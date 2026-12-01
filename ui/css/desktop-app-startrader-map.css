@@ -737,6 +737,19 @@
     border-bottom: 1px dashed var(--stt-h-line);
 }
 
+.stt-app .stt-map__pick {
+    cursor: pointer;
+}
+
+.stt-app .stt-map__pick:hover {
+    background: color-mix(in srgb, var(--stt-h-accent) 12%, transparent);
+}
+
+.stt-app .stt-map__pick:focus-visible {
+    outline: 2px solid var(--stt-h-accent);
+    outline-offset: 2px;
+}
+
 .stt-app .stt-map__row-text {
     display: flex;
     flex: 1;

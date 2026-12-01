@@ -1728,5 +1728,15 @@ await check('loan-save-keeps-lender-and-heat', () => {
     assert.ok(ST.player.loanRate(o) >= 0.08);
 });
 
+await check('trip-flag-survives-save', () => {
+    const w = playedWorld();
+    ST.player.addTripGain(w, 777);
+    const r = ST.save.import(ST.save.export(w, { now: 1 }));
+    assert.equal(r.ok, true, r.reason);
+    assert.equal(ST.player.tripGain(r.world), 777, 'the trip result is saved');
+    const old = ST.save.import(ST.save.export(playedWorld(), { now: 1 }));
+    assert.equal(ST.player.tripGain(old.world), 0, 'a save without the flag reads as zero');
+});
+
 summary();
 

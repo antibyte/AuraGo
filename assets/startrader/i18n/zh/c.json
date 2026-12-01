@@ -404,6 +404,8 @@
   "startrader.log.death.dead": "你的飞船被毁，你没能活下来。",
   "startrader.log.death.gameover": "你的飞船被毁。你的生涯到此为止。",
   "startrader.log.trade_big": "完成了一笔大宗交易。",
+  "startrader.log.trade.buy": "以{total}买入了{qty}{good}。",
+  "startrader.log.trade.sell": "以{total}卖出了{qty}{good}（比买入价{gain}）。",
   "startrader.log.reported": "有人向当局举报了你的赃货。",
   "startrader.haggle.better": "商人同意了更好的价钱。",
   "startrader.haggle.same": "商人在价钱上不肯让步。",

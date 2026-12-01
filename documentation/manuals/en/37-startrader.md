@@ -46,6 +46,12 @@ numbered slots are not touched.
 | Normal | If the ship has an escape pod, the pod saves your career: you wake up at your last port in your insured hull or in a Sparrow, and two days pass. Without a pod the ship is lost, and you can load the autosave if there is one. |
 | Hard | Iron man. You cannot save by hand, and quitting in flight counts as a loss. An escape pod saves your career as on Normal: you wake up at your last port in your insured hull or in a Sparrow. Without a pod a lost ship ends the career. |
 
+The new-career screen repeats the real effects of each difficulty:
+
+- **Easy**: enemies deal 30 % less damage to you, there are 30 % fewer pirates, and police scan 30 % less often. Pirates and hunters send only light ships, and they do not raid you. Systems are one danger step calmer.
+- **Normal**: the standard game, recommended for a first career.
+- **Hard**: enemies deal 25 % more damage to you, there are 30 % more pirates, and police scan 50 % more often. Systems are one danger step more dangerous.
+
 ### First steps
 
 A new career shows its next step in the footer of the hub. The steps are:
@@ -55,7 +61,7 @@ A new career shows its next step in the footer of the hub. The steps are:
 3. Fly to another port and land there.
 4. Sell goods at a profit.
 
-Click the step to open the matching tab. The Ship tab (7) lists these steps under **Captain's goals**, together
+Click the step to open the matching tab (the step to fly to another port and land opens the star map). The Ship tab (7) lists these steps under **Captain's goals**, together
 with the long goal, the Trade Dynasty charter, its conditions and your progress. **Hide tips** there switches the
 footer hints off.
 
@@ -80,12 +86,14 @@ A tab that this port does not offer is greyed out. Pressing its key or clicking 
 **L** launches the ship. **Esc** opens the pause menu, and **F1** opens the help. Docked actions cost no
 time; flying and jumping take time.
 
+The hub header shows your reputation with the port's faction as **Rep n**, the port's security as **Security n/5**, and its tech level as **Tech n**; hover over Tech for what the level means. The footer has a hull bar. Launching with less than half your hull asks first with **Launch anyway?**, and names the repair cost at this port. When bounty claims are waiting and the port has an admin office, the footer says **Bounty claims waiting: n · Admin office (5)**.
+
 ### Market
 
 Each port has a merchant with a face, a species, a temper and tastes. The merchant remembers you. The
 market shows the merchant, the goods with their prices and stock, the trade bar, the fuel and the back room.
 
-- Quantity: choose how many units to buy or sell.
+- Quantity: choose how many units to buy or sell. **Max buy** (X) sets the quantity to the most you can buy, and **Sell all** (A) to everything you can sell. They only set the quantity; **Buy** or **Sell** makes the trade. The quantity follows the side you used last on this good.
 - Haggling: once per good and visit; the record starts fresh on every docking and on each new day while you stay docked. Result: a better price (a smaller spread), no change, or an insult. An insult lasts for that visit: it makes
   the merchant less friendly and widens the spread for that good for the rest of your visit.
 - The back room: black markets have a back room for illegal goods, at a higher spread.
@@ -111,6 +119,8 @@ Computer remembers every port of a system when you arrive there, and it hears ne
 
 A greyed-out button tells you why when you click it: not enough credits, hold full, no stock, illegal here, already
 haggled, or tank full. The reason for not being able to buy is also shown in the trade bar.
+
+Every buy and sell writes a line in the captain's log. A sale also shows its gain against what you paid, in the log and in a toast. On the Ship tab, **This trip so far** adds up the gains from your sales since your last launch.
 
 ### Legal goods, restricted goods and illegal goods
 
@@ -166,6 +176,12 @@ the slots, and the arrow keys step through the tabs.
 The bartender talks to you. Ask for news or a rumour, and check the mission board. You can carry up to six
 missions at a time.
 
+- The topic is **Rumours · price**. Nothing is charged until you buy a drink for a rumour, and a port gives up to three rumours a day.
+- **The board** says when new jobs arrive, as **New jobs in 3 d** (the number counts the days to go). The board is renewed every five days.
+- **Job cards** show the collateral of a job that has one.
+- **End conversation** closes a talk in port.
+- Abandoning a job names its cost before you confirm, as in Missions.
+
 ### Admin office
 
 The admin office belongs to the faction that owns the system. Its tabs cover:
@@ -197,7 +213,7 @@ can no longer fly, for example after it has bought a hull with a shorter range, 
 the game says so.
 
 In flight, the side panel of the system map shows the distance to the selected world and an estimated autopilot time.
-After you set a navigation point, the panel names it.
+After you set a navigation point, the panel names it. In the system view, the rows of the worlds and the port cards in the side panel are clickable, and a click selects them. In flight, **Fly there** sets the selected world as your navigation point and starts quick travel at once, as **P** does. If quick travel is refused, the game says why.
 
 ## Flying
 
@@ -277,7 +293,7 @@ the view, the time warp, hail, dock, jump, autopilot, cruise, board, target and 
   encounter interrupts it on the way (a trader, a patrol, a pirate, a distress call or a derelict). The game says so, and each encounter writes a line in the captain's log.
   Press P again to go on. Encounters on the way follow the same rules as in normal flight: a pirate may first demand
   a toll, a patrol scans you at most once per visit to a faction's space, and wanted captains may meet bounty
-  hunters. Longer trips meet more encounters than short ones. Only pirates that are hostile, chase you or are close
+  hunters. Longer trips meet more encounters than short ones. In quick travel, 4 in 10 pirate encounters attack at once (**Pirates attack!**); the rest demand a toll first. Never on Easy. On Normal and Hard, a flight has no raids in its first 120 seconds while the career has fewer than ten jumps and the ship is a size-1 hull. Only pirates that are hostile, chase you or are close
   (about 3 000 units) stop quick travel and time warp. Quick travel is refused while a hostile ship is near, during a
   hail, a docking or a jump charge. Then P lets the autopilot fly instead. On arrival, press L
   to land.
@@ -312,7 +328,7 @@ A jump takes you to another system of the same galaxy.
 
 The **JUMP** mark on the flight display shows whether you can jump. It is dim without a course. It is red while
 something blocks the jump, for example a planet closer than 2 500 units; the navigation panel then shows how far you
-still have to fly. It is lit when **J** will start the charge. A cancelled jump names its cause. When a jump is ready toward the course's jump point or a gate, the prompt **JUMP [J] · system** takes the place of the landing prompt; **LAND [L]** wins when a port is in landing range. The NAV line names why a jump is blocked: fuel, range, the gate fee, docking, a disabled ship and so on.
+still have to fly. It is lit when **J** will start the charge. A cancelled jump names its cause. While the drive charges, the flight display reads **JUMP CHARGING · system**. When a jump is ready toward the course's jump point or a gate, the prompt **JUMP [J] · system** takes the place of the landing prompt; **LAND [L]** wins when a port is in landing range. The NAV line names why a jump is blocked: fuel, range, the gate fee, docking, a disabled ship and so on.
 
 The hyperspace tunnel lasts about three seconds. Refuel at a port before you go far. After a jump the game says **Arrived in** the system. At the end of a course it also names the next step: pick a port on the system map, and **P** flies there.
 
@@ -337,6 +353,9 @@ allowance; turrets track on their own. Missiles follow their target.
   damage stays until you repair it in port.
 - **Ion weapons** disable a ship without destroying it. A disabled ship can be boarded: fly alongside it, slowly,
   and press **B**.
+- **Police** try to disable a wanted captain with ion weapons first, so that they can take you alive. Their other weapons hold fire until you are disabled.
+- **Target panel.** The panel under the target shows what that ship is doing: **Attacking you**, **In combat**, **Fleeing**, **Looting**, **Escorting**, **Patrolling**, **Trading**, **Idle** or **Hailing you** (a ship that has hailed you). A disabled ship shows **DISABLED n s**, and **Board [B]** when you are close and slow enough to board it now. A derelict or a distress ship that is adrift shows **ADRIFT** instead of the countdown. A threat row, **Threat: n DPS vs your n DPS**, compares its damage per second with yours.
+- **Bounty claims.** When you destroy a ship with a bounty, the ticker says **+N bounty claim. Collect it at an admin office.** You collect it under Bounty on the Admin office tab.
 - A destroyed ship drops **cargo pods**. Fly over a pod to scoop it up.
 - Shots, beams and missiles stop at stars, planets and stations. Gates do not stop them.
 - **Hail (H)** opens the comm panel. A pirate, police officer, trader or distress caller may offer you a
@@ -439,7 +458,7 @@ card warns you.
 The kinds of mission are courier, cargo supply, passenger, bounty hunt, smuggling run, escort, rescue, blockade
 run, privateer contract, pirate raid and reconnaissance. Some missions are three-step chains, for example
 following a missing freighter. Each mission has its own reputation effect for success and for failure. You can
-also abandon a mission. A mission that fails, for example because its deadline has passed, is announced with a
+also abandon a mission. Abandoning names what it costs before you confirm: the collateral you forfeit, if the job has one, and the reputation you lose with its faction. A mission that fails, for example because its deadline has passed, is announced with a
 message. One that fails in flight, when an escort, a passenger or a rescue target is destroyed, shows a toast. The log records it too.
 
 ## Reputation, factions and ranks
@@ -531,6 +550,8 @@ Your career is saved in the browser. There are four slots:
 
 A slot that cannot be read is shown as damaged. You can delete it, but you cannot load it, and Continue never picks it.
 If your newest save cannot be read, the title screen says so and points you to Load.
+
+The pause menu always shows **Save game** and **Load game**. A closed row says why: in flight it reads **Saving works in port.**, and on Hard **Hard career: autosave only.**
 
 Only one StarTrader window runs the game at a time. A second window shows a card with a button that brings the first
 window to the front. Closing the window during a flight asks first, with the same question as Quit to title.

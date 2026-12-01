@@ -80,5 +80,20 @@
   "startrader.hud.nav_jump_clear": "Ελεύθερο για άλμα σε {dist}",
   "startrader.hud.nav_ship": "Πλοίο σε κίνδυνο",
   "startrader.hud.nav_rescue_slow": "Επιβράδυνε κάτω από {speed} u/s για να πάρεις το πλήρωμα στο πλοίο",
-  "startrader.hud.jump_ready": "ΑΛΜΑ [J] · {name}"
+  "startrader.hud.jump_ready": "ΑΛΜΑ [J] · {name}",
+  "startrader.hud.jump_charging": "ΦΟΡΤΙΣΗ ΑΛΜΑΤΟΣ · {name}",
+  "startrader.hud.msg_kill_bounty": "Καταστράφηκε: {name}. +{amount} επικήρυξη προς είσπραξη. Την εισπράττεις σε γραφείο διοίκησης.",
+  "startrader.hud.intent_attack": "Σου επιτίθεται",
+  "startrader.hud.intent_fight": "Σε μάχη",
+  "startrader.hud.intent_flee": "Το βάζει στα πόδια",
+  "startrader.hud.intent_loot": "Λεηλατεί",
+  "startrader.hud.intent_escort": "Συνοδεύει",
+  "startrader.hud.intent_patrol": "Περιπολεί",
+  "startrader.hud.intent_trade": "Εμπορεύεται",
+  "startrader.hud.intent_idle": "Αδρανής",
+  "startrader.hud.intent_wait": "Σε καλεί",
+  "startrader.hud.target_disabled": "ΑΝΕΝΕΡΓΟ {s} s",
+  "startrader.hud.target_adrift": "ΣΤΑ ΑΝΕΜΟΥΡΙΑ",
+  "startrader.hud.target_board": "Επιβίβαση [B]",
+  "startrader.hud.target_threat": "Απειλή: {theirs} DPS έναντι {yours} DPS σου"
 }

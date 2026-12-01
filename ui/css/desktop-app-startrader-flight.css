@@ -538,6 +538,17 @@
     color: rgba(244, 230, 200, 0.85);
 }
 
+.stt-app .stt-hud-target-intent,
+.stt-app .stt-hud-target-threat {
+    font-size: 0.9em;
+    letter-spacing: 0.05em;
+    color: rgba(244, 230, 200, 0.85);
+}
+
+.stt-app .stt-hud-target-threat {
+    color: rgba(244, 230, 200, 0.7);
+}
+
 .stt-app .stt-hud-bounty {
     color: var(--stt-hud-red);
     letter-spacing: 0.06em;

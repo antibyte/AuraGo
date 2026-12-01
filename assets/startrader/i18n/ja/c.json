@@ -404,6 +404,8 @@
   "startrader.log.death.dead": "船は破壊され、あなたは助からなかった。",
   "startrader.log.death.gameover": "船は破壊された。これがあなたの経歴の終わりだった。",
   "startrader.log.trade_big": "大口の取引が成立した。",
+  "startrader.log.trade.buy": "{qty} {good} を {total} で購入した。",
+  "startrader.log.trade.sell": "{qty} {good} を {total} で売却した（購入額との差 {gain}）。",
   "startrader.log.reported": "何者かがあなたの盗品を当局に通報した。",
   "startrader.haggle.better": "商人は有利な値段に応じた。",
   "startrader.haggle.same": "商人は値段を動かさない。",

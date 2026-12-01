@@ -47,6 +47,7 @@
   "startrader.sim.travel.fallback": "Snabbresa är inte säkert här. Autopiloten tar över.",
   "startrader.sim.travel.cancel": "Snabbresa avbruten.",
   "startrader.sim.travel.enc.pirate": "Avbruten: pirater!",
+  "startrader.sim.travel.enc.pirate_attack": "Pirater anfaller!",
   "startrader.sim.travel.enc.police": "Polisskanning",
   "startrader.sim.travel.enc.trader": "En handlare anropar dig",
   "startrader.sim.travel.enc.distress": "Nödanrop",

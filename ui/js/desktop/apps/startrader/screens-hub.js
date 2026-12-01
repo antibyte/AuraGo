@@ -12,6 +12,8 @@
     const TIGHT_CONTENT = 470;
     const PRESS_MAX_MS = 6000;
     const MID_HUB = 760;
+    // Launching with the hull below this share asks first.
+    const LAUNCH_HULL_MIN = 0.5;
 
     function available(dock) {
         const s = dock && dock.services ? dock.services : {};
@@ -26,7 +28,7 @@
     }
 
     // The tab a first step points at (the footer hint opens it).
-    const STEP_TAB = { buy: 'market', plan: 'map', land: 'status', sell: 'market' };
+    const STEP_TAB = { buy: 'market', plan: 'map', land: 'map', sell: 'market' };
 
     function openStep(world) {
         const steps = safe(() => ST.player.firstSteps(world), []);
@@ -217,19 +219,26 @@
         function statsLine(d) {
             const dock = d.dock;
             const kind = d.body ? d.body.kind : dock.kind;
+            // the tech level says what it means in a tooltip
+            const techNode = el('span', { className: 'stt-hub__tech', text: fill('startrader.hub.tech', { n: dock.tech }) });
+            kit.tooltip(techNode, { key: 'startrader.hub.techTip', params: {} });
             const parts = [
-                t('startrader.body.' + kind), fill('startrader.hub.tech', { n: dock.tech }), t('startrader.gov.' + dock.government),
+                t('startrader.body.' + kind), techNode, t('startrader.gov.' + dock.government),
                 t('startrader.economy.' + dock.economy), fmt.pop(dock.pop)
             ];
             const dots = securityDots(d.security).map((on) => el('i', { className: ['stt-hub__dot', on && 'stt-is-on'] }));
-            const secLabel = t('startrader.security.' + Math.max(0, Math.min(5, Math.round(d.security))));
+            const secLevel = Math.max(0, Math.min(5, Math.round(d.security)));
+            const secLabel = t('startrader.security.' + secLevel);
             const row = el('p', { className: 'stt-hub__stats' });
             parts.forEach((p, i) => {
                 if (i) row.appendChild(el('span', { className: 'stt-hub__sep', text: '·', attrs: { 'aria-hidden': 'true' } }));
-                row.appendChild(el('span', { text: p }));
+                row.appendChild(typeof p === 'string' ? el('span', { text: p }) : p);
             });
             row.appendChild(el('span', { className: 'stt-hub__sep', text: '·', attrs: { 'aria-hidden': 'true' } }));
-            row.appendChild(el('span', { className: 'stt-hub__dots', attrs: { role: 'img', 'aria-label': secLabel, title: secLabel } }, dots));
+            row.appendChild(el('span', { className: 'stt-hub__secline', attrs: { title: secLabel } }, [
+                el('span', { className: 'stt-hub__dots', attrs: { role: 'img', 'aria-label': secLabel } }, dots),
+                el('span', { className: 'stt-hub__seclabel', text: fill('startrader.hub.security', { n: secLevel, max: DOT_COUNT }) })
+            ]));
             return row;
         }
 
@@ -267,7 +276,7 @@
             const state = law && law.state ? law.state : 'clean';
             badges.appendChild(kit.badge(t('startrader.law.status.' + state), LAW_TONE[state] || 'neutral'));
             const rep = safe(() => ST.player.rep(d.world, d.ownerKey), 0);
-            badges.appendChild(kit.badge(fmt.signed(rep), rep > 0 ? 'good' : (rep < 0 ? 'bad' : 'neutral')));
+            badges.appendChild(kit.badge(fill('startrader.hub.rep', { n: fmt.signed(rep) }), rep > 0 ? 'good' : (rep < 0 ? 'bad' : 'neutral')));
             const war = warBadge(d);
             if (war) badges.appendChild(war);
             info.appendChild(badges);
@@ -368,6 +377,11 @@
             const credits = el('div', { className: 'stt-hub__credits' });
             const cargoBar = kit.bar({ value: 0, max: 1, tone: 'cargo', showText: true });
             const fuelBar = kit.bar({ value: 0, max: 1, tone: 'fuel', showText: true, format: (v, m) => fmt.num(v, 1) + '/' + fmt.num(m, 1) });
+            const hullBar = kit.bar({
+                value: 0, max: 1, tone: 'hull', showText: true,
+                format: (v, m) => fill('startrader.fmt.pct', { n: fmt.num(m > 0 ? Math.round(100 * v / m) : 0) })
+            });
+            const hullMeter = el('div', { className: 'stt-hub__meter stt-hub__meter--hull' }, [el('span', { className: 'stt-label', text: t('startrader.hub.hull') }), hullBar.root]);
             const cargo = el('div', { className: 'stt-hub__meter' }, [el('span', { className: 'stt-label', text: t('startrader.hub.cargo') }), cargoBar.root]);
             const fuel = el('div', { className: 'stt-hub__meter' }, [el('span', { className: 'stt-label', text: t('startrader.hub.fuel') }), fuelBar.root]);
             const tickerText = el('span', { className: 'stt-hub__ticker-text' });
@@ -383,11 +397,11 @@
             }, [hintText]);
             hint.hidden = true;
             const launch = kit.button({
-                kind: 'primary', size: 'lg', labelKey: 'startrader.hub.launch', hotkey: 'L', onClick: () => ctx.actions.launch()
+                kind: 'primary', size: 'lg', labelKey: 'startrader.hub.launch', hotkey: 'L', onClick: () => launchShip()
             });
             launch.classList.add('stt-hub__launch');
-            foot.replaceChildren(credits, cargo, fuel, ticker, hop, hint, launch);
-            footer = { credits: credits, cargoBar: cargoBar, fuelBar: fuelBar, tickerText: tickerText, ticker: ticker, hop: hop, hint: hint, hintText: hintText };
+            foot.replaceChildren(credits, cargo, fuel, hullMeter, ticker, hop, hint, launch);
+            footer = { credits: credits, cargoBar: cargoBar, fuelBar: fuelBar, hullBar: hullBar, tickerText: tickerText, ticker: ticker, hop: hop, hint: hint, hintText: hintText };
         }
 
         function hopText(world) {
@@ -408,6 +422,7 @@
             const stats = safe(() => ST.ships.stats(world.player.ship), null);
             footer.cargoBar.set(safe(() => ST.ships.cargoUsed(world.player, world), 0), stats ? stats.cargo : 0);
             footer.fuelBar.set(world.player.ship.fuel || 0, stats ? stats.fuel : 0);
+            footer.hullBar.set(hullNow(world, stats), stats ? stats.hp : 0);
             const news = world.news && world.news[0] ? world.news[0] : null;
             footer.tickerText.textContent = news ? ctx.text(news.text) : t('startrader.hub.noNews');
             footer.ticker.disabled = false;
@@ -417,14 +432,51 @@
             updateHint(world, !!hop);
         }
 
+        function hullNow(world, stats) {
+            const hp = Number(world.player.ship.hp);
+            return Number.isFinite(hp) ? Math.max(0, hp) : (stats ? stats.hp : 0);
+        }
+
+        // Launching: with the hull below half the captain is asked first (what the repair costs), then the ship starts and the
+        // result of the last trip is cleared. The core launch (ctx.actions.launch) is unchanged.
+        let launchAsking = false;
+        function launchShip() {
+            const world = ctx.world();
+            const go = () => {
+                if (world) safe(() => ST.player.clearTrip(world), null);
+                return ctx.actions.launch();
+            };
+            const stats = world ? safe(() => ST.ships.stats(world.player.ship), null) : null;
+            if (!world || !stats || !(stats.hp > 0) || hullNow(world, stats) / stats.hp >= LAUNCH_HULL_MIN) return go();
+            if (launchAsking) return false;
+            launchAsking = true;
+            const pct = Math.floor(100 * hullNow(world, stats) / stats.hp);
+            const dock = ctx.dock();
+            const prices = dock ? safe(() => ST.player.prices(world, dock), null) : null;
+            const cost = prices && Number.isFinite(prices.repair) ? prices.repair : safe(() => ST.ships.repairCost(world.player.ship), 0);
+            kit.confirm({
+                titleKey: 'startrader.hub.launchHullTitle', okKey: 'startrader.hub.launch', cancelKey: 'startrader.ui.cancel',
+                message: { key: 'startrader.hub.launchHull', params: { pct: pct, cost: { cr: cost } } }
+            }).then((ok) => {
+                launchAsking = false;
+                if (ok && shown && ctx.world() === world) go();
+            }, () => { launchAsking = false; });
+            return true;
+        }
+
         // Without a course the slot of the next hop teaches the next step, or points at the star map.
         function updateHint(world, hasHop) {
             const hint = footer.hint;
             let text = '';
             let tab = '';
             const course = safe(() => ctx.actions.course(), null);
+            // unpaid bounty claims are money, not a tip: they come first, and stay with the tips switched off
+            const claims = avail.admin ? safe(() => ST.law.payableClaims(world, ctx.dock()), 0) : 0;
             // a set course always has the slot: its hop text, or nothing when it ends here
-            if (!hasHop && !course) {
+            if (claims > 0) {
+                text = fill('startrader.hub.claimsWaiting', { amount: { cr: claims } });
+                tab = 'admin';
+            } else if (!hasHop && !course) {
                 const tipsOff = !!(world.flags && world.flags.tipsOff);
                 const step = tipsOff ? null : openStep(world);
                 if (tipsOff) {
@@ -530,7 +582,7 @@
                 return true;
             }
             if (ev.key === 'l' || ev.key === 'L') {
-                ctx.actions.launch();
+                launchShip();
                 return true;
             }
             return false;

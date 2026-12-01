@@ -463,12 +463,40 @@
             return made[id];
         }
 
+        // A row that is closed stays in the menu, looks locked and says why (a note in the row, and the click says it too).
+        function reasonOf(name) {
+            try { return typeof ctx.actions[name] === 'function' ? String(ctx.actions[name]() || '') : ''; } catch (e) { return ''; }
+        }
+
+        function gate(b, reasonKey) {
+            if (!b.stWhy) {
+                b.stWhy = el('span', { className: 'stt-pause__why' });
+                b.appendChild(b.stWhy);
+            }
+            b.stReason = reasonKey;
+            b.classList.toggle('stt-is-disabled', !!reasonKey);
+            if (reasonKey) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+            b.stWhy.textContent = reasonKey ? ctx.t(reasonKey) : '';
+            b.stWhy.hidden = !reasonKey;
+            return b;
+        }
+
+        function open(b, overlay, params) {
+            if (b.stReason) {
+                kit.toast({ key: b.stReason, params: {} }, 'warn');
+                return;
+            }
+            ctx.actions.openOverlay(overlay, params);
+        }
+
         function build() {
             const A = ctx.actions;
             const list = [];
             list.push(btn('resume', { labelKey: 'startrader.pause.resume', kind: 'primary', size: 'lg', onClick: function () { A.closeOverlay(); } }));
-            if (can('canSave')) list.push(btn('save', { labelKey: 'startrader.pause.save', size: 'lg', onClick: function () { A.openOverlay('save', { mode: 'save' }); } }));
-            if (can('canLoad')) list.push(btn('load', { labelKey: 'startrader.pause.load', size: 'lg', onClick: function () { A.openOverlay('load', { mode: 'load' }); } }));
+            const saveBtn = btn('save', { labelKey: 'startrader.pause.save', size: 'lg', onClick: function () { open(saveBtn, 'save', { mode: 'save' }); } });
+            const loadBtn = btn('load', { labelKey: 'startrader.pause.load', size: 'lg', onClick: function () { open(loadBtn, 'load', { mode: 'load' }); } });
+            list.push(gate(saveBtn, can('canSave') ? '' : (reasonOf('saveBlock') || 'startrader.pause.noSaveFlight')));
+            list.push(gate(loadBtn, can('canLoad') ? '' : (reasonOf('loadBlock') || 'startrader.pause.noLoadHard')));
             list.push(btn('settings', { labelKey: 'startrader.title.settings', size: 'lg', onClick: function () { A.openOverlay('settings'); } }));
             list.push(btn('help', { labelKey: 'startrader.title.help', size: 'lg', onClick: function () { A.openOverlay('help'); } }));
             list.push(btn('quit', { labelKey: 'startrader.pause.quit', kind: 'danger', size: 'lg', onClick: function () { A.quitToTitle(); } }));

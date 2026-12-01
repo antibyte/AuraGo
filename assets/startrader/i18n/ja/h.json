@@ -51,6 +51,7 @@
   "startrader.map.g_systems": "星系",
   "startrader.map.g_links": "ゲート接続先",
   "startrader.map.set_nav": "目標設定",
+  "startrader.map.fly_there": "そこへ飛ぶ",
   "startrader.map.nav_set": "航法目標を設定しました。",
   "startrader.map.jump_zone": "ジャンプ禁止区域",
   "startrader.map.war": "{a}は{b}と交戦中",

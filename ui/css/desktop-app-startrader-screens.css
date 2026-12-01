@@ -1962,3 +1962,9 @@
     display: flex;
     flex-direction: column;
 }
+
+/* charter bar: milestones at 1, 5, 15 and 25 million */
+.stt-app .stt-status .stt-g-bar__tick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--stt-g-line); opacity: .8; pointer-events: auto; }
+.stt-app .stt-status .stt-g-bar__tick.stt-on { background: var(--stt-amber-hi); opacity: 1; }
+.stt-app .stt-status .stt-status-trip .stt-status-kv__v { font-weight: 700; }
+.stt-app .stt-status .stt-status-goal__total { opacity: .9; }

@@ -190,9 +190,11 @@
         return best;
     }
 
-    function engage(sim, e, tgt, r) {
+    function engage(sim, world, e, tgt, r) {
         const near = dist(e, tgt) < 1500;
-        e.flags.ionFirst = !!tgt.flags.wanted;
+        // the player's own flags.wanted stays unset (it changes hostility); a wanted captain is read from the law record toward this ship's faction
+        const ls = tgt.role === 'player' ? H().lawState(world, e.faction) : '';
+        e.flags.ionFirst = tgt.role === 'player' ? (ls === 'wanted' || ls === 'fugitive') : !!tgt.flags.wanted;
         if (near) {
             if (e.ai.state !== 'attack' || e.ai.target !== tgt.id) setState(sim, e, 'attack', { target: tgt.id });
         } else if (e.ai.state !== 'pursue' || e.ai.target !== tgt.id) {
@@ -291,7 +293,7 @@
         if (e.stance === 'hostile') tgt = p;
         if (!tgt) tgt = nearestEnemy(sim, e, 4000);
         if (tgt) {
-            engage(sim, e, tgt, r);
+            engage(sim, world, e, tgt, r);
             maybeBackup(sim, world, e, r, tgt);
             const th = ST.simAi.threatOf(sim, e);
             if (fleeWanted(sim, e, th ? H().ent(sim, th) : tgt, P)) startFlee(sim, e, tgt);

@@ -47,6 +47,7 @@
   "startrader.sim.travel.fallback": "Το γρήγορο ταξίδι δεν είναι ασφαλές εδώ. Αναλαμβάνει ο αυτόματος πιλότος.",
   "startrader.sim.travel.cancel": "Το γρήγορο ταξίδι ακυρώθηκε.",
   "startrader.sim.travel.enc.pirate": "Αναχαίτιση: πειρατές!",
+  "startrader.sim.travel.enc.pirate_attack": "Οι πειρατές επιτίθενται!",
   "startrader.sim.travel.enc.police": "Έλεγχος αστυνομίας",
   "startrader.sim.travel.enc.trader": "Ένας έμπορος σε καλεί",
   "startrader.sim.travel.enc.distress": "Σήμα κινδύνου",

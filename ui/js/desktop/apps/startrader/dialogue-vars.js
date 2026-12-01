@@ -313,12 +313,15 @@
         return Number(parts[0]) === Math.floor(world.day) ? Number(parts[1]) || 0 : 0;
     }
 
+    // The price of one drink (and so of one rumour) in this port.
+    function drinkCost(dock) { return 5 + 3 * dock.tech; }
+
     function buildPort(world, dock, role) {
         const jur = ST.law.jurisdiction(world, dock.systemId);
         const v = { credits: world.player.credits, owner: jur.factionKey || '', ownerName: factionName(world, jur.factionKey), lastOk: false, security: jur.security };
         if (role === 'bartender') {
             const list = ST.events.rumour(world, dock) || [];
-            v.drink = 5 + 3 * dock.tech;
+            v.drink = drinkCost(dock);
             v.rumoursLeft = Math.max(0, Math.min(RUMOUR_MAX, list.length) - rumourCount(world, dock));
             v.rumour = null;
             v.shady = !!dock.services.blackMarket || dock.government === 'anarchy' || dock.government === 'pirate';
@@ -620,6 +623,7 @@
         COMMON: COMMON,
         build: build,
         buildPort: buildPort,
+        drinkCost: drinkCost,
         apply: apply,
         strengthOf: strengthOf,
         trapChance: trapChance,

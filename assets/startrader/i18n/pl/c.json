@@ -404,6 +404,8 @@
   "startrader.log.death.dead": "Twój statek został zniszczony, a ty nie przeżyłeś.",
   "startrader.log.death.gameover": "Twój statek został zniszczony. To był kres twojej kariery.",
   "startrader.log.trade_big": "Zakończono dużą transakcję.",
+  "startrader.log.trade.buy": "Kupiono {qty} {good} za {total}.",
+  "startrader.log.trade.sell": "Sprzedano {qty} {good} za {total} ({gain} względem ceny zakupu).",
   "startrader.log.reported": "Ktoś doniósł władzom o twoich kradzionych towarach.",
   "startrader.haggle.better": "Kupiec zgadza się na lepszą cenę.",
   "startrader.haggle.same": "Kupiec nie rusza się z ceny.",

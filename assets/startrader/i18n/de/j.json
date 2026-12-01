@@ -80,5 +80,20 @@
   "startrader.hud.nav_jump_clear": "Sprung frei in {dist}",
   "startrader.hud.nav_ship": "Havariertes Schiff",
   "startrader.hud.nav_rescue_slow": "Langsamer als {speed} u/s werden, um die Besatzung aufzunehmen",
-  "startrader.hud.jump_ready": "SPRUNG [J] · {name}"
+  "startrader.hud.jump_ready": "SPRUNG [J] · {name}",
+  "startrader.hud.jump_charging": "SPRUNG LÄDT · {name}",
+  "startrader.hud.msg_kill_bounty": "{name} zerstört: +{amount} Kopfgeldforderung. Löse sie in einer Verwaltung ein.",
+  "startrader.hud.intent_attack": "Greift dich an",
+  "startrader.hud.intent_fight": "Im Kampf",
+  "startrader.hud.intent_flee": "Flieht",
+  "startrader.hud.intent_loot": "Plündert",
+  "startrader.hud.intent_escort": "Eskortiert",
+  "startrader.hud.intent_patrol": "Patrouilliert",
+  "startrader.hud.intent_trade": "Handelt",
+  "startrader.hud.intent_idle": "Untätig",
+  "startrader.hud.intent_wait": "Ruft dich",
+  "startrader.hud.target_disabled": "AUSGEFALLEN {s} s",
+  "startrader.hud.target_adrift": "TREIBT FÜHRUNGSLOS",
+  "startrader.hud.target_board": "Entern [B]",
+  "startrader.hud.target_threat": "Bedrohung: {theirs} DPS gegen deine {yours} DPS"
 }

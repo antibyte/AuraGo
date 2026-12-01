@@ -8,8 +8,8 @@
   "startrader.ui.listSep": ", ",
   "startrader.ui.buy": "Buy",
   "startrader.ui.sell": "Sell",
-  "startrader.ui.max": "Max",
-  "startrader.ui.all": "All",
+  "startrader.ui.max": "Max buy",
+  "startrader.ui.all": "Sell all",
   "startrader.ui.retry": "Retry",
   "startrader.ui.loading": "Loading...",
   "startrader.ui.empty": "Nothing here yet.",
@@ -176,6 +176,12 @@
   "startrader.pause.resume": "Resume",
   "startrader.pause.save": "Save game",
   "startrader.pause.load": "Load game",
+  "startrader.pause.noSaveFlight": "Saving works in port.",
+  "startrader.pause.noSaveHard": "Hard career: autosave only.",
+  "startrader.pause.noLoadHard": "Hard career: autosave only.",
+  "startrader.difficulty.easy.facts": "Enemies deal {dmg} % less damage, {pirates} % fewer pirates, police scan {scan} % less often. Pirates and hunters send only light ships and do not raid you. Systems are one danger step calmer.",
+  "startrader.difficulty.normal.facts": "The standard game. Recommended for a first career.",
+  "startrader.difficulty.hard.facts": "Enemies deal {dmg} % more damage, {pirates} % more pirates, police scan {scan} % more often. Systems are one danger step more dangerous.",
   "startrader.pause.quit": "Quit to title",
   "startrader.title.brokenSave": "Your last save could not be read. Open Load to see it."
 }

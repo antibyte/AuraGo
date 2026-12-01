@@ -80,5 +80,20 @@
   "startrader.hud.nav_jump_clear": "Fri for hopp om {dist}",
   "startrader.hud.nav_ship": "Havarert skip",
   "startrader.hud.nav_rescue_slow": "Senk farten under {speed} u/s for å ta mannskapet om bord",
-  "startrader.hud.jump_ready": "HOPP [J] · {name}"
+  "startrader.hud.jump_ready": "HOPP [J] · {name}",
+  "startrader.hud.jump_charging": "HOPP LADER · {name}",
+  "startrader.hud.msg_kill_bounty": "{name} ødelagt: +{amount} dusørkrav. Hent det på et administrasjonskontor.",
+  "startrader.hud.intent_attack": "Angriper deg",
+  "startrader.hud.intent_fight": "I kamp",
+  "startrader.hud.intent_flee": "Flykter",
+  "startrader.hud.intent_loot": "Plyndrer",
+  "startrader.hud.intent_escort": "Eskorterer",
+  "startrader.hud.intent_patrol": "Patruljerer",
+  "startrader.hud.intent_trade": "Handler",
+  "startrader.hud.intent_idle": "Passiv",
+  "startrader.hud.intent_wait": "Anroper deg",
+  "startrader.hud.target_disabled": "UTE AV SPILL {s} s",
+  "startrader.hud.target_adrift": "DRIVER",
+  "startrader.hud.target_board": "Entre [B]",
+  "startrader.hud.target_threat": "Trussel: {theirs} DPS mot dine {yours} DPS"
 }

@@ -51,6 +51,7 @@
   "startrader.map.g_systems": "Układy",
   "startrader.map.g_links": "Połączenia bram z",
   "startrader.map.set_nav": "Ustaw cel",
+  "startrader.map.fly_there": "Leć tam",
   "startrader.map.nav_set": "Punkt nawigacyjny ustawiony.",
   "startrader.map.jump_zone": "Strefa zakazu skoku",
   "startrader.map.war": "{a} w stanie wojny z {b}",

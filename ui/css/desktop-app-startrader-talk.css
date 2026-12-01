@@ -246,6 +246,11 @@
     color: var(--stt-g-accent);
 }
 
+.stt-app .stt-cantina__refresh {
+    margin-right: auto;
+    opacity: .85;
+}
+
 .stt-app .stt-cantina__tabs {
     display: flex;
     gap: 8px;

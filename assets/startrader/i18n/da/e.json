@@ -47,6 +47,7 @@
   "startrader.sim.travel.fallback": "Hurtigrejse er ikke sikker her. Autopiloten overtager.",
   "startrader.sim.travel.cancel": "Hurtigrejse afbrudt.",
   "startrader.sim.travel.enc.pirate": "Opbragt: pirater!",
+  "startrader.sim.travel.enc.pirate_attack": "Pirater angriber!",
   "startrader.sim.travel.enc.police": "Politikontrol",
   "startrader.sim.travel.enc.trader": "En handelsmand kalder på dig",
   "startrader.sim.travel.enc.distress": "Nødkald",

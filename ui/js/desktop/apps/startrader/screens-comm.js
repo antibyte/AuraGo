@@ -28,6 +28,11 @@
         return Math.max(0, Math.min(len | 0, n));
     }
 
+    // Face-to-face port talks end a conversation; a hail over the radio ends a transmission.
+    function endKey(convo) {
+        return convo && convo.kind === 'port' ? 'startrader.comm.end_port' : 'startrader.comm.end';
+    }
+
     function choiceForKey(choices, key) {
         const list = Array.isArray(choices) ? choices.slice(0, MAX_CHOICES) : [];
         if (typeof key === 'string' && /^[1-6]$/.test(key)) {
@@ -355,6 +360,8 @@
             const c = st.convo;
             const sender = senderName(c);
             titleEl.textContent = sender;
+            const endLabel = endBtn.querySelector('.stt-btn__label');
+            if (endLabel) endLabel.textContent = t(endKey(c));
             subEl.textContent = st.sim
                 ? fill('startrader.comm.hail_from', { name: sender })
                 : fill('startrader.comm.port_with', { name: sender });
@@ -458,5 +465,5 @@
         };
     }
 
-    ST.screens.comm = { create: create, revealCount: revealCount, choiceForKey: choiceForKey, tabTarget: tabTarget };
+    ST.screens.comm = { create: create, endKey: endKey, revealCount: revealCount, choiceForKey: choiceForKey, tabTarget: tabTarget };
 })(typeof window !== 'undefined' ? window : globalThis);

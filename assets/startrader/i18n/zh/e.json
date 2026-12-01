@@ -47,6 +47,7 @@
   "startrader.sim.travel.fallback": "这里快速旅行不安全。由自动驾驶接管。",
   "startrader.sim.travel.cancel": "快速旅行已取消。",
   "startrader.sim.travel.enc.pirate": "遭到拦截：海盗！",
+  "startrader.sim.travel.enc.pirate_attack": "海盗发起攻击！",
   "startrader.sim.travel.enc.police": "警方扫描",
   "startrader.sim.travel.enc.trader": "一名商人正在呼叫你",
   "startrader.sim.travel.enc.distress": "求救信号",

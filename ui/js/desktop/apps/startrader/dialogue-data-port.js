@@ -8,7 +8,7 @@
     const OK = { if: { var: 'lastOk' } };
     const NOT_OK = { if: { not: { var: 'lastOk' } } };
     const RUMOUR_HINTS = [{ ok: { credits: 'drink' }, name: 'no_credits' }, { ok: { var: 'rumoursLeft' }, name: 'no_rumours' }];
-    const BYE = choice('bye', { text: 'c.bye', to: 'bye' });
+    const BYE = choice('bye', { text: 'c.bye_port', to: 'bye' });
 
     const bartender = {
         id: 'bartender', scene: null, vars: ['drink', 'rumoursLeft', 'rumour', 'shady', 'forgeAvail', 'forgeCost', 'forgeKey', 'forgeName'],
@@ -19,6 +19,14 @@
                 choices: [
                     choice('rumour', { enable: { var: 'rumoursLeft', credits: 'drink' }, hint: RUMOUR_HINTS, to: 'rumour' }),
                     choice('fixer', { enable: { var: 'shady' }, hint: 'not_shady', to: 'fixer' }),
+                    BYE
+                ]
+            }),
+            // The rumours topic of the cantina opens here: nothing is charged until the player picks the drink.
+            ask: node(1, {
+                params: ['drink'],
+                choices: [
+                    choice('rumour', { enable: { var: 'rumoursLeft', credits: 'drink' }, hint: RUMOUR_HINTS, to: 'rumour' }),
                     BYE
                 ]
             }),

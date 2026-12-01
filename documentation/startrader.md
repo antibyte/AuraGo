@@ -52,6 +52,8 @@ and `world.js` (difficulty):
 | Normal | `normal` | An escape pod, if fitted, saves the career: you wake up at the last port in your insured hull (same fittings, livery and name) or in a `sparrow`, and two days pass. Without a pod the ship is lost, and the autosave can be loaded if there is one |
 | Hard | `hard` | Iron man: no manual saves. An escape pod saves the career as on Normal. Without a pod a lost ship ends the career |
 
+The difficulty multipliers are data in `ST.simAi.PARAMS` (`sim-ai.js`, see Formulas). The new-career screen writes its difficulty lines from the same values (`screens-title.js`, `diffFacts`), so the text cannot drift from the rules.
+
 Trading values as the code has them (`economy.js`, `economy-trade.js`): the buy and sell spread is clamped
 between 2 % and 18 % (`SPREAD_MIN`, `SPREAD_MAX`), with the merchant's temper, the back room (+4 %) and the
 haggling result added before the clamp; the government tax (`TAX_CAP` 12 %) raises the buy price only.
@@ -75,7 +77,7 @@ The modules sort into areas. The header comment of each file gives its role.
 | Universe (DOM-free) | `galaxy`, `galaxy-layout`, `galaxy-attrs`, `galaxy-routes`, `factions`, `diplomacy`, `course`, `planet-pixels` | Galaxies, systems and dockables, jump rules and the route planner, factions and pirate clans, the 10-day diplomacy epochs, course planning, planet maps |
 | Economy and people (DOM-free) | `ships`, `economy`, `economy-trade`, `events`, `npc`, `player`, `player-services` | Ship state and fittings, markets and prices, haggling, events and news, merchants and officials, credits, cargo, reputation, ranks, shipyard and outfitter services |
 | Law, missions, dialogue (DOM-free) | `law`, `missions-data`, `missions-gen`, `missions`, `missions-spawn`, `dialogue-data`, `dialogue-data-port`, `dialogue-vars`, `dialogue` | Crimes, status and fines, bounties, marques, contraband scans; mission templates, boards and tracking; hail trees and port talks and their engine |
-| Simulation (DOM-free) | `sim`, `sim-services`, `sim-flight`, `sim-weapons`, `sim-weapons-hit`, `sim-ai`, `sim-ai-roles`, `sim-traffic`, `sim-hails` | The flight simulation at 60 Hz: bodies, ships, flight model, cruise, autopilot, jumps and docking; the player's own actions (hail, call for help, board, cloak); weapons and damage; AI states and roles; traffic; hails and their outcomes |
+| Simulation (DOM-free) | `sim`, `sim-services`, `sim-flight`, `sim-weapons`, `sim-weapons-hit`, `sim-ai`, `sim-ai-roles`, `sim-traffic`, `sim-hails`, `sim-travel` | The flight simulation at 60 Hz: bodies, ships, flight model, cruise, autopilot, jumps and docking; the player's own actions (hail, call for help, board, cloak); weapons and damage; AI states and roles; traffic; hails and their outcomes; quick-travel encounters and their rolls |
 | World and save (DOM-free) | `world`, `save`, `save-clamp` | Universe clock, launch, docking, jumps, death and summary; versioned export and import; validation of a loaded world |
 | Music and sound | `music-tracks` (DOM-free), `music` (host), `sfx-recipes`, `sfx`, `strudel-player` (frame only) | Strudel pattern templates, the frame host, the WebAudio effect recipes and their playback |
 | Art and models | `art`, `portraits`, `planet-art`, `ship-art`, `prop-art`, `models-props`, `models`, `ship-viewer` | The image atlas, character busts, planet textures, ship and prop pictures with liveries and the rules both views share (`ship-art.js`), the GLB cache and stand-ins, the shipyard turntable |
@@ -166,6 +168,23 @@ made with `{ strain: true }`. `sim-flight.js` then sets `sim.end.strain` when th
 `K.STRAIN_DMG` (0.3) times its hull points, times the share of the needed fuel that is missing, and the hull never
 falls below one point. The days are multiplied by `K.STRAIN_DAYS` (1.5). Only a lane hop can be strained.
 
+### Player-visible rules of the feedback round
+
+Where the rules that the player sees are computed and drawn:
+
+| Rule | Where |
+| --- | --- |
+| Trip gains and the trade journal | `player.js`: `tripGain`, `addTripGain`, `clearTrip`, `logTrade`; the flag is `world.flags.tripGain`, clamped to ±1 000 000 000 (`TRIP_CAP`). `screens-market.js` (`journal`) writes the log line and adds the gain after every trade. `screens-status.js` (`tripRow`) shows **This trip so far**. `screens-hub.js` (`launchShip`) clears it on a launch that goes ahead. |
+| Market quantity | `screens-market.js`: `maxQty` (Max buy, Sell all) only sets the quantity. `preferSide` records the side used last on the selected good and `sideNow` picks the stepper's side. Selecting another good resets both. |
+| Rumours and boards | `dialogue-vars.js`: `RUMOUR_MAX` (3 per port and day, stored as `flags['rumour.<dock>']` = `day:count`); the drink is charged only in `applyRumour`, when a rumour is bought. `missions-gen.js`: `BOARD_DAYS` (5) and `nextRefresh`, exported and read by `screens-cantina.js` for **New jobs in N days**. `missions.js`: `repOf`, exported as `ST.missions.repOf` and shown on the job cards. |
+| Pause rows | `flow.js`: `saveBlock` and `loadBlock` return the reason key (`startrader.pause.noSaveFlight`, `noSaveHard`, `noLoadHard`). `screens-menus.js` keeps both rows and shows the reason. |
+| Star map side panel | `screens-map-side.js`: gate and ship cards, the `pickable` world rows and port boxes (they call `selectBody`, with Enter and Space too), and `flyThere` (`setNav`, then `ST.sim.quickTravel`). `screens-map.js` shows **Fly there** in system mode, in flight, with a body selected. |
+| Target panel | `hud.js`: `writeIntent` fills the intent row (`startrader.hud.intent_*`, from the AI state (`wait`, an open hail, shows `intent_wait`), or the disabled timer with **Board [B]** while the boarding gap and speed allow it: `C.BOARD_GAP`, default 60, and `C.BOARD_SPEED`, default 30) and the threat row (`ST.simWeapons.dps` of the target against the player). A derelict or distress ship (`flags.derelict` or `flags.distress`) shows `startrader.hud.target_adrift` in place of the countdown. |
+| Police ion first | `sim-ai-roles.js`: `engage` sets `e.flags.ionFirst` when the target is a wanted or fugitive player. `sim-weapons.js` holds the non-ion weapons until the target is disabled. |
+| Hub header, footer and first step | `screens-hub.js`: the **Rep** badge (`ST.player.rep`), the security label, the tech tooltip, the hull bar, the bounty-claims line (`ST.player.unpaidClaims`, only when the port has an admin office) and `STEP_TAB`, which maps the `land` step to the map tab. The steps themselves are `ST.player.firstSteps` (`player-services.js`). |
+
+## Formulas
+
 ## Formulas
 
 The rules as the code computes them. Each entry names its function; the constants sit in the same file unless a path says otherwise.
@@ -184,6 +203,11 @@ The rules as the code computes them. Each entry names its function; the constant
 - **Roadside bribe** (`law.js`, `roadsideBribe`; `dialogue-data.js`, `bribeBranch`): offered at a scan by a major faction to an offender, to a wanted captain with a bounty of 10 000 or less, or to a clean captain carrying contraband. One attempt per faction per five-day window (`flags['bribe.scan.<faction>']`), set on success and on failure. A refused bribe is a `bribery` crime.
 - **War surcharges**: fuel x1.2 (`economy.js`, `fuelOf`); repair x1.25 (`player-services.js`, `perHpEffective`, on top of x1.2 without a shipyard and x0.9 at tech 7 and up); insurance x1.5 (`insuranceCost`).
 - **Notoriety** (`player.js`, `heat`, `addHeat`, `notoriety`; `law.js`, `HEAT`, `decay`): a counted crime (witnessed, or the victim survives) adds heat: piracy 4, murder 3, attack on police 3, assault 1. Other crimes add none. Heat falls by 1 every 10 days. Notoriety = `clamp(round(heat) + floor(open bounty / 1000), 0, 100)`. The Ship-tab effects are listed by `screens-status.js`, `notorietyEffects`: the pirate effect is a strength ratio in per cent (up to n / 2 per cent); the bluff, trader and police effects are percentage points.
+- **Difficulty multipliers** (`sim-ai.js`, `PARAMS`, exported as `ST.simAi.PARAMS`): `dmgMul` is 0.7 on Easy, 1 on Normal and 1.25 on Hard. It scales only the damage the player takes (`sim-weapons-hit.js`). `piratePop` is 0.7, 1 and 1.3 (the pirate target count in `sim-traffic.js`, `targets`). `scanMul` is 0.7, 1 and 1.5 (the scan chance in `sim-ai-roles.js`, `scanTrigger`). `fleeMul`, `pirateNerve` and `aimSigma` also differ by difficulty. The new-career lines use `dmgMul`, `piratePop` and `scanMul` only.
+- **Starter protection** (`sim.js`, `starterProtected`): true on Easy, or, while `sim.flags.starter` holds, during the first `C.STARTER_GRACE` (120 sim seconds) of each flight. `sim.flags.starter` is set at launch when the hull size is 1 and the career has fewer than 10 jumps (`sim.js`, the sim constructor). While it holds, pirate and hunter tiers are capped at 1 (`sim-traffic.js`, `tierFor`), the `marauder` hull and fittings above tier 1 are left out (`pirateChoice`), and quick travel has no raids. Separately, the quick-travel encounter chance is halved while `sim.flags.starter` holds and `sim.t` is below the grace (`sim-travel.js`, `chance`).
+- **Quick-travel raids** (`sim-travel.js`, `roll`; `T.RAID_SHARE` = 0.4): `raid` is the last draw of the `travel` stream, so the earlier draws keep their values. A pirate encounter with `raid` attacks at once (**Pirates attack!**); otherwise it pursues and makes its demand. Starter protection switches raids off (the pirate branch near line 265).
+- **Launch hull gate** (`screens-hub.js`, `launchShip`; `LAUNCH_HULL_MIN` = 0.5): below half the hull, a confirmation names the hull percentage and the repair price at this dock (`ST.player.prices(world, dock).repair`, with `ST.ships.repairCost` as the fallback). Declining keeps the ship docked and the trip record is not cleared.
+- **Diplomacy deeds** (`law.js`, `DEEDS`; `diplomacy.js`, `DEED_DELTA`): `marque_kill` −1, `privateer_done` −2, `envoy_done` +2. Rescue is not a deed. A rescue is settled on arrival by `sim-hails.js`, `rescueTick` (the reward, or the trap). Leaving the system drops a pending rescue.
 
 ## Model pack and manifest
 

@@ -404,6 +404,8 @@
   "startrader.log.death.dead": "Ditt skepp förstördes och du överlevde inte.",
   "startrader.log.death.gameover": "Ditt skepp förstördes. Det blev slutet på din bana.",
   "startrader.log.trade_big": "En stor affär slöts.",
+  "startrader.log.trade.buy": "Köpte {qty} {good} för {total}.",
+  "startrader.log.trade.sell": "Sålde {qty} {good} för {total} ({gain} jämfört med vad du betalade).",
   "startrader.log.reported": "Någon anmälde dina stulna varor till myndigheterna.",
   "startrader.haggle.better": "Köpmannen går med på ett bättre pris.",
   "startrader.haggle.same": "Köpmannen ger sig inte på priset.",

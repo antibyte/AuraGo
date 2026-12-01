@@ -47,6 +47,7 @@
   "startrader.sim.travel.fallback": "त्वरित यात्रा यहाँ सुरक्षित नहीं है। ऑटोपायलट कमान सँभालता है।",
   "startrader.sim.travel.cancel": "त्वरित यात्रा रद्द की गई।",
   "startrader.sim.travel.enc.pirate": "रोका गया: समुद्री लुटेरे!",
+  "startrader.sim.travel.enc.pirate_attack": "लुटेरे हमला कर रहे हैं!",
   "startrader.sim.travel.enc.police": "पुलिस जाँच",
   "startrader.sim.travel.enc.trader": "एक व्यापारी आपको पुकार रहा है",
   "startrader.sim.travel.enc.distress": "संकट संदेश",

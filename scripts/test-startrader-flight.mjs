@@ -848,6 +848,7 @@ await check('hud-event-fields', HUD, () => {
     only({ type: 'kill', id: 9, killer: 1, byPlayer: true, hull: 'corsair', name: 'Raider' }, 'startrader.hud.msg_kill{"name":"Raider"}', 'good');
     only({ type: 'kill', id: 9, killer: 1, byPlayer: false, hull: 'corsair' }, 'startrader.hud.msg_kill{"name":"startrader.hull.corsair.name"}', 'good');
     only({ type: 'kill', id: 9, killer: 0, byPlayer: true }, 'startrader.hud.msg_kill{"name":"startrader.hud.unknown"}', 'good');
+    only({ type: 'kill', id: 9, killer: 1, byPlayer: true, hull: 'corsair', name: 'Raider', bounty: 1200 }, 'startrader.hud.msg_kill_bounty{"name":"Raider","amount":{"cr":1200}}', 'good');
     none({ type: 'kill', id: 9, killer: 4, byPlayer: false, down: true, kind: 'bolt', by: 1 });
     none({ type: 'scoop', id: 3, by: 1, commodity: 'spices', qty: 4 });
     none({ type: 'scoop', id: 3, by: 7, commodity: 'spices', qty: 4 });
@@ -2025,6 +2026,8 @@ await check('flight-text-keys', ['assets/startrader/i18n/en/j.json', 'hud', 'inp
     family('hud.flag_', ['cruise', 'auto', 'mass', 'warp', 'cloak', 'jump', 'jump_idle']);
     family('hud.role_', ['trader', 'police', 'pirate', 'navy', 'hunter', 'civ']);
     family('hud.stance_', ['hostile', 'neutral', 'friendly']);
+    family('hud.', ['msg_kill_bounty', 'jump_charging', 'target_disabled', 'target_adrift', 'target_board', 'target_threat']);
+    family('hud.intent_', ['attack', 'fight', 'flee', 'loot', 'escort', 'patrol', 'trade', 'idle', 'wait']);
     family('input.', ['fire', 'fire2', 'target', 'hail', 'dock', 'jump', 'autopilot', 'cruise', 'map', 'view', 'board', 'pause', 'warp', 'sos', 'stick', 'pad']);
     // keys owned by neighbours are referenced, not defined here
     const foreign = [...used].filter((k) => k.startsWith('startrader.hud.bar_') === false && !(k in frag));
@@ -2320,6 +2323,70 @@ await check('hud-jump-prompt-and-rescue-slow', HUD, () => {
     sim.flags.rescueSlow = false;
     show();
     assert.equal(clear().hidden, true);
+    hud.dispose();
+});
+
+await check('hud-jump-charging-prompt', HUD, () => {
+    const env = makeEnv();
+    const { hud } = mkHud(env);
+    const sim = mkSim();
+    const world = mkWorld();
+    env.ST.sim.canJump = () => ({ ok: false, reason: 'charging', need: 0 });
+    env.ST.sim.landInfo = () => ({ kind: 'blocked', bodyId: 'g0-s0-b1', reason: 'charging', deny: null, auto: false });
+    env.ST.galaxy = { system: (seed, g, s) => ({ name: 'Vean' + s }), universe: () => ({ galaxies: [] }) };
+    const prompt = () => byClass(hud.root, 'stt-hud-land')[0];
+    sim.nav = { kind: 'jump', id: 3, x: 12400, y: 0 };
+    sim.jump = { charge: 1, toS: 3, gate: false, rate: 1 };
+    hud.update(sim, world, { now: 1000, events: [] });
+    assert.equal(prompt().hidden, false);
+    assert.equal(prompt().getAttribute('data-kind'), 'ready', 'the amber ready style');
+    assert.equal(prompt().textContent, 'startrader.hud.jump_charging{"name":"Vean3"}');
+    assert.equal(prompt().textContent.indexOf('land_blocked'), -1, 'never the body refusal');
+    hud.dispose();
+});
+
+await check('hud-target-intent-disabled-threat', HUD, () => {
+    const env = makeEnv();
+    const { hud } = mkHud(env);
+    const world = mkWorld();
+    const sim = mkSim();
+    env.ST.simWeapons = { dps: (e) => (e.id === 1 ? 12.4 : 30) };
+    const foe = mkEnt(5, { role: 'pirate', stance: 'hostile', hull: 'corsair', x: 1000, y: 0 });
+    sim.ents.push(foe);
+    sim.target = 5;
+    const panel = byClass(hud.root, 'stt-hud-target')[0];
+    const intent = () => byClass(panel, 'stt-hud-target-intent')[0].textContent;
+    let now = 0;
+    const show = () => { now += 100; hud.update(sim, world, { now, events: [] }); };
+    const cases = [['attack', 1, 'attack'], ['pursue', 1, 'attack'], ['attack', 7, 'fight'], ['flee', 0, 'flee'], ['loot', 0, 'loot'], ['escort', 1, 'escort'],
+        ['patrol', 0, 'patrol'], ['scan', 0, 'patrol'], ['travel', 0, 'idle'], ['wait', 0, 'wait']];
+    cases.forEach(([state, target, key]) => {
+        foe.ai = { state, target };
+        show();
+        assert.equal(intent(), 'startrader.hud.intent_' + key, state + '/' + target);
+    });
+    foe.role = 'trader';
+    foe.ai = { state: 'travel', target: 0 };
+    show();
+    assert.equal(intent(), 'startrader.hud.intent_trade');
+    assert.equal(byClass(panel, 'stt-hud-target-threat')[0].textContent, 'startrader.hud.target_threat{"theirs":"30","yours":"12"}');
+    foe.disabled = 11.2;
+    show();
+    assert.equal(intent(), 'startrader.hud.target_disabled{"s":"12"}', 'too far to board');
+    foe.x = 20;
+    foe.vx = 10;
+    show();
+    assert.equal(intent(), 'startrader.hud.target_disabled{"s":"12"} · startrader.hud.target_board');
+    foe.vx = 200;
+    show();
+    assert.equal(intent().indexOf('target_board'), -1, 'too fast to board');
+    // a derelict or a ship in distress drifts for good: no countdown, the boarding hint stays
+    foe.disabled = 1e9;
+    foe.flags = { derelict: true };
+    foe.x = 20;
+    foe.vx = 10;
+    show();
+    assert.equal(intent(), 'startrader.hud.target_adrift · startrader.hud.target_board', 'adrift, not a billion seconds');
     hud.dispose();
 });
 

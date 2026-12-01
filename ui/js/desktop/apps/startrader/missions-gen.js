@@ -658,6 +658,12 @@
         return offers;
     }
 
+    // Whole days (at least 1) until the boards are drawn anew: same window rule as board().
+    function nextRefresh(world) {
+        const day = Number(world && world.day) || 0;
+        return Math.max(1, Math.ceil((Math.floor(day / BOARD_DAYS) + 1) * BOARD_DAYS - day));
+    }
+
     // A one-off smuggling package from `dock` for the dialogue grant; null when no destination exists.
     // maxQty (optional) is the free hold space: the package never exceeds it.
     function packageFor(world, dock, rng, maxQty) {
@@ -668,6 +674,8 @@
     }
 
     ST.missionsGen = {
+        BOARD_DAYS: BOARD_DAYS,
+        nextRefresh: nextRefresh,
         board: board,
         nextStep: nextStep,
         playerStrength: playerStrength,

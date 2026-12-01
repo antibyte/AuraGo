@@ -80,5 +80,20 @@
   "startrader.hud.nav_jump_clear": "{dist}后可跳跃",
   "startrader.hud.nav_ship": "遇险船",
   "startrader.hud.nav_rescue_slow": "减速到{speed} u/s以下以接船员上船",
-  "startrader.hud.jump_ready": "跳跃 [J] · {name}"
+  "startrader.hud.jump_ready": "跳跃 [J] · {name}",
+  "startrader.hud.jump_charging": "跳跃充能中 · {name}",
+  "startrader.hud.msg_kill_bounty": "击毁{name}：获得 +{amount} 赏金。请到行政处领取。",
+  "startrader.hud.intent_attack": "正在攻击你",
+  "startrader.hud.intent_fight": "战斗中",
+  "startrader.hud.intent_flee": "逃跑中",
+  "startrader.hud.intent_loot": "掠夺中",
+  "startrader.hud.intent_escort": "护航中",
+  "startrader.hud.intent_patrol": "巡逻中",
+  "startrader.hud.intent_trade": "交易中",
+  "startrader.hud.intent_idle": "空闲",
+  "startrader.hud.intent_wait": "正在呼叫你",
+  "startrader.hud.target_disabled": "已瘫痪 {s} s",
+  "startrader.hud.target_adrift": "漂流中",
+  "startrader.hud.target_board": "登舰 [B]",
+  "startrader.hud.target_threat": "威胁：对方 {theirs} DPS，你 {yours} DPS"
 }

@@ -268,6 +268,15 @@
         return { name: name, seed: seed, errors: errors };
     }
 
+    // One line per difficulty, generated from the real parameters ST.simAi.PARAMS (sim-ai.js: dmgMul, piratePop, scanMul):
+    // { key, params } for fill(), or null while the parameters are not loaded (the line is then left out).
+    function diffFacts(d) {
+        const live = ST.simAi && ST.simAi.PARAMS ? ST.simAi.PARAMS[d] : null;
+        if (!live) return null;
+        const pct = function (name) { return Math.round(Math.abs((Number(live[name]) || 1) - 1) * 100); };
+        return { key: 'startrader.difficulty.' + d + '.facts', params: { dmg: pct('dmgMul'), pirates: pct('piratePop'), scan: pct('scanMul') } };
+    }
+
     function scenarioTable() {
         const k = ST.player && ST.player.K;
         return k && k.SCENARIOS ? k.SCENARIOS : {};
@@ -327,6 +336,7 @@
         const galaxyLine = el('p', { className: 'stt-newgame__galaxy' });
         const errorLine = el('p', { className: 'stt-newgame__error', attrs: { role: 'alert' } });
         const diffDesc = el('p', { className: 'stt-newgame__diffdesc' });
+        const diffFactsEl = el('p', { className: 'stt-newgame__difffacts' });
 
         const diff = kit.segmented({
             value: form.difficulty, labelKey: 'startrader.newgame.difficulty',
@@ -420,7 +430,11 @@
             if (ctx.sfx && typeof ctx.sfx.play === 'function') { try { ctx.sfx.play('click'); } catch (e) { /* optional */ } }
         }
 
-        function paintDiff() { diffDesc.textContent = t('startrader.difficulty.' + form.difficulty + '.desc'); }
+        function paintDiff() {
+            diffDesc.textContent = t('startrader.difficulty.' + form.difficulty + '.desc');
+            const f = diffFacts(form.difficulty);
+            diffFactsEl.textContent = f ? ctx.fill(f.key, f.params) : '';
+        }
 
         function current() { return validate({ name: nameInput.value, seed: seedInput.value }); }
 
@@ -485,7 +499,7 @@
                         radios
                     ]),
                     el('div', { className: 'stt-newgame__row' }, [
-                        el('div', { className: 'stt-newgame__diff' }, [diff.root, diffDesc]),
+                        el('div', { className: 'stt-newgame__diff' }, [diff.root, diffDesc, diffFactsEl]),
                         el('div', { className: 'stt-newgame__seed' }, [
                             el('label', { className: 'stt-field__label', text: t('startrader.newgame.seed'), attrs: { for: 'stt-ng-seed' } }),
                             el('div', { className: 'stt-newgame__seedrow' }, [seedInput, dice]),
@@ -546,6 +560,6 @@
 
     ST.screens.title = { create: createTitle };
     ST.screens.newgame = {
-        create: createNewgame, SCENARIOS: SCENARIOS, FALLBACK_HULLS: FALLBACK_HULLS, diceSeed: diceSeed, validate: validate
+        create: createNewgame, SCENARIOS: SCENARIOS, FALLBACK_HULLS: FALLBACK_HULLS, diceSeed: diceSeed, validate: validate, diffFacts: diffFacts
     };
 })(typeof window !== 'undefined' ? window : globalThis);

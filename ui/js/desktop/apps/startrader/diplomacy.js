@@ -10,7 +10,7 @@
         war: 0, ceasefire: 1, alliance: 2, allianceEnd: 3, front: 4, pact: 5, pactEnd: 6, incident: 7, claim: 8
     };
     const NEWS_ART = { war: 'war', front: 'battle', ceasefire: 'peace', alliance: 'peace', pact: 'peace' };
-    const DEED_DELTA = { marque_kill: -1, privateer_done: -2, envoy_done: 2, rescue: 1 };
+    const DEED_DELTA = { marque_kill: -1, privateer_done: -2, envoy_done: 2 };
     const DEED_CAP = 5;
     const CTX_CACHE = 3;
     const ctxCache = new Map();

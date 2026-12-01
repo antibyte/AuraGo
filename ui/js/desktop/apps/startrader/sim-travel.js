@@ -7,7 +7,7 @@
     const K = function () { return ST.sim.C; };
     const T = Object.freeze({
         SPOOL: 0.6, TRAVEL: 1.4, DROP: 0.5, STAND: 0.85, GATE_STAND: 350, MIN_TRIP: 2500, DROP_SPEED: 40,
-        ENC_MIN: 0.3, ENC_MAX: 0.7, CHANCE_BASE: 0.14, CHANCE_PER_SEC: 0.062, CHANCE_CAP: 0.5, CLEAR: 800
+        ENC_MIN: 0.3, ENC_MAX: 0.7, CHANCE_BASE: 0.14, CHANCE_PER_SEC: 0.062, CHANCE_CAP: 0.5, CLEAR: 800, RAID_SHARE: 0.4
     });
     const KINDS = Object.freeze(['pirate', 'police', 'trader', 'distress', 'derelict', 'hunter']);
     const DERELICT_HULLS = ['mule', 'packhorse', 'caravel'];
@@ -118,8 +118,10 @@
         const f = r.range(T.ENC_MIN, T.ENC_MAX);
         const pick = r.weighted(weights(sim, world), function (row) { return row[1]; });
         const kind = pick ? pick[0] : 'trader';
-        if (forced) return { enc: true, f: f, kind: KINDS.indexOf(forced) >= 0 ? forced : kind };
-        return { enc: hit, f: f, kind: hit ? kind : null };
+        // last draw of the stream (the earlier ones keep their values): 40 % of the pirates attack at once instead of demanding
+        const raid = r.next() < T.RAID_SHARE;
+        if (forced) return { enc: true, f: f, kind: KINDS.indexOf(forced) >= 0 ? forced : kind, raid: raid };
+        return { enc: hit, f: f, kind: hit ? kind : null, raid: raid };
     }
 
     // ---- spawning an encounter ---------------------------------------------------------------------------------------------
@@ -129,7 +131,7 @@
         return spec;
     }
 
-    function spawnEncounter(sim, world, kind) {
+    function spawnEncounter(sim, world, kind, raid) {
         const info = sim.info;
         let made = 0;
         H().withRng(sim, function (r) {
@@ -142,7 +144,8 @@
                 const n = info.danger >= 2 ? 2 : 1;
                 for (let i = 0; i < n; i++) {
                     const spec = nearSpec(ST.simTraffic.pirateSpec(sim, world, r, null), 1900 + 300 * i);
-                    spec.ai = { state: 'pursue', target: 1 }; // it always comes and makes its demand (a friend of the clan is passed by)
+                    // it comes and makes its demand (a friend of the clan is passed by); a raid opens fire at once, except under Easy protection
+                    spec.ai = { state: raid === true && !H().starterProtected(sim) ? 'attack' : 'pursue', target: 1 };
                     go(spec);
                 }
             } else if (kind === 'police') {
@@ -207,7 +210,7 @@
         const total = T.SPOOL + T.TRAVEL + T.DROP;
         sim.travel = {
             phase: 'spool', to: sim.nav.id, t: 0, total: total, from: { x: p.x, y: p.y }, at: { x: a.x, y: a.y },
-            heading: a.heading, trip: trip, enc: res.enc ? res.kind : null, f: res.f, dock: !!o.dock, arrive: { x: a.x, y: a.y }
+            heading: a.heading, trip: trip, enc: res.enc ? res.kind : null, raid: res.raid === true, f: res.f, dock: !!o.dock, arrive: { x: a.x, y: a.y }
         };
         ST.simFlight.dropCruise(sim, 'auto');
         if (sim.speed !== 1) ST.sim.setSpeed(sim, 1);
@@ -237,7 +240,7 @@
             const keep = { x: p.x, y: p.y };
             p.x = mid.x;
             p.y = mid.y;
-            if (spawnEncounter(sim, world, tv.enc)) {
+            if (spawnEncounter(sim, world, tv.enc, tv.raid)) {
                 kind = tv.enc;
                 x = mid.x;
                 y = mid.y;
@@ -259,7 +262,8 @@
         if (kind) {
             sim.flags.travelLastEnc = tv.trip;
             sim.flags.travelIntrAt = sim.t;
-            H().msg(sim, 'startrader.sim.travel.enc.' + kind, {}, kind === 'pirate' || kind === 'hunter' ? 'alert' : 'warn');
+            const attack = kind === 'pirate' && tv.raid === true && !H().starterProtected(sim);
+            H().msg(sim, 'startrader.sim.travel.enc.' + (attack ? 'pirate_attack' : kind), {}, kind === 'pirate' || kind === 'hunter' ? 'alert' : 'warn');
             // the captain's log: one line per encounter (what the encounter does after the hail is logged by the dialogue)
             if (world && Array.isArray(world.log) && ST.player && ST.player.log && ST.util && ST.util.text) {
                 ST.player.log(world, ST.util.text('startrader.sim.travel.log.' + kind, {}));

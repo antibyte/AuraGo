@@ -51,6 +51,7 @@
   "startrader.map.g_systems": "Συστήματα",
   "startrader.map.g_links": "Συνδέσεις πυλών προς",
   "startrader.map.set_nav": "Πλοήγηση",
+  "startrader.map.fly_there": "Πέτα εκεί",
   "startrader.map.nav_set": "Το σημείο πλοήγησης ορίστηκε.",
   "startrader.map.jump_zone": "Ζώνη απαγόρευσης άλματος",
   "startrader.map.war": "{a} σε πόλεμο με {b}",

@@ -404,6 +404,8 @@
   "startrader.log.death.dead": "आपका जहाज़ नष्ट हो गया और आप बच नहीं सके।",
   "startrader.log.death.gameover": "आपका जहाज़ नष्ट हो गया। यहीं आपके करियर का अंत हुआ।",
   "startrader.log.trade_big": "एक बड़ा सौदा पूरा हुआ।",
+  "startrader.log.trade.buy": "{total} में {qty} {good} ख़रीदे।",
+  "startrader.log.trade.sell": "{total} में {qty} {good} बेचे ({gain}, तुम्हारी ख़रीद क़ीमत के मुक़ाबले)।",
   "startrader.log.reported": "किसी ने आपके चोरी के माल की सूचना अधिकारियों को दे दी।",
   "startrader.haggle.better": "व्यापारी बेहतर दाम पर राज़ी हो गया।",
   "startrader.haggle.same": "व्यापारी दाम से टस से मस नहीं होता।",

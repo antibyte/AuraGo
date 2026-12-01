@@ -51,6 +51,7 @@
   "startrader.map.g_systems": "Systèmes",
   "startrader.map.g_links": "Portails vers",
   "startrader.map.set_nav": "Point nav.",
+  "startrader.map.fly_there": "Y aller",
   "startrader.map.nav_set": "Point de navigation fixé.",
   "startrader.map.jump_zone": "Zone sans saut",
   "startrader.map.war": "{a} en guerre contre {b}",

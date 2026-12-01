@@ -47,6 +47,7 @@
   "startrader.sim.travel.fallback": "Le voyage rapide n’est pas sûr ici. Le pilote automatique prend le relais.",
   "startrader.sim.travel.cancel": "Voyage rapide annulé.",
   "startrader.sim.travel.enc.pirate": "Interception : des pirates !",
+  "startrader.sim.travel.enc.pirate_attack": "Les pirates attaquent !",
   "startrader.sim.travel.enc.police": "Contrôle de police",
   "startrader.sim.travel.enc.trader": "Un marchand te hèle",
   "startrader.sim.travel.enc.distress": "Appel de détresse",

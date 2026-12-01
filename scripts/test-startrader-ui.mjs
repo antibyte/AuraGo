@@ -669,6 +669,20 @@ await run('flow-death-difficulties', REAL_FILES, async () => {
     }
 });
 
+await run('flow-death-clears-trip', REAL_FILES, async () => {
+    const h = stubHarness({ real: true });
+    await h.flow.debug.newGame({ difficulty: 'hard' });
+    h.flow.debug.launch();
+    await settleN();
+    await killPlayer(h);
+    await settleN();
+    const world = h.flow.state().world;
+    assert.equal(h.flow.state().state, 'end');
+    h.ST.player.addTripGain(world, 400);
+    h.flow.actions.continueAfterDeath();
+    assert.equal(h.ST.player.tripGain(world), 0, 'the trip result does not survive the death');
+});
+
 await run('flow-hard-checkpoint', REAL_FILES, async () => {
     const a = stubHarness({ real: true });
     await a.flow.debug.newGame({ difficulty: 'hard' });

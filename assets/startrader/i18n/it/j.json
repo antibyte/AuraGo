@@ -80,5 +80,20 @@
   "startrader.hud.nav_jump_clear": "Salto libero tra {dist}",
   "startrader.hud.nav_ship": "Nave in avaria",
   "startrader.hud.nav_rescue_slow": "Rallenta sotto {speed} u/s per imbarcare l'equipaggio",
-  "startrader.hud.jump_ready": "SALTO [J] · {name}"
+  "startrader.hud.jump_ready": "SALTO [J] · {name}",
+  "startrader.hud.jump_charging": "SALTO IN CARICA · {name}",
+  "startrader.hud.msg_kill_bounty": "{name} distrutto: +{amount} di taglia. Riscuotila in un ufficio amministrativo.",
+  "startrader.hud.intent_attack": "Ti attacca",
+  "startrader.hud.intent_fight": "In combattimento",
+  "startrader.hud.intent_flee": "In fuga",
+  "startrader.hud.intent_loot": "Saccheggia",
+  "startrader.hud.intent_escort": "Scorta",
+  "startrader.hud.intent_patrol": "In pattuglia",
+  "startrader.hud.intent_trade": "Commercia",
+  "startrader.hud.intent_idle": "Inattivo",
+  "startrader.hud.intent_wait": "Ti chiama",
+  "startrader.hud.target_disabled": "DISABILITATO {s} s",
+  "startrader.hud.target_adrift": "ALLA DERIVA",
+  "startrader.hud.target_board": "Abborda [B]",
+  "startrader.hud.target_threat": "Minaccia: {theirs} DPS contro i tuoi {yours} DPS"
 }

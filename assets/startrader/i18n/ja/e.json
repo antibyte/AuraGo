@@ -47,6 +47,7 @@
   "startrader.sim.travel.fallback": "ここではクイックトラベルは安全ではありません。オートパイロットが引き継ぎます。",
   "startrader.sim.travel.cancel": "クイックトラベルを中止しました。",
   "startrader.sim.travel.enc.pirate": "拿捕された：海賊だ！",
+  "startrader.sim.travel.enc.pirate_attack": "海賊が攻撃してきた！",
   "startrader.sim.travel.enc.police": "警察の検問",
   "startrader.sim.travel.enc.trader": "商人が呼びかけています",
   "startrader.sim.travel.enc.distress": "遭難信号",

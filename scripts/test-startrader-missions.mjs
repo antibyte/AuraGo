@@ -756,10 +756,10 @@ await check('missions-deeds', () => {
         assert.equal(calls.length, 1);
         // the adapter forwards every deed; the epoch cap belongs to diplomacy
         const w3 = worldWith('sparrow');
-        ST.law.deed(w3, 'rescue', MAJORS[0], MAJORS[1]);
-        ST.law.deed(w3, 'rescue', MAJORS[0], MAJORS[1]);
-        ST.law.deed(w3, 'rescue', MAJORS[0], MAJORS[1]);
-        assert.equal(calls.filter((c) => c[0] === 'rescue').length, 3);
+        ST.law.deed(w3, 'marque_kill', MAJORS[0], MAJORS[1]);
+        ST.law.deed(w3, 'marque_kill', MAJORS[0], MAJORS[1]);
+        ST.law.deed(w3, 'marque_kill', MAJORS[0], MAJORS[1]);
+        assert.equal(calls.filter((c) => c[0] === 'marque_kill').length, 3);
         assert.equal(pairs.get([MAJORS[0], MAJORS[1]].sort().join('|')), 5, 'the stub cap holds');
     } finally { ST.diplomacy.deed = real; }
 });
@@ -2524,6 +2524,92 @@ await check('polish-blockade-destinations-never-refuse', () => {
         }
     }
     assert.ok(seen > 0, 'blockade offers were checked: ' + seen);
+});
+
+// ---- feedback round: cantina rumours, end label, collateral, board refresh ----
+const STX = loadCore(['screens-cantina', 'screens-comm']);
+const EN_G2 = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'assets/startrader/i18n/en/g2.json'), 'utf8'));
+const fillText = (txt, params) => txt.replace(/\{(\w+)\}/g,(m, k) => (k in params ? String(params[k] && typeof params[k] === 'object' ? Object.values(params[k])[0] : params[k]) : m));
+
+await check('cantina-rumour-is-a-choice', () => {
+    const w = dWorld();
+    const dock = dockById(w.loc.dock);
+    const credits0 = w.player.credits;
+    const convo = ST.dialogue.portTalk(w, dock, 'bartender', 'ask');
+    assert.equal(convo.node, 'ask', 'the rumours topic opens the question');
+    assert.equal(w.player.credits, credits0, 'opening the conversation charges nothing');
+    assert.equal(w.flags['rumour.' + dock.id], undefined, 'no rumour is used up by opening');
+    const pick = convo.choices.find((c) => c.id === 'rumour');
+    assert.ok(pick && pick.enabled, 'the drink is a choice');
+    assert.equal(STX.dialogueVars.drinkCost(dock), convo.vars.drink);
+    assert.ok(EN_D['startrader.port.bartender.ask.c.rumour'].includes('{drink}') && EN_D['startrader.port.bartender.greet.c.rumour'].includes('{drink}'));
+    assert.equal(EN_D['startrader.port.bartender.ask.c.rumour'], 'Buy a drink for a rumour ({drink})');
+    ST.dialogue.choose(w, null, convo, 'rumour');
+    assert.equal(credits0 - w.player.credits, convo.vars.drink, 'the choice pays the drink');
+    assert.equal(w.flags['rumour.' + dock.id], Math.floor(w.day) + ':1');
+    // the daily limit stays: three rumours, then the choice is locked
+    let n = 1;
+    while (convo.choices.find((c) => c.id === 'more' && c.enabled)) { ST.dialogue.choose(w, null, convo, 'more'); n += 1; assert.ok(n <= 3); }
+    const again = ST.dialogue.portTalk(w, dock, 'bartender', 'ask');
+    if (n >= 3) assert.equal(again.choices.find((c) => c.id === 'rumour').enabled, false, 'daily limit');
+    assert.equal(ST.dialogue.validate().length, 0, 'the tree validates');
+    const keys = ST.dialogue.textKeys();
+    assert.ok(keys.includes('startrader.port.bartender.ask') && keys.includes('startrader.port.bartender.ask.c.rumour') && keys.includes('startrader.dlg.c.bye_port'));
+    keys.filter((k) => k.startsWith('startrader.port.bartender.') || k === 'startrader.dlg.c.bye_port').forEach((k) => assert.ok(k in EN_D, 'text for ' + k));
+});
+
+await check('comm-end-label-by-kind', () => {
+    const C = STX.screens.comm;
+    assert.equal(C.endKey({ kind: 'port' }), 'startrader.comm.end_port');
+    assert.equal(C.endKey({ kind: 'hail' }), 'startrader.comm.end');
+    assert.equal(C.endKey(null), 'startrader.comm.end');
+    assert.equal(EN_G2['startrader.comm.end'], 'End transmission');
+    assert.equal(EN_G2['startrader.comm.end_port'], 'End conversation');
+    assert.equal(EN_D['startrader.dlg.c.bye_port'], 'End conversation');
+    const w = dWorld();
+    const port = ST.dialogue.portTalk(w, dockById(w.loc.dock), 'bartender', 'greet');
+    assert.equal(C.endKey(port), 'startrader.comm.end_port');
+    assert.equal(port.choices.find((c) => c.id === 'bye').text.key, 'startrader.dlg.c.bye_port');
+});
+
+await check('cantina-collateral-and-abandon-text', () => {
+    const w = worldWith('sparrow');
+    const f = findOffer(w, (m) => m.data.collateral > 0);
+    assert.ok(f, 'an offer with collateral');
+    const c = STX.screens.cantina.card(w, f.mission);
+    assert.equal(c.view.collateral, f.mission.data.collateral);
+    const info = STX.screens.cantina.abandonInfo(w, c);
+    assert.equal(info.key, 'startrader.cantina.abandon_body');
+    const rep = ST.missions.repOf(f.mission);
+    assert.equal(info.params.rep, Math.abs(rep.fail));
+    assert.equal(info.params.amount.cr, f.mission.data.collateral);
+    const faction = ST.factions.get(w.seed, f.mission.faction);
+    assert.equal(info.params.faction, faction.name);
+    const said = fillText(EN_G2[info.key], Object.assign({ title: 'X' }, info.params));
+    assert.equal(said, 'Abandon X? You forfeit the collateral of ' + f.mission.data.collateral + ' and lose ' + Math.abs(rep.fail) + ' reputation with ' + faction.name + '.');
+    const free = findOffer(worldWith('sparrow'), (m) => !(m.data.collateral > 0));
+    assert.ok(free, 'an offer without collateral');
+    const cf = STX.screens.cantina.card(worldWith('sparrow'), free.mission);
+    assert.equal(STX.screens.cantina.abandonInfo(worldWith('sparrow'), cf).key, 'startrader.cantina.abandon_body_free');
+    assert.equal(EN_G2['startrader.cantina.abandon_body_free'], 'Abandon {title}? You lose {rep} reputation with {faction}.');
+});
+
+await check('board-refresh-days', () => {
+    const N = ST.missionsGen.nextRefresh;
+    const B = ST.missionsGen.BOARD_DAYS;
+    assert.equal(B, 5);
+    [[0, 5], [1, 4], [4, 1], [4.2, 1], [5, 5], [7, 3], [9.9, 1], [10, 5]].forEach(([day, want]) => assert.equal(N({ day }), want, 'day ' + day));
+    const w = worldWith('sparrow');
+    w.day = 12.5;
+    const dock = SERVICED.find((d) => d.services.cantina);
+    const before = ST.missions.board(w, dock).map((m) => m.id);
+    w.day = 14.99;
+    assert.deepEqual(ST.missions.board(w, dock).map((m) => m.id), before, 'still the same board on the last day');
+    assert.equal(N(w), 1, 'the last day shows 1 d');
+    w.day = 15;
+    assert.notDeepEqual(ST.missions.board(w, dock).map((m) => m.id), before, 'a new board after the countdown');
+    assert.equal(EN_G2['startrader.cantina.refresh'], 'New jobs in {days}');
+    assert.equal(STX.screens.cantina.refreshDays({ day: 7 }), 3);
 });
 
 summary();

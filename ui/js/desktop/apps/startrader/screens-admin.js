@@ -145,7 +145,7 @@
         const active = until > 0 && until >= world.day;
         const forgeKey = owner ? owner.key : null;
         const quote = ST.law.forgeQuote ? (ST.law.forgeQuote(world, dock, forgeKey) || {}) : {};
-        const claims = Object.keys(player.claims || {}).reduce(function (sum, k) { return sum + (player.claims[k] | 0); }, 0);
+        const claims = ST.law.payableClaims ? ST.law.payableClaims(world, dock) : 0;
         return {
             owner: owner,
             official: official(world, dock),

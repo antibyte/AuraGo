@@ -347,7 +347,7 @@
         const known = V().COMMON.concat(t.vars || [], ['lastOk', 'scanned']);
         const reach = new Set();
         const queue = (t.start || []).map(function (s) { return s.to; });
-        if (entry.port) Object.keys(t.nodes).forEach(function (n) { if (n === 'greet' || n === 'rumour') queue.push(n); });
+        if (entry.port) Object.keys(t.nodes).forEach(function (n) { if (n === 'greet' || n === 'rumour' || n === 'ask') queue.push(n); });
         while (queue.length) {
             const n = queue.pop();
             if (reach.has(n)) continue;

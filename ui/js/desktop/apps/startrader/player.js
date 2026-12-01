@@ -339,8 +339,77 @@
         stats[stat] = stat === 'profit' ? stats[stat] + d : Math.max(0, stats[stat] + d);
     }
 
+    // ---- trade journal: the log line of a trade and the realised gain of the current trip ------------
+
+    const TRIP_CAP = 1000000000;
+
+    // The gain of the sales since the last launch (flags.tripGain; absent in old saves: 0).
+    function tripGain(world) {
+        const v = world && world.flags ? Number(world.flags.tripGain) : 0;
+        return Number.isFinite(v) ? Math.round(v) : 0;
+    }
+
+    function addTripGain(world, gain) {
+        const d = Math.round(Number(gain));
+        if (!world || !world.flags || !Number.isFinite(d)) return tripGain(world);
+        const next = ST.util.clamp(tripGain(world) + d, -TRIP_CAP, TRIP_CAP);
+        if (next === 0) delete world.flags.tripGain; else world.flags.tripGain = next;
+        return next;
+    }
+
+    function clearTrip(world) {
+        if (world && world.flags) delete world.flags.tripGain;
+    }
+
+    // One captain's log line per trade: what changed hands and, on a sale, the gain against the price paid.
+    // gainRef is the already formatted gain (a text reference or a string).
+    function logTrade(world, side, goodId, qty, total, gainRef) {
+        if (!world || (side !== 'buy' && side !== 'sell')) return;
+        log(world, {
+            key: 'startrader.log.trade.' + side,
+            params: { qty: { qty: qty }, good: { commodity: goodId }, total: { cr: total }, gain: gainRef === undefined ? '' : gainRef }
+        });
+    }
+
+    // Unpaid bounty claims of the captain (all factions), in credits.
+    function unpaidClaims(world) {
+        const claims = world && world.player && world.player.claims;
+        if (!claims || typeof claims !== 'object') return 0;
+        let sum = 0;
+        Object.keys(claims).forEach(function (k) {
+            const n = Math.round(Number(claims[k]));
+            if (Number.isFinite(n) && n > 0) sum += n;
+        });
+        return sum;
+    }
+
+    // What abandoning a mission costs, read from the mission data (the same numbers missions.js applies when it fails a job):
+    // { rep: reputation points lost (positive), collateral: credits forfeited, faction: the issuing faction key }.
+    function abandonCost(world, mission) {
+        if (!mission) return { rep: 0, collateral: 0, faction: '' };
+        let rule = null;
+        try {
+            rule = ST.missions && typeof ST.missions.repOf === 'function' ? ST.missions.repOf(mission) : null;
+        } catch (err) {
+            rule = null;
+        }
+        const fail = rule ? Number(rule.fail) : 0;
+        const coll = Math.round(Number(mission.data && mission.data.collateral));
+        return {
+            rep: Number.isFinite(fail) ? Math.abs(fail) : 0,
+            collateral: Number.isFinite(coll) && coll > 0 ? coll : 0,
+            faction: mission.faction || ''
+        };
+    }
+
     ST.player = {
         K: K,
+        tripGain: tripGain,
+        addTripGain: addTripGain,
+        clearTrip: clearTrip,
+        logTrade: logTrade,
+        unpaidClaims: unpaidClaims,
+        abandonCost: abandonCost,
         SCENARIOS: SCENARIOS,
         isScenario: isScenario,
         cleanName: cleanName,

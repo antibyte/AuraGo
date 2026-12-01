@@ -47,6 +47,7 @@
   "startrader.sim.travel.fallback": "Rychlý přesun tu není bezpečný. Řízení převzal autopilot.",
   "startrader.sim.travel.cancel": "Rychlý přesun zrušen.",
   "startrader.sim.travel.enc.pirate": "Zadrženi: piráti!",
+  "startrader.sim.travel.enc.pirate_attack": "Piráti útočí!",
   "startrader.sim.travel.enc.police": "Policejní kontrola",
   "startrader.sim.travel.enc.trader": "Obchodník tě volá",
   "startrader.sim.travel.enc.distress": "Nouzové volání",

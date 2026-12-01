@@ -6,6 +6,8 @@
 
     const SECTIONS = ['ship', 'cargo', 'missions', 'news', 'log', 'ranks'];
     const SLOTS = ['primary', 'secondary', 'turret', 'utility'];
+    // Credits marks on the charter bar.
+    const MILESTONES = [1000000, 5000000, 15000000, 25000000];
     const CAREER = ['profit', 'trades', 'jumps', 'kills', 'piracy', 'bounties', 'missions', 'days', 'distance'];
     const TIP_KEYS = {
         buy: 'startrader.status.goals_tip_buy', plan: 'startrader.status.goals_tip_plan',
@@ -166,6 +168,16 @@
             ]);
         }
 
+        // The realised gain of the sales since the last launch (nothing before the first sale of a trip).
+        function tripRow(world) {
+            const gain = ST.player.tripGain(world);
+            if (gain === 0) return null;
+            return h('div', { className: ['stt-status-kv', 'stt-status-trip', gain > 0 ? 'stt-ok' : 'stt-warn'], attrs: { 'data-trip': String(gain) } }, [
+                h('span', { className: 'stt-status-kv__k', text: ctx.t('startrader.status.trip') }),
+                h('span', { className: 'stt-status-kv__v', text: ctx.fill('startrader.fmt.credits', { n: ctx.fmt.signed(gain) }) })
+            ]);
+        }
+
         // the captain's goals: the first steps, the tips switch, the long goal and the charter conditions
         function goalsCard(world) {
             const mark = function (ok) { return String.fromCodePoint(ok ? 0x2713 : 0x25cb); };
@@ -195,6 +207,16 @@
             const credits = world.player.credits || 0;
             const fillBar = h('div', { className: 'stt-g-bar__fill' });
             fillBar.style.width = Math.round(Math.max(0, Math.min(1, credits / goal)) * 1000) / 10 + '%';
+            // milestones on the bar (the amounts at or above the goal would sit on its end and are left out)
+            const ticks = MILESTONES.filter(function (m) { return m < goal; }).map(function (m) {
+                const tick = h('i', {
+                    className: ['stt-g-bar__tick', credits >= m ? 'stt-on' : null],
+                    attrs: { 'data-milestone': String(m), title: ctx.fmt.creditsShort(m), 'aria-hidden': 'true' }
+                });
+                tick.style.left = Math.round(m / goal * 1000) / 10 + '%';
+                return tick;
+            });
+            const shipValue = ST.ships.value(world.player.ship) || 0;
             const dock = ST.player.charterDock(world);
             const checks = dock ? ST.player.charterChecks(world, dock) : [];
             const conds = checks.map(function (c) {
@@ -212,8 +234,9 @@
                     h('ul', { className: 'stt-status-steps' }, stepRows),
                     h('div', { className: 'stt-status-goal' }, [
                         h('p', { className: 'stt-status-goal__name', text: ctx.fill('startrader.status.goals_charter', { cr: { cr: goal } }) }),
-                        h('div', { className: 'stt-g-bar', attrs: { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(goal), 'aria-valuenow': String(credits) } }, [fillBar]),
+                        h('div', { className: 'stt-g-bar', attrs: { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(goal), 'aria-valuenow': String(credits) } }, [fillBar].concat(ticks)),
                         h('p', { className: 'stt-status-goal__val', text: ctx.fill('startrader.status.of', { cur: ctx.fmt.num(credits), max: ctx.fmt.num(goal) }) }),
+                        h('p', { className: 'stt-status-goal__val stt-status-goal__total', text: ctx.fill('startrader.status.goals_total', { cr: { cr: credits + shipValue } }) }),
                         h('ul', { className: 'stt-status-steps' }, conds)
                     ])
                 ])
@@ -250,6 +273,7 @@
                 h('div', { className: 'stt-status-hero' }, [heroBox, plate]),
                 h('div', { className: 'stt-status-facts' }, [
                     kv('startrader.status.ship_value', ctx.fmt.credits(ST.ships.value(ship))),
+                    tripRow(world),
                     h('div', { className: ['stt-status-kv', insured ? 'stt-ok' : 'stt-warn'] }, [
                         h('span', { className: 'stt-status-kv__k', text: ctx.t('startrader.status.insurance') }),
                         h('span', { className: 'stt-status-kv__v', text: insured ? ctx.fill('startrader.status.insured', { date: dateText(ins) }) : ctx.t('startrader.status.uninsured') })
@@ -423,7 +447,11 @@
         function abandon(card, title) {
             if (state.busy) return;
             state.busy = true;
-            g.confirm(ctx, 'startrader.status.abandon', ctx.fill('startrader.status.abandon_body', { title: title }), { danger: true }).then(function (ok) {
+            // the cost, as missions.js applies it when a job fails: the collateral is forfeited, the issuer's reputation falls
+            const cost = ST.player.abandonCost(ctx.world(), card.mission);
+            const bodyKey = cost.collateral > 0 ? 'startrader.status.abandon_body_collateral' : 'startrader.status.abandon_body';
+            const bodyText = ctx.fill(bodyKey, { title: title, amount: { cr: cost.collateral }, rep: cost.rep, faction: { faction: cost.faction } });
+            g.confirm(ctx, 'startrader.status.abandon', bodyText, { danger: true }).then(function (ok) {
                 state.busy = false;
                 if (!ok || !state.shown || signal.aborted) return;
                 const w = ctx.world();

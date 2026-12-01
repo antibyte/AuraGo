@@ -911,6 +911,51 @@ await check('h-screen-smoke', async () => {
     assert.equal(find('stt-map__paused')[0].hidden, false, 'paused badge in space');
     assert.equal(mv.state().mode, 'system');
     const body = galaxy.systems[0].bodies[0];
+    // the worlds list and the port cards select their body like the icon on the canvas (same path), with keyboard focus
+    const picks = find('stt-map__pick');
+    assert.ok(picks.length >= 2, 'rows and port cards are pickable');
+    assert.equal(picks[0].getAttribute('role'), 'button');
+    assert.equal(picks[0].getAttribute('tabindex'), '0');
+    assert.equal(buttonByText(dict['startrader.map.set_nav']), undefined, 'no body is selected yet');
+    click(picks[0]);
+    assert.ok(text(side()).includes(body.name), 'the body card of the row');
+    assert.ok(buttonByText(dict['startrader.map.set_nav']) && buttonByText(dict['startrader.map.fly_there']), 'set nav and fly there in flight');
+    mvOpts.onSelect({ kind: 'system', g, s: 0 }, false);
+    const keyed = find('stt-map__pick')[0];
+    keyed.dispatch('keydown', { type: 'keydown', key: 'Enter', preventDefault() {}, target: keyed });
+    assert.ok(text(side()).includes(body.name), 'Enter selects too');
+    const dockBody = galaxy.systems[0].bodies.find((b) => b.dock);
+    if (dockBody) {
+        mvOpts.onSelect({ kind: 'system', g, s: 0 }, false);
+        const card = find('stt-map__dock')[0];
+        assert.ok(card.has('stt-map__pick'), 'the port card is pickable');
+        click(card);
+        assert.ok(text(side()).includes(dockBody.name), 'the port card selects its body');
+    }
+    // fly there: nav set, then quick travel at once; a refusal is shown with its reason
+    mvOpts.onSelect({ kind: 'body', g, s: 0, bodyId: body.id }, false);
+    const realQuick = ST.sim.quickTravel;
+    const asked = [];
+    try {
+        ST.sim.quickTravel = (s, w) => { asked.push([s, w]); return { ok: true, reason: null, fallback: false }; };
+        const before = calls.nav.length;
+        const backs = calls.back;
+        click(buttonByText(dict['startrader.map.fly_there']));
+        await new Promise((r) => setTimeout(r, 0));
+        assert.equal(calls.nav.length, before + 1, 'fly there sets the nav point');
+        assert.equal(calls.nav[before].id, body.id);
+        assert.equal(asked.length, 1, 'and requests quick travel');
+        assert.equal(calls.back, backs + 1, 'the map closes to show the flight');
+        mvOpts.onSelect({ kind: 'body', g, s: 0, bodyId: body.id }, false);
+        ST.sim.quickTravel = () => ({ ok: false, reason: 'hostiles', fallback: false });
+        const t0 = toasts.length;
+        click(buttonByText(dict['startrader.map.fly_there']));
+        await new Promise((r) => setTimeout(r, 0));
+        assert.equal(toasts.length, t0 + 1, 'a refusal is shown');
+        assert.equal(toasts[t0][1], 'warn');
+        assert.equal(calls.back, backs + 1, 'the map stays open on a refusal');
+    } finally { ST.sim.quickTravel = realQuick; }
+    calls.back = 0;
     mvOpts.onSelect({ kind: 'body', g, s: 0, bodyId: body.id }, false);
     assert.ok(text(side()).includes(body.name));
     const nav = buttonByText(dict['startrader.map.set_nav']);

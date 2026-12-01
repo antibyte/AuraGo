@@ -80,5 +80,20 @@
   "startrader.hud.nav_jump_clear": "Fri til spring om {dist}",
   "startrader.hud.nav_ship": "Havareret skib",
   "startrader.hud.nav_rescue_slow": "Sænk farten under {speed} u/s for at tage besætningen om bord",
-  "startrader.hud.jump_ready": "SPRING [J] · {name}"
+  "startrader.hud.jump_ready": "SPRING [J] · {name}",
+  "startrader.hud.jump_charging": "SPRING LADER · {name}",
+  "startrader.hud.msg_kill_bounty": "{name} ødelagt: +{amount} dusørkrav. Hæv det på et forvaltningskontor.",
+  "startrader.hud.intent_attack": "Angriber dig",
+  "startrader.hud.intent_fight": "I kamp",
+  "startrader.hud.intent_flee": "Flygter",
+  "startrader.hud.intent_loot": "Plyndrer",
+  "startrader.hud.intent_escort": "Eskorterer",
+  "startrader.hud.intent_patrol": "Patruljerer",
+  "startrader.hud.intent_trade": "Handler",
+  "startrader.hud.intent_idle": "Passiv",
+  "startrader.hud.intent_wait": "Kalder på dig",
+  "startrader.hud.target_disabled": "UDSAT FOR KAMP {s} s",
+  "startrader.hud.target_adrift": "DRIVER",
+  "startrader.hud.target_board": "Entre [B]",
+  "startrader.hud.target_threat": "Trussel: {theirs} DPS mod dine {yours} DPS"
 }

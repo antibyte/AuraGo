@@ -47,6 +47,7 @@
   "startrader.sim.travel.fallback": "Snelle reis is hier niet veilig. De automatische piloot neemt over.",
   "startrader.sim.travel.cancel": "Snelle reis geannuleerd.",
   "startrader.sim.travel.enc.pirate": "Onderschept: piraten!",
+  "startrader.sim.travel.enc.pirate_attack": "Piraten vallen aan!",
   "startrader.sim.travel.enc.police": "Politiecontrole",
   "startrader.sim.travel.enc.trader": "Een handelaar roept je op",
   "startrader.sim.travel.enc.distress": "Noodoproep",

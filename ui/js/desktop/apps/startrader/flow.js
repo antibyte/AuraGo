@@ -137,6 +137,17 @@
             return !running;
         }
 
+        // Why saving or loading is closed right now (a text key), or '' when it is open: the pause menu keeps both rows and says it.
+        function saveBlock() {
+            if (canSave() || !S.world) return '';
+            if (S.world.settings.difficulty === 'hard') return 'startrader.pause.noSaveHard';
+            return S.state === 'hub' ? '' : 'startrader.pause.noSaveFlight';
+        }
+
+        function loadBlock() {
+            return canLoad() ? '' : 'startrader.pause.noLoadHard';
+        }
+
         function autosave(reason) {
             S.autosaves.push(reason);
             if (S.autosaves.length > 20) S.autosaves.shift();
@@ -277,6 +288,7 @@
             const world = safe(() => ST.world.create({ seed: o.seed, name: o.name, scenario: o.scenario, difficulty: o.difficulty }), 'world');
             if (!world) return false;
             if (space) space.leaveSpace();
+            if (ST.player && typeof ST.player.clearTrip === 'function') ST.player.clearTrip(world);
             S.world = world;
             S.sim = null;
             S.pendingDays = 0;
@@ -372,6 +384,7 @@
 
         function continueAfterDeath() {
             if (S.state !== 'end') return;
+            if (S.world && ST.player && typeof ST.player.clearTrip === 'function') safe(() => ST.player.clearTrip(S.world), 'trip');
             if (S.endCanLoad && loadSlot('auto')) return;
             S.track(quitToTitle());
         }
@@ -813,7 +826,7 @@
 
         const actions = {
             goto: goto, back: back, newGame: newGame, continueGame: continueGame, loadSlot: loadSlot, saveSlot: saveSlot,
-            deleteSlot: deleteSlot, slots: slots, canSave: canSave, canLoad: canLoad, openOverlay: openOverlay,
+            deleteSlot: deleteSlot, slots: slots, canSave: canSave, canLoad: canLoad, saveBlock: saveBlock, loadBlock: loadBlock, openOverlay: openOverlay,
             overlay: openOverlay, closeOverlay: closeOverlay, tab: tab, launch: launchFlight,
             setNav: (nav) => (space ? space.setNav(nav) : Promise.resolve(false)),
             course: () => (ST.course && S.world ? ST.course.get(S.world) : null),

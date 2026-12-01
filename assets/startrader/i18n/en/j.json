@@ -80,5 +80,20 @@
  "startrader.view.unit_ku": "ku",
  "startrader.hud.nav_jump_clear": "Jump clear in {dist}",
  "startrader.hud.nav_rescue_slow": "Slow below {speed} u/s to take the crew aboard",
- "startrader.hud.jump_ready": "JUMP [J] · {name}"
+ "startrader.hud.jump_ready": "JUMP [J] · {name}",
+ "startrader.hud.jump_charging": "JUMP CHARGING · {name}",
+ "startrader.hud.msg_kill_bounty": "{name} destroyed: +{amount} bounty claim. Collect it at an admin office.",
+ "startrader.hud.intent_attack": "Attacking you",
+ "startrader.hud.intent_fight": "In combat",
+ "startrader.hud.intent_flee": "Fleeing",
+ "startrader.hud.intent_loot": "Looting",
+ "startrader.hud.intent_escort": "Escorting",
+ "startrader.hud.intent_patrol": "Patrolling",
+ "startrader.hud.intent_trade": "Trading",
+ "startrader.hud.intent_idle": "Idle",
+ "startrader.hud.intent_wait": "Hailing you",
+ "startrader.hud.target_disabled": "DISABLED {s} s",
+ "startrader.hud.target_board": "Board [B]",
+ "startrader.hud.target_adrift": "ADRIFT",
+ "startrader.hud.target_threat": "Threat: {theirs} DPS vs your {yours} DPS"
 }

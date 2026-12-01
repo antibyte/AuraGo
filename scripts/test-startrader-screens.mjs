@@ -1895,5 +1895,257 @@ await gate('title-broken-save-note', CORE.concat(['screens-title']), async () =>
     ctx.abort();
 });
 
+// ---- feedback round: hub, market, Ship tab, pause menu, new game ---------------------------------------------
+
+const btnExact = (root, label) => root.querySelectorAll('.stt-btn').find((b) => b.querySelector('.stt-btn__label').textContent === label);
+
+// F1/F7/F5: first-step tab, header labels, hull bar, launch confirm below half hull, bounty claims hint.
+await gate('hub-feedback-round', CORE.concat(['screens-hub']), async () => {
+    const { dict } = loadKeys();
+    assert.ok(dict['startrader.status.goals_tip_land'].startsWith('In port L launches.'), 'the land tip');
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-hub']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    const dock = Object.assign({}, ST.world.dock(world), { services: { shipyard: 0, cantina: false, admin: true } });
+    const seen = [];
+    const launches = [];
+    const tabs = {};
+    const ctx = screenCtx(H, world, dock, {
+        screen: (id) => tabs[id] || (tabs[id] = { root: H.doc.createElement('div'), show() {}, hide() {}, refresh() {}, key() { return false; } }),
+        actions: { tab: (id) => seen.push(id), launch: () => launches.push(1), nextHop: () => null, course: () => null, changed() {}, isActive: () => true }
+    });
+    const tips = [];
+    const origTip = ctx.kit.tooltip;
+    ctx.kit.tooltip = (n, c) => { tips.push(c.key); return origTip(n, c); };
+    const asked = [];
+    let answer = true;
+    ctx.kit.confirm = (o) => { asked.push(o); return Promise.resolve(answer); };
+    const hub = ST.screens.hub.create(ctx);
+    hub.show({ tab: 'market' });
+    const hint = () => hub.root.querySelector('.stt-hub__hint');
+    // the land step opens the star map
+    world.player.stats.trades = 1;
+    world.player.stats.jumps = 1;
+    hub.refresh();
+    assert.equal(hint().textContent, 'Next: ' + dict['startrader.hub.step.land']);
+    hint().click();
+    assert.equal(seen[seen.length - 1], 'map', 'the land step opens the map tab');
+    // header labels
+    const head = hub.root.querySelector('.stt-hub__head').textContent;
+    assert.ok(/Rep [+-]?\d|Rep ±0/.test(head), 'visible reputation label: ' + head);
+    assert.ok(/Security \d\/5/.test(head), 'visible security label: ' + head);
+    assert.ok(tips.includes('startrader.hub.techTip'), 'tech tooltip');
+    assert.equal(dict['startrader.hub.techTip'], 'Tech level: higher-tech ports sell more advanced goods and equipment.');
+    // hull bar
+    const foot = hub.root.querySelector('.stt-hub__foot');
+    assert.ok(foot.querySelector('.stt-hub__meter--hull'), 'a hull meter in the footer');
+    // launch with a sound hull: no question, trip cleared
+    world.flags.tripGain = 120;
+    hub.key({ key: 'l' });
+    assert.equal(launches.length, 1);
+    assert.equal(asked.length, 0);
+    assert.equal(ST.player.tripGain(world), 0, 'the trip result is cleared by the launch');
+    // below half: asked first
+    const stats = ST.ships.stats(world.player.ship);
+    world.player.ship.hp = Math.floor(stats.hp * 0.3);
+    world.flags.tripGain = 50;
+    hub.refresh();
+    hub.key({ key: 'L' });
+    assert.equal(launches.length, 1, 'not launched before the answer');
+    assert.equal(asked.length, 1);
+    assert.equal(asked[0].message.key, 'startrader.hub.launchHull');
+    assert.equal(asked[0].message.params.pct, Math.floor(100 * world.player.ship.hp / stats.hp));
+    assert.ok(asked[0].message.params.cost.cr > 0, 'the repair cost is named');
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(launches.length, 2, 'confirmed: launched');
+    answer = false;
+    world.flags.tripGain = 50;
+    btnExact(hub.root, 'Launch').click();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(asked.length, 2);
+    assert.equal(launches.length, 2, 'cancelled: no launch');
+    assert.equal(ST.player.tripGain(world), 50, 'cancelled: the trip stays');
+    // bounty claims come first, also with tips off
+    world.player.ship.hp = stats.hp;
+    world.flags.tipsOff = true;
+    world.player.claims = { any: 1200 };
+    hub.refresh();
+    assert.equal(hint().hidden, false);
+    assert.ok(hint().textContent.startsWith('Bounty claims waiting: '), hint().textContent);
+    assert.ok(hint().textContent.endsWith('Admin office (5)'));
+    hint().click();
+    assert.equal(seen[seen.length - 1], 'admin');
+    world.player.claims = {};
+    hub.refresh();
+    assert.equal(hint().hidden, true, 'no claims, tips off: nothing');
+    hub.dispose();
+    ctx.abort();
+});
+
+// F2: the pause menu keeps Save and Load, locked with a reason.
+await gate('pause-save-load-locked-with-reason', CORE.concat(['screens-title', 'screens-menus']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-title', 'screens-menus']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    const st = { save: false, load: true, saveKey: 'startrader.pause.noSaveFlight', loadKey: '' };
+    const opened = [];
+    const ctx = screenCtx(H, world, ST.world.dock(world), {
+        actions: {
+            canSave: () => st.save, canLoad: () => st.load, saveBlock: () => (st.save ? '' : st.saveKey), loadBlock: () => (st.load ? '' : st.loadKey),
+            closeOverlay() {}, openOverlay: (n) => opened.push(n), quitToTitle() {}, back() {}, changed() {}, isActive: () => true
+        },
+        onRefresh: () => () => {}
+    });
+    const pause = ST.screens.pause.create(ctx);
+    pause.show({});
+    const row = (label) => btnExact(pause.root, label);
+    assert.ok(row('Save game') && row('Load game'), 'both rows are visible in flight');
+    assert.ok(row('Save game').classList.contains('stt-is-disabled'));
+    assert.ok(row('Save game').textContent.includes('Saving works in port.'));
+    assert.ok(!row('Load game').classList.contains('stt-is-disabled'));
+    ctx.log.toasts.length = 0;
+    row('Save game').click();
+    assert.equal(opened.length, 0, 'a locked row opens nothing');
+    assert.equal(ctx.log.toasts[0].key, 'startrader.pause.noSaveFlight');
+    st.saveKey = 'startrader.pause.noSaveHard';
+    st.loadKey = 'startrader.pause.noLoadHard';
+    st.load = false;
+    pause.refresh();
+    assert.ok(row('Save game').textContent.includes('Hard career: autosave only.'));
+    assert.ok(row('Load game').textContent.includes('Hard career: autosave only.'));
+    st.save = true;
+    st.load = true;
+    pause.refresh();
+    assert.ok(!row('Save game').classList.contains('stt-is-disabled'));
+    row('Save game').click();
+    eq(opened, ['save']);
+    const src = readRel(APP_DIR + '/flow.js');
+    assert.ok(/saveBlock: saveBlock, loadBlock: loadBlock/.test(src), 'flow exports the reasons');
+    pause.dispose();
+    ctx.abort();
+});
+
+// F3: what abandoning costs, named in the confirm text.
+await check('abandon-cost-named', async () => {
+    const { dict } = loadKeys();
+    const ST = fullST();
+    const D = ST.missionsData;
+    const key = Object.keys(D.TEMPLATES).find((k) => D.TEMPLATES[k].collateral);
+    const plain = Object.keys(D.TEMPLATES).find((k) => !D.TEMPLATES[k].collateral);
+    const withColl = ST.player.abandonCost({}, { type: key, faction: 'g0-f1', data: { collateral: 2500 } });
+    assert.equal(withColl.rep, Math.abs(D.TEMPLATES[key].rep.fail));
+    assert.equal(withColl.collateral, 2500);
+    const none = ST.player.abandonCost({}, { type: plain, faction: 'g0-f1', data: {} });
+    assert.equal(none.collateral, 0);
+    assert.equal(none.rep, Math.abs(D.TEMPLATES[plain].rep.fail));
+    assert.equal(dict['startrader.status.abandon_body'], 'Abandon {title}? You lose {rep} reputation with {faction}.');
+    assert.equal(dict['startrader.status.abandon_body_collateral'], 'Abandon {title}? You forfeit the collateral of {amount} and lose {rep} reputation with {faction}.');
+    const src = readRel(APP_DIR + '/screens-status.js');
+    assert.ok(/abandonCost\(ctx\.world\(\), card\.mission\)/.test(src), 'the Ship tab confirm reads the cost');
+});
+
+// F4/F8: trade journal (log line, toast with the gain, trip result) and the quantity stepper that follows the side.
+await gate('market-trade-journal-and-side', CORE.concat(['screens-market']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-market']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    world.player.credits = 100000;
+    const here = ST.world.dock(world);
+    const commits = [];
+    const ctx = screenCtx(H, world, here, { actions: { commit: (r) => commits.push(r), changed() {}, isActive: () => true } });
+    const toasts = [];
+    ctx.kit.toast = (m, tone) => toasts.push({ m, tone });
+    const m = ST.screens.market.create(ctx);
+    m.show({});
+    const rows = ST.screens.market.rowsFor(world, here, 'front', 'all').filter((r) => r.legality && r.legality.canBuy && r.legality.canSell && r.stock >= 3);
+    assert.ok(rows.length > 0, 'a good that trades both ways');
+    const r0 = rows[0];
+    m.root.querySelector('.stt-grid').querySelectorAll('.stt-good').find((n) => n.dataset.id === r0.id).click();
+    assert.ok(btnExact(m.root, 'Max buy') && btnExact(m.root, 'Sell all'), 'the new labels');
+    const logBefore = world.log.length;
+    btnExact(m.root, dict['startrader.ui.buy']).click();
+    assert.equal(world.log.length, logBefore + 1, 'one log line for one trade');
+    assert.equal(world.log[0].text.key, 'startrader.log.trade.buy');
+    assert.equal(world.log[0].text.params.qty.qty, 1);
+    assert.equal(toasts.length, 0, 'a buy has no gain toast');
+    assert.equal(ST.player.tripGain(world), 0);
+    // the stepper follows the active side
+    const input = m.root.querySelector('.stt-stepper__input');
+    const maxBuy = Number(input.max);
+    btnExact(m.root, 'Sell all').click();
+    const sellMax = ST.economy.quote(world, here, r0.id, 1, 'sell').max;
+    assert.equal(Number(input.max), Math.max(1, sellMax), 'sell side: the stepper ends at what can be sold');
+    assert.ok(Number(input.max) <= maxBuy);
+    btnExact(m.root, 'Max buy').click();
+    assert.ok(Number(input.max) > Math.max(1, sellMax) && Number(input.max) <= maxBuy, 'buy side again');
+    // the remembered side is per good: another good starts on its own side
+    btnExact(m.root, 'Sell all').click();
+    const r1 = rows.find((r) => r.id !== r0.id);
+    if (r1) {
+        m.root.querySelector('.stt-grid').querySelectorAll('.stt-good').find((n) => n.dataset.id === r1.id).click();
+        assert.equal(Number(input.max), Math.max(1, Math.floor(ST.economy.quote(world, here, r1.id, 1, 'buy').max)), 'another good: the stepper follows its own (buy) side');
+        m.root.querySelector('.stt-grid').querySelectorAll('.stt-good').find((n) => n.dataset.id === r0.id).click();
+        btnExact(m.root, 'Max buy').click();
+    }
+    // the sale
+    btnExact(m.root, dict['startrader.ui.sell']).click();
+    assert.equal(world.log[0].text.key, 'startrader.log.trade.sell');
+    assert.equal(world.log.length, logBefore + 2);
+    assert.equal(toasts.length, 1);
+    assert.equal(toasts[0].m.key, 'startrader.market.sold');
+    assert.equal(toasts[0].tone, world.player.stats.profit < 0 ? 'bad' : 'good');
+    assert.equal(ST.player.tripGain(world), world.player.stats.profit, 'the trip holds the realised gain');
+    assert.equal(dict['startrader.log.trade.buy'], 'Bought {qty} {good} for {total}.');
+    assert.equal(dict['startrader.log.trade.sell'], 'Sold {qty} {good} for {total} ({gain} against what you paid).');
+    m.dispose();
+    ctx.abort();
+});
+
+// F4c/F9: the Ship tab shows the trip result; the charter bar has milestones and a cash-and-ship line.
+await gate('status-trip-and-charter-ticks', CORE.concat(['screens-shipyard', 'screens-outfitter-model', 'screens-outfitter', 'screens-status']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-shipyard', 'screens-outfitter-model', 'screens-outfitter', 'screens-status']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    world.player.credits = 6000000;
+    const ctx = screenCtx(H, world, ST.world.dock(world), { actions: { commit() {}, changed() {}, back() {}, isActive: () => true } });
+    const status = ST.screens.status.create(ctx);
+    status.show({ from: 'hub', section: 'ship' });
+    assert.equal(status.root.querySelectorAll('.stt-status-trip').length, 0, 'an old save has no trip line');
+    const ticks = () => status.root.querySelectorAll('.stt-g-bar__tick').filter((n) => n.attrs.has('data-milestone'));
+    eq(ticks().map((n) => n.attrs.get('data-milestone')), ['1000000', '5000000', '15000000']);
+    eq(ticks().map((n) => n.classList.contains('stt-on')), [true, true, false]);
+    const total = world.player.credits + ST.ships.value(world.player.ship);
+    assert.ok(status.root.textContent.includes(H.text.fill('startrader.status.goals_total', { cr: { cr: total } })), 'cash and ship');
+    world.flags.tripGain = 450;
+    status.refresh();
+    const trip = status.root.querySelector('.stt-status-trip');
+    assert.ok(trip, 'the trip line');
+    assert.ok(trip.textContent.includes('This trip so far') && trip.textContent.includes('+450'), trip.textContent);
+    status.dispose();
+    ctx.abort();
+});
+
+// F6: difficulty lines come from the real parameters.
+await check('difficulty-lines-from-params', async () => {
+    const { dict } = loadKeys();
+    const ST = boot(CORE.concat(['sim-ai', 'screens-title']));
+    const P = ST.simAi && ST.simAi.PARAMS;
+    assert.ok(P, 'ST.simAi.PARAMS is exported');
+    const pct = (v) => Math.round(Math.abs(v - 1) * 100);
+    const fill = (k, p) => dict[k].replace(/\{(\w+)\}/g, (x, n) => String(p[n]));
+    const easy = ST.screens.newgame.diffFacts('easy');
+    eq(easy.params, { dmg: pct(P.easy.dmgMul), pirates: pct(P.easy.piratePop), scan: pct(P.easy.scanMul) });
+    assert.ok(fill(easy.key, easy.params).startsWith('Enemies deal ' + pct(P.easy.dmgMul) + ' % less damage'));
+    const hard = ST.screens.newgame.diffFacts('hard');
+    eq(hard.params, { dmg: pct(P.hard.dmgMul), pirates: pct(P.hard.piratePop), scan: pct(P.hard.scanMul) });
+    assert.ok(fill(hard.key, hard.params).includes('% more damage') && fill(hard.key, hard.params).includes('police scan'));
+    assert.equal(dict['startrader.difficulty.normal.facts'], 'The standard game. Recommended for a first career.');
+});
+
 summary();
 if (pending) console.log('PENDING ' + pending + ' check(s) wait for files that are not on disk yet');

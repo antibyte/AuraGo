@@ -51,6 +51,7 @@
   "startrader.map.g_systems": "星系",
   "startrader.map.g_links": "星门通往",
   "startrader.map.set_nav": "设导航点",
+  "startrader.map.fly_there": "飞往该处",
   "startrader.map.nav_set": "导航点已设定。",
   "startrader.map.jump_zone": "禁跃区",
   "startrader.map.war": "{a}与{b}交战",

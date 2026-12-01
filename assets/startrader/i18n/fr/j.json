@@ -80,5 +80,20 @@
   "startrader.hud.nav_jump_clear": "Saut possible dans {dist}",
   "startrader.hud.nav_ship": "Vaisseau en détresse",
   "startrader.hud.nav_rescue_slow": "Ralentis sous {speed} u/s pour embarquer l’équipage",
-  "startrader.hud.jump_ready": "SAUT [J] · {name}"
+  "startrader.hud.jump_ready": "SAUT [J] · {name}",
+  "startrader.hud.jump_charging": "SAUT EN CHARGE · {name}",
+  "startrader.hud.msg_kill_bounty": "{name} détruit : +{amount} de prime. À encaisser dans une administration.",
+  "startrader.hud.intent_attack": "T’attaque",
+  "startrader.hud.intent_fight": "En combat",
+  "startrader.hud.intent_flee": "Fuit",
+  "startrader.hud.intent_loot": "Pille",
+  "startrader.hud.intent_escort": "Escorte",
+  "startrader.hud.intent_patrol": "Patrouille",
+  "startrader.hud.intent_trade": "Commerce",
+  "startrader.hud.intent_idle": "Inactif",
+  "startrader.hud.intent_wait": "Te hèle",
+  "startrader.hud.target_disabled": "HORS DE COMBAT {s} s",
+  "startrader.hud.target_adrift": "À LA DÉRIVE",
+  "startrader.hud.target_board": "Aborder [B]",
+  "startrader.hud.target_threat": "Menace : {theirs} DPS contre tes {yours} DPS"
 }

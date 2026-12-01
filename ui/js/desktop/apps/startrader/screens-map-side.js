@@ -51,18 +51,37 @@
             return c;
         }
 
-        function bodyRow(b) {
+        // In system mode a row or card selects its body like the icon on the canvas: button semantics, focusable, Enter and Space.
+        function pickable(props, g, s, bodyId) {
+            if (typeof g !== 'number' || typeof s !== 'number' || !bodyId || !h.selectBody || !(h.canSelect && h.canSelect())) return props;
+            const go = function () { h.selectBody(g, s, bodyId); };
+            props.className += ' stt-map__pick';
+            props.attrs = { role: 'button', tabindex: '0' };
+            props.data = { body: bodyId };
+            props.on = {
+                click: go,
+                keydown: function (ev) {
+                    if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') {
+                        if (ev.preventDefault) ev.preventDefault();
+                        go();
+                    }
+                }
+            };
+            return props;
+        }
+
+        function bodyRow(b, g, s) {
             const thumb = thumbNode(b.body, 40);
-            return E('div', { className: 'stt-map__row' }, [
+            return E('div', pickable({ className: 'stt-map__row' }, g, s, b.body.id), [
                 thumb ? thumb : E('span', { className: 'stt-map__thumb stt-map__thumb--station' }),
                 E('div', { className: 'stt-map__row-text' }, [E('span', { className: 'stt-map__row-name', text: b.body.name }), E('span', { className: 'stt-map__muted', text: T(b.kindKey) })]),
                 b.dock ? E('span', { className: 'stt-map__tag', text: T('startrader.map.port') }) : null
             ]);
         }
 
-        function dockBlock(entry, visited) {
+        function dockBlock(entry, visited, g, s) {
             const dock = entry.dock;
-            const box = E('div', { className: 'stt-map__dock' });
+            const box = E('div', pickable({ className: 'stt-map__dock' }, g, s, dock.id));
             box.appendChild(E('div', { className: 'stt-map__dock-head' }, [
                 E('strong', { className: 'stt-map__dock-name', text: dock.name }),
                 E('span', { className: 'stt-map__dock-line', text: F('startrader.map.dock_line', { economy: T(ST.goods.econKey(dock.economy)), government: T('startrader.gov.' + dock.government) }) })
@@ -129,13 +148,13 @@
             }
             sideBody.appendChild(section('startrader.map.bodies'));
             model.bodies.forEach(function (b) {
-                const row = safe(function () { return bodyRow(b); }, null);
+                const row = safe(function () { return bodyRow(b, g, s); }, null);
                 if (row) sideBody.appendChild(row);
             });
             if (model.docks.length) {
                 sideBody.appendChild(section('startrader.map.ports'));
                 model.docks.forEach(function (d) {
-                    const blk = safe(function () { return dockBlock(d, model.visited); }, null);
+                    const blk = safe(function () { return dockBlock(d, model.visited, g, s); }, null);
                     if (blk) sideBody.appendChild(blk);
                 });
             }
@@ -255,7 +274,70 @@
             return E('div', { className: 'stt-map__course' }, [text, warn ? E('div', { className: 'stt-map__warn', text: T(warn) }) : null]);
         }
 
-        return { dockBlock: dockBlock, systemCard: systemCard, bodyCard: bodyCard, galaxyCard: galaxyCard, courseLine: courseLine };
+        // The cards of a gate and of a ship picked on the canvas.
+        function gateCard(w, g, s) {
+            const galaxy = ST.galaxy.galaxy(w.seed, g);
+            const info = galaxy ? ST.routes.gateOf(galaxy, s) : null;
+            if (!info) return false;
+            const stub = ST.galaxy.stub(w.seed, info.toG);
+            sideHead.appendChild(E('h3', { className: 'stt-map__name', text: F('startrader.map.gate_to', { galaxy: stub ? stub.name : '' }) }));
+            sideBody.appendChild(E('div', { className: 'stt-map__gate' }, [E('span', { text: T('startrader.map.gate_note') })]));
+            return true;
+        }
+
+        function shipCard(entId) {
+            const sim = h.sim ? h.sim() : null;
+            const ent = sim && ST.sim ? safe(function () { return ST.sim.ent(sim, entId); }, null) : null;
+            if (!ent) return false;
+            sideHead.appendChild(E('h3', { className: 'stt-map__name', text: ent.name || '' }));
+            sideBody.appendChild(E('div', { className: 'stt-map__sub', text: T('startrader.stance.' + (ent.stance || 'neutral')) }));
+            return true;
+        }
+
+        // The reason a refused quick travel gives, said the way the P key says it.
+        function travelRefusal(r) {
+            const ref = ST.hud && ST.hud.refusal ? safe(function () { return ST.hud.refusal('travel', r); }, null) : null;
+            const use = ref || { key: 'startrader.reason.generic', params: {} };
+            refused();
+            h.toast(F(use.key, use.params || {}), 'warn');
+        }
+
+        function refused() {
+            safe(function () { if (ctx.sfx && typeof ctx.sfx.play === 'function') ctx.sfx.play('error'); }, null);
+        }
+
+        // Fly there: the body becomes the navigation point and quick travel starts at once (the P action). A refusal is shown;
+        // where P would fall back to the autopilot, so does this.
+        function flyThere(bodyId) {
+            const busy = h.sim();
+            if (busy && busy.travel) {
+                travelRefusal({ ok: false, reason: 'busy' });
+                return Promise.resolve(false);
+            }
+            return h.setNav(bodyId, true).then(function (ok) {
+                const w = h.world();
+                const sim = h.sim();
+                if (!ok || !w || !sim || !ST.sim || typeof ST.sim.quickTravel !== 'function' || sim.travel) {
+                    if (!ok) refused();
+                    return false;
+                }
+                const r = safe(function () { return ST.sim.quickTravel(sim, w); }, { ok: false, reason: 'generic', fallback: false });
+                if (r && r.ok) {
+                    h.close();
+                    return true;
+                }
+                if (r && r.fallback) {
+                    if (!r.silent) h.toast(T('startrader.sim.travel.fallback'), 'warn');
+                    safe(function () { return ST.sim.setAutopilot(sim, true); }, null);
+                    h.close();
+                    return true;
+                }
+                travelRefusal(r);
+                return false;
+            });
+        }
+
+        return { gateCard: gateCard, shipCard: shipCard, flyThere: flyThere, dockBlock: dockBlock, systemCard: systemCard, bodyCard: bodyCard, galaxyCard: galaxyCard, courseLine: courseLine };
     }
 
     ST.mapSide = { build: build };

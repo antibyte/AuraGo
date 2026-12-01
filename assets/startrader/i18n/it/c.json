@@ -404,6 +404,8 @@
   "startrader.log.death.dead": "La tua nave è stata distrutta e non sei sopravvissuto.",
   "startrader.log.death.gameover": "La tua nave è stata distrutta. È stata la fine della tua carriera.",
   "startrader.log.trade_big": "Si è concluso un grosso scambio.",
+  "startrader.log.trade.buy": "Acquistati {qty} {good} per {total}.",
+  "startrader.log.trade.sell": "Venduti {qty} {good} per {total} ({gain} rispetto a quanto hai pagato).",
   "startrader.log.reported": "Qualcuno ha denunciato alle autorità la tua merce rubata.",
   "startrader.haggle.better": "Il mercante accetta un prezzo migliore.",
   "startrader.haggle.same": "Il mercante non si smuove dal prezzo.",

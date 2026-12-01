@@ -45,6 +45,12 @@ ersetzen soll. Deine nummerierten Speicherplätze bleiben unberührt.
 | Normal | Hat das Schiff eine Rettungskapsel, rettet die Kapsel deine Karriere: Du wachst im letzten Hafen auf, mit deinem versicherten Rumpf oder mit einer Sparrow, und zwei Tage vergehen. Ohne Kapsel ist das Schiff verloren, und du kannst den Autosave laden, wenn es einen gibt. |
 | Schwer | Eiserner Mann: Du kannst nicht von Hand speichern, und wer im Flug aufgibt, gilt als verloren. Eine Rettungskapsel rettet deine Karriere wie bei Normal: Du wachst im letzten Hafen auf, mit deinem versicherten Rumpf oder mit einer Sparrow. Ohne Kapsel beendet ein verlorenes Schiff die Karriere. |
 
+Die Seite für eine neue Karriere nennt die tatsächlichen Wirkungen jeder Schwierigkeit:
+
+- **Leicht**: Feinde verursachen 30 % weniger Schaden bei dir, es gibt 30 % weniger Piraten, und die Polizei kontrolliert 30 % seltener. Piraten und Kopfgeldjäger schicken nur leichte Schiffe und überfallen dich nicht. Die Systeme sind eine Gefahrenstufe ruhiger.
+- **Normal**: das Standardspiel, empfohlen für eine erste Karriere.
+- **Schwer**: Feinde verursachen 25 % mehr Schaden bei dir, es gibt 30 % mehr Piraten, und die Polizei kontrolliert 50 % häufiger. Die Systeme sind eine Gefahrenstufe gefährlicher.
+
 ### Erste Schritte
 
 Eine neue Karriere zeigt ihren nächsten Schritt in der Fußzeile des Hafens. Die Schritte sind:
@@ -54,7 +60,7 @@ Eine neue Karriere zeigt ihren nächsten Schritt in der Fußzeile des Hafens. Di
 3. Flieg zu einem anderen Hafen und lande dort.
 4. Verkauf Waren mit Gewinn.
 
-Klick auf einen Schritt, um den passenden Reiter zu öffnen. Der Reiter Schiff (7) listet diese Schritte unter **Ziele des
+Klick auf einen Schritt, um den passenden Reiter zu öffnen (der Schritt zum Landen in einem anderen Hafen öffnet die Sternkarte). Der Reiter Schiff (7) listet diese Schritte unter **Ziele des
 Kapitäns** auf, zusammen mit dem großen Ziel, der Handelsdynastie-Charter, ihren Bedingungen und deinem Fortschritt.
 **Tipps ausblenden** schaltet dort die Hinweise in der Fußzeile ab.
 
@@ -81,12 +87,14 @@ Spiel, welcher Dienst fehlt.
 **L** startet das Schiff. **Esc** öffnet das Pausenmenü und **F1** die Hilfe. Handlungen im Hafen kosten keine
 Zeit; Fliegen und Springen kosten Zeit.
 
+Die Kopfzeile des Hafens zeigt dein Ansehen bei der Fraktion des Hafens als **Ansehen n**, die Sicherheit des Hafens als **Sicherheit n/5** und sein Techniklevel als **Tech n**; fahr mit der Maus über Tech n, um zu sehen, was die Stufe bedeutet. Die Fußzeile zeigt deinen Rumpf als Leiste. Startest du das Schiff mit weniger als der Hälfte seines Rumpfs, fragt das Spiel mit **Trotzdem starten?** vorher nach und nennt die Reparaturkosten in diesem Hafen. Wenn Kopfgeldforderungen warten und der Hafen ein Verwaltungsbüro hat, sagt die Fußzeile **Kopfgeldforderungen warten: n · Verwaltung (5)**.
+
 ### Markt
 
 Jeder Hafen hat einen Händler mit Gesicht, Volk, Laune und Vorlieben. Der Händler erinnert sich an dich. Der
 Markt zeigt den Händler, die Waren mit Preis und Bestand, die Handelsleiste, den Treibstoff und den Hinterraum.
 
-- Menge: Wähle, wie viele Einheiten du kaufst oder verkaufst.
+- Menge: Wähle, wie viele Einheiten du kaufst oder verkaufst. **Max kaufen** (X) setzt die Menge auf das Höchste, das du kaufen kannst, und **Alle verkaufen** (A) auf alles, was du verkaufen kannst. Beide setzen nur die Menge; **Kaufen** oder **Verkaufen** führt den Handel aus. Die Menge folgt der Seite, die du bei dieser Ware zuletzt benutzt hast.
 - Feilschen: einmal pro Ware und Besuch; bei jedem Andocken und an jedem neuen Tag, während du angedockt bleibst, beginnt es neu. Ergebnis: ein besserer Preis (eine kleinere Spanne), keine Änderung oder eine Beleidigung. Eine
   Beleidigung gilt für diesen Besuch: Sie macht den Händler unfreundlicher und vergrößert die Spanne für diese Ware für den Rest deines Besuchs.
 - Hinterraum: Schwarzmärkte haben einen Hinterraum für illegale Waren, mit einer größeren Spanne.
@@ -114,6 +122,8 @@ ankommst, und hört Nachrichten aus größerer Ferne.
 
 Ein ausgegrauter Knopf sagt dir den Grund, wenn du ihn anklickst: nicht genug Kredit, Laderaum voll, kein Bestand, hier
 illegal, schon gefeilscht oder Tank voll. Den Grund, warum du nicht kaufen kannst, zeigt auch die Handelsleiste.
+
+Jeder Kauf und jeder Verkauf schreibt eine Zeile ins Logbuch des Kapitäns. Ein Verkauf zeigt seinen Gewinn gegenüber dem, was du bezahlt hast, im Logbuch und in einer Meldung. Im Reiter Schiff addiert **Diese Reise bisher** die Gewinne aus deinen Verkäufen seit dem letzten Start.
 
 ### Legale, eingeschränkte und illegale Waren
 
@@ -170,6 +180,12 @@ fragt vorher nach. Mit den Tasten **[** und **]** wechselst du durch die Plätze
 Der Barkeeper spricht mit dir. Frag nach Neuigkeiten oder einem Gerücht und sieh dir das Auftragsbrett an. Du kannst
 höchstens sechs Aufträge gleichzeitig tragen.
 
+- Das Thema heißt **Gerüchte · Preis**. Nichts wird berechnet, bis du einem Gerücht einen Drink kaufst, und ein Hafen erzählt dir höchstens drei Gerüchte am Tag.
+- **Das Brett** sagt, wann neue Aufträge kommen: **Neue Aufträge in 3 T** (die Zahl sind die Tage bis dahin). Es wird alle fünf Tage erneuert.
+- **Auftragskarten** zeigen die Kaution eines Auftrags, der eine hat.
+- **Gespräch beenden** schließt ein Gespräch im Hafen.
+- Beim Abbrechen eines Auftrags nennt das Spiel seine Kosten vor der Bestätigung, wie unter Aufträge beschrieben.
+
 ### Verwaltung
 
 Das Verwaltungsbüro gehört der Fraktion, der das System gehört. Seine Reiter umfassen:
@@ -202,7 +218,7 @@ mehr fliegen kann, zum Beispiel nach dem Kauf eines Rumpfes mit kürzerer Reichw
 verworfen, und das Spiel sagt es dir.
 
 Im Flug zeigt das Seitenfenster der Systemkarte die Entfernung zur gewählten Welt und eine geschätzte Autopilot-Zeit.
-Nachdem du einen Navigationspunkt gesetzt hast, nennt das Fenster ihn.
+Nachdem du einen Navigationspunkt gesetzt hast, nennt das Fenster ihn. In der Systemansicht sind die Zeilen der Welten und die Hafenkarten im Seitenfenster anklickbar; ein Klick wählt sie aus. Im Flug setzt **Hinfliegen** die gewählte Welt als Navigationspunkt und startet sofort die Schnellreise, wie **P** es tut. Wird die Schnellreise abgelehnt, sagt das Spiel, warum.
 
 ## Fliegen
 
@@ -282,7 +298,7 @@ die zwei Feuertasten.
   Ab und zu unterbricht eine Begegnung den Flug unterwegs (ein Händler, eine Patrouille, ein Pirat, ein Notruf oder
   ein Wrack); das Spiel sagt es dir, und jede Begegnung schreibt außerdem eine Zeile ins Logbuch. Danach drückst du P erneut. Begegnungen unterwegs folgen denselben Regeln wie im normalen Flug: Ein Pirat kann zuerst einen
   Wegzoll verlangen, eine Patrouille scannt dich höchstens einmal pro Besuch im Raum einer Fraktion, und gesuchte
-  Kapitäne können auf Kopfgeldjäger treffen. Längere Reisen treffen auf mehr Begegnungen als kurze. Nur Piraten, die
+  Kapitäne können auf Kopfgeldjäger treffen. Längere Reisen treffen auf mehr Begegnungen als kurze. Auf der Schnellreise greifen 4 von 10 Piraten-Begegnungen sofort an (**Piraten greifen an!**); die übrigen verlangen zuerst einen Wegzoll. Auf Leicht nie. Auf Normal und Schwer gibt es in den ersten 120 Sekunden eines Fluges keine Überfälle, solange deine Karriere unter zehn Sprüngen liegt und du ein Schiff der Größe 1 fliegst. Nur Piraten, die
   feindlich sind, dich verfolgen oder nah sind (etwa 3 000 Einheiten), stoppen die Schnellreise und den Zeitraffer.
   Schnellreise wird verweigert, solange ein feindliches Schiff in der Nähe ist, während eines Anfunkens, eines
   Andockens oder eines Sprungaufladens. Dann lässt P stattdessen den Autopiloten fliegen. Bei der Ankunft drückst du
@@ -320,7 +336,7 @@ Ein Sprung bringt dich zu einem anderen System derselben Galaxie.
 
 Die Marke **JUMP** auf der Fluganzeige zeigt, ob du springen kannst. Ohne Kurs ist sie gedimmt. Rot ist sie, solange
 etwas den Sprung blockiert, zum Beispiel ein Planet näher als 2 500 Einheiten; das Navigationsfenster zeigt dann, wie
-weit du noch fliegen musst. Sie leuchtet, wenn **J** das Laden startet. Ein abgebrochener Sprung nennt seine Ursache. Ist ein Sprung zum Sprungpunkt des Kurses oder zu einem Tor bereit, ersetzt die Anzeige **SPRUNG [J] · System** die Landeanzeige; **LANDEN [L]** hat Vorrang, wenn ein Hafen in Landeweite ist. Die NAV-Zeile nennt den Grund, wenn ein Sprung blockiert ist: Treibstoff, Reichweite, die Torgebühr, das Andocken, ein manövrierunfähiges Schiff und so weiter.
+weit du noch fliegen musst. Sie leuchtet, wenn **J** das Laden startet. Ein abgebrochener Sprung nennt seine Ursache. Während der Antrieb lädt, zeigt die Fluganzeige **SPRUNG LÄDT · System**. Ist ein Sprung zum Sprungpunkt des Kurses oder zu einem Tor bereit, ersetzt die Anzeige **SPRUNG [J] · System** die Landeanzeige; **LANDEN [L]** hat Vorrang, wenn ein Hafen in Landeweite ist. Die NAV-Zeile nennt den Grund, wenn ein Sprung blockiert ist: Treibstoff, Reichweite, die Torgebühr, das Andocken, ein manövrierunfähiges Schiff und so weiter.
 
 Der Hyperraumtunnel dauert etwa drei Sekunden. Tanke im Hafen auf, bevor du weit fliegst. Nach einem Sprung meldet das Spiel „In {System} angekommen“. Am Ende eines Kurses nennt es zusätzlich den nächsten Schritt: Wähle einen Hafen auf der Systemkarte, dann fliegt **P** dorthin.
 
@@ -345,6 +361,9 @@ verfolgen selbst. Raketen folgen ihrem Ziel.
   **Rumpfschaden** bleibt, bis du im Hafen repariert.
 - **Ionenwaffen** machen ein Schiff manövrierunfähig, ohne es zu zerstören. Ein manövrierunfähiges Schiff kannst du entern:
   Flieg langsam neben es und drück **B**.
+- **Polizei** versucht bei einem gesuchten Kapitän zuerst, mit Ionenwaffen zu deaktivieren, damit sie dich lebend festnehmen kann. Ihre übrigen Waffen schweigen, bis du manövrierunfähig bist.
+- **Zielanzeige.** Die Anzeige unter deinem Ziel zeigt, was dieses Schiff tut: **Greift dich an**, **Im Kampf**, **Flieht**, **Plündert**, **Eskortiert**, **Patrouilliert**, **Handelt**, **Untätig** oder **Ruft dich** (ein Schiff, das dich angefunkt hat). Ein manövrierunfähiges Schiff zeigt **AUSGEFALLEN n s**, und **Entern [B]**, wenn du nah genug und langsam genug bist, um es jetzt zu entern. Ein Wrack oder ein Notrufer, das treibt, zeigt **TREIBT FÜHRUNGSLOS** statt der Zeit. Eine Zeile **Bedrohung: n DPS gegen deine n DPS** vergleicht seinen Schaden pro Sekunde mit deinem.
+- **Kopfgeldforderungen.** Zerstörst du ein Schiff mit Kopfgeld, meldet der Ticker **+N Kopfgeldforderung. Löse sie in einer Verwaltung ein.** Du holst sie im Reiter Verwaltung unter Kopfgeld ab.
 - Ein zerstörtes Schiff lässt **Frachtkapseln** fallen. Flieg über eine Kapsel, um sie aufzunehmen.
 - Schüsse, Strahlen und Raketen bleiben an Sternen, Planeten und Stationen hängen. Tore halten sie nicht auf.
 - **Anfunken (H)** öffnet das Kommunikationsfenster. Ein Pirat, ein Polizist, ein Händler oder ein Notrufer kann dir eine
@@ -448,7 +467,7 @@ einhalten, warnt dich die Karte.
 Es gibt diese Arten: Kurier, Frachtversorgung, Passagier, Kopfgeldjagd, Schmuggelfahrt, Eskorte, Rettung, Blockadedurchbruch,
 Kaperauftrag, Piratenangriff und Aufklärung. Manche Aufträge sind Dreistufenketten, etwa die Suche nach einem verschollenen
 Frachter. Jeder Auftrag hat seine eigene Wirkung auf den Ruf, für Erfolg und für Misserfolg. Du kannst einen Auftrag auch
-abbrechen. Ein Auftrag, der scheitert, zum Beispiel weil seine Frist abgelaufen ist, wird mit einer Meldung angekündigt. Scheitert er im Flug, etwa weil ein Eskorten-, Passagier- oder Rettungsziel zerstört wird, erscheint ein Hinweis.
+abbrechen. Vor der Bestätigung nennt das Spiel die Kaution, die du verlierst (falls der Auftrag eine hat), und den Ruf, den du bei der Fraktion verlierst. Ein Auftrag, der scheitert, zum Beispiel weil seine Frist abgelaufen ist, wird mit einer Meldung angekündigt. Scheitert er im Flug, etwa weil ein Eskorten-, Passagier- oder Rettungsziel zerstört wird, erscheint ein Hinweis.
 Auch das Logbuch hält es fest.
 
 ## Ruf, Fraktionen und Ränge
@@ -542,6 +561,8 @@ Deine Karriere wird im Browser gespeichert. Es gibt vier Plätze:
 Ein Platz, der nicht gelesen werden kann, wird als beschädigt angezeigt. Du kannst ihn löschen, aber nicht laden, und
 Fortsetzen wählt ihn nie aus.
 Ist dein neuester Spielstand nicht lesbar, sagt der Titelbildschirm das und verweist dich auf Laden.
+
+Das Pausenmenü zeigt immer **Spiel speichern** und **Spiel laden**. Eine geschlossene Zeile sagt, warum: im Flug **Speichern geht im Hafen.**, auf Schwer **Harte Karriere: nur Autosave.**
 
 Es läuft immer nur ein StarTrader-Fenster mit dem Spiel. Ein zweites Fenster zeigt eine Karte mit einer Schaltfläche,
 die das erste Fenster nach vorn holt. Wenn du das Fenster während eines Flugs schließt, fragt das Spiel vorher nach,

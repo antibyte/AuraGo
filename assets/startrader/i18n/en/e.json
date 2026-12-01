@@ -47,6 +47,7 @@
   "startrader.sim.travel.fallback": "Quick travel is not safe here. The autopilot takes over.",
   "startrader.sim.travel.cancel": "Quick travel cancelled.",
   "startrader.sim.travel.enc.pirate": "Interdicted: pirates!",
+  "startrader.sim.travel.enc.pirate_attack": "Pirates attack!",
   "startrader.sim.travel.enc.police": "Police scan",
   "startrader.sim.travel.enc.trader": "A trader is hailing you",
   "startrader.sim.travel.enc.distress": "Distress call",

@@ -47,6 +47,7 @@
   "startrader.sim.travel.fallback": "Schnellreise ist hier nicht sicher. Der Autopilot übernimmt.",
   "startrader.sim.travel.cancel": "Schnellreise abgebrochen.",
   "startrader.sim.travel.enc.pirate": "Abgefangen: Piraten!",
+  "startrader.sim.travel.enc.pirate_attack": "Piraten greifen an!",
   "startrader.sim.travel.enc.police": "Polizeikontrolle",
   "startrader.sim.travel.enc.trader": "Ein Händler ruft dich",
   "startrader.sim.travel.enc.distress": "Notruf",

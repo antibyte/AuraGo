@@ -39,6 +39,28 @@
         return copy;
     }
 
+    // The price of the drink that buys one rumour here; null when unknown.
+    function drinkPrice(dock) {
+        try {
+            const n = ST.dialogueVars.drinkCost(dock);
+            return isFinite(n) ? n : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    // The text params of the abandon question: the collateral that is forfeited and the reputation that is lost.
+    function abandonInfo(world, c) {
+        const m = c.mission || {};
+        const rep = ST.missions.repOf ? ST.missions.repOf(m) : null;
+        const faction = m.faction && ST.factions ? ST.factions.get(world.seed, m.faction) : null;
+        const collateral = Number(c.view && c.view.collateral) || 0;
+        return {
+            key: collateral > 0 ? 'startrader.cantina.abandon_body' : 'startrader.cantina.abandon_body_free',
+            params: { rep: Math.abs(rep && rep.fail ? rep.fail : 0), faction: faction && faction.name ? faction.name : '', amount: { cr: collateral } }
+        };
+    }
+
     function card(world, mission) {
         const view = ST.missions.describe(world, mission);
         let daysLeft = null;
@@ -206,7 +228,8 @@
         function talk(world, dock, topic) {
             let convo = null;
             try {
-                convo = ST.dialogue.portTalk(world, dock, 'bartender', topic.id);
+                // The rumours topic opens the question "buy a drink?": nothing is charged before the player picks it.
+                convo = ST.dialogue.portTalk(world, dock, 'bartender', topic.id === 'rumour' ? 'ask' : topic.id);
             } catch (e) {
                 convo = null;
             }
@@ -241,8 +264,9 @@
                 paintBust();
             }, barAc.signal);
             const buttons = TOPICS.map(function (topic) {
+                const price = topic.id === 'rumour' ? drinkPrice(dock) : null;
                 return kit.button({
-                    labelKey: topic.key,
+                    label: price === null ? t(topic.key) : fill('startrader.cantina.rumours_cost', { cost: { cr: price } }),
                     kind: topic.id === 'greet' ? 'primary' : 'secondary',
                     onClick: function () { talk(world, dock, topic); }
                 });
@@ -284,9 +308,10 @@
 
         function abandon(world, c) {
             const title = ctx.text(c.view.title);
+            const info = abandonInfo(world, c);
             const ask = kit.confirm({
                 titleKey: 'startrader.cantina.abandon',
-                message: fill('startrader.cantina.abandon_body', { title: title }),
+                message: fill(info.key, Object.assign({ title: title }, info.params)),
                 danger: true
             });
             Promise.resolve(ask).then(function (yes) {
@@ -331,6 +356,12 @@
                         goodsCanvas(view.cargo.id, 28),
                         el('span', { className: 'stt-num', text: fill('startrader.cantina.cargo_qty', { qty: view.cargo.qty }) })
                     ])
+                ]));
+            }
+            if (view.collateral > 0) {
+                stats.push(el('span', { className: 'stt-mcard__stat stt-mcard__stat--collateral', attrs: { title: fill('startrader.mission.ui.collateral', { amount: { cr: view.collateral } }) } }, [
+                    el('span', { className: 'stt-label', text: t('startrader.cantina.collateral') }),
+                    kit.creditsEl(view.collateral)
                 ]));
             }
             stats.push(el('span', { className: 'stt-mcard__stat stt-mcard__stat--reward' }, [
@@ -429,13 +460,16 @@
                     text: t(mode === 'board' ? 'startrader.cantina.empty_board' : 'startrader.cantina.empty_active')
                 }));
             }
-            boardBox.appendChild(el('header', { className: 'stt-cantina__head' }, [
-                el('h2', { className: 'stt-cantina__title', text: t('startrader.cantina.board_title') }),
+            const head = [el('h2', { className: 'stt-cantina__title', text: t('startrader.cantina.board_title') })];
+            if (mode === 'board') {
+                head.push(el('span', { className: 'stt-label stt-cantina__refresh', text: fill('startrader.cantina.refresh', { days: { days: refreshDays(world) } }) }));
+            }
+            boardBox.appendChild(el('header', { className: 'stt-cantina__head' }, head.concat([
                 el('div', { className: 'stt-cantina__tabs', attrs: { role: 'tablist' } }, [
                     tabButton('board', fill('startrader.cantina.board', { n: offers.length })),
                     tabButton('active', fill('startrader.cantina.active', { n: mine.length, max: max }))
                 ])
-            ]));
+            ])));
             boardBox.appendChild(el('div', { className: 'stt-cantina__list stt-scroll' }, items));
         }
 
@@ -483,6 +517,11 @@
         };
     }
 
+    // Whole days until the job boards are drawn anew.
+    function refreshDays(world) {
+        return ST.missionsGen && ST.missionsGen.nextRefresh ? ST.missionsGen.nextRefresh(world) : 1;
+    }
+
     // The key of the route line of a trip: one jump has its own singular text.
     function routeKey(trip) {
         if (trip && trip.here) return 'startrader.cantina.route_here';
@@ -491,6 +530,9 @@
 
     ST.screens.cantina = {
         routeKey: routeKey,
+        refreshDays: refreshDays,
+        abandonInfo: abandonInfo,
+        drinkPrice: drinkPrice,
         create: create,
         room: room,
         bartender: bartender,

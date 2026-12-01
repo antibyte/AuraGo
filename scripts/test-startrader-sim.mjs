@@ -2108,6 +2108,7 @@ await check('sim.travel.encounter', () => withProps(ST.law, { scanChance: () => 
         f.sim.flags.travelForce = kind;
         const n0 = f.sim.ents.length;
         assert.equal(ST.sim.quickTravel(f.sim, f.world).ok, true);
+        const raid = f.sim.travel.raid === true;
         const from = { x: f.p.x, y: f.p.y };
         const events = run(f.sim, f.world, 60 * 4, IDLE, () => !f.sim.travel);
         const drop = ofType(events, 'travel').find((e) => e.state === 'drop');
@@ -2120,10 +2121,39 @@ await check('sim.travel.encounter', () => withProps(ST.law, { scanChance: () => 
         if (kind === 'pirate') assert.ok(f.sim.ents.slice(1).some((e) => e.role === 'pirate'), 'a normal pirate, the flight rules decide');
         assert.equal(f.sim.flags.travelLastEnc, 1);
         const msgs = ofType(events, 'msg').map((e) => e.text.key);
-        assert.ok(msgs.includes('startrader.sim.travel.enc.' + kind), 'the drop-out names the reason');
+        assert.ok(msgs.includes('startrader.sim.travel.enc.' + (kind === 'pirate' && raid ? 'pirate_attack' : kind)), 'the drop-out names the reason');
         const logLines = f.world.log.filter((l) => l.text && l.text.key === 'startrader.sim.travel.log.' + kind);
         assert.equal(logLines.length, 1, kind + ' is in the log once');
     });
+}));
+
+await check('sim.travel.pirate_raid', () => withProps(ST.law, { scanChance: () => 1 }, () => {
+    const go = (easy, wantRaid) => {
+        for (let n = 0; n < 60; n++) {
+            const f = trip();
+            if (easy) f.sim.info.difficulty = 'easy';
+            f.sim.flags.travelForce = 'pirate';
+            f.sim.flags.trips = n;
+            assert.equal(ST.sim.quickTravel(f.sim, f.world).ok, true);
+            if ((f.sim.travel.raid === true) !== wantRaid) { ST.simTravel.cancel(f.sim, true); continue; }
+            const events = run(f.sim, f.world, 60 * 4, IDLE, () => !f.sim.travel);
+            return { pirates: f.sim.ents.slice(1).filter((e) => e.role === 'pirate'), msgs: ofType(events, 'msg').map((e) => e.text.key) };
+        }
+        throw new Error('no trip with raid=' + wantRaid);
+    };
+    const hit = go(false, true);
+    assert.ok(hit.pirates.length > 0 && hit.pirates.every((e) => e.ai.state === 'attack' && e.ai.target === 1), 'a raid attacks at once');
+    assert.ok(hit.msgs.includes('startrader.sim.travel.enc.pirate_attack'));
+    const demand = go(false, false);
+    assert.ok(demand.pirates.every((e) => e.ai.state === 'pursue'), 'the rest still demands');
+    assert.ok(demand.msgs.includes('startrader.sim.travel.enc.pirate') && !demand.msgs.includes('startrader.sim.travel.enc.pirate_attack'));
+    const easy = go(true, true);
+    assert.ok(easy.pirates.every((e) => e.ai.state !== 'attack'), 'Easy protection: no direct attack');
+    assert.ok(easy.msgs.includes('startrader.sim.travel.enc.pirate') && !easy.msgs.includes('startrader.sim.travel.enc.pirate_attack'));
+    let raids = 0;
+    const f = trip();
+    for (let n = 1; n <= 400; n++) if (ST.simTravel.roll(f.sim, f.world, n).raid) raids += 1;
+    assert.ok(raids > 130 && raids < 190, 'about 40 percent of the rolls raid: ' + raids);
 }));
 
 await check('sim.dock.prompt', () => {
@@ -2459,7 +2489,37 @@ await check('sim.distress.rescue_rep_and_deed', () => {
         run(f.sim, f.world, 3);
         assert.ok(ST.player.rep(f.world, owner) - rep0 >= 3.99, 'plus 4 reputation: ' + (ST.player.rep(f.world, owner) - rep0));
     });
-    eq(calls, [['rescue', owner]]);
+    eq(calls, [], 'the dead rescue deed is gone: no diplomacy call');
+});
+
+await check('sim.distress.rescue_no_diplomacy_change', () => {
+    const f = distressScene(false);
+    const owner = f.sim.info.owner;
+    const before = JSON.stringify(ST.world.diplo(f.world, f.world.loc.g));
+    park(f.sim, f.ship.x - 200, f.ship.y, 0, 0, 0);
+    const ev = run(f.sim, f.world, 3); // must not throw
+    assert.ok(msgKeys(ev).includes('startrader.sim.rescue.done'));
+    assert.ok(ST.player.rep(f.world, owner) > 0, 'the standing and the reward stay');
+    assert.equal(JSON.stringify(ST.world.diplo(f.world, f.world.loc.g)), before, 'a rescue changes no diplomacy');
+});
+
+await check('sim.ai.police_ion_first', () => {
+    const scene = (role, hull, setup) => {
+        const f = mk();
+        const owner = f.sim.info.owner;
+        setup(f.world, owner);
+        const cop = addEnt(f.sim, f.world, { role, hull, faction: owner, at: atPoint(f.p.x + 1200, f.p.y), ai: { state: 'patrol' } });
+        cop.flags.sightedT = f.sim.t - 130;
+        run(f.sim, f.world, 30);
+        return { cop, wantedFlag: f.p.flags.wanted };
+    };
+    const wanted = scene('police', 'wasp', (w, owner) => { w.player.legal[owner] = { fine: 0, bounty: 20000, crimes: 3, last: w.day }; });
+    assert.equal(wanted.cop.stance, 'hostile');
+    assert.equal(wanted.cop.flags.ionFirst, true, 'a wanted captain is taken alive');
+    assert.ok(!wanted.wantedFlag, 'the player flags.wanted stays unset');
+    const clean = scene('navy', 'warden', (w, owner) => { w.player.rep[owner] = -30; });
+    assert.equal(clean.cop.stance, 'hostile');
+    assert.equal(clean.cop.flags.ionFirst, false, 'a clean player is shot at normally');
 });
 
 await check('sim.distress.left_behind', () => {
@@ -2506,8 +2566,14 @@ await check('sim.alert.neutral_pirate_far', () => {
     assert.ok(h.sim.alert >= 0.25, 'a hostile pirate in sensor range does');
 });
 
+// the demand branch of the quick-travel pirates: move the trip counter to a roll that does not raid
+function noRaid(f) {
+    while (ST.simTravel.roll(f.sim, f.world, (f.sim.flags.trips || 0) + 1).raid) f.sim.flags.trips = (f.sim.flags.trips || 0) + 1;
+    return f;
+}
+
 await check('sim.travel.pirate_follows_flight_rules', () => {
-    const f = trip();
+    const f = noRaid(trip());
     f.sim.flags.travelForce = 'pirate';
     assert.equal(ST.sim.quickTravel(f.sim, f.world).ok, true);
     run(f.sim, f.world, 60 * 4, IDLE, () => !f.sim.travel);
@@ -2518,7 +2584,7 @@ await check('sim.travel.pirate_follows_flight_rules', () => {
         assert.notEqual(e.ai.state, 'attack', 'not attacking at once');
     });
     // a friend of the clan is passed by
-    const g = trip();
+    const g = noRaid(trip());
     g.sim.info.clans.forEach((c) => { g.world.player.rep[c] = 80; });
     g.sim.flags.travelForce = 'pirate';
     assert.equal(ST.sim.quickTravel(g.sim, g.world).ok, true);
@@ -2527,7 +2593,7 @@ await check('sim.travel.pirate_follows_flight_rules', () => {
     assert.ok(!g.sim.ents.some((e) => e.role === 'pirate' && e.ai.state === 'attack' && e.ai.target === 1), 'high reputation: no attack');
     assert.ok(!ofType(ev, 'hail').some((e) => e.kind === 'pirate'), 'and no demand');
     // a stranger's pirate comes and makes its demand, even at a strength ratio the flight rule would not engage
-    const h = trip();
+    const h = noRaid(trip());
     h.sim.info.security = 5;
     h.sim.flags.travelForce = 'pirate';
     assert.equal(ST.sim.quickTravel(h.sim, h.world).ok, true);

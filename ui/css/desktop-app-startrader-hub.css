@@ -110,6 +110,9 @@
 .stt-app .stt-hub__sep { color: var(--stt-orange); }
 
 .stt-app .stt-hub__dots { display: inline-flex; align-items: center; gap: 4px; }
+.stt-app .stt-hub__secline { display: inline-flex; align-items: center; gap: 6px; }
+.stt-app .stt-hub__seclabel { white-space: nowrap; }
+.stt-app .stt-hub__tech { cursor: help; }
 
 .stt-app .stt-hub__dot {
     width: 9px;
@@ -225,7 +228,7 @@
 .stt-app .stt-hub__credits { font-size: 20px; min-width: 120px; }
 .stt-app .stt-hub__credits .stt-cr { font-size: 20px; }
 
-.stt-app .stt-hub__meter { display: grid; gap: 3px; width: 150px; flex: none; }
+.stt-app .stt-hub__meter { display: grid; gap: 3px; width: 136px; flex: none; }
 
 .stt-app .stt-hub__ticker {
     flex: 1 1 160px;
@@ -756,5 +759,11 @@
 .stt-app .stt-hub.stt-is-tight .stt-market__cheap { display: none; }
 .stt-app .stt-btn.stt-is-disabled { opacity: .45; cursor: not-allowed; }
 .stt-app .stt-btn.stt-is-disabled:hover { filter: none; }
+
+/* a locked pause row says why */
+.stt-app .stt-pause__why { margin-left: 10px; font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .9; }
+
+/* the numbers of a difficulty on the new career screen */
+.stt-app .stt-newgame__difffacts { margin: 4px 0 0; color: var(--stt-cream-2); font-size: 12.5px; }
 /* the news ticker gives way before the hint does */
 .stt-app .stt-hub__foot .stt-hub__ticker { flex-shrink: 4; }

@@ -80,5 +80,20 @@
   "startrader.hud.nav_jump_clear": "Fritt för hopp om {dist}",
   "startrader.hud.nav_ship": "Havererat skepp",
   "startrader.hud.nav_rescue_slow": "Sakta in under {speed} u/s för att ta ombord besättningen",
-  "startrader.hud.jump_ready": "HOPP [J] · {name}"
+  "startrader.hud.jump_ready": "HOPP [J] · {name}",
+  "startrader.hud.jump_charging": "HOPP LADDAR · {name}",
+  "startrader.hud.msg_kill_bounty": "{name} förstörd: +{amount} dusörfordran. Hämta ut den på ett förvaltningskontor.",
+  "startrader.hud.intent_attack": "Anfaller dig",
+  "startrader.hud.intent_fight": "I strid",
+  "startrader.hud.intent_flee": "Flyr",
+  "startrader.hud.intent_loot": "Plundrar",
+  "startrader.hud.intent_escort": "Eskorterar",
+  "startrader.hud.intent_patrol": "Patrullerar",
+  "startrader.hud.intent_trade": "Handlar",
+  "startrader.hud.intent_idle": "Overksam",
+  "startrader.hud.intent_wait": "Anropar dig",
+  "startrader.hud.target_disabled": "URSTÄLLD {s} s",
+  "startrader.hud.target_adrift": "DRIVANDE",
+  "startrader.hud.target_board": "Borda [B]",
+  "startrader.hud.target_threat": "Hot: {theirs} DPS mot dina {yours} DPS"
 }

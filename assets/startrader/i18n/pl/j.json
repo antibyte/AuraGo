@@ -80,5 +80,20 @@
   "startrader.hud.nav_jump_clear": "Skok możliwy za {dist}",
   "startrader.hud.nav_ship": "Statek w niebezpieczeństwie",
   "startrader.hud.nav_rescue_slow": "Zwolnij poniżej {speed} u/s, by zabrać załogę na pokład",
-  "startrader.hud.jump_ready": "SKOK [J] · {name}"
+  "startrader.hud.jump_ready": "SKOK [J] · {name}",
+  "startrader.hud.jump_charging": "SKOK SIĘ ŁADUJE · {name}",
+  "startrader.hud.msg_kill_bounty": "Zniszczono: {name}. +{amount} nagrody do odebrania w urzędzie.",
+  "startrader.hud.intent_attack": "Atakuje cię",
+  "startrader.hud.intent_fight": "W walce",
+  "startrader.hud.intent_flee": "Ucieka",
+  "startrader.hud.intent_loot": "Grabi",
+  "startrader.hud.intent_escort": "Eskortuje",
+  "startrader.hud.intent_patrol": "Patroluje",
+  "startrader.hud.intent_trade": "Handluje",
+  "startrader.hud.intent_idle": "Bezczynny",
+  "startrader.hud.intent_wait": "Wzywa cię",
+  "startrader.hud.target_disabled": "UNIERUCHOMIONY {s} s",
+  "startrader.hud.target_adrift": "DRYFUJE",
+  "startrader.hud.target_board": "Abordaż [B]",
+  "startrader.hud.target_threat": "Zagrożenie: {theirs} DPS przeciw twoim {yours} DPS"
 }

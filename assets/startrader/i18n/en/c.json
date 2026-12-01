@@ -404,6 +404,8 @@
   "startrader.log.death.dead": "Your ship was destroyed and you did not survive.",
   "startrader.log.death.gameover": "Your ship was destroyed. This was the end of your career.",
   "startrader.log.trade_big": "A large trade was completed.",
+  "startrader.log.trade.buy": "Bought {qty} {good} for {total}.",
+  "startrader.log.trade.sell": "Sold {qty} {good} for {total} ({gain} against what you paid).",
   "startrader.log.reported": "Someone reported your stolen goods to the authorities.",
   "startrader.haggle.better": "The merchant agrees to a better price.",
   "startrader.haggle.same": "The merchant does not move on the price.",

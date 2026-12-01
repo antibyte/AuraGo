@@ -80,5 +80,20 @@
   "startrader.hud.nav_jump_clear": "Sprong vrij over {dist}",
   "startrader.hud.nav_ship": "Schip in nood",
   "startrader.hud.nav_rescue_slow": "Vertraag tot onder {speed} u/s om de bemanning aan boord te nemen",
-  "startrader.hud.jump_ready": "SPRONG [J] · {name}"
+  "startrader.hud.jump_ready": "SPRONG [J] · {name}",
+  "startrader.hud.jump_charging": "SPRONG LAADT OP · {name}",
+  "startrader.hud.msg_kill_bounty": "{name} vernietigd: +{amount} premieclaim. Haal de premie op bij een kantoor.",
+  "startrader.hud.intent_attack": "Valt je aan",
+  "startrader.hud.intent_fight": "In gevecht",
+  "startrader.hud.intent_flee": "Vlucht",
+  "startrader.hud.intent_loot": "Plundert",
+  "startrader.hud.intent_escort": "Escorteert",
+  "startrader.hud.intent_patrol": "Patrouilleert",
+  "startrader.hud.intent_trade": "Handelt",
+  "startrader.hud.intent_idle": "Inactief",
+  "startrader.hud.intent_wait": "Roept je op",
+  "startrader.hud.target_disabled": "UITGESCHAKELD {s} s",
+  "startrader.hud.target_adrift": "DRIJVEND",
+  "startrader.hud.target_board": "Enteren [B]",
+  "startrader.hud.target_threat": "Dreiging: {theirs} DPS tegen jouw {yours} DPS"
 }

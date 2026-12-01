@@ -80,5 +80,20 @@
   "startrader.hud.nav_jump_clear": "あと{dist}でジャンプ可能",
   "startrader.hud.nav_ship": "遭難船",
   "startrader.hud.nav_rescue_slow": "乗組員を収容するため{speed} u/s未満に減速",
-  "startrader.hud.jump_ready": "ジャンプ [J] · {name}"
+  "startrader.hud.jump_ready": "ジャンプ [J] · {name}",
+  "startrader.hud.jump_charging": "ジャンプ充填中 · {name}",
+  "startrader.hud.msg_kill_bounty": "{name}を撃破：賞金 +{amount} を獲得。管理局で受け取れます。",
+  "startrader.hud.intent_attack": "あなたを攻撃中",
+  "startrader.hud.intent_fight": "戦闘中",
+  "startrader.hud.intent_flee": "逃走中",
+  "startrader.hud.intent_loot": "略奪中",
+  "startrader.hud.intent_escort": "護衛中",
+  "startrader.hud.intent_patrol": "巡回中",
+  "startrader.hud.intent_trade": "取引中",
+  "startrader.hud.intent_idle": "待機中",
+  "startrader.hud.intent_wait": "あなたに呼びかけ中",
+  "startrader.hud.target_disabled": "航行不能 {s} s",
+  "startrader.hud.target_adrift": "漂流中",
+  "startrader.hud.target_board": "乗り込む [B]",
+  "startrader.hud.target_threat": "脅威：相手 {theirs} DPS 対 あなた {yours} DPS"
 }

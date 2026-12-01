@@ -404,6 +404,8 @@
   "startrader.log.death.dead": "Tvá loď byla zničena a ty jsi to nepřežil.",
   "startrader.log.death.gameover": "Tvá loď byla zničena. Tohle byl konec tvé kariéry.",
   "startrader.log.trade_big": "Dokončen velký obchod.",
+  "startrader.log.trade.buy": "Koupeno {qty} {good} za {total}.",
+  "startrader.log.trade.sell": "Prodáno {qty} {good} za {total} ({gain} oproti tomu, co jsi zaplatil).",
   "startrader.log.reported": "Někdo nahlásil tvé kradené zboží úřadům.",
   "startrader.haggle.better": "Obchodník souhlasí s lepší cenou.",
   "startrader.haggle.same": "Obchodník s cenou nehne.",

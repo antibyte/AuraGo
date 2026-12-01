@@ -13,7 +13,7 @@
     }
 
     const STATUSES = Object.freeze(['clean', 'offender', 'wanted', 'fugitive']);
-    const DEEDS = Object.freeze(['marque_kill', 'privateer_done', 'envoy_done', 'rescue']);
+    const DEEDS = Object.freeze(['marque_kill', 'privateer_done', 'envoy_done']);
     const PRIZE = Object.freeze([600, 1500, 3500, 8000]);
     const CRIMES = deepFreeze({
         smuggling: { type: 'smuggling', witness: false, rep: -2 },
@@ -769,6 +769,20 @@
         return ST.util.clamp(5 * Math.floor(idx), 0, 45);
     }
 
+    // What claimBounties would pay at this dock right now (the dock owner's claim and the 'any' claim, with the combat rank bonus);
+    // 0 when it would refuse (not docked here, no admin office, wanted with the owner).
+    function payableClaims(world, dockArg) {
+        const dock = world && world.player ? dockOf(world, dockArg) : null;
+        if (!dock || !world.loc || world.loc.dock !== dock.id || !dock.services || !dock.services.admin) return 0;
+        const owner = jurisdiction(world, dock.systemId).factionKey;
+        if (owner && (status(world, owner).state === 'wanted' || status(world, owner).state === 'fugitive')) return 0;
+        const claims = world.player.claims || {};
+        let paid = 0;
+        [owner, 'any'].forEach(function (k) { if (k && posInt(claims[k]) > 0) paid += posInt(claims[k]); });
+        const bonus = bountyBonus(world);
+        return paid > 0 && bonus > 0 ? paid + round10(paid * bonus / 100) : paid;
+    }
+
     function claimBounties(world, dockArg) {
         const dock = dockOf(world, dockArg);
         const bad = function (reason) { return { ok: false, paid: 0, count: 0, reason: text('startrader.law.' + reason) }; };
@@ -850,6 +864,7 @@
         marqueQuote: marqueQuote,
         buyMarque: buyMarque,
         claimBounties: claimBounties,
+        payableClaims: payableClaims,
         addBountyClaim: addBountyClaim,
         npcBounty: npcBounty,
         deed: deed

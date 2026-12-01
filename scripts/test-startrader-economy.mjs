@@ -1597,4 +1597,28 @@ await check('merchant-greeting-first-meeting', () => {
     assert.match(frag['startrader.reason.limit'], /\{limit\}/);
 });
 
+// Feedback round: the trip result, the trade log line and the unpaid claims helpers (old saves have no flag).
+await check('trade-journal-helpers', () => {
+    const w = fresh();
+    assert.equal(ST.player.tripGain(w), 0, 'no flag: zero');
+    assert.equal(ST.player.addTripGain(w, 300), 300);
+    assert.equal(ST.player.addTripGain(w, -120), 180);
+    assert.equal(w.flags.tripGain, 180);
+    ST.player.clearTrip(w);
+    assert.equal(ST.player.tripGain(w), 0);
+    assert.ok(!('tripGain' in w.flags), 'cleared, not zeroed');
+    ST.player.logTrade(w, 'sell', 'grain', 3, 90, '+10');
+    assert.equal(w.log[0].text.key, 'startrader.log.trade.sell');
+    assert.equal(w.log[0].text.params.total.cr, 90);
+    const logged = w.log.length;
+    ST.player.logTrade(w, 'bogus', 'grain', 3, 90);
+    assert.equal(w.log.length, logged, 'only buy and sell are logged');
+    assert.equal(ST.player.unpaidClaims(w), 0);
+    w.player.claims = { 'g0-f1': 400, any: 100, junk: -5 };
+    assert.equal(ST.player.unpaidClaims(w), 500);
+    const frag = readFragment('c');
+    assert.equal(frag['startrader.log.trade.buy'], 'Bought {qty} {good} for {total}.');
+    assert.match(frag['startrader.log.trade.sell'], /{gain} against what you paid/);
+});
+
 summary();

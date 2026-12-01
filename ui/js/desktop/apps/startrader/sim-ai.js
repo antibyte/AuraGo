@@ -25,6 +25,8 @@
         // a patrol pulled out of its scan (distress, reinforcement) no longer holds the system's single scan slot
         if (ent.ai.state === 'scan' && state !== 'scan' && sim.flags && sim.flags.scanBusy === ent.id) sim.flags.scanBusy = 0;
         ent.ai.state = state;
+        // the ion-first order belongs to a fight that is being engaged (sim-ai-roles engage sets it just after this)
+        if (state !== 'attack' && state !== 'pursue' && ent.flags) ent.flags.ionFirst = false;
         if (o.target !== undefined) ent.ai.target = o.target;
         if (o.dest !== undefined) ent.ai.dest = o.dest;
         ent.ai.timer = o.timer || 0;
@@ -372,6 +374,7 @@
         brake: brake,
         drift: drift,
         shortestPrimary: shortestPrimary,
-        STANDOFF: STANDOFF
+        STANDOFF: STANDOFF,
+        PARAMS: PARAMS
     };
 })(typeof window !== 'undefined' ? window : globalThis);

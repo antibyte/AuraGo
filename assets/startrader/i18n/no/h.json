@@ -51,6 +51,7 @@
   "startrader.map.g_systems": "Systemer",
   "startrader.map.g_links": "Gateforbindelser til",
   "startrader.map.set_nav": "Sett nav",
+  "startrader.map.fly_there": "Fly dit",
   "startrader.map.nav_set": "Navigasjonspunkt satt.",
   "startrader.map.jump_zone": "Hoppforbudssone",
   "startrader.map.war": "{a} i krig med {b}",

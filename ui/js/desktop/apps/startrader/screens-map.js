@@ -758,16 +758,28 @@
             afterCourse();
         }
 
-        function setNavBody(bodyId) {
-            if (from !== 'space' || !ctx.actions || !ctx.actions.setNav) return;
+        function setNavBody(bodyId, quiet) {
+            if (from !== 'space' || !ctx.actions || !ctx.actions.setNav) return Promise.resolve(false);
             const b = sim && Array.isArray(sim.bodies) ? sim.bodies.find(function (e) { return e.id === bodyId; }) : null;
-            Promise.resolve(ctx.actions.setNav({ kind: 'body', id: bodyId, x: b ? b.x : 0, y: b ? b.y : 0 })).then(function (ok) {
+            return Promise.resolve(ctx.actions.setNav({ kind: 'body', id: bodyId, x: b ? b.x : 0, y: b ? b.y : 0 })).then(function (ok) {
                 if (ok !== false) {
                     view_.invalidate();
-                    play('message');
-                    toast(T('startrader.map.nav_set'), 'good');
+                    if (!quiet) {
+                        play('message');
+                        toast(T('startrader.map.nav_set'), 'good');
+                    }
                 }
+                return ok !== false;
             });
+        }
+
+        // A world row or port card of the side panel selects its body exactly like the icon on the canvas does.
+        function selectBody(g, s, bodyId) {
+            if (mode !== 'system') return false;
+            const pick = { kind: 'body', g: g, s: s, bodyId: bodyId };
+            view_.select(pick);
+            onSelect(pick, false);
+            return true;
         }
 
         function close() {
@@ -783,7 +795,9 @@
             if (!cardSet) {
                 cardSet = ST.mapSide.build({
                     ctx: ctx, sim: function () { return sim; }, E: E, el: el, T: T, F: F, num: num, head: sideHead, body: sideBody, repaints: repaints,
-                    iconCanvas: iconCanvas, emblemCanvas: emblemCanvas, pips: pips, kv: kv, section: section
+                    iconCanvas: iconCanvas, emblemCanvas: emblemCanvas, pips: pips, kv: kv, section: section,
+                    selectBody: selectBody, canSelect: function () { return mode === 'system'; },
+                    setNav: setNavBody, world: world, toast: toast, close: close
                 });
             }
             return cardSet;
@@ -815,6 +829,7 @@
                 row.appendChild(button(T('startrader.map.open_galaxy'), 'secondary', function () { openGalaxy(sel.g); }, false));
             } else if (mode === 'system' && from === 'space' && sel && sel.kind === 'body') {
                 row.appendChild(button(T('startrader.map.set_nav'), 'primary', function () { setNavBody(sel.bodyId); }, false));
+                row.appendChild(button(T('startrader.map.fly_there'), 'secondary', function () { cards().flyThere(sel.bodyId); }, false));
             }
             if (mine) row.appendChild(button(T('startrader.map.clear_course'), 'ghost', clearCourse, false));
             // the buttons are kept while the same set is wanted (a press that began on one must end on it);
@@ -860,21 +875,9 @@
             let ok = false;
             if (sel && sel.kind === 'galaxy') ok = cards().galaxyCard(w, sel.g);
             else if (sel && sel.kind === 'body') ok = cards().bodyCard(w, sel);
-            else if (sel && sel.kind === 'gate') {
-                const info = gateInfo(w, sel.g, sel.s);
-                if (info) {
-                    sideHead.appendChild(E('h3', { className: 'stt-map__name', text: F('startrader.map.gate_to', { galaxy: info.toName }) }));
-                    sideBody.appendChild(E('div', { className: 'stt-map__gate' }, [E('span', { text: T('startrader.map.gate_note') })]));
-                    ok = true;
-                }
-            } else if (sel && sel.kind === 'ship') {
-                const ent = sim && ST.sim ? safe(function () { return ST.sim.ent(sim, sel.entId); }, null) : null;
-                if (ent) {
-                    sideHead.appendChild(E('h3', { className: 'stt-map__name', text: ent.name || '' }));
-                    sideBody.appendChild(E('div', { className: 'stt-map__sub', text: T('startrader.stance.' + (ent.stance || 'neutral')) }));
-                    ok = true;
-                }
-            } else if (sel && sel.kind === 'system') {
+            else if (sel && sel.kind === 'gate') ok = cards().gateCard(w, sel.g, sel.s);
+            else if (sel && sel.kind === 'ship') ok = cards().shipCard(sel.entId);
+            else if (sel && sel.kind === 'system') {
                 ok = cards().systemCard(w, sel.g, sel.s);
             }
             return ok;
