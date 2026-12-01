@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-const tubeWatchFixtureHTML = `<!doctype html><html lang="en"><meta charset="utf-8"><link rel="stylesheet" href="/css/desktop-app-tubewatch.css"><style>html,body{margin:0;height:100%}#host{height:100%}</style><body class="desktop-body" data-theme="standard"><div id="host"></div><script>window.errors=[];window.opened=[];addEventListener('error',e=>{if(e.error)errors.push(String(e.error.stack||e.message))});addEventListener('unhandledrejection',e=>errors.push(String(e.reason&&e.reason.stack||e.reason)));window.open=(url,target,features)=>{opened.push([url,target,features].join(' '));return null};</script><script src="/js/desktop/apps/tubewatch.js"></script><script>(async()=>{const labels=await(await fetch('/lang/desktop/en.json')).json();const api=async(path,opts)=>{const r=await fetch(path,opts);const body=(r.headers.get('content-type')||'').includes('application/json')?await r.json():{};if(!r.ok){const err=new Error('HTTP '+r.status);err.body=body;err.status=r.status;throw err}return body};TubeWatchApp.render(document.getElementById('host'),'test',{t:k=>labels[k]||k,api,confirmDialog:async()=>true,readonly:false})})();</script></html>`
+const tubeWatchFixtureHTML = `<!doctype html><html lang="en"><meta charset="utf-8"><link rel="stylesheet" href="/css/desktop-app-tubewatch.css"><style>html,body{margin:0;height:100%}#host{height:100%}</style><body class="desktop-body" data-theme="standard"><div id="host"></div><script>window.errors=[];window.opened=[];addEventListener('error',e=>{if(e.error)errors.push(String(e.error.stack||e.message))});addEventListener('unhandledrejection',e=>errors.push(String(e.reason&&e.reason.stack||e.reason)));window.open=(url,target,features)=>{opened.push([url,target,features].join(' '));return null};document.addEventListener('click',e=>{if(!e.target.closest('.vd-context-menu'))window.menu=null});</script><script src="/js/desktop/apps/tubewatch.js"></script><script>(async()=>{const labels=await(await fetch('/lang/desktop/en.json')).json();const api=async(path,opts)=>{const r=await fetch(path,opts);const body=(r.headers.get('content-type')||'').includes('application/json')?await r.json():{};if(!r.ok){const err=new Error('HTTP '+r.status);err.body=body;err.status=r.status;throw err}return body};TubeWatchApp.render(document.getElementById('host'),'test',{t:k=>labels[k]||k,api,confirmDialog:async()=>true,showContextMenu:(x,y,items)=>{window.menu=items.map(i=>i.separator?'-':i.label)},readonly:false})})();</script></html>`
 
 func writeTubeWatchJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
@@ -122,6 +122,11 @@ func TestDesktopTubeWatchBrowser(t *testing.T) {
 	}
 	if marked != 1 {
 		t.Fatalf("expanding the summary sent %d seen requests, want 1", marked)
+	}
+	// Without stopPropagation the shell's document click closes the menu again (window.menu would be null).
+	p.MustEval(`()=>document.querySelector('[data-act=channel-menu][data-id=` + chA + `]').click()`)
+	if n := p.MustEval(`()=>Array.isArray(window.menu)&&window.menu.length`).Int(); n != 5 {
+		t.Fatalf("channel menu items = %d, want 5 (the menu must stay open)", n)
 	}
 	p.MustElement(`[data-act=add]`).MustClick()
 	p.MustWait(`()=>!!document.querySelector('.tw-dlg [type=submit]')`)

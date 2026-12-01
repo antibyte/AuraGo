@@ -546,7 +546,9 @@
         app.addEventListener('click', ev => {
             if (layer.contains(ev.target)) return;
             const el = ev.target.closest('[data-act]');
-            if (el) { if (!el.disabled) act(el.dataset.act, el); return; }
+            // The desktop closes any open context menu on a document click outside it, so the click that opens the
+            // menu must not reach the document (same as the Docker Manager's stack menu).
+            if (el) { if (!el.disabled) { if (el.dataset.act === 'channel-menu') ev.stopPropagation(); act(el.dataset.act, el); } return; }
             if (ev.target.closest('a, .tw-sum')) return;
             const row = ev.target.closest('.tw-row');
             if (row) openRow(row);
