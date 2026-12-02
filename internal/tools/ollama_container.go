@@ -30,9 +30,15 @@ type ollamaCreateBody struct {
 	HostConfig   ollamaCreateHostConfig `json:"HostConfig"`
 }
 
+// ollamaRestartPolicy keeps only the name; Docker's inspect output also carries
+// a numeric MaximumRetryCount that must not break decoding.
+type ollamaRestartPolicy struct {
+	Name string `json:"Name"`
+}
+
 type ollamaCreateHostConfig struct {
 	NetworkMode    string                      `json:"NetworkMode,omitempty"`
-	RestartPolicy  map[string]string           `json:"RestartPolicy,omitempty"`
+	RestartPolicy  *ollamaRestartPolicy        `json:"RestartPolicy,omitempty"`
 	PortBindings   map[string][]ollamaPortBind `json:"PortBindings"`
 	Binds          []string                    `json:"Binds,omitempty"`
 	Memory         int64                       `json:"Memory,omitempty"`
@@ -120,7 +126,7 @@ func ollamaContainerCreatePayload(spec ollamaContainerSpec) ([]byte, error) {
 		spec.Role = "inference"
 	}
 	host := ollamaCreateHostConfig{
-		RestartPolicy: map[string]string{"Name": "unless-stopped"},
+		RestartPolicy: &ollamaRestartPolicy{Name: "unless-stopped"},
 		PortBindings: map[string][]ollamaPortBind{
 			"11434/tcp": {{HostIp: "127.0.0.1", HostPort: strconv.Itoa(spec.Port)}},
 		},
