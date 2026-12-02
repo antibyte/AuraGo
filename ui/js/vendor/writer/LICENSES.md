@@ -1776,7 +1776,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
    limitations under the License.
 
 
-## fast-xml-builder 1.3.1 — MIT
+## fast-xml-builder 1.3.2 — MIT
 
 MIT License
 
@@ -1801,7 +1801,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## fast-xml-parser 5.12.0 — MIT
+## fast-xml-parser 5.12.1 — MIT
 
 MIT License
 
@@ -2134,7 +2134,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-## xml-naming 0.3.0 — MIT
+## xml-naming 0.3.1 — MIT
 
 MIT License
 
