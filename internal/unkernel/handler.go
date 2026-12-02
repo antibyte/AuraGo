@@ -22,6 +22,11 @@ const Prefix = "/unkernel/"
 
 const immutableCache = "private, max-age=31536000, immutable"
 
+// permissionsPolicy is the page's own Permissions-Policy. It grants exactly the features the desktop iframe's allow
+// list names (ui/js/desktop/apps/unkernel.js, FRAME_ALLOW) to the page's own origin and keeps MIDI off like the main UI.
+const permissionsPolicy = "display-capture=(self), fullscreen=(self), clipboard-read=(self), clipboard-write=(self), " +
+	"camera=(self), microphone=(self), serial=(self), usb=(self), bluetooth=(self), midi=()"
+
 // contentTypes is fixed: never the platform's MIME registry, never sniffed. Every extension of the ui/unkernel root in
 // assets/web-assets.json needs an entry (TestEveryShippedExtensionHasAContentType).
 var contentTypes = map[string]string{
@@ -91,8 +96,9 @@ func (h *handler) currentPolicy() string {
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	header := w.Header()
 	// The outer middlewares set the main UI's values before this handler runs; the page needs its own. Without a
-	// Permissions-Policy the desktop iframe's allow list delegates the features (serial=() would switch serial off).
-	header.Del("Permissions-Policy")
+	// Permissions-Policy is set, not deleted: for a same-origin document the header is the only gate (the iframe's
+	// allow list does not narrow it), so deleting it would also lift the main UI's midi=() on this whole tree.
+	header.Set("Permissions-Policy", permissionsPolicy)
 	header.Del("Pragma")
 	header.Del("Content-Security-Policy-Report-Only")
 	header.Set("Content-Security-Policy", h.currentPolicy())

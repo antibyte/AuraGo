@@ -80,7 +80,7 @@ func TestPageCarriesIsolationHeadersAndItsOwnPolicy(t *testing.T) {
 			t.Errorf("%s = %q, want %q", name, got, want)
 		}
 	}
-	if len(hdr.Values("Permissions-Policy")) != 0 || hdr.Get("Pragma") != "" || hdr.Get("ETag") == "" {
+	if pp := hdr.Values("Permissions-Policy"); len(pp) != 1 || pp[0] != permissionsPolicy || hdr.Get("Pragma") != "" || hdr.Get("ETag") == "" {
 		t.Errorf("headers = %v", hdr)
 	}
 	policy := hdr.Get("Content-Security-Policy")

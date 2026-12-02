@@ -65,7 +65,7 @@ func TestUnkernelRouteKeepsItsHeadersThroughTheMiddleware(t *testing.T) {
 	for name, want := range map[string]string{
 		"Cache-Control":                "private, max-age=31536000, immutable",
 		"Pragma":                       "",
-		"Permissions-Policy":           "",
+		"Permissions-Policy":           "display-capture=(self), fullscreen=(self), clipboard-read=(self), clipboard-write=(self), camera=(self), microphone=(self), serial=(self), usb=(self), bluetooth=(self), midi=()",
 		"X-Frame-Options":              "SAMEORIGIN",
 		"Cross-Origin-Embedder-Policy": "require-corp",
 		"Cross-Origin-Opener-Policy":   "same-origin",
