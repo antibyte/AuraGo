@@ -505,6 +505,12 @@ Server-owned HTTP and cross-component integration contracts.
 ### Browser Linux (unkernel) route
 
 - `/unkernel/` (`unkernel_routes.go`, `registerUnkernelRoutes` in `registerUIRoutes` before the recovery check) serves `ui/unkernel/` from the web asset set through `internal/unkernel`, whose `AGENTS.md` owns the header, CSP, Range and caching rules. Session auth is the generic one; `unkernel.enabled` (read per request from `ConfigSnapshot`) off answers 403; a missing asset set 503. The handler replaces what `securityHeadersMiddleware` and the auth middleware set before it (CSP, `X-Frame-Options`, `Permissions-Policy`, `Cache-Control`, `Pragma`). `gzipRequestEligible` skips `/unkernel/release/`. The desktop capability `unkernel` needs `unkernel.enabled` and `virtual_desktop.enabled`. Route contract: `/unkernel/`, GET/HEAD, `session`. Verify `go test ./internal/server -run '(?i)(Unkernel|GzipMiddlewareSkipsUnkernel)' -count=1` and `go test ./internal/audit -run Manifest`.
+- `/api/unkernel/wisp` (`unkernel.NewWispHandler`) and `/api/unkernel/status` (`handleUnkernelStatus`) share one gate, `unkernelNetworkRefusal`:
+  - both `unkernel.enabled` and `unkernel.network.enabled` on;
+  - no `Authorization` header;
+  - with login on, a valid session (`IsAuthenticated`, re-checked every 2 s on open connections);
+  - with login off, loopback only (`ClientIP` with `behind_proxy`).
+  The WebSocket needs a same-host `Origin` (`desktop.SameHostWebSocketOrigin`). The connection limit is keyed on `sessionNonce`, or `local` when login is off. The dial policy is built per CONNECT from `ConfigSnapshot`. Route contract: `/api/unkernel/`, GET, `session`, `application/json` and `websocket`.
 
 ### Code Studio
 
