@@ -162,7 +162,6 @@
 .desktop-body[data-theme="lollipop"] .vd-icon > :is(.vd-sprite-icon, .vd-theme-icon, .vd-app-logo-icon) { filter: drop-shadow(0 2px 0 #fff) drop-shadow(0 4px 8px rgba(194, 24, 107, 0.25)); }
 
 .desktop-body[data-theme="lollipop"] .vd-icon-label {
-    max-width: 100%;
     padding: 2px 9px;
     border-radius: 11px;
     background: #fff;

@@ -425,7 +425,6 @@
 
 .desktop-body[data-theme="standard"] .vd-icon-label,
 .desktop-body[data-theme="fruity"] .vd-icon-label {
-    max-width: 100%;
     padding: 1px 6px;
     border-radius: 7px;
     line-height: 1.15;

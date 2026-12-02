@@ -26,6 +26,11 @@
     background: transparent;
     display: grid;
     grid-template-rows: var(--vd-icon-glyph-size) minmax(0, auto);
+    /* The label's widest box is the same at rest and when hovered/selected/focused, so the drawn tile
+       never re-wraps the name or moves the glyph; a fixed column keeps the glyph centred even when the
+       label is wider than the box. 88px with the 42px glyph fits inside the 92px drawn tile. */
+    --vd-icon-label-max: calc(var(--vd-icon-glyph-size) + 46px);
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     align-content: start;
     gap: 7px;
@@ -44,14 +49,11 @@
         transform 140ms var(--ds-motion-ease-standard);
 }
 
-/* Hover, selection and keyboard focus reveal the whole name; the icon rises above its neighbours so
-   the longer label may overlap them, and its box grows with the label instead of clipping it.
-   Once the box is drawn, the label must stay inside it, or a pill/chip label (Electronic Dreams,
-   Organic, Lollipop ...) sticks out of the highlighted tile. The implicit auto column grows to the
-   label's max-content width, so a percentage max-width on the label never limits it; a fixed
-   minmax(0, 1fr) column does. The box also grows 3px to each side (negative margins keep it centred
-   on its grid cell) to the full 92px grid pitch, so a 13-letter word such as "Einstellungen" stays on
-   one line while two selected neighbours still do not overlap. */
+/* Hover, selection and keyboard focus reveal more lines of the name (line clamp 6 instead of 2) and
+   draw a tile that grows 3px to each side (negative margins keep it centred on its grid cell) to the
+   full 92px grid pitch. The label keeps the width it has at rest (--vd-icon-label-max), so line
+   breaks and the glyph position stay the same and the label stays inside the tile; selected
+   neighbours touch but do not overlap. */
 .vd-icon:hover,
 .vd-icon.selected,
 .vd-icon:focus-visible {
@@ -60,14 +62,12 @@
     min-height: 88px;
     width: calc(var(--vd-icon-glyph-size) + 50px);
     margin-inline: -3px;
-    grid-template-columns: minmax(0, 1fr);
 }
 
 .vd-icon:hover .vd-icon-label,
 .vd-icon.selected .vd-icon-label,
 .vd-icon:focus-visible .vd-icon-label {
     -webkit-line-clamp: 6;
-    max-width: 100%;
 }
 
 .vd-icon:hover,
@@ -293,10 +293,11 @@
     overflow: hidden;
     align-self: start; /* keep the content height; a stretched item would clip the extra lines */
     box-sizing: border-box;
-    /* The label may be a little wider than the icon box (grid pitch 92px, box 86px): a 13-letter word such
-       as "Einstellungen" stays on one line; longer names still wrap and clamp. */
+    /* The label may be a little wider than the 86px icon box, up to --vd-icon-label-max: a 13-letter
+       word such as "Einstellungen" stays on one line; longer names wrap to two lines with an ellipsis
+       at rest. */
     width: max-content;
-    max-width: calc(100% + 10px);
+    max-width: var(--vd-icon-label-max);
     font-size: 0.76rem;
     line-height: 1.2;
     text-align: center;
