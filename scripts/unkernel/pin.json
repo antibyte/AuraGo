@@ -8,7 +8,9 @@
   "pnpm": "12.14.0",
   "patches": [
     "0001-base-path.patch",
-    "0002-no-external-reach.patch"
+    "0002-no-external-reach.patch",
+    "0003-no-guest-preview.patch",
+    "0004-network-through-aurago.patch"
   ],
   "sources": {
     "linuxVersion": "7.3.4",
@@ -60,10 +62,10 @@
   "files": {
     "LICENSE": "231f7edcc7352d7734a96eef0b8030f77982678c516876fcb81e25b32d68564c",
     "LICENSE-MIT": "e2aa219a64c76b5bd06d177c4229a95edfff44a0276af9eb4b4b8e20c613e05e",
-    "SOURCES.md": "9f8737960c2c24be72eca8b51dc254a04e75604774c3f9a2b2de054506d1c3b9",
+    "SOURCES.md": "4bdb0b6dc9efd963b3a83db2725301d9da0b845b2a099355a88708fc4433acd4",
     "THIRD-PARTY.md": "3aaf44e8680f98a5c37918f47397b3b68a5ba426b5ccce21a059b04f7cc1dab4",
     "apple-touch-icon.png": "fa1e855677b5745be3526398834860f19a7cbafe6c059a120da2e7bc8ea4313a",
-    "assets/boot-86HF0uTP.js": "d7b35735104209c43d0be5b69a06abd8aa0e66abe7994eccd01a5d2afd9588fb",
+    "assets/boot-BJO7nP1a.js": "be37ad5cb05e9439e37c570f7c156ca4cab2708c7faedcb2cb81ce499b4f02d5",
     "assets/boot-rxV9bt3R.css": "8ab64225ca2256ab19fd7ceb939f3b7b051cb4a93f3660722807bc970b433c5f",
     "assets/client-DeG0PfdI.js": "610c55b10a39dd1d00f9abc80024f25d2906fcb4f875dcbcf973d019a8b9e3b9",
     "assets/client-PfXd2MNq.js": "40cf37113a38f29abcdd14f93eb0c8743cc2bbbf84f4d32d21f4263db599b679",
@@ -81,15 +83,15 @@
     "assets/geist-mono-symbols2-wght-normal-CO5SzqOn.woff2": "5bb66d8319ba1602bb2eb67dce8d79c2b4687be8ce183a0574433e949b3c60ad",
     "assets/geist-mono-vietnamese-wght-normal-DadHysG0.woff2": "d39b60889a94a527a7f73c7988a2d6efb6c081614aef683b0b386c02d74c2175",
     "assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2": "8fa40e5d248247735eb97a0bd593b8852440430600d6ba01364c31fe0abc1fe1",
+    "assets/index-BMSEyusR.js": "fa1f3c7f0664a306879d7baf135a9cdd4436ccc8d16fbc7036725f5e28d68f99",
     "assets/index-BVetObHf.css": "b6b553ef84058a6a7c5906019f70d4fba5442dc375304a0081fc33b88815fa55",
-    "assets/index-Ca9ph0HR.js": "5e6a01915387f23e00cbf767428e047df4878cf7d9f3274f25b5884f7a7e3e5d",
-    "assets/keys-BAp6d06n.js": "c1a8216352f3d486d2716cd1c3e456d2d5ba257f86cd97af92e29990959f152f",
+    "assets/keys-Bbiw6qkx.js": "52e83951873fa2802086a215eb87d3d68490a5ee4105e2564750ed99fd57ced8",
     "assets/load-BAcXevSK.js": "4ff12316cf26e393b98ec88910203f4bcc014d2c6f78845bc596d621469885dc",
     "assets/logo-Cv3wHR3E.svg": "fd7da35fde0cea55314ad69454b962fe082f85be0e9cd9671f5b346b1f13d33d",
-    "assets/media-DQQNANXF.js": "40eacf9575f64b944d7ac3e3a4dd8d57952c417555c8b947d0519827247cd2a2",
+    "assets/media-CfmbyvHm.js": "8d10c45b9473eb14f4dc3156039c9d284712cb6b36cb2f03fc9a6c9c13bb509c",
     "assets/net-tunnel-DtVUAEOx.js": "fa5106815a94ad5554be6b2e253fc6a5ccbdb930f9f45479f2aa121438a51891",
     "assets/profile-BT1dVftv.js": "b9a64563dbe409f1550b17e6c15eb3f204366ab1f5f78d40b4678499b0bc8029",
-    "assets/showcase-DbIVmSuv.js": "fa3887edae5e7dc53f710fcbe7b686936120eec8db86440c397bb2dc784d24e2",
+    "assets/showcase-CN2dsPOX.js": "c3c11d474101a7e4b699b740e8b8455897a5e5aeee69df7bd17981ef9cf835da",
     "assets/smp-probe-C_UynrW4.js": "2ee9ff2a20cec4f6b21bcf1cb5617f644f6e28166e8a3882fa55b427c67aee5b",
     "assets/vk-host-Cze6tRos.js": "0e9c589853ef6abd80d1a3b1341e94741889a157af9768907269feb5dfd72967",
     "assets/vk-shader-CaXmm5TH.js": "05eca06481d1dd024a4e71555d293ce9c81ee53794da492c36a641d93639e9cf",
@@ -103,7 +105,7 @@
     "icon-192.png": "bf78c306f3e2193b56376bf86b72704bb5bbb5440fc674cb01ecde2802cd76f8",
     "icon-512.png": "6cc2e66274627492650e189a71ab7143bdfb7d318f5763c207ccf75e2b98b1cc",
     "icon-maskable-512.png": "0fb880dabccdeec7bf3af94d92ed2400dce9a560f6935e120c7cab8e90783682",
-    "index.html": "20cc23b48f20821328910c5047fca9880458095e38bb3fdcf98c187548518a1f",
+    "index.html": "690c01827bd33ae7bedf7fb94e4077ccb5d7587585905e48cbaedfd5744b7727",
     "licenses.md": "1decb01dc93c13564418f09f63e9d7f3b0256edd40f77c6d6fa6cd0542826cc8",
     "manifest.webmanifest": "7d0c528f510690845847bcc713f5a5b4d2e7996b2727c05173dfcadacb1291be",
     "release/v0.3.0-261130-3ef745b/alpine.erofs": "b7f5c84d35dbcb999a8b59e57928fc3411e5f153d7cbf8422dd8efee60da15af",
@@ -115,7 +117,7 @@
     "release/v0.3.0-261130-3ef745b/virgl.mjs": "ab244c6bbd34b22a36a3042b01acb92412d109ef7f6ca61c41abc1b2d8276115",
     "release/v0.3.0-261130-3ef745b/virgl.wasm": "8d0fa5ff9ac7c9360f82fd3d88b530e2d9510076d0d6fef0a7ff2cb344d35979",
     "unkernel-3ef745b6d1bb-source.tar.gz": "1ffcc81a38eaf0c7ff8ef26e01cc3a016a8b47baaad1f2df7e11acc6121e5b16",
-    "vm-sw.js": "a92f81ab0303a67d5196d40f31f00784e30e82f8443585f920ac6fca586f57a2",
+    "vm-sw.js": "ddc698bcfe37916577eca629e9852ce3556ca8b2dbe050dc92d7ca99a274ba4d",
     "vm-ws.js": "8af0ee2ed79c4f10bc4cbbb29c039d21a9814dc4015c4d8ce697742a945f475e"
   }
 }

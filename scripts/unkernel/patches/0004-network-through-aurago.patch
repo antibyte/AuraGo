@@ -1,0 +1,80 @@
+diff --git a/web/src/components/Options.tsx b/web/src/components/Options.tsx
+index ab95a6d..8d55bd0 100644
+--- a/web/src/components/Options.tsx
++++ b/web/src/components/Options.tsx
+@@ -398,13 +398,12 @@ export function NetworkOptions() {
+ 			<fieldset className="flex flex-col gap-1.5">
+ 				<legend className="mb-1.5 text-[11.5px] text-faint">Network</legend>
+ 				<div className="flex flex-wrap gap-x-5 gap-y-1" role="radiogroup" id="opt-net">
+-					<Radio id="opt-net-default" name="net" value="default" current={o.net} label="Wisp" />
+-					<Radio id="opt-net-custom" name="net" value="custom" current={o.net} label="Wisp, custom servers" />
++					<Radio id="opt-net-default" name="net" value="default" current={o.net} label="Through AuraGo" />
+ 					<Radio id="opt-net-off" name="net" value="off" current={o.net} label="Off" />
+ 				</div>
+ 			</fieldset>
+ 			{o.net === "default" && (
+-				<small className="text-[11.5px] text-faint">Through {__KW_WISP__.length ? "this page's" : "this project's"} Wisp server, which sees the guest's connections.</small>
++				<small className="text-[11.5px] text-faint">Through AuraGo's Wisp endpoint, which sees the guest's connections and lets them reach public addresses only.</small>
+ 			)}
+ 			<Field label="Wisp servers (comma-separated)" wide id="opt-wisp-row" hidden={o.net !== "custom"}>
+ 				<input id="opt-wisp" name="wisp" type="text" inputMode="url" placeholder="wss://wisp.example.com/" autoCapitalize="off" autoComplete="off" spellCheck={false}
+diff --git a/web/src/components/applets/Network.tsx b/web/src/components/applets/Network.tsx
+index 8fd830a..e657e73 100644
+--- a/web/src/components/applets/Network.tsx
++++ b/web/src/components/applets/Network.tsx
+@@ -105,7 +105,7 @@ function internet(v: TailscaleView): { text: string; title: string; warn?: boole
+ 	const servers = cfg.wisp ?? DEFAULT_WISP_SERVERS;
+ 	const title = `Wisp: ${servers.join(", ")}${servers.length > 1 ? " (the first to answer)" : ""}`;
+ 	const wisp = servers.length === 1 ? hostOf(servers[0]!) : `the fastest of ${servers.length} servers`;
+-	return { text: `Internet through Wisp, ${wisp}${cfg.tailscaleParam ? "; the tailnet through Tailscale" : ""}`, title };
++	return { text: `Internet through AuraGo,${wisp}${cfg.tailscaleParam ? "; the tailnet through Tailscale" : ""}`, title };
+ }
+ 
+ /** The path sketch (#tb-net-path) in place of the line under the mode row (#tb-net-via); false: the line. */
+@@ -181,9 +181,9 @@ function PathSketch({ v }: { v: TailscaleView }) {
+ 		);
+ 	}
+ 	const servers = cfg.wisp ?? DEFAULT_WISP_SERVERS;
+-	const wisp = servers.length === 1 ? hostOf(servers[0]!).replace(/:\d+$/, "") : `Wisp ×${servers.length}`;
+-	const wispTitle = `Wisp server${servers.length > 1 ? "s (the first to answer)" : ""}: ${servers.join(", ")}`;
+-	const words = `the guest, this page, Wisp server ${servers.length === 1 ? hostOf(servers[0]!) : `the fastest of ${servers.length}`}, the internet${ts.shown ? `; and from this page the tailnet through Tailscale, ${ts.short}` : ""}`;
++	const wisp = "AuraGo";
++	const wispTitle = `AuraGo's Wisp endpoint: ${servers.join(", ")}`;
++	const words = `the guest, this page, AuraGo at ${servers.length === 1 ? hostOf(servers[0]!) : `the fastest of ${servers.length}`}, the internet${ts.shown ? `; and from this page the tailnet through Tailscale, ${ts.short}` : ""}`;
+ 	return (
+ 		<div id="tb-net-path" role="img" aria-label={`Network path: ${words}`}
+ 			className="grid min-w-0 grid-cols-[auto_minmax(12px,1fr)_auto_minmax(12px,1fr)_minmax(0,auto)_minmax(12px,1fr)_auto] items-center gap-y-1.5 font-sans">
+@@ -206,7 +206,7 @@ function PathSketch({ v }: { v: TailscaleView }) {
+ 
+ type Mode = "wisp" | "off" | "tailscale";
+ const MODES: { id: Mode; label: string; title: string }[] = [
+-	{ id: "wisp", label: "Wisp tunnel", title: "The guest's connections go through a Wisp server" },
++	{ id: "wisp", label: "AuraGo", title: "The guest's connections go through AuraGo (Wisp), to public addresses only" },
+ 	{ id: "off", label: "Off", title: "No network device" },
+ ];
+ /** This boot's mode (the config), and the one the options pick for the next boot. */
+@@ -262,7 +262,7 @@ function ModeRow({ v, pick, focus }: { v: TailscaleView; pick: (it: MenuItem) =>
+ 			{next !== now && (
+ 				<div id="tb-net-pending" className="flex min-w-0 items-center gap-2 font-sans">
+ 					<span role="status" className="min-w-0 flex-1 text-[11.5px] leading-snug text-warn">
+-						{next === "off" ? "No network" : next === "wisp" ? "Wisp tunnel" : "Tailscale"} applies when you reboot.
++						{next === "off" ? "No network" : next === "wisp" ? "Internet through AuraGo" : "Tailscale"} applies when you reboot.
+ 					</span>
+ 					<button id="tb-net-reboot" type="button" className="btn btn-sm flex-none" onClick={() => pick({ label: "Reboot to apply", run: () => void KW.ui!.confirmReboot() })}>Reboot to apply</button>
+ 				</div>
+diff --git a/web/src/download.ts b/web/src/download.ts
+index aa8c48e..86eee6a 100644
+--- a/web/src/download.ts
++++ b/web/src/download.ts
+@@ -165,7 +165,10 @@ export async function getFile(f: FileSpec, opts: {
+ 		await cache!.delete(key).catch(() => {});
+ 	}
+ 
+-	const direct = opts.mirror ? f.mirror! : f.cors ? f.url : null;
++	// AuraGo: no direct fetch() of `cors` or `mirror` files. Every download goes as plain http over the page's Wisp
++	// connection to AuraGo (the page CSP keeps connect-src 'self'); a file served only over https fails here, and
++	// the app's own script fetches it inside the guest.
++	const direct = null as string | null;
+ 	const own = direct || opts.backend ? null : wispBackend(opts.servers?.length ? opts.servers : [...DEFAULT_WISP_SERVERS]);
+ 	const backend = direct ? null : opts.backend ?? own;
+ 	try {

@@ -6,7 +6,7 @@ repository builds them from the pinned upstream release; this file says where ev
 ## The page and SDK (MIT)
 
 - Upstream: https://github.com/pithings/unkernel, tag `v0.3.0-261130-3ef745b`, commit `3ef745b6d1bbe3c0af1f96cb0ed5591bf7ea2d56`.
-- AuraGo's changes, applied before the build: `scripts/unkernel/patches/0001-base-path.patch`, `scripts/unkernel/patches/0002-no-external-reach.patch`.
+- AuraGo's changes, applied before the build: `scripts/unkernel/patches/0001-base-path.patch`, `scripts/unkernel/patches/0002-no-external-reach.patch`, `scripts/unkernel/patches/0003-no-guest-preview.patch`, `scripts/unkernel/patches/0004-network-through-aurago.patch`.
 - The npm packages bundled into the page, with their licence texts: `licenses.md` (written by the page build).
 - Licences: `LICENSE-MIT` (page and SDK), `LICENSE` (the project, GPL-2.0-or-later); notices: `THIRD-PARTY.md`.
 
