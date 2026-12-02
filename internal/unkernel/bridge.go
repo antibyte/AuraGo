@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gorilla/websocket"
 )
@@ -258,10 +259,7 @@ func (h *Hub) register(c *bridgeConn, in *bridgeIn) []bridgeOut {
 	defer h.mu.Unlock()
 	h.helloSeq++
 	c.hello, c.page, c.seq = true, in.Page, h.helloSeq
-	distro := in.Distro
-	if len(distro) > bridgeDistroMax {
-		distro = distro[:bridgeDistroMax]
-	}
+	distro := cutDistro(in.Distro)
 	c.status = PageStatus{Open: true, Mode: in.Mode, Distro: distro, AgentAllowed: in.Agent, Network: in.Network, Running: in.Running, Since: time.Now()}
 	if h.rank(in.Page) < 0 {
 		h.pages = append(h.pages, in.Page)
@@ -272,6 +270,18 @@ func (h *Hub) register(c *bridgeConn, in *bridgeIn) []bridgeOut {
 	h.conns[c] = struct{}{}
 	h.logger.Debug("[unkernel] browser Linux page connected", "page", in.Page, "mode", in.Mode, "distro", c.status.Distro)
 	return h.elect(c)
+}
+
+// cutDistro shortens a distro name to bridgeDistroMax bytes without splitting a UTF-8 sequence.
+func cutDistro(s string) string {
+	if len(s) <= bridgeDistroMax {
+		return s
+	}
+	n := bridgeDistroMax
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return s[:n]
 }
 
 func (h *Hub) rank(page string) int {

@@ -84,6 +84,7 @@ const (
 	browserLinuxMaxPath       = 4096
 	browserLinuxMaxStdin      = 1 << 20
 	browserLinuxMaxFile       = 5 << 20
+	browserLinuxMaxAnswer     = 8 << 20
 	browserLinuxDefaultExec   = 60
 	browserLinuxMaxExec       = 600
 	browserLinuxFileTimeout   = 30 * time.Second
@@ -203,6 +204,9 @@ func ExecuteBrowserLinux(ctx context.Context, req BrowserLinuxRequest) (string, 
 	raw, err := bridge.Do(ctx, method, args, timeout)
 	if err != nil {
 		return ErrorJSON(browserLinuxErrorSentence(err)), false
+	}
+	if len(raw) > browserLinuxMaxAnswer {
+		return ErrorJSON(browserLinuxTooLarge), false
 	}
 	out, err := browserLinuxAnswer(method, raw)
 	if err != nil {

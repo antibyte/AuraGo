@@ -69,6 +69,20 @@ func TestBrowserLinuxAvailabilityFollowsPublication(t *testing.T) {
 	}
 }
 
+func TestBrowserLinuxRefusesAnOversizedPageAnswer(t *testing.T) {
+	f := &fakeBrowserLinux{}
+	publishFakeBrowserLinux(t, f)
+	f.result = json.RawMessage(`{"status":"ok","stdout":"` + strings.Repeat("a", 8<<20) + `"}`)
+	out, ok := ExecuteBrowserLinux(t.Context(), BrowserLinuxRequest{Operation: "exec", Command: "true"})
+	if ok || errorMessage(t, out) != browserLinuxTooLarge {
+		t.Fatalf("oversized answer: ok=%v out=%.120s", ok, out)
+	}
+	f.result = json.RawMessage(`{"status":"ok","stdout":"fine"}`)
+	if _, ok := ExecuteBrowserLinux(t.Context(), BrowserLinuxRequest{Operation: "exec", Command: "true"}); !ok {
+		t.Fatal("a small answer was refused")
+	}
+}
+
 func TestBrowserLinuxValidation(t *testing.T) {
 	f := &fakeBrowserLinux{}
 	publishFakeBrowserLinux(t, f)

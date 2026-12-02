@@ -33,7 +33,14 @@ func browserLinuxArguments(params map[string]interface{}) map[string]interface{}
 	return out
 }
 
-// browserLinuxPolicyMaxBase64 bounds what the action policy decodes: 5 MiB of file content in base64.
+// browserLinuxArgumentKeys are the only argument names the dispatcher accepts, spelled exactly. The decoder
+// that follows matches names case-insensitively, while the action policy reads content_base64 by its exact name.
+var browserLinuxArgumentKeys = map[string]struct{}{
+	"operation": {}, "command": {}, "cwd": {}, "stdin": {}, "as_root": {}, "timeout_seconds": {},
+	"path": {}, "content": {}, "content_base64": {},
+}
+
+// browserLinuxPolicyMaxBase64bounds what the action policy decodes: 5 MiB of file content in base64.
 const browserLinuxPolicyMaxBase64 = (5<<20)/3*4 + 4
 
 // browserLinuxPolicyArguments adds the decoded content_base64 of a write_file call to the arguments the
@@ -78,7 +85,16 @@ func dispatchBrowserLinux(ctx context.Context, tc ToolCall, dc *DispatchContext)
 		}
 	}
 	var req tools.BrowserLinuxRequest
-	data, err := json.Marshal(browserLinuxArguments(tc.Params))
+	args := browserLinuxArguments(tc.Params)
+	for key := range args {
+		if _, ok := browserLinuxArgumentKeys[key]; !ok {
+			if len(key) > 64 {
+				key = strings.ToValidUTF8(key[:64], "")
+			}
+			return "Tool Output: " + tools.ErrorJSON("browser_linux does not accept the argument "+key+"; use the exact lower-case names of its schema.")
+		}
+	}
+	data, err := json.Marshal(args)
 	if err != nil {
 		return "Tool Output: " + tools.ErrorJSON("Invalid browser_linux arguments")
 	}

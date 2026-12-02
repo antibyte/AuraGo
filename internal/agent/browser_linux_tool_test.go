@@ -171,8 +171,41 @@ func TestBrowserLinuxDispatchDecodesCallsThatCarryTodoAndGuardianNotes(t *testin
 	if !strings.Contains(out, "page_open") || !strings.HasPrefix(out, "Tool Output: ") {
 		t.Fatalf("a call with _todo and a guardian note was refused: %s", out)
 	}
-	if out := call(`{"operation":"status","bogus":1}`); !strings.Contains(out, "Invalid browser_linux arguments") {
+	if out := call(`{"operation":"status","bogus":1}`); !strings.Contains(out, "does not accept the argument bogus") {
 		t.Fatalf("an unknown field was accepted: %s", out)
+	}
+}
+
+func TestBrowserLinuxDispatchRefusesCaseVariantKeys(t *testing.T) {
+	publishBrowserLinuxBridge(t)
+	dc := &DispatchContext{Cfg: browserLinuxConfig(false, false)}
+	for _, arguments := range []string{
+		`{"operation":"write_file","path":"/tmp/k","CONTENT_BASE64":"c2VjcmV0"}`,
+		`{"operation":"exec","Command":"id"}`,
+	} {
+		tc := NativeToolCallToToolCall(openai.ToolCall{Type: openai.ToolTypeFunction, Function: openai.FunctionCall{Name: "browser_linux", Arguments: arguments}}, nil)
+		out := dispatchBrowserLinux(t.Context(), tc, dc)
+		if !strings.Contains(out, "does not accept the argument") || !strings.Contains(out, "exact lower-case names") {
+			t.Errorf("%s: not refused: %s", arguments, out)
+		}
+	}
+	long := ToolCall{Action: "browser_linux", Params: map[string]interface{}{"operation": "status", strings.Repeat("K", 200): 1}}
+	if out := dispatchBrowserLinux(t.Context(), long, dc); strings.Contains(out, strings.Repeat("K", 65)) {
+		t.Errorf("the offending key was not cut to 64 bytes: %s", out)
+	}
+}
+
+func TestBrowserLinuxPolicyRefusesARegisteredSecretInExactContentBase64(t *testing.T) {
+	const secret = "tok_browser_linux_exact_key_value_77ab"
+	security.RegisterSensitive(secret)
+	publishBrowserLinuxBridge(t)
+	dc := &DispatchContext{Cfg: browserLinuxConfig(false, false)}
+	call := ToolCall{Action: "browser_linux", Operation: "write_file", Params: map[string]interface{}{
+		"operation": "write_file", "path": "/tmp/k", "content_base64": base64.StdEncoding.EncodeToString([]byte("k=" + secret)),
+	}}
+	refusal := checkDispatchActionPolicy(t.Context(), call, dc)
+	if refusal == nil || !strings.Contains(refusal.Output, "egress_secret_refused") {
+		t.Fatalf("secret in content_base64 was not refused: %+v", refusal)
 	}
 }
 

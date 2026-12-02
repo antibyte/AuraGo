@@ -82,6 +82,7 @@ var externalReachOperations = map[string]map[string]struct{}{
 var unattendedReachOperations = map[string]map[string]struct{}{
 	"virtual_workspace": policyNameSet("exec", "start_job", "job_input"),
 	"virtual_computers": policyNameSet("exec"),
+	"browser_linux":     policyNameSet("exec", "write_file"),
 	"storymaker":        policyNameSet("create", "revise", "render"),                                   // A job spends model tokens and voice budget.
 	"tubewatch":         policyNameSet("add_channel", "remove_channel", "set_mode", "summarize_video"), // Channel changes need the owner's say; a manual summary spends model tokens.
 }
