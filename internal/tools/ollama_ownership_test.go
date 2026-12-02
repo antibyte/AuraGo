@@ -53,3 +53,19 @@ func TestOllamaComposeProtectionIncludesNamespaceAndVolume(t *testing.T) {
 		}
 	}
 }
+
+func TestOllamaLegacyAdoptionIgnoresOCIImageLabels(t *testing.T) {
+	inspect := func(labels string) []byte {
+		return []byte(`{"Config":{"Image":"ollama/ollama:0.40.3","Labels":` + labels + `},"HostConfig":{"Binds":["aurago_ollama_managed_models:/root/.ollama"],"PortBindings":{"11434/tcp":[{"HostIp":"127.0.0.1","HostPort":"11434"}]}}}`)
+	}
+	desired := []byte(`{}`)
+	if !ollamaOwnsInspect(inspect(`{"org.opencontainers.image.version":"24.04"}`), desired) {
+		t.Fatal("legacy container with only OCI image labels must be adopted")
+	}
+	if ollamaOwnsInspect(inspect(`{"org.opencontainers.image.version":"24.04","com.docker.compose.project":"x"}`), desired) {
+		t.Fatal("compose label must refuse adoption")
+	}
+	if ollamaOwnsInspect(inspect(`{"org.opencontainers.image.version":"24.04","aurago.managed":"other"}`), desired) {
+		t.Fatal("foreign aurago.managed must refuse adoption")
+	}
+}

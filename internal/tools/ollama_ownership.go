@@ -27,8 +27,12 @@ func ollamaOwnsInspect(inspect, desired []byte) bool {
 	if dockerutil.ManagedBy(got.Config.Labels, dockerutil.OllamaOwner) {
 		return true
 	}
-	if len(got.Config.Labels) != 0 {
-		return false
+	// docker inspect merges image labels into Config.Labels; OCI image metadata
+	// (e.g. from the Ubuntu base) is never an ownership marker.
+	for key := range got.Config.Labels {
+		if !strings.HasPrefix(key, "org.opencontainers.image.") {
+			return false
+		}
 	}
 	if !strings.HasPrefix(ollamaImageRef(got.Config.Image), "ollama/ollama:") {
 		return false
