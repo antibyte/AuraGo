@@ -47,6 +47,9 @@ jobs:
       - name: Verify deterministic UI bundle drift
         run: node scripts/build-ui-bundles.js --check
 
+      - name: Verify the vendored unkernel page
+        run: node scripts/unkernel/vendor.mjs --check
+
       - name: Check Aura Drift FX resource loading
         run: node scripts/test-aura-drift-fx-resources.mjs
 
@@ -361,6 +364,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Verify Storymaker vendor bytes on Windows
         run: node scripts/build-storymaker-vendor.mjs --check
+      - name: Verify the vendored unkernel page on Windows
+        run: node scripts/unkernel/vendor.mjs --check
       - name: Verify replacement, cancellation and runtime protocol fixtures
         run: go test ./internal/fileutil ./internal/memory ./internal/agent ./internal/llm ./internal/audit -run 'Windows|SessionStop|SessionTurnLock|NativeBatch|NativeBudget|QueuedToolGuard|NativeFallback|SyncCompletion|RuntimePanic|ExplicitUnknown|FirstToken|ReleaseSignature|ReleaseSigner' -timeout=20m
 

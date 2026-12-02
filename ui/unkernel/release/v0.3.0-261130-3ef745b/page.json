@@ -1,0 +1,69 @@
+{
+	"tag": "v0.3.0-261130-3ef745b",
+	"abi": 4,
+	"base": "base-244d9d9a4fba2896",
+	"linux": "7.3.4+",
+	"kernel": {
+		"file": "unkernel-up.wasm",
+		"size": 10550874,
+		"sha256": "75f169d894bc2b2c2c3415e760ff09132ac0a4fc0d598e9d16c3ec5d0683f0a1",
+		"gz": {
+			"file": "unkernel-up.wasm.gz",
+			"size": 3906743,
+			"sha256": "3661cb394c788052985eb3c0b0798634a3aab89ff113734cfacbd61be8839852"
+		}
+	},
+	"kernelSmp": {
+		"file": "unkernel-smp.wasm",
+		"size": 11772862,
+		"sha256": "c161c121f1fad75a4323f94025ef86c2d343e3248d4a9b0ee198150b3e55ceec",
+		"gz": {
+			"file": "unkernel-smp.wasm.gz",
+			"size": 4162671,
+			"sha256": "527a787e45dc19ac2cbb3ba2eb6eabdc4d4b866d87973d3f7bfe9d2162fa343e"
+		}
+	},
+	"gl": [
+		{
+			"file": "virgl.mjs",
+			"size": 112812,
+			"sha256": "ab244c6bbd34b22a36a3042b01acb92412d109ef7f6ca61c41abc1b2d8276115"
+		},
+		{
+			"file": "virgl.wasm",
+			"size": 490165,
+			"sha256": "8d0fa5ff9ac7c9360f82fd3d88b530e2d9510076d0d6fef0a7ff2cb344d35979",
+			"gz": {
+				"file": "virgl.wasm.gz",
+				"size": 189675,
+				"sha256": "cbb0b9825ef86f811184aa79d7e9846b3c9095329ae04bc21a478fadb52edf07"
+			}
+		}
+	],
+	"vk": {
+		"file": "kwvk-naga.wasm",
+		"size": 1478539,
+		"sha256": "03231fb0ca6ce2214b9152739e6589c7713c6c2dba1f1226d0fb974ca8731f63",
+		"gz": {
+			"file": "kwvk-naga.wasm.gz",
+			"size": 465794,
+			"sha256": "6a7b99db948d0fbecdf125df787ae4a8c3e81171d595feaad6bcb1e5a5b570ca"
+		}
+	},
+	"distros": [
+		{
+			"name": "alpine",
+			"file": "alpine.erofs",
+			"size": 4046848,
+			"sha256": "b7f5c84d35dbcb999a8b59e57928fc3411e5f153d7cbf8422dd8efee60da15af",
+			"image": "alpine-3.24.4-1126495fedd7c694"
+		},
+		{
+			"name": "debian",
+			"file": "debian.erofs",
+			"size": 77791232,
+			"sha256": "3287d779063081d036e1e616ef0b41c601736ad46ad778ad048644a26eaa7450",
+			"image": "debian-13.7-d52108f96c62d403"
+		}
+	]
+}

@@ -17,7 +17,7 @@ func TestUIAvoidsCookieConsentClassPrefix(t *testing.T) {
 			return err
 		}
 		if d.IsDir() {
-			if path == filepath.Join("js", "vendor") || d.Name() == "testdata" || d.Name() == "node_modules" {
+			if path == filepath.Join("js", "vendor") || path == "unkernel" || d.Name() == "testdata" || d.Name() == "node_modules" {
 				return filepath.SkipDir
 			}
 			return nil
