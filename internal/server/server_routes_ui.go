@@ -701,6 +701,7 @@ func (s *Server) registerUIRoutes(mux *http.ServeMux, shutdownCh chan struct{}) 
 	_ = mime.AddExtensionType(".ogv", "video/ogg")
 
 	s.registerAssetRecoveryRoutes(mux)
+	s.registerUnkernelRoutes(mux)
 	uiFS := uiFiles
 	if _, err := fs.Stat(uiFS, "index.html"); err != nil {
 		s.registerRecoveryUI(mux)

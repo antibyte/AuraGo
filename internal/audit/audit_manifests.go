@@ -196,6 +196,8 @@ func RouteContractManifest() []RouteContract {
 		{Pattern: "/api/", Methods: []string{"GET", "POST", "PUT", "DELETE"}, Auth: "session", Category: "misc"},
 		{Pattern: "/desktop", Methods: []string{"GET"}, Auth: "session", Category: "desktop"},
 		{Pattern: "/files/desktop/", Methods: []string{"GET"}, Auth: "session", Category: "desktop"},
+		// Browser Linux page (internal/unkernel): the vendored unkernel page and its pinned release files, session only.
+		{Pattern: "/unkernel/", Methods: []string{"GET", "HEAD"}, Auth: "session", Category: "desktop"},
 		{Pattern: "/", Methods: []string{"GET"}, Auth: "public-static", Category: "ui"},
 		{Pattern: "/events", Methods: []string{"GET"}, Auth: "session", Category: "sse"},
 		{Pattern: "/history", Methods: []string{"GET"}, Auth: "session", Category: "chat"},

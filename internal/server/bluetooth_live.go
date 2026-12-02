@@ -40,6 +40,10 @@ func (c desktopCapabilities) HasCapability(name string) bool {
 		// The desktop app catalog shows HomeDash (manifest Requires ["homedash"]) only with both switches on.
 		cfg := c.s.ConfigSnapshot()
 		return cfg != nil && cfg.HomeDash.Enabled && cfg.VirtualDesktop.Enabled
+	case "unkernel":
+		// The desktop app catalog shows Linux (unkernel) (manifest Requires ["unkernel"]) only with both switches on.
+		cfg := c.s.ConfigSnapshot()
+		return cfg != nil && cfg.Unkernel.Enabled && cfg.VirtualDesktop.Enabled
 	default:
 		return false
 	}

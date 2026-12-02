@@ -64,6 +64,11 @@ func gzipRequestEligible(r *http.Request) bool {
 		// User media / workspace downloads: may be binary and Range-heavy.
 		return false
 	}
+	if strings.HasPrefix(p, "/unkernel/") {
+		// The unkernel handler sets its own validators (internal/unkernel): every file under /unkernel/
+		// leaves byte-identical, so its strong ETag holds.
+		return false
+	}
 	// Keep the device protocol uncompressed, including JSON errors and snapshots.
 	// The glass expects raw bodies with Content-Length, not gzip or chunked data.
 	if strings.HasPrefix(p, "/api/cyd/") || strings.HasPrefix(p, "/api/cyd-creator/device/") {

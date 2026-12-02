@@ -264,3 +264,22 @@ func TestGzipMiddlewareWhitespaceOnlyBodyIsFlushed(t *testing.T) {
 		t.Fatalf("body = %q", rec.Body.String())
 	}
 }
+
+func TestGzipMiddlewareSkipsUnkernelTree(t *testing.T) {
+	for _, p := range []string{
+		"/unkernel/release/v0.3.0-261130-3ef745b/alpine.erofs",
+		"/unkernel/release/v0.3.0-261130-3ef745b/unkernel-up.wasm.gz",
+		"/unkernel/release/v0.3.0-261130-3ef745b/virgl.mjs",
+	} {
+		r := httptest.NewRequest(http.MethodGet, p, nil)
+		r.Header.Set("Accept-Encoding", "gzip")
+		if gzipRequestEligible(r) {
+			t.Errorf("%s is eligible for gzip; /unkernel/ files must leave byte-exact", p)
+		}
+	}
+	r := httptest.NewRequest(http.MethodGet, "/unkernel/assets/index-abc.js", nil)
+	r.Header.Set("Accept-Encoding", "gzip")
+	if gzipRequestEligible(r) {
+		t.Error("the unkernel page bundle must not be compressed: the strong ETag covers the whole /unkernel/ tree")
+	}
+}
