@@ -402,7 +402,7 @@ index 0000000..c5267a7
 +}
 diff --git a/web/src/aurago/guest.ts b/web/src/aurago/guest.ts
 new file mode 100644
-index 0000000..7bb7236
+index 0000000..aea6f59
 --- /dev/null
 +++ b/web/src/aurago/guest.ts
 @@ -0,0 +1,349 @@
@@ -689,12 +689,12 @@ index 0000000..7bb7236
 +const WRITE_PATH = [
 +	"set -eu",
 +	'target=$1',
++	'case "$target" in /*) ;; *) target=./"$target";; esac',
 +	'if [ -L "$target" ]; then',
-+	'    resolved=$(realpath -- "$target" && printf .)',
++	'    resolved=$(realpath "$target" && printf .)',
 +	'    target=${resolved%??}',
 +	'    [ -f "$target" ] || { echo "The link must point to a regular file." >&2; exit 1; }',
 +	'fi',
-+	'case "$target" in /*) ;; *) target=./"$target";; esac',
 +	'printf "%s" "$target"',
 +].join("\n");
 +
