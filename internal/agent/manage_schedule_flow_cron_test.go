@@ -227,7 +227,7 @@ func TestCronToolsLeaveOrdinaryJobsAlone(t *testing.T) {
 	}
 	for _, step := range []struct{ op, want string }{{"disable", "success"}, {"enable", "success"}} {
 		out := f.call(t, "manage_schedule", map[string]interface{}{"operation": step.op, "id": ordinary})
-		if !strings.Contains(out, `"status": "`+step.want+`"`) || strings.Contains(out, "flow_mission") {
+		if !strings.Contains(out, `"status":"`+step.want+`"`) || strings.Contains(out, "flow_mission") {
 			t.Fatalf("%s: %q", step.op, out)
 		}
 	}
