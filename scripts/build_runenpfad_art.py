@@ -184,6 +184,14 @@ SHEETS["fac-deep"] = (2, 2, "self", "facade")
 for _c in range(1, 8):
     SHEETS["cut-dragon-%d" % _c] = (1, 1, "corner", "cut")
 
+# polish round: the pack enemies repainted in the atlas style and painted stage props
+for _e in ("slime", "goblin", "wolf", "boar", "servicebot", "spiderdrone", "combatmech", "sentrybot", "bomberdrone",
+           "stalker"):
+    SHEETS["enemy-%s" % _e] = (4, 3, "feet", "enemy")
+for _e in ("quadcopter", "securityorb"):
+    SHEETS["enemy-%s" % _e] = (4, 3, "center", "enemy")
+SHEETS["prop-stage"] = (4, 2, "self", "prop")
+
 
 def is_npc_sheet(sheet_id, kind):
     return kind in ("npc", "portrait", "duel", "ui") + TD_CHAR_KINDS or sheet_id == "fx-duel-spells"
@@ -409,8 +417,9 @@ def clips_for(sheet_id, kind, count):
             "flash": {"frames": [1], "ms": 160, "loop": False},
             "on": {"frames": [2, 3], "ms": 200, "loop": True},
         }
-    if sheet_id in ("prop-chain", "prop-conveyor", "fx-projectiles"):
+    if sheet_id in ("prop-chain", "prop-conveyor", "fx-projectiles", "prop-stage"):
         names = {
+            "prop-stage": ("gate", "wall", "wall_cracked", "rubble", "jet", "vent", "lamp", "lamp_lit"),
             "prop-chain": ("link", "mount", "shackle", "rail"),
             "prop-conveyor": ("left", "mid", "right"),
             "fx-projectiles": ("arrow", "spear", "missile", "orb", "cannonball", "spore", "crest", "shard"),
