@@ -4,6 +4,10 @@ Date: 2026-12-01. Status: approved by the user in chat, section by section (purp
 real AuraGo connection in the browser; the real unkernel.dev desktop; all four connections; window plus own tab;
 `aurago` in the normal chat; delivery B "check everything in").
 
+Decisions of 2026-12-02, before Stage 2: the guest preview is switched off (§4.2 item 5, §12); the page fetches its
+downloads only over its Wisp connection to AuraGo, never directly (§4.2 item 2). Stage 2 planning also fixed the Wisp
+limits and the login rule (§5).
+
 unkernel (https://github.com/pithings/unkernel) is a real Linux kernel compiled to WebAssembly. User programs are
 unmodified aarch64 binaries on an emulated CPU (kwemu, with a JIT); the kernel itself runs as native wasm with a real
 MMU. It boots Alpine or Debian in the browser in about a second. Its upstream web page (unkernel.dev) is a complete
@@ -49,6 +53,21 @@ programs in it can talk to the agent, both share a folder, and the agent can loo
 - The guest network in the browser is Wisp v1 over one WebSocket: CONNECT (TCP or UDP), DATA, CONTINUE, CLOSE. Wisp
   carries no DNS: the client hands the guest fake addresses from 198.18.0.0/15 and sends host names to the server,
   which resolves them.
+- The client (`js/core/net-wisp.ts`) speaks v1 only: no v2 INFO packet, no WebSocket subprotocol. Stream ids and ports
+  are little-endian; the CONNECT payload is the stream type, the port and the host name without a length. The client
+  waits for CONTINUE on stream 0 as the handshake; its credit becomes every new TCP stream's credit, and a CONTINUE on
+  a stream sets that stream's credit again (an absolute value). Only client-to-server data is flow-controlled. DATA
+  carries up to 64 KiB. The client never half-closes and sends CLOSE only with reason 0x02. It sends UDP CONNECTs for
+  guest UDP except DHCP and DNS.
+- Besides the guest's network, the page opens Wisp connections of its own: apk's index prefetch at boot (Alpine with
+  network) and each download of the app installer (`download.ts`). Downloads from sites without CORS go as plain HTTP
+  over Wisp and are checked against a pinned SHA-256. Files marked `cors`, and files with a `mirror`, are fetched
+  directly with `fetch()`. When a page download fails, the app's own script fetches the file inside the guest.
+- `?net=0` boots without a network device and is not saved, but a Reboot from the page saves the network choice in
+  `kw.settings` (`wisp=0` for off); `?net=1` does not clear it.
+- The guest preview (`web/src/preview.ts`, `web/public/vm-sw.js`): a service worker at scope `/vm/` relays
+  `/vm/<vmId>/<port>/…` to the page that runs that kernel; the vmId is 6 random bytes (12 hex digits). It is opened by
+  the Browser window, the Ports applet, Ctrl-A p and the guest's `open`/`xdg-open`, which asks the user first.
 - The page's persistent data disk lives in OPFS and is guarded by `navigator.locks`, so two pages of one browser
   never run the same disk.
 - The page hard-codes about 13 root paths (`/vm-sw.js`, `/vm/`, `/licenses.md`, manifest icons, `vm-ws.js`).
@@ -115,12 +134,29 @@ The patches touch only the page (MIT code):
 1. Base path `/unkernel/`: Vite `base`, the service worker (`/unkernel/vm-sw.js`, scope `/unkernel/vm/`), guest
    preview paths, `vm-ws.js`, manifest icons, links to `licenses.md` and `reset.html`.
 2. External reach removed: `DEFAULT_ROUTES` empty (all guest traffic goes through Wisp), the built-in wallpaper as
-   default and the picsum option hidden, the Tailscale network mode hidden, online docs reduced to a link. Store apps that download in the page itself (model files from huggingface.co, llama.cpp from github.com, ubuntu-base, k3s and filmcraft from mirror.unkernel.dev) are blocked by the page CSP and cannot install in Stage 1, and the Control Center's random-wallpaper tile (picsum photos) is removed; how the page may reach those hosts is a Stage 2 question.
+   default and the picsum option hidden, the Tailscale network mode hidden, online docs reduced to a link. The Control
+   Center's random-wallpaper tile (picsum photos) is removed. In Stage 1 the page CSP blocks the Store downloads that
+   the page fetches directly (`cors` and `mirror` files: the stories260K model of the llama.cpp and Ollama apps from
+   huggingface.co; k3s, ubuntu-base, filmcraft and VLC packages from mirror.unkernel.dev).
+   **Decision 2026-12-02 (Stage 2):** the page fetches every download over its own Wisp connection to AuraGo, never
+   directly. A patch makes `download.ts` ignore `cors` and `mirror`, so each file goes as plain HTTP over Wisp and is
+   checked against its pinned SHA-256, as upstream already does for sites without CORS. mirror.unkernel.dev and the
+   original package sites answer plain HTTP. A file served only over HTTPS (the huggingface.co model) fails in the page,
+   and the app's own script fetches it inside the guest over Wisp (upstream's fallback, slower). The CSP keeps
+   `connect-src 'self'`; there is no download proxy and no further external host.
 3. AuraGo module (`web/src/aurago/`): bridge client, host command `aurago`, `/mnt/aurago` mount, the "AuraGo agent"
    window, the AuraGo taskbar applet (bridge state, "Agent may control" switch, screen share button), the consent
    dialog, strings loaded from AuraGo's language files with English fallback. Hooked into the kernel creation
    (`commands`, `mounts`) and the launcher (tile "AuraGo").
-4. Network applet text: "Internet through AuraGo".
+4. Network applet text: "Internet through AuraGo". The settings drop the "Wisp, custom servers" option: the CSP
+   allows no other Wisp server.
+5. Guest preview off (**decision 2026-12-02**, Stage 2; §12). The page registers no preview service worker and
+   unregisters the one Stage 1 registered (only scope `/unkernel/vm/`, never AuraGo's own at `/`); `vm-sw.js` becomes a
+   worker that removes itself and answers 404. The Browser window, the Ports applet's Open and Copy URL, Ctrl-A p and
+   the Settings preview field are gone or say "off in AuraGo"; the guest's `open http://localhost:…` refuses with that
+   message, while `open https://…` to another site still opens a new tab after the user confirms. Pages a guest server
+   serves can still be viewed in a browser inside the Linux (Ladybird, Firefox or Chromium from the apps), which renders
+   in the guest and reaches AuraGo only as pixels.
 
 ### 4.3 Serving `/unkernel/`
 
@@ -136,6 +172,8 @@ The patches touch only the page (MIT code):
   (the SDK gunzips them itself); neither goes through the gzip middleware. Files under `release/<tag>/` are
   immutable for caching.
 - When the asset set is missing (recovery mode): 503 with the usual message.
+- `/unkernel/vm/…` is the preview scope. Stage 1 answers it with a 503 explanation when the page's service worker is
+  not active; from Stage 2 (preview off) with 404 and the text "The guest preview is switched off in AuraGo".
 
 ### 4.4 Desktop app
 
@@ -152,23 +190,45 @@ The patches touch only the page (MIT code):
 - Before loading, the window checks JSPI support and shows a hint instead of the iframe when it is missing.
 - Debian is the default distro, as on unkernel.dev; Alpine can be chosen in the page's settings. The data disk lives
   in the browser (OPFS), per browser.
+- From Stage 2 the window asks `GET /api/unkernel/status` before it loads the page. When the network may not run for
+  this browser it adds `net=0` (the page then boots without a network device) and says why in its note. When the
+  network runs it drops, once, a `wisp=0` that a Reboot saved while Stage 1 forced `net=0`.
 
 ## 5. Internet: Wisp server
 
 `wss /api/unkernel/wisp` (same-origin WebSocket, AuraGo session required):
 
-- Wisp v1. On open the server sends CONTINUE on stream 0 with a credit of 128 packets per TCP stream and grants new
-  credit as it drains. CONNECT type TCP dials; type UDP is refused with CLOSE reason `0x41`.
-- The server resolves the host name, checks every candidate address with the existing SSRF rules
-  (`validatedSSRFDialTarget` in `internal/security`) and dials the checked IP (no DNS rebinding).
-- Default policy: public internet only. Always blocked: loopback, link-local, cloud metadata, CGNAT, multicast,
-  AuraGo's own listen addresses, port 25. LAN (RFC 1918, ULA) only with `unkernel.network.allow_lan` and only the
-  entries in `unkernel.network.allowed_hosts` (host:port or CIDR).
-- Limits: at most 2 Wisp connections per login, 128 streams per connection, dial timeout 10 s, idle timeout 5 min per
-  stream.
-- CLOSE reasons (Wisp v1): `0x42` unreachable, `0x43` connect timeout, `0x44` refused, `0x47` transfer timeout,
-  `0x48` blocked by policy, `0x49` throttled (stream or connection limit). Blocked destinations are logged at debug
-  level.
+- Wisp v1. On open the server sends CONTINUE on stream 0 with a credit of 32 packets per TCP stream. A stream holds up
+  to twice that: the credit plus what was in flight when it was granted. As a stream drains, the server grants
+  `32 − queued` again, because the client sets credit absolutely. CONNECT type TCP dials; type UDP is refused with
+  CLOSE reason `0x41`. A text message or a packet shorter than its header ends the connection; CONTINUE from the client
+  and unknown types (a v2 INFO) are ignored.
+- The server resolves the host name, checks every answer and dials only checked addresses (no DNS rebinding); one
+  blocked answer blocks the host. The check uses the existing SSRF classification (`security.IsRestrictedNetworkIP`).
+  `validatedSSRFDialTarget` is package-private and dials only the first address, so the Wisp policy has its own
+  resolve-and-check loop on the same rules. `AURAGO_SSRF_ALLOW_LOOPBACK` allows loopback for development and tests, as
+  for the other SSRF-protected clients.
+- Default policy: public internet only. Always blocked: loopback, link-local, cloud metadata (169.254.169.254 and
+  fd00:ec2::254), CGNAT, multicast, every address of the AuraGo host's own network interfaces (this covers its listen
+  addresses), port 25. LAN (RFC 1918, ULA) only with `unkernel.network.allow_lan` and only the entries in
+  `unkernel.network.allowed_hosts` (host:port or CIDR; other entries are ignored).
+- Limits (Stage 2 planning raised "2 connections per login" and "idle 5 min"):
+  - at most 4 Wisp connections per login and 16 in all. The page opens one for the guest, one for apk's index
+    prefetch and one per running download;
+  - 128 streams per connection;
+  - 16 MiB of guest data waiting for slow destinations per connection;
+  - dial timeout 10 s;
+  - a destination that takes no data for 60 s closes the stream (`0x47`);
+  - idle timeout 30 min per stream, so idle SSH or IMAP sessions survive.
+- Gate: the WebSocket handshake needs a same-host `Origin` and no bearer token. With AuraGo's login off, only a
+  browser on the AuraGo computer itself gets the network: loopback, judged after the trusted-proxy rules (§12,
+  point 2). The server checks the gate again every 2 s and closes the connection when a switch goes off or the session
+  ends.
+- `GET /api/unkernel/status` answers `{"network": bool, "reason": "" | "off" | "login" | "session" | "token"}` for the
+  desktop window (§4.4).
+- CLOSE reasons (Wisp v1): `0x02` the destination closed, `0x03` network error, `0x41` invalid (UDP too), `0x42`
+  unreachable, `0x43` connect timeout, `0x44` refused, `0x47` transfer or idle timeout, `0x48` blocked by policy,
+  `0x49` throttled (stream limit or buffer budget). Blocked destinations are logged at debug level.
 
 ## 6. Agent → Linux: bridge and `browser_linux`
 
@@ -273,16 +333,21 @@ Trust boundaries:
 
 - Guest programs are untrusted (anything apt or apk installs). The kernel wasm and kwemu isolate them. They reach the
   outside only through Wisp (§5), `aurago` after consent (§7) and `/mnt/aurago` (§8). They have no AuraGo cookies:
-  their TCP connections leave from the AuraGo server through Wisp. The guest preview is the exception: the preview and
+  their TCP connections leave from the AuraGo server through Wisp. The guest preview was the exception: the preview and
   desktop iframes have no `sandbox` and are same-origin with AuraGo, so HTML a guest serves under `/unkernel/vm/` runs
   as AuraGo itself. Through `parent` and `top` it reaches the AuraGo window and can call every AuraGo API the signed-in
-  user can, with the SameSite=Strict session cookie. Stage 1 is not exploitable from outside: the guest has no network
-  and no shared folder, so only the user can put content there; the vmId is 16 random bytes, so a cross-site page cannot
-  address it; SameSite=Strict keeps the session out of cross-site frames and navigations. Content from outside reaching
-  the guest filesystem (Stage 2: Wisp/apt, `/mnt/aurago`, the `aurago` command), or a reflected-XSS guest web app plus a
-  lure that contains the vmId, changes this. Before Stage 2 decide between a sandboxed preview frame (a patch to the
-  vendored bundle), a separate origin, or disabling the preview (Stage 1 plan, open item 3; accepted for Stage 1 as
-  option (a) on 2026-12-02).
+  user can, with the SameSite=Strict session cookie. Stage 1 was not exploitable from outside: the guest had no network
+  and no shared folder, so only the user could put content there; the vmId is 6 random bytes, so a cross-site page
+  cannot address it; SameSite=Strict keeps the session out of cross-site frames and navigations. The user accepted it
+  for Stage 1 (option (a), 2026-12-02).
+  From Stage 2 content from the internet reaches the guest (apt, npm, pip, git, Store server apps), and a guest program
+  can ask to open the preview (`open http://localhost:…`): one confirm click would hand that content AuraGo's session.
+  **Decision 2026-12-02: the preview is switched off from Stage 2 (§4.2 item 5).** A sandbox does not help: without
+  `allow-same-origin` the guest page gets an opaque origin and the service worker no longer handles its requests, so the
+  preview breaks; with it the sandbox protects nothing. A dedicated origin was the alternative: a second port with its
+  own service worker and a relay frame. Ports separate neither cookies nor SameSite, so it would also need an Origin
+  check across AuraGo's APIs and a second port in Docker, reverse proxies and Tailscale. It stays possible as a later
+  stage of its own.
 - The page is checked-in, pinned code on AuraGo's origin and has the same power as the rest of the AuraGo UI. It
   changes only through the vendor script (lockfile at the tag, hashed binaries, reviewed diff).
 - Agent → Linux: guest output is untrusted tool output and gets the existing tool-output protection.
@@ -293,8 +358,8 @@ Points for the security review (Stages 2 to 4):
 
 1. `aurago` messages after "Allow for this session" are normal user turns. A malicious guest program could use that.
    Should they be classified as external ingress (like e-mail) instead?
-2. Wisp while AuraGo login is disabled: anyone who reaches the port gets an egress proxy. Option: refuse Wisp when
-   login is off, unless the request comes from loopback.
+2. Wisp while AuraGo login is disabled: anyone who reaches the port gets an egress proxy. Decided in Stage 2 planning:
+   Wisp refuses when login is off, unless the request comes from loopback after the trusted-proxy rules (§5).
 3. Agent egress through `browser_linux` next to AuraGo's own web-tool restrictions.
 4. Supply chain of the page bundle on updates.
 5. Screenshots in window mode include other AuraGo windows (consent-based, documented).
@@ -304,6 +369,8 @@ Points for the security review (Stages 2 to 4):
 - Browser without JSPI: the window shows a hint; the page itself also reports it.
 - Asset set missing: 503 with the usual message. The standalone asset-recovery server (`RunAssetRecovery`) serves only its recovery UI and answers 404 for every other path, `/unkernel/` included; only a full server without the asset set answers 503.
 - Wisp: blocked or unreachable destinations close the stream with a reason; the guest sees refused or reset.
+- Network not available for this browser (a switch is off, or the login rule): the window boots the page with `net=0`
+  and its note says why. An open Wisp connection closes within 2 s when a switch goes off or the session ends.
 - Bridge: page closed, timeout (the guest process is killed), switch off, payload too large: each a clear tool error.
 - Page already running in another tab: the page's disk lock reports it; the window adds a hint.
 - Shared folder: quota and I/O errors map to errno values (ENOSPC, EIO, EACCES).
@@ -320,7 +387,8 @@ Essential tests only.
 - Tool tests: dispatch, schema, config gates, tool disclosure.
 - Guards: `TestShippedWebAssetsLoadNothingExternal` covers `ui/unkernel`; `vendor.mjs --check`.
 - One browser test (rod, Chrome with JSPI): boot Alpine in the AuraGo window, `exec` through the bridge, a round trip
-  through `/mnt/aurago`, Wisp to a local test server through the existing `AURAGO_SSRF_ALLOW_LOOPBACK` escape hatch.
+  through `/mnt/aurago`, Wisp to a local test server through the existing `AURAGO_SSRF_ALLOW_LOOPBACK` escape hatch
+  (a test resolver maps a test host name to 127.0.0.1; inside the guest, 127.0.0.1 is the guest itself).
 - By hand on aurago-test: a demo checklist with the Debian desktop and a GUI app, `apt install`, agent exec,
   `aurago`, shared folder, screenshot.
 
@@ -332,7 +400,9 @@ Each stage has its own commits, demo, i18n and documentation.
    Alpine without network in the window and in a tab, check worker mode, service worker and preview paths. If the
    base path cannot work, the fallback is a dedicated origin (a second listener) for the page. Then: vendor script,
    patch set, checked-in build, serving, desktop app, licences. Demo: the Debian desktop boots without network.
-2. **Internet.** Wisp server, `unkernel.network` config. Demo: `apt install` works.
+2. **Internet.** Wisp server, `unkernel.network` config and its Config UI, the status endpoint, the guest preview
+   switched off and page downloads over Wisp (two more page patches). Demo: `apt install` works. Plan:
+   `plans/2026-12-02-unkernel-stage2-network.md`.
 3. **Agent → Linux.** Bridge hub, `browser_linux` (status, exec, read_file, write_file), agent window, switch.
 4. **Linux → Agent.** `aurago`, consent dialog, chat ingress, launcher tile.
 5. **Shared folder.** File service and the page's `Fs`.

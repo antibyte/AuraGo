@@ -3414,9 +3414,12 @@ This task tests behaviour built in Tasks 3, 5 and 8, so it has no red step. A fa
    - (a) accept and document, as done now;
    - (b) disable the preview with a patch;
    - (c) serve the page from a dedicated origin.
+
+   **Decided on 2026-12-02 for Stage 2: (b), the preview is switched off** (design §4.2 item 5, §12; plan
+   `plans/2026-12-02-unkernel-stage2-network.md`).
 4. **Asset set and Docker image size:** accept about +91 MB (numbers from Task 12)?
 5. **Default distro in the window.** Debian (the design's default, 78 MB, desktop on one CPU) or Alpine for the window? Stage 1 keeps upstream's Debian default.
-6. **Store apps that download in the page (Stage 2).** Model files from huggingface.co, llama.cpp from github.com, ubuntu-base, k3s and filmcraft from mirror.unkernel.dev are fetched by the page itself, not by the Linux. The page CSP (`connect-src 'self'`) blocks them, so those apps cannot install in Stage 1, and nothing loads automatically. How the page may reach them (through AuraGo, or by dropping those entries) is a Stage 2 question. Patch 0002 also removes the Control Center's random-wallpaper tile (picsum photos), commit a588a4503; the patch now touches 7 files.
+6. **Store apps that download in the page (Stage 2).** Model files from huggingface.co, llama.cpp from github.com, ubuntu-base, k3s and filmcraft from mirror.unkernel.dev are fetched by the page itself, not by the Linux. The page CSP (`connect-src 'self'`) blocks them, so those apps cannot install in Stage 1, and nothing loads automatically. How the page may reach them (through AuraGo, or by dropping those entries) is a Stage 2 question. Patch 0002 also removes the Control Center's random-wallpaper tile (picsum photos), commit a588a4503; the patch now touches 7 files. **Decided on 2026-12-02: the page fetches every download over its Wisp connection to AuraGo, never directly** (design §4.2 item 2).
 
 ## Spec coverage
 
