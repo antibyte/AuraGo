@@ -8,6 +8,14 @@ Decisions of 2026-12-02, before Stage 2: the guest preview is switched off (§4.
 downloads only over its Wisp connection to AuraGo, never directly (§4.2 item 2). Stage 2 planning also fixed the Wisp
 limits and the login rule (§5).
 
+Decisions of 2026-12-02, before Stage 3: (a) `browser_linux` follows the same Wisp rules as the user's guest network,
+because agent traffic cannot be told apart from the guest's (one guest, one Wisp connection). While
+`unkernel.network.enabled` is on, it also needs `agent.allow_network_requests` and the run's network permission;
+`exec` and `write_file` are high risk in the action policy, like `execute_remote_shell`, and a registered Vault secret
+in the arguments is detected (§6.2, §12). (b) Defaults: `unkernel.agent_access: true` and the page switch "Agent may
+control" on; the switch is saved per browser (§6.2, §10). (c) A timed-out or cancelled `exec` kills the command's whole
+process group (§6.2). (d) `exec` keeps the first and the last 256 KiB of each output stream (§6.2).
+
 unkernel (https://github.com/pithings/unkernel) is a real Linux kernel compiled to WebAssembly. User programs are
 unmodified aarch64 binaries on an emulated CPU (kwemu, with a JIT); the kernel itself runs as native wasm with a real
 MMU. It boots Alpine or Debian in the browser in about a second. Its upstream web page (unkernel.dev) is a complete
@@ -147,7 +155,9 @@ The patches touch only the page (MIT code):
 3. AuraGo module (`web/src/aurago/`): bridge client, host command `aurago`, `/mnt/aurago` mount, the "AuraGo agent"
    window, the AuraGo taskbar applet (bridge state, "Agent may control" switch, screen share button), the consent
    dialog, strings loaded from AuraGo's language files with English fallback. Hooked into the kernel creation
-   (`commands`, `mounts`) and the launcher (tile "AuraGo").
+   (`commands`, `mounts`) and the launcher (tile "AuraGo"). Stage 3 brings the bridge client, the "AuraGo agent" window
+   and the applet with the switch as patch `0005-aurago-agent.patch`; the `aurago` command, the mount and the consent
+   dialog follow in Stages 4-5.
 4. Network applet text: "Internet through AuraGo". The settings drop the "Wisp, custom servers" option: the CSP
    allows no other Wisp server.
 5. Guest preview off (**decision 2026-12-02**, Stage 2; §12). The page registers no preview service worker and
@@ -192,7 +202,10 @@ The patches touch only the page (MIT code):
   in the browser (OPFS), per browser.
 - From Stage 2 the window asks `GET /api/unkernel/status` before it loads the page. When the network may not run for
   this browser it adds `net=0` (the page then boots without a network device) and says why in its note. When the
-  network runs it drops, once, a `wisp=0` that a Reboot saved while Stage 1 forced `net=0`.
+  network runs it drops, once, a `wisp=0` that a Reboot saved while Stage 1 forced `net=0`. From Stage 3 the status also
+  answers `agent` (bool), `agent_reason` (`""`, `"off"`, `"login"`, `"session"`, `"token"` or `"network"`, where
+  `network` means the agent cannot see the tool because `agent.allow_network_requests` is off while the guest network is
+  on) and `lang` (AuraGo's UI language), which the page uses for its applet and strings.
 
 ## 5. Internet: Wisp server
 
@@ -225,7 +238,7 @@ The patches touch only the page (MIT code):
   point 2). The server checks the gate again every 2 s and closes the connection when a switch goes off or the session
   ends.
 - `GET /api/unkernel/status` answers `{"network": bool, "reason": "" | "off" | "login" | "session" | "token"}` for the
-  desktop window (§4.4).
+  desktop window (§4.4). From Stage 3 it also answers `agent`, `agent_reason` and `lang` (see §4.4).
 - CLOSE reasons (Wisp v1): `0x02` the destination closed, `0x03` network error, `0x41` invalid (UDP too), `0x42`
   unreachable, `0x43` connect timeout, `0x44` refused, `0x47` transfer or idle timeout, `0x48` blocked by policy,
   `0x49` throttled (stream limit or buffer budget). Blocked destinations are logged at debug level.
@@ -234,33 +247,48 @@ The patches touch only the page (MIT code):
 
 ### 6.1 Bridge
 
-`wss /api/unkernel/bridge` (same-origin WebSocket, AuraGo session required), JSON messages:
+`wss /api/unkernel/bridge` (same-origin WebSocket, JSON text frames). Its gate is the Wisp gate (§5): a same-host
+`Origin`, an AuraGo session and no bearer token; with AuraGo's login off, only loopback after the trusted-proxy rules
+(§12, point 2). The server re-checks the gate every 2 s and closes the connection when `unkernel.enabled` or
+`unkernel.agent_access` goes off or the session ends. The first frame from the page must be `hello`; anything else
+closes the connection with 1002.
 
-- page → server: `hello` (protocol version, page id, mode window/tab, distro, agent allowed, screen shared), `state`
-  (changes of those), `result` (request id, ok, result or error).
-- server → page: `request` (id, op, arguments), `cancel` (id), `standby` (another page became active).
-- The most recently connected page is the active one. Requests time out after the operation's timeout plus 10 s; a
-  cancelled or timed-out exec kills the guest process. Payloads are limited to 16 MiB.
+- page → server: `hello` (protocol version, page id, mode window/tab, distro, agent allowed, network, running), `state`
+  (the same fields, on every change), `result` (request id and either the result or an error code and message).
+- server → page: `active` (this page is the active one), `standby` (a newer page took over), `request` (id, operation,
+  arguments, timeout), `cancel` (id).
+- The newest page wins: its `hello` makes it active, the previous page gets `standby`, and its pending requests fail
+  with "page replaced". At most 4 requests are in flight per page; at most 4 bridge connections per login and 8 in all.
+  The server waits the operation's timeout plus 10 s for a result; the page enforces the operation's timeout itself.
+  Payloads are limited to 16 MiB.
 
 ### 6.2 Tool `browser_linux`
 
 Actions:
 
-- `status` — page open?, mode, distro, agent allowed?, screen shared?
-- `exec` — `command` (run with `sh -lc`), optional `cwd`, `stdin`, `as_root` (default: user `user`, uid 1000,
-  passwordless sudo), `timeout_seconds` (default 60, max 600). Returns exit code, signal, stdout, stderr; 64 KiB per
-  stream inline, longer output through AuraGo's existing handling of large tool output.
-- `read_file` / `write_file` — `path`, text `content` or `content_base64`, up to 5 MiB.
+- `status` — page open?, mode, distro, agent allowed?, network?, running? Answered from the hub's last page report,
+  without a round trip.
+- `exec` — `command` (run with `sh -lc`), optional `cwd` (default: the user's home), `stdin` (text), `as_root`,
+  `timeout_seconds` (default 60, max 600). Returns exit code, signal, stdout, stderr and the omitted byte count per
+  stream. Each stream keeps its first and last 256 KiB; the program runs until it ends or times out. Large results then
+  go through AuraGo's usual output vault. `as_root` runs as root; the default user `user` (uid 1000) has passwordless
+  sudo or doas on both distro images anyway. On timeout or cancel the page kills the whole process group (kwtty starts
+  every command in its own session); a command that ends normally leaves its background jobs running.
+- `read_file` / `write_file` — `path`, text `content` or `content_base64`, up to 5 MiB. `read_file` returns text when
+  the file is valid UTF-8, otherwise base64; `write_file` creates missing parent directories.
 - `screenshot` — see §9.
 
-Errors are plain sentences the agent can relay: page not open, agent switch off in the page, timeout, page closed
-during the request.
+Errors are plain sentences the agent can relay. They cover: page not open, switch "Agent may control" off, Linux not
+running, busy (4 requests in flight), page replaced, page closed, timeout, too large, and network requests off for the
+agent or the run.
 
-Visibility: every agent request appears live in a page window "AuraGo agent" (command, output, exit code). The
-taskbar switch "Agent may control" (default on) refuses agent requests while off.
+Visibility: the "AuraGo agent" window opens by itself, without taking focus, at the first agent request after each page
+start and lists every request (command, output, exit code). The switch "Agent may control" lives in an AuraGo applet of
+the page's top bar, is on by default, is saved per browser and, while off, refuses agent requests.
 
-The tool is available when `unkernel.enabled` and `unkernel.agent_access` are on; it goes through the normal tool
-disclosure. Its manual says that the Linux runs in the user's browser, that it only works while the page is open,
+Availability: the tool is available when `unkernel.enabled` and `unkernel.agent_access` are on; it goes through the
+normal tool disclosure. While `unkernel.network.enabled` is on, it also needs `agent.allow_network_requests` and the
+run's network permission. Its manual says that the Linux runs in the user's browser, that it only works while the page is open,
 and that it gives the agent TCP access to the internet under the Wisp rules.
 
 ## 7. Linux → Agent: the `aurago` command
@@ -303,7 +331,7 @@ and that it gives the agent TCP access to the internet under the Wisp rules.
 ```yaml
 unkernel:
   enabled: true          # app, /unkernel/ and all endpoints
-  agent_access: true     # tool browser_linux
+  agent_access: true     # tool browser_linux; while network.enabled it also needs agent.allow_network_requests
   aurago_command: true   # command aurago in the guest
   shared_folder: true    # /mnt/aurago
   network:
@@ -352,7 +380,8 @@ Trust boundaries:
   changes only through the vendor script (lockfile at the tag, hashed binaries, reviewed diff).
 - Agent → Linux: guest output is untrusted tool output and gets the existing tool-output protection.
   `browser_linux` gives the agent raw TCP egress under the Wisp rules; that is why it has its own switch and says so
-  in its manual.
+  in its manual. Decided 2026-12-02: while the guest network is on, `browser_linux` also needs
+  `agent.allow_network_requests` and the run's network permission (§6.2).
 
 Points for the security review (Stages 2 to 4):
 
@@ -360,7 +389,9 @@ Points for the security review (Stages 2 to 4):
    Should they be classified as external ingress (like e-mail) instead?
 2. Wisp while AuraGo login is disabled: anyone who reaches the port gets an egress proxy. Decided in Stage 2 planning:
    Wisp refuses when login is off, unless the request comes from loopback after the trusted-proxy rules (§5).
-3. Agent egress through `browser_linux` next to AuraGo's own web-tool restrictions.
+3. Agent egress through `browser_linux` next to AuraGo's own web-tool restrictions. Decided before Stage 3: the tool
+   follows the guest network's Wisp rules; while that network is on it also needs `agent.allow_network_requests` and
+   the run's network permission (§6.2).
 4. Supply chain of the page bundle on updates.
 5. Screenshots in window mode include other AuraGo windows (consent-based, documented).
 
@@ -371,7 +402,9 @@ Points for the security review (Stages 2 to 4):
 - Wisp: blocked or unreachable destinations close the stream with a reason; the guest sees refused or reset.
 - Network not available for this browser (a switch is off, or the login rule): the window boots the page with `net=0`
   and its note says why. An open Wisp connection closes within 2 s when a switch goes off or the session ends.
-- Bridge: page closed, timeout (the guest process is killed), switch off, payload too large: each a clear tool error.
+- Bridge: each case of §6.2 is a clear tool error: page not open, switch off, Linux not running, busy, page replaced,
+  page closed, timeout, too large, network requests off for the agent or the run. On timeout or cancel the page kills
+  the guest's process group.
 - Page already running in another tab: the page's disk lock reports it; the window adds a hint.
 - Shared folder: quota and I/O errors map to errno values (ENOSPC, EIO, EACCES).
 - Screen share ended by the user: state update; `screenshot` reports it.
@@ -381,14 +414,19 @@ Points for the security review (Stages 2 to 4):
 Essential tests only.
 
 - Go unit tests in `internal/unkernel`: Wisp (handshake, credit, UDP refused, blocks for loopback, LAN, metadata and
-  port 25, DNS pinning), hub (no page, timeout, newest page wins, payload limit), files (`..`, symlink escape,
+  port 25, DNS pinning), files (`..`, symlink escape,
   limits), serving (COOP/COEP/CSP headers, Range on `.erofs`, `.wasm.gz` without `Content-Encoding`, gzip middleware
   skipped).
+- Bridge and tool (short): `internal/unkernel/bridge_test.go` covers no page, a round trip, agent off without a request
+  frame, newest page wins (the old page gets standby, its pending requests fail), timeout sends cancel, and the gate
+  closes the connection. `internal/tools/browser_linux_test.go` covers the validation and error sentences (table), exec
+  pass-through and write_file sending base64.
 - Tool tests: dispatch, schema, config gates, tool disclosure.
 - Guards: `TestShippedWebAssetsLoadNothingExternal` covers `ui/unkernel`; `vendor.mjs --check`.
 - One browser test (rod, Chrome with JSPI): boot Alpine in the AuraGo window, `exec` through the bridge, a round trip
   through `/mnt/aurago`, Wisp to a local test server through the existing `AURAGO_SSRF_ALLOW_LOOPBACK` escape hatch
-  (a test resolver maps a test host name to 127.0.0.1; inside the guest, 127.0.0.1 is the guest itself).
+  (a test resolver maps a test host name to 127.0.0.1; inside the guest, 127.0.0.1 is the guest itself). For Stage 3 it covers exec through the bridge, the agent window entry, the switch-off sentence and
+  the group kill on timeout.
 - By hand on aurago-test: a demo checklist with the Debian desktop and a GUI app, `apt install`, agent exec,
   `aurago`, shared folder, screenshot.
 
@@ -403,7 +441,8 @@ Each stage has its own commits, demo, i18n and documentation.
 2. **Internet.** Wisp server, `unkernel.network` config and its Config UI, the status endpoint, the guest preview
    switched off and page downloads over Wisp (two more page patches). Demo: `apt install` works. Plan:
    `plans/2026-12-02-unkernel-stage2-network.md`.
-3. **Agent → Linux.** Bridge hub, `browser_linux` (status, exec, read_file, write_file), agent window, switch.
+3. **Agent → Linux.** Bridge hub, `browser_linux` (status, exec, read_file, write_file), agent window, switch. Plan:
+   `plans/2026-12-02-unkernel-stage3-agent.md`.
 4. **Linux → Agent.** `aurago`, consent dialog, chat ingress, launcher tile.
 5. **Shared folder.** File service and the page's `Fs`.
 6. **Screen.** Share button, `screenshot`, vision.
@@ -414,7 +453,8 @@ Each stage has its own commits, demo, i18n and documentation.
 - Whether the main UI's CSP and Permissions-Policy allow the iframe and the features in §4.4.
 - How the web chat shows a message that arrives through `/v1/chat/completions` with session `default` from another
   client, and where the ingress marker fits.
-- Which language-file route the page can use for its strings.
+- Which language-file route the page can use for its strings. Answer: the page asks `/api/unkernel/status` for `lang`
+  and loads `/api/i18n?lang=<lang>&sections=unkernel` (locale area `ui/lang/unkernel/`), with English as fallback.
 - That the agent's file tools reach `Workspace/unkernel/`.
 - The Chrome version of the rod test setup (JSPI needs 137+).
 
