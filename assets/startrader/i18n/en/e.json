@@ -73,6 +73,7 @@
   "startrader.sim.hull_critical": "Hull critical!",
   "startrader.sim.missile_lock": "Missile lock!",
   "startrader.sim.scooped": "Scooped {qty} units of {commodity}.",
+  "startrader.sim.scooped_one": "Scooped {qty} unit of {commodity}.",
   "startrader.sim.scan_request": "Police scan request. Hold position.",
   "startrader.sim.spawn_failed": "A ship could not be placed.",
   "startrader.sim.reinforcements": "Reinforcements are arriving.",

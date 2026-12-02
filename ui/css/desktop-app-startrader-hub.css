@@ -13,7 +13,10 @@
     text-shadow: 0 2px 0 rgba(0, 0, 0, .45);
 }
 
-.stt-app .stt-boot .stt-bar__fill { width: 38%; }
+.stt-app .stt-boot .stt-bar__fill,
+.stt-app .stt-screen--loading .stt-bar__fill { width: 38%; }
+
+.stt-app .stt-loadbar { width: min(320px, 80%); margin-top: 12px; }
 
 /* ---- hub frame -------------------------------------------------------------------------------------------------------- */
 
@@ -234,6 +237,9 @@
     flex: 1 1 160px;
     min-width: 0;
     display: grid;
+    /* a squeezed ticker cuts its own label instead of writing over the next-step chip */
+    grid-template-columns: minmax(0, 1fr);
+    overflow: hidden;
     gap: 1px;
     padding: 4px 10px;
     text-align: left;
@@ -245,6 +251,7 @@
     cursor: pointer;
 }
 
+.stt-app .stt-hub__ticker > .stt-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stt-app .stt-hub__ticker:hover { background: rgba(243, 231, 201, .12); }
 .stt-app .stt-hub__ticker:focus-visible { outline: 2px solid var(--stt-amber-hi); outline-offset: 2px; }
 
@@ -305,6 +312,11 @@
 .stt-app.stt-h-short .stt-hub__launch { height: 34px; padding-inline: 18px; font-size: 18px; }
 /* small and short: the news line gives way so the content keeps its room (the news stay in the ship overview) */
 .stt-app.stt-w-compact.stt-h-short .stt-hub__ticker { display: none; }
+/* a one-row footer too narrow for a readable news line (large text sizes) drops it instead of showing a sliver */
+.stt-app .stt-hub__foot { container: stt-hubfoot / inline-size; }
+@container stt-hubfoot (max-width: 1179px) {
+    .stt-app:not(.stt-w-compact) .stt-hub__foot > .stt-hub__ticker { display: none; }
+}
 
 /* ---- market ---------------------------------------------------------------------------------------------------------- */
 
@@ -552,6 +564,34 @@
 
 .stt-app .stt-good__prices { font-size: 13px; color: var(--stt-amber-hi); white-space: nowrap; }
 
+.stt-app .stt-good__priceline { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; min-width: 0; }
+
+.stt-app .stt-good__norm {
+    font-size: 11px;
+    padding: 0 5px;
+    border-radius: 8px;
+    border: 1px solid currentColor;
+    white-space: nowrap;
+    color: var(--stt-ink-dim);
+}
+
+.stt-app .stt-good__norm[hidden] { display: none; }
+
+.stt-app .stt-good__norm[data-tone="good"],
+.stt-app .stt-market__norm[data-tone="good"] { color: var(--stt-good); }
+
+.stt-app .stt-good__norm[data-tone="bad"],
+.stt-app .stt-market__norm[data-tone="bad"] { color: var(--stt-bad); }
+
+.stt-app .stt-good__norm[data-strong="1"] {
+    font-weight: 700;
+    background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.stt-app .stt-market__norm { margin: 0; font-family: var(--stt-mono, ui-monospace, monospace); font-size: 12px; color: var(--stt-ink-dim); }
+
+.stt-app .stt-market__norm[hidden] { display: none; }
+
 .stt-app .stt-good__foot {
     display: flex;
     align-items: baseline;
@@ -714,7 +754,8 @@
 
     .stt-app:not(.stt-reduced) .stt-hub__launch:not(:disabled):hover { transform: translateY(-1px); }
 
-    .stt-app:not(.stt-reduced) .stt-boot .stt-bar__fill { animation: stt-boot-run 1.6s ease-in-out infinite; }
+    .stt-app:not(.stt-reduced) .stt-boot .stt-bar__fill,
+    .stt-app:not(.stt-reduced) .stt-screen--loading .stt-bar__fill { animation: stt-boot-run 1.6s ease-in-out infinite; }
 
     .stt-app:not(.stt-reduced) .stt-market__bubble { animation: stt-market-pop 180ms ease-out; }
 

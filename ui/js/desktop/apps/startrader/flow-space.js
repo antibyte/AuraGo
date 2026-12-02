@@ -153,7 +153,7 @@
         function viewOpts() {
             return Object.assign({
                 host: S.ctx.layers.stage, settings: () => S.ctx.settings, signal: S.ctx.signal, reduced: () => S.ctx.reduced(),
-                seed: S.world ? S.world.seed : '', t: S.ctx.texts.t
+                seed: S.world ? S.world.seed : '', t: S.ctx.texts.t, fmt: S.ctx.fmt
             }, fv ? fv.options() : { onFallback: () => { S.track(fallback2D('lost')); } });
         }
 

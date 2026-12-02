@@ -717,6 +717,7 @@
                 if (ctx.sfx) safe(() => ctx.sfx.setMuted(v), 'sfx');
             } else if (key === 'grain') rootEl.classList.toggle('stt-grain', v);
             else if (key === 'reducedMotion') rootEl.classList.toggle('stt-reduced', ctx.reduced());
+            else if (key === 'textSize') { rootEl.dataset.sttText = v; if (S.size) resize(S.size.w, S.size.h, S.size.dpr); }
             if (space) space.applySetting(key);
             ctx.saveSettings();
             updateDataset();
@@ -823,9 +824,10 @@
             // A hidden window reports 0 x 0: keep the last real size so no view is built or resized to nothing.
             if (!(w > 0) || !(h > 0)) return;
             S.size = { w: w, h: h, dpr: dpr };
-            rootEl.classList.toggle('stt-w-narrow', w < 1000);
-            rootEl.classList.toggle('stt-w-compact', w < 820);
-            rootEl.classList.toggle('stt-h-short', h < 640);
+            const z = FL.textZoom(ctx.settings); // the DOM layers are zoomed by the text size: lay out by the zoomed size
+            rootEl.classList.toggle('stt-w-narrow', w / z < 1000);
+            rootEl.classList.toggle('stt-w-compact', w / z < 820);
+            rootEl.classList.toggle('stt-h-short', h / z < 640);
             if (space) space.resize(w, h, dpr);
             S.visibleScreens().forEach((sc) => {
                 if (typeof sc.resize === 'function') safe(() => sc.resize(w, h), 'resize');
@@ -981,7 +983,7 @@
 
         return {
             start: start, goto: goto, state: state, actions: actions, resize: resize, dispose: dispose, musicChanged: musicChanged,
-            setActive: () => { if (space) space.checkActive(); }, debug: debug, autosave: autosave, confirmClose: confirmClose
+            setActive: () => { if (space) space.checkActive(); }, debug: debug, autosave: autosave, confirmClose: confirmClose, claimFocus: claimFocus
         };
     }
 

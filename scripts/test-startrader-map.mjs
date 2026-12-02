@@ -268,7 +268,7 @@ await check('h-keys', () => {
     });
     eq(unknown, [], 'prefixes without any key');
     if (pendingKeys.length) console.log('PENDING h-keys keys of ' + absentOwners.join(', ') + '.json (not on disk yet): ' + pendingKeys.join(', '));
-    const unused = keys.filter((k) => !literals.has(k) && ![...prefixes].some((p) => k.startsWith(p) && p !== 'startrader.map.'));
+    const unused = keys.filter((k) => !literals.has(k) && !(k.endsWith('_one') && literals.has(k.slice(0, -4))) && ![...prefixes].some((p) => k.startsWith(p) && p !== 'startrader.map.'));
     eq(unused, [], 'keys never used');
     ['mode_galaxy', 'mode_system', 'mode_universe', 'overlay_none', 'overlay_political', 'overlay_economy', 'overlay_security', 'overlay_price',
         'svc_shipyard', 'svc_outfitter', 'svc_cantina', 'svc_admin', 'svc_black'].forEach((n) => assert.ok(json['startrader.map.' + n], 'missing family key ' + n));
@@ -1580,6 +1580,17 @@ await check('map-price-cell-rumour', () => {
     assert.equal(M.priceCell(w, g, s, good.id, 'sell'), null, 'tips last 10 days');
     assert.match(read('ui/js/desktop/apps/startrader/map-view-galaxy.js'), /cell\.rumour \? '~' : ''/);
     assert.match(JSON.parse(read(FRAGMENT))['startrader.map.price_age'], /~: rumoured/);
+});
+
+await check('map-price-pick', () => {
+    const MM = ST.mapModel;
+    const w = mkWorld();
+    eq(MM.pricePick(w), { commodity: ST.goods.LIST[0].id, side: 'buy' }, 'empty hold');
+    const rich = ST.goods.LIST.slice().sort((a, b) => b.base - a.base)[0];
+    const cheap = ST.goods.LIST.find((c) => c.base < rich.base);
+    w.player.cargo[cheap.id] = { qty: 1, cost: 1, hot: 0 };
+    w.player.cargo[rich.id] = { qty: 1, cost: 1, hot: 0 };
+    eq(MM.pricePick(w), { commodity: rich.id, side: 'sell' }, 'most valuable carried good');
 });
 
 await check('map-econ-hint', () => {

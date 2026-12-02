@@ -251,6 +251,8 @@
     grid-template-columns: 84px minmax(0, 1fr) auto;
     align-items: center;
     gap: 8px;
+    row-gap: 2px;
+    flex: 0 0 auto;
     width: 100%;
     padding: 6px 8px;
     text-align: left;
@@ -307,10 +309,15 @@
     font-size: 11px;
     color: var(--stt-g-ink-dim);
     overflow-wrap: break-word;
+    /* long compound words ("Massengutfrachter") break at a syllable of the game's language, not mid-letter */
+    hyphens: auto;
     line-height: 1.25;
 }
 
 .stt-app .stt-shipyard .stt-yard-row__lock {
+    grid-column: 1 / -1;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
     font-size: 11px;
     color: var(--stt-g-danger);
 }
@@ -1238,8 +1245,8 @@
 }
 
 .stt-app .stt-overlay.stt-status .stt-status-stage { background: transparent; }
-.stt-app .stt-status .stt-status-shipleft > .stt-status-hero { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
-.stt-app .stt-status .stt-status-shipleft > .stt-status-hero > .stt-status-herobox { flex: 1 1 auto; height: auto; min-height: 0; }
+.stt-app .stt-status .stt-status-shipleft > .stt-status-hero { flex: 1 1 0; display: block; position: relative; min-height: clamp(170px, 30vh, 360px); }
+.stt-app .stt-status .stt-status-shipleft > .stt-status-hero > .stt-status-herobox { position: absolute; inset: 0; aspect-ratio: auto; width: auto; height: auto; }
 .stt-app .stt-status .stt-status-shipright > .stt-status-card:first-child { flex: 1 1 auto; }
 .stt-app .stt-status .stt-status-shipright > .stt-status-card:first-child .stt-status-bars { flex: 1 1 auto; justify-content: center; gap: clamp(6px, 2.2vh, 22px); }
 .stt-app .stt-status .stt-status-bars > .stt-g-specs { gap: clamp(6px, 2.2vh, 22px); }
@@ -1916,7 +1923,7 @@
 
 /* captain's goals card on the ship page */
 .stt-app .stt-status .stt-status-shipwrap { display: flex; flex-direction: column; gap: 12px; min-height: 100%; }
-.stt-app .stt-status .stt-status-shipwrap > .stt-status-ship { flex: 1 1 auto; }
+.stt-app .stt-status .stt-status-shipwrap > .stt-status-ship { flex: 1 1 auto; min-height: 0; order: -1; } /* the ship and its read-out come first: the whole hull is in view without scrolling past the goals */
 .stt-app .stt-status .stt-status-goals__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .stt-app .stt-status .stt-status-tipbtn {
     padding: 2px 10px; border: 1px solid var(--stt-g-line); border-radius: 10px; background: transparent;

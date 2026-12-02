@@ -33,10 +33,11 @@
 
     const DEFAULTS = Object.freeze({
         music: 0.7, sfx: 0.8, muted: false, quality: 'auto', view: '3d', reducedMotion: false, grain: true, controls: 'keys',
-        lastSlot: 'auto'
+        lastSlot: 'auto', textSize: 'normal'
     });
     const ENUMS = {
-        quality: ['auto', 'low', 'medium', 'high', 'ultra'], view: ['3d', '2d'], controls: ['keys', 'mouse'], lastSlot: SLOTS
+        quality: ['auto', 'low', 'medium', 'high', 'ultra'], view: ['3d', '2d'], controls: ['keys', 'mouse'], lastSlot: SLOTS,
+        textSize: ['normal', 'large', 'xlarge']
     };
 
     // ---- settings and storage (pure) ----
@@ -51,12 +52,20 @@
         const out = {
             music: level(o.music, DEFAULTS.music), sfx: level(o.sfx, DEFAULTS.sfx), muted: o.muted === true,
             quality: DEFAULTS.quality, view: DEFAULTS.view, reducedMotion: o.reducedMotion === true,
-            grain: typeof o.grain === 'boolean' ? o.grain : DEFAULTS.grain, controls: DEFAULTS.controls, lastSlot: DEFAULTS.lastSlot
+            grain: typeof o.grain === 'boolean' ? o.grain : DEFAULTS.grain, controls: DEFAULTS.controls, lastSlot: DEFAULTS.lastSlot,
+            textSize: DEFAULTS.textSize
         };
         Object.keys(ENUMS).forEach((key) => {
             if (typeof o[key] === 'string' && ENUMS[key].indexOf(o[key]) >= 0) out[key] = o[key];
         });
         return out;
+    }
+
+    // The text size setting is a CSS zoom on the DOM layers (base stylesheet); the flight views read this factor too.
+    const TEXT_ZOOM = Object.freeze({ normal: 1, large: 1.12, xlarge: 1.25 });
+    function textZoom(settings) {
+        const k = settings && typeof settings === 'object' ? TEXT_ZOOM[settings.textSize] : 1;
+        return typeof k === 'number' ? k : 1;
     }
 
     function makeStorage(ls) {
@@ -367,7 +376,7 @@
         launchHint: launchHint, failedMissions: failedMissions, arrivalToast: arrivalToast, newFailures: newFailures,
         STATES: STATES, OVERLAYS: OVERLAYS, TRANSITIONS: TRANSITIONS, OVERLAYS_IN: OVERLAYS_IN, ACTION_MAP: ACTION_MAP, DT: DT, MAX_STEPS: MAX_STEPS,
         SLOTS: SLOTS, FORCED_AUTOSAVES: FORCED_AUTOSAVES, MAX_OVERLAYS: MAX_OVERLAYS, LOAD_REASONS: LOAD_REASONS, IDLE_INPUT: IDLE_INPUT,
-        DEFAULTS: DEFAULTS, sanitize: sanitize, makeStorage: makeStorage, stepCount: stepCount, routeEvent: routeEvent,
+        DEFAULTS: DEFAULTS, TEXT_ZOOM: TEXT_ZOOM, textZoom: textZoom, sanitize: sanitize, makeStorage: makeStorage, stepCount: stepCount, routeEvent: routeEvent,
         musicFor: musicFor, createMusicGate: createMusicGate, archetypeFor: archetypeFor, deathPlan: deathPlan
     };
 })(typeof window !== 'undefined' ? window : globalThis);

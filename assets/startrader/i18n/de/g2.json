@@ -82,6 +82,7 @@
   "startrader.admin.claims_waiting": "Kopfgelder für Piraten, die du erledigt hast.",
   "startrader.admin.claims_none": "Es warten keine Kopfgelder auf dich.",
   "startrader.admin.claimed": "Kopfgelder eingelöst: {count}, im Wert von {amount}.",
+  "startrader.admin.claimed_one": "Kopfgeld eingelöst: {count}, im Wert von {amount}.",
   "startrader.admin.no_claims": "Hier gibt es keine Kopfgelder einzulösen.",
   "startrader.admin.marque": "Kaperbriefe",
   "startrader.admin.marque_note": "Ein Kaperbrief erlaubt dir, Schiffe eines Feindes dieser Macht anzugreifen, ohne ihr Recht zu brechen. Du brauchst Ruf 20 oder besser und ein sauberes Register bei dieser Fraktion. Der Preis beträgt 5 000 minus 30 pro Rufpunkt, mindestens 2 000.",

@@ -25,6 +25,15 @@
         return legality.canBuy || legality.canSell ? 'front' : 'none';
     }
 
+    // The price against the galactic norm (the goods base price): {pct, tone, strong} or null. A price at least 10 % off the norm
+    // is 'good' when it helps the player (cheap to buy, dear to sell) and 'bad' when it works against; 25 % and more is strong.
+    function normBand(price, base, side) {
+        if (!(base > 0) || !(price >= 0)) return null;
+        const pct = Math.round((price - base) / base * 100);
+        const help = side === 'sell' ? pct : -pct;
+        return { pct: pct, tone: Math.abs(pct) < 10 ? 'norm' : (help > 0 ? 'good' : 'bad'), strong: Math.abs(pct) >= 25 };
+    }
+
     function supplyDir(stock, s0, trend) {
         if (typeof trend === 'number' && Number.isFinite(trend)) return trend > 0 ? 'up' : (trend < 0 ? 'down' : 'flat');
         if (stock < 0.8 * s0) return 'up';
@@ -129,6 +138,7 @@
         const tradeIcon = el('div', { className: 'stt-market__trade-icon' });
         const tradeName = el('h3', { className: 'stt-h2 stt-market__trade-name' });
         const tradeInfo = el('p', { className: 'stt-market__trade-info' });
+        const tradeNorm = el('p', { className: 'stt-market__norm stt-num' });
         const tradeBest = el('p', { className: 'stt-market__best' });
         const tradeCheap = el('p', { className: 'stt-market__best stt-market__cheap' });
         const tradeWhy = el('p', { className: 'stt-market__why' });
@@ -146,7 +156,7 @@
         const fuelText = el('span', { className: 'stt-market__fuel-text' });
         const fuelBtn = kit.button({ kind: 'secondary', size: 'sm', labelKey: 'startrader.market.fillUp', onClick: () => refuel() });
         const trade$ = el('section', { className: 'stt-market__trade' }, [
-            el('div', { className: 'stt-market__trade-head' }, [tradeIcon, el('div', { className: 'stt-market__trade-text' }, [tradeName, tradeInfo, tradeBest, tradeCheap, tradeWhy])]),
+            el('div', { className: 'stt-market__trade-head' }, [tradeIcon, el('div', { className: 'stt-market__trade-text' }, [tradeName, tradeInfo, tradeNorm, tradeBest, tradeCheap, tradeWhy])]),
             el('div', { className: 'stt-market__trade-act' }, [
                 stepper.root, maxBtn, allBtn, el('span', { className: 'stt-label', text: t('startrader.market.total') }), totalEl, buyBtn, sellBtn, haggleBtn, oddsEl, noSell
             ]),
@@ -337,9 +347,15 @@
             return { margin: b.price - r.buy, best: b };
         }
 
+        function baseOf(id) {
+            const g = ST.goods.get(id);
+            return g && g.base > 0 ? g.base : 0;
+        }
+
         function makeCard(r) {
             const trend = el('i', { className: 'stt-trend' });
             const prices = el('span', { className: 'stt-good__prices stt-num' });
+            const norm = el('span', { className: 'stt-good__norm stt-num' });
             const stock = kit.bar({ value: r.stock, max: Math.max(1, 2 * r.eq), tone: 'stock' });
             const hold = el('span', { className: 'stt-good__hold stt-num' });
             const hint = el('span', { className: 'stt-good__hint stt-num' });
@@ -354,10 +370,10 @@
                 el('span', { className: 'stt-good__icon' }, [kit.goodsIcon(r.id, 72), best]),
                 el('span', { className: 'stt-good__body' }, [
                     el('span', { className: 'stt-good__head' }, [title, trend]),
-                    spec, prices, stock.root, el('span', { className: 'stt-good__foot' }, [hold, hint]), badges
+                    spec, el('span', { className: 'stt-good__priceline' }, [prices, norm]), stock.root, el('span', { className: 'stt-good__foot' }, [hold, hint]), badges
                 ])
             ]);
-            const card = { id: r.id, btn: btn, title: title, trend: trend, prices: prices, stock: stock, hold: hold, hint: hint, badges: badges, spec: spec, best: best };
+            const card = { id: r.id, btn: btn, title: title, trend: trend, prices: prices, norm: norm, stock: stock, hold: hold, hint: hint, badges: badges, spec: spec, best: best };
             updateCard(card, r);
             return card;
         }
@@ -369,6 +385,14 @@
         function updateCard(c, r) {
             c.trend.dataset.dir = r.dir;
             c.prices.textContent = fill('startrader.market.priceShort', { buy: fmt.num(r.buy), sell: fmt.num(r.sell) });
+            const nb = r.qty > 0 || (r.legality && r.legality.canBuy) ? normBand(r.qty > 0 ? r.sell : r.buy, baseOf(r.id), r.qty > 0 ? 'sell' : 'buy') : null;
+            c.norm.hidden = !nb;
+            if (nb) {
+                c.norm.textContent = fill('startrader.fmt.pct', { n: fmt.signed(nb.pct) });
+                c.norm.title = fill('startrader.market.normTip', { base: { cr: baseOf(r.id) } });
+                c.norm.dataset.tone = nb.tone;
+                c.norm.dataset.strong = nb.strong ? '1' : '0';
+            }
             c.stock.set(r.stock, Math.max(1, 2 * r.eq));
             c.stock.root.dataset.level = levelOf(r);
             c.spec.textContent = r.specialty && r.specialty.localName ? r.specialty.localName : '';
@@ -495,6 +519,12 @@
                 parts.push(r.qty > 0 ? fill('startrader.market.hold', { qty: r.qty, avg: avg }) : fill('startrader.market.stock', { n: fmt.num(Math.floor(r.stock)) }));
                 if (r.marked > 0) parts.push(reservedNote(r));
                 tradeInfo.textContent = parts.join(' · ');
+                const side = sideNow(l);
+                const nb = normBand(side === 'sell' ? r.sell : r.buy, baseOf(r.id), side);
+                const nk = !nb ? '' : (nb.tone === 'norm' ? 'normAbout' : (side === 'sell' ? (nb.pct > 0 ? 'normSellAbove' : 'normSellBelow') : (nb.pct < 0 ? 'normCheaper' : 'normDearer')));
+                tradeNorm.textContent = nk ? fill('startrader.market.' + nk, { base: { cr: baseOf(r.id) }, pct: Math.abs(nb.pct) }) : '';
+                tradeNorm.hidden = !nk;
+                if (nk) tradeNorm.dataset.tone = nb.tone;
                 const b = bestFor(r.id, 'sell');
                 tradeBest.textContent = b ? fill('startrader.market.bestSell', { cr: { cr: b.price }, place: placeName(b), ago: agoOld(b, w) }) : '';
                 const c = l.canBuy ? bestFor(r.id, 'buy') : null;
@@ -503,6 +533,8 @@
                 tradeCheap.hidden = !cheaper;
             } else {
                 tradeInfo.textContent = '';
+                tradeNorm.textContent = '';
+                tradeNorm.hidden = true;
                 tradeBest.textContent = '';
                 tradeCheap.textContent = '';
                 tradeCheap.hidden = true;
@@ -834,5 +866,5 @@
         return { root: rootEl, show: show, hide: hide, refresh: refresh, key: key, frame: frame, resize: () => { portraitDirty = true; scheduleFit(); updateEdges(); }, dispose: dispose };
     }
 
-    ST.screens.market = { create: create, roomOf: roomOf, rowsFor: rowsFor, portraitMood: portraitMood, supplyDir: supplyDir, SITUATIONS: SITUATIONS };
+    ST.screens.market = { create: create, roomOf: roomOf, rowsFor: rowsFor, portraitMood: portraitMood, supplyDir: supplyDir, normBand: normBand, SITUATIONS: SITUATIONS };
 })(typeof window !== 'undefined' ? window : globalThis);

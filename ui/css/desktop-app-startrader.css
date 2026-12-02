@@ -96,6 +96,12 @@
 }
 
 .stt-app .stt-stage { z-index: 0; pointer-events: none; }
+/* Text size (settings): a CSS zoom on the DOM layers; the flight canvases of the stage stay as they are. The factors are
+   ST.flowLogic.TEXT_ZOOM. Pointer maths on canvases inside divides by the visual/layout ratio. */
+/* the hub grid has one column that may shrink: without it the head's content width (about 1140px) stretched the whole hub past a narrow window */
+.stt-app .stt-hub { grid-template-columns: minmax(0, 1fr); }
+.stt-app[data-stt-text='large'] :is(.stt-hud-layer, .stt-screen-layer, .stt-overlay-layer, .stt-modal-layer, .stt-toast-layer) { zoom: 1.12; }
+.stt-app[data-stt-text='xlarge'] :is(.stt-hud-layer, .stt-screen-layer, .stt-overlay-layer, .stt-modal-layer, .stt-toast-layer) { zoom: 1.25; }
 .stt-app .stt-hud-layer { z-index: 10; pointer-events: none; }
 .stt-app .stt-screen-layer { z-index: 20; pointer-events: none; }
 .stt-app .stt-overlay-layer { z-index: 30; pointer-events: none; }

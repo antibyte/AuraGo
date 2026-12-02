@@ -36,7 +36,7 @@
             const img = S.kit.el('img', { className: 'stt-backdrop__img', attrs: { alt: '', draggable: 'false', decoding: 'async' }, style: { opacity: '0.55' } });
             img.hidden = true;
             const sync = () => {
-                const u = ST.art && typeof ST.art.url === 'function' ? env.guard(() => ST.art.url('key-title'), 'art') : null;
+                const u = ST.art && typeof ST.art.url === 'function' ? env.guard(() => ST.art.url('key-launch') || ST.art.url('key-title'), 'art') : null;
                 if (!u) return;
                 if (img.getAttribute('src') !== u) img.setAttribute('src', u);
                 img.hidden = false;
@@ -53,7 +53,7 @@
             hideLoading();
             const build = () => {
                 if (!S.loading || S.disposed || S.state !== 'space') return;
-                const panel = S.kit.panel({ tone: 'dark', title: S.ctx.texts.t('startrader.flow.launching'), children: [S.kit.el('p', { className: 'stt-label', text: S.ctx.texts.t('startrader.flow.launchingHint') })] });
+                const panel = S.kit.panel({ tone: 'dark', title: S.ctx.texts.t('startrader.flow.launching'), children: [S.kit.el('p', { className: 'stt-label', text: S.ctx.texts.t('startrader.flow.launchingHint') }), S.kit.el('div', { className: ['stt-bar', 'stt-bar--lg', 'stt-loadbar'], attrs: { 'aria-hidden': 'true' } }, S.kit.el('div', { className: 'stt-bar__fill' }))] });
                 loadingNode = S.kit.el('section', { className: ['stt-screen', 'stt-overlay', 'stt-screen--loading'], attrs: { role: 'status' } }, [loadingBackdrop(), panel.root]);
                 S.ctx.layers.screen.appendChild(loadingNode);
                 S.cardUp = true;

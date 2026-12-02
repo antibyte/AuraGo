@@ -430,6 +430,24 @@ await run('kit-fill-unknown', ['ui-kit-text'], () => {
     assert.doesNotThrow(() => api.fill('k', null));
 });
 
+await run('kit-fill-plural-one', ['ui-kit-text'], () => {
+    const env = makeEnv({ dom: false });
+    env.load(['ui-kit-text']);
+    const dict = { r: '{jumps} jumps', r_one: '{jumps} jump', two: '{hops} hops, {jumps} jumps', two_one: 'WRONG', plain: '{n} things', fb: '{n} things', h: '{hops} hops', h_one: '{hops} hop' };
+    const { api } = textKit(env, dict, { fb: 'x {n}', fb_one: 'one {n}', only: '{n} y', only_one: 'one y {n}' });
+    assert.equal(api.fill('r', { jumps: 1 }), '1 jump');
+    assert.equal(api.fill('h', { n: 1, hops: 1 }), '1 hop', 'the template\'s own count decides, not the order of the parameter names');
+    assert.equal(api.fill('h', { n: 1, hops: 3 }), '3 hops');
+    assert.equal(api.fill('r', { jumps: '1' }), '1 jump');
+    assert.equal(api.fill('r', { jumps: 2 }), '2 jumps');
+    assert.equal(api.fill('two', { hops: 1, jumps: 1 }), '1 hops, 1 jumps');
+    assert.equal(api.fill('plain', { n: 1 }), '1 things');
+    assert.equal(api.fill('only', { n: 1 }), 'one y 1', 'base only in the fallback uses the fallback _one');
+    assert.equal(api.fill('fb', { n: 1 }), '1 things', 'the locale has the base key: no foreign _one');
+    assert.equal(api.text({ key: 'r', params: { jumps: 1 } }), '1 jump');
+    assert.equal(api.text({ key: 'r', params: { jumps: 3 } }), '3 jumps');
+});
+
 await run('kit-text-nested', ['ui-kit-text'], () => {
     const env = makeEnv({ dom: false });
     env.load(['core', 'rng', 'data-goods', 'ui-kit-text']);
@@ -531,6 +549,31 @@ await run('flow-settings-sanitize', ['flow'], () => {
     assert.equal('extra' in r, false);
     assert.equal(s.sanitize({ music: 0.62 }).music, 0.6);
     assert.equal(s.sanitize({ lastSlot: '9' }).lastSlot, 'auto');
+    // text size (B7): an enum with the default 'normal'
+    assert.equal(s.DEFAULTS.textSize, 'normal');
+    assert.equal(s.sanitize({ textSize: 'large' }).textSize, 'large');
+    assert.equal(s.sanitize({ textSize: 'huge' }).textSize, 'normal');
+    const FLG = ST.flowLogic;
+    assert.equal(FLG.textZoom({ textSize: 'xlarge' }), 1.25);
+    assert.equal(FLG.textZoom({ textSize: 'large' }), 1.12);
+    assert.equal(FLG.textZoom({ textSize: 'bogus' }), 1);
+    assert.equal(FLG.textZoom(null), 1);
+    assert.equal(FLG.TEXT_ZOOM.normal, 1);
+});
+
+// the text size zooms the DOM layers: the setting reaches the root, and the width classes follow the zoomed layout size
+await run('flow-text-size-setting', ['flow'], () => {
+    const h = stubHarness();
+    h.flow.resize(1280, 700, 1);
+    assert.equal(h.rootEl.classList.contains('stt-w-narrow'), false);
+    h.flow.actions.setSetting('textSize', 'xlarge');
+    assert.equal(h.rootEl.dataset.sttText, 'xlarge');
+    assert.equal(h.rootEl.classList.contains('stt-w-narrow'), false, '1280 / 1.25 = 1024 stays wide');
+    h.flow.resize(1200, 700, 1);
+    assert.equal(h.rootEl.classList.contains('stt-w-narrow'), true, '1200 / 1.25 = 960 is narrow');
+    h.flow.actions.setSetting('textSize', 'normal');
+    assert.equal(h.rootEl.dataset.sttText, 'normal');
+    assert.equal(h.rootEl.classList.contains('stt-w-narrow'), false, 'back to the plain size: the layout is re-measured');
 });
 
 await run('flow-storage-prefix', ['flow'], () => {
@@ -939,6 +982,8 @@ await run('flow-overlay-class-hud-actions', ['flow-logic', 'flow', 'flow-space-l
     const card = h2.layers.screen.children.find((n) => /stt-screen--loading/.test(n.className));
     assert.ok(card, 'the loading card is up');
     assert.ok(card.children.some((n) => /stt-backdrop/.test(n.className)), 'the card sits on a backdrop');
+    const hasLoadbar = (n) => /stt-loadbar/.test(String(n.className)) || (n.children || []).some(hasLoadbar);
+    assert.ok(hasLoadbar(card), 'the card shows a progress bar');
     assert.equal(h2.rootEl.classList.contains('stt-is-overlay'), true, 'the loading card counts');
     left = 0;
     h2.env.advance(400);
@@ -1164,6 +1209,20 @@ await run('flow-keyboard-focus', REAL_FILES.concat(['screens-title']), async () 
     pane.focus();
     h.flow.actions.closeOverlay();
     assert.equal(doc.activeElement, h.rootEl, 'the root takes the focus when the overlay with it closes');
+    // B3: a focused control that went away without a screen change (a panel that re-renders): claimFocus brings the root back
+    const gone = doc.createElement('button');
+    h.rootEl.appendChild(gone);
+    gone.focus();
+    h.rootEl.removeChild(gone);
+    doc.activeElement = doc.body;
+    h.flow.claimFocus();
+    assert.equal(doc.activeElement, h.rootEl, 'claimFocus puts the root back when the focus fell to the body');
+    // another window or an outside element keeps the focus while this window is not the active one
+    h.setActive(false);
+    doc.activeElement = other;
+    h.flow.claimFocus();
+    assert.equal(doc.activeElement, other, 'no focus is taken from an outside element while inactive');
+    h.setActive(true);
 });
 
 // the title's music messages: a message that changes nothing the screens show refreshes nothing (decision J1)
@@ -1627,6 +1686,17 @@ await run('market-supply-dir', ['screens-market'], () => {
     assert.equal(m.supplyDir(121, 100), 'down');
 });
 
+await run('market-norm-band', ['screens-market'], () => {
+    const m = marketEnv().ST().screens.market;
+    const pick = (b) => b && [b.pct, b.tone, b.strong];
+    assert.deepEqual(pick(m.normBand(53, 70, 'buy')), [-24, 'good', false]);
+    assert.deepEqual(pick(m.normBand(95, 70, 'buy')), [36, 'bad', true]);
+    assert.equal(m.normBand(72, 70, 'buy').tone, 'norm');
+    assert.deepEqual(pick(m.normBand(80, 70, 'sell')), [14, 'good', false]);
+    assert.equal(m.normBand(50, 70, 'sell').tone, 'bad');
+    assert.equal(m.normBand(80, 0, 'buy'), null);
+});
+
 await run('market-portrait-mood', ['screens-market'], () => {
     const m = marketEnv().ST().screens.market;
     assert.equal(m.portraitMood(-1, 'fail', 10, true), 1, 'talking beats events');
@@ -1882,6 +1952,10 @@ function cssScope(css, label, allowFonts) {
             if (head.startsWith('@media')) {
                 assert.ok(/prefers-reduced-motion:\s*no-preference/.test(head), label + ': unknown media ' + head);
                 walk(body, true);
+            } else if (head.startsWith('@container')) {
+                // a size query on a named container of the game: its rules follow the same scope rules
+                assert.ok(/^@container\s+stt-[a-z]+\s*\(/.test(head), label + ': unnamed container query ' + head);
+                walk(body, inMotion);
             } else if (head.startsWith('@keyframes')) {
                 assert.ok(/^@keyframes\s+stt-/.test(head), label + ': keyframes name ' + head);
                 assert.ok(inMotion || !/animation/.test(''), 'keyframes');

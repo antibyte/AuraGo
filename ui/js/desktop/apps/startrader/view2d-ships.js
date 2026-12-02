@@ -10,6 +10,8 @@
     const SMOKE_BUDGET = 24;
     const FLASH_MS = 120;
     const AIM_SHOW_MS = 3000;
+    const NPC_MIN_PX = 14;          // other ships are drawn at least this long once the zoom is 0.15 or more
+    const NPC_MIN_ZOOM = 0.15;
     const PLAYER_MIN_PX = 22;       // the player's ship stays a recognisable ship when the view is zoomed far out
 
     function clamp(v, lo, hi) {
@@ -44,6 +46,178 @@
         const b = (1 - alpha) / 60;
         return [e.x - (e.vx || 0) * b, e.y - (e.vy || 0) * b];
     }
+
+    // ---- ST.viewMarks: target brackets, hostile ticks and edge arrows, shared by the 2D view and the 3D marker overlay -----------
+    // The caller supplies the projection (o.proj(x, y) -> { x, y, on }), so the same marks serve both views.
+    const ENGAGE_R = 2500;          // an unlocked hostile counts as engaged inside this range (as sim.js massLocked/alertTarget)
+    const THREAT_MAX = 4;           // threat arrows at the screen edge
+    const TICK_MAX = 12;
+
+    function hudZoom(settings) {
+        const F = ST.flowLogic;
+        const z = F && typeof F.textZoom === 'function' ? Number(F.textZoom(settings || {})) : 1;
+        return z > 0 ? z : 1;
+    }
+
+    // Every ship that shoots at the player or is hostile and near: [{ e, d }], nearest first.
+    function engaged(sim, maxD) {
+        const out = [];
+        const ents = sim && sim.ents;
+        if (!ents) return out;
+        const lim = maxD > 0 ? maxD : 6000;
+        let p = null;
+        for (let i = 0; i < ents.length; i++) if (ents[i].id === sim.playerId) { p = ents[i]; break; }
+        if (!p) return out;
+        for (let i = 0; i < ents.length; i++) {
+            const e = ents[i];
+            if (e === p || !(e.hp > 0) || e.disabled > 0 || e.cloaked || (e.flags && e.flags.derelict)) continue;
+            const d = Math.hypot(e.x - p.x, e.y - p.y);
+            if (d > lim) continue;
+            const ai = e.ai;
+            const attacking = !!ai && ai.target === sim.playerId && (ai.state === 'attack' || ai.state === 'pursue');
+            if (attacking || (e.stance === 'hostile' && d <= ENGAGE_R)) out.push({ e, d });
+        }
+        out.sort((a, b) => a.d - b.d);
+        return out;
+    }
+
+    // The distance as the HUD reads it: thousands separator and decimals of the language, "u" or "ku".
+    function distText(d, t, fmt) {
+        const nf = fmt && typeof fmt.num === 'function' ? fmt.num : null;
+        const big = d >= 10000;
+        const v = big ? d / 1000 : Math.round(d);
+        const shown = nf ? nf(v, big ? 1 : 0) : (big ? v.toFixed(1) : String(v));
+        return shown + (typeof t === 'function' ? ' ' + t(big ? 'startrader.view.unit_ku' : 'startrader.view.unit_u') : '');
+    }
+
+    // Where the edge marker of something off the screen sits: on the border, clear of the HUD corners (scaled by hud).
+    function edgeAt(W, H, sx, sy, hud, avoid) {
+        const k = hud > 0 ? hud : 1;
+        const dx = sx - W / 2;
+        const dy = sy - H / 2;
+        const t = Math.min((W / 2 - 24) / (Math.abs(dx) || 1e-6), (H / 2 - 24) / (Math.abs(dy) || 1e-6));
+        let px = W / 2 + dx * t;
+        let py = H / 2 + dy * t;
+        // keep clear of the HUD corners (radar and gauges bottom left, the target card bottom right)
+        if (H > 360) {
+            if (px < Math.min(430 * k, W * 0.36) && py > H - 190 * k) py = H - 190 * k;
+            else if (px > W - Math.min(260 * k, W * 0.24) && py > H - 300 * k) py = H - 300 * k;
+            // and of the top row (the navigation panel on the left, the flag chips on the right)
+            const band = (W < 600 ? 112 : 78) * k;
+            if (py < band && (px < W * 0.62 || px > W - 260 * k)) py = band;
+        }
+        // never on top of a rectangle to keep free (the player's own ship in the 3D view): out sideways, along the edge
+        if (avoid && px > avoid.x0 && px < avoid.x1 && py > avoid.y0 && py < avoid.y1) px = px - avoid.x0 < avoid.x1 - px ? Math.max(12, avoid.x0) : Math.min(W - 12, avoid.x1);
+        return { x: px, y: py, a: Math.atan2(dy, dx) };
+    }
+
+    // shape: 'arrow' (the locked target), 'diamond' (navigation) or 'threat' (a smaller filled arrow for an attacker)
+    function edge(ctx, W, H, sx, sy, color, label, shape, hud, avoid) {
+        const at = edgeAt(W, H, sx, sy, hud, avoid);
+        const px = at.x;
+        const py = at.y;
+        const a = at.a;
+        const big = shape === 'threat' ? 6 : 9;
+        const back = shape === 'threat' ? 5.5 : 8;
+        ctx.fillStyle = color;
+        ctx.strokeStyle = color;
+        ctx.beginPath();
+        if (shape === 'diamond') {
+            ctx.moveTo(px, py - 8);
+            ctx.lineTo(px + 8, py);
+            ctx.lineTo(px, py + 8);
+            ctx.lineTo(px - 8, py);
+            ctx.closePath();
+            ctx.stroke();
+        } else {
+            ctx.moveTo(px + Math.cos(a) * big, py + Math.sin(a) * big);
+            ctx.lineTo(px + Math.cos(a + 2.5) * back, py + Math.sin(a + 2.5) * back);
+            ctx.lineTo(px + Math.cos(a - 2.5) * back, py + Math.sin(a - 2.5) * back);
+            ctx.closePath();
+            ctx.fill();
+        }
+        if (label) {
+            ctx.textAlign = px > W / 2 ? 'right' : 'left';
+            ctx.fillText(label, px + (px > W / 2 ? -12 : 12), py + 4);
+            ctx.textAlign = 'start';
+        }
+        return at;
+    }
+
+    // The four corner brackets round a locked target at screen position (sx, sy), radius rr.
+    function bracket(ctx, sx, sy, rr, color) {
+        const L = Math.min(10, rr * 0.5);
+        ctx.strokeStyle = color;
+        ctx.beginPath();
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach((c) => {
+            ctx.moveTo(sx + c[0] * rr, sy + c[1] * (rr - L));
+            ctx.lineTo(sx + c[0] * rr, sy + c[1] * rr);
+            ctx.lineTo(sx + c[0] * (rr - L), sy + c[1] * rr);
+        });
+        ctx.stroke();
+    }
+
+    // The four corner marks (thinner and smaller than the target bracket) round each on-screen engaged ship, list = [{ x, y, rr, color }]: one path, one stroke.
+    function tick(ctx, list) {
+        if (!list.length) return;
+        const L = 5;
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = list[0].color;
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        for (let i = 0; i < list.length && i < TICK_MAX; i++) {
+            const m = list[i];
+            [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach((c) => {
+                ctx.moveTo(m.x + c[0] * m.rr, m.y + c[1] * (m.rr - L));
+                ctx.lineTo(m.x + c[0] * m.rr, m.y + c[1] * m.rr);
+                ctx.lineTo(m.x + c[0] * (m.rr - L), m.y + c[1] * m.rr);
+            });
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 1.5;   // the aim and range rings drawn after the marks keep their own width
+    }
+
+    // All the marks of one frame. o = { W, H, sim, hud, t, fmt, from: [x, y], pos(e) -> [x, y], proj(x, y) -> { x, y, on },
+    // scale(e) -> pixels per world unit, radius(e) -> world units, avoid: { x0, y0, x1, y1 } optional, a screen rectangle the edge markers keep out of }.
+    function drawAll(ctx, o) {
+        const sim = o.sim;
+        const hud = o.hud > 0 ? o.hud : 1;
+        ctx.lineWidth = 1.5;
+        ctx.font = '12px "Share Tech Mono", monospace';
+        const tg = sim.target ? sim.ents.find((e) => e.id === sim.target) : null;
+        if (tg) {
+            const tp = o.pos(tg);
+            const color = stanceColor(tg.stance);
+            const s = o.proj(tp[0], tp[1]);
+            if (s.on) bracket(ctx, s.x, s.y, Math.max(o.radius(tg) * o.scale(tg) * 1.4, 10) + 6, color);
+            else edge(ctx, o.W, o.H, s.x, s.y, color, distText(Math.hypot(tp[0] - o.from[0], tp[1] - o.from[1]), o.t, o.fmt), 'arrow', hud, o.avoid);
+        }
+        const nav = sim.nav;
+        if (nav && nav.kind && Number.isFinite(nav.x) && Number.isFinite(nav.y)) {
+            const s = o.proj(nav.x, nav.y);
+            if (!s.on) edge(ctx, o.W, o.H, s.x, s.y, '#6fe3ff', distText(Math.hypot(nav.x - o.from[0], nav.y - o.from[1]), o.t, o.fmt), 'diamond', hud, o.avoid);
+        }
+        const color = stanceColor('hostile');
+        const ticks = [];
+        const placed = [];
+        engaged(sim, 6000).forEach((m) => {
+            if (m.e.id === sim.target) return;
+            const ep = o.pos(m.e);
+            const s = o.proj(ep[0], ep[1]);
+            if (s.on) {
+                ticks.push({ x: s.x, y: s.y, rr: Math.max(o.radius(m.e) * o.scale(m.e) * 1.2, 10) + 6, color });
+            } else if (placed.length < THREAT_MAX) {
+                // an attacker in the same direction as an earlier arrow adds nothing
+                const at = edgeAt(o.W, o.H, s.x, s.y, hud, o.avoid);
+                if (placed.some((q) => Math.hypot(q.x - at.x, q.y - at.y) < 18)) return;
+                placed.push(edge(ctx, o.W, o.H, s.x, s.y, color, placed.length === 0 ? distText(m.d, o.t, o.fmt) : '', 'threat', hud, o.avoid));
+            }
+        });
+        tick(ctx, ticks);
+    }
+
+    ST.viewMarks = { engaged, edge, bracket, tick, drawAll, hudZoom, distText, ENGAGE_R };
 
     // env = { ctx, cam, R, ptr, t, setting(name) }: cam carries x, y, zoom, W, H, quality of the frame, R the sim of the frame.
     function create(env) {
@@ -309,8 +483,12 @@
                 const radius = radii.get(e.id);
                 const p = drawnPos(e, R.alpha);
                 const s = cam.toScreen(p[0], p[1]);
-                let lenPx = 2 * radius * cam.zoom;
+                const rawLen = 2 * radius * cam.zoom;
+                let lenPx = rawLen;
                 if (isP && lenPx < PLAYER_MIN_PX) lenPx = PLAYER_MIN_PX;
+                // a ship of another captain stays a ship in a fight, with the zoom far out (not in the system overview)
+                else if (!isP && cam.zoom >= NPC_MIN_ZOOM && lenPx < NPC_MIN_PX) lenPx = NPC_MIN_PX;
+                const gLen = isP ? lenPx : rawLen;   // glows, lights and smoke follow the real size
                 // the player's ship is gone once it has blown up; the explosion and the capsule take its place
                 if (isP && sim.end && sim.end.kind === 'death') continue;
                 const margin = Math.max(lenPx, 24);
@@ -349,9 +527,9 @@
                     ctx.fill();
                 }
                 ctx.globalAlpha = 1;
-                if (glows && lenPx >= 12 && !e.disabled && !derelict) drawGlows(e, radius, lenPx, ghost, budget);
-                if (real && glows && lenPx >= 36 && !derelict) drawNavLights(e, s[0], s[1], lenPx, Math.PI / 2 - (e.heading || 0), ghost, budget);
-                if (!derelict && lenPx >= 14) {
+                if (glows && gLen >= 12 && !e.disabled && !derelict) drawGlows(e, radius, lenPx, ghost, budget);
+                if (real && glows && gLen >= 36 && !derelict) drawNavLights(e, s[0], s[1], lenPx, Math.PI / 2 - (e.heading || 0), ghost, budget);
+                if (!derelict && gLen >= 14) {
                     if (e.disabled) drawDisabled(e, s[0], s[1], lenPx, budget);
                     else if (e.maxHp > 0 && e.hp > 0 && e.hp / e.maxHp < ((ST.shipArt && ST.shipArt.DAMAGE) || DAMAGE_FALLBACK).smoke) drawDamage(e, s[0], s[1], lenPx, e.hp / e.maxHp, budget);
                 }
@@ -360,88 +538,22 @@
             stat.sprites = sprites;
         }
 
-        function edgeMarker(wx, wy, color, label, shape) {
-            const s = cam.toScreen(wx, wy);
-            if (s[0] >= 8 && s[0] <= W - 8 && s[1] >= 8 && s[1] <= H - 8) return false;
-            const dx = s[0] - W / 2;
-            const dy = s[1] - H / 2;
-            const t = Math.min((W / 2 - 24) / (Math.abs(dx) || 1e-6), (H / 2 - 24) / (Math.abs(dy) || 1e-6));
-            let px = W / 2 + dx * t;
-            let py = H / 2 + dy * t;
-            // keep clear of the HUD corners (radar and gauges bottom left, the target card bottom right)
-            if (H > 360) {
-                if (px < Math.min(430, W * 0.36) && py > H - 190) py = H - 190;
-                else if (px > W - Math.min(260, W * 0.24) && py > H - 300) py = H - 300;
-                // and of the top row (the navigation panel on the left, the flag chips on the right)
-                const band = W < 600 ? 112 : 78;
-                if (py < band && (px < W * 0.62 || px > W - 260)) py = band;
-            }
-            const a = Math.atan2(dy, dx);
-            ctx.fillStyle = color;
-            ctx.strokeStyle = color;
-            ctx.beginPath();
-            if (shape === 'diamond') {
-                ctx.moveTo(px, py - 8);
-                ctx.lineTo(px + 8, py);
-                ctx.lineTo(px, py + 8);
-                ctx.lineTo(px - 8, py);
-                ctx.closePath();
-                ctx.stroke();
-            } else {
-                ctx.moveTo(px + Math.cos(a) * 9, py + Math.sin(a) * 9);
-                ctx.lineTo(px + Math.cos(a + 2.5) * 8, py + Math.sin(a + 2.5) * 8);
-                ctx.lineTo(px + Math.cos(a - 2.5) * 8, py + Math.sin(a - 2.5) * 8);
-                ctx.closePath();
-                ctx.fill();
-            }
-            if (label) {
-                ctx.textAlign = px > W / 2 ? 'right' : 'left';
-                ctx.fillText(label, px + (px > W / 2 ? -12 : 12), py + 4);
-                ctx.textAlign = 'start';
-            }
-            return true;
-        }
-
-        function distLabel(d) {
-            const t = typeof env.t === 'function' ? env.t : null;
-            // the same number format as the NAV read-out of the HUD (thousands separator, decimals of the language)
-            const nf = env.fmt && typeof env.fmt.num === 'function' ? env.fmt.num : null;
-            const big = d >= 10000;
-            const v = big ? d / 1000 : Math.round(d);
-            const shown = nf ? nf(v, big ? 1 : 0) : (big ? v.toFixed(1) : String(v));
-            return shown + (t ? ' ' + t(big ? 'startrader.view.unit_ku' : 'startrader.view.unit_u') : '');
-        }
-
         function layerBrackets() {
             const sim = R.sim;
             const p = findEnt(sim, sim.playerId);
             ctx.lineWidth = 1.5;
             ctx.font = '12px "Share Tech Mono", monospace';
             const pos = p ? drawnPos(p, R.alpha) : [camX, camY];
-            const tg = sim.target ? findEnt(sim, sim.target) : null;
-            if (tg) {
-                const tp = drawnPos(tg, R.alpha);
-                const color = stanceColor(tg.stance);
-                const dist = Math.hypot(tp[0] - pos[0], tp[1] - pos[1]);
-                if (!edgeMarker(tp[0], tp[1], color, distLabel(dist), 'arrow')) {
-                    const s = cam.toScreen(tp[0], tp[1]);
-                    const rr = Math.max(radiusOf(tg) * cam.zoom * 1.4, 10) + 6;
-                    const L = Math.min(10, rr * 0.5);
-                    ctx.strokeStyle = color;
-                    ctx.beginPath();
-                    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach((c) => {
-                        ctx.moveTo(s[0] + c[0] * rr, s[1] + c[1] * (rr - L));
-                        ctx.lineTo(s[0] + c[0] * rr, s[1] + c[1] * rr);
-                        ctx.lineTo(s[0] + c[0] * (rr - L), s[1] + c[1] * rr);
-                    });
-                    ctx.stroke();
-                }
-            }
-            const nav = sim.nav;
-            if (nav && nav.kind && Number.isFinite(nav.x) && Number.isFinite(nav.y)) {
-                const dist = Math.hypot(nav.x - pos[0], nav.y - pos[1]);
-                edgeMarker(nav.x, nav.y, '#6fe3ff', distLabel(dist), 'diamond');
-            }
+            ST.viewMarks.drawAll(ctx, {
+                W, H, sim, hud: ST.viewMarks.hudZoom(env.settings && env.settings()), t: env.t, fmt: env.fmt, from: pos,
+                pos: (e) => drawnPos(e, R.alpha),
+                proj: (x, y) => {
+                    const q = cam.toScreen(x, y);
+                    return { x: q[0], y: q[1], on: q[0] >= 8 && q[0] <= W - 8 && q[1] >= 8 && q[1] <= H - 8 };
+                },
+                scale: () => cam.zoom,
+                radius: (e) => radiusOf(e)
+            });
             if (p && env.setting('controls') === 'mouse') {
                 const s = cam.toScreen(pos[0], pos[1]);
                 const ranges = { primary: 0, secondary: 0 };

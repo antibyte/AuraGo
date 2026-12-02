@@ -73,6 +73,7 @@
         let overlay = 'none';
         let commodity = null;
         let side = 'buy';
+        let picked = false; // the player chose a good or a side: the price layer stops following the hold
         let from = 'hub';
         let asTab = false; // the hub's own tab: the hub keeps Esc, M and the digits
         let sim = null;
@@ -346,7 +347,7 @@
             const seg = E('div', { className: 'stt-map__seg', attrs: { role: 'group' } }, ['buy', 'sell'].map(function (sd) {
                 return E('button', {
                     className: 'stt-map__segbtn', text: T(sd === 'sell' ? 'startrader.map.sell' : 'startrader.map.buy'), attrs: { type: 'button', 'aria-pressed': side === sd ? 'true' : 'false' },
-                    on: { click: function () { side = sd; play('tab'); pushOverlay(); renderPicker(); renderLegend(); } }
+                    on: { click: function () { side = sd; picked = true; play('tab'); pushOverlay(); renderPicker(); renderLegend(); } }
                 });
             }));
             const grid = E('div', { className: 'stt-map__goods' }, ST.goods.LIST.map(function (item) {
@@ -354,7 +355,7 @@
                 return E('button', {
                     className: item.id === commodity ? 'stt-map__good stt-is-selected' : 'stt-map__good',
                     attrs: { type: 'button', title: name, 'aria-label': name, 'aria-pressed': item.id === commodity ? 'true' : 'false' },
-                    on: { click: function () { commodity = item.id; pickerOpen = false; play('tab'); pushOverlay(); renderPicker(); renderLegend(); } }
+                    on: { click: function () { commodity = item.id; picked = true; pickerOpen = false; play('tab'); pushOverlay(); renderPicker(); renderLegend(); } }
                 }, [E('span', { className: 'stt-map__good-tile' }, [iconCanvas(item.icon, 34, pickerPaints)]), E('span', { className: 'stt-map__good-name', text: name })]);
             }));
             picker.appendChild(E('div', { className: 'stt-map__picker-head' }, [E('span', { className: 'stt-map__sec', text: T('startrader.map.pick_goods') }), seg]));
@@ -362,7 +363,7 @@
         }
 
         function pushOverlay() {
-            if (overlay === 'price' && !commodity && ST.goods.LIST.length) commodity = ST.goods.LIST[0].id;
+            if (overlay === 'price' && !picked) { const d = ST.mapModel.pricePick(world()); commodity = d.commodity; side = d.side; }
             view_.setOverlay(overlay, { commodity: commodity, side: side });
         }
 

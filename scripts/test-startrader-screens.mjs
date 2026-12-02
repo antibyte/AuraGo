@@ -378,7 +378,7 @@ await check('g-keys', async () => {
     const g1 = existsRel(I18N[0]) ? JSON.parse(readRel(I18N[0])) : {};
     const unused = [];
     for (const key of Object.keys(g1)) {
-        if (used.has(key)) continue;
+        if (used.has(key) || (key.endsWith('_one') && used.has(key.slice(0, -4)))) continue;
         const fam = Object.keys(FAMILIES).find((p) => key.startsWith(p));
         if (fam && prefixes.has(fam) && FAMILIES[fam].includes(key.slice(fam.length))) continue;
         unused.push(key);
@@ -386,7 +386,7 @@ await check('g-keys', async () => {
     eq(unused, []);
     for (const key of Object.keys(g1)) assert.ok(/^startrader\.(reason\.generic|yard|outfit|status)/.test(key), 'g1 key outside its prefixes: ' + key);
     const g2 = existsRel(I18N[1]) ? JSON.parse(readRel(I18N[1])) : {};
-    const unused2 = Object.keys(g2).filter((key) => !used.has(key) && ![...prefixes].some((p) => key.startsWith(p)));
+    const unused2 = Object.keys(g2).filter((key) => !used.has(key) && !(key.endsWith('_one') && used.has(key.slice(0, -4))) && ![...prefixes].some((p) => key.startsWith(p)));
     eq(unused2, [], 'unused keys in g2.json');
 });
 

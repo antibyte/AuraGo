@@ -113,6 +113,7 @@ The modules whose `kind` is `core` in `modules.json` run in Node. The Go guard r
 | Models, manifest, stand-ins | `models.js`, `models-props.js` |
 | Atlas and sheets | `art.js` |
 | Tactical and 3D view | `view2d*.js` (the 2D sky in `view2d-sky.js`); `view3d*.js` (quality tiers in `view3d.js`); the sky colours of both views in `sky-palette.js` (`ST.skyPalette.of`) |
+| Target brackets, hostile ticks and edge arrows (2D view and the 3D marker overlay) | `ST.viewMarks` in `view2d-ships.js` (`engaged`, `edge`, `bracket`, `tick`, `drawAll`); the 3D view passes its own projection |
 | Star map | `map-view*.js`, `map-math.js`, `screens-map*.js`; route and course in `course.js` |
 | Dock screens | `screens-hub.js`, `screens-market.js`, `screens-shipyard.js`, `screens-outfitter-model.js` (the outfitter's model and its quotes), `screens-outfitter.js`, `screens-cantina.js`, `screens-admin.js`, `screens-status.js`, `screens-comm.js`, `screens-end.js` |
 

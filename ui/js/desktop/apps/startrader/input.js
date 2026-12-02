@@ -290,8 +290,8 @@
         }
 
         function stickMove(ev) {
-            const dx = ev.clientX - touch.cx;
-            const dy = ev.clientY - touch.cy;
+            const dx = (ev.clientX - touch.cx) * (touch.k || 1); // touch.k: layout px per visual px (the text size zooms the layer)
+            const dy = (ev.clientY - touch.cy) * (touch.k || 1);
             const len = Math.hypot(dx, dy);
             const kx = len > TOUCH_R ? TOUCH_R / len : 1;
             if (touch.knob) touch.knob.style.transform = 'translate(' + (dx * kx).toFixed(1) + 'px, ' + (dy * kx).toFixed(1) + 'px)';
@@ -370,11 +370,12 @@
                 touch.pointer = ev.pointerId;
                 touch.cx = ev.clientX;
                 touch.cy = ev.clientY;
+                touch.k = r.width > 0 && zone.clientWidth > 0 ? zone.clientWidth / r.width : 1;
                 try {
                     if (typeof zone.setPointerCapture === 'function') zone.setPointerCapture(ev.pointerId);
                 } catch (e) { /* capture is a convenience only */ }
-                stick.style.left = (ev.clientX - r.left) + 'px';
-                stick.style.top = (ev.clientY - r.top) + 'px';
+                stick.style.left = ((ev.clientX - r.left) * touch.k) + 'px';
+                stick.style.top = ((ev.clientY - r.top) * touch.k) + 'px';
                 stick.hidden = false;
                 knob.style.transform = 'translate(0px, 0px)';
                 touch.thrust = 0;

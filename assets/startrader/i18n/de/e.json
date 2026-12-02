@@ -62,6 +62,7 @@
   "startrader.sim.hull_critical": "Rumpf kritisch!",
   "startrader.sim.missile_lock": "Raketenzielerfassung!",
   "startrader.sim.scooped": "{qty} Einheiten {commodity} aufgenommen.",
+  "startrader.sim.scooped_one": "{qty} Einheit {commodity} aufgenommen.",
   "startrader.sim.scan_request": "Polizeiscan angefordert. Position halten.",
   "startrader.sim.spawn_failed": "Ein Schiff konnte nicht platziert werden.",
   "startrader.sim.reinforcements": "Verstärkung trifft ein.",

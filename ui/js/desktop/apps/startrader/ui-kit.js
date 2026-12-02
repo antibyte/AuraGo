@@ -863,9 +863,10 @@
             const r = target.getBoundingClientRect();
             const w = tip.offsetWidth;
             const h = tip.offsetHeight;
-            let top = r.top - host.top - h - 8;
-            if (top < 8) top = r.bottom - host.top + 8;
-            const left = clamp(r.left - host.left + r.width / 2 - w / 2, 4, Math.max(4, host.width - w - 4));
+            const k = host.width > 0 && layers.toast.clientWidth > 0 ? layers.toast.clientWidth / host.width : 1; // text size zoom: visual px -> layout px
+            let top = (r.top - host.top) * k - h - 8;
+            if (top < 8) top = (r.bottom - host.top) * k + 8;
+            const left = clamp((r.left - host.left + r.width / 2) * k - w / 2, 4, Math.max(4, host.width * k - w - 4));
             tip.style.setProperty('left', Math.round(left) + 'px');
             tip.style.setProperty('top', Math.round(top) + 'px');
         }

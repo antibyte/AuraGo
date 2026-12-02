@@ -198,6 +198,12 @@ needs('ship-info-derived', ['models'], () => {
     assert.equal(ST.models.shipInfo('no-such-hull').radius, 12);
 });
 
+// marker overlay (A4)
+needs('marks-overlay', ['view3d'], () => {
+    assert.ok(src.view3d.includes('stt-view-marks'), 'view3d.js lacks the marker canvas');
+    assert.ok(src.view3d.includes('ST.viewMarks'), 'view3d.js does not call ST.viewMarks');
+});
+
 // 18
 needs('quality-table', ['view3d'], () => {
     const Q = ST.view3d.QUALITY;

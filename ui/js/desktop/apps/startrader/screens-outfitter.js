@@ -617,8 +617,9 @@
         // -- blueprint pointer
         function hit(ev) {
             const r = bpC.el.getBoundingClientRect();
-            const px = ev.clientX - r.left;
-            const py = ev.clientY - r.top;
+            const k = r.width > 0 && bpC.el.clientWidth > 0 ? bpC.el.clientWidth / r.width : 1; // text size zoom: visual px -> layout px
+            const px = (ev.clientX - r.left) * k;
+            const py = (ev.clientY - r.top) * k;
             let best = -1;
             let bd2 = HIT_RADIUS * HIT_RADIUS;
             state.mk.forEach(function (p, i) {

@@ -13,6 +13,11 @@
     outline: none;
 }
 
+.stt-app .stt-view-canvas.stt-view-marks {
+    background: transparent;
+    pointer-events: none;
+}
+
 .stt-app .stt-view2d {
     cursor: crosshair;
 }

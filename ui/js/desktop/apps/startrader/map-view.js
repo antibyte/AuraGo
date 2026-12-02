@@ -350,7 +350,8 @@
 
         function local(ev) {
             const rect = canvas.getBoundingClientRect();
-            return [ev.clientX - rect.left, ev.clientY - rect.top];
+            const k = rect.width > 0 && canvas.clientWidth > 0 ? canvas.clientWidth / rect.width : 1; // text size zoom: visual px -> layout px
+            return [(ev.clientX - rect.left) * k, (ev.clientY - rect.top) * k];
         }
 
         function onDown(ev) {

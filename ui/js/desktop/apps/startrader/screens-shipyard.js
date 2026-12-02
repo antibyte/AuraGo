@@ -475,7 +475,6 @@
                     h('span', { className: 'stt-yard-row__name', text: ctx.t(ST.hulls.nameKey(r.hull)) }),
                     h('span', { className: 'stt-yard-row__role', text: typeof ST.hulls.roleKey === 'function' ? ctx.t(ST.hulls.roleKey(r.hull)) : '' })
                 ];
-                if (locked) info.push(h('span', { className: 'stt-yard-row__lock', text: g.reasonText(ctx, r.reason) }));
                 const tail = r.current
                     ? h('span', { className: 'stt-yard-row__tag', text: ctx.t('startrader.yard.yours') })
                     : h('span', { className: 'stt-yard-row__price', text: ctx.fmt.credits(r.price) });
@@ -484,7 +483,8 @@
                     className: ['stt-yard-row', on ? 'stt-sel' : null, locked ? 'stt-locked' : null, r.current ? 'stt-yours' : null],
                     attrs: { type: 'button', role: 'option', 'aria-selected': on ? 'true' : 'false' }, data: { hull: r.hull },
                     on: { click: function () { select(r.hull); } }
-                }, [thumb.el, h('span', { className: 'stt-yard-row__text' }, info), tail]));
+                }, [thumb.el, h('span', { className: 'stt-yard-row__text' }, info), tail].concat(locked
+                    ? [h('span', { className: 'stt-yard-row__lock', text: g.reasonText(ctx, r.reason) })] : [])));
             });
             listBody.scrollTop = keep;
             paintTradeLine();
@@ -767,13 +767,13 @@
                 offer = null;
             }
             if (!offer || !offer.ok) return;
-            const body = ctx.fill('startrader.yard.insure_body', { cost: ctx.fmt.credits(offer.cost), days: 30 });
+            const body = ctx.fill('startrader.yard.insure_body', { cost: ctx.fmt.credits(offer.cost), days: { num: 30 } });
             g.confirm(ctx, 'startrader.yard.insure_title', body).then(function (yes) {
                 if (!yes || !state.shown || signal.aborted) return;
                 const w2 = ctx.world(), d2 = ctx.dock();
                 if (!w2 || !d2) return;
                 const res = ST.player.insure(w2, d2, { yard: true });
-                if (g.result(ctx, res, 'startrader.yard.insured', { days: 30 }, 'yard.buy', 'shipyard')) {
+                if (g.result(ctx, res, 'startrader.yard.insured', { days: { num: 30 } }, 'yard.buy', 'shipyard')) {
                     load(true);
                     render();
                 }

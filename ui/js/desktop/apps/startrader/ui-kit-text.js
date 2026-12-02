@@ -7,6 +7,7 @@
     const STARDATE_EPOCH = 3127;
     const MINUS = '−';
     const PARAM_ID = /\{([A-Za-z0-9_]+)\}/g;
+    const COUNT_NAMES = ['n', 'count', 'qty', 'jumps', 'hops', 'units'];
 
     // Last-resort English templates, used only when a Fmt is built without a fill function.
     const EN = {
@@ -143,8 +144,39 @@
             return key;
         }
 
+        // English-style singular: a template with exactly one count placeholder (n, count, qty, jumps, hops, units) whose
+        // value is one reads from key + '_one' when the same language has it (or when only English has the base key too).
+        function oneKey(key, params) {
+            if (!params || typeof params !== 'object') return key;
+            let hit = '';
+            for (let i = 0; i < COUNT_NAMES.length; i++) {
+                if (!has(params, COUNT_NAMES[i])) continue;
+                const v = params[COUNT_NAMES[i]];
+                const one = v === 1 || v === '1' || (v && typeof v === 'object' && !v.digits && (v.qty === 1 || v.num === 1));
+                if (!one) continue;
+                hit = COUNT_NAMES[i];
+                break;
+            }
+            if (!hit) return key;
+            const alt = key + '_one';
+            const inDict = has(dict, alt) && typeof dict[alt] === 'string';
+            const inFb = has(fallback, alt) && typeof fallback[alt] === 'string';
+            if (!inDict && !inFb) return key;
+            if (!inDict && has(dict, key)) return key;
+            // the template decides which count matters: exactly one distinct count placeholder, and its own value is one
+            let name = '';
+            for (const m of t(key).matchAll(PARAM_ID)) {
+                if (COUNT_NAMES.indexOf(m[1]) < 0 || m[1] === name) continue;
+                if (name) return key;
+                name = m[1];
+            }
+            if (!name || !has(params, name)) return key;
+            const v = params[name];
+            return v === 1 || v === '1' || (v && typeof v === 'object' && !v.digits && (v.qty === 1 || v.num === 1)) ? alt : key;
+        }
+
         function fillAt(key, params, depth) {
-            const tpl = t(key);
+            const tpl = t(oneKey(key, params));
             return tpl.replace(PARAM_ID, function (m, name) {
                 if (!params || typeof params !== 'object' || !has(params, name)) return m;
                 // a parameter named days is a duration wherever it stands (the news and rumour templates pass a bare number)

@@ -179,7 +179,21 @@
     }
 
 
+    // The default of the price layer: the most valuable good in the hold (quantity times base price, catalogue order breaks ties) on
+    // the sell side; with an empty hold the first good on the buy side.
+    function pricePick(world) {
+        let best = null;
+        let bestVal = 0;
+        const list = ST.goods.LIST;
+        for (let i = 0; i < list.length; i++) {
+            const q = world && world.player ? ST.player.cargoQty(world, list[i].id) : 0;
+            const v = q * (Number(list[i].base) || 0);
+            if (q > 0 && v > bestVal) { best = list[i].id; bestVal = v; }
+        }
+        return best ? { commodity: best, side: 'sell' } : { commodity: list.length ? list[0].id : null, side: 'buy' };
+    }
+
     ST.mapModel = {
-        panel: panel, econHint: econHint, econLabel: econLabel, tooltip: tooltip, search: search, checkLabel: checkLabel, diploFor: diploFor, shipStats: shipStats
+        pricePick: pricePick, panel: panel, econHint: econHint, econLabel: econLabel, tooltip: tooltip, search: search, checkLabel: checkLabel, diploFor: diploFor, shipStats: shipStats
     };
 })(typeof window !== 'undefined' ? window : globalThis);

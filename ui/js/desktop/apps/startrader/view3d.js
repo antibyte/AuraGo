@@ -147,6 +147,13 @@
 
         const canvas = root.document.createElement('canvas');
         canvas.className = 'stt-view-canvas stt-view3d';
+        /* the marker overlay: target brackets, hostile ticks and edge arrows on a transparent 2D canvas above the picture (ST.viewMarks) */
+        const marks = root.document.createElement('canvas');
+        marks.className = 'stt-view-canvas stt-view-marks';
+        if (typeof marks.setAttribute === 'function') marks.setAttribute('aria-hidden', 'true');
+        let marksCtx = null;
+        try { marksCtx = marks.getContext('2d'); } catch (_) { marksCtx = null; }
+        let marksDirty = false;
         canvas.style.visibility = 'hidden';   // shown after the second drawn frame, so a half-compiled first picture is never seen
         let renderer = null;
         try {
@@ -251,9 +258,10 @@
             try { renderer.dispose(); } catch (_) { /* context already lost */ }
             if (!lost) loseContext(renderer);
             if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+            if (marks.parentNode) marks.parentNode.removeChild(marks);
         }
 
-        if (host && host.appendChild) host.appendChild(canvas);
+        if (host && host.appendChild) { host.appendChild(canvas); host.appendChild(marks); }
         if (ST.models && ST.models.acquire) { ST.models.acquire(); if (ST.models.load) ST.models.load(opts.signal); }
         try {
             for (const n of PART_NAMES) {
@@ -291,6 +299,48 @@
             post.resize(K.size.w, K.size.h, applied.dpr);
             renderer.setPixelRatio(applied.dpr);
             renderer.setSize(K.size.w, K.size.h, false);
+            const md = Math.max(1, Math.min(req.dpr, 2));
+            marks.width = Math.max(1, Math.round(K.size.w * md));
+            marks.height = Math.max(1, Math.round(K.size.h * md));
+            marksDirty = false;
+        }
+
+        /* ---- marks ---- */
+        function clearMarks() {
+            if (!marksCtx || marksDirty) return;
+            marksCtx.setTransform(1, 0, 0, 1, 0, 0);
+            marksCtx.clearRect(0, 0, marks.width, marks.height);
+            marksDirty = true;
+        }
+        function drawMarks(frameSim) {
+            const M = ST.viewMarks;
+            const sm = frameSim;
+            if (!marksCtx || !M || typeof M.drawAll !== 'function' || !sm || !sm.ents || hyperActive || drawn < 3 || lost || (sm.end && sm.end.kind === 'death')) { clearMarks(); return; }
+            const W = K.size.w, H = K.size.h;
+            marksCtx.setTransform(marks.width / W, 0, 0, marks.height / H, 0, 0);
+            marksCtx.clearRect(0, 0, W, H);
+            marksDirty = false;
+            /* the player's own ship: edge markers never sit on it (a target behind the camera lands on the bottom edge) */
+            try {
+                let avoid = null;
+                const me = parts.ships.entPos(sm.playerId);
+                if (me) {
+                    const q = project(me.x, me.y);
+                    const pr = Math.max(me.r || 0, 1) * q.scale + 14;
+                    if (q.visible) avoid = { x0: q.x - pr, x1: q.x + pr, y0: q.y - pr, y1: q.y + pr };
+                }
+                M.drawAll(marksCtx, {
+                    avoid,
+                    W, H, sim: sm, hud: M.hudZoom(settings()), t: opts.t, fmt: opts.fmt, from: [K.origin.x, K.origin.y],
+                    pos: (e) => { const q = parts.ships.entPos(e.id); return q ? [q.x, q.y] : [e.x, e.y]; },
+                    proj: (x, y) => {
+                        const q = project(x, y);
+                        return { x: q.x, y: q.y, on: q.onScreen && q.x >= 8 && q.x <= W - 8 && q.y >= 8 && q.y <= H - 8 };
+                    },
+                    scale: (e) => { const q = parts.ships.entPos(e.id); const p = q ? project(q.x, q.y) : null; return p ? p.scale : 0; },
+                    radius: (e) => { const q = parts.ships.entPos(e.id); if (q && q.r > 0) return q.r; const h = ST.hulls && ST.hulls.get ? ST.hulls.get(e.hull) : null; return h && h.radius > 0 ? h.radius : 20; }
+                });
+            } catch (err) { if (root.console) root.console.warn('StarTrader view3d: marks', err); }
         }
 
         /* ---- tiers ---- */
@@ -648,6 +698,7 @@
             renderer.info.reset();
             post.render();
             if (drawn < 3 && ++drawn === 3) canvas.style.visibility = '';
+            drawMarks(sim);
             const info = renderer.info.render;
             let fullscreen = 0;
             if (post.enabled) { try { fullscreen = Math.max(0, (post.stats().passes || []).length - 2); } catch (_) { fullscreen = 0; } }
@@ -704,6 +755,7 @@
             ev.preventDefault();
             if (disposed) return;
             lost = true;
+            clearMarks();
             if (hyperCancel) hyperCancel();
             try {
                 parts.hyper.dispose();

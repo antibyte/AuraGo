@@ -226,6 +226,7 @@
         const applyClasses = () => {
             rootEl.classList.toggle('stt-reduced', reduced());
             rootEl.classList.toggle('stt-grain', !!settings.grain);
+            rootEl.dataset.sttText = settings.textSize || 'normal';
         };
         applyClasses();
         if (mql && mql.addEventListener) mql.addEventListener('change', applyClasses, { signal: signal });
@@ -352,6 +353,14 @@
             });
             state.flow = flow;
             sess.flow = flow;
+            // Focus safety net: a click or a removed focused node (a panel that re-renders) leaves the focus on <body>, so the keys of
+            // the game go dead. Claim it back, but only from body/null (claimFocus checks the active window; a field keeps its focus).
+            const refocusSoon = () => setTimer(() => {
+                const at = document.activeElement;
+                if (!sess.disposed && (!at || at === document.body || at === document.documentElement)) flow.claimFocus();
+            }, 0);
+            rootEl.addEventListener('click', refocusSoon, { signal: signal });
+            rootEl.addEventListener('focusout', (ev) => { if (!ev.relatedTarget && ev.target && !ev.target.isConnected) refocusSoon(); }, { signal: signal });
 
             if (typeof root.ResizeObserver === 'function') {
                 state.ro = new root.ResizeObserver(() => {

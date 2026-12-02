@@ -15,6 +15,14 @@
     const SHIP_MAX_FRAC = 0.3;
     const CAPS = { low: 1, medium: 1.5, high: 2, ultra: 2, auto: 2 };
     const CACHE_MS = 5000;
+    // Combat zoom: with the zoom left to the game, the view eases out until the lock and the nearest attacker sit within COMBAT_ROOM of
+    // the shorter screen side (weapons reach 380 to 900 units, a hunter keeps 1450), never below COMBAT_FLOOR pixels per unit.
+    const COMBAT_REACH = 1600;
+    const COMBAT_FLOOR = 0.18;
+    const COMBAT_ROOM = 0.32;
+    const COMBAT_LEAD = 0.08;      // the camera leads the ship less in a fight (the normal lead is 0.25)
+    const COMBAT_HOLD = 2.0;       // seconds the zoom stays out after the last attacker is gone
+    const COMBAT_BACK = 1.25;      // hysteresis: the view only zooms back in when the room is 25 percent larger
 
     function clamp(v, lo, hi) {
         return v < lo ? lo : v > hi ? hi : v;
@@ -86,6 +94,9 @@
         let lastSim = null;
         let zoomSim = null;
         let zoomTouched = false;
+        let cz = 0;                 // the combat zoom (pixels per unit), 0 while none
+        let czHold = 0;
+        let returning = false;      // easing back from a fight: slower than the zoom out
         let lastAlpha = 1;
         let ema = 0;
         let slow = 0;
@@ -170,7 +181,7 @@
         const scene = ST.view2dScene ? ST.view2dScene.create({ ctx, cam, R, signal: ac.signal }) : {
             build: () => false, ground: noop, star: noop, orbits: noop, bodies: noop, jumpRings: noop, stats: () => ({ bodies: 0, spheres: 0 }), reset: noop
         };
-        const ships = ST.view2dShips ? ST.view2dShips.create({ ctx, cam, R, ptr, t: o.t, fmt: distFmt(), setting }) : {
+        const ships = ST.view2dShips ? ST.view2dShips.create({ ctx, cam, R, ptr, t: o.t, fmt: distFmt(), setting, settings: o.settings }) : {
             ships: noop, brackets: noop, noteHits: noop, radiusOf: () => 20, stats: () => ({ ships: 0, sprites: 0 }), reset: noop
         };
 
@@ -194,15 +205,31 @@
             };
         }
 
-        // With the zoom left to the game, a locked target that would be off the screen eases the view out, by up to one ladder
-        // step (a factor of 1.33), until it fits within the middle 80 percent; the view returns when the lock goes.
-        function fitTarget(sim, p, zoom) {
+        // The combat zoom: eases the view out, never below COMBAT_FLOOR, until the locked target and the nearest attacker fit.
+        function combatZoom(sim, p, base, dt) {
+            let d = 0;
             const tg = sim.target ? findEnt(sim, sim.target) : null;
-            if (!tg || tg.cloaked) return zoom;
-            const d = Math.hypot(tg.x - p.x, tg.y - p.y);
-            if (!(d > 0)) return zoom;
-            const room = 0.4 * Math.min(W, H);
-            return d * zoom <= room ? zoom : Math.max(zoom * 0.75, room / d);
+            if (tg && !tg.cloaked) {
+                const td = Math.hypot(tg.x - p.x, tg.y - p.y);
+                if (td <= COMBAT_REACH) d = td;
+            }
+            const M = ST.viewMarks;
+            const en = M && !sim.end ? M.engaged(sim, COMBAT_REACH) : [];
+            if (en.length) d = Math.max(d, en[0].d);
+            if (d > 0) {
+                const want = clamp(COMBAT_ROOM * Math.min(W, H) / d, COMBAT_FLOOR, base);
+                if (!(cz > 0) || want < cz) cz = want;
+                else if (want > cz * COMBAT_BACK) cz = Math.min(base, want / 1.1);
+                czHold = COMBAT_HOLD;
+                returning = false;
+            } else if (cz > 0) {
+                czHold -= dt;
+                if (czHold <= 0) {
+                    cz = 0;
+                    returning = true;
+                }
+            }
+            return cz > 0 ? Math.min(base, cz) : base;
         }
 
         function updateCamera(sim, dt, alpha) {
@@ -210,16 +237,21 @@
             const p = findEnt(sim, sim.playerId);
             let target = zl[zi];
             if (sim.cruise) target = Math.min(target, 0.25);
-            else if (!zoomTouched && p) target = fitTarget(sim, p, target);
+            else if (!zoomTouched && p) target = combatZoom(sim, p, target, dt);
+            if (sim.cruise || zoomTouched || !p || sim.end) {
+                if (cz > 0 && !zoomTouched) returning = true;   // the slow return is for the game's own zoom, never for the player's keys
+                cz = 0;
+            }
             const lt = Math.log(target);
-            lz = reduced || snap ? lt : lz + (lt - lz) * (1 - Math.exp(-dt / 0.18));
+            lz = reduced || snap ? lt : lz + (lt - lz) * (1 - Math.exp(-dt / (returning ? 0.6 : 0.18)));
+            if (returning && Math.abs(lz - lt) < 1e-3) returning = false;
             cam.zoom = Math.abs(lz - lt) < 1e-6 ? target : Math.exp(lz);
             if (!p) return;
             const pos = drawnPos(p, alpha);
             let tx = pos[0];
             let ty = pos[1];
             if (!reduced) {
-                const reach = 0.25 * Math.min(W, H) / cam.zoom;
+                const reach = (cz > 0 ? COMBAT_LEAD : 0.25) * Math.min(W, H) / cam.zoom;
                 let lx = (p.vx || 0) * 0.35;
                 let ly = (p.vy || 0) * 0.35;
                 const l = Math.hypot(lx, ly);
@@ -359,6 +391,9 @@
                         // a new flight (launch, jump, another ship): the default zoom of the player's hull, no easing, unless
                         // the player chose a zoom of their own (the reset key hands the choice back)
                         zoomSim = sim;
+                        cz = 0;
+                        czHold = 0;
+                        returning = false;
                         if (!zoomTouched) zi = defaultZoomIndex(sim);
                         snap = true;
                     }
@@ -509,7 +544,7 @@
             const a = scene.stats();
             const b = ships.stats();
             return {
-                kind: '2d', ms: ema, dpr, zoom: cam.zoom, drawn: { ships: b.ships, shots: shown.shots, bodies: a.bodies, fx: shown.fx },
+                kind: '2d', ms: ema, dpr, zoom: cam.zoom, combat: cz > 0, drawn: { ships: b.ships, shots: shown.shots, bodies: a.bodies, fx: shown.fx },
                 spheres: a.spheres, sprites: b.sprites, skyPending: !!a.skyPending
             };
         }

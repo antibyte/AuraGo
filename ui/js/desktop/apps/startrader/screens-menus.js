@@ -278,6 +278,11 @@
             options: [{ value: 'keys', labelKey: 'startrader.settings.controls.keys' }, { value: 'mouse', labelKey: 'startrader.settings.controls.mouse' }],
             onChange: function (v) { set('controls', v); }
         });
+        const textSize = kit.segmented({
+            value: S().textSize || 'normal', labelKey: 'startrader.settings.textSize',
+            options: ['normal', 'large', 'xlarge'].map(function (z) { return { value: z, labelKey: 'startrader.settings.textSize.' + z }; }),
+            onChange: function (v) { set('textSize', v); }
+        });
         const musicLine = el('p', { className: 'stt-set__music', attrs: { role: 'status' } });
         const musicHint = el('p', { className: 'stt-set__hint' });
 
@@ -295,7 +300,8 @@
             group('startrader.settings.groupDisplay', [
                 el('div', { className: 'stt-set__row' }, [view.root, quality.root]),
                 viewNote,
-                el('div', { className: 'stt-set__row' }, [reduced.root, grain.root])
+                el('div', { className: 'stt-set__row' }, [reduced.root, grain.root]),
+                textSize.root
             ]),
             group('startrader.settings.groupPlay', [controls.root])
         ]));
@@ -331,6 +337,7 @@
             reduced.set(!!s.reducedMotion);
             grain.set(s.grain !== false);
             controls.set(s.controls || 'keys');
+            textSize.set(s.textSize || 'normal');
             paintMusic();
         }
 

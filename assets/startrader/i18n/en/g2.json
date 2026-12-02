@@ -82,6 +82,7 @@
   "startrader.admin.claims_waiting": "Bounties earned for pirates you brought down.",
   "startrader.admin.claims_none": "No bounties are waiting for you.",
   "startrader.admin.claimed": "Claimed {count} bounties worth {amount}.",
+  "startrader.admin.claimed_one": "Claimed {count} bounty worth {amount}.",
   "startrader.admin.no_claims": "No bounties to claim here.",
   "startrader.admin.marque": "Letters of marque",
   "startrader.admin.marque_note": "A letter lets you attack the ships of an enemy at war with this power without breaking its law. It needs standing 20 or better and a clean record with this faction. The price is 5,000 less 30 per point of standing, at least 2,000.",

@@ -62,7 +62,7 @@ function makeCtx() {
             }
             return (...a) => {
                 const rec = [p, ...a];
-                if (p === 'arc') rec.fill = props.fillStyle;   // the colour an arc is filled with, for the dots of far ships
+                if (p === 'arc' || p === 'fill') rec.fill = props.fillStyle;   // the colour an arc or a path is filled with, for the dots of far ships and the edge arrows
                 calls.push(rec);
             };
         },
@@ -2236,6 +2236,55 @@ await check('view2d-far-ship-stance-dot', VIEW, () => {
     };
     const A = makeEnv().ST.shipArt;
     ['hostile', 'neutral', 'friendly'].forEach((s) => assert.ok(dotColours(s).includes(A.stanceColor(s)), 'dot of ' + s));
+});
+
+await check('view2d-combat-zoom-and-marks', VIEW, () => {
+    // 1: a hostile at 700 units zooms the view out until it fits the middle of the screen, and the ship stays a ship
+    const { env, view, ctx } = mkView({ zoom: null });
+    const world = mkWorld();
+    const sim = mkSim();
+    view.resize(1280, 800, 1);
+    for (let i = 0; i < 20; i++) view.render(vf(env, sim, world, { dt: 0.1 }));
+    const z0 = view.stats().zoom;
+    sim.ents.push(mkEnt(2, { hull: 'corsair', role: 'pirate', x: 700, y: 0, stance: 'hostile', ai: { state: 'attack', target: 1 } }));
+    for (let i = 0; i < 40; i++) view.render(vf(env, sim, world, { dt: 0.1 }));
+    const z1 = view.stats().zoom;
+    assert.ok(z1 < z0, 'zoomed out: ' + z1 + ' < ' + z0);
+    assert.ok(z1 >= 0.18 - 1e-9, 'floor ' + z1);
+    assert.ok(700 * z1 <= 320 + 1, 'the attacker sits within the middle: ' + 700 * z1);
+    assert.equal(view.stats().combat, true);
+    // 2: that ship is drawn at least 14 px long
+    env.draws.length = 0;
+    view.render(vf(env, sim, world, { dt: 0.1 }));
+    const d = env.draws.find((x) => x.hull === 'corsair');
+    assert.ok(d && d.o.length >= 14 - 1e-9, 'minimum drawn length ' + (d && d.o.length));
+    // 3: it leaves, the view returns to the default zoom
+    sim.ents.splice(1, 1);
+    for (let i = 0; i < 80; i++) view.render(vf(env, sim, world, { dt: 0.1 }));
+    assert.ok(Math.abs(view.stats().zoom / z0 - 1) < 0.02, 'back to ' + z0 + ': ' + view.stats().zoom);
+    // 4: a zoom of the player's own is left alone
+    view.camera('zoom_in');
+    for (let i = 0; i < 40; i++) view.render(vf(env, sim, world, { dt: 0.1 }));
+    const z2 = view.stats().zoom;
+    sim.ents.push(mkEnt(3, { hull: 'corsair', role: 'pirate', x: 700, y: 0, stance: 'hostile', ai: { state: 'attack', target: 1 } }));
+    for (let i = 0; i < 40; i++) view.render(vf(env, sim, world, { dt: 0.1 }));
+    assert.ok(Math.abs(view.stats().zoom / z2 - 1) < 1e-6, 'the chosen zoom holds: ' + view.stats().zoom);
+    view.dispose();
+    // 5: six attackers far off the screen: one to four hostile arrows at the edge, none of them on top of another
+    const m = mkView();
+    const sim2 = mkSim();
+    for (let i = 0; i < 6; i++) {
+        const a = i * 0.9;
+        sim2.ents.push(mkEnt(10 + i, { hull: 'corsair', role: 'pirate', x: Math.cos(a) * 5000, y: Math.sin(a) * 5000, stance: 'hostile', ai: { state: 'attack', target: 1 } }));
+    }
+    m.view.camera('zoom_in');
+    m.view.render(vf(m.env, sim2, world));
+    m.ctx.calls.length = 0;
+    m.view.render(vf(m.env, sim2, world));
+    const hostile = m.env.ST.shipArt.stanceColor('hostile');
+    const arrows = m.ctx.calls.filter((c) => c[0] === 'fill' && c.fill === hostile).length;
+    assert.ok(arrows >= 1 && arrows <= 4, 'threat arrows ' + arrows);
+    m.view.dispose();
 });
 
 await check('view2d-binary-companion', VIEW, () => {
