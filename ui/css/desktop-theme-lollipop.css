@@ -800,7 +800,8 @@
 
 /* Selection: a pastel bubble; selected icons rest on a candy plate. */
 .desktop-body[data-theme="lollipop"] .vd-desktop-selection-marquee { border: 2px dotted #E65CA5; border-radius: 16px; background: rgba(255, 214, 234, 0.42); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6); }
-.desktop-body[data-theme="lollipop"] .vd-icon.selected { border: 2px solid #fff; border-radius: 18px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 190, 222, 0.8)); box-shadow: 0 8px 18px rgba(194, 24, 107, 0.26), inset 0 -3px 0 rgba(230, 92, 165, 0.25); }
+/* 1px border + 1px inset ring reads as a 2px frame without shrinking the box, so the glyph does not drop. */
+.desktop-body[data-theme="lollipop"] .vd-icon.selected { border: 1px solid #fff; border-radius: 18px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 190, 222, 0.8)); box-shadow: inset 0 0 0 1px #fff, 0 8px 18px rgba(194, 24, 107, 0.26), inset 0 -4px 0 rgba(230, 92, 165, 0.25); }
 
 /* Spotlight and the shortcuts overlay: candy panels, a pill search, jelly rows and key caps. */
 .desktop-body[data-theme="lollipop"] :is(.vd-spotlight, .vd-shortcuts-panel) { border: 2px solid #fff; border-radius: 26px; background: rgba(255, 240, 247, 0.97); box-shadow: 0 22px 54px rgba(194, 24, 107, 0.28), inset 0 -3px 0 rgba(255, 214, 234, 0.9); }

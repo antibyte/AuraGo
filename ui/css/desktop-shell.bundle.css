@@ -16133,7 +16133,8 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 
 /* Selection: a hot dashed band; selected icons sit on a sticker plate. */
 .desktop-body[data-theme="crazy"] .vd-desktop-selection-marquee { border: 3px dashed var(--vd-crazy-yellow); border-radius: 8px; background: rgba(255, 43, 214, 0.22); box-shadow: 0 0 0 2px #12002B; }
-.desktop-body[data-theme="crazy"] .vd-icon.selected { border: 2px solid var(--vd-text); background: rgba(51, 16, 110, 0.92); box-shadow: 3px 3px 0 var(--vd-crazy-pink); }
+/* 1px border + 1px inset ring reads as a 2px frame without shrinking the box, so the glyph does not drop. */
+.desktop-body[data-theme="crazy"] .vd-icon.selected { border: 1px solid var(--vd-text); background: rgba(51, 16, 110, 0.92); box-shadow: inset 0 0 0 1px var(--vd-text), 3px 3px 0 var(--vd-crazy-pink); }
 
 /* Spotlight and the shortcuts overlay: sticker panels. */
 .desktop-body[data-theme="crazy"] :is(.vd-spotlight, .vd-shortcuts-panel) { border: 3px solid var(--vd-text); border-radius: 20px; background: #2A0A5C; box-shadow: 8px 8px 0 var(--vd-crazy-pink); }
@@ -16993,7 +16994,8 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 
 /* Selection: a pastel bubble; selected icons rest on a candy plate. */
 .desktop-body[data-theme="lollipop"] .vd-desktop-selection-marquee { border: 2px dotted #E65CA5; border-radius: 16px; background: rgba(255, 214, 234, 0.42); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6); }
-.desktop-body[data-theme="lollipop"] .vd-icon.selected { border: 2px solid #fff; border-radius: 18px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 190, 222, 0.8)); box-shadow: 0 8px 18px rgba(194, 24, 107, 0.26), inset 0 -3px 0 rgba(230, 92, 165, 0.25); }
+/* 1px border + 1px inset ring reads as a 2px frame without shrinking the box, so the glyph does not drop. */
+.desktop-body[data-theme="lollipop"] .vd-icon.selected { border: 1px solid #fff; border-radius: 18px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 190, 222, 0.8)); box-shadow: inset 0 0 0 1px #fff, 0 8px 18px rgba(194, 24, 107, 0.26), inset 0 -4px 0 rgba(230, 92, 165, 0.25); }
 
 /* Spotlight and the shortcuts overlay: candy panels, a pill search, jelly rows and key caps. */
 .desktop-body[data-theme="lollipop"] :is(.vd-spotlight, .vd-shortcuts-panel) { border: 2px solid #fff; border-radius: 26px; background: rgba(255, 240, 247, 0.97); box-shadow: 0 22px 54px rgba(194, 24, 107, 0.28), inset 0 -3px 0 rgba(255, 214, 234, 0.9); }
@@ -19742,7 +19744,8 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 
 /* ---- Desktop icons: square selection frame, the label sits on its own dark plate (see desktop-wallpaper-themes.css) ---- */
 .desktop-body[data-theme="voxel_world"] .vd-icon { border-radius: 0; }
-.desktop-body[data-theme="voxel_world"] :is(.vd-icon:hover, .vd-icon.selected, .vd-icon:focus-visible) { border: 2px solid #f4f4f4; background: rgba(0, 0, 0, .22); box-shadow: 0 0 0 2px #000000; transform: none; }
+/* 1px border + 1px inset ring reads as a 2px frame without shrinking the box, so the glyph does not drop. */
+.desktop-body[data-theme="voxel_world"] :is(.vd-icon:hover, .vd-icon.selected, .vd-icon:focus-visible) { border: 1px solid #f4f4f4; background: rgba(0, 0, 0, .22); box-shadow: inset 0 0 0 1px #f4f4f4, 0 0 0 2px #000000; transform: none; }
 .desktop-body[data-theme="voxel_world"] .vd-icon:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
 .desktop-body[data-theme="voxel_world"] .vd-icon:active { transform: none; }
 .desktop-body[data-theme="voxel_world"] .vd-desktop-selection-marquee { border: 2px solid #ffffff; border-radius: 0; background: rgba(255, 255, 255, .18); box-shadow: 0 0 0 1px #000000; }
@@ -19804,7 +19807,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .desktop-body[data-theme="voxel_world"] .vd-snap-overlay { border: 3px solid #1e1e1e; border-radius: 0; background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); transition: none; }
 /* Selection: a pixel-dashed rubber band; a selected icon is a pressed inventory slot, brighter than a hovered one. */
 .desktop-body[data-theme="voxel_world"] .vd-desktop-selection-marquee { border: 2px dashed #ffffff; background: rgba(255, 255, 255, .12); }
-.desktop-body[data-theme="voxel_world"] .vd-icon.selected { background: rgba(139, 139, 139, .45); box-shadow: 0 0 0 2px #000000, inset 2px 2px 0 rgba(0, 0, 0, .45), inset -2px -2px 0 rgba(255, 255, 255, .35); }
+.desktop-body[data-theme="voxel_world"] .vd-icon.selected { background: rgba(139, 139, 139, .45); box-shadow: inset 0 0 0 1px #f4f4f4, 0 0 0 2px #000000, inset 3px 3px 0 rgba(0, 0, 0, .45), inset -3px -3px 0 rgba(255, 255, 255, .35); }
 /* Widgets are item frames; the drawer is an inventory with slot cards. */
 .desktop-body[data-theme="voxel_world"] .vd-widget:not(.vd-sticky-note) { border: 2px solid #1e1e1e; border-radius: 0; background: #c6c6c6; box-shadow: inset 2px 2px 0 #fdfdfd, inset -2px -2px 0 #555555, 3px 3px 0 rgba(0, 0, 0, .3); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .desktop-body[data-theme="voxel_world"] .vd-widget-drawer { border: 2px solid #1e1e1e; border-radius: 0; background: #c6c6c6; box-shadow: var(--vd-theme-voxel-panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
