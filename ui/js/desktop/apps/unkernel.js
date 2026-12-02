@@ -1,15 +1,21 @@
 // Linux (unkernel): the vendored unkernel page (ui/unkernel/, served at /unkernel/ by internal/unkernel) in a desktop
 // window. In the window the page is not cross-origin isolated (the desktop is its top-level document), so it runs
 // one CPU in a Web Worker (?worker=1). "Open in own tab" ends it here and opens the page in a tab of its own, which
-// is isolated and uses several CPUs. Stage 1 has no guest network (net=0); Stage 2 removes it.
+// is isolated and uses several CPUs. The guest's internet goes through AuraGo (Wisp at /api/unkernel/wisp); when
+// /api/unkernel/status says it may not run for this browser, the page boots without a network device (net=0).
 (function () {
     'use strict';
 
-    const WINDOW_URL = '/unkernel/?worker=1&net=0';
-    const TAB_URL = '/unkernel/?net=0';
+    const FRAME_URL = '/unkernel/?worker=1';
+    const TAB_URL = '/unkernel/';
+    const STATUS_URL = '/api/unkernel/status';
     const FRAME_ALLOW = 'display-capture; fullscreen; clipboard-read; clipboard-write; camera; microphone; serial; usb; bluetooth';
     // The page's data disk lock (upstream web/src/data.ts): held while a page of this browser runs the disk.
     const DISK_LOCK = 'kwdisk:kwdata-v1';
+    // The page's saved settings (upstream web/src/config.ts, a JSON object of strings). Stage 1 forced net=0, so a
+    // Reboot from the page saved wisp=0 there; dropStage1NoNetwork removes that once.
+    const SETTINGS_KEY = 'kw.settings';
+    const WISP_RESET_KEY = 'aurago.unkernel.wisp_reset_v1';
 
     const instances = new Map();
 
@@ -27,6 +33,35 @@
         }
     }
 
+    // The network gate of /api/unkernel/status; an error or any other answer counts as no network.
+    async function networkState() {
+        try {
+            const res = await fetch(STATUS_URL, { credentials: 'same-origin', cache: 'no-store' });
+            if (!res.ok) return { network: false, reason: 'off' };
+            const body = await res.json();
+            return { network: body.network === true, reason: typeof body.reason === 'string' ? body.reason : '' };
+        } catch (_) {
+            return { network: false, reason: 'off' };
+        }
+    }
+
+    // The page's URL: without a network for this browser it boots without a network device (net=0).
+    function pageUrl(base, network) {
+        return network ? base : base + (base.includes('?') ? '&' : '?') + 'net=0';
+    }
+
+    function dropStage1NoNetwork() {
+        try {
+            if (localStorage.getItem(WISP_RESET_KEY)) return;
+            localStorage.setItem(WISP_RESET_KEY, '1');
+            const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+            if (settings && typeof settings === 'object' && settings.wisp === '0') {
+                delete settings.wisp;
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            }
+        } catch (_) { /* storage blocked or not JSON: leave it */ }
+    }
+
     function render(host, id, ctx) {
         dispose(id);
         const t = key => ctx.t(key);
@@ -42,9 +77,16 @@
         const root = host.firstElementChild;
         const stage = root.querySelector('.uk-stage');
         const hint = root.querySelector('.uk-hint');
+        const note = root.querySelector('.uk-note');
         const tabButton = root.querySelector('[data-action="tab"]');
-        const state = { frame: null, seq: 0, disposed: false };
+        const state = { frame: null, seq: 0, disposed: false, network: false };
         instances.set(id, state);
+
+        function networkNote(net) {
+            if (net.network) return t('desktop.unkernel_window_note');
+            if (net.reason === 'login') return t('desktop.unkernel_network_login');
+            return t('desktop.unkernel_network_off');
+        }
 
         // remove() only: navigating the frame away first could make the page ask before it unloads.
         function removeFrame() {
@@ -69,8 +111,11 @@
                 return;
             }
             tabButton.disabled = false;
-            const busy = await diskInUse();
+            const [busy, net] = await Promise.all([diskInUse(), networkState()]);
             if (state.disposed || seq !== state.seq) return;
+            state.network = net.network;
+            note.textContent = networkNote(net);
+            if (net.network) dropStage1NoNetwork();
             if (busy) {
                 hint.textContent = t('desktop.unkernel_disk_busy');
                 hint.hidden = false;
@@ -79,7 +124,7 @@
             frame.className = 'uk-frame';
             frame.title = t('desktop.app_unkernel');
             frame.setAttribute('allow', FRAME_ALLOW);
-            frame.src = WINDOW_URL;
+            frame.src = pageUrl(FRAME_URL, net.network);
             stage.append(frame);
             state.frame = frame;
         }
@@ -96,7 +141,7 @@
                 if (seq !== state.seq) return;
                 // No 'noopener': with it window.open always returns null, so a blocked tab could not be told apart.
                 // The page's COOP (same-origin) cuts the opener link when it loads; dropping it here as well keeps it cut.
-                const tab = window.open(TAB_URL, '_blank');
+                const tab = window.open(pageUrl(TAB_URL, state.network), '_blank');
                 if (!tab) {
                     // The browser blocked the tab and shows its own notice: start the Linux here again and say why.
                     await start();
