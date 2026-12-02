@@ -30,7 +30,7 @@
   "unkernel.state_active": "Forbundet",
   "unkernel.state_blocked": "Spærret her",
   "unkernel.state_closed": "Afbrudt",
-  "unkernel.state_connecting": "Forbinder",
+  "unkernel.state_connecting": "Forbinder …",
   "unkernel.state_off": "Slået fra i AuraGo",
   "unkernel.state_standby": "Venter",
   "unkernel.switch_label": "Agenten må styre",

@@ -30,7 +30,7 @@
   "unkernel.state_active": "Tilkoblet",
   "unkernel.state_blocked": "Blokkert her",
   "unkernel.state_closed": "Frakoblet",
-  "unkernel.state_connecting": "Kobler til",
+  "unkernel.state_connecting": "Kobler til …",
   "unkernel.state_off": "Av i AuraGo",
   "unkernel.state_standby": "Venter",
   "unkernel.switch_label": "Agenten kan styre",

@@ -30,7 +30,7 @@
   "unkernel.state_active": "Verbunden",
   "unkernel.state_blocked": "Hier gesperrt",
   "unkernel.state_closed": "Getrennt",
-  "unkernel.state_connecting": "Verbindet",
+  "unkernel.state_connecting": "Verbinde …",
   "unkernel.state_off": "In AuraGo aus",
   "unkernel.state_standby": "Wartet",
   "unkernel.switch_label": "Agent darf steuern",

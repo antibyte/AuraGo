@@ -30,7 +30,7 @@
   "unkernel.state_active": "Verbonden",
   "unkernel.state_blocked": "Hier geblokkeerd",
   "unkernel.state_closed": "Verbinding verbroken",
-  "unkernel.state_connecting": "Verbinden",
+  "unkernel.state_connecting": "Verbinden …",
   "unkernel.state_off": "Uit in AuraGo",
   "unkernel.state_standby": "Wachtend",
   "unkernel.switch_label": "Agent mag besturen",

@@ -30,7 +30,7 @@
   "unkernel.state_active": "Ansluten",
   "unkernel.state_blocked": "Blockerad här",
   "unkernel.state_closed": "Frånkopplad",
-  "unkernel.state_connecting": "Ansluter",
+  "unkernel.state_connecting": "Ansluter …",
   "unkernel.state_off": "Av i AuraGo",
   "unkernel.state_standby": "Väntar",
   "unkernel.switch_label": "Agenten får styra",
