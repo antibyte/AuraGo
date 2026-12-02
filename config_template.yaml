@@ -545,6 +545,9 @@ local_wikipedia:
 retro_games:
     enabled: true
     agent_access: true             # lets the agent search the index and open games in the desktop app
+# Browser Linux (unkernel): a real Linux (Alpine or Debian) that runs in the browser; AuraGo only serves the page.
+unkernel:
+    enabled: true                  # the Desktop app Linux (unkernel) and its page at /unkernel/
 home_assistant:
     access_token: ""
     enabled: false

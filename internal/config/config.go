@@ -593,6 +593,9 @@ func load(path string, diagnosticBackup bool) (*Config, error) {
 	cfg.RetroGames.Enabled = true
 	cfg.RetroGames.AgentAccess = true
 
+	// The browser Linux (unkernel) is on by default: the Desktop app and its page at /unkernel/.
+	cfg.Unkernel.Enabled = true
+
 	// Storymaker is on by default: the app is visible and its export shows capability states
 	// (FFmpeg, browser) instead of hiding the editor.
 	cfg.Storymaker.Enabled = true

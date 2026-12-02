@@ -2098,6 +2098,7 @@ type Config struct {
 	DecisionConsumers DecisionConsumersConfig `yaml:"decision_consumers" json:"decision_consumers"`
 	LocalWikipedia    LocalWikipediaConfig    `yaml:"local_wikipedia" json:"local_wikipedia"`
 	RetroGames        RetroGamesConfig        `yaml:"retro_games" json:"retro_games"`
+	Unkernel          UnkernelConfig          `yaml:"unkernel" json:"unkernel"`
 	ThreeDPrinters    ThreeDPrintersConfig    `yaml:"three_d_printers"`
 	Ollama            struct {
 		Enabled         bool   `yaml:"enabled"`
