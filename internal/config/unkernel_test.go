@@ -18,9 +18,12 @@ func TestUnkernelDefaultsOn(t *testing.T) {
 	} {
 		cfg := loadRetroGamesYAML(t, content)
 		nw := cfg.Unkernel.Network
-		if !cfg.Unkernel.Enabled || !nw.Enabled || nw.AllowLAN || nw.AllowedHosts == nil || len(nw.AllowedHosts) != 0 {
-			t.Fatalf("%s: unkernel = %+v, want enabled, network on, no LAN, empty allowed_hosts", name, cfg.Unkernel)
+		if !cfg.Unkernel.Enabled || !cfg.Unkernel.AgentAccess || !nw.Enabled || nw.AllowLAN || nw.AllowedHosts == nil || len(nw.AllowedHosts) != 0 {
+			t.Fatalf("%s: unkernel = %+v, want enabled, agent access on, network on, no LAN, empty allowed_hosts", name, cfg.Unkernel)
 		}
+	}
+	if cfg := loadRetroGamesYAML(t, "unkernel:\n  agent_access: false\n"); cfg.Unkernel.AgentAccess || !cfg.Unkernel.Enabled {
+		t.Fatalf("agent access off = %+v", cfg.Unkernel)
 	}
 	if cfg := loadRetroGamesYAML(t, "unkernel:\n  enabled: false\n"); cfg.Unkernel.Enabled {
 		t.Fatal("explicit off ignored")

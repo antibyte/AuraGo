@@ -549,6 +549,7 @@ retro_games:
 # carries the guest's internet (Wisp), public addresses only.
 unkernel:
     enabled: true                  # the Desktop app Linux (unkernel) and its page at /unkernel/
+    agent_access: true             # the agent tool browser_linux; while network.enabled it also needs agent.allow_network_requests
     network:
         enabled: true              # the guest's internet through AuraGo (/api/unkernel/wisp)
         allow_lan: false           # also LAN addresses (RFC 1918, ULA), only those in allowed_hosts

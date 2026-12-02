@@ -595,6 +595,8 @@ func load(path string, diagnosticBackup bool) (*Config, error) {
 
 	// The browser Linux (unkernel) is on by default: the Desktop app and its page at /unkernel/.
 	cfg.Unkernel.Enabled = true
+	// The agent tool browser_linux may use the open page (the page has its own "Agent may control" switch).
+	cfg.Unkernel.AgentAccess = true
 	// Its guest network (Wisp through AuraGo, /api/unkernel/wisp) is on too: public addresses only, no LAN.
 	cfg.Unkernel.Network.Enabled = true
 	cfg.Unkernel.Network.AllowedHosts = []string{}

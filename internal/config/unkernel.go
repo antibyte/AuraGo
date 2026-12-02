@@ -4,10 +4,13 @@ import "strings"
 
 // UnkernelConfig controls the browser Linux (unkernel): the Desktop app "Linux (unkernel)", its page at /unkernel/
 // (internal/unkernel) and its guest network. The Linux runs in the user's browser; the server serves the page and
-// carries the guest's TCP connections (Wisp at /api/unkernel/wisp).
+// carries the guest's TCP connections (Wisp at /api/unkernel/wisp). AgentAccess lets the agent tool browser_linux
+// reach the open page through /api/unkernel/bridge; while Network.Enabled the tool also needs
+// agent.allow_network_requests, because the guest's internet is the same for the agent and the user.
 type UnkernelConfig struct {
-	Enabled bool                  `yaml:"enabled" json:"enabled"`
-	Network UnkernelNetworkConfig `yaml:"network" json:"network"`
+	Enabled     bool                  `yaml:"enabled" json:"enabled"`
+	AgentAccess bool                  `yaml:"agent_access" json:"agent_access"`
+	Network     UnkernelNetworkConfig `yaml:"network" json:"network"`
 }
 
 // UnkernelNetworkConfig is the guest network: public addresses only; LAN addresses (RFC 1918, ULA) only with
