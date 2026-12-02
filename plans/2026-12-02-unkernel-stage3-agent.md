@@ -292,11 +292,20 @@ the end of Task 8):
 - [ ] **Impact:** `git grep -n "UnkernelConfig" -- "*.go"` lists `config.go:1298`, `config_types.go:2101`, `unkernel.go`, `unkernel_test.go` only (LOW). The change adds one field with a default; no caller changes. The config-merger copies new template keys automatically.
 - [ ] **Failing test.** In `internal/config/unkernel_test.go` replace lines 21-24:
   ```go
-  @@BASELINES 0 go internal/config/unkernel_test.go 21 24@@
+  		if !cfg.Unkernel.Enabled || !nw.Enabled || nw.AllowLAN || nw.AllowedHosts == nil || len(nw.AllowedHosts) != 0 {
+  			t.Fatalf("%s: unkernel = %+v, want enabled, network on, no LAN, empty allowed_hosts", name, cfg.Unkernel)
+  		}
+  	}
   ```
   with:
   ```go
-  @@LINES 0 go internal/config/unkernel_test.go 21 27@@
+  		if !cfg.Unkernel.Enabled || !cfg.Unkernel.AgentAccess || !nw.Enabled || nw.AllowLAN || nw.AllowedHosts == nil || len(nw.AllowedHosts) != 0 {
+  			t.Fatalf("%s: unkernel = %+v, want enabled, agent access on, network on, no LAN, empty allowed_hosts", name, cfg.Unkernel)
+  		}
+  	}
+  	if cfg := loadRetroGamesYAML(t, "unkernel:\n  agent_access: false\n"); cfg.Unkernel.AgentAccess || !cfg.Unkernel.Enabled {
+  		t.Fatalf("agent access off = %+v", cfg.Unkernel)
+  	}
   ```
 - [ ] **Run:**
   ```powershell
@@ -342,19 +351,22 @@ the end of Task 8):
   ```
 - [ ] In `internal/config/config.go` replace line 597
   ```go
-  @@BASELINES 0 go internal/config/config.go 597 597@@
+  	cfg.Unkernel.Enabled = true
   ```
   with
   ```go
-  @@LINES 0 go internal/config/config.go 597 599@@
+  	cfg.Unkernel.Enabled = true
+  	// The agent tool browser_linux may use the open page (the page has its own "Agent may control" switch).
+  	cfg.Unkernel.AgentAccess = true
   ```
 - [ ] In `config_template.yaml` replace line 551
   ```yaml
-  @@BASELINES 0 yaml config_template.yaml 551 551@@
+      enabled: true                  # the Desktop app Linux (unkernel) and its page at /unkernel/
   ```
   with
   ```yaml
-  @@LINES 0 yaml config_template.yaml 551 552@@
+      enabled: true                  # the Desktop app Linux (unkernel) and its page at /unkernel/
+      agent_access: true             # the agent tool browser_linux; while network.enabled it also needs agent.allow_network_requests
   ```
 - [ ] **Run:** `go test ./internal/config -run '(?i)Unkernel' -count=1`. Expected: `ok  	aurago/internal/config`. This covers `TestUnkernelDefaultsOn` (agent access on by default, explicit `false` kept) and `TestUnkernelTemplateMatchesLoadDefaults` (template and defaults agree).
 - [ ] `gofmt -l internal/config/unkernel.go internal/config/unkernel_test.go` prints nothing. (`gofmt -l internal/config` lists `media_conversion_test.go` and `virtual_computers_test.go`; both are unformatted at the base commit and not ours.)
@@ -2558,27 +2570,29 @@ What changes:
   ```
 - [ ] In `internal/server/server.go` replace line 196
   ```go
-  @@BASELINES 0 go internal/server/server.go 196 196@@
+  	findIt               *findItRuntime
   ```
   with
   ```go
-  @@LINES 0 go internal/server/server.go 196 197@@
+  	findIt               *findItRuntime
+  	unkernelBridge       unkernelBridge
   ```
   and replace line 984
   ```go
-  @@BASELINES 0 go internal/server/server.go 984 984@@
+  	defer s.closeFindIt()
   ```
   with
   ```go
-  @@LINES 0 go internal/server/server.go 985 986@@
+  	defer s.closeFindIt()
+  	defer s.withdrawUnkernelBridge()
   ```
 - [ ] In `internal/audit/audit_manifests.go` replace line 196
   ```go
-  @@BASELINES 0 go internal/audit/audit_manifests.go 196 196@@
+  		// Browser Linux guest network (internal/server/unkernel_routes.go): the Wisp WebSocket and its status JSON, session only.
   ```
   with
   ```go
-  @@LINES 0 go internal/audit/audit_manifests.go 196 196@@
+  		// Browser Linux (internal/server/unkernel_routes.go): the Wisp WebSocket (guest network), the agent bridge WebSocket and the status JSON, session only.
   ```
 - [ ] **Run:** `go test ./internal/server -run '(?i)(Unkernel|GzipMiddleware)' -count=1 -v`. Expected: all `--- PASS`, among them `TestUnkernelStatusReportsTheNetworkGate`, `TestUnkernelStatusReportsTheAgentGateAndLanguage`, `TestUnkernelBridgeRouteGatesAndConnectsTheAgentTool` (cross-origin 403, hello, `active`, tool `status` and an `exec` round trip through the real route), `TestUnkernelBridgeRouteRefusesWithoutAgentAccess`, `TestUnkernelWispRouteNeedsASameHostOrigin`; then `ok  	aurago/internal/server` (about 5 s after the first compile).
 - [ ] **Run:** `go test ./internal/audit -run Manifest -count=1`. Expected: `ok`. (The whole `go test ./internal/audit -count=1` is `ok` too, about 110 s.)
