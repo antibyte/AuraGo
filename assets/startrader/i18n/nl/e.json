@@ -62,6 +62,7 @@
   "startrader.sim.hull_critical": "Romp kritiek!",
   "startrader.sim.missile_lock": "Raketvergrendeling!",
   "startrader.sim.scooped": "{qty} eenheden {commodity} opgeschept.",
+  "startrader.sim.scooped_one": "{qty} eenheid {commodity} opgeschept.",
   "startrader.sim.scan_request": "Politiescan aangevraagd. Houd positie.",
   "startrader.sim.spawn_failed": "Een schip kon niet worden geplaatst.",
   "startrader.sim.reinforcements": "Versterking komt eraan.",

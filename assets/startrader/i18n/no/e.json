@@ -62,6 +62,7 @@
   "startrader.sim.hull_critical": "Skroget kritisk!",
   "startrader.sim.missile_lock": "Missillås!",
   "startrader.sim.scooped": "Plukket opp {qty} x {commodity}.",
+  "startrader.sim.scooped_one": "Plukket opp {qty} x {commodity}.",
   "startrader.sim.scan_request": "Politiet ber om skanning. Hold posisjonen.",
   "startrader.sim.spawn_failed": "Et skip kunne ikke plasseres.",
   "startrader.sim.reinforcements": "Forsterkninger ankommer.",

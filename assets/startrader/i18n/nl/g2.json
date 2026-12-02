@@ -82,6 +82,7 @@
   "startrader.admin.claims_waiting": "Premies verdiend voor piraten die je hebt neergehaald.",
   "startrader.admin.claims_none": "Er wachten geen premies op je.",
   "startrader.admin.claimed": "Premies geïnd: {count}, ter waarde van {amount}.",
+  "startrader.admin.claimed_one": "Premie geïnd: {count}, ter waarde van {amount}.",
   "startrader.admin.no_claims": "Hier zijn geen premies te innen.",
   "startrader.admin.marque": "Kaperbrieven",
   "startrader.admin.marque_note": "Met een kaperbrief mag je schepen van een vijand van deze macht aanvallen zonder haar wet te breken. Je hebt aanzien 20 of beter en een schoon strafblad bij deze factie nodig. De prijs is 5 000 min 30 per punt aanzien, minimaal 2 000.",

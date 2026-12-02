@@ -82,6 +82,7 @@
   "startrader.admin.claims_waiting": "Recompensas ganhas pelos piratas que abateste.",
   "startrader.admin.claims_none": "Não há recompensas à tua espera.",
   "startrader.admin.claimed": "Cobradas {count} recompensas no valor de {amount}.",
+  "startrader.admin.claimed_one": "Cobrada {count} recompensa no valor de {amount}.",
   "startrader.admin.no_claims": "Aqui não há recompensas para cobrar.",
   "startrader.admin.marque": "Cartas de corso",
   "startrader.admin.marque_note": "Uma carta permite-te atacar as naves de um inimigo em guerra com esta potência sem infringir a sua lei. Precisas de reputação 20 ou melhor e registo limpo com esta fação. O preço é 5 000 menos 30 por ponto de reputação, no mínimo 2 000.",

@@ -62,6 +62,7 @@
   "startrader.sim.hull_critical": "Trup v kritickém stavu!",
   "startrader.sim.missile_lock": "Zaměřeno raketou!",
   "startrader.sim.scooped": "Nabráno: {commodity}, množství {qty}.",
+  "startrader.sim.scooped_one": "Nabráno: {commodity}, množství {qty}.",
   "startrader.sim.scan_request": "Policejní žádost o sken. Zůstaň na místě.",
   "startrader.sim.spawn_failed": "Loď se nepodařilo umístit.",
   "startrader.sim.reinforcements": "Přilétají posily.",

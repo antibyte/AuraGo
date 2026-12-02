@@ -62,6 +62,7 @@
   "startrader.sim.hull_critical": "Coque critique !",
   "startrader.sim.missile_lock": "Missile verrouillé sur toi !",
   "startrader.sim.scooped": "{qty} unités de {commodity} ramassées.",
+  "startrader.sim.scooped_one": "{qty} unité de {commodity} ramassée.",
   "startrader.sim.scan_request": "Demande de scan de la police. Ne bouge plus.",
   "startrader.sim.spawn_failed": "Un vaisseau n’a pas pu être placé.",
   "startrader.sim.reinforcements": "Des renforts arrivent.",

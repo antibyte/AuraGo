@@ -82,6 +82,7 @@
   "startrader.admin.claims_waiting": "आपके गिराए लुटेरों के कमाए इनाम।",
   "startrader.admin.claims_none": "आपके लिए कोई इनाम इंतज़ार में नहीं है।",
   "startrader.admin.claimed": "{amount} मूल्य के {count} इनाम वसूले।",
+  "startrader.admin.claimed_one": "{amount} मूल्य के {count} इनाम वसूले।",
   "startrader.admin.no_claims": "यहाँ वसूलने को कोई इनाम नहीं।",
   "startrader.admin.marque": "मार्क-पत्र",
   "startrader.admin.marque_note": "मार्क-पत्र आपको इस शक्ति के शत्रु के जहाज़ों पर उसका क़ानून तोड़े बिना हमला करने देता है। इसके लिए इस गुट में साख 20 या बेहतर और साफ़ रिकॉर्ड चाहिए। क़ीमत 5 000 में से साख के हर अंक पर 30 घटाकर है, कम से कम 2 000।",

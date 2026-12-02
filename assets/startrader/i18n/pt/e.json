@@ -62,6 +62,7 @@
   "startrader.sim.hull_critical": "Casco em estado crítico!",
   "startrader.sim.missile_lock": "Míssil fixado em ti!",
   "startrader.sim.scooped": "Recolhidas {qty} unidades de {commodity}.",
+  "startrader.sim.scooped_one": "Recolhida {qty} unidade de {commodity}.",
   "startrader.sim.scan_request": "Pedido de inspeção da polícia. Mantenha a posição.",
   "startrader.sim.spawn_failed": "Não foi possível colocar uma nave.",
   "startrader.sim.reinforcements": "Chegam reforços.",

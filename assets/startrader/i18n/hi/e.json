@@ -62,6 +62,7 @@
   "startrader.sim.hull_critical": "ढाँचा नाज़ुक हालत में!",
   "startrader.sim.missile_lock": "मिसाइल लॉक!",
   "startrader.sim.scooped": "{commodity} की {qty} इकाइयाँ उठाईं।",
+  "startrader.sim.scooped_one": "{commodity} की {qty} इकाई उठाई।",
   "startrader.sim.scan_request": "पुलिस स्कैन का अनुरोध। अपनी जगह रुकें।",
   "startrader.sim.spawn_failed": "एक जहाज़ को उतारा नहीं जा सका।",
   "startrader.sim.reinforcements": "कुमुक पहुँच रही है।",

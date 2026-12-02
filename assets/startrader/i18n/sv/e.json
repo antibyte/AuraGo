@@ -62,6 +62,7 @@
   "startrader.sim.hull_critical": "Skrovet kritiskt!",
   "startrader.sim.missile_lock": "Robotlåsning!",
   "startrader.sim.scooped": "Skopade upp {qty} enheter {commodity}.",
+  "startrader.sim.scooped_one": "Skopade upp {qty} enhet {commodity}.",
   "startrader.sim.scan_request": "Polisens skanningsbegäran. Håll positionen.",
   "startrader.sim.spawn_failed": "Ett skepp kunde inte placeras.",
   "startrader.sim.reinforcements": "Förstärkningar anländer.",

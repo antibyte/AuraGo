@@ -82,6 +82,7 @@
   "startrader.admin.claims_waiting": "Recompensas ganadas por piratas que derribaste.",
   "startrader.admin.claims_none": "No te esperan recompensas.",
   "startrader.admin.claimed": "Cobradas {count} recompensas por valor de {amount}.",
+  "startrader.admin.claimed_one": "Cobrada {count} recompensa por valor de {amount}.",
   "startrader.admin.no_claims": "Aquí no hay recompensas que cobrar.",
   "startrader.admin.marque": "Patentes de corso",
   "startrader.admin.marque_note": "Una patente te permite atacar las naves de un enemigo en guerra con esta potencia sin quebrantar su ley. Necesitas reputación 20 o mejor y un historial limpio con esta facción. El precio es 5 000 menos 30 por punto de reputación, como mínimo 2 000.",

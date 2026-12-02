@@ -82,6 +82,7 @@
   "startrader.admin.claims_waiting": "Odměny za piráty, které jsi sestřelil.",
   "startrader.admin.claims_none": "Žádné odměny na tebe nečekají.",
   "startrader.admin.claimed": "Vyzvednuty odměny ({count}) v hodnotě {amount}.",
+  "startrader.admin.claimed_one": "Vyzvednuta odměna ({count}) v hodnotě {amount}.",
   "startrader.admin.no_claims": "Tady není co vyzvednout.",
   "startrader.admin.marque": "Kaperské listy",
   "startrader.admin.marque_note": "Kaperský list ti dovolí napadat lodě nepřítele této mocnosti, aniž bys porušil její zákon. Potřebuješ u této frakce reputaci 20 nebo lepší a čistý rejstřík. Cena je 5 000 minus 30 za bod reputace, nejméně 2 000.",

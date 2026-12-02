@@ -82,6 +82,7 @@
   "startrader.admin.claims_waiting": "Taglie guadagnate per i pirati che hai abbattuto.",
   "startrader.admin.claims_none": "Nessuna taglia ti attende.",
   "startrader.admin.claimed": "Riscosse {count} taglie per {amount}.",
+  "startrader.admin.claimed_one": "Riscossa {count} taglia per {amount}.",
   "startrader.admin.no_claims": "Qui non ci sono taglie da riscuotere.",
   "startrader.admin.marque": "Lettere di corsa",
   "startrader.admin.marque_note": "Una lettera ti permette di attaccare le navi di un nemico in guerra con questa potenza senza infrangere la sua legge. Servono reputazione 20 o migliore e fedina pulita presso questa fazione. Il prezzo è 5 000 meno 30 per punto di reputazione, almeno 2 000.",

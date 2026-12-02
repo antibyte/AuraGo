@@ -82,6 +82,7 @@
   "startrader.admin.claims_waiting": "击落海盗后可领取的赏金。",
   "startrader.admin.claims_none": "没有等你领取的赏金。",
   "startrader.admin.claimed": "已领取{count}笔赏金，共{amount}。",
+  "startrader.admin.claimed_one": "已领取{count}笔赏金，共{amount}。",
   "startrader.admin.no_claims": "这里没有可领的赏金。",
   "startrader.admin.marque": "私掠许可证",
   "startrader.admin.marque_note": "持有许可证，你就可以攻击该势力敌人的船只而不违反其法律。你需要在该派系有20或更高的声望和清白记录。价格为5 000减去每点声望30，最低2 000。",

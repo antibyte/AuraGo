@@ -62,6 +62,7 @@
   "startrader.sim.hull_critical": "船体危急！",
   "startrader.sim.missile_lock": "导弹锁定！",
   "startrader.sim.scooped": "撇取了{qty}单位{commodity}。",
+  "startrader.sim.scooped_one": "撇取了{qty}单位{commodity}。",
   "startrader.sim.scan_request": "警方扫描请求。保持位置。",
   "startrader.sim.spawn_failed": "无法放置一艘飞船。",
   "startrader.sim.reinforcements": "援军正在抵达。",

@@ -82,6 +82,7 @@
   "startrader.admin.claims_waiting": "Primes gagnées pour les pirates que tu as abattus.",
   "startrader.admin.claims_none": "Aucune prime ne t’attend.",
   "startrader.admin.claimed": "Primes touchées : {count}, d’une valeur de {amount}.",
+  "startrader.admin.claimed_one": "Prime touchée : {count}, d’une valeur de {amount}.",
   "startrader.admin.no_claims": "Aucune prime à toucher ici.",
   "startrader.admin.marque": "Lettres de marque",
   "startrader.admin.marque_note": "Une lettre te permet d’attaquer les vaisseaux d’un ennemi en guerre contre cette puissance sans enfreindre sa loi. Il faut une réputation de 20 ou plus et un casier vierge auprès de cette faction. Le prix est de 5 000 moins 30 par point de réputation, au minimum 2 000.",

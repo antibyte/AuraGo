@@ -62,6 +62,7 @@
   "startrader.sim.hull_critical": "Κύτος σε κρίσιμη κατάσταση!",
   "startrader.sim.missile_lock": "Κλείδωμα πυραύλου!",
   "startrader.sim.scooped": "Μαζεύτηκαν {qty} μονάδες: {commodity}.",
+  "startrader.sim.scooped_one": "Μαζεύτηκε {qty} μονάδα: {commodity}.",
   "startrader.sim.scan_request": "Αίτημα αστυνομικής σάρωσης. Μείνε στη θέση σου.",
   "startrader.sim.spawn_failed": "Ένα πλοίο δεν μπόρεσε να τοποθετηθεί.",
   "startrader.sim.reinforcements": "Φτάνουν ενισχύσεις.",

@@ -82,6 +82,7 @@
   "startrader.admin.claims_waiting": "Dusörer för pirater du har fällt.",
   "startrader.admin.claims_none": "Inga dusörer väntar på dig.",
   "startrader.admin.claimed": "Löste in {count} dusörer värda {amount}.",
+  "startrader.admin.claimed_one": "Löste in {count} dusör värd {amount}.",
   "startrader.admin.no_claims": "Inga dusörer att lösa in här.",
   "startrader.admin.marque": "Kaperbrev",
   "startrader.admin.marque_note": "Ett kaperbrev låter dig angripa skepp som tillhör en fiende till denna makt utan att bryta mot dess lag. Du behöver anseende 20 eller bättre och ett rent rulleblad hos denna fraktion. Priset är 5 000 minus 30 per anseendepoäng, minst 2 000.",

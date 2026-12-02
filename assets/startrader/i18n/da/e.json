@@ -62,6 +62,7 @@
   "startrader.sim.hull_critical": "Skrog kritisk!",
   "startrader.sim.missile_lock": "Missillås!",
   "startrader.sim.scooped": "Samlede {qty} enheder {commodity} op.",
+  "startrader.sim.scooped_one": "Samlede {qty} enhed {commodity} op.",
   "startrader.sim.scan_request": "Politiet kræver scanning. Hold stille.",
   "startrader.sim.spawn_failed": "Et skib kunne ikke placeres.",
   "startrader.sim.reinforcements": "Forstærkning ankommer.",

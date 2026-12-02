@@ -82,6 +82,7 @@
   "startrader.admin.claims_waiting": "Dusører opptjent for pirater du skjøt ned.",
   "startrader.admin.claims_none": "Ingen dusører venter på deg.",
   "startrader.admin.claimed": "Hentet {count} dusører til en verdi av {amount}.",
+  "startrader.admin.claimed_one": "Hentet {count} dusør til en verdi av {amount}.",
   "startrader.admin.no_claims": "Ingen dusører å hente her.",
   "startrader.admin.marque": "Kaperbrev",
   "startrader.admin.marque_note": "Et kaperbrev lar deg angripe skip tilhørende en fiende av denne makten uten å bryte dens lov. Du må ha omdømme 20 eller bedre og et rent rulleblad hos denne fraksjonen. Prisen er 5 000 minus 30 per omdømmepoeng, minst 2 000.",

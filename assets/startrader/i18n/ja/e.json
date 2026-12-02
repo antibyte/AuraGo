@@ -62,6 +62,7 @@
   "startrader.sim.hull_critical": "船体危険！",
   "startrader.sim.missile_lock": "ミサイルロック！",
   "startrader.sim.scooped": "{commodity}を{qty}単位回収しました。",
+  "startrader.sim.scooped_one": "{commodity}を{qty}単位回収しました。",
   "startrader.sim.scan_request": "当局のスキャン要請。待機してください。",
   "startrader.sim.spawn_failed": "船を配置できませんでした。",
   "startrader.sim.reinforcements": "増援が到着します。",

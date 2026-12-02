@@ -62,6 +62,7 @@
   "startrader.sim.hull_critical": "Kadłub w stanie krytycznym!",
   "startrader.sim.missile_lock": "Namierzenie rakietą!",
   "startrader.sim.scooped": "Zebrano {qty} j. towaru: {commodity}.",
+  "startrader.sim.scooped_one": "Zebrano {qty} j. towaru: {commodity}.",
   "startrader.sim.scan_request": "Policja żąda skanu. Utrzymaj pozycję.",
   "startrader.sim.spawn_failed": "Nie udało się umieścić statku.",
   "startrader.sim.reinforcements": "Nadciągają posiłki.",

@@ -82,6 +82,7 @@
   "startrader.admin.claims_waiting": "Nagrody za pokonanych piratów.",
   "startrader.admin.claims_none": "Żadne nagrody na ciebie nie czekają.",
   "startrader.admin.claimed": "Odebrano nagrody ({count}) o wartości {amount}.",
+  "startrader.admin.claimed_one": "Odebrano nagrody ({count}) o wartości {amount}.",
   "startrader.admin.no_claims": "Brak nagród do odebrania tutaj.",
   "startrader.admin.marque": "Listy kaperskie",
   "startrader.admin.marque_note": "List kaperski pozwala atakować statki wroga tej potęgi bez łamania jej prawa. Potrzebujesz reputacji 20 lub wyższej i czystej kartoteki u tej frakcji. Cena to 5 000 minus 30 za punkt reputacji, co najmniej 2 000.",

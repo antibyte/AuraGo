@@ -82,6 +82,7 @@
   "startrader.admin.claims_waiting": "撃墜した海賊にかかっていた賞金です。",
   "startrader.admin.claims_none": "受け取れる賞金はありません。",
   "startrader.admin.claimed": "賞金{count}件、合計{amount}を受け取りました。",
+  "startrader.admin.claimed_one": "賞金{count}件、合計{amount}を受け取りました。",
   "startrader.admin.no_claims": "ここで受け取れる賞金はありません。",
   "startrader.admin.marque": "私掠免許",
   "startrader.admin.marque_note": "免許があれば、この勢力の敵の船を、その法を破らずに攻撃できます。この派閥での評判が20以上で、前科がないことが必要です。価格は5,000から評判1ポイントにつき30を引いた額で、最低2,000です。",

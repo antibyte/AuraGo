@@ -82,6 +82,7 @@
   "startrader.admin.claims_waiting": "Dusører optjent for pirater, du har skudt ned.",
   "startrader.admin.claims_none": "Ingen dusører venter på dig.",
   "startrader.admin.claimed": "Hævede dusører: {count}, til en værdi af {amount}.",
+  "startrader.admin.claimed_one": "Hævet dusør: {count}, til en værdi af {amount}.",
   "startrader.admin.no_claims": "Ingen dusører at hæve her.",
   "startrader.admin.marque": "Kaperbreve",
   "startrader.admin.marque_note": "Et kaperbrev lader dig angribe skibe tilhørende en fjende af denne magt uden at bryde dens lov. Du skal have omdømme 20 eller bedre og en ren straffeattest hos denne fraktion. Prisen er 5 000 minus 30 pr. omdømmepoint, mindst 2 000.",
