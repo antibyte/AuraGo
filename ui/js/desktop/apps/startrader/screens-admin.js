@@ -460,7 +460,7 @@
             return card('rep', 'startrader.admin.rep', [el('div', { className: 'stt-adm__rows stt-scroll' }, rows)]);
         }
 
-        function pct(v) { return ST.util.round(v, 2).toFixed(2); }
+        function pct(v) { return ctx.fmt.num(v, 2); }
 
         function doLoan(n) {
             const res = ST.player.loan(ctx.world(), n);

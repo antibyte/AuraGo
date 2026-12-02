@@ -49,6 +49,24 @@
         return s.length < 2 ? 'XX' : s;
     }
 
+    // A name already used in this galaxy is redrawn from a separate stream (the main streams stay untouched, so every
+    // other draw is identical); if twelve tries all collide, a roman numeral makes the name unique for sure.
+    const ROMAN = ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+
+    function uniqueName(seed, g, tag, i, nm, used, draw) {
+        if (!used.has(nm.name)) return nm;
+        const rng = ST.rng.stream(seed, 'gal', g, tag, i);
+        for (let t = 0; t < 12; t++) {
+            const alt = draw(rng);
+            if (alt && !used.has(alt.name)) return alt;
+        }
+        for (let k = 0; k < ROMAN.length; k++) {
+            const name = nm.name + ' ' + ROMAN[k];
+            if (!used.has(name)) return { name: name, short: nm.short };
+        }
+        return { name: nm.name + ' ' + (used.size + 2), short: nm.short };
+    }
+
     // ---- binary heap for the territory growth -------------------------------------------------
 
     function less(a, b) {
@@ -456,11 +474,14 @@
         enforceContrast(colors, near, m);
         const emblems = rng.shuffle(Array.from({ length: 20 }, function (v, i) { return i; }));
         const out = [];
+        const usedNames = new Set();
         for (let i = 0; i < m; i++) {
             const c = colors[i];
+            const nm = uniqueName(seed, g, 'fac-name', i, namesAll[i], usedNames, function (r) { return ST.names.faction(r, arch[i]); });
+            usedNames.add(nm.name);
             out.push({
-                key: 'g' + g + '-f' + i, g: g, index: i, kind: 'major', name: namesAll[i].name,
-                short: cleanShort(namesAll[i].short, namesAll[i].name), archetype: arch[i], ethos: ethosAll[i],
+                key: 'g' + g + '-f' + i, g: g, index: i, kind: 'major', name: nm.name,
+                short: cleanShort(nm.short, nm.name), archetype: arch[i], ethos: ethosAll[i],
                 colors: { a: hexOf(c.a), b: hexOf(c.b), glow: hsl(c.hue + 20, 1, 0.65) }, emblem: emblems[i],
                 capital: caps[i], capitalDock: capitalDockOf(galaxy, caps[i]), havens: []
             });
@@ -538,8 +559,10 @@
         const takenSys = new Set();
         const anchors = galaxy.factions.map(function (f) { return f.capital; });
         const clans = [];
+        const usedNames = new Set(galaxy.factions.map(function (f) { return f.name; }));
         for (let i = 0; i < c; i++) {
-            const nm = ST.names.clan(rng);
+            const nm = uniqueName(seed, g, 'clan-name', i, ST.names.clan(rng), usedNames, ST.names.clan);
+            usedNames.add(nm.name);
             const colors = clanColors(rng);
             const want = rng.weighted([1, 2, 3], function (v) { return v === 3 ? 20 : 40; });
             const clan = {

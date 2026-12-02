@@ -2255,5 +2255,30 @@ await gate('admin-render-arrears-insolvency', CORE.concat(['screens-admin']), as
     ctx.abort();
 });
 
+// A loan rate is a decimal: the German bank card shows a comma, the English one a dot.
+await gate('admin-bank-rate-locale', CORE.concat(['screens-admin']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-admin']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    const dock = dockWhere(ST, world, (d) => d.services.admin) || ST.world.dock(world);
+    world.loc.dock = dock.id;
+    world.player.debt = 500;
+    const seen = {};
+    for (const loc of ['de', 'en']) {
+        const fmt = ST.kit.format.create(loc, (k, p) => H.text.fill(k, p));
+        const ctx = screenCtx(H, world, dock, { fmt, actions: { commit() {}, changed() {}, back() {}, isActive: () => true } });
+        const admin = ST.screens.admin.create(ctx);
+        admin.show({ from: 'hub' });
+        const m = /(\d+[.,]\d\d) %/.exec(admin.root.textContent);
+        assert.ok(m, loc + ': the bank card shows a rate with two decimals: ' + admin.root.textContent.slice(0, 300));
+        seen[loc] = m[1];
+        admin.dispose();
+        ctx.abort();
+    }
+    assert.ok(/^\d+,\d\d$/.test(seen.de), 'German rate has a comma: ' + seen.de);
+    assert.ok(/^\d+\.\d\d$/.test(seen.en), 'English rate has a dot: ' + seen.en);
+});
+
 summary();
 if (pending) console.log('PENDING ' + pending + ' check(s) wait for files that are not on disk yet');

@@ -580,7 +580,7 @@
         const here = loanRate(world, owner);
         if (!(here < now)) return fail('rate', none);
         world.player.debtLender = owner;
-        P().log(world, textOf('startrader.log.refinanced', { rate: ST.util.round(here, 2).toFixed(2) }));
+        P().log(world, textOf('startrader.log.refinanced', { rate: { num: ST.util.round(here, 2), digits: 2 } }));
         return { ok: true, reason: null, debt: world.player.debt, rate: here, was: now };
     }
 

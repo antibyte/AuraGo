@@ -52,6 +52,11 @@
             return ref ? { v: ref } : null;
         }
         const ks = Object.keys(v);
+        // formatted number: exactly { num, digits } (digits 0..4), no other keys
+        if (ks.length === 2 && ks.indexOf('num') >= 0 && ks.indexOf('digits') >= 0) {
+            if (!fin(v.num) || !fin(v.digits)) return null;
+            return { v: { num: v.num, digits: clampInt(v.digits, 0, 4, 0) } };
+        }
         const typed = ST.save.K.TYPED_PARAMS;
         if (ks.length !== 1 || typed.indexOf(ks[0]) < 0) return null;
         const k = ks[0];

@@ -1253,4 +1253,35 @@ await check('diplo-push-cleared-and-clamped', () => {
     assert.equal(st.nudged && Object.keys(st.nudged).length, 0);
 });
 
+await check('faction-clan-names-unique-per-galaxy', () => {
+    for (const seed of [SEED, 'debug-seed', 'gal-orar-norira', 'A', 'B']) {
+        for (let g = 0; g < 64; g++) {
+            const gal = GX.galaxy(seed, g);
+            const all = gal.factions.concat(gal.clans);
+            const names = all.map((f) => f.name);
+            assert.equal(new Set(names).size, names.length, seed + ' g' + g + ' has a repeated name: ' + names.join(' | '));
+            for (const f of all) assert.ok(/^[A-Z]{2,4}$/.test(f.short), seed + ' g' + g + ' ' + f.key + ' short ' + f.short);
+        }
+    }
+});
+
+await check('clan-name-fix-keeps-everything-else', () => {
+    // pinned from the code before the fix: a galaxy without a collision is unchanged
+    const clans = GX.galaxy('debug-seed', 5).clans;
+    deq(clans.map((c) => [c.key, c.name, c.emblem, c.colors, c.havens]), [
+        ['g5-c0', 'Orta Corsairs', 21, { a: '#35272f', b: '#f20d0d', glow: '#ff3333' }, ['g5-s66-b0', 'g5-s28-b6', 'g5-s54-b7']],
+        ['g5-c1', 'Nororra Raiders', 22, { a: '#27352f', b: '#6cf20d', glow: '#88ff33' }, ['g5-s74-b1']],
+        ['g5-c2', 'The Crimson Knives', 20, { a: '#322735', b: '#a60df2', glow: '#bb33ff' }, ['g5-s30-b1']]
+    ]);
+    // a galaxy that used to repeat a name: only the repeated clan is renamed; emblems, colours and havens stay
+    const dup = GX.galaxy('debug-seed', 27).clans;
+    deq(dup.map((c) => [c.key, c.emblem, c.colors, c.havens]), [
+        ['g27-c0', 22, { a: '#273528', b: '#a60df2', glow: '#bb33ff' }, ['g27-s54-b3']],
+        ['g27-c1', 21, { a: '#273529', b: '#f2780d', glow: '#ff9233' }, ['g27-s73-b2']]
+    ]);
+    assert.equal(dup[0].name, 'The Rust Serpents');
+    assert.notEqual(dup[1].name, dup[0].name);
+    deq(GX.galaxy('debug-seed', 27).clans.map((c) => c.name), dup.map((c) => c.name), 'the replacement is deterministic');
+});
+
 summary();

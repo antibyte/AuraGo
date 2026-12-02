@@ -205,6 +205,7 @@
             if (has(v, 'dist')) return fmt.dist(v.dist);
             if (has(v, 'pct')) return fmt.pct(v.pct);
             if (has(v, 'qty')) return fmt.qty(v.qty);
+            if (has(v, 'num')) return fmt.num(v.num, Number(v.digits) || 0);
             if (has(v, 'commodity')) return keyOf('goods', v.commodity, 'nameKey');
             if (has(v, 'hull')) return keyOf('hulls', v.hull, 'nameKey');
             if (has(v, 'item')) return keyOf('equipment', v.item, 'nameKey');

@@ -1659,6 +1659,28 @@ await check('loan-interest-uses-variable-rate', () => {
     assert.equal(ST.save.clamp(jsonClone(c)).flags.interestCarry, 0.25);
 });
 
+await check('save-clamp-num-digits-param', () => {
+    const w = jsonClone(base);
+    const num = { num: 3.25, digits: 2 };
+    w.log = [{ day: 1, text: { key: 'startrader.log.refinanced', params: { rate: num } } }];
+    const warn = [];
+    const back = ST.save.clamp(jsonClone(w), warn);
+    eq(back.log[0].text.params.rate, num, 'num/digits param survives');
+    eq(warn, [], 'no damage note');
+    const again = ST.save.clamp(jsonClone(back), []);
+    eq(again.log, back.log, 'stable on a second pass');
+    const dropped = (p) => {
+        const x = jsonClone(w);
+        x.log[0].text.params.rate = p;
+        const wn = [];
+        const r = ST.save.clamp(x, wn);
+        return wn.length > 0 && !(r.log[0] && r.log[0].text.params.rate && r.log[0].text.params.rate.num !== undefined);
+    };
+    assert.ok(dropped({ num: 'x', digits: 2 }), 'non-numeric num rejected');
+    assert.ok(dropped({ num: 1, digits: 2, extra: 1 }), 'extra key rejected');
+    assert.ok(dropped({ num: 1 }), 'num alone rejected');
+});
+
 await check('loan-lender-set-and-refinance', () => {
     const dockOwned = (key) => DOCKS.find((d) => d.clan === null && d.services.admin && ST.player.officeOwner(base, d) === key);
     const w = jsonClone(base);
