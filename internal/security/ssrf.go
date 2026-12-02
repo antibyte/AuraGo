@@ -92,6 +92,10 @@ func allowSSRFLoopback() bool {
 	return v == "1" || strings.EqualFold(v, "true")
 }
 
+// LoopbackEscapeHatch reports whether AURAGO_SSRF_ALLOW_LOOPBACK is set. Dial policies outside this package use it
+// to admit loopback, and only loopback, as isAllowedPrivateIP does; development and tests only.
+func LoopbackEscapeHatch() bool { return allowSSRFLoopback() }
+
 // isAllowedPrivateIP checks if an IP address is allowed based on SSRF protections.
 // When AURAGO_SSRF_ALLOW_LOOPBACK is set, only loopback addresses are permitted
 // (RFC1918 private addresses and link-local addresses remain blocked).

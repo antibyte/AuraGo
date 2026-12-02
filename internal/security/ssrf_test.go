@@ -100,3 +100,12 @@ func TestStrictPublicHTTPClientIgnoresLoopbackEscapeHatch(t *testing.T) {
 		}
 	}
 }
+
+func TestLoopbackEscapeHatchFollowsTheEnvironment(t *testing.T) {
+	for value, want := range map[string]bool{"": false, "0": false, "1": true, "true": true, "TRUE": true} {
+		t.Setenv("AURAGO_SSRF_ALLOW_LOOPBACK", value)
+		if got := LoopbackEscapeHatch(); got != want {
+			t.Errorf("AURAGO_SSRF_ALLOW_LOOPBACK=%q: %v, want %v", value, got, want)
+		}
+	}
+}
