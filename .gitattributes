@@ -124,3 +124,8 @@ internal/chibisensei/chatrt/testdata/** text eol=lf
 
 assets/storymaker/icons/*.txt text eol=lf
 ui/img/storymaker/icons/*.txt text eol=lf
+
+# Browser Linux (unkernel): the vendored page and release files are pinned by SHA-256 in scripts/unkernel/pin.json; never convert them.
+ui/unkernel/** -text -whitespace
+# The unkernel page patches must apply byte-exact to the pinned upstream source from Windows checkouts.
+scripts/unkernel/patches/*.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab

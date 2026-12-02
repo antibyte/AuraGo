@@ -1,0 +1,61 @@
+{
+  "upstream": "https://github.com/pithings/unkernel",
+  "tag": "v0.3.0-261130-3ef745b",
+  "commit": "3ef745b6d1bbe3c0af1f96cb0ed5591bf7ea2d56",
+  "abi": 4,
+  "base": "base-244d9d9a4fba2896",
+  "linux": "7.3.4+",
+  "pnpm": "12.14.0",
+  "patches": [
+    "0001-base-path.patch",
+    "0002-no-external-reach.patch"
+  ],
+  "sources": {
+    "linuxVersion": "7.3.4",
+    "linuxCommit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "busyboxApk": "busybox-static-1.37.0-r31.apk",
+    "alpine": "3.24",
+    "debian": "13 (trixie)",
+    "virglrenderer": "1.3.0"
+  },
+  "release": [
+    {
+      "file": "unkernel-up.wasm.gz",
+      "size": 3906743,
+      "sha256": "3661cb394c788052985eb3c0b0798634a3aab89ff113734cfacbd61be8839852"
+    },
+    {
+      "file": "unkernel-smp.wasm.gz",
+      "size": 4162671,
+      "sha256": "527a787e45dc19ac2cbb3ba2eb6eabdc4d4b866d87973d3f7bfe9d2162fa343e"
+    },
+    {
+      "file": "kwvk-naga.wasm.gz",
+      "size": 465794,
+      "sha256": "6a7b99db948d0fbecdf125df787ae4a8c3e81171d595feaad6bcb1e5a5b570ca"
+    },
+    {
+      "file": "virgl.mjs",
+      "size": 112812,
+      "sha256": "ab244c6bbd34b22a36a3042b01acb92412d109ef7f6ca61c41abc1b2d8276115"
+    },
+    {
+      "file": "virgl.wasm",
+      "size": 490165,
+      "sha256": "8d0fa5ff9ac7c9360f82fd3d88b530e2d9510076d0d6fef0a7ff2cb344d35979"
+    },
+    {
+      "file": "alpine.erofs",
+      "size": 4046848,
+      "sha256": "b7f5c84d35dbcb999a8b59e57928fc3411e5f153d7cbf8422dd8efee60da15af",
+      "image": "alpine-3.24.4-1126495fedd7c694"
+    },
+    {
+      "file": "debian.erofs",
+      "size": 77791232,
+      "sha256": "3287d779063081d036e1e616ef0b41c601736ad46ad778ad048644a26eaa7450",
+      "image": "debian-13.7-d52108f96c62d403"
+    }
+  ],
+  "files": {}
+}

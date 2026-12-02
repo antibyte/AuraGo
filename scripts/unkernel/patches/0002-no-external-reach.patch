@@ -1,0 +1,256 @@
+diff --git a/web/src/components/DesktopSettings.tsx b/web/src/components/DesktopSettings.tsx
+index 459b6dc..686e686 100644
+--- a/web/src/components/DesktopSettings.tsx
++++ b/web/src/components/DesktopSettings.tsx
+@@ -20,11 +20,10 @@
+ import { useState, type ReactNode } from "react";
+ import { AUTO_HIDE_MS, hideConsolePref, setHideConsolePref } from "../autohide.ts";
+ import {
+-	DIM_MAX, PHOTOS, PRESETS, keepRandom, morePhotos, nextRandom, photoLink, setBlur, setDim, setWallpaper, thumbUrl, useDesktop, wallpaperKey,
+-	type Photo, type Wallpaper,
++	DIM_MAX, PRESETS, keepRandom, nextRandom, setBlur, setDim, setWallpaper, useDesktop, wallpaperKey,
++	type Wallpaper,
+ } from "../desktop.ts";
+-import { useAppVisible } from "../sysapps.ts";
+-import { H3, useSection } from "./AppShell.tsx";
++import { H3 } from "./AppShell.tsx";
+ import { PinIcon, ShuffleIcon } from "./icons.tsx";
+ import { Theme } from "./Options.tsx";
+ 
+@@ -40,8 +39,6 @@ export function DesktopSettings() {
+ 			<Theme />
+ 			<H3>Wallpaper</H3>
+ 			<Builtins />
+-			<H3>Photos</H3>
+-			<Photos />
+ 			<PhotoOptions />
+ 			<ConsoleOptions />
+ 		</>
+@@ -67,17 +64,11 @@ function Tile({ label, w, children }: { label: string; w: Wallpaper; children: R
+ function Builtins() {
+ 	const random = useDesktop((s) => s.prefs.wallpaper.kind === "random");
+ 	// The photo shown (Random's pick, or the placeholder): its decoded copy, no request.
+-	const url = useDesktop((s) => (s.prefs.wallpaper.kind === "random" ? s.shown?.url : undefined));
+ 	const shownPhoto = useDesktop((s) => s.shown?.photo);
+ 	const rolling = useDesktop((s) => s.pending === "random");
+ 	return (
+ 		<>
+ 			<div className={GRID}>
+-				<Tile label="Random photo, a new one each load" w={{ kind: "random" }}>
+-					{url ? <img src={url} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />
+-						: <span className="absolute inset-0 bg-[linear-gradient(135deg,#1d2c52,#432150_50%,#1a382f)]" />}
+-					<span className="absolute inset-0 grid place-items-center bg-black/25 text-white drop-shadow-[0_1px_2px_rgb(0_0_0/60%)]"><ShuffleIcon size={18} /></span>
+-				</Tile>
+ 				<Tile label="Default" w={{ kind: "default" }}><span className="absolute inset-0" style={DEFAULT_THUMB} /></Tile>
+ 				{PRESETS.map((p) => (
+ 					<Tile key={p.id} label={p.name} w={{ kind: "preset", id: p.id }}><span className="absolute inset-0" style={{ background: p.css }} /></Tile>
+@@ -97,53 +88,6 @@ function Builtins() {
+ 	);
+ }
+ 
+-/** A Picsum thumbnail (CORS, so it loads in the cross-origin isolated page; no referrer). */
+-function Thumb({ photo }: { photo: Photo }) {
+-	const [failed, setFailed] = useState(false);
+-	return failed ? <span className="absolute inset-0 bg-hover" />
+-		: <img src={thumbUrl(photo.id)} alt="" crossOrigin="anonymous" referrerPolicy="no-referrer" loading="lazy" decoding="async" draggable={false}
+-			onError={() => setFailed(true)} className="absolute inset-0 size-full object-cover" />;
+-}
+-
+-function Photos() {
+-	// The thumbnails load once the section has been seen (it is rendered all the time, hidden).
+-	const section = useSection("settings"), visible = useAppVisible("settings");
+-	const [seen, setSeen] = useState(false);
+-	if (section === "desktop" && visible && !seen) setSeen(true);
+-	const more = useDesktop((s) => s.more);
+-	const moreBusy = useDesktop((s) => s.moreBusy);
+-	const error = useDesktop((s) => s.error);
+-	const wp = useDesktop((s) => s.prefs.wallpaper);
+-	const credit = useDesktop((s) => s.shown?.photo);
+-	const photos = [...PHOTOS, ...more];
+-	// The chosen photo, from More on an earlier load: shown too.
+-	if (wp.kind === "photo" && !photos.some((p) => p.id === wp.photo.id)) photos.unshift(wp.photo);
+-	const remote = wp.kind === "random" || wp.kind === "photo";
+-	return (
+-		<>
+-			{seen && (
+-				<div className={GRID}>
+-					{photos.map((p) => <Tile key={p.id} label={`Photo by ${p.author}`} w={{ kind: "photo", photo: p }}><Thumb photo={p} /></Tile>)}
+-					<button type="button" title="More photos" aria-label="More photos" disabled={moreBusy} onClick={() => void morePhotos()}
+-						className="grid aspect-[16/10] place-items-center rounded-md border border-dashed border-line-strong text-muted transition-colors outline-none hover:border-(--line-hover) hover:text-fg focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-progress">
+-						{moreBusy ? <Spinner /> : <ShuffleIcon />}
+-					</button>
+-				</div>
+-			)}
+-			{error && <p role="status" className="mt-2.5 font-sans text-[12px] text-warn">{error}</p>}
+-			<p className="mt-2.5 font-sans text-[12px] text-faint">
+-				{credit && remote && <>Photo by <Ext href={photoLink(credit)}>{credit.author}</Ext> on Unsplash. </>}
+-				Photos come from <Ext href="https://picsum.photos/">Lorem Picsum</Ext>
+-				{remote ? ", which this page contacts on every load; Default and the presets make no request." : ", contacted only while this section is open."}
+-			</p>
+-		</>
+-	);
+-}
+-
+-const Ext = ({ href, children }: { href: string; children: ReactNode }) => (
+-	<a href={href} target="_blank" rel="noopener noreferrer" className="text-muted underline decoration-line-strong underline-offset-2 hover:text-fg">{children}</a>
+-);
+-
+ /** Dim and Blur, while the wallpaper is a photo (Random's or a chosen one). */
+ function PhotoOptions() {
+ 	const photo = useDesktop((s) => s.prefs.wallpaper.kind === "photo" || s.prefs.wallpaper.kind === "random");
+diff --git a/web/src/components/Settings.tsx b/web/src/components/Settings.tsx
+index 5eb2a85..4be950b 100644
+--- a/web/src/components/Settings.tsx
++++ b/web/src/components/Settings.tsx
+@@ -49,7 +49,6 @@ import { Keyboard } from "./KeysHud.tsx";
+ import { DesktopSettings } from "./DesktopSettings.tsx";
+ import { BluetoothIcon, DiskIcon, DisplayIcon, KeysIcon, LayersIcon, MemIcon, PauseIcon, PlugIcon, PreviewIcon, Triangle, UsbIcon, WallpaperIcon } from "./icons.tsx";
+ import { DisplayOptions, DistroOptions, FontSize, MachineOptions, NetworkOptions, SessionOptions, StorageOptions, TermGlass, TermTheme } from "./Options.tsx";
+-import { TailscaleSettings } from "./TailscaleSettings.tsx";
+ 
+ const SECTIONS: SectionDef[] = [
+ 	{ id: "boot", name: "Machine", icon: <MemIcon size={14} />, desc: "The virtual machine and the kernel. Applied when you reboot." },
+@@ -134,8 +133,6 @@ function Network() {
+ 	return (
+ 		<>
+ 			<NetworkOptions />
+-			<H3>Tailscale</H3>
+-			<TailscaleSettings />
+ 			<H3>Guest web servers</H3>
+ 			<PreviewOpen />
+ 		</>
+diff --git a/web/src/components/applets/Network.tsx b/web/src/components/applets/Network.tsx
+index 2b0a2cf..8fd830a 100644
+--- a/web/src/components/applets/Network.tsx
++++ b/web/src/components/applets/Network.tsx
+@@ -56,10 +56,10 @@ import { useStats } from "../../stats.ts";
+ import { useStore, type Options, type TailscaleView } from "../../store.ts";
+ import { exitBlocked, exitLine, exitName, type TailscaleKind } from "../../tailscale.ts";
+ import { SECOND, Spark, TONE } from "../Charts.tsx";
+-import { Sep, type PopoverProps } from "../ControlCenter.tsx";
++import { type PopoverProps } from "../ControlCenter.tsx";
+ import type { MenuItem } from "../Menu.tsx";
+ import { NetIcon, TailscaleMark } from "../icons.tsx";
+-import { openTailscaleSettings, TailscaleSection, tailscaleBar } from "../TailscalePanel.tsx";
++import { openTailscaleSettings, tailscaleBar } from "../TailscalePanel.tsx";
+ import { AppletButton, AppletPanel, Bars, ICON, type AppletItemProps, type AppletTone } from "./Applet.tsx";
+ 
+ /** Network rates map to a bar's fill on a log scale: NET_LO B/s and below empty, NET_HI B/s and above full. */
+@@ -208,7 +208,6 @@ type Mode = "wisp" | "off" | "tailscale";
+ const MODES: { id: Mode; label: string; title: string }[] = [
+ 	{ id: "wisp", label: "Wisp tunnel", title: "The guest's connections go through a Wisp server" },
+ 	{ id: "off", label: "Off", title: "No network device" },
+-	{ id: "tailscale", label: "Tailscale", title: "Wisp, and the guest joins your tailnet (its internet goes through an exit node only when you choose one)" },
+ ];
+ /** This boot's mode (the config), and the one the options pick for the next boot. */
+ const bootMode = (): Mode => (!KW.config.net ? "off" : KW.config.tailscaleParam ? "tailscale" : "wisp");
+@@ -342,8 +341,6 @@ export function NetworkPanel(props: PopoverProps) {
+ 				<>
+ 					<ModeRow v={v} pick={pick} focus={!tsAction} />
+ 					{net && <Traffic />}
+-					<Sep />
+-					<TailscaleSection pick={pick} />
+ 				</>
+ 			)}
+ 		</AppletPanel>
+diff --git a/web/src/config.ts b/web/src/config.ts
+index 55a8ed4..9f1800f 100644
+--- a/web/src/config.ts
++++ b/web/src/config.ts
+@@ -243,7 +243,8 @@ export const DEFAULT_DISTRO = DISTROS_OFFERED.find((d) => d.name === "debian")?.
+  * from a CORS-enabled mirror with the same paths under the base: Debian's
+  * apt sources. ?routes=0 turns them off.
+  */
+-export const DEFAULT_ROUTES: Readonly<Record<string, string>> = Object.freeze({
++export const DEFAULT_ROUTES: Readonly<Record<string, string>> = Object.freeze({}); // AuraGo: none, so the page reaches no host but its own origin and all guest traffic goes through AuraGo's Wisp server
++export const UPSTREAM_ROUTES: Readonly<Record<string, string>> = Object.freeze({
+ 	"deb.debian.org": "https://mirror.unkernel.dev/deb",
+ 	// The mirror's other paths, under its own name: /github/OWNER/REPO/releases/download/TAG/ASSET
+ 	// (llama.cpp's and Ollama's) and /ollama/v2/library/NAME/{manifests/TAG,blobs/sha256:HEX}
+@@ -659,6 +660,8 @@ export function readConfig(search: string = location.search, saved: Record<strin
+ 	for (const k of SETTING_NAMES) if (url.has(k)) params.set(k, url.get(k)!);
+ 	if (params.get("net") === "0") params.set("wisp", "0");
+ 	params.delete("net");
++	// AuraGo: no Tailscale, neither from the URL nor from saved settings (the page reaches no host but its own origin).
++	for (const k of ["tailscale", "tsserver", "tsserverkey", "tshost"]) { url.delete(k); params.delete(k); }
+ 	const coarse = isCoarse();
+ 	const mobileUA = isMobileUA();
+ 	const mobile = coarse || mobileUA;
+diff --git a/web/src/desktop.ts b/web/src/desktop.ts
+index ec85e27..b140750 100644
+--- a/web/src/desktop.ts
++++ b/web/src/desktop.ts
+@@ -122,7 +122,7 @@ export const PHOTOS: Photo[] = [
+ 	{ id: "16", author: "Paul Jarvis", w: 2500, h: 1667, src: "gkT4FfgHO5o" },
+ ];
+ 
+-export const DEFAULT_PREFS: Prefs = { wallpaper: { kind: "random" }, dim: DIM_DEFAULT, blur: false, last: null };
++export const DEFAULT_PREFS: Prefs = { wallpaper: { kind: "default" }, dim: DIM_DEFAULT, blur: false, last: null };
+ 
+ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+ const isStr = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length < 200;
+@@ -140,10 +140,10 @@ export function parsePrefs(raw: string | null): Prefs {
+ 	let v: Partial<Record<keyof Prefs, unknown>>;
+ 	try { v = JSON.parse(raw ?? "{}") ?? {}; } catch { return { ...DEFAULT_PREFS }; }
+ 	const w = v.wallpaper as { kind?: unknown; id?: unknown; photo?: unknown } | undefined;
+-	let wallpaper: Wallpaper = { kind: "random" };
++	let wallpaper: Wallpaper = { kind: "default" }; // AuraGo: no photos (picsum.photos); Random and saved photos fall back to the built-in wallpaper
+ 	if (w?.kind === "default") wallpaper = { kind: "default" };
+ 	else if (w?.kind === "preset" && PRESETS.some((p) => p.id === w.id)) wallpaper = { kind: "preset", id: w.id as string };
+-	else if (w?.kind === "photo") { const photo = parsePhoto(w.photo); if (photo) wallpaper = { kind: "photo", photo }; }
++	// AuraGo: a saved photo (picsum.photos) is not restored.
+ 	return {
+ 		wallpaper,
+ 		dim: isNum(v.dim) ? clamp(v.dim, 0, DIM_MAX) : DIM_DEFAULT,
+diff --git a/web/src/docs.ts b/web/src/docs.ts
+index ca4845d..6d1fc44 100644
+--- a/web/src/docs.ts
++++ b/web/src/docs.ts
+@@ -19,13 +19,9 @@
+ //   page's. A theme change posts the other THEME to the site (undocs'
+ //   `undocs:embed-theme` message), so the page shown stays. The new tab gets
+ //   the site as it is.
+-import { createElement } from "react";
+ import type { AppMeta } from "./apps/types.ts";
+-import { Docs } from "./components/Docs.tsx";
+ import { DocsIcon } from "./components/icons.tsx";
+-import { hideDisplay } from "./display.ts";
+ import { createStore } from "./store.ts";
+-import { wm, wm$ } from "./wm.ts";
+ 
+ /** The documentation site. */
+ export const DOCS_URL = "https://docs.unkernel.dev/";
+@@ -44,31 +40,16 @@ export const DOCS_THEME = { dark: payload(THEME.dark), light: payload(THEME.ligh
+ export const DOCS_EMBED_URL = { dark: `${DOCS_URL}#~${DOCS_THEME.dark}`, light: `${DOCS_URL}#~${DOCS_THEME.light}` };
+ /** The window's WM id (its body's root is #docs). */
+ export const DOCS_WIN = "docs";
+-/** Its Dock tile's element id while it is open. */
+-const DOCS_DOCK = "dock-docs";
+ /** The window's descriptor (wm.ts meta), and the Docs page app's (apps/system/docs.ts). */
+ export const DOCS: AppMeta = { id: "docs", title: "Docs", glyph: DocsIcon };
+ 
+ /** Bumped by Home: the iframe is made again (its key) on DOCS_URL. */
+ export const docsNav$ = createStore<{ nav: number }>({ nav: 0 });
+ 
+-/** Its first geometry: centred, most of the workspace; the WM places it where the workspace is not measured yet. */
+-function firstGeom(): { w: number; h: number; x?: number; y?: number } {
+-	const { area } = wm$.get();
+-	if (!area.w || !area.h) return { w: 1280, h: 820 };
+-	const w = Math.round(Math.min(1440, area.w - 32, Math.max(560, area.w * 0.8)));
+-	const h = Math.round(Math.min(area.h - 16, Math.max(400, area.h * 0.94)));
+-	return { w, h, x: Math.max(0, Math.round((area.w - w) / 2)), y: Math.max(0, Math.round((area.h - h) / 2)) };
+-}
+-
+ /** Open the Docs window, or show and focus it where it is (the guest's Display window goes under it, as for the Browser). */
+ export function openDocs(): void {
+-	hideDisplay();
+-	if (wm.get(DOCS_WIN)) { wm.focus(DOCS_WIN); return; }
+-	wm.open({
+-		id: DOCS_WIN, meta: DOCS, dockId: DOCS_DOCK, minW: 320, minH: 220, ...firstGeom(),
+-		content: createElement(Docs, { id: DOCS_WIN }),
+-	});
++	// AuraGo: the docs site is another origin; it opens in a tab of its own instead of a frame here.
++	window.open(DOCS_URL, "_blank", "noopener,noreferrer");
+ }
+ 
+ /** Back to the site's first page. */
