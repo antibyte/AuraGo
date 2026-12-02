@@ -610,12 +610,17 @@ Browser-Automatisierung verlangt ein nichtleeres Sidecar-Token und einen attesti
 ```yaml
 browser_automation:
   cloak_proxy: ""                  # muss leer bleiben; der Sidecar betreibt den Filter
-  egress_network: aurago-app       # Docker-Netz, muss internal: true sein
+  egress_network: aurago-app       # Docker-Netz, muss internal: true sein; auf nativen Installationen automatisch angelegt
   outbound_network: bridge         # anderes Docker-Netz mit einer Route nach außen
   allowed_private_origins: []      # exakte Home-Lab-Origin-URLs, die die Policy erlaubt
 ```
 
 Das Compose-Profil `browser-automation` startet `browser-egress` neben dem Sidecar. Der Sidecar hat selbst keine Route nach außen.
+
+Auf einer nativen (Nicht-Docker-)Installation legt AuraGo das `egress_network` selbst an, wenn es fehlt. Es ist ein Docker-internes Bridge-Netz mit dem Label `aurago.managed: browser-automation`. Ein bestehendes Netz mit diesem Namen, das nicht internal ist, wird nie verändert; der Sidecar startet dann nicht. Docker-/Compose-Installationen ändern sich nicht; Compose stellt `aurago-app` bereit.
+
+- Docker veröffentlicht keine Ports eines Containers, der nur in einem internen Netz hängt. Ein natives AuraGo erreicht den verwalteten Sidecar daher über dessen Adresse in diesem Netz, nicht über `127.0.0.1:7331`.
+- Ein Sidecar-Image, das vor der Egress-Policy gebaut wurde (ohne Image-Label `aurago.browser-automation.policy=egress-v1`), wird bei eingeschaltetem `auto_build` automatisch neu gebaut. Sonst schreibt AuraGo eine Warnung ins Log und startet ihn nicht.
 
 ### Host-Ausführung ohne Isolation
 

@@ -1111,7 +1111,7 @@ browser_automation:
     cloak_humanize: false                                  # simulate human-like mouse, keyboard and scroll behavior
     cloak_human_preset: default                            # behavior preset: default (normal) or careful (slower)
     cloak_proxy: ""                                        # must stay empty; Chromium uses the egress proxy
-    egress_network: aurago-app                             # existing Docker network; must have internal: true
+    egress_network: aurago-app                             # internal Docker network (internal: true); native installs create it when missing, Docker installs get it from Compose
     outbound_network: bridge                               # different Docker network with a route out; must not be internal
     allowed_private_origins: []                            # exact home-lab origins allowed by browser policy
     cloak_fingerprint_seed: ""                             # fixed seed for consistent browser fingerprint across sessions

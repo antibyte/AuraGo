@@ -11,12 +11,15 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"os/exec"
 	"path"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -38,6 +41,13 @@ const (
 	browserAutomationEgressContainer  = "browser-egress"
 	browserAutomationEgressImage      = "aurago-browser-egress:latest"
 	browserAutomationEgressDockerfile = "Dockerfile.browser_egress"
+
+	// browserAutomationPolicyLabel marks sidecar images built with the egress
+	// policy; Dockerfile.browser_automation carries the same label.
+	browserAutomationPolicyLabel = "aurago.browser-automation.policy"
+	browserAutomationPolicyValue = "egress-v1"
+	// browserAutomationNetworkOwner labels the egress network a native install creates.
+	browserAutomationNetworkOwner = "browser-automation"
 )
 
 type BrowserAutomationRequest struct {
@@ -88,6 +98,7 @@ type BrowserAutomationSidecarConfig struct {
 	AllowedPrivateOrigins []string
 	CloakFingerprintSeed  string
 	RuntimeIsDocker       bool // cfg.Runtime.IsDocker or /.dockerenv; only words the remote-build warning
+	DockerHost            string
 }
 
 var browserAutomationDefaultHTTPClient = &http.Client{Timeout: 60 * time.Second}
@@ -444,7 +455,7 @@ func browserAutomationSidecarRequest(ctx context.Context, cfg BrowserAutomationS
 	if strings.TrimSpace(cfg.AuthToken) == "" {
 		return nil, fmt.Errorf("browser automation requires a sidecar token")
 	}
-	baseURL := strings.TrimRight(strings.TrimSpace(cfg.URL), "/")
+	baseURL := strings.TrimRight(strings.TrimSpace(browserAutomationSidecarBaseURL(ctx, cfg)), "/")
 	if baseURL == "" {
 		return nil, fmt.Errorf("browser automation URL is not configured")
 	}
@@ -499,7 +510,7 @@ func BrowserAutomationHealth(ctx context.Context, cfg *config.Config) map[string
 		return map[string]interface{}{"status": "error", "message": err.Error()}
 	}
 	httpClient := browserAutomationHTTPClientFor(sidecarCfg)
-	baseURL := strings.TrimRight(sidecarCfg.URL, "/")
+	baseURL := strings.TrimRight(browserAutomationSidecarBaseURL(ctx, sidecarCfg), "/")
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+"/health", nil)
 	if err != nil {
 		return map[string]interface{}{"status": "error", "message": err.Error()}
@@ -610,6 +621,7 @@ func browserAutomationSidecarConfig(cfg *config.Config) (BrowserAutomationSideca
 		AllowedPrivateOrigins: cfg.BrowserAutomation.AllowedPrivateOrigins,
 		CloakFingerprintSeed:  cfg.BrowserAutomation.CloakFingerprintSeed,
 		RuntimeIsDocker:       runningInDocker,
+		DockerHost:            cfg.Docker.Host,
 	}, nil
 }
 
@@ -904,7 +916,7 @@ func EnsureBrowserAutomationSidecarRunning(dockerHost string, sidecarCfg Browser
 	}
 
 	dockerCfg := DockerConfig{Host: dockerHost}
-	if !browserAutomationInternalNetwork(dockerCfg, sidecarCfg.EgressNetwork) {
+	if !browserAutomationEnsureInternalNetwork(dockerCfg, sidecarCfg, logger) {
 		logger.Error("[BrowserAutomation] Egress network is missing or is not Docker-internal", "network", sidecarCfg.EgressNetwork)
 		return
 	}
@@ -944,7 +956,7 @@ func EnsureBrowserAutomationSidecarRunning(dockerHost string, sidecarCfg Browser
 				}
 				return
 			}
-			if browserAutomationContainerMatches(info, sidecarCfg) {
+			if browserAutomationContainerMatches(info, sidecarCfg) && browserAutomationContainerImageHasPolicy(dockerCfg, info) {
 				if state, ok := info["State"].(map[string]interface{}); ok {
 					if running, _ := state["Running"].(bool); running {
 						logger.Info("[BrowserAutomation] Sidecar container already running")
@@ -971,7 +983,17 @@ func EnsureBrowserAutomationSidecarRunning(dockerHost string, sidecarCfg Browser
 		return
 	}
 
-	if _, imgCode, imgErr := dockerRequest(dockerCfg, "GET", "/images/"+image+"/json", ""); imgErr != nil || imgCode != 200 {
+	imgData, imgCode, imgErr := dockerRequest(dockerCfg, "GET", "/images/"+image+"/json", "")
+	imageMissing := imgErr != nil || imgCode != 200
+	if !imageMissing && !browserAutomationImageHasPolicy(imgData) {
+		if !sidecarCfg.AutoBuild {
+			logger.Warn("[BrowserAutomation] Image predates the egress policy and must be rebuilt", "image", image)
+			return
+		}
+		logger.Info("[BrowserAutomation] Image predates the egress policy; rebuilding", "image", image)
+		imageMissing = true
+	}
+	if imageMissing {
 		if sidecarCfg.AutoBuild {
 			if err := buildBrowserAutomationImage(image, sidecarCfg.DockerfileDir, dockerHost, sidecarCfg.RuntimeIsDocker, logger); err != nil {
 				logger.Error("[BrowserAutomation] Auto-build failed", "image", image, "error", err)
@@ -1238,6 +1260,150 @@ func browserAutomationRoutableNetwork(dockerCfg DockerConfig, name string) bool 
 		Internal bool `json:"Internal"`
 	}
 	return json.Unmarshal(data, &info) == nil && !info.Internal
+}
+
+// browserAutomationImageHasPolicy reports whether an image inspect response
+// carries the egress policy label.
+func browserAutomationImageHasPolicy(inspect []byte) bool {
+	var info struct {
+		Config struct {
+			Labels map[string]string `json:"Labels"`
+		} `json:"Config"`
+	}
+	return json.Unmarshal(inspect, &info) == nil && info.Config.Labels[browserAutomationPolicyLabel] == browserAutomationPolicyValue
+}
+
+// browserAutomationEnsureInternalNetwork verifies the egress network is
+// Docker-internal. A native install creates a missing network; in Docker mode
+// Compose owns it, and an existing network is never modified.
+func browserAutomationEnsureInternalNetwork(dockerCfg DockerConfig, sidecarCfg BrowserAutomationSidecarConfig, logger interface {
+	Info(string, ...any)
+	Warn(string, ...any)
+	Error(string, ...any)
+}) bool {
+	name := strings.TrimSpace(sidecarCfg.EgressNetwork)
+	if name == "" {
+		return false
+	}
+	if browserAutomationInternalNetwork(dockerCfg, name) {
+		return true
+	}
+	if sidecarCfg.RuntimeIsDocker || browserAutomationRunsInDocker() || !browserAutomationNativeLocalDocker(sidecarCfg.DockerHost) {
+		return false
+	}
+	_, code, err := dockerRequest(dockerCfg, http.MethodGet, "/networks/"+url.PathEscape(name), "")
+	if err != nil || code != http.StatusNotFound {
+		return false
+	}
+	body, _ := json.Marshal(map[string]interface{}{
+		"Name":     name,
+		"Driver":   "bridge",
+		"Internal": true,
+		"Labels":   map[string]string{"aurago.managed": browserAutomationNetworkOwner},
+	})
+	_, createCode, createErr := dockerRequest(dockerCfg, http.MethodPost, "/networks/create", string(body))
+	if createErr != nil || createCode != http.StatusCreated {
+		logger.Error("[BrowserAutomation] Failed to create the internal egress network", "network", name, "code", createCode, "error", createErr)
+		return false
+	}
+	logger.Info("[BrowserAutomation] Created the internal egress network", "network", name)
+	return browserAutomationInternalNetwork(dockerCfg, name)
+}
+
+// browserAutomationSidecarBaseURL returns the URL to reach the sidecar. Docker
+// does not forward published ports of an internal network to the host, so a
+// native install talks to the container's IP on the egress network instead.
+// Anything unexpected falls back to the configured URL.
+func browserAutomationSidecarBaseURL(ctx context.Context, cfg BrowserAutomationSidecarConfig) string {
+	if cfg.RuntimeIsDocker || strings.TrimSpace(cfg.EgressNetwork) == "" {
+		return cfg.URL
+	}
+	managedHost := browserAutomationManagedURLHost(cfg.URL, cfg.ContainerName, false)
+	if managedHost == "" || !browserAutomationIsLoopbackHost(managedHost) {
+		return cfg.URL
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if _, ok := ctx.Deadline(); !ok {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
+	}
+	if !browserAutomationNativeLocalDocker(cfg.DockerHost) {
+		return cfg.URL
+	}
+	egress := strings.TrimSpace(cfg.EgressNetwork)
+	dockerCfg := DockerConfig{Host: cfg.DockerHost}
+	name := browserAutomationEffectiveContainerName(cfg, managedHost)
+	data, code, err := DockerRequestContext(ctx, dockerCfg, http.MethodGet, "/containers/"+url.PathEscape(name)+"/json", "")
+	if err != nil || code != http.StatusOK {
+		return cfg.URL
+	}
+	var info map[string]interface{}
+	if json.Unmarshal(data, &info) != nil || info == nil || browserAutomationComposeOwned(info) {
+		return cfg.URL
+	}
+	hostConfig, _ := info["HostConfig"].(map[string]interface{})
+	if mode, _ := hostConfig["NetworkMode"].(string); mode != egress {
+		return cfg.URL
+	}
+	wantImage := strings.TrimSpace(cfg.Image)
+	if wantImage == "" {
+		wantImage = browserAutomationImage
+	}
+	configMap, _ := info["Config"].(map[string]interface{})
+	if image, _ := configMap["Image"].(string); image != wantImage {
+		return cfg.URL
+	}
+	settings, _ := info["NetworkSettings"].(map[string]interface{})
+	networks, _ := settings["Networks"].(map[string]interface{})
+	endpoint, _ := networks[egress].(map[string]interface{})
+	rawIP, _ := endpoint["IPAddress"].(string)
+	addr, parseErr := netip.ParseAddr(strings.TrimSpace(rawIP))
+	if parseErr != nil {
+		return cfg.URL
+	}
+	addr = addr.Unmap()
+	if !addr.Is4() || addr.IsLoopback() || addr.IsUnspecified() || addr.IsLinkLocalUnicast() || addr.IsLinkLocalMulticast() || addr.IsMulticast() {
+		return cfg.URL
+	}
+	netData, netCode, netErr := DockerRequestContext(ctx, dockerCfg, http.MethodGet, "/networks/"+url.PathEscape(egress), "")
+	if netErr != nil || netCode != http.StatusOK {
+		return cfg.URL
+	}
+	var netInfo struct {
+		Internal bool `json:"Internal"`
+	}
+	if json.Unmarshal(netData, &netInfo) != nil || !netInfo.Internal {
+		return cfg.URL
+	}
+	return "http://" + net.JoinHostPort(addr.String(), strconv.Itoa(browserAutomationContainerPort))
+}
+
+// browserAutomationGOOS is a variable so tests can run the Linux-only paths.
+var browserAutomationGOOS = runtime.GOOS
+
+// browserAutomationNativeLocalDocker reports whether container IPs are
+// routable from this process: Linux with a local unix-socket Docker engine.
+// Docker Desktop and remote engines keep container IPs out of reach.
+var browserAutomationNativeLocalDocker = func(dockerHost string) bool {
+	if browserAutomationGOOS != "linux" {
+		return false
+	}
+	host := strings.TrimSpace(dockerHost)
+	return host == "" || strings.HasPrefix(host, "unix://")
+}
+
+// browserAutomationContainerImageHasPolicy checks the image a container was
+// created from (info["Image"] is the image ID) for the egress policy label.
+func browserAutomationContainerImageHasPolicy(dockerCfg DockerConfig, info map[string]interface{}) bool {
+	id, _ := info["Image"].(string)
+	if strings.TrimSpace(id) == "" {
+		return false
+	}
+	data, code, err := dockerRequest(dockerCfg, http.MethodGet, "/images/"+url.PathEscape(id)+"/json", "")
+	return err == nil && code == http.StatusOK && browserAutomationImageHasPolicy(data)
 }
 
 func browserAutomationInternalNetwork(dockerCfg DockerConfig, name string) bool {
