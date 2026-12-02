@@ -1,0 +1,116 @@
+// Linux (unkernel): the vendored unkernel page (ui/unkernel/, served at /unkernel/ by internal/unkernel) in a desktop
+// window. In the window the page is not cross-origin isolated (the desktop is its top-level document), so it runs
+// one CPU in a Web Worker (?worker=1). "Open in own tab" ends it here and opens the page in a tab of its own, which
+// is isolated and uses several CPUs. Stage 1 has no guest network (net=0); Stage 2 removes it.
+(function () {
+    'use strict';
+
+    const WINDOW_URL = '/unkernel/?worker=1&net=0';
+    const TAB_URL = '/unkernel/?net=0';
+    const FRAME_ALLOW = 'display-capture; fullscreen; clipboard-read; clipboard-write; camera; microphone; serial; usb; bluetooth';
+    // The page's data disk lock (upstream web/src/data.ts): held while a page of this browser runs the disk.
+    const DISK_LOCK = 'kwdisk:kwdata-v1';
+
+    const instances = new Map();
+
+    function hasJSPI() {
+        return typeof WebAssembly === 'object' && typeof WebAssembly.Suspending === 'function' && typeof WebAssembly.promising === 'function';
+    }
+
+    async function diskInUse() {
+        try {
+            if (!navigator.locks || typeof navigator.locks.query !== 'function') return false;
+            const state = await navigator.locks.query();
+            return (state.held || []).some(lock => lock.name === DISK_LOCK);
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function render(host, id, ctx) {
+        dispose(id);
+        const t = key => ctx.t(key);
+        const esc = ctx.esc;
+        host.innerHTML = `<div class="uk-app">
+            <div class="uk-bar">
+                <span class="uk-note">${esc(t('desktop.unkernel_window_note'))}</span>
+                <button type="button" class="uk-btn" data-action="tab" title="${esc(t('desktop.unkernel_open_tab_title'))}">${esc(t('desktop.unkernel_open_tab'))}</button>
+            </div>
+            <p class="uk-hint" role="status" hidden></p>
+            <div class="uk-stage"></div>
+        </div>`;
+        const root = host.firstElementChild;
+        const stage = root.querySelector('.uk-stage');
+        const hint = root.querySelector('.uk-hint');
+        const tabButton = root.querySelector('[data-action="tab"]');
+        const state = { frame: null, seq: 0, disposed: false };
+        instances.set(id, state);
+
+        // remove() only: navigating the frame away first could make the page ask before it unloads.
+        function removeFrame() {
+            if (state.frame) {
+                state.frame.remove();
+                state.frame = null;
+            }
+        }
+
+        function showMessage(title, text, actionLabel) {
+            removeFrame();
+            stage.innerHTML = `<div class="uk-msg"><h3>${esc(title)}</h3><p>${esc(text)}</p>${actionLabel ? `<button type="button" class="uk-btn" data-action="here">${esc(actionLabel)}</button>` : ''}</div>`;
+        }
+
+        async function start() {
+            const seq = ++state.seq;
+            hint.hidden = true;
+            stage.innerHTML = '';
+            if (!hasJSPI()) {
+                tabButton.disabled = true;
+                showMessage(t('desktop.unkernel_no_jspi_title'), t('desktop.unkernel_no_jspi'), '');
+                return;
+            }
+            tabButton.disabled = false;
+            const busy = await diskInUse();
+            if (state.disposed || seq !== state.seq) return;
+            if (busy) {
+                hint.textContent = t('desktop.unkernel_disk_busy');
+                hint.hidden = false;
+            }
+            const frame = document.createElement('iframe');
+            frame.className = 'uk-frame';
+            frame.title = t('desktop.app_unkernel');
+            frame.setAttribute('allow', FRAME_ALLOW);
+            frame.src = WINDOW_URL;
+            stage.append(frame);
+            state.frame = frame;
+        }
+
+        root.addEventListener('click', async event => {
+            const button = event.target.closest('button[data-action]');
+            if (!button || !root.contains(button)) return;
+            if (button.dataset.action === 'tab') {
+                // Free the disk lock first. Wait at most 1 s for the old page to let go, so the click's user activation still covers window.open.
+                const seq = ++state.seq;
+                hint.hidden = true;
+                removeFrame();
+                for (let i = 0; i < 20 && await diskInUse(); i++) await new Promise(r => setTimeout(r, 50));
+                if (seq !== state.seq) return;
+                window.open(TAB_URL, '_blank', 'noopener');
+                showMessage(t('desktop.unkernel_in_tab_title'), t('desktop.unkernel_in_tab'), t('desktop.unkernel_reload'));
+            } else if (button.dataset.action === 'here') {
+                start();
+            }
+        });
+
+        start();
+    }
+
+    function dispose(id) {
+        const state = instances.get(id);
+        if (!state) return;
+        state.disposed = true;
+        if (state.frame) state.frame.remove();
+        instances.delete(id);
+    }
+
+    window.UnkernelApp = { render, dispose };
+})();

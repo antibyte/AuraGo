@@ -1811,6 +1811,15 @@ if (appId === 'system-info') {
                 return window.ECalcApp.render(contentEl(id), id, Object.assign({}, context || {}, { esc, api, t }));
             }
         }
+        if (appId === 'unkernel') {
+            if (!window.UnkernelApp) {
+                window.AuraDesktopModules.loadAppScript('unkernel').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            if (typeof window.UnkernelApp.render === 'function') {
+                return window.UnkernelApp.render(contentEl(id), id, Object.assign({}, context || {}, { esc, t }));
+            }
+        }
         if (appId === 'storymaker') {
             if (!window.StorymakerApp) {
                 window.AuraDesktopModules.loadAppScript('storymaker').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));

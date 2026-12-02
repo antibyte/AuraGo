@@ -4124,6 +4124,7 @@
             'detective': 'DetectiveApp',
             'newspaper': 'NewspaperApp',
             tubewatch: 'TubeWatchApp',
+            unkernel: 'UnkernelApp',
             'bookshelf': 'BookshelfApp',
             'local-wikipedia': 'LocalWikipediaApp',
             'retro-games': 'RetroGamesApp',
@@ -11149,6 +11150,7 @@
             openscad: { width: 1240, height: 760 },
             teevee: { width: 1500, height: 845 },
             tubewatch: { width: 1080, height: 720 },
+            unkernel: { width: 1180, height: 760 },
             gallery: { width: 1040, height: 700 },
             calendar: { width: 950, height: 650 },
             infra: { width: 1280, height: 820 },
@@ -11209,6 +11211,7 @@
         if (appId === 'findit') return { width: 360, height: 480 };
         if (appId === 'ecalc') return { width: 640, height: 480 };
         if (appId === 'storymaker') return { width: 640, height: 480 };
+        if (appId === 'unkernel') return { width: 640, height: 480 };
         if (appId === 'chibi-sensei') return { width: 900, height: 600 };
         if (appId === 'radio') return { width: 360, height: 540 };
         if (appId === 'teevee') return { width: 1140, height: 540 }; // Keep the sidebar above its 1050px content breakpoint plus wood trim.
@@ -14595,7 +14598,7 @@ function wireWindow(win, id) {
 
 ;
 /* ui/js/desktop/core/session-runtime.js */
-    const SESSION_SKIP_APP_IDS = new Set(['sip-phone', 'live-speech', 'quick-connect', 'galaxa-deluxe', 'aura-drift', 'music-player', 'startrader']);
+    const SESSION_SKIP_APP_IDS = new Set(['sip-phone', 'live-speech', 'quick-connect', 'galaxa-deluxe', 'aura-drift', 'music-player', 'startrader', 'unkernel']);
     const SESSION_CONTEXT_KEYS = ['path', 'category', 'flowId', 'dashboard_id', 'page_id'];
     // Keys with a fixed id shape are only saved and restored when they match it.
     const SESSION_CONTEXT_PATTERNS = {
@@ -25626,6 +25629,15 @@ if (appId === 'system-info') {
             }
             if (typeof window.ECalcApp.render === 'function') {
                 return window.ECalcApp.render(contentEl(id), id, Object.assign({}, context || {}, { esc, api, t }));
+            }
+        }
+        if (appId === 'unkernel') {
+            if (!window.UnkernelApp) {
+                window.AuraDesktopModules.loadAppScript('unkernel').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            if (typeof window.UnkernelApp.render === 'function') {
+                return window.UnkernelApp.render(contentEl(id), id, Object.assign({}, context || {}, { esc, t }));
             }
         }
         if (appId === 'storymaker') {

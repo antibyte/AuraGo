@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Linux (unkernel)">
+  <defs>
+    <linearGradient id="uk-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#334155"/>
+      <stop offset="1" stop-color="#0b1220"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="12" width="112" height="104" rx="22" fill="url(#uk-bg)"/>
+  <path d="M8 34a22 22 0 0 1 22-22h68a22 22 0 0 1 22 22v4H8z" fill="#475569"/>
+  <circle cx="26" cy="25" r="4" fill="#f87171"/>
+  <circle cx="40" cy="25" r="4" fill="#fbbf24"/>
+  <circle cx="54" cy="25" r="4" fill="#34d399"/>
+  <path d="M28 58l18 14-18 14" fill="none" stroke="#34d399" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="56" y="82" width="30" height="8" rx="2" fill="#e2e8f0"/>
+  <rect x="82" y="48" width="24" height="24" rx="3" fill="none" stroke="#94a3b8" stroke-width="4"/>
+  <path d="M89 48v-6M99 48v-6M89 78v-6M99 78v-6M82 55h-6M82 65h-6M112 55h-6M112 65h-6" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+</svg>

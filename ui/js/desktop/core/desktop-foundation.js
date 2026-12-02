@@ -669,6 +669,7 @@
             'detective': 'DetectiveApp',
             'newspaper': 'NewspaperApp',
             tubewatch: 'TubeWatchApp',
+            unkernel: 'UnkernelApp',
             'bookshelf': 'BookshelfApp',
             'local-wikipedia': 'LocalWikipediaApp',
             'retro-games': 'RetroGamesApp',

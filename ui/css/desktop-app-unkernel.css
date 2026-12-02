@@ -1,0 +1,17 @@
+/* Linux (unkernel) (uk-): a bar over the unkernel page's iframe. Bar, buttons and hint paint from the --vd-mat-*
+   materials with --vd-theme-* fallbacks; the stage stays black, it is the guest's screen. */
+.uk-app{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--vd-mat-canvas,var(--vd-theme-app-bg,#f3f3f5));color:var(--vd-text,#1f2328);font:14px/1.45 var(--vd-font-ui,system-ui,sans-serif)}
+.uk-app *{box-sizing:border-box}
+.uk-bar{display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--vd-mat-bar,var(--vd-theme-chrome-bg,#e8e8ec));box-shadow:var(--vd-mat-bar-edge,none);border-bottom:1px solid var(--vd-mat-divider,var(--vd-theme-border,#8a8a8a55))}
+.uk-note{flex:1;min-width:0;overflow:hidden;color:var(--vd-mat-label-color,var(--vd-theme-muted,#5f6368));font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.uk-btn{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:0 12px;border:1px solid var(--vd-mat-btn-border,var(--vd-theme-border,#8a8a8a55));border-radius:var(--vd-mat-btn-radius,8px);background:var(--vd-mat-btn,var(--vd-theme-control-bg,#fff));box-shadow:var(--vd-mat-btn-shadow,none);color:var(--vd-mat-btn-text,var(--vd-text,#1f2328));font:inherit;font-weight:600;white-space:nowrap;cursor:pointer}
+.uk-btn:hover:not(:disabled){background:var(--vd-mat-btn-hover,var(--vd-theme-control-hover,#ececf0))}
+.uk-btn:disabled{opacity:.5;cursor:not-allowed}
+.uk-btn:focus-visible{outline:var(--ds-focus-ring-width,2px) solid var(--ds-color-border-focus,var(--vd-accent,#2563eb));outline-offset:2px}
+.uk-hint{margin:0;padding:8px 12px;border-bottom:1px solid var(--vd-mat-divider,var(--vd-theme-border,#8a8a8a55));background:var(--vd-mat-card,var(--vd-theme-panel-bg,#fff));color:var(--ds-color-warning-fg,#894e04);font-weight:600}
+.uk-hint[hidden]{display:none}
+.uk-stage{position:relative;flex:1;min-height:0;background:#000}
+.uk-frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+.uk-msg{display:grid;place-content:center;justify-items:center;gap:10px;height:100%;padding:24px;color:#e6e6e6;text-align:center}
+.uk-msg h3{margin:0;font-size:16px}
+.uk-msg p{max-width:52ch;margin:0;color:#b8b8b8}
