@@ -94,7 +94,19 @@
                 removeFrame();
                 for (let i = 0; i < 20 && await diskInUse(); i++) await new Promise(r => setTimeout(r, 50));
                 if (seq !== state.seq) return;
-                window.open(TAB_URL, '_blank', 'noopener');
+                // No 'noopener': with it window.open always returns null, so a blocked tab could not be told apart.
+                // The page's COOP (same-origin) cuts the opener link when it loads; dropping it here as well keeps it cut.
+                const tab = window.open(TAB_URL, '_blank');
+                if (!tab) {
+                    // The browser blocked the tab and shows its own notice: start the Linux here again and say why.
+                    await start();
+                    if (!state.disposed) {
+                        hint.textContent = t('desktop.unkernel_tab_blocked');
+                        hint.hidden = false;
+                    }
+                    return;
+                }
+                try { tab.opener = null; } catch (_) { /* already cut by the page's COOP */ }
                 showMessage(t('desktop.unkernel_in_tab_title'), t('desktop.unkernel_in_tab'), t('desktop.unkernel_reload'));
             } else if (button.dataset.action === 'here') {
                 start();

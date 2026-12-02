@@ -36,7 +36,8 @@ func TestDesktopUnkernelRegistration(t *testing.T) {
 		"const TAB_URL = '/unkernel/?net=0';",
 		"const FRAME_ALLOW = 'display-capture; fullscreen; clipboard-read; clipboard-write; camera; microphone; serial; usb; bluetooth';",
 		"const DISK_LOCK = 'kwdisk:kwdata-v1';",
-		"window.open(TAB_URL, '_blank', 'noopener');",
+		"const tab = window.open(TAB_URL, '_blank');",
+		"try { tab.opener = null; }",
 		"window.UnkernelApp = { render, dispose };",
 	} {
 		if !strings.Contains(script, marker) {
