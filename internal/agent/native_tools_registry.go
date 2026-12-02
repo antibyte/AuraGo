@@ -47,6 +47,7 @@ func builtinToolSchemas(ff ToolFeatureFlags) []openai.Tool {
 	tools = appendPlannerToolSchemas(tools, ff)
 	tools = appendIntegrationToolSchemas(tools, ff)
 	tools = appendStoreAppSchemas(tools, ff)
+	tools = appendBrowserLinuxSchemas(tools, ff)
 	tools = appendKaggleSchemas(tools, ff)
 	tools = appendGogSchemas(tools, ff)
 	tools = appendGameMakerToolSchemas(tools, ff)
@@ -107,7 +108,7 @@ func allBuiltinToolFeatureFlags() ToolFeatureFlags {
 		YepAPIScrapingEnabled: true, YepAPIYouTubeEnabled: true,
 		YepAPITikTokEnabled: true, YepAPIInstagramEnabled: true,
 		YepAPIAmazonEnabled: true,
-		DaemonSkillsEnabled: true, PaperlessNGXEnabled: true, LocalWikipediaEnabled: true, RetroGamesEnabled: true, StorymakerEnabled: true, FindItEnabled: true, LayerlingEnabled: true, TubeWatchEnabled: true,
+		DaemonSkillsEnabled: true, PaperlessNGXEnabled: true, LocalWikipediaEnabled: true, RetroGamesEnabled: true, StorymakerEnabled: true, FindItEnabled: true, LayerlingEnabled: true, TubeWatchEnabled: true, BrowserLinuxEnabled: true,
 	}
 }
 
@@ -146,6 +147,7 @@ func (ff ToolFeatureFlags) Key() string {
 	appendToolFeatureKeyPart("storymaker", ff.StorymakerEnabled)
 	appendToolFeatureKeyPart("findit", ff.FindItEnabled)
 	appendToolFeatureKeyPart("tubewatch", ff.TubeWatchEnabled)
+	appendToolFeatureKeyPart("browser_linux", ff.BrowserLinuxEnabled)
 	appendToolFeatureKeyPart("three_d_printer", ff.ThreeDPrinterEnabled)
 	appendToolFeatureKeyPart("ollama", ff.OllamaEnabled)
 	appendToolFeatureKeyPart("tailscale", ff.TailscaleEnabled)

@@ -203,6 +203,7 @@ type ContextFlags struct {
 	RetroGamesEnabled        bool
 	StorymakerEnabled        bool
 	TubeWatchEnabled         bool
+	BrowserLinuxEnabled      bool
 	ThreeDPrinterEnabled     bool
 	OllamaEnabled            bool
 	TailscaleEnabled         bool
@@ -2735,6 +2736,7 @@ var enabledIntegrationDescriptors = []enabledIntegrationDescriptor{
 	{"retro_games", "retro_games (archive.org retro games on the desktop)", func(f *ContextFlags) bool { return f.RetroGamesEnabled }},
 	{"storymaker", "storymaker (explainer videos from a topic)", func(f *ContextFlags) bool { return f.StorymakerEnabled }},
 	{"tubewatch", "tubewatch (YouTube channels followed in TubeWatch)", func(f *ContextFlags) bool { return f.TubeWatchEnabled }},
+	{"browser_linux", "browser_linux (the user's browser Linux, only while its page is open)", func(f *ContextFlags) bool { return f.BrowserLinuxEnabled }},
 	{"ollama", "ollama", func(f *ContextFlags) bool { return f.OllamaEnabled }},
 	{"sandbox", "sandbox", func(f *ContextFlags) bool { return f.SandboxEnabled }},
 	{"webhooks", "webhooks", func(f *ContextFlags) bool { return f.WebhooksEnabled }},

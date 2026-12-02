@@ -30,6 +30,8 @@ func UntrustedContentTool(tool, operation string) bool {
 		"co_agent", "co_agents", "space_agent",
 		// Files and command output of a remote SSH host are written by whoever controls its repositories.
 		"code_studio_workspace",
+		// Command output and files of the user's browser Linux: the guest can fetch anything from the internet.
+		"browser_linux",
 		"local_wikipedia", "virustotal_scan", "mqtt_get_messages", "node_red", "olivetin", "filebrowser", "stirling_pdf", "ziro_export":
 		return true
 	}

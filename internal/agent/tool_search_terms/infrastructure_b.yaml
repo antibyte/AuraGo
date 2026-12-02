@@ -88,6 +88,10 @@ virtual_computer_ui:
   en: ["native app control", "desktop window", "save dialog", "Mousepad", "PCManFM", "accessibility snapshot", "click native application", "Agent Workspace screen"]
   de: ["native Anwendung steuern", "Desktopfenster", "Speicherdialog", "Mousepad bedienen", "PCManFM öffnen", "Bedienelemente erkennen", "Anwendungsfenster anklicken", "Agent Workspace Bildschirm"]
 
+browser_linux:
+  en: ["browser Linux", "Linux in the browser", "unkernel Linux", "browser Linux page", "browser Linux command"]
+  de: ["Browser-Linux", "Linux im Browser", "unkernel Seite", "Browser-Linux Seite", "Browser-Linux Befehl"]
+
 node_red:
   en: ["Node-RED flows", "Node-RED Inject", "list Node-RED workflows", "trigger Node-RED flow", "allowed Node-RED nodes", "Node-RED automation", "start existing Node-RED flow", "Node-RED flow names", "automation flow", "trigger a flow"]
   de: ["Node-RED Abläufe finden", "Node-RED auslösen", "Node-RED Abläufe auflisten", "Node-RED Inject starten", "freigegebene Node-RED Knoten", "Node-RED Automatisierung", "bestehenden Node-RED Flow starten", "Node-RED Flownamen", "Automatisierung", "Ablauf auslösen"]

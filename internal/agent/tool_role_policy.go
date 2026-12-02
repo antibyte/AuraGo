@@ -75,6 +75,8 @@ func roleToolRestriction(tc ToolCall, dc *DispatchContext) string {
 			return `Tool Output: {"status": "policy_denied", "message": "Co-Agents cannot spawn sub-agents."}`
 		case "virtual_workspace", "virtual_browser", "virtual_computer_ui":
 			return `Tool Output: {"status": "policy_denied", "message": "Agent Workspaces are controlled only by the AuraGo main agent."}`
+		case "browser_linux":
+			return `Tool Output: {"status": "policy_denied", "message": "The user's browser Linux is controlled only by the AuraGo main agent."}`
 		case "code_studio_workspace":
 			return `Tool Output: {"status": "policy_denied", "message": "Code Studio SSH workspaces are reserved for the owner's own Code Studio chat."}`
 		case "tubewatch":

@@ -30,6 +30,7 @@ func TestToolPermissionMatrixCoversHighRiskBuiltins(t *testing.T) {
 		"manus", "meshcentral", "netlify", "remote_execution", "secrets_vault",
 		"send_discord", "send_telegram", "send_whatsapp", "fetch_discord", "list_discord_channels",
 		"transfer_remote_file", "truenas", "vercel", "video_download", "virtual_desktop", "xml_editor", "yaml_editor",
+		"browser_linux",
 	}
 	matrix := ToolPermissionMatrix()
 	byName := map[string]ToolPermission{}

@@ -150,6 +150,8 @@ func canonicalActionTargets(tc ToolCall, dc *DispatchContext) ([]string, bool) {
 		unknown = filter == ""
 	case "mqtt_get_messages":
 		add("tool", "mqtt_get_messages")
+	case "browser_linux":
+		add("tool", "browser_linux")
 	case "qr_code":
 		qrRef := func(root, value string) {
 			if value == "" {

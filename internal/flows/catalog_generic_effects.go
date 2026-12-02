@@ -26,6 +26,8 @@ var (
 		"execute_remote_shell": true, "ssh_exec": true,
 		// a root shell in a VM, keystrokes on a remote desktop
 		"virtual_workspace": true, "remote_control_desktop": true,
+		// a shell in the user's browser Linux
+		"browser_linux": true,
 		// tasks for other agents, which can run commands where they live; Manus acts
 		// with the user's connected accounts
 		"space_agent": true, "invasion_tasks": true, "manus": true,
@@ -68,7 +70,7 @@ var (
 	// files. In the files category every operation that is no read and no pure delete does.
 	// code_studio_workspace writes files in an SSH workspace; its run_command is caught by codeOperationWords.
 	fileTools = map[string]bool{"office_workbook": true, "video_download": true, "s3_storage": true, "code_studio_workspace": true,
-		"browser_automation": true, "invasion_artifacts": true}
+		"browser_automation": true, "invasion_artifacts": true, "browser_linux": true}
 	// fileWritingTools write a file with every call that is not a read: a transfer, a
 	// capture, a conversion, a rendering, a generated medium or certificate.
 	fileWritingTools = map[string]bool{"transfer_remote_file": true, "web_capture": true, "media_conversion": true,

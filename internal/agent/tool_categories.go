@@ -295,6 +295,7 @@ var toolCategoryDef = map[string][]ToolCategoryEntry{
 		{"code_studio_workspace", "Read, search, write and patch files and run commands in a Code Studio SSH workspace"},
 		{"virtual_computers", "Launch and operate short-lived private virtual computers through AuraGo"},
 		{"virtual_computer_ui", "Control native applications and dialogs in visible Agent Workspaces using accessibility and private image fallback"},
+		{"browser_linux", "Run commands and move files in the Linux the user runs in their own browser (only while its page is open)"},
 		{"virtual_workspace", "Create and control stateful agent workspaces inside Firecracker virtual machines"},
 		{"virtual_browser", "Interactive website navigation in visible Chromium; watch via Virtual Computers Agent Workspaces"},
 		{"qr_code", "Generate, style, scan, and batch-export QR codes for Writer, spreadsheets, and Pixel"},

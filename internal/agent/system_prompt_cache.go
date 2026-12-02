@@ -489,6 +489,9 @@ func collectEnabledTools(flags *prompts.ContextFlags) []string {
 	if flags.TubeWatchEnabled {
 		tools = append(tools, "tubewatch")
 	}
+	if flags.BrowserLinuxEnabled {
+		tools = append(tools, "browser_linux")
+	}
 	if flags.ThreeDPrinterEnabled {
 		tools = append(tools, "three_d_printer")
 	}

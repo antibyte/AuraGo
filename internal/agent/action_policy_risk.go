@@ -71,6 +71,7 @@ var externalReachOperations = map[string]map[string]struct{}{
 	"composio_call":            policyNameSet("execute_tool"),
 	"manus":                    policyNameSet("create_task"),
 	"evomap":                   policyNameSet("submit_report", "kg_ingest"),
+	"browser_linux":            policyNameSet("exec", "write_file"), // Runs a command or writes a file in the user's browser Linux, which has internet access.
 }
 
 // unattendedReachOperations are operations that run code on an external machine or
@@ -155,7 +156,7 @@ func applyExtendedActionRisk(a *ActionDescriptor, tc ToolCall, dc *DispatchConte
 		a.Mutating, a.HighRisk = true, true
 	}
 	if egressPolicyTool(*a, args) {
-		registered, matching := egressArgumentSecrets(args)
+		registered, matching := egressArgumentSecrets(browserLinuxPolicyArguments(tool, args))
 		a.egressSecret = registered
 		a.HighRisk = a.HighRisk || registered || matching
 		if registered || matching {
@@ -363,7 +364,7 @@ func egressPolicyTool(a ActionDescriptor, args map[string]interface{}) bool {
 		"send_notification", "send_sms", "send_voice", "send_document", "send_image", "send_audio", "send_video",
 		"dns_lookup", "network_ping", "port_scanner", "whois_lookup",
 		"web_scraper", "web_capture", "web_performance_audit", "site_crawler", "browser_automation", "form_automation",
-		"virtual_browser", "virtual_computer_ui", "yepapi_scrape", "composio_call", "manus", "mcp_call":
+		"virtual_browser", "virtual_computer_ui", "yepapi_scrape", "composio_call", "manus", "mcp_call", "browser_linux":
 		return true
 	case "agentmail", "agentmail_messages", "agentmail_drafts":
 		return a.HighRisk // Only the sending operations are high-risk here.

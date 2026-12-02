@@ -381,6 +381,7 @@ func buildToolFlagsFromConfig(cfg *config.Config) ToolFeatureFlags {
 		StorymakerEnabled:          cfg.Storymaker.Enabled && cfg.Storymaker.Agent.Enabled && cfg.VirtualDesktop.Enabled,
 		FindItEnabled:              cfg.FindIt.Enabled && cfg.FindIt.AgentAccess && cfg.VirtualDesktop.Enabled,
 		TubeWatchEnabled:           cfg.VirtualDesktop.Enabled && cfg.VirtualDesktop.AllowAgentControl && cfg.Tools.VirtualDesktop.Enabled,
+		BrowserLinuxEnabled:        browserLinuxConfigEnabled(cfg),
 		ThreeDPrinterEnabled:       cfg.ThreeDPrinters.Enabled,
 		OllamaEnabled:              cfg.Ollama.Enabled,
 		TailscaleEnabled:           cfg.Tailscale.Enabled,
@@ -535,6 +536,8 @@ func resolveToolFeatureState(runCfg RunConfig, policy ToolingPolicy) resolvedToo
 	toolFlags.FindItEnabled = toolFlags.FindItEnabled && tools.FindItAvailable()
 	// The tool exists only while the server publishes the TubeWatch service.
 	toolFlags.TubeWatchEnabled = toolFlags.TubeWatchEnabled && TubeWatchToolAvailable()
+	// The tool exists only while the server publishes the browser Linux bridge (not while a page is open).
+	toolFlags.BrowserLinuxEnabled = toolFlags.BrowserLinuxEnabled && tools.BrowserLinuxAvailable()
 	// The tool exists only while a linked device runs and the owner can be reached; it is also
 	// a notification channel, so a WhatsApp-only setup still offers send_notification.
 	toolFlags.WhatsAppEnabled = toolFlags.WhatsAppEnabled && tools.WhatsAppAvailable()
@@ -600,6 +603,7 @@ func buildPromptContextFlags(runCfg RunConfig, policy ToolingPolicy, opts prompt
 		RetroGamesEnabled:        flags.RetroGamesEnabled,
 		StorymakerEnabled:        flags.StorymakerEnabled,
 		TubeWatchEnabled:         flags.TubeWatchEnabled,
+		BrowserLinuxEnabled:      flags.BrowserLinuxEnabled,
 		ThreeDPrinterEnabled:     flags.ThreeDPrinterEnabled,
 		OllamaEnabled:            flags.OllamaEnabled,
 		TailscaleEnabled:         flags.TailscaleEnabled,

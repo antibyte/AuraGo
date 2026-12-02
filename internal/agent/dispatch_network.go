@@ -50,6 +50,8 @@ func dispatchNetwork(ctx context.Context, tc ToolCall, dc *DispatchContext) (str
 	switch tc.Action {
 	case "node_red", "olivetin", "beszel", "filebrowser", "stirling_pdf", "ziro_export":
 		return dispatchStoreApplication(ctx, tc, dc), true
+	case "browser_linux":
+		return dispatchBrowserLinux(ctx, tc, dc), true
 	}
 	cfg := dc.Cfg
 	logger := dc.Logger

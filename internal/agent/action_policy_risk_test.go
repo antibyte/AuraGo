@@ -605,6 +605,9 @@ func TestExternalReachDecisionsForRemoteMachinesAndMailboxes(t *testing.T) {
 		{"virtual_workspace", "exec", false, true}, {"virtual_workspace", "start_job", false, true},
 		{"virtual_workspace", "job_input", false, true}, {"virtual_computers", "exec", false, true},
 		{"virtual_workspace", "job_status", false, false}, {"virtual_workspace", "write_file", false, false},
+		// A command or a file in the user's browser Linux, which has internet access.
+		{"browser_linux", "exec", true, true}, {"browser_linux", "write_file", true, true},
+		{"browser_linux", "status", false, false}, {"browser_linux", "read_file", false, false},
 	} {
 		t.Run(test.tool+"/"+test.operation, func(t *testing.T) {
 			call := ToolCall{Action: test.tool, Operation: test.operation}

@@ -28,6 +28,11 @@ func toolRuntimeUnavailable(dc *DispatchContext, name string) string {
 		if !tools.FindItAvailableFor(dc.Cfg) {
 			return "FindIt storage is not enabled or available for agent access."
 		}
+	case "browser_linux":
+		// An open page is not required here: the tool itself answers that, in words the user can act on.
+		if !tools.BrowserLinuxAvailable() {
+			return "The browser Linux is not available on this server."
+		}
 	case "send_whatsapp":
 		// Enabled in the configuration but without a linked, running device: the call is
 		// refused as needing setup, not as disabled by an administrator.

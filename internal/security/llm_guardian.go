@@ -499,6 +499,7 @@ var highRiskTools = map[string]bool{
 	"execute_sudo":         true,
 	"execute_python":       true,
 	"execute_remote_shell": true,
+	"browser_linux":        true,
 	"filesystem":           true,
 	"invoke_tool":          true,
 }
@@ -509,6 +510,7 @@ var riskyTools = map[string]bool{
 	"execute_sudo":         true,
 	"execute_python":       true,
 	"execute_remote_shell": true,
+	"browser_linux":        true,
 	"filesystem":           true,
 	"invoke_tool":          true,
 	"api_request":          true,

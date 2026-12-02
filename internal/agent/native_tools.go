@@ -145,6 +145,7 @@ type ToolFeatureFlags struct {
 	StorymakerEnabled       bool
 	FindItEnabled           bool
 	TubeWatchEnabled        bool
+	BrowserLinuxEnabled     bool
 	ThreeDPrinterEnabled    bool
 	OllamaEnabled           bool
 	TailscaleEnabled        bool

@@ -1,0 +1,95 @@
+package agent
+
+import (
+	"bytes"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"strings"
+
+	"aurago/internal/config"
+	"aurago/internal/tools"
+)
+
+// browserLinuxConfigEnabled is the configuration gate of the browser_linux tool. The guest
+// shares one Wisp connection for the agent and the user, so while the guest network is on
+// the tool also needs the agent's network switch (the run's permission is checked at dispatch).
+func browserLinuxConfigEnabled(cfg *config.Config) bool {
+	return cfg != nil && cfg.Unkernel.Enabled && cfg.Unkernel.AgentAccess &&
+		(!cfg.Unkernel.Network.Enabled || cfg.Agent.AllowNetworkRequests)
+}
+
+// browserLinuxArguments drops what every native schema carries besides the tool's own
+// arguments (the session task list and the Guardian notes), so the strict decode that
+// follows rejects only real unknown fields.
+func browserLinuxArguments(params map[string]interface{}) map[string]interface{} {
+	out := make(map[string]interface{}, len(params))
+	for key, value := range params {
+		if key == "_todo" || strings.HasPrefix(key, "_guardian_") {
+			continue
+		}
+		out[key] = value
+	}
+	return out
+}
+
+// browserLinuxPolicyMaxBase64 bounds what the action policy decodes: 5 MiB of file content in base64.
+const browserLinuxPolicyMaxBase64 = (5<<20)/3*4 + 4
+
+// browserLinuxPolicyArguments adds the decoded content_base64 of a write_file call to the arguments the
+// egress policy scans for registered secrets, so base64 does not hide a Vault value on its way into the
+// user's Linux. Other tools and undecodable or oversized values are returned unchanged.
+func browserLinuxPolicyArguments(tool string, args map[string]interface{}) map[string]interface{} {
+	if tool != "browser_linux" {
+		return args
+	}
+	encoded, _ := args["content_base64"].(string)
+	if encoded == "" || len(encoded) > browserLinuxPolicyMaxBase64 {
+		return args
+	}
+	decoded, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		if decoded, err = base64.RawStdEncoding.DecodeString(encoded); err != nil {
+			return args
+		}
+	}
+	out := make(map[string]interface{}, len(args)+1)
+	for key, value := range args {
+		out[key] = value
+	}
+	out["content_base64_decoded"] = string(decoded)
+	return out
+}
+
+// dispatchBrowserLinux forwards one call to the user's browser Linux through the server's hub.
+// Every result of the tool is isolated external data: error messages of the page carry guest output.
+func dispatchBrowserLinux(ctx context.Context, tc ToolCall, dc *DispatchContext) string {
+	cfg := dc.Cfg
+	if !browserLinuxConfigEnabled(cfg) {
+		return "Tool Output: " + tools.ErrorJSON("The browser Linux is disabled by the unkernel settings or, while its guest network is on, by the network permission")
+	}
+	if cfg.Unkernel.Network.Enabled {
+		perms := tools.RuntimePermissionsFromConfig(cfg)
+		if previous, ok := tools.EffectiveRuntimePermissions(ctx); ok {
+			perms.AllowNetworkRequests = perms.AllowNetworkRequests && previous.AllowNetworkRequests
+		}
+		if !perms.AllowNetworkRequests {
+			return "Tool Output: " + tools.ErrorJSON("Network access is disabled for this run")
+		}
+	}
+	var req tools.BrowserLinuxRequest
+	data, err := json.Marshal(browserLinuxArguments(tc.Params))
+	if err != nil {
+		return "Tool Output: " + tools.ErrorJSON("Invalid browser_linux arguments")
+	}
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err = decoder.Decode(&req); err != nil {
+		return "Tool Output: " + tools.ErrorJSON("Invalid browser_linux arguments")
+	}
+	if req.Operation == "" {
+		req.Operation = tc.Operation
+	}
+	out, _ := tools.ExecuteBrowserLinux(ctx, req)
+	return externalToolOutput(ctx, out)
+}

@@ -51,6 +51,7 @@ func ToolPermissionMatrix() []ToolPermission {
 		{Name: "here_now_sites", ConfigGate: "here_now.enabled", Capabilities: []Capability{CapabilityRead, CapabilityNetwork}},
 		{Name: "here_now_site", ConfigGate: "here_now.enabled + granular permissions", ReadOnlyGate: "here_now.readonly", Capabilities: []Capability{CapabilityRead, CapabilityWrite, CapabilityChange, CapabilityDelete, CapabilityNetwork}},
 		{Name: "invasion_control", ConfigGate: "invasion.enabled", Capabilities: []Capability{CapabilityRead, CapabilityWrite, CapabilityChange, CapabilityDelete, CapabilityExecute, CapabilityNetwork, CapabilityHost}},
+		{Name: "browser_linux", ConfigGate: "unkernel.enabled + unkernel.agent_access + published bridge + open browser Linux page with its \"Agent may control\" switch on; while unkernel.network.enabled also agent.allow_network_requests and the run's network permission (main agent only)", Capabilities: []Capability{CapabilityRead, CapabilityWrite, CapabilityExecute, CapabilityNetwork}},
 		{Name: "json_editor", ConfigGate: "agent.allow_filesystem_write", Capabilities: []Capability{CapabilityRead, CapabilityWrite, CapabilityChange, CapabilityDelete, CapabilityHost}},
 		{Name: "local_wikipedia", ConfigGate: "local_wikipedia.enabled + local_wikipedia.agent_access + open edition", Capabilities: []Capability{CapabilityRead}},
 		{Name: "retro_games", ConfigGate: "retro_games.enabled + retro_games.agent_access (play: virtual_desktop.allow_agent_control + tools.virtual_desktop.enabled)", Capabilities: []Capability{CapabilityRead, CapabilityChange}},
