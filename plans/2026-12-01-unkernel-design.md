@@ -269,7 +269,10 @@ Trust boundaries:
 
 - Guest programs are untrusted (anything apt or apk installs). The kernel wasm and kwemu isolate them. They reach the
   outside only through Wisp (§5), `aurago` after consent (§7) and `/mnt/aurago` (§8). They have no AuraGo cookies:
-  their TCP connections leave from the AuraGo server through Wisp.
+  their TCP connections leave from the AuraGo server through Wisp. One exception: upstream's preview shows a guest web
+  server under `/unkernel/vm/` on AuraGo's origin, so HTML a guest serves runs there with the user's AuraGo session.
+  Stage 1 has no guest network, so only the user can put content there; keeping, disabling or moving the preview to its
+  own origin is decided before Stage 2 (Stage 1 plan, open item 3).
 - The page is checked-in, pinned code on AuraGo's origin and has the same power as the rest of the AuraGo UI. It
   changes only through the vendor script (lockfile at the tag, hashed binaries, reviewed diff).
 - Agent → Linux: guest output is untrusted tool output and gets the existing tool-output protection.
