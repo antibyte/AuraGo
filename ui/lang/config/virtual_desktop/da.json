@@ -1,6 +1,7 @@
 {
   "config.retro_games.agent_access_help": "Agenten må søge efter spil og starte dem på skrivebordet.",
   "config.unkernel.enabled_help": "Viser appen Linux (unkernel) på det virtuelle skrivebord og leverer dens side under /unkernel/. Fra: appen er skjult, og /unkernel/ svarer med 403.",
+  "config.unkernel.agent_access_help": "Agentens værktøj browser_linux kan så køre kommandoer og læse og skrive filer i browser-Linux, mens siden er åben. Du kan se hver forespørgsel i selve Linux. Så længe gæstenetværket er slået til, skal agenten også have sine netværksforespørgsler (agent.allow_network_requests).",
   "config.unkernel.network_enabled_help": "Linux' forbindelser går ud gennem AuraGo, kun til offentlige internetadresser. Fra: Linux starter uden netværk.",
   "config.unkernel.network_allow_lan_help": "Lader Linux nå adresser i LAN'et, men kun dem, der står nedenfor. Loopback, cloud-metadata og AuraGos egne adresser forbliver blokeret.",
   "config.unkernel.network_allowed_hosts_help": "Én post pr. linje: vært:port (f.eks. 192.168.1.10:8080) eller et netværk i CIDR-form (f.eks. 192.168.1.0/24). Bruges kun, når LAN-adresser er tilladt; andre poster ignoreres.",

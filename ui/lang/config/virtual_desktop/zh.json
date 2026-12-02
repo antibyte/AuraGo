@@ -9,6 +9,7 @@
   "config.retro_games.enabled_help": "在虚拟桌面中启用 Retro Games 应用。游戏在 archive.org 的模拟器中运行，需要访问互联网。",
   "config.retro_games.agent_access_help": "代理可以搜索游戏并在桌面中启动它们。",
   "config.unkernel.enabled_help": "在虚拟桌面中显示 Linux (unkernel) 应用，并在 /unkernel/ 提供其页面。关闭时应用隐藏，/unkernel/ 返回 403。",
+  "config.unkernel.agent_access_help": "开启后，代理的工具 browser_linux 可以在页面打开期间，在浏览器 Linux 中运行命令并读取和写入文件。你可以在 Linux 本身中看到每个请求。访客网络开启时，代理还需要它的网络请求 (agent.allow_network_requests)。",
   "config.unkernel.network_enabled_help": "Linux 的连接经由 AuraGo 出去，仅限公共互联网地址。关闭时，Linux 启动时没有网络。",
   "config.unkernel.network_allow_lan_help": "允许 Linux 访问局域网中的地址，但仅限下面列出的地址。回环地址、云元数据和 AuraGo 自身的地址仍被阻止。",
   "config.unkernel.network_allowed_hosts_help": "每行一项：host:port（例如 192.168.1.10:8080）或 CIDR 形式的网络（例如 192.168.1.0/24）。仅在允许局域网地址时使用；其他条目会被忽略。"

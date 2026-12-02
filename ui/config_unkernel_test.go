@@ -35,6 +35,7 @@ func TestConfigUnkernelBlockIsWired(t *testing.T) {
 		"function vdCfgUnkernel()",
 		"const prefix = 'config.unkernel.';",
 		"'unkernel.enabled'",
+		"'unkernel.agent_access'",
 		"'unkernel.network.enabled'",
 		"'unkernel.network.allow_lan'",
 		`data-path="unkernel.network.allowed_hosts" data-type="array-lines"`,
@@ -47,8 +48,8 @@ func TestConfigUnkernelBlockIsWired(t *testing.T) {
 
 func TestConfigUnkernelTranslations(t *testing.T) {
 	keys := map[string][]string{
-		"common":          {"config.unkernel.title", "config.unkernel.help", "config.unkernel.enabled", "config.unkernel.network_enabled", "config.unkernel.network_allow_lan", "config.unkernel.network_allowed_hosts"},
-		"virtual_desktop": {"config.unkernel.enabled_help", "config.unkernel.network_enabled_help", "config.unkernel.network_allow_lan_help", "config.unkernel.network_allowed_hosts_help"},
+		"common":          {"config.unkernel.title", "config.unkernel.help", "config.unkernel.enabled", "config.unkernel.agent_access", "config.unkernel.network_enabled", "config.unkernel.network_allow_lan", "config.unkernel.network_allowed_hosts"},
+		"virtual_desktop": {"config.unkernel.enabled_help", "config.unkernel.agent_access_help", "config.unkernel.network_enabled_help", "config.unkernel.network_allow_lan_help", "config.unkernel.network_allowed_hosts_help"},
 	}
 	for section, sectionKeys := range keys {
 		english := unkernelConfigLang(t, section, "en")

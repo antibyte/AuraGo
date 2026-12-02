@@ -1,6 +1,7 @@
 {
   "config.retro_games.agent_access_help": "El agente puede buscar juegos e iniciarlos en el escritorio.",
   "config.unkernel.enabled_help": "Muestra la aplicación Linux (unkernel) en el escritorio virtual y sirve su página en /unkernel/. Desactivado: la aplicación se oculta y /unkernel/ responde 403.",
+  "config.unkernel.agent_access_help": "La herramienta browser_linux del agente puede entonces ejecutar comandos y leer y escribir archivos en el Linux del navegador mientras su página esté abierta. Ves cada solicitud en el propio Linux. Mientras la red del invitado esté activada, el agente también necesita sus solicitudes de red (agent.allow_network_requests).",
   "config.unkernel.network_enabled_help": "Las conexiones del Linux salen a través de AuraGo, solo a direcciones públicas de Internet. Desactivado: el Linux arranca sin red.",
   "config.unkernel.network_allow_lan_help": "Permite al Linux llegar a direcciones de la LAN, pero solo a las indicadas abajo. El loopback, los metadatos de la nube y las direcciones propias de AuraGo siguen bloqueados.",
   "config.unkernel.network_allowed_hosts_help": "Una entrada por línea: host:puerto (p. ej. 192.168.1.10:8080) o una red en notación CIDR (p. ej. 192.168.1.0/24). Solo se usa si se permiten direcciones de la LAN; las demás entradas se ignoran.",

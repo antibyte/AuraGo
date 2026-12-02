@@ -9,6 +9,7 @@
   "config.retro_games.enabled_help": "Slår på Retro Games-appen på det virtuelle skrivebordet. Spillene kjører i archive.org-emulatoren og trenger internettilgang.",
   "config.retro_games.agent_access_help": "Agenten kan søke etter spill og starte dem på skrivebordet.",
   "config.unkernel.enabled_help": "Viser appen Linux (unkernel) på det virtuelle skrivebordet og leverer siden under /unkernel/. Av: appen er skjult, og /unkernel/ svarer med 403.",
+  "config.unkernel.agent_access_help": "Agentens verktøy browser_linux kan da kjøre kommandoer og lese og skrive filer i nettleser-Linux så lenge siden er åpen. Du ser hver forespørsel i selve Linux. Så lenge gjestenettverket er på, trenger agenten også nettverksforespørslene sine (agent.allow_network_requests).",
   "config.unkernel.network_enabled_help": "Linux-ens forbindelser går ut gjennom AuraGo, bare til offentlige internettadresser. Av: Linux starter uten nettverk.",
   "config.unkernel.network_allow_lan_help": "Lar Linux nå adresser i LAN-et, men bare dem som står nedenfor. Loopback, sky-metadata og AuraGos egne adresser forblir blokkert.",
   "config.unkernel.network_allowed_hosts_help": "Én oppføring per linje: vert:port (f.eks. 192.168.1.10:8080) eller et nettverk i CIDR-form (f.eks. 192.168.1.0/24). Brukes bare når LAN-adresser er tillatt; andre oppføringer ignoreres."

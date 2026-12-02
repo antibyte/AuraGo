@@ -46,6 +46,7 @@
   "config.unkernel.title": "Linux no navegador (unkernel)",
   "config.unkernel.help": "App de desktop com um Linux real (Alpine ou Debian) que roda no navegador: um kernel compilado para WebAssembly. O AuraGo entrega a página e os arquivos e encaminha as conexões de Internet do Linux, só para endereços públicos; o próprio Linux roda no navegador, não no servidor.",
   "config.unkernel.enabled": "Ativar o Linux no navegador",
+  "config.unkernel.agent_access": "Deixar o agente usar o Linux no navegador",
   "config.unkernel.network_enabled": "Internet para o Linux no navegador",
   "config.unkernel.network_allow_lan": "Permitir endereços da LAN",
   "config.unkernel.network_allowed_hosts": "Destinos da LAN permitidos",

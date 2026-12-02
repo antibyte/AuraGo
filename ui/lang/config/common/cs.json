@@ -46,6 +46,7 @@
   "config.unkernel.title": "Linux v prohlížeči (unkernel)",
   "config.unkernel.help": "Aplikace pro plochu se skutečným Linuxem (Alpine nebo Debian), který běží v prohlížeči: jádro přeložené do WebAssembly. AuraGo dodává stránku a její soubory a předává internetová spojení Linuxu, jen na veřejné adresy; samotný Linux běží v prohlížeči, ne na serveru.",
   "config.unkernel.enabled": "Zapnout Linux v prohlížeči",
+  "config.unkernel.agent_access": "Nechat agenta používat Linux v prohlížeči",
   "config.unkernel.network_enabled": "Internet pro Linux v prohlížeči",
   "config.unkernel.network_allow_lan": "Povolit adresy v LAN",
   "config.unkernel.network_allowed_hosts": "Povolené cíle v LAN",

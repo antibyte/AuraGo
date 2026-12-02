@@ -9,6 +9,7 @@
   "config.retro_games.enabled_help": "वर्चुअल डेस्कटॉप में Retro Games ऐप चालू करता है। गेम archive.org के एमुलेटर में चलते हैं और उन्हें इंटरनेट पहुँच चाहिए।",
   "config.retro_games.agent_access_help": "एजेंट गेम खोज सकता है और उन्हें डेस्कटॉप में शुरू कर सकता है।",
   "config.unkernel.enabled_help": "वर्चुअल डेस्कटॉप में Linux (unkernel) ऐप दिखाता है और उसका पेज /unkernel/ पर देता है। बंद होने पर ऐप छिपा रहता है और /unkernel/ 403 लौटाता है।",
+  "config.unkernel.agent_access_help": "तब एजेंट का टूल browser_linux ब्राउज़र Linux में कमांड चला सकता है और फ़ाइलें पढ़ और लिख सकता है, जब तक उसका पेज खुला है। तुम हर अनुरोध Linux में ही देखते हो। जब तक गेस्ट नेटवर्क चालू है, एजेंट को अपने नेटवर्क अनुरोध (agent.allow_network_requests) भी चाहिए।",
   "config.unkernel.network_enabled_help": "Linux के कनेक्शन AuraGo से होकर बाहर जाते हैं, केवल सार्वजनिक इंटरनेट पतों तक। बंद होने पर Linux बिना नेटवर्क के शुरू होता है।",
   "config.unkernel.network_allow_lan_help": "Linux को LAN के पतों तक पहुँचने देता है, पर केवल नीचे दिए गए पतों तक। Loopback, क्लाउड मेटाडेटा और AuraGo के अपने पते अवरुद्ध रहते हैं।",
   "config.unkernel.network_allowed_hosts_help": "हर पंक्ति में एक प्रविष्टि: host:port (जैसे 192.168.1.10:8080) या CIDR रूप में एक नेटवर्क (जैसे 192.168.1.0/24)। यह केवल तब लागू होता है जब LAN पतों की अनुमति हो; बाकी प्रविष्टियाँ अनदेखी की जाती हैं।"

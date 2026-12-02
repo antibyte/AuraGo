@@ -46,6 +46,7 @@
   "config.unkernel.title": "ブラウザー上の Linux (unkernel)",
   "config.unkernel.help": "ブラウザー内で動く本物の Linux (Alpine または Debian) のデスクトップアプリです。WebAssembly にコンパイルされたカーネルで動きます。AuraGo はページとそのファイルを配信し、Linux のインターネット接続を公開アドレスにだけ中継します。Linux 自体はサーバーではなくブラウザーで動きます。",
   "config.unkernel.enabled": "ブラウザー Linux を有効にする",
+  "config.unkernel.agent_access": "エージェントにブラウザー Linux の利用を許可する",
   "config.unkernel.network_enabled": "ブラウザー Linux のインターネット",
   "config.unkernel.network_allow_lan": "LAN アドレスを許可する",
   "config.unkernel.network_allowed_hosts": "許可する LAN の接続先",

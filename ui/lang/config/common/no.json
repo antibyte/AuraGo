@@ -46,6 +46,7 @@
   "config.unkernel.title": "Linux i nettleseren (unkernel)",
   "config.unkernel.help": "Skrivebordsapp med en ekte Linux (Alpine eller Debian) som kjører i nettleseren: en kjerne kompilert til WebAssembly. AuraGo leverer siden og filene og videresender Linux-ens internettforbindelser, bare til offentlige adresser; selve Linux kjører i nettleseren, ikke på serveren.",
   "config.unkernel.enabled": "Aktiver nettleser-Linux",
+  "config.unkernel.agent_access": "La agenten bruke nettleser-Linux",
   "config.unkernel.network_enabled": "Internett for nettleser-Linux",
   "config.unkernel.network_allow_lan": "Tillat LAN-adresser",
   "config.unkernel.network_allowed_hosts": "Tillatte LAN-mål",

@@ -46,6 +46,7 @@
   "config.unkernel.title": "Linux w przeglądarce (unkernel)",
   "config.unkernel.help": "Aplikacja pulpitu z prawdziwym Linuksem (Alpine lub Debian), który działa w przeglądarce: jądro skompilowane do WebAssembly. AuraGo serwuje stronę i jej pliki oraz przekazuje połączenia internetowe Linuksa, tylko na adresy publiczne; sam Linux działa w przeglądarce, nie na serwerze.",
   "config.unkernel.enabled": "Włącz Linuksa w przeglądarce",
+  "config.unkernel.agent_access": "Pozwól agentowi używać Linuksa w przeglądarce",
   "config.unkernel.network_enabled": "Internet dla Linuksa w przeglądarce",
   "config.unkernel.network_allow_lan": "Zezwól na adresy LAN",
   "config.unkernel.network_allowed_hosts": "Dozwolone cele w LAN",

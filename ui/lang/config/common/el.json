@@ -46,6 +46,7 @@
   "config.unkernel.title": "Linux στον περιηγητή (unkernel)",
   "config.unkernel.help": "Εφαρμογή επιφάνειας εργασίας με ένα πραγματικό Linux (Alpine ή Debian) που τρέχει στον περιηγητή: ένας πυρήνας μεταγλωττισμένος σε WebAssembly. Το AuraGo σερβίρει τη σελίδα και τα αρχεία της και προωθεί τις συνδέσεις του Linux στο διαδίκτυο, μόνο προς δημόσιες διευθύνσεις· το ίδιο το Linux τρέχει στον περιηγητή, όχι στον διακομιστή.",
   "config.unkernel.enabled": "Ενεργοποίηση του Linux στον περιηγητή",
+  "config.unkernel.agent_access": "Να μπορεί ο πράκτορας να χρησιμοποιεί το Linux του περιηγητή",
   "config.unkernel.network_enabled": "Διαδίκτυο για το Linux του περιηγητή",
   "config.unkernel.network_allow_lan": "Να επιτρέπονται διευθύνσεις LAN",
   "config.unkernel.network_allowed_hosts": "Επιτρεπόμενοι προορισμοί LAN",

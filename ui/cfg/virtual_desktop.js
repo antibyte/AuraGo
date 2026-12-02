@@ -277,6 +277,7 @@ function vdCfgTestRetroGames(button) {
 function vdCfgUnkernel() {
     const data = configData.unkernel || (configData.unkernel = {});
     if (typeof data.enabled !== 'boolean') data.enabled = true;
+    if (typeof data.agent_access !== 'boolean') data.agent_access = true;
     const net = data.network || (data.network = {});
     if (typeof net.enabled !== 'boolean') net.enabled = true;
     if (typeof net.allow_lan !== 'boolean') net.allow_lan = false;
@@ -285,6 +286,7 @@ function vdCfgUnkernel() {
     let html = '<h3>' + t(prefix + 'title') + '</h3><p class="field-help">' + t(prefix + 'help') + '</p>';
     html += '<div class="field-grid two-cols">';
     html += vdCfgToggleRow(prefix + 'enabled', '', data.enabled === true, 'unkernel.enabled');
+    html += vdCfgToggleRow(prefix + 'agent_access', '', data.agent_access === true, 'unkernel.agent_access');
     html += vdCfgToggleRow(prefix + 'network_enabled', '', net.enabled === true, 'unkernel.network.enabled');
     html += vdCfgToggleRow(prefix + 'network_allow_lan', '', net.allow_lan === true, 'unkernel.network.allow_lan');
     html += '</div>';

@@ -9,6 +9,7 @@
   "config.retro_games.enabled_help": "仮想デスクトップで Retro Games アプリを有効にします。ゲームは archive.org のエミュレーターで動作するため、インターネット接続が必要です。",
   "config.retro_games.agent_access_help": "エージェントはゲームを検索し、デスクトップで起動できます。",
   "config.unkernel.enabled_help": "仮想デスクトップに Linux (unkernel) アプリを表示し、そのページを /unkernel/ で配信します。オフにするとアプリは非表示になり、/unkernel/ は 403 を返します。",
+  "config.unkernel.agent_access_help": "オンにすると、エージェントのツール browser_linux が、ページが開いている間、ブラウザー Linux でコマンドを実行し、ファイルを読み書きできます。すべてのリクエストは Linux の中で確認できます。ゲストネットワークがオンの間は、エージェントのネットワークリクエスト (agent.allow_network_requests) も必要です。",
   "config.unkernel.network_enabled_help": "Linux の接続は AuraGo を経由して外に出ます。行き先は公開インターネットアドレスだけです。オフにすると、Linux はネットワークなしで起動します。",
   "config.unkernel.network_allow_lan_help": "Linux が LAN 内のアドレスに届くようにします。ただし下に書いたものだけです。ループバック、クラウドのメタデータ、AuraGo 自身のアドレスはブロックされたままです。",
   "config.unkernel.network_allowed_hosts_help": "1 行に 1 項目: host:port (例: 192.168.1.10:8080) または CIDR 形式のネットワーク (例: 192.168.1.0/24)。LAN アドレスを許可したときだけ使われます。それ以外の項目は無視されます。"

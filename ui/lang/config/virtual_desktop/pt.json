@@ -9,6 +9,7 @@
   "config.retro_games.enabled_help": "Ativa o aplicativo Retro Games na área de trabalho virtual. Os jogos rodam no emulador do archive.org e precisam de acesso à internet.",
   "config.retro_games.agent_access_help": "O agente pode procurar jogos e iniciá-los na área de trabalho.",
   "config.unkernel.enabled_help": "Mostra o app Linux (unkernel) no desktop virtual e entrega a página em /unkernel/. Desligado: o app fica oculto e /unkernel/ responde 403.",
+  "config.unkernel.agent_access_help": "A ferramenta browser_linux do agente pode então executar comandos e ler e gravar arquivos no Linux do navegador enquanto a página dele estiver aberta. Você vê cada solicitação no próprio Linux. Enquanto a rede do convidado estiver ligada, o agente também precisa das suas solicitações de rede (agent.allow_network_requests).",
   "config.unkernel.network_enabled_help": "As conexões do Linux saem pelo AuraGo, só para endereços públicos da Internet. Desligado: o Linux inicia sem rede.",
   "config.unkernel.network_allow_lan_help": "Deixa o Linux alcançar endereços da LAN, mas só os listados abaixo. Loopback, metadados de nuvem e os endereços do próprio AuraGo continuam bloqueados.",
   "config.unkernel.network_allowed_hosts_help": "Uma entrada por linha: host:porta (ex.: 192.168.1.10:8080) ou uma rede em notação CIDR (ex.: 192.168.1.0/24). Só vale quando endereços da LAN são permitidos; as outras entradas são ignoradas."

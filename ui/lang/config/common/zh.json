@@ -46,6 +46,7 @@
   "config.unkernel.title": "浏览器中的 Linux（unkernel）",
   "config.unkernel.help": "一个桌面应用，内含在浏览器中运行的真实 Linux（Alpine 或 Debian）：编译为 WebAssembly 的内核。AuraGo 提供页面及其文件，并转发 Linux 的互联网连接，仅限公共地址；Linux 本身在浏览器中运行，而不是在服务器上。",
   "config.unkernel.enabled": "启用浏览器 Linux",
+  "config.unkernel.agent_access": "允许代理使用浏览器 Linux",
   "config.unkernel.network_enabled": "浏览器 Linux 的互联网",
   "config.unkernel.network_allow_lan": "允许局域网地址",
   "config.unkernel.network_allowed_hosts": "允许的局域网目标",
