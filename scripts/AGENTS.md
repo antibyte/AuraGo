@@ -10,6 +10,7 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 
 ## Local Contracts
 
+- `unkernel/vendor.mjs` builds the pinned guest page and records the build input digest and output hashes. The guest and verification contract belongs to `../internal/unkernel/AGENTS.md`.
 - Resolve the repository root from the script location before using project-relative inputs or outputs; invoking an entrypoint from another working directory must not relocate state, locks or artifacts.
 - `install-ci-cosign.ps1` stages the pinned Windows/Linux X64 tool through the GitHub releases API. It uses CI runner paths and exposes only size/SHA-256-verified binaries on `GITHUB_PATH`; it never manages signing keys.
 - Storymaker model/catalog builders use committed Desktop pet derivatives and image masters offline. Preserve source pets, per-model provenance and the asset contract in ../assets/storymaker/AGENTS.md; publish catalog files atomically and skip unchanged bytes.

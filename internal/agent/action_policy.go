@@ -376,6 +376,11 @@ func checkDispatchActionPolicy(ctx context.Context, tc ToolCall, dc *DispatchCon
 	if privateURLExfiltration(tc, dc) {
 		return actionPolicyRefusal("possible_exfiltration", "The URL contains private conversation, file or email content after an external read. Use web_search for research; an exact URL must be supplied by the authenticated user.", ToolResultDenied)
 	}
+	if preview, _ := ctx.Value(actionPreviewKey{}).(bool); !preview && tc.Action == "browser_linux" {
+		if refusal := bindBrowserLinuxTarget(dc, a.Operation); refusal != nil {
+			return refusal
+		}
+	}
 	// A copied isolated span waits even when policy is off and even when an allow rule matches.
 	if stop, refusal := gateCopiedIsolatedSpan(ctx, tc, dc, a); stop {
 		return refusal
@@ -397,7 +402,7 @@ func checkDispatchActionPolicy(ctx context.Context, tc ToolCall, dc *DispatchCon
 	if !a.HighRisk && !fetchCopy {
 		return nil
 	}
-	if grant, ok := ctx.Value(approvedActionKey{}).(approvedActionGrant); ok && grant.SessionID == dc.SessionID && grant.ArgumentsHash == a.ArgumentsHash {
+	if grant, ok := ctx.Value(approvedActionKey{}).(approvedActionGrant); ok && grant.matches(a, dc) {
 		if grant.expired() {
 			return actionPolicyRefusal("approval_expired", "The approval expired before execution began. No action was executed.", ToolResultDenied)
 		}

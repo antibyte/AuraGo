@@ -6,10 +6,11 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"net/url"
+	"strings"
 	"sync"
 
 	"aurago/internal/config"
-	"aurago/internal/desktop"
 	"aurago/internal/i18n"
 	"aurago/internal/tools"
 	"aurago/internal/unkernel"
@@ -72,7 +73,7 @@ func (s *Server) unkernelWispHandler() http.Handler {
 			return nil
 		},
 		Principal:   s.unkernelPrincipal,
-		CheckOrigin: desktop.SameHostWebSocketOrigin,
+		CheckOrigin: unkernelOriginMatches,
 		Policy:      s.unkernelDialPolicy,
 		Logger:      s.Logger,
 	})
@@ -87,16 +88,20 @@ func (s *Server) unkernelBridgeHandler(hub *unkernel.Hub) http.Handler {
 			return nil
 		},
 		Principal:   s.unkernelPrincipal,
-		CheckOrigin: desktop.SameHostWebSocketOrigin,
+		CheckOrigin: unkernelOriginMatches,
 		Logger:      s.Logger,
 	})
+}
+
+func unkernelOriginMatches(r *http.Request) bool {
+	return requestOriginMatches(r, r.Header.Get("Origin"))
 }
 
 // unkernelNetworkReasons are the 403 texts of /api/unkernel/wisp; their keys are the reason codes of
 // /api/unkernel/status.
 var unkernelNetworkReasons = map[string]string{
 	"off":     "The browser Linux has no network: unkernel.enabled or unkernel.network.enabled is off in the AuraGo configuration.",
-	"login":   "AuraGo's login is off, so the browser Linux's network works only in a browser on the AuraGo computer itself.",
+	"login":   "With AuraGo's login off, the browser Linux's network needs a direct localhost connection.",
 	"session": "The AuraGo session is not valid.",
 	"token":   "The browser Linux's network takes the page's session, not a token.",
 }
@@ -105,7 +110,7 @@ var unkernelNetworkReasons = map[string]string{
 // /api/unkernel/status ("network" is only a status reason, the bridge itself does not refuse for it).
 var unkernelBridgeReasons = map[string]string{
 	"off":     "AuraGo agent access to the browser Linux is switched off (unkernel.enabled or unkernel.agent_access).",
-	"login":   "AuraGo's login is off, so the agent bridge of the browser Linux works only in a browser on the AuraGo computer itself.",
+	"login":   "With AuraGo's login off, the browser Linux's agent bridge needs a direct localhost connection.",
 	"session": "The AuraGo session is not valid.",
 	"token":   "The agent bridge of the browser Linux takes the page's session, not a token.",
 }
@@ -115,7 +120,7 @@ var unkernelBridgeReasons = map[string]string{
 //   - unkernel.enabled and the part's switch on;
 //   - no bearer token (only the page uses it);
 //   - with login on, a valid session;
-//   - with login off, only a browser on the AuraGo computer itself (loopback, after the trusted-proxy rules).
+//   - with login off, a direct loopback connection to a loopback authority.
 func unkernelBrowserRefusal(cfg *config.Config, r *http.Request, partOn bool) string {
 	if cfg == nil || !cfg.Unkernel.Enabled || !partOn {
 		return "off"
@@ -124,7 +129,7 @@ func unkernelBrowserRefusal(cfg *config.Config, r *http.Request, partOn bool) st
 		return "token"
 	}
 	if !cfg.Auth.Enabled {
-		if ip := net.ParseIP(ClientIP(r, cfg.Server.HTTPS.BehindProxy)); ip == nil || !ip.IsLoopback() {
+		if cfg.Server.HTTPS.BehindProxy || r.Context().Value(forwardingHeadersContextKey{}) == true || !unkernelLoopbackRequest(r) {
 			return "login"
 		}
 		return ""
@@ -133,6 +138,15 @@ func unkernelBrowserRefusal(cfg *config.Config, r *http.Request, partOn bool) st
 		return "session"
 	}
 	return ""
+}
+
+func unkernelLoopbackRequest(r *http.Request) bool {
+	if !net.ParseIP(remoteIP(r.RemoteAddr)).IsLoopback() || !validRequestAuthority(r.Host) {
+		return false
+	}
+	authority, _ := url.Parse("http://" + r.Host)
+	host := authority.Hostname()
+	return strings.EqualFold(host, "localhost") || net.ParseIP(host).IsLoopback()
 }
 
 // unkernelNetworkRefusal says why r may not use the guest network now, or "".
@@ -157,7 +171,7 @@ func (s *Server) unkernelPrincipal(r *http.Request) string {
 	return "local"
 }
 
-// unkernelDialPolicy builds the dial policy from the current config, so Config UI changes apply to new streams.
+// unkernelDialPolicy builds the policy used to admit streams and revoke open LAN streams.
 func (s *Server) unkernelDialPolicy() *unkernel.DialPolicy {
 	cfg := s.ConfigSnapshot()
 	if cfg == nil {

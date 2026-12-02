@@ -94,10 +94,10 @@ index 0000000..aa46567
 +}
 diff --git a/web/src/aurago/bridge.ts b/web/src/aurago/bridge.ts
 new file mode 100644
-index 0000000..dbb6c8d
+index 0000000..c5267a7
 --- /dev/null
 +++ b/web/src/aurago/bridge.ts
-@@ -0,0 +1,301 @@
+@@ -0,0 +1,302 @@
 +// SPDX-License-Identifier: MIT
 +// Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
 +// AuraGo: the bridge from AuraGo's agent to this Linux. The page connects a WebSocket to AuraGo
@@ -231,6 +231,7 @@ index 0000000..dbb6c8d
 +	const asRoot = args.as_root === true;
 +	addEntry(newEntry(id, op, clip((op === "exec" ? str(args.command) : str(args.path)) ?? ""), asRoot));
 +	const now = $.get();
++	if (now.connection !== "active") return refuse(id, "standby", "This browser Linux page is on standby.");
 +	if (!now.agent) return refuse(id, "agent_off", "The switch \"Agent may control\" is off in this browser Linux.");
 +	if (!now.running || !vm) return refuse(id, "not_running", "The Linux is not running.");
 +	if (inflight.has(id) || inflight.size >= MAX_RUNNING) return refuse(id, "failed", `This page already runs ${MAX_RUNNING} agent requests.`);
@@ -401,10 +402,10 @@ index 0000000..dbb6c8d
 +}
 diff --git a/web/src/aurago/guest.ts b/web/src/aurago/guest.ts
 new file mode 100644
-index 0000000..de59058
+index 0000000..7bb7236
 --- /dev/null
 +++ b/web/src/aurago/guest.ts
-@@ -0,0 +1,298 @@
+@@ -0,0 +1,349 @@
 +// SPDX-License-Identifier: MIT
 +// Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
 +// AuraGo: what the AuraGo agent does in this Linux, through the SDK (vm.spawn(), vm.exec()); bridge.ts
@@ -413,11 +414,13 @@ index 0000000..de59058
 +//   first and the last 256 KiB are kept and the middle counted (the program runs on to its end or its time).
 +//   A timeout or a cancel kills the program's whole process group (kwtty makes each program a session leader:
 +//   its pgid is its pid) as root, and the program itself too.
-+// - readFile() / writeFile(): `cat` and `mkdir -p; cat >` through vm.exec(), up to 5 MiB, bytes in and out.
++// - readFile() / writeFile(): read bytes and publish a complete file with rename, up to 5 MiB.
 +import { PtyError, type KernelHandle, type Subprocess } from "../sdk.ts";
 +
 +/** The most of a file the agent may read or write, in bytes. */
 +export const MAX_FILE = 5 * 1024 * 1024;
++// Match the tool's serialized response limit (internal/tools/browser_linux_bridge.go).
++const MAX_TEXT_ANSWER = 8 * 1024 * 1024;
 +/** What is kept at the start and at the end of each of an exec's streams, in bytes. */
 +export const KEEP = 256 * 1024;
 +/** How long a file operation may take, in ms. */
@@ -664,9 +667,9 @@ index 0000000..de59058
 +		if (r.exitCode !== 0) throw new GuestError("failed", decodeText(r.stderr).trim() || `cat ended with ${r.exitCode ?? "a signal"}`);
 +		try {
 +			const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(r.stdout);
-+			// A C0 control byte (other than tab, newline, return) becomes six characters in JSON: such a file goes as base64,
-+			// so one frame stays far below the 16 MiB the hub reads.
-+			if (!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text)) return { path, size: r.stdout.length, content: text };
++			const result = { path, size: r.stdout.length, content: text };
++			if (!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text) &&
++				new TextEncoder().encode(JSON.stringify(result)).length <= MAX_TEXT_ANSWER) return result;
 +		} catch {
 +			// not UTF-8: base64 below
 +		}
@@ -683,7 +686,46 @@ index 0000000..de59058
 +	bytes: number;
 +}
 +
-+/** Write a file (its directory is made first). */
++const WRITE_PATH = [
++	"set -eu",
++	'target=$1',
++	'if [ -L "$target" ]; then',
++	'    resolved=$(realpath -- "$target" && printf .)',
++	'    target=${resolved%??}',
++	'    [ -f "$target" ] || { echo "The link must point to a regular file." >&2; exit 1; }',
++	'fi',
++	'case "$target" in /*) ;; *) target=./"$target";; esac',
++	'printf "%s" "$target"',
++].join("\n");
++
++const WRITE_FILE = [
++	"set -eu",
++	'target=$1 temp=$2 size=$3',
++	'original_mask=$(umask)',
++	'umask 077',
++	'mkdir -p -- "${temp%/*}"',
++	'set -C',
++	'exec 3>"$temp"',
++	'trap \'rm -f -- "$temp"\' EXIT',
++	'cat >&3',
++	'exec 3>&-',
++	'[ "$(stat -c %s -- "$temp")" = "$size" ] || { echo "The write did not receive all the bytes." >&2; exit 1; }',
++	'if [ -L "$target" ] || { [ -e "$target" ] && [ ! -f "$target" ]; }; then',
++	'    echo "The destination must be a regular file." >&2',
++	'    exit 1',
++	'fi',
++	'if [ -f "$target" ]; then',
++	'    [ -w "$target" ] || { echo "The destination is not writable." >&2; exit 1; }',
++	'    owner=$(stat -c %u:%g -- "$target")',
++	'    if [ "$(stat -c %u:%g -- "$temp")" != "$owner" ]; then chown -- "$owner" "$temp"; fi',
++	'    chmod -- "$(stat -c %a -- "$target")" "$temp"',
++	'else',
++	'    chmod -- "$(printf "%o" "$((0666 & ~original_mask))")" "$temp"',
++	'fi',
++	'mv -fT -- "$temp" "$target"',
++].join("\n");
++
++/** Stage the file beside its destination and publish it only after the whole write. */
 +export async function writeFile(vm: KernelHandle, path: string, base64: string, asRoot: boolean, signal: AbortSignal): Promise<WriteResult> {
 +	// Base64 of 5 MiB is 4/3 as long (plus padding): refuse a longer text before it is decoded.
 +	if (base64.length > Math.ceil((MAX_FILE * 4) / 3) + 4) throw new GuestError("too_large", "the content is larger than 5 MiB");
@@ -691,16 +733,26 @@ index 0000000..de59058
 +	if (!bytes) throw new GuestError("bad_request", "content_base64 is not valid base64");
 +	if (bytes.length > MAX_FILE) throw new GuestError("too_large", "the content is larger than 5 MiB");
 +	const d = withDeadline(signal, FILE_TIMEOUT_MS);
++	const identity = asRoot ? { user: "root" } : {};
++	let temp = "";
 +	try {
-+		const r = await vm.exec("/bin/sh", ["-c", 'mkdir -p -- "$(dirname -- "$1")" && cat > "$1"', "sh", path], {
-+			input: bytes, signal: d.signal, ...(asRoot ? { user: "root" } : {}),
-+		});
++		const resolved = await vm.exec("/bin/sh", ["-c", WRITE_PATH, "sh", path], { signal: d.signal, ...identity });
++		if (resolved.exitCode !== 0 || !resolved.stdout) throw new GuestError("failed", resolved.stderr.trim() || "Could not resolve the destination.");
++		const target = resolved.stdout;
++		const suffix = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
++		temp = target.slice(0, target.lastIndexOf("/") + 1) + ".aurago-write-" + suffix;
++		const r = await vm.exec("/bin/sh", ["-c", WRITE_FILE, "sh", target, temp, String(bytes.length)], { input: bytes, signal: d.signal, ...identity });
 +		if (r.exitCode !== 0) throw new GuestError("failed", r.stderr.trim() || `the shell ended with ${r.exitCode ?? "a signal"}`);
++		temp = "";
 +		return { path, bytes: bytes.length };
 +	} catch (e) {
++		if (e instanceof PtyError && e.code === "ABORTED") {
++			throw new GuestError("cancelled", d.expired() ? "timed out while writing the file" : "cancelled");
++		}
 +		throw execFailure(e, d, "the file");
 +	} finally {
 +		d.done();
++		if (temp) await vm.exec("rm", ["-f", "--", temp], { timeout: 2000, ...identity }).catch(() => {});
 +	}
 +}
 diff --git a/web/src/aurago/log.ts b/web/src/aurago/log.ts

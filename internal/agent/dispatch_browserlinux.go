@@ -5,11 +5,50 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"strings"
+	"sync"
 
 	"aurago/internal/config"
 	"aurago/internal/tools"
+	"aurago/internal/unkernel"
 )
+
+type browserLinuxRunBinding struct {
+	mu     sync.Mutex
+	target unkernel.BridgeTarget
+}
+
+// Bind only when the call can proceed to approval. Discovery and policy previews never select a guest.
+func bindBrowserLinuxTarget(dc *DispatchContext, operation string) *ToolDispatchResult {
+	var zero unkernel.BridgeTarget
+	if run := dc.browserLinuxRun; run != nil {
+		run.mu.Lock()
+		defer run.mu.Unlock()
+	}
+	status := tools.BrowserLinuxPageStatus()
+	if dc.browserLinuxTarget == zero {
+		if run := dc.browserLinuxRun; run != nil {
+			if run.target == zero {
+				run.target = status.Target
+			}
+			dc.browserLinuxTarget = run.target
+		} else {
+			dc.browserLinuxTarget = status.Target
+		}
+	}
+	if dc.browserLinuxTarget != status.Target {
+		return actionPolicyRefusal("browser_linux_target_changed", "The selected browser Linux page changed. Start a new agent run to select the current page.", ToolResultDenied)
+	}
+	if dc.browserLinuxTarget == zero && operation != "status" {
+		return actionPolicyRefusal("browser_linux_not_open", "The browser Linux is not open. Open Linux (unkernel) in the AuraGo desktop.", ToolResultNeedsSetup)
+	}
+	if dc.browserLinuxTarget != zero && dc.browserLinuxLabel == "" {
+		dc.browserLinuxLabel = fmt.Sprintf("%s / %s (%s)", status.Distro, status.Mode, status.Target.PageID)
+	}
+	return nil
+}
 
 // browserLinuxConfigEnabled is the configuration gate of the browser_linux tool. The guest
 // shares one Wisp connection for the agent and the user, so while the guest network is on
@@ -106,6 +145,9 @@ func dispatchBrowserLinux(ctx context.Context, tc ToolCall, dc *DispatchContext)
 	if req.Operation == "" {
 		req.Operation = tc.Operation
 	}
-	out, _ := tools.ExecuteBrowserLinux(ctx, req)
+	out, err := tools.ExecuteBrowserLinuxForTarget(ctx, dc.browserLinuxTarget, req)
+	if errors.Is(err, unkernel.ErrOutcomeUnknown) {
+		setToolOutcome(ctx, ToolResultUnknown)
+	}
 	return externalToolOutput(ctx, out)
 }

@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"aurago/internal/security"
+	"aurago/internal/unkernel"
 )
 
 const actionApprovalTTL = 10 * time.Minute
@@ -39,8 +40,14 @@ type approvedActionKey struct{}
 type actionPreviewKey struct{}
 type approvedActionGrant struct {
 	SessionID, ArgumentsHash string
+	browserLinuxTarget       unkernel.BridgeTarget
 	ExpiresAt                time.Time
 	now                      func() time.Time
+}
+
+func (g approvedActionGrant) matches(action ActionDescriptor, dc *DispatchContext) bool {
+	return g.SessionID == dc.SessionID && g.ArgumentsHash == action.ArgumentsHash &&
+		(action.Tool != "browser_linux" || g.browserLinuxTarget == dc.browserLinuxTarget)
 }
 
 func (g approvedActionGrant) expired() bool {
@@ -143,6 +150,9 @@ func (m *actionApprovalManager) request(tc ToolCall, dc *DispatchContext, action
 	if note := untrustedReadsNote(dc.SessionID); note != "" {
 		preview[approvalUntrustedReadsKey] = note
 	}
+	if action.Tool == "browser_linux" {
+		preview["_browser_linux_target"] = dc.browserLinuxLabel
+	}
 	previewBytes, _ := json.MarshalIndent(preview, "", "  ")
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -151,7 +161,8 @@ func (m *actionApprovalManager) request(tc ToolCall, dc *DispatchContext, action
 	for _, existing := range m.entries {
 		if existing.view.SessionID == dc.SessionID {
 			count++
-			if existing.view.State == "pending" && existing.view.Action.ArgumentsHash == action.ArgumentsHash {
+			if existing.view.State == "pending" && existing.view.Action.ArgumentsHash == action.ArgumentsHash &&
+				(action.Tool != "browser_linux" || existing.dc.browserLinuxTarget == dc.browserLinuxTarget) {
 				if copiedSpan {
 					return approvalRequiredMessage(existing.view, copiedSpanApprovalMessage)
 				}
@@ -326,14 +337,14 @@ func DecideActionApproval(ctx context.Context, sessionID, id, decision string) (
 	}
 	local := item.dc
 	local.actionLedger, local.actionEvent = item.ledger, &accepted
-	grant := approvedActionGrant{SessionID: sessionID, ArgumentsHash: item.view.Action.ArgumentsHash, ExpiresAt: item.view.ExpiresAt, now: m.now}
+	grant := approvedActionGrant{SessionID: sessionID, ArgumentsHash: item.view.Action.ArgumentsHash, browserLinuxTarget: local.browserLinuxTarget, ExpiresAt: item.view.ExpiresAt, now: m.now}
 	runCtx = context.WithValue(runCtx, approvedActionKey{}, grant)
 	result := DispatchToolCallResult(runCtx, &item.call, &local, local.UserContext)
 	state := AgentActionStateSucceeded
-	if runCtx.Err() != nil {
-		state = AgentActionStateCancelled
-	} else if result.Status == ToolResultUnknown {
+	if result.Status == ToolResultUnknown {
 		state = AgentActionStateUnknown
+	} else if runCtx.Err() != nil {
+		state = AgentActionStateCancelled
 	} else if result.IsError {
 		state = AgentActionStateBlocked
 	}

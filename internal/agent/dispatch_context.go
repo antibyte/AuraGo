@@ -15,6 +15,7 @@ import (
 	"aurago/internal/services"
 	"aurago/internal/sqlconnections"
 	"aurago/internal/tools"
+	"aurago/internal/unkernel"
 	"aurago/internal/vaultprompt"
 	"aurago/internal/webhooks"
 )
@@ -34,6 +35,9 @@ type DispatchContext struct {
 	Ctx                  context.Context // Per-call owner; populated only on a local dispatch copy.
 	actionLedger         *agentActionLedger
 	actionEvent          *AgentActionEvent
+	browserLinuxRun      *browserLinuxRunBinding
+	browserLinuxTarget   unkernel.BridgeTarget
+	browserLinuxLabel    string
 	CodeGraph            *codegraph.Manager
 	CodeProject          codegraph.Project
 	WriteTargets         *services.WriteTargets

@@ -227,3 +227,82 @@ func TestWispClosesWhenTheGateCloses(t *testing.T) {
 		return
 	}
 }
+
+func TestWispRevokesAnOpenLANStream(t *testing.T) {
+	var policy atomic.Pointer[DialPolicy]
+	own := func() []netip.Addr { return nil }
+	policy.Store(&DialPolicy{AllowLAN: true, AllowedHosts: []string{"192.168.10.0/24"}, OwnAddrs: own})
+	srv := httptest.NewServer(NewWispHandler(WispOptions{
+		Allowed:     func(*http.Request) error { return nil },
+		Principal:   func(*http.Request) string { return "test" },
+		CheckOrigin: func(*http.Request) bool { return true },
+		Policy:      policy.Load,
+		Dial: func(context.Context, string) (net.Conn, error) {
+			client, peer := net.Pipe()
+			go func() {
+				defer peer.Close()
+				_, _ = io.Copy(peer, peer)
+			}()
+			return client, nil
+		},
+	}))
+	defer srv.Close()
+	c := dialWisp(t, &wispTestServer{url: "ws" + strings.TrimPrefix(srv.URL, "http")})
+	sendWisp(t, c, connectPacket(1, wispStreamTCP, "192.168.10.2", 443))
+	sendWisp(t, c, connectPacket(2, wispStreamTCP, "8.8.8.8", 443))
+	echo := func(id uint32) {
+		t.Helper()
+		sendWisp(t, c, encodeWispPacket(wispData, id, []byte("echo")))
+		if p := readWisp(t, c); p.Type != wispData || p.Stream != id || string(p.Payload) != "echo" {
+			t.Fatalf("stream %d reply = %+v", id, p)
+		}
+	}
+	echo(1)
+	echo(2)
+	policy.Store(&DialPolicy{AllowLAN: true, AllowedHosts: []string{"192.168.11.0/24"}, OwnAddrs: own})
+	if p := readWisp(t, c); p.Type != wispClose || p.Stream != 1 || string(p.Payload) != string([]byte{wispCloseBlocked}) {
+		t.Fatalf("LAN revocation = %+v", p)
+	}
+	echo(2)
+}
+
+func TestWispClosedDialKeepsItsSlotUntilItUnwinds(t *testing.T) {
+	entered, cancelled, release := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	h := &wispHandler{opts: WispOptions{
+		Policy: func() *DialPolicy { return &DialPolicy{OwnAddrs: func() []netip.Addr { return nil }} },
+		Dial: func(ctx context.Context, _ string) (net.Conn, error) {
+			close(entered)
+			<-ctx.Done()
+			close(cancelled)
+			<-release
+			return nil, ctx.Err()
+		},
+	}}
+	defer close(release)
+	s := newWispSession(h, nil, httptest.NewRequest(http.MethodGet, "/", nil))
+	p, err := parseWispPacket(connectPacket(1, wispStreamTCP, "8.8.8.8", 443))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.connect(p)
+	select {
+	case <-entered:
+	case <-time.After(time.Second):
+		t.Fatal("dial did not start")
+	}
+	s.mu.Lock()
+	first := s.streams[1]
+	s.mu.Unlock()
+	s.closeStream(first, 0, false)
+	select {
+	case <-cancelled:
+	case <-time.After(time.Second):
+		t.Fatal("closing the stream did not cancel its dial")
+	}
+	s.mu.Lock()
+	slots := s.slots
+	s.mu.Unlock()
+	if slots != 1 {
+		t.Fatalf("slots while the cancelled dial is unwinding = %d, want 1", slots)
+	}
+}

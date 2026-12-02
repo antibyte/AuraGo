@@ -28,7 +28,7 @@ type fakeBrowserLinux struct {
 
 func (f *fakeBrowserLinux) Status() unkernel.PageStatus { return f.status }
 
-func (f *fakeBrowserLinux) Do(_ context.Context, op string, args any, timeout time.Duration) (json.RawMessage, error) {
+func (f *fakeBrowserLinux) DoForTarget(_ context.Context, _ unkernel.BridgeTarget, op string, args any, timeout time.Duration) (json.RawMessage, error) {
 	raw, _ := json.Marshal(args)
 	f.calls = append(f.calls, fakeBrowserLinuxCall{op, string(raw), timeout})
 	return f.result, f.err
@@ -131,7 +131,8 @@ func TestBrowserLinuxErrorSentences(t *testing.T) {
 		{"agent off", unkernel.ErrAgentOff, "The switch \"Agent may control\" is off in the browser Linux. Ask the user to turn it on in the AuraGo applet of the Linux's top bar."},
 		{"not running", unkernel.ErrNotRunning, "The Linux in the browser is not running (it is stopped or still starting). Ask the user to start it."},
 		{"busy", unkernel.ErrBusy, "The browser Linux is already running 4 agent requests. Wait for them to finish."},
-		{"replaced", unkernel.ErrPageReplaced, "Another browser Linux page took over during the request. Repeat it if it is still needed."},
+		{"replaced", unkernel.ErrPageReplaced, browserLinuxReplaced},
+		{"uncertain mutation", errors.Join(unkernel.ErrOutcomeUnknown, unkernel.ErrPageReplaced), "The browser Linux may have executed the action. Check the original guest before trying again."},
 		{"gone", unkernel.ErrPageGone, "The browser Linux page closed during the request."},
 		{"timeout", unkernel.ErrTimeout, "The browser Linux did not answer in time; the request was cancelled."},
 		{"too large", unkernel.ErrTooLarge, "The request or its answer is larger than the browser Linux allows (5 MiB per file)."},

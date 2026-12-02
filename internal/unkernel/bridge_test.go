@@ -193,6 +193,53 @@ func TestBridgeNoPage(t *testing.T) {
 	}
 }
 
+func TestBridgeDiscardsRequestsThatLoseTheirActivation(t *testing.T) {
+	h := NewHub(nil)
+	connect := func(id string) *bridgeConn {
+		c := &bridgeConn{wake: make(chan struct{}, 1), pending: map[string]*bridgePending{}}
+		h.register(c, &bridgeIn{Page: id, Running: true, Agent: true})
+		return c
+	}
+	first := connect("0000000000000001")
+	target := h.Status().Target
+	frame, _ := h.nextFrame(first)
+	if string(frame.data) != string(activeFrame) {
+		t.Fatalf("first frame was %q", frame.data)
+	}
+	for _, queued := range []bool{false, true} {
+		c, id, pending, err := h.begin(t.Context(), target, "write_file")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if queued {
+			h.enqueueRequest(c, id, []byte(`{"type":"request"}`))
+		}
+		second := connect("0000000000000002")
+		if !queued {
+			h.enqueueRequest(c, id, []byte(`{"type":"request"}`))
+		}
+		if got := (<-pending.answer).err; !errors.Is(got, ErrPageReplaced) || errors.Is(got, ErrOutcomeUnknown) {
+			t.Fatalf("unsent operation = %v", got)
+		}
+		frame, _ = h.nextFrame(first)
+		if string(frame.data) != string(standbyFrame) {
+			t.Fatalf("first page received %q after takeover", frame.data)
+		}
+		if frame, _ = h.nextFrame(first); frame.data != nil {
+			t.Fatalf("first page received a stale frame %q", frame.data)
+		}
+		h.remove(second)
+		frame, _ = h.nextFrame(first)
+		if string(frame.data) != string(activeFrame) {
+			t.Fatalf("return to first page = %q", frame.data)
+		}
+		if _, err := h.DoForTarget(t.Context(), target, "write_file", nil, time.Second); !errors.Is(err, ErrPageReplaced) {
+			t.Fatalf("old activation accepted after return: %v", err)
+		}
+		target = h.Status().Target
+	}
+}
+
 func TestBridgeRoundTripAndPageErrors(t *testing.T) {
 	ts := startBridge(t)
 	page := dialBridge(t, ts)
@@ -274,8 +321,8 @@ func TestBridgeNewestPageWinsAndSurvivorsTakeOver(t *testing.T) {
 	if cancel := a.expect("cancel"); cancel["id"] != req["id"] {
 		t.Fatalf("cancel = %v, want id %v", cancel, req["id"])
 	}
-	if got := await(t, res); !errors.Is(got.err, ErrPageReplaced) {
-		t.Fatalf("pending Do = %v, want ErrPageReplaced", got.err)
+	if got := await(t, res); !errors.Is(got.err, ErrPageReplaced) || !errors.Is(got.err, ErrOutcomeUnknown) {
+		t.Fatalf("sent mutation = %v, want an unknown outcome after replacement", got.err)
 	}
 
 	// The old page reconnects with its page id: it keeps its old rank and stays in standby.

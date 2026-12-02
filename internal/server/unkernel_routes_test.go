@@ -144,6 +144,7 @@ func TestUnkernelStatusReportsTheNetworkGate(t *testing.T) {
 		{"login off, local", false, true, "127.0.0.1:5000", nil, false, ""},
 	} {
 		req := httptest.NewRequest(http.MethodGet, "/api/unkernel/status", nil)
+		req.Host = "localhost"
 		req.RemoteAddr = tc.remote
 		if tc.cookie != nil {
 			req.AddCookie(tc.cookie)
@@ -204,6 +205,7 @@ func TestUnkernelStatusReportsTheAgentGateAndLanguage(t *testing.T) {
 		s.Cfg.Unkernel.AgentAccess, s.Cfg.Agent.AllowNetworkRequests = tc.agent, tc.send
 		s.Cfg.Server.UILanguage = "Deutsch"
 		req := httptest.NewRequest(http.MethodGet, "/api/unkernel/status", nil)
+		req.Host = "localhost"
 		req.RemoteAddr = tc.remote
 		if tc.bearer {
 			req.Header.Set("Authorization", "Bearer some-token")
@@ -213,6 +215,94 @@ func TestUnkernelStatusReportsTheAgentGateAndLanguage(t *testing.T) {
 		got := decodeUnkernelStatus(t, rec)
 		if rec.Code != http.StatusOK || got.AgentReason != tc.reason || got.Agent != (tc.reason == "") || got.Lang != "de" {
 			t.Errorf("%s: %d %s", tc.name, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+func TestUnkernelLoginOffRequiresDirectLoopback(t *testing.T) {
+	for _, tt := range []struct {
+		name, host, peer, forwarded string
+		proxy, allowed              bool
+	}{
+		{name: "IPv4", host: "localhost:8080", peer: "127.0.0.1:5000", allowed: true},
+		{name: "IPv6", host: "[::1]:8080", peer: "[::1]:5000", allowed: true},
+		{name: "remote peer", host: "localhost", peer: "192.0.2.3:5000"},
+		{name: "remote authority", host: "aurago.example", peer: "127.0.0.1:5000"},
+		{name: "forwarding stripped", host: "localhost", peer: "127.0.0.1:5000", forwarded: "invalid"},
+		{name: "proxy without forwarding", host: "localhost", peer: "127.0.0.1:5000", proxy: true},
+		{name: "proxy with loopback forwarding", host: "localhost", peer: "127.0.0.1:5000", forwarded: "127.0.0.1", proxy: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			s := unkernelNetworkServer(false, true)
+			s.Cfg.Server.HTTPS.BehindProxy = tt.proxy
+			s.Cfg.Server.HTTPS.TrustedProxyCIDRs = []string{"127.0.0.1"}
+			mux := http.NewServeMux()
+			mux.HandleFunc("/api/unkernel/status", s.handleUnkernelStatus)
+			mux.Handle("/api/unkernel/wisp", s.unkernelWispHandler())
+			mux.Handle("/api/unkernel/bridge", s.unkernelBridgeHandler(s.unkernelBridgeHub()))
+			handler := trustedProxyMiddleware(s, mux)
+			for _, route := range []string{"status", "wisp", "bridge"} {
+				req := httptest.NewRequest(http.MethodGet, "/api/unkernel/"+route, nil)
+				req.Host, req.RemoteAddr = tt.host, tt.peer
+				if tt.forwarded != "" {
+					req.Header.Set("X-Forwarded-For", tt.forwarded)
+				}
+				rec := httptest.NewRecorder()
+				handler.ServeHTTP(rec, req)
+				if route == "status" {
+					status := decodeUnkernelStatus(t, rec)
+					if status.Network != tt.allowed || status.Agent != tt.allowed || !tt.allowed && (status.Reason != "login" || status.AgentReason != "login") {
+						t.Errorf("status = %+v, allowed = %v", status, tt.allowed)
+					}
+					continue
+				}
+				want := http.StatusForbidden
+				if tt.allowed {
+					want = http.StatusBadRequest // the request passed the gate and reached the upgrade check
+				}
+				if rec.Code != want {
+					t.Errorf("%s returned %d, want %d", route, rec.Code, want)
+				}
+			}
+		})
+	}
+}
+
+func TestUnkernelProxyWebSocketsRequireSessionAndBrowserOrigin(t *testing.T) {
+	s := unkernelNetworkServer(true, true)
+	s.Cfg.Server.HTTPS.BehindProxy = true
+	s.Cfg.Server.HTTPS.TrustedProxyCIDRs = []string{"127.0.0.1"}
+	mux := http.NewServeMux()
+	mux.Handle("/api/unkernel/wisp", s.unkernelWispHandler())
+	mux.Handle("/api/unkernel/bridge", s.unkernelBridgeHandler(s.unkernelBridgeHub()))
+	srv := httptest.NewServer(trustedProxyMiddleware(s, mux))
+	defer srv.Close()
+	for _, route := range []string{"wisp", "bridge"} {
+		endpoint := "ws" + strings.TrimPrefix(srv.URL, "http") + "/api/unkernel/" + route
+		for _, tt := range []struct {
+			origin  string
+			session bool
+			want    int
+		}{
+			{"https://aurago.example", true, http.StatusSwitchingProtocols},
+			{"https://aurago.example", false, http.StatusForbidden},
+			{"http://aurago.example", true, http.StatusForbidden},
+		} {
+			h := http.Header{}
+			h.Set("Origin", tt.origin)
+			h.Set("X-Forwarded-Host", "aurago.example")
+			h.Set("X-Forwarded-Proto", "https")
+			if tt.session {
+				h.Set("Cookie", (&http.Cookie{Name: sessionCookieName, Value: createSessionValue(unkernelTestSecret, time.Now().Add(time.Hour))}).String())
+			}
+			conn, response, err := websocket.DefaultDialer.Dial(endpoint, h)
+			if conn != nil {
+				_ = conn.Close()
+			}
+			if response == nil || response.StatusCode != tt.want {
+				t.Fatalf("%s origin %s session=%t: response=%v err=%v", route, tt.origin, tt.session, response, err)
+			}
+			_ = response.Body.Close()
 		}
 	}
 }

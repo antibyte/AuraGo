@@ -47,7 +47,7 @@ type WispOptions struct {
 	Principal func(r *http.Request) string
 	// CheckOrigin refuses cross-site WebSocket handshakes.
 	CheckOrigin func(r *http.Request) bool
-	// Policy returns the current dial policy; it is read once per CONNECT, so Config UI changes apply to new streams.
+	// Policy returns the current policy for new destinations and connected LAN streams.
 	Policy func() *DialPolicy
 	Logger *slog.Logger
 	// Dial connects to a checked address ("ip:port"); nil uses a net.Dialer.
@@ -138,20 +138,29 @@ type wispSession struct {
 	ctx       context.Context
 	cancel    context.CancelFunc
 	writeMu   sync.Mutex
-	mu        sync.Mutex // streams and buffered
+	mu        sync.Mutex // streams, slots and buffered
 	streams   map[uint32]*wispStream
+	slots     int // includes a closed stream until its dial has unwound
 	buffered  int
 	closeOnce sync.Once
 }
 
 type wispStream struct {
 	id     uint32
+	ctx    context.Context
+	cancel context.CancelFunc
 	queue  chan []byte
 	done   chan struct{}
-	once   sync.Once
 	connMu sync.Mutex
 	conn   net.Conn
-	active atomic.Int64 // unix nanoseconds of the last data either way
+	lan    wispLANDestination // guarded by connMu; zero for other destinations
+	active atomic.Int64       // unix nanoseconds of the last data either way
+}
+
+type wispLANDestination struct {
+	addr netip.Addr
+	host string
+	port uint16
 }
 
 func newWispSession(h *wispHandler, conn *websocket.Conn, r *http.Request) *wispSession {
@@ -190,7 +199,10 @@ func (s *wispSession) run() {
 		case wispData:
 			s.data(p)
 		case wispClose:
-			s.closeStream(p.Stream, 0, false)
+			s.mu.Lock()
+			st := s.streams[p.Stream]
+			s.mu.Unlock()
+			s.closeStream(st, 0, false)
 		}
 	}
 }
@@ -209,6 +221,7 @@ func (s *wispSession) watch() {
 				s.closeWith(websocket.ClosePolicyViolation, "the guest network was switched off")
 				return
 			}
+			s.revokeLANStreams()
 			if now.Sub(lastPing) >= wispPingInterval {
 				lastPing = now
 				if s.conn.WriteControl(websocket.PingMessage, nil, now.Add(wispWriteTimeout)) != nil {
@@ -228,47 +241,67 @@ func (s *wispSession) connect(p wispPacket) {
 		return
 	}
 	s.mu.Lock()
-	if _, taken := s.streams[p.Stream]; taken {
+	if previous := s.streams[p.Stream]; previous != nil {
 		s.mu.Unlock()
-		s.closeStream(p.Stream, wispCloseInvalid, true)
+		s.closeStream(previous, wispCloseInvalid, true)
 		return
 	}
-	if len(s.streams) >= wispMaxStreams {
+	if s.slots >= wispMaxStreams {
 		s.mu.Unlock()
 		_ = s.write(wispClosePacket(p.Stream, wispCloseThrottled))
 		return
 	}
-	st := &wispStream{id: p.Stream, queue: make(chan []byte, wispQueue), done: make(chan struct{})}
+	ctx, cancel := context.WithCancel(s.ctx)
+	st := &wispStream{id: p.Stream, ctx: ctx, cancel: cancel, queue: make(chan []byte, wispQueue), done: make(chan struct{})}
 	st.touch()
 	s.streams[p.Stream] = st
+	s.slots++
 	s.mu.Unlock()
 	go s.dial(st, info)
 }
 
 // dial resolves and checks the destination, connects, then copies both ways until the stream ends.
 func (s *wispSession) dial(st *wispStream, info wispConnectInfo) {
-	ctx, cancel := context.WithTimeout(s.ctx, wispDialTimeout)
+	defer func() {
+		s.mu.Lock()
+		s.slots--
+		s.mu.Unlock()
+	}()
+	ctx, cancel := context.WithTimeout(st.ctx, wispDialTimeout)
 	defer cancel()
 	addrs, reason := s.h.opts.Policy().destinations(ctx, info.Host, info.Port)
 	if reason != 0 {
 		if reason == wispCloseBlocked {
 			s.h.logger.Debug("[unkernel] guest connection blocked by policy", "host", info.Host, "port", info.Port)
 		}
-		s.closeStream(st.id, reason, true)
+		s.closeStream(st, reason, true)
 		return
 	}
 	var conn net.Conn
 	var err error
+	var chosen netip.Addr
 	for _, a := range addrs {
 		if conn, err = s.h.opts.Dial(ctx, netip.AddrPortFrom(a, info.Port).String()); err == nil {
+			chosen = a
 			break
 		}
 	}
 	if err != nil {
-		s.closeStream(st.id, dialFailure(ctx, err), true)
+		s.closeStream(st, dialFailure(ctx, err), true)
 		return
 	}
-	if !st.attach(conn) {
+	cancel()
+	var lan wispLANDestination
+	if isLANAddr(chosen) {
+		host, _, _ := wispHost(info.Host)
+		lan = wispLANDestination{addr: chosen, host: host, port: info.Port}
+		if !s.h.opts.Policy().allowed(lan.addr, lan.host, lan.port) {
+			_ = conn.Close()
+			s.closeStream(st, wispCloseBlocked, true)
+			return
+		}
+	}
+	if !st.attach(conn, lan) {
 		_ = conn.Close() // the guest closed the stream while it dialed
 		return
 	}
@@ -306,7 +339,7 @@ func (s *wispSession) toGuest(st *wispStream, conn net.Conn) {
 			if errors.Is(err, io.EOF) {
 				reason = wispCloseVoluntary
 			}
-			s.closeStream(st.id, reason, true)
+			s.closeStream(st, reason, true)
 			return
 		}
 	}
@@ -328,7 +361,7 @@ func (s *wispSession) toDestination(st *wispStream, conn net.Conn) {
 				if errors.As(err, &netErr) && netErr.Timeout() {
 					reason = wispCloseTransfer
 				}
-				s.closeStream(st.id, reason, true)
+				s.closeStream(st, reason, true)
 				return
 			}
 			st.touch()
@@ -356,7 +389,7 @@ func (s *wispSession) data(p wispPacket) {
 	}
 	if s.buffered+len(p.Payload) > wispMaxBuffered {
 		s.mu.Unlock()
-		s.closeStream(p.Stream, wispCloseThrottled, true)
+		s.closeStream(st, wispCloseThrottled, true)
 		return
 	}
 	select {
@@ -366,50 +399,79 @@ func (s *wispSession) data(p wispPacket) {
 		st.touch()
 	default:
 		s.mu.Unlock()
-		s.closeStream(p.Stream, wispCloseThrottled, true) // the client ignored its credit
+		s.closeStream(st, wispCloseThrottled, true) // the client ignored its credit
 	}
 }
 
-// closeStream ends a stream once. It closes the destination, drops what the guest queued and, with notify, tells
-// the client why.
-func (s *wispSession) closeStream(id uint32, reason byte, notify bool) {
-	s.mu.Lock()
-	st := s.streams[id]
-	delete(s.streams, id)
-	s.mu.Unlock()
+// closeStream only ends the current instance of the stream, even if a dial returns after its ID was reused.
+func (s *wispSession) closeStream(st *wispStream, reason byte, notify bool) bool {
 	if st == nil {
-		return
+		return false
 	}
-	st.once.Do(func() {
-		close(st.done)
-		if conn := st.detach(); conn != nil {
-			_ = conn.Close()
+	s.mu.Lock()
+	if s.streams[st.id] != st {
+		s.mu.Unlock()
+		return false
+	}
+	delete(s.streams, st.id)
+	s.mu.Unlock()
+	st.cancel()
+	if conn := st.detach(); conn != nil {
+		_ = conn.Close()
+	}
+	close(st.done)
+	for drained := false; !drained; {
+		select {
+		case data := <-st.queue:
+			s.release(len(data))
+		default:
+			drained = true
 		}
-		for drained := false; !drained; {
-			select {
-			case data := <-st.queue:
-				s.release(len(data))
-			default:
-				drained = true
-			}
+	}
+	if notify {
+		_ = s.write(wispClosePacket(st.id, reason))
+	}
+	return true
+}
+
+func (s *wispSession) revokeLANStreams() {
+	policy := s.h.opts.Policy()
+	var revoked []*wispStream
+	s.mu.Lock()
+	for _, st := range s.streams {
+		st.connMu.Lock()
+		lan := st.lan
+		st.connMu.Unlock()
+		if lan.addr.IsValid() && !policy.allowed(lan.addr, lan.host, lan.port) {
+			revoked = append(revoked, st)
 		}
-		if notify {
-			_ = s.write(wispClosePacket(id, reason))
+	}
+	s.mu.Unlock()
+	// Close the TCP connections before notifying a potentially slow browser.
+	for i := range revoked {
+		if !s.closeStream(revoked[i], 0, false) {
+			revoked[i] = nil
 		}
-	})
+	}
+	for _, st := range revoked {
+		if st != nil && s.write(wispClosePacket(st.id, wispCloseBlocked)) != nil {
+			s.shutdown()
+			return
+		}
+	}
 }
 
 func (s *wispSession) closeIdle(now time.Time) {
-	var idle []uint32
+	var idle []*wispStream
 	s.mu.Lock()
-	for id, st := range s.streams {
+	for _, st := range s.streams {
 		if now.Sub(time.Unix(0, st.active.Load())) > wispIdleTimeout {
-			idle = append(idle, id)
+			idle = append(idle, st)
 		}
 	}
 	s.mu.Unlock()
-	for _, id := range idle {
-		s.closeStream(id, wispCloseTransfer, true)
+	for _, st := range idle {
+		s.closeStream(st, wispCloseTransfer, true)
 	}
 }
 
@@ -443,27 +505,28 @@ func (s *wispSession) shutdown() {
 func (s *wispSession) closeAll() {
 	s.shutdown()
 	s.mu.Lock()
-	ids := make([]uint32, 0, len(s.streams))
-	for id := range s.streams {
-		ids = append(ids, id)
+	streams := make([]*wispStream, 0, len(s.streams))
+	for _, st := range s.streams {
+		streams = append(streams, st)
 	}
 	s.mu.Unlock()
-	for _, id := range ids {
-		s.closeStream(id, 0, false)
+	for _, st := range streams {
+		s.closeStream(st, 0, false)
 	}
 }
 
 func (st *wispStream) touch() { st.active.Store(time.Now().UnixNano()) }
 
 // attach hands the dialed connection to the stream; false when the stream closed meanwhile.
-func (st *wispStream) attach(conn net.Conn) bool {
+func (st *wispStream) attach(conn net.Conn, lan wispLANDestination) bool {
 	st.connMu.Lock()
 	defer st.connMu.Unlock()
 	select {
-	case <-st.done:
+	case <-st.ctx.Done():
 		return false
 	default:
 		st.conn = conn
+		st.lan = lan
 		return true
 	}
 }

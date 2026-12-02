@@ -589,7 +589,7 @@ func startDispatchedToolAction(ctx context.Context, tc ToolCall, dc *DispatchCon
 	if ctx.Err() != nil {
 		return actionPolicyRefusal("cancelled", "The action was cancelled before execution.", ToolResultCancelled)
 	}
-	if grant, ok := ctx.Value(approvedActionKey{}).(approvedActionGrant); ok && grant.SessionID == dc.SessionID && grant.ArgumentsHash == DescribeAction(tc, dc).ArgumentsHash && grant.expired() {
+	if grant, ok := ctx.Value(approvedActionKey{}).(approvedActionGrant); ok && grant.matches(DescribeAction(tc, dc), dc) && grant.expired() {
 		return actionPolicyRefusal("approval_expired", "The approval expired before execution began. No action was executed.", ToolResultDenied)
 	}
 	if dc.actionLedger == nil || dc.actionEvent == nil || dc.actionEvent.ID == "" || dc.actionEvent.ToolName == "question_user" {

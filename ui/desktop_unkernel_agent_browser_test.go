@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -105,6 +106,38 @@ func TestDesktopUnkernelAgentBridgeBrowser(t *testing.T) {
 	}
 	if got, raw, ok := smokeBrowserLinux(t, tools.BrowserLinuxRequest{Operation: "read_file", Path: "/tmp/aurago-smoke.txt"}); !ok || got["content"] != note || got["size"] != float64(len(note)) {
 		t.Fatalf("read_file = %s", raw)
+	}
+	// Deliver a short input to the guest shell after the staging file is opened.
+	page.MustEval(`()=>{const vm=` + frame + `.KW.vm; const exec=vm.exec;
+		vm.exec=function(file,args,opts){if(args?.[3]==='/tmp/aurago-smoke.txt'&&opts?.input){
+			vm.exec=exec;opts={...opts,input:opts.input.slice(0,-1)};
+		}return exec.call(this,file,args,opts);};
+	}`)
+	if _, raw, ok := smokeBrowserLinux(t, tools.BrowserLinuxRequest{Operation: "write_file", Path: "/tmp/aurago-smoke.txt", Content: "replacement"}); ok || !strings.Contains(raw, "did not receive all the bytes") {
+		t.Fatalf("short write = %.250s", raw)
+	}
+	if got, raw, ok := smokeBrowserLinux(t, tools.BrowserLinuxRequest{Operation: "read_file", Path: "/tmp/aurago-smoke.txt"}); !ok || got["content"] != note {
+		t.Fatalf("original file after the failed write = %.250s", raw)
+	}
+	const link = "/tmp/aurago-smoke.link"
+	if got, raw, ok := smokeBrowserLinux(t, tools.BrowserLinuxRequest{Operation: "exec", Command: "chmod 0640 /tmp/aurago-smoke.txt && ln -s /tmp/aurago-smoke.txt " + link}); !ok || got["exit_code"] != float64(0) {
+		t.Fatalf("prepare a symlink = %.250s", raw)
+	}
+	if _, raw, ok := smokeBrowserLinux(t, tools.BrowserLinuxRequest{Operation: "write_file", Path: link, Content: "updated through link"}); !ok {
+		t.Fatalf("write through a symlink = %.250s", raw)
+	}
+	if got, raw, ok := smokeBrowserLinux(t, tools.BrowserLinuxRequest{Operation: "exec", Command: "test -L " + link + " && test \"$(stat -c %a /tmp/aurago-smoke.txt)\" = 640 && cat /tmp/aurago-smoke.txt"}); !ok || got["exit_code"] != float64(0) || got["stdout"] != "updated through link" {
+		t.Fatalf("replacement through the symlink kept the link and file mode: %.250s", raw)
+	}
+	const fileLimit = 5 << 20
+	escaped := strings.Repeat("\\", fileLimit)
+	if got, raw, ok := smokeBrowserLinux(t, tools.BrowserLinuxRequest{Operation: "write_file", Path: "/tmp/aurago-escaped.txt", Content: escaped}); !ok || got["bytes"] != float64(fileLimit) {
+		t.Fatalf("write the limit file = %.250s", raw)
+	}
+	got, raw, ok = smokeBrowserLinux(t, tools.BrowserLinuxRequest{Operation: "read_file", Path: "/tmp/aurago-escaped.txt"})
+	encoded, _ := got["content_base64"].(string)
+	if !ok || got["size"] != float64(fileLimit) || encoded != base64.StdEncoding.EncodeToString([]byte(escaped)) {
+		t.Fatalf("read the limit file = %.250s (encoded length %d)", raw, len(encoded))
 	}
 
 	// (d) a timeout ends the whole pipeline: nothing of `sleep 300 | cat` stays behind. First prove that the probe

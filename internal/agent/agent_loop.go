@@ -218,6 +218,7 @@ type agentLoopState struct {
 	adaptiveSwaps            map[string]string // swaps the user message allows (adaptiveSwapsForQuery)
 	nativeSchemaSnapshot     *nativeToolSchemaSnapshot
 	turnSnapshot             *turnContextSnapshot
+	browserLinux             browserLinuxRunBinding
 	gameMakerDuplicateBlocks int
 	// toolBatchCalls counts the tool calls of the model response being
 	// executed; their results share the next request (inlineBudgetBasis).
@@ -251,6 +252,7 @@ func (s *agentLoopState) makeDispatchContext(currentLogger *slog.Logger) *Dispat
 		LearningProjectValid: s.runCfg.LearningProjectValid,
 		LearningFingerprint:  s.runCfg.LearningFingerprint,
 		MemoryCorrections:    s.correctionRun(),
+		browserLinuxRun:      &s.browserLinux,
 		ToolDetailFits:       toolDetailBudgetCheck(s.requestBudget, s.req),
 		inlineBasis:          s.inlineBudgetBasis(),
 		discoveryReinjects:   discoveryReinjectsSchemas(s.runCfg, s.useNativeFunctions),

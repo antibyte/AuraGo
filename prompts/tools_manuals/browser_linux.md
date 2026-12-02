@@ -13,8 +13,8 @@ Use `browser_linux` to run a shell command in, or read and write a file of, the 
 
 - `status` asks the server what the page last reported: `page_open`, `mode` (`window` or `tab`), `distro`, `agent_allowed`, `network` and `running`. It makes no round trip to the Linux. Call it first when you are unsure whether the page is open.
 - `exec` runs `command` with `sh -lc` (at most 32 KiB). `cwd` defaults to the user's home, `stdin` is text for the standard input (at most 1 MiB) and `timeout_seconds` is 1 to 600 (default 60). The answer has `exit_code`, `signal`, `timed_out`, `duration_ms`, `stdout_omitted`, `stderr_omitted`, `stderr` and `stdout`.
-- `read_file` answers `path`, `size` and either `content` (text) or `content_base64` (binary). A file may be at most 5 MiB.
-- `write_file` creates the parent directories and replaces the file. Use `content_base64` for binary data. A file may be at most 5 MiB. The answer has `path` and `bytes`.
+- `read_file` answers `path`, `size` and either `content` (text) or `content_base64` (binary or text that exceeds the JSON response limit). A file may be at most 5 MiB.
+- `write_file` creates missing parent directories, stages the data and atomically replaces a regular file. It follows symlinks to regular files, preserving the target's mode and ownership. Use `content_base64` for binary data up to 5 MiB. The answer has `path` and `bytes`.
 
 ```json
 {"action":"browser_linux","operation":"status"}
@@ -41,6 +41,8 @@ Use `browser_linux` to run a shell command in, or read and write a file of, the 
 ```
 
 ## Safety and limits
+
+- The first call with an active page binds the run and its approvals to that guest activation. On a replacement, reconnect or close, tell the user and start a new run to select the current guest. If a command or write may have executed, check the original guest before retrying.
 
 - **Browser only.** Nothing here touches the AuraGo host. If the page is closed, stopped or the switch is off, the tool answers with a sentence that says what the user must do (open the app, start the Linux, switch "Agent may control" on). Relay that sentence; do not retry in a loop. Only the main agent may use this tool; co-agents and A2A peers may not.
 - **Effect at dispatch.** With the default settings (`agent.action_policy.enabled: false`) `exec` and `write_file` run without a prompt; the user sees them live in the page and can switch the agent off there. Always refused: a registered Vault secret written in the arguments, as text, URL-encoded or inside `content_base64` (`egress_secret_refused`), and a private URL after untrusted contact (`possible_exfiltration`). Copying 48 or more characters of earlier isolated output into the arguments asks once even with the policy off, and is refused when nobody is there to answer. With the action policy on, every `exec` and `write_file` asks for approval; calls over 32 KiB cannot be approved and need an allow rule.

@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -89,5 +90,65 @@ func TestDesktopUnkernelBootsAlpineBrowser(t *testing.T) {
 	page.MustWait(`()=>!document.querySelector('.uk-frame')`)
 	if got := page.MustEval(`()=>JSON.stringify(fixtureErrors)`).Str(); got != "[]" {
 		t.Fatalf("desktop errors: %s", got)
+	}
+}
+
+func TestDesktopUnkernelTabHandoffBrowser(t *testing.T) {
+	var network atomic.Bool
+	page := desktopAuditBrowserWith(t, map[string]http.Handler{
+		unkernel.Prefix: unkernel.NewHandler(unkernel.Options{Files: os.DirFS("unkernel")}),
+		"/api/unkernel/status": http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			fmt.Fprintf(w, `{"network":%t,"agent":false,"lang":"en"}`, network.Load())
+		}),
+	}, nil).CancelTimeout().Timeout(3 * time.Minute)
+	const frame = `document.querySelector('.uk-frame')?.contentWindow`
+	const marker = "/data/aurago-handoff-marker"
+	waitWindow := func() {
+		page.MustWait(`()=>{const w=` + frame + `;return w?.KW?.config?.distro?.name==='debian'&&w.document.getElementById('app')?.dataset.state==='running'}`)
+	}
+	page.MustEval(`()=>auditTest.openApp('unkernel')`)
+	waitWindow()
+	created := page.MustEval(`async(path)=>{const r=await `+frame+`.KW.vm.exec('/bin/sh',['-c','mountpoint -q /data && printf marker > "$1" && sync','sh',path],{user:'root'});return r.exitCode}`, marker).Int()
+	if created != 0 {
+		t.Fatal("could not write and sync the marker in the data disk")
+	}
+	page.MustEval(`()=>{window.unkernelFrameBeforePopup=document.querySelector('.uk-frame');window.realPopup=window.open;window.open=()=>null}`)
+	page.MustElement(`.uk-app [data-action="tab"]`).MustClick()
+	if !page.MustEval(`()=>window.unkernelFrameBeforePopup===document.querySelector('.uk-frame')&&!document.querySelector('.uk-hint').hidden`).Bool() {
+		t.Fatal("a blocked popup did not preserve the running iframe")
+	}
+	page.MustEval(`()=>{window.open=window.realPopup}`)
+	for _, enabled := range []bool{true, false} {
+		network.Store(enabled)
+		page.MustElement(`.uk-app [data-action="tab"]`).MustClick()
+		page.MustWait(`()=>!!document.querySelector('.uk-app [data-action="here"]')`)
+		found := false
+		for _, candidate := range page.Browser().MustPages() {
+			if !strings.Contains(candidate.MustInfo().URL, "/unkernel/") {
+				continue
+			}
+			tab := candidate.Timeout(60 * time.Second)
+			tab.MustWait(`()=>window.KW?.vm&&document.getElementById('app')?.dataset.state==='running'`)
+			if got := tab.MustEval(`()=>KW.config.net`).Bool(); got != enabled || !tab.MustEval(`()=>crossOriginIsolated`).Bool() {
+				t.Fatalf("tab network=%v, allowed=%v, url=%s", got, enabled, tab.MustInfo().URL)
+			}
+			if got := tab.MustEval(`async path=>(await KW.vm.exec('cat',[path])).stdout`, marker).Str(); got != "marker" {
+				t.Fatalf("tab marker = %q", got)
+			}
+			if err := tab.Close(); err != nil {
+				t.Fatal(err)
+			}
+			found = true
+			break
+		}
+		if !found {
+			t.Fatal("the standalone unkernel tab was not found")
+		}
+		page.MustElement(`.uk-app [data-action="here"]`).MustClick()
+		waitWindow()
+		if got := page.MustEval(`async path=>(await `+frame+`.KW.vm.exec('cat',[path])).stdout`, marker).Str(); got != "marker" {
+			t.Fatalf("window marker after return = %q", got)
+		}
 	}
 }

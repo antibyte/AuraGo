@@ -24,6 +24,7 @@ const (
 	bridgeMaxPerLogin    = 4
 	bridgeMaxConns       = 8
 	bridgeMaxPages       = 16 // page ids the hub remembers for ranking
+	bridgeMaxQueued      = 16 // request and control frames awaiting the writer
 	bridgePingInterval   = 30 * time.Second
 	bridgeReadTimeout    = 120 * time.Second
 	bridgeHelloTimeout   = 10 * time.Second
@@ -40,26 +41,35 @@ var (
 	bridgeGateInterval = 2 * time.Second
 )
 
+// BridgeTarget identifies one activation of a page on one hub.
+type BridgeTarget struct {
+	hub        *Hub
+	PageID     string
+	Generation uint64
+}
+
 // PageStatus is what the active page last reported (zero value: no page).
 type PageStatus struct {
-	Open         bool      `json:"open"`
-	Mode         string    `json:"mode,omitempty"` // "window" | "tab"
-	Distro       string    `json:"distro,omitempty"`
-	AgentAllowed bool      `json:"agent_allowed"`
-	Network      bool      `json:"network"`
-	Running      bool      `json:"running"`
-	Since        time.Time `json:"since,omitempty"`
+	Target       BridgeTarget `json:"-"`
+	Open         bool         `json:"open"`
+	Mode         string       `json:"mode,omitempty"` // "window" | "tab"
+	Distro       string       `json:"distro,omitempty"`
+	AgentAllowed bool         `json:"agent_allowed"`
+	Network      bool         `json:"network"`
+	Running      bool         `json:"running"`
+	Since        time.Time    `json:"since,omitempty"`
 }
 
 var (
-	ErrNoPage       = errors.New("unkernel: no browser Linux page is open")
-	ErrAgentOff     = errors.New("unkernel: the page's agent switch is off")
-	ErrNotRunning   = errors.New("unkernel: the Linux in the page is not running")
-	ErrBusy         = errors.New("unkernel: too many agent requests at once")
-	ErrPageReplaced = errors.New("unkernel: another browser Linux page took over")
-	ErrPageGone     = errors.New("unkernel: the page closed during the request")
-	ErrTimeout      = errors.New("unkernel: the page did not answer in time")
-	ErrTooLarge     = errors.New("unkernel: the request or answer is too large")
+	ErrNoPage         = errors.New("unkernel: no browser Linux page is open")
+	ErrAgentOff       = errors.New("unkernel: the page's agent switch is off")
+	ErrNotRunning     = errors.New("unkernel: the Linux in the page is not running")
+	ErrBusy           = errors.New("unkernel: too many agent requests at once")
+	ErrPageReplaced   = errors.New("unkernel: another browser Linux page took over")
+	ErrPageGone       = errors.New("unkernel: the page closed during the request")
+	ErrTimeout        = errors.New("unkernel: the page did not answer in time")
+	ErrTooLarge       = errors.New("unkernel: the request or answer is too large")
+	ErrOutcomeUnknown = errors.New("unkernel: the mutation may have executed")
 )
 
 // PageError is an error the page reported (`ok:false`) other than the ones that have a sentinel above.
@@ -74,12 +84,13 @@ func (e *PageError) Error() string {
 type Hub struct {
 	logger *slog.Logger
 
-	mu       sync.Mutex
-	conns    map[*bridgeConn]struct{} // connections that sent their hello
-	active   *bridgeConn
-	pages    []string // page ids in first-hello order, oldest first
-	nextID   uint64
-	helloSeq uint64
+	mu         sync.Mutex
+	conns      map[*bridgeConn]struct{} // connections that sent their hello
+	active     *bridgeConn
+	pages      []string // page ids in first-hello order, oldest first
+	nextID     uint64
+	helloSeq   uint64
+	generation uint64
 }
 
 // NewHub creates an empty hub. The server creates one per process and publishes it to the agent tool.
@@ -96,22 +107,18 @@ type bridgeOutcome struct {
 }
 
 type bridgeConn struct {
-	ws      *websocket.Conn
-	writeMu sync.Mutex // the WebSocket allows one writer at a time
+	ws   *websocket.Conn
+	wake chan struct{}
 
 	// Guarded by Hub.mu.
-	hello   bool
-	page    string
-	seq     uint64
-	status  PageStatus
-	pending map[string]chan bridgeOutcome // buffer 1; deleting the entry is the only place the in-flight count drops
-	closed  bool
-}
-
-// bridgeOut is a list of frames for one connection, sent after the hub lock is released.
-type bridgeOut struct {
-	conn *bridgeConn
-	msgs [][]byte
+	hello    bool
+	page     string
+	seq      uint64
+	status   PageStatus
+	pending  map[string]*bridgePending
+	queue    []bridgeOutbound
+	overflow bool
+	closed   bool
 }
 
 // bridgeIn is any frame the page sends.
@@ -161,14 +168,26 @@ func (h *Hub) Status() PageStatus {
 	if h.active == nil {
 		return PageStatus{}
 	}
-	return h.active.status
+	status := h.active.status
+	status.Target = h.activeTarget()
+	return status
 }
 
-// Do sends one request to the active page and waits for its result. timeout is the operation's own timeout; Do waits
-// timeout plus a grace period at most, then sends cancel and returns ErrTimeout. Cancelling ctx sends cancel and
-// returns ctx.Err(). Arguments over 16 MiB give ErrTooLarge before anything is sent; a page whose agent switch is
-// off gives ErrAgentOff and a page without a running Linux ErrNotRunning, both without a request frame.
+// activeTarget returns the current target while h.mu is held.
+func (h *Hub) activeTarget() BridgeTarget {
+	if h.active == nil {
+		return BridgeTarget{}
+	}
+	return BridgeTarget{hub: h, PageID: h.active.page, Generation: h.generation}
+}
+
+// Do selects the current activation for a single call.
 func (h *Hub) Do(ctx context.Context, op string, args any, timeout time.Duration) (json.RawMessage, error) {
+	return h.DoForTarget(ctx, h.Status().Target, op, args, timeout)
+}
+
+// DoForTarget sends to one activation, including when a page reconnects or another page takes over.
+func (h *Hub) DoForTarget(ctx context.Context, target BridgeTarget, op string, args any, timeout time.Duration) (json.RawMessage, error) {
 	if timeout <= 0 {
 		timeout = bridgeDefaultTimeout
 	}
@@ -182,42 +201,39 @@ func (h *Hub) Do(ctx context.Context, op string, args any, timeout time.Duration
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	c, id, ch, err := h.begin()
+	c, id, pending, err := h.begin(ctx, target, op)
 	if err != nil {
 		return nil, err
 	}
 	frame, err := json.Marshal(bridgeRequest{Type: "request", ID: id, Op: op, Args: raw, TimeoutMS: timeout.Milliseconds()})
-	if err == nil {
-		err = c.send(frame)
-	}
 	if err != nil {
-		_ = c.ws.Close()
-		if !h.take(c, id) {
-			out := <-ch // the connection ended first and has answered already
-			return out.result, out.err
-		}
-		return nil, ErrPageGone
+		return h.abort(c, id, pending, err)
 	}
+	h.enqueueRequest(c, id, frame)
 	timer := time.NewTimer(timeout + bridgeGrace)
 	defer timer.Stop()
 	select {
-	case out := <-ch:
+	case out := <-pending.answer:
 		return out.result, out.err
 	case <-timer.C:
-		return h.abort(c, id, ch, ErrTimeout)
+		return h.abort(c, id, pending, ErrTimeout)
 	case <-ctx.Done():
-		return h.abort(c, id, ch, ctx.Err())
+		return h.abort(c, id, pending, ctx.Err())
 	}
 }
 
 // begin reserves a request slot on the active page.
-func (h *Hub) begin() (*bridgeConn, string, chan bridgeOutcome, error) {
+func (h *Hub) begin(ctx context.Context, target BridgeTarget, op string) (*bridgeConn, string, *bridgePending, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	c := h.active
 	switch {
-	case c == nil:
+	case target == (BridgeTarget{}):
 		return nil, "", nil, ErrNoPage
+	case target != h.activeTarget():
+		return nil, "", nil, ErrPageReplaced
+	case c.overflow:
+		return nil, "", nil, ErrPageGone
 	case !c.status.AgentAllowed:
 		return nil, "", nil, ErrAgentOff
 	case !c.status.Running:
@@ -227,34 +243,13 @@ func (h *Hub) begin() (*bridgeConn, string, chan bridgeOutcome, error) {
 	}
 	h.nextID++
 	id := "r" + strconv.FormatUint(h.nextID, 10)
-	ch := make(chan bridgeOutcome, 1)
-	c.pending[id] = ch
-	return c, id, ch, nil
-}
-
-// take removes a pending request; false when the connection or a result removed it first.
-func (h *Hub) take(c *bridgeConn, id string) bool {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if _, ok := c.pending[id]; !ok {
-		return false
-	}
-	delete(c.pending, id)
-	return true
-}
-
-// abort ends a request the caller gave up on: the page gets a cancel frame, unless an answer arrived meanwhile.
-func (h *Hub) abort(c *bridgeConn, id string, ch chan bridgeOutcome, why error) (json.RawMessage, error) {
-	if !h.take(c, id) {
-		out := <-ch
-		return out.result, out.err
-	}
-	go c.sendAll([][]byte{cancelFrame(id)})
-	return nil, why
+	pending := &bridgePending{ctx: ctx, answer: make(chan bridgeOutcome, 1), mutating: op == "exec" || op == "write_file"}
+	c.pending[id] = pending
+	return c, id, pending, nil
 }
 
 // register admits a connection after its hello and elects the active page.
-func (h *Hub) register(c *bridgeConn, in *bridgeIn) []bridgeOut {
+func (h *Hub) register(c *bridgeConn, in *bridgeIn) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.helloSeq++
@@ -269,7 +264,7 @@ func (h *Hub) register(c *bridgeConn, in *bridgeIn) []bridgeOut {
 	}
 	h.conns[c] = struct{}{}
 	h.logger.Debug("[unkernel] browser Linux page connected", "page", in.Page, "mode", in.Mode, "distro", c.status.Distro)
-	return h.elect(c)
+	h.elect(c)
 }
 
 // cutDistro shortens a distro name to bridgeDistroMax bytes without splitting a UTF-8 sequence.
@@ -301,11 +296,8 @@ func (h *Hub) newer(a, b *bridgeConn) bool {
 	return a.seq > b.seq
 }
 
-// elect makes the best connection active and returns the frames that follow: standby for a page that lost the role
-// (its pending requests fail with ErrPageReplaced and get a cancel), active for the new one, standby for a joining
-// page that did not win. The caller holds h.mu and sends the frames after releasing it. self is the connection that
-// just joined, or nil.
-func (h *Hub) elect(self *bridgeConn) []bridgeOut {
+// elect makes the best connection active and enqueues its state before any requests. The caller holds h.mu.
+func (h *Hub) elect(self *bridgeConn) {
 	var best *bridgeConn
 	for c := range h.conns {
 		if best == nil || h.newer(c, best) {
@@ -314,46 +306,45 @@ func (h *Hub) elect(self *bridgeConn) []bridgeOut {
 	}
 	old := h.active
 	h.active = best
-	var out []bridgeOut
-	if old != nil && old != best {
+	if best != old {
+		h.generation++
 		if _, connected := h.conns[old]; connected {
-			msgs := [][]byte{standbyFrame}
-			for id, ch := range old.pending {
-				ch <- bridgeOutcome{err: ErrPageReplaced}
-				delete(old.pending, id)
-				msgs = append(msgs, cancelFrame(id))
+			old.enqueue(bridgeOutbound{data: standbyFrame})
+			for id, pending := range old.pending {
+				old.forgetRequest(id)
+				if pending.started {
+					old.enqueue(bridgeOutbound{data: cancelFrame(id)})
+				}
+				pending.answer <- bridgeOutcome{err: pending.failure(ErrPageReplaced)}
 			}
-			out = append(out, bridgeOut{old, msgs})
+		}
+		if best != nil {
+			best.enqueue(bridgeOutbound{data: activeFrame})
 		}
 	}
-	if best != nil && best != old {
-		out = append(out, bridgeOut{best, [][]byte{activeFrame}})
-	}
 	if self != nil && self != best {
-		out = append(out, bridgeOut{self, [][]byte{standbyFrame}})
+		self.enqueue(bridgeOutbound{data: standbyFrame})
 	}
-	return out
 }
 
 // remove forgets a closed connection: its requests fail with ErrPageGone and, if it was active, the newest
 // remaining page takes over.
-func (h *Hub) remove(c *bridgeConn) []bridgeOut {
+func (h *Hub) remove(c *bridgeConn) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if c.closed {
-		return nil
+		return
 	}
 	c.closed = true
 	delete(h.conns, c)
-	for id, ch := range c.pending {
-		ch <- bridgeOutcome{err: ErrPageGone}
-		delete(c.pending, id)
+	c.queue = nil
+	for _, pending := range c.pending {
+		pending.answer <- bridgeOutcome{err: pending.failure(ErrPageGone)}
 	}
-	if h.active != c {
-		return nil
+	clear(c.pending)
+	if h.active == c {
+		h.elect(nil)
 	}
-	h.active = nil
-	return h.elect(nil)
 }
 
 // update applies a state frame. A standby page's state is kept for the day it becomes active, but changes nothing
@@ -373,13 +364,18 @@ func (h *Hub) update(c *bridgeConn, in *bridgeIn) {
 // finish delivers a result; one for an unknown id (a cancelled or replaced request) is ignored.
 func (h *Hub) finish(c *bridgeConn, in *bridgeIn) {
 	h.mu.Lock()
-	ch, ok := c.pending[in.ID]
-	if ok {
+	pending := c.pending[in.ID]
+	started := pending != nil && pending.started
+	if started {
 		delete(c.pending, in.ID)
 	}
 	h.mu.Unlock()
-	if ok {
-		ch <- outcomeOf(in)
+	if started {
+		out := outcomeOf(in)
+		if errors.Is(out.err, context.Canceled) {
+			out.err = pending.failure(out.err)
+		}
+		pending.answer <- out
 	}
 }
 
@@ -409,36 +405,6 @@ func outcomeOf(in *bridgeIn) bridgeOutcome {
 		return bridgeOutcome{err: ErrPageReplaced}
 	}
 	return bridgeOutcome{err: &PageError{Code: code, Message: message}}
-}
-
-// dispatch sends the frames of elect and remove. The joining connection's own frames go first and synchronously (its
-// read loop is the caller); the others go from their own goroutine, so one stalled page cannot hold up the rest.
-func (h *Hub) dispatch(out []bridgeOut, self *bridgeConn) {
-	for _, o := range out {
-		if o.conn == self {
-			o.conn.sendAll(o.msgs)
-		} else {
-			go o.conn.sendAll(o.msgs)
-		}
-	}
-}
-
-// send writes one text frame; the write deadline grows with the frame's size.
-func (c *bridgeConn) send(msg []byte) error {
-	c.writeMu.Lock()
-	defer c.writeMu.Unlock()
-	_ = c.ws.SetWriteDeadline(time.Now().Add(bridgeWriteTimeout + time.Duration(len(msg)/bridgeWriteChunk)*time.Second))
-	return c.ws.WriteMessage(websocket.TextMessage, msg)
-}
-
-// sendAll writes frames in order; a failed write ends the connection.
-func (c *bridgeConn) sendAll(msgs [][]byte) {
-	for _, m := range msgs {
-		if err := c.send(m); err != nil {
-			_ = c.ws.Close()
-			return
-		}
-	}
 }
 
 // BridgeOptions wires the bridge endpoint (internal/server/unkernel_routes.go). All three funcs are required.
@@ -525,7 +491,7 @@ func (b *bridgeHandler) release(login string) {
 
 // serve runs one connection: hello first, then state and result frames until it ends.
 func (b *bridgeHandler) serve(ws *websocket.Conn, r *http.Request) {
-	c := &bridgeConn{ws: ws, pending: map[string]chan bridgeOutcome{}}
+	c := &bridgeConn{ws: ws, wake: make(chan struct{}, 1), pending: map[string]*bridgePending{}}
 	ctx, cancel := context.WithCancel(r.Context())
 	var once sync.Once
 	shutdown := func() { once.Do(func() { cancel(); _ = ws.Close() }) }
@@ -535,12 +501,13 @@ func (b *bridgeHandler) serve(ws *websocket.Conn, r *http.Request) {
 	}
 	defer func() {
 		shutdown()
-		b.hub.dispatch(b.hub.remove(c), nil)
+		b.hub.remove(c)
 	}()
 	ws.SetReadLimit(bridgeReadLimit)
 	_ = ws.SetReadDeadline(time.Now().Add(bridgeHelloTimeout))
 	ws.SetPongHandler(func(string) error { return ws.SetReadDeadline(time.Now().Add(bridgeReadTimeout)) })
 	go b.watch(ctx, ws, r, closeWith, shutdown)
+	go b.hub.writeLoop(ctx, c, shutdown)
 	greeted := false
 	for {
 		kind, msg, err := ws.ReadMessage()
@@ -568,7 +535,7 @@ func (b *bridgeHandler) serve(ws *websocket.Conn, r *http.Request) {
 				return
 			}
 			greeted = true
-			b.hub.dispatch(b.hub.register(c, &in), c)
+			b.hub.register(c, &in)
 		case "state":
 			b.hub.update(c, &in)
 		case "result":

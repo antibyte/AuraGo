@@ -41,7 +41,8 @@ func TestDesktopUnkernelRegistration(t *testing.T) {
 		"const NET_OFF_KEY = 'aurago.unkernel.net_off_v1';",
 		"if (net.network) dropSavedNoNetwork(); else rememberNoNetwork();",
 		"frame.src = pageUrl(FRAME_URL, net.network);",
-		"const tab = window.open(pageUrl(TAB_URL, state.network), '_blank');",
+		"const tab = window.open('about:blank', '_blank');",
+		"tab.location.replace(pageUrl(TAB_URL, net.network));",
 		"try { tab.opener = null; }",
 		"window.UnkernelApp = { render, dispose };",
 	} {

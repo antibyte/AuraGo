@@ -18,7 +18,7 @@ import (
 // last status of the active page and one request to it.
 type BrowserLinuxBridge interface {
 	Status() unkernel.PageStatus
-	Do(ctx context.Context, op string, args any, timeout time.Duration) (json.RawMessage, error)
+	DoForTarget(ctx context.Context, target unkernel.BridgeTarget, op string, args any, timeout time.Duration) (json.RawMessage, error)
 }
 
 var browserLinuxPublished = struct {
@@ -96,7 +96,7 @@ const (
 	browserLinuxAgentOff    = "The switch \"Agent may control\" is off in the browser Linux. Ask the user to turn it on in the AuraGo applet of the Linux's top bar."
 	browserLinuxNotRunning  = "The Linux in the browser is not running (it is stopped or still starting). Ask the user to start it."
 	browserLinuxBusy        = "The browser Linux is already running 4 agent requests. Wait for them to finish."
-	browserLinuxReplaced    = "Another browser Linux page took over during the request. Repeat it if it is still needed."
+	browserLinuxReplaced    = "The selected browser Linux page changed. Start a new agent run to select the current page."
 	browserLinuxPageGone    = "The browser Linux page closed during the request."
 	browserLinuxTimedOut    = "The browser Linux did not answer in time; the request was cancelled."
 	browserLinuxTooLarge    = "The request or its answer is larger than the browser Linux allows (5 MiB per file)."
@@ -168,6 +168,20 @@ type browserLinuxStatusOut struct {
 // ExecuteBrowserLinux runs one browser_linux operation and returns its JSON answer; ok is false for an error answer
 // (ErrorJSON). The caller wraps the answer as untrusted external data: it carries output of the user's guest.
 func ExecuteBrowserLinux(ctx context.Context, req BrowserLinuxRequest) (string, bool) {
+	out, err := ExecuteBrowserLinuxForTarget(ctx, BrowserLinuxPageStatus().Target, req)
+	return out, err == nil
+}
+
+// BrowserLinuxPageStatus snapshots the status and activation of the published bridge's active guest.
+func BrowserLinuxPageStatus() unkernel.PageStatus {
+	if bridge := publishedBrowserLinuxBridge(); bridge != nil {
+		return bridge.Status()
+	}
+	return unkernel.PageStatus{}
+}
+
+// ExecuteBrowserLinuxForTarget uses the activation selected by the caller before any approval or wait.
+func ExecuteBrowserLinuxForTarget(ctx context.Context, target unkernel.BridgeTarget, req BrowserLinuxRequest) (string, error) {
 	op := strings.ToLower(strings.TrimSpace(req.Operation))
 	var (
 		method  string
@@ -176,57 +190,69 @@ func ExecuteBrowserLinux(ctx context.Context, req BrowserLinuxRequest) (string, 
 	)
 	switch op {
 	case "status":
-		return browserLinuxStatus()
+		return browserLinuxStatus(target)
 	case "exec":
 		a, seconds, problem := browserLinuxExecRequest(req)
 		if problem != "" {
-			return ErrorJSON(problem), false
+			return browserLinuxRefusal(problem)
 		}
 		method, args, timeout = "exec", a, time.Duration(seconds)*time.Second
 	case "read_file":
 		if problem := browserLinuxCheckPath(req.Path, "read_file"); problem != "" {
-			return ErrorJSON(problem), false
+			return browserLinuxRefusal(problem)
 		}
 		method, args, timeout = "read_file", browserLinuxReadArgs{Path: req.Path, AsRoot: req.AsRoot}, browserLinuxFileTimeout
 	case "write_file":
 		a, problem := browserLinuxWriteRequest(req)
 		if problem != "" {
-			return ErrorJSON(problem), false
+			return browserLinuxRefusal(problem)
 		}
 		method, args, timeout = "write_file", a, browserLinuxFileTimeout
 	default:
-		return ErrorJSON(browserLinuxBadOp), false
+		return browserLinuxRefusal(browserLinuxBadOp)
 	}
 	bridge := publishedBrowserLinuxBridge()
 	if bridge == nil {
-		return ErrorJSON(browserLinuxNotOpen), false
+		err := unkernel.ErrNoPage
+		if target != (unkernel.BridgeTarget{}) {
+			err = unkernel.ErrPageReplaced
+		}
+		return ErrorJSON(browserLinuxErrorSentence(err)), err
 	}
-	raw, err := bridge.Do(ctx, method, args, timeout)
+	raw, err := bridge.DoForTarget(ctx, target, method, args, timeout)
 	if err != nil {
-		return ErrorJSON(browserLinuxErrorSentence(err)), false
+		return ErrorJSON(browserLinuxErrorSentence(err)), err
 	}
 	if len(raw) > browserLinuxMaxAnswer {
-		return ErrorJSON(browserLinuxTooLarge), false
+		return browserLinuxRefusal(browserLinuxTooLarge)
 	}
 	out, err := browserLinuxAnswer(method, raw)
 	if err != nil {
-		return ErrorJSON(browserLinuxUnreadable), false
+		return browserLinuxRefusal(browserLinuxUnreadable)
 	}
-	return out, true
+	return out, nil
 }
 
-func browserLinuxStatus() (string, bool) {
+func browserLinuxRefusal(message string) (string, error) {
+	return ErrorJSON(message), errors.New(message)
+}
+
+func browserLinuxStatus(target unkernel.BridgeTarget) (string, error) {
 	out := browserLinuxStatusOut{Status: "ok"}
-	if bridge := publishedBrowserLinuxBridge(); bridge != nil {
-		st := bridge.Status()
+	st := BrowserLinuxPageStatus()
+	if target != st.Target {
+		if target != (unkernel.BridgeTarget{}) {
+			return ErrorJSON(browserLinuxReplaced), unkernel.ErrPageReplaced
+		}
+	} else {
 		out.PageOpen, out.Mode, out.Distro = st.Open, st.Mode, st.Distro
 		out.AgentAllowed, out.Network, out.Running = st.AgentAllowed, st.Network, st.Running
 	}
 	s, err := browserLinuxEncode(out)
 	if err != nil {
-		return ErrorJSON(browserLinuxUnreadable), false
+		return browserLinuxRefusal(browserLinuxUnreadable)
 	}
-	return s, true
+	return s, nil
 }
 
 func browserLinuxExecRequest(req BrowserLinuxRequest) (browserLinuxExecArgs, int, string) {
@@ -339,6 +365,8 @@ func browserLinuxEncode(v any) (string, error) {
 func browserLinuxErrorSentence(err error) string {
 	var pe *unkernel.PageError
 	switch {
+	case errors.Is(err, unkernel.ErrOutcomeUnknown):
+		return "The browser Linux may have executed the action. Check the original guest before trying again."
 	case errors.Is(err, unkernel.ErrNoPage):
 		return browserLinuxNotOpen
 	case errors.Is(err, unkernel.ErrAgentOff):

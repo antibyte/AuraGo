@@ -134,9 +134,18 @@ async function runPnpm(pin, pnpmArgs, opts) {
 	}
 }
 
+const buildPinKeys = ["upstream", "tag", "commit", "abi", "base", "linux", "pnpm", "patches", "release", "sources"];
+
+async function buildInputDigest(pin) {
+	const readText = async (file) => (await readFile(file, "utf8")).replace(/\r\n/g, "\n");
+	const patches = await Promise.all(pin.patches.map(async (name) => [name, sha256(await readText(path.join(PATCH_DIR, name)))]));
+	const inputs = Object.fromEntries(buildPinKeys.map((key) => [key, pin[key]]));
+	return sha256(JSON.stringify([inputs, sha256(await readText(fileURLToPath(import.meta.url))), patches]));
+}
+
 async function readPin() {
 	const pin = JSON.parse(await readFile(PIN_FILE, "utf8"));
-	for (const key of ["upstream", "tag", "commit", "abi", "base", "linux", "pnpm", "patches", "release", "sources"]) {
+	for (const key of buildPinKeys) {
 		if (pin[key] === undefined) fail(`pin.json lacks ${key}`);
 	}
 	pin.files ??= {};
@@ -252,6 +261,9 @@ async function patchProblems(pin) {
 
 async function check() {
 	const pin = await readPin();
+	if (pin.build_inputs_sha256 !== await buildInputDigest(pin)) {
+		fail("build inputs differ from pin.json: rebuild with node scripts/unkernel/vendor.mjs");
+	}
 	if (!Object.keys(pin.files).length) fail("pin.json lists no files: run node scripts/unkernel/vendor.mjs (the build) first");
 	if (!existsSync(OUT)) fail("ui/unkernel/ is missing: run node scripts/unkernel/vendor.mjs");
 	const files = await listFiles(OUT);
@@ -506,6 +518,7 @@ async function checkSources(src, pin) {
 async function build() {
 	if (Number(process.versions.node.split(".")[0]) < 24) fail(`the build needs Node 24 or newer, this is ${process.version}`);
 	const pin = await readPin();
+	const buildInputs = await buildInputDigest(pin);
 	const workRoot = option("--work") ?? os.tmpdir();
 	await mkdir(workRoot, { recursive: true });
 	const work = await mkdtemp(path.join(workRoot, "uk-"));
@@ -560,9 +573,11 @@ async function build() {
 			...(await releaseReferenceProblems(stage, files, pin)),
 		];
 		if (problems.length) fail(`the built page is not ready to ship:\n- ${problems.join("\n- ")}`);
+		if (buildInputs !== await buildInputDigest(pin)) fail("build inputs changed during vendoring");
 		await rm(OUT, { recursive: true, force: true });
 		await cp(stage, OUT, { recursive: true });
 		pin.files = {};
+		pin.build_inputs_sha256 = buildInputs;
 		for (const rel of files) pin.files[rel] = await fileSha256(local(OUT, rel));
 		await writePin(pin);
 		log(`wrote ui/unkernel/ (${files.length} files) and pin.json`);

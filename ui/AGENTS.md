@@ -1609,7 +1609,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Patch 0005 (`scripts/unkernel/patches/0005-aurago-agent.patch`) adds the bridge client, the *AuraGo agent* window and the applet with the *Agent may control* switch to the vendored page. The page's own sources stay in `scripts/unkernel/`; never edit `ui/unkernel/` by hand. Ownership and the bridge contract: `ui/js/desktop/apps/AGENTS.md` and `internal/unkernel/AGENTS.md`.
 - Translations of the window, applet and notes are the locale area `ui/lang/unkernel/` (16 locales, `unkernel.<key>`, served as the i18n section `unkernel`). Translate every key into all 16 locales.
 - The Config UI has a toggle for `unkernel.agent_access`; `ui/config_unkernel_test.go` covers the unkernel Config strings.
-- Verify `TestDesktopUnkernelAgentBridgeBrowser` (`ui/desktop_unkernel_agent_browser_test.go`) with `AURAGO_RUN_BROWSER_SMOKE=1`, and `go test ./ui -run '(?i)unkernel' -count=1`.
+- The guest bridge accepts requests only while active. File writes use a staged replacement. Reads choose Base64 when UTF-8 text would exceed the JSON reply limit. Verify `TestDesktopUnkernelAgentBridgeBrowser` and `TestDesktopUnkernelTabHandoffBrowser` with `AURAGO_RUN_BROWSER_SMOKE=1`.
 
 ## Child DOX Index
 

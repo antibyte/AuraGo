@@ -26,14 +26,58 @@ type fakeBrowserLinuxBridge struct{ status unkernel.PageStatus }
 
 func (f fakeBrowserLinuxBridge) Status() unkernel.PageStatus { return f.status }
 
-func (fakeBrowserLinuxBridge) Do(context.Context, string, any, time.Duration) (json.RawMessage, error) {
+func (fakeBrowserLinuxBridge) DoForTarget(context.Context, unkernel.BridgeTarget, string, any, time.Duration) (json.RawMessage, error) {
 	return nil, unkernel.ErrNoPage
 }
 
 func publishBrowserLinuxBridge(t *testing.T) {
 	t.Helper()
-	tools.SetBrowserLinuxBridge(fakeBrowserLinuxBridge{status: unkernel.PageStatus{Open: true, Mode: "window", Distro: "alpine", AgentAllowed: true, Running: true}})
+	tools.SetBrowserLinuxBridge(fakeBrowserLinuxBridge{status: unkernel.PageStatus{
+		Target: unkernel.BridgeTarget{PageID: "0000000000000001", Generation: 1},
+		Open:   true, Mode: "window", Distro: "alpine", AgentAllowed: true, Running: true,
+	}})
 	t.Cleanup(func() { tools.SetBrowserLinuxBridge(nil) })
+}
+
+func TestBrowserLinuxRunAndApprovalStayOnTheirActivation(t *testing.T) {
+	calls := 0
+	dc := actionSecurityFixture(t, func(_ context.Context, _ ToolCall) (string, bool) {
+		calls++
+		return `{"status":"ok"}`, true
+	})
+	dc.Cfg = browserLinuxConfig(false, false)
+	dc.Cfg.Agent.ActionPolicy.Enabled = true
+	dc.browserLinuxRun = &browserLinuxRunBinding{}
+	publishBrowserLinuxBridge(t)
+	makeCall := func() ToolCall {
+		return ToolCall{Action: "browser_linux", Operation: "exec", Params: map[string]interface{}{"operation": "exec", "command": "pwd"}}
+	}
+	first := makeCall()
+	approval := queueSecurityApproval(t, dc, &first)
+	if !strings.Contains(approval.ArgumentsPreview, "alpine / window (0000000000000001)") {
+		t.Fatalf("approval does not identify the guest: %s", approval.ArgumentsPreview)
+	}
+	tools.SetBrowserLinuxBridge(fakeBrowserLinuxBridge{status: unkernel.PageStatus{
+		Target: unkernel.BridgeTarget{PageID: "0000000000000001", Generation: 3},
+		Open:   true, Mode: "window", Distro: "alpine", AgentAllowed: true, Running: true,
+	}})
+	again := makeCall()
+	if got := DispatchToolCallResult(t.Context(), &again, dc, "check the guest"); got.Status != ToolResultDenied || !strings.Contains(got.Output, "browser_linux_target_changed") {
+		t.Fatalf("later call in the same run = %+v", got)
+	}
+	next := *dc
+	next.browserLinuxRun = &browserLinuxRunBinding{}
+	newRun := makeCall()
+	if got := DispatchToolCallResult(t.Context(), &newRun, &next, "check the guest"); got.Status != ToolResultDeferred {
+		t.Fatalf("new run did not get its own approval: %+v", got)
+	}
+	if pending := PendingActionApprovals(dc.SessionID); len(pending) != 2 {
+		t.Fatalf("approvals for different activations deduplicated: %+v", pending)
+	}
+	denied, err := DecideActionApproval(t.Context(), dc.SessionID, approval.ID, "approve")
+	if err != nil || denied.Status != ToolResultDenied || calls != 0 {
+		t.Fatalf("old approval = %+v, err=%v, calls=%d", denied, err, calls)
+	}
 }
 
 func browserLinuxConfig(network, allowNetworkRequests bool) *config.Config {

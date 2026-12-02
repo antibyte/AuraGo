@@ -390,7 +390,7 @@ func gateCopiedIsolatedSpan(ctx context.Context, tc ToolCall, dc *DispatchContex
 	if !a.HighRisk || !copiedIsolatedSpan(tc, dc) {
 		return false, nil
 	}
-	if grant, ok := ctx.Value(approvedActionKey{}).(approvedActionGrant); ok && grant.SessionID == dc.SessionID && grant.ArgumentsHash == a.ArgumentsHash {
+	if grant, ok := ctx.Value(approvedActionKey{}).(approvedActionGrant); ok && grant.matches(a, dc) {
 		if grant.expired() {
 			return true, actionPolicyRefusal("approval_expired", "The approval expired before execution began. No action was executed.", ToolResultDenied)
 		}

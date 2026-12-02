@@ -10,6 +10,7 @@ import (
 )
 
 type trustedProxyContextKey struct{}
+type forwardingHeadersContextKey struct{}
 
 // trustedProxyMiddleware removes client-supplied forwarding claims unless the
 // immediate peer is an explicitly configured proxy.
@@ -36,10 +37,15 @@ func trustedProxyMiddleware(s *Server, next http.Handler) http.Handler {
 			}
 			s.CfgMu.RUnlock()
 		}
+		hadForwardingHeaders := false
 		for name := range r.Header {
 			lower := strings.ToLower(name)
+			if lower != "forwarded" && lower != "x-real-ip" && lower != "x-scheme" && !strings.HasPrefix(lower, "x-forwarded-") {
+				continue
+			}
+			hadForwardingHeaders = true
 			allowedForwarded := lower == "x-forwarded-for" || lower == "x-forwarded-host" || lower == "x-forwarded-proto"
-			if lower == "forwarded" || lower == "x-real-ip" || lower == "x-scheme" || (strings.HasPrefix(lower, "x-forwarded-") && (!trusted || !allowedForwarded)) {
+			if !trusted || !allowedForwarded {
 				r.Header.Del(name)
 			}
 		}
@@ -63,7 +69,12 @@ func trustedProxyMiddleware(s *Server, next http.Handler) http.Handler {
 				}
 			}
 		}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), trustedProxyContextKey{}, trusted)))
+		ctx := context.WithValue(r.Context(), trustedProxyContextKey{}, trusted)
+		if hadForwardingHeaders {
+			// A stripped forwarding claim still rules out direct-only access.
+			ctx = context.WithValue(ctx, forwardingHeadersContextKey{}, true)
+		}
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 

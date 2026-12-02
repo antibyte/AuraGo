@@ -39,7 +39,9 @@
     // The network gate of /api/unkernel/status; an error or any other answer counts as no network.
     async function networkState() {
         try {
-            const res = await fetch(STATUS_URL, { credentials: 'same-origin', cache: 'no-store' });
+            const res = await fetch(STATUS_URL, {
+                credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(2000),
+            });
             if (!res.ok) return { network: false, reason: 'off' };
             const body = await res.json();
             return { network: body.network === true, reason: typeof body.reason === 'string' ? body.reason : '' };
@@ -87,7 +89,7 @@
         const hint = root.querySelector('.uk-hint');
         const note = root.querySelector('.uk-note');
         const tabButton = root.querySelector('[data-action="tab"]');
-        const state = { frame: null, seq: 0, disposed: false, network: false };
+        const state = { frame: null, pendingTab: null, seq: 0, disposed: false };
         instances.set(id, state);
 
         function networkNote(net) {
@@ -123,7 +125,6 @@
             const [busy, net] = await Promise.all([diskInUse(), networkState()]);
             if (state.disposed || seq !== state.seq) return;
             tabButton.disabled = false;
-            state.network = net.network;
             note.textContent = networkNote(net);
             if (net.network) dropSavedNoNetwork(); else rememberNoNetwork();
             if (busy) {
@@ -139,30 +140,60 @@
             state.frame = frame;
         }
 
+        function showTabBlocked() {
+            hint.textContent = t('desktop.unkernel_tab_blocked');
+            hint.hidden = false;
+        }
+
+        async function openTab() {
+            if (state.disposed || state.pendingTab) return;
+            // Reserve the popup while the click still has browser activation.
+            const tab = window.open('about:blank', '_blank');
+            if (!tab) {
+                showTabBlocked();
+                return;
+            }
+            try { tab.opener = null; } catch (_) { /* the browser already severed the opener */ }
+            state.pendingTab = tab;
+            tabButton.disabled = true;
+            hint.hidden = true;
+            const seq = ++state.seq;
+            const current = () => !state.disposed && seq === state.seq;
+            let removed = false;
+            let failed = false;
+            try {
+                const net = await networkState();
+                if (!current() || tab.closed) return;
+                removed = state.frame !== null;
+                removeFrame();
+                for (let i = 0; i < 20 && current() && !tab.closed && await diskInUse(); i++) {
+                    await new Promise(resolve => setTimeout(resolve, 50));
+                }
+                if (!current() || tab.closed) return;
+                if (net.network) dropSavedNoNetwork(); else rememberNoNetwork();
+                tab.location.replace(pageUrl(TAB_URL, net.network));
+                state.pendingTab = null;
+                showMessage(t('desktop.unkernel_in_tab_title'), t('desktop.unkernel_in_tab'), t('desktop.unkernel_reload'));
+            } catch (_) {
+                failed = true;
+            } finally {
+                if (state.pendingTab === tab) {
+                    state.pendingTab = null;
+                    tab.close();
+                    if (current()) {
+                        if (removed) await start();
+                        else tabButton.disabled = false;
+                        if (failed && !state.disposed) showTabBlocked();
+                    }
+                }
+            }
+        }
+
         root.addEventListener('click', async event => {
             const button = event.target.closest('button[data-action]');
             if (!button || !root.contains(button)) return;
             if (button.dataset.action === 'tab') {
-                // Free the disk lock first. Wait at most 1 s for the old page to let go, so the click's user activation still covers window.open.
-                const seq = ++state.seq;
-                hint.hidden = true;
-                removeFrame();
-                for (let i = 0; i < 20 && await diskInUse(); i++) await new Promise(r => setTimeout(r, 50));
-                if (seq !== state.seq) return;
-                // No 'noopener': with it window.open always returns null, so a blocked tab could not be told apart.
-                // The page's COOP (same-origin) cuts the opener link when it loads; dropping it here as well keeps it cut.
-                const tab = window.open(pageUrl(TAB_URL, state.network), '_blank');
-                if (!tab) {
-                    // The browser blocked the tab and shows its own notice: start the Linux here again and say why.
-                    await start();
-                    if (!state.disposed) {
-                        hint.textContent = t('desktop.unkernel_tab_blocked');
-                        hint.hidden = false;
-                    }
-                    return;
-                }
-                try { tab.opener = null; } catch (_) { /* already cut by the page's COOP */ }
-                showMessage(t('desktop.unkernel_in_tab_title'), t('desktop.unkernel_in_tab'), t('desktop.unkernel_reload'));
+                await openTab();
             } else if (button.dataset.action === 'here') {
                 start();
             }
@@ -175,6 +206,10 @@
         const state = instances.get(id);
         if (!state) return;
         state.disposed = true;
+        if (state.pendingTab) {
+            state.pendingTab.close();
+            state.pendingTab = null;
+        }
         if (state.frame) state.frame.remove();
         instances.delete(id);
     }

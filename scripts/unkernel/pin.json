@@ -66,7 +66,7 @@
     "SOURCES.md": "8623dfc2e9cd72be437d5fe37c6eee2849c5f0e0f018f135287c48b5aa9f3000",
     "THIRD-PARTY.md": "3aaf44e8680f98a5c37918f47397b3b68a5ba426b5ccce21a059b04f7cc1dab4",
     "apple-touch-icon.png": "fa1e855677b5745be3526398834860f19a7cbafe6c059a120da2e7bc8ea4313a",
-    "assets/boot-C584wYwM.js": "275d98ca669e2f2d38c2359e99beb2c25a56b24b0793581c9b2dfaa2f6adecc3",
+    "assets/boot-BW3pxdud.js": "cbe80afc13f4475dac78ec2c7485bf50f2df16822b285650e2ac811211f5647c",
     "assets/boot-rxV9bt3R.css": "8ab64225ca2256ab19fd7ceb939f3b7b051cb4a93f3660722807bc970b433c5f",
     "assets/client-DeG0PfdI.js": "610c55b10a39dd1d00f9abc80024f25d2906fcb4f875dcbcf973d019a8b9e3b9",
     "assets/client-PfXd2MNq.js": "40cf37113a38f29abcdd14f93eb0c8743cc2bbbf84f4d32d21f4263db599b679",
@@ -85,11 +85,11 @@
     "assets/geist-mono-vietnamese-wght-normal-DadHysG0.woff2": "d39b60889a94a527a7f73c7988a2d6efb6c081614aef683b0b386c02d74c2175",
     "assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2": "8fa40e5d248247735eb97a0bd593b8852440430600d6ba01364c31fe0abc1fe1",
     "assets/index-BzpO_dz0.css": "d852e738da6d4d4411992ba5e2e1cd6af8c3d333a947e462b316a3a0dc2a206f",
-    "assets/index-CXbVnfYV.js": "d371eff68286dcb0ef936ab3d5ce159a49aebb0f428a32241de5f74dbc5d3098",
+    "assets/index-S-QsdZmc.js": "97f1a50fdc29d073c6d6c02b259c9d6bab6b83c39f73a0686cba58cbb2659034",
     "assets/keys-DirZyQ2s.js": "f4f88073a56392a5ffc7a7b0ff45cbc9aeadcfedbddc86fb6b3be0b4c7a10e70",
     "assets/load-BAcXevSK.js": "4ff12316cf26e393b98ec88910203f4bcc014d2c6f78845bc596d621469885dc",
     "assets/logo-Cv3wHR3E.svg": "fd7da35fde0cea55314ad69454b962fe082f85be0e9cd9671f5b346b1f13d33d",
-    "assets/media-sdWDvQKC.js": "e453019494d33dbd659167894c640333d27910ff413e31aba9442a6d4ad3e0f5",
+    "assets/media-Ck-R4Jo2.js": "83060086e5abe48a9bfc8c8c995c990f8bdffc74b2b628bd104d5b0bb867868c",
     "assets/net-tunnel-DtVUAEOx.js": "fa5106815a94ad5554be6b2e253fc6a5ccbdb930f9f45479f2aa121438a51891",
     "assets/profile-BT1dVftv.js": "b9a64563dbe409f1550b17e6c15eb3f204366ab1f5f78d40b4678499b0bc8029",
     "assets/showcase-DgxmFJ7J.js": "3756833619607686a383fff776eea0d612d96e3e7b38ca1ea1115c7c78c6a5d8",
@@ -106,7 +106,7 @@
     "icon-192.png": "bf78c306f3e2193b56376bf86b72704bb5bbb5440fc674cb01ecde2802cd76f8",
     "icon-512.png": "6cc2e66274627492650e189a71ab7143bdfb7d318f5763c207ccf75e2b98b1cc",
     "icon-maskable-512.png": "0fb880dabccdeec7bf3af94d92ed2400dce9a560f6935e120c7cab8e90783682",
-    "index.html": "164265bab6e20e1f3d5c33737f101552c873d01363ca0cc2bd38f0bcd369f76b",
+    "index.html": "76da00e2165fc75e36aa47b8313687689d826534eae01186bb0d35f8f14226bd",
     "licenses.md": "1decb01dc93c13564418f09f63e9d7f3b0256edd40f77c6d6fa6cd0542826cc8",
     "manifest.webmanifest": "7d0c528f510690845847bcc713f5a5b4d2e7996b2727c05173dfcadacb1291be",
     "release/v0.3.0-261130-3ef745b/alpine.erofs": "b7f5c84d35dbcb999a8b59e57928fc3411e5f153d7cbf8422dd8efee60da15af",
@@ -120,5 +120,6 @@
     "unkernel-3ef745b6d1bb-source.tar.gz": "1ffcc81a38eaf0c7ff8ef26e01cc3a016a8b47baaad1f2df7e11acc6121e5b16",
     "vm-sw.js": "ddc698bcfe37916577eca629e9852ce3556ca8b2dbe050dc92d7ca99a274ba4d",
     "vm-ws.js": "8af0ee2ed79c4f10bc4cbbb29c039d21a9814dc4015c4d8ce697742a945f475e"
-  }
+  },
+  "build_inputs_sha256": "7a071f3b1509256ac6ea51d3db72ef84ff45b93a254c570940ffb28b20de938d"
 }
