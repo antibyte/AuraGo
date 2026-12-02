@@ -821,6 +821,7 @@
             const menu=find('[data-document-menu]');
             if(menu && !menu.hidden && !event.target.closest('.writer-document-menu,.writer-document-name'))closeDocumentMenu();
             const control=event.target.closest('[data-action]');if(!control || control.disabled)return;
+            if(control.dataset.action==='zoomMenu')event.stopPropagation(); // desktop closes context menus on document click
             void act(control.dataset.action);
         },{signal:lifecycle.signal});
         find('[data-image]').addEventListener('change',event=>{const file=event.target.files[0];if(file)insertImage(file).catch(fail);event.target.value='';},{signal:lifecycle.signal});

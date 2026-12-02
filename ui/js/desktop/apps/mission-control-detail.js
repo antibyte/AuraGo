@@ -287,6 +287,7 @@
             const action = event.target.closest('[data-mc-action]');
             if (action && mission) {
                 if (action.disabled) return;
+                if (action.dataset.mcAction === 'more') event.stopPropagation(); // the desktop closes context menus on a document click
                 const rect = action.getBoundingClientRect();
                 events.emit('action', { name: action.dataset.mcAction, missionId: mission.id, x: rect.left, y: rect.bottom + 4 });
                 return;

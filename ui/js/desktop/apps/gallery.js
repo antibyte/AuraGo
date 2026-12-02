@@ -15,7 +15,6 @@
     const POLL_INTERVAL_MS = 45000;
     const SEARCH_DEBOUNCE_MS = 140;
     const SSE_DEBOUNCE_MS = 600;
-
     function lib() {
         const module = window.GalleryLibrary;
         if (!module) throw new Error('GalleryLibrary is not loaded');
@@ -970,8 +969,7 @@
             if (target.closest('[data-gallery-reload], [data-gallery-retry]')) { loadLibrary(); return; }
             const sortButton = target.closest('[data-gallery-sort-menu]');
             if (sortButton) {
-                // the desktop closes context menus on a document click; the opening click must not reach it
-                event.stopPropagation();
+                event.stopPropagation(); // the desktop closes context menus on a document click; the opening click must not reach it
                 if (typeof ctx.showContextMenu === 'function') {
                     const rect = sortButton.getBoundingClientRect();
                     ctx.showContextMenu(rect.left, rect.bottom + 4, M.sortPopoverItems(menuModel()));
