@@ -7607,3 +7607,12 @@ registration lives in `internal/desktop/types.go`.
   worker reads saved Shared snapshots. The test only probes worker capabilities.
 
 - Store connection hints explain app-owned authentication, selected IDs, FileBrowser source rights and PDF certificate selection in all sixteen Desktop locales. Tests remain read-only; saving does not run workflows or PDF operations.
+
+## Linux (unkernel)
+
+- `unkernel.js` (`window.UnkernelApp`, styles `css/desktop-app-unkernel.css`, prefix `uk-`) shows the vendored page `/unkernel/?worker=1&net=0` in an iframe with the allow list `display-capture; fullscreen; clipboard-read; clipboard-write; camera; microphone; serial; usb; bluetooth` and no `sandbox` attribute (the page needs its origin: service worker, OPFS, Web Locks). In the window the page is not cross-origin isolated and runs one CPU in a Web Worker.
+- "Open in own tab" removes the iframe first (that frees the data disk lock `kwdisk:kwdata-v1`), then waits at most 1 s for the old page to release the lock, and opens `/unkernel/?net=0` in a new tab inside the click's user activation, so popup blockers allow it. The tab is opened without `noopener`, so `window.open` returns the tab; the handler then sets `tab.opener = null` itself (the page's COOP cuts the link as well). If the browser blocks the tab (`window.open` returns null), the window starts the Linux again and shows the hint `desktop.unkernel_tab_blocked`; otherwise the window offers "Start here again".
+- Before the iframe the window checks JSPI (`WebAssembly.Suspending`, `WebAssembly.promising`) and shows a hint instead; a held disk lock (`navigator.locks.query()`) adds a hint above the frame.
+- `net=0` is Stage 1 only: Stage 2 (Wisp through AuraGo) removes it from both URLs and rewrites `desktop.unkernel_window_note` in all 16 locales.
+- Gated by the desktop capability `unkernel`, skipped by session restore (`SESSION_SKIP_APP_IDS`), singleton window. Closing the window stops the Linux at once; users run `sync` first (`documentation/unkernel.md`).
+- Tests: `ui/desktop_unkernel_registration_test.go`, `internal/desktop/unkernel_app_test.go`, browser `ui/desktop_unkernel_browser_test.go`.

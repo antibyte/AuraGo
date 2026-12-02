@@ -269,6 +269,7 @@ $AURAGO_MASTER_KEY = ($bytes | ForEach-Object { $_.ToString("x2") }) -join ""
 | Launchpad links/icons | `internal/launchpad/AGENTS.md` | Link/icon reference validation, rooted local artwork ownership, download limits and cleanup. |
 | Managed local models | `internal/localllm/AGENTS.md` | Lifecycle/routing/attestation/qualification. |
 | Local Wikipedia Contract | `internal/localwiki/AGENTS.md` | Offline editions/download/verify/swap/search/tools/content; readers `internal/zim`, `internal/zim/xapian`. |
+| Browser Linux (unkernel) | `internal/unkernel/AGENTS.md`, `ui/js/desktop/apps/AGENTS.md`, `internal/server/AGENTS.md` | Vendored unkernel page (`scripts/unkernel/`, `ui/unkernel/`, patch set and pin), `/unkernel/` serving rules (isolation headers, own CSP, Range, caching, 503/403), config `unkernel`, Desktop app `unkernel`; operator guide `documentation/unkernel.md`; design `plans/2026-12-01-unkernel-design.md`. |
 | Memory | `internal/memory/AGENTS.md` | Retrieval/hygiene/indexing/maintenance. |
 | MeshCentral | `internal/meshcentral/AGENTS.md` | Control WebSocket/power gate/command limits/TLS CA/admin connection test. |
 | MeshCore | `internal/meshcore/AGENTS.md` | USB/BLE radio/trust/messaging/agent replies. |

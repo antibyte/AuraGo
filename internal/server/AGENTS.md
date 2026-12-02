@@ -502,6 +502,10 @@ Server-owned HTTP and cross-component integration contracts.
 
 - `GET /api/ecalc/catalog?lang=xx` (`ecalc_handlers.go`, wired by `registerECalcRoutes`) serves the embedded `internal/ecalc` catalog with names and documents resolved for one language; an unknown or empty `lang` is English. It has no state and no config switch. The gate is the one of the Pixel routes: the generic `/api/` session auth, then `requireDesktopOperation` with the desktop read scope. Only GET is allowed (405 with `Allow: GET`). The body, its `ETag` and the per-language cache come from `ecalc.Catalog.LocalizedJSON`; the handler adds `Cache-Control: no-cache` and answers 304 without a body when `If-None-Match` names the tag (weak comparison, `*` matches). A catalog that cannot load or localize is a logged 500 with a generic message. The route has its own `RouteContractManifest` entry (`session`, GET, `application/json`). Verify `go test ./internal/server -run TestECalcCatalog` and `go test ./internal/audit -run Manifest`. The catalog itself (schema, expression language, solver) lives in `internal/ecalc`, which imports nothing from the server.
 
+### Browser Linux (unkernel) route
+
+- `/unkernel/` (`unkernel_routes.go`, `registerUnkernelRoutes` in `registerUIRoutes` before the recovery check) serves `ui/unkernel/` from the web asset set through `internal/unkernel`, whose `AGENTS.md` owns the header, CSP, Range and caching rules. Session auth is the generic one; `unkernel.enabled` (read per request from `ConfigSnapshot`) off answers 403; a missing asset set 503. The handler replaces what `securityHeadersMiddleware` and the auth middleware set before it (CSP, `X-Frame-Options`, `Permissions-Policy`, `Cache-Control`, `Pragma`). `gzipRequestEligible` skips `/unkernel/release/`. The desktop capability `unkernel` needs `unkernel.enabled` and `virtual_desktop.enabled`. Route contract: `/unkernel/`, GET/HEAD, `session`. Verify `go test ./internal/server -run '(?i)(Unkernel|GzipMiddlewareSkipsUnkernel)' -count=1` and `go test ./internal/audit -run Manifest`.
+
 ### Code Studio
 
 - Managed terminal and Run retain the container image's environment with
