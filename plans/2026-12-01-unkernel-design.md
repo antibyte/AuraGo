@@ -33,7 +33,7 @@ programs in it can talk to the agent, both share a folder, and the agent can loo
 - Licences: the project is GPL-2.0-or-later; the SDK and the page (`js/`, `web/`) are MIT; the kernel and its base
   system (busybox) are GPL-2.0-only; `virgl.wasm` and `kwvk-naga.wasm` carry MIT/Apache code with GPL-2.0-or-later
   glue (upstream `THIRD-PARTY.md`).
-- Browser support needs JSPI: Chrome/Edge 137+, Firefox 153+, Safari 27+ (iOS/iPadOS 27).
+- Browser support needs JSPI: Chrome/Edge 137+, Safari 27+ (iOS/iPadOS 27); Firefox only in Nightly behind a flag.
 - The page build (`web/vite.config.ts`, `web/scripts/kernel.ts`) has a release mode: `KW_KERNEL_RELEASE=<tag>`
   downloads only `page.json` at build time, and the page loads every kernel and image file at run time from
   `KW_MIRROR` + `/<tag>/<file>`. `KW_WISP` sets the default Wisp servers; a relative URL is on the page's own origin.
@@ -115,7 +115,7 @@ The patches touch only the page (MIT code):
 1. Base path `/unkernel/`: Vite `base`, the service worker (`/unkernel/vm-sw.js`, scope `/unkernel/vm/`), guest
    preview paths, `vm-ws.js`, manifest icons, links to `licenses.md` and `reset.html`.
 2. External reach removed: `DEFAULT_ROUTES` empty (all guest traffic goes through Wisp), the built-in wallpaper as
-   default and the picsum option hidden, the Tailscale network mode hidden, online docs reduced to a link.
+   default and the picsum option hidden, the Tailscale network mode hidden, online docs reduced to a link. Store apps that download in the page itself (model files from huggingface.co, llama.cpp from github.com, ubuntu-base, k3s and filmcraft from mirror.unkernel.dev) are blocked by the page CSP and cannot install in Stage 1, and the Control Center's random-wallpaper tile (picsum photos) is removed; how the page may reach those hosts is a Stage 2 question.
 3. AuraGo module (`web/src/aurago/`): bridge client, host command `aurago`, `/mnt/aurago` mount, the "AuraGo agent"
    window, the AuraGo taskbar applet (bridge state, "Agent may control" switch, screen share button), the consent
    dialog, strings loaded from AuraGo's language files with English fallback. Hooked into the kernel creation
@@ -126,6 +126,7 @@ The patches touch only the page (MIT code):
 
 - Every response under `/unkernel/`: `Cross-Origin-Opener-Policy: same-origin`,
   `Cross-Origin-Embedder-Policy: require-corp`, `Cross-Origin-Resource-Policy: same-origin`.
+- `Permissions-Policy` on every response under `/unkernel/`: `display-capture=(self), fullscreen=(self), clipboard-read=(self), clipboard-write=(self), camera=(self), microphone=(self), serial=(self), usb=(self), bluetooth=(self), midi=()`. It names exactly the desktop iframe's `allow` features for AuraGo's own origin and keeps MIDI off, as the main UI does. For a same-origin document this header is the only gate: the iframe's `allow` list does not narrow it.
 - Own CSP, starting point (the spike adjusts it): `default-src 'self'; script-src 'self' 'wasm-unsafe-eval';
   worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:;
   style-src 'self' 'unsafe-inline'; font-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none';
@@ -143,8 +144,11 @@ The patches touch only the page (MIT code):
   `allow="display-capture; fullscreen; clipboard-read; clipboard-write; camera; microphone; serial; usb; bluetooth"`.
   In the window the page is not cross-origin isolated (its top-level document, the AuraGo desktop, is not), so it
   runs one CPU in a Web Worker and does not block the AuraGo desktop.
-- Header button "Open in own tab": unloads the iframe (frees the disk lock), then opens `/unkernel/` in a new tab with
-  `noopener`. That tab is cross-origin isolated and uses several CPUs.
+- Header button "Open in own tab": unloads the iframe (frees the disk lock), then opens `/unkernel/` in a new tab without
+  `noopener`. With `noopener`, `window.open` always returns null, so a blocked tab could not be told apart from a
+  successful one. The window then drops the tab's `opener` itself (the page's COOP cuts it as well); on a blocked tab
+  it starts the Linux in the window again and says why (`desktop.unkernel_tab_blocked`). That tab is cross-origin
+  isolated and uses several CPUs.
 - Before loading, the window checks JSPI support and shows a hint instead of the iframe when it is missing.
 - Debian is the default distro, as on unkernel.dev; Alpine can be chosen in the page's settings. The data disk lives
   in the browser (OPFS), per browser.
@@ -269,10 +273,16 @@ Trust boundaries:
 
 - Guest programs are untrusted (anything apt or apk installs). The kernel wasm and kwemu isolate them. They reach the
   outside only through Wisp (§5), `aurago` after consent (§7) and `/mnt/aurago` (§8). They have no AuraGo cookies:
-  their TCP connections leave from the AuraGo server through Wisp. One exception: upstream's preview shows a guest web
-  server under `/unkernel/vm/` on AuraGo's origin, so HTML a guest serves runs there with the user's AuraGo session.
-  Stage 1 has no guest network, so only the user can put content there; keeping, disabling or moving the preview to its
-  own origin is decided before Stage 2 (Stage 1 plan, open item 3).
+  their TCP connections leave from the AuraGo server through Wisp. The guest preview is the exception: the preview and
+  desktop iframes have no `sandbox` and are same-origin with AuraGo, so HTML a guest serves under `/unkernel/vm/` runs
+  as AuraGo itself. Through `parent` and `top` it reaches the AuraGo window and can call every AuraGo API the signed-in
+  user can, with the SameSite=Strict session cookie. Stage 1 is not exploitable from outside: the guest has no network
+  and no shared folder, so only the user can put content there; the vmId is 16 random bytes, so a cross-site page cannot
+  address it; SameSite=Strict keeps the session out of cross-site frames and navigations. Content from outside reaching
+  the guest filesystem (Stage 2: Wisp/apt, `/mnt/aurago`, the `aurago` command), or a reflected-XSS guest web app plus a
+  lure that contains the vmId, changes this. Before Stage 2 decide between a sandboxed preview frame (a patch to the
+  vendored bundle), a separate origin, or disabling the preview (Stage 1 plan, open item 3; accepted for Stage 1 as
+  option (a) on 2026-12-02).
 - The page is checked-in, pinned code on AuraGo's origin and has the same power as the rest of the AuraGo UI. It
   changes only through the vendor script (lockfile at the tag, hashed binaries, reviewed diff).
 - Agent → Linux: guest output is untrusted tool output and gets the existing tool-output protection.
@@ -292,7 +302,7 @@ Points for the security review (Stages 2 to 4):
 ## 13. Error handling
 
 - Browser without JSPI: the window shows a hint; the page itself also reports it.
-- Asset set missing: 503 with the usual message.
+- Asset set missing: 503 with the usual message. The standalone asset-recovery server (`RunAssetRecovery`) serves only its recovery UI and answers 404 for every other path, `/unkernel/` included; only a full server without the asset set answers 503.
 - Wisp: blocked or unreachable destinations close the stream with a reason; the guest sees refused or reset.
 - Bridge: page closed, timeout (the guest process is killed), switch off, payload too large: each a clear tool error.
 - Page already running in another tab: the page's disk lock reports it; the window adds a hint.

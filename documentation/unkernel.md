@@ -35,7 +35,7 @@ Config UI: *Virtual Desktop*, section *Linux in the browser (unkernel)*. When it
 ## How AuraGo serves it
 
 - Path `/unkernel/`, behind the normal AuraGo login. The files come from the web asset set (`ui/unkernel/` in the source tree).
-- Every response carries `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`, `Cross-Origin-Resource-Policy: same-origin` and the page's own Content-Security-Policy, which allows connections only to AuraGo's origin.
+- Every response carries `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`, `Cross-Origin-Resource-Policy: same-origin`, a `Permissions-Policy` that names exactly the desktop iframe's features for AuraGo's own origin (`display-capture`, `fullscreen`, `clipboard-read`, `clipboard-write`, `camera`, `microphone`, `serial`, `usb`, `bluetooth`, all `=(self)`; `midi=()` stays off) and the page's own Content-Security-Policy, which allows connections only to AuraGo's origin.
 - Kernels (`*.wasm.gz`) and distro images (`*.erofs`) are the pinned release files under `/unkernel/release/<tag>/`. They go out byte for byte, with Range support and a year-long immutable cache.
 - `/unkernel/vm/…` belongs to the page's service worker (the guest preview). The server only answers it with an explanation when that worker is not active.
 
@@ -68,7 +68,8 @@ The page and SDK are MIT. The kernel bundles contain Linux and BusyBox (GPL-2.0-
 ## Limits and security notes
 
 - No guest network in this version.
-- The guest preview (a web server in the guest, shown through the page's service worker) runs the guest's HTML on AuraGo's origin, with your AuraGo session. Open previews only of content you trust.
+- The guest preview (a web server in the guest, shown through the page's service worker) is not sandboxed and runs on AuraGo's origin. HTML the guest serves there acts as AuraGo itself, with your sign-in: it can reach the AuraGo window and call the AuraGo features you can use. Open previews only of content you trust.
+- Some Store apps download in the page itself, not inside the Linux: model files from huggingface.co, llama.cpp from github.com, ubuntu-base, k3s and filmcraft from mirror.unkernel.dev. The page's Content-Security-Policy blocks those downloads, so these apps cannot install in this version. Nothing loads automatically.
 - The page is pinned, checked-in code on AuraGo's origin. It changes only through `scripts/unkernel/vendor.mjs` and a reviewed commit.
 - The window lets the page ask for camera, microphone, screen capture, clipboard, serial, USB and Bluetooth; the browser asks you before any of them is used.
 
