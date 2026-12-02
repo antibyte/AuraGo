@@ -961,7 +961,7 @@ func appendIntegrationToolSchemas(tools []openai.Tool, ff ToolFeatureFlags) []op
 
 	if ff.AllowSelfUpdate {
 		tools = append(tools, tool("manage_updates",
-			"Check for AuraGo updates or install after user approval.",
+			"Check for AuraGo updates, or install them. Call install only after the user explicitly asked for it in this conversation.",
 			schema(map[string]interface{}{
 				"operation": map[string]interface{}{
 					"type":        "string",

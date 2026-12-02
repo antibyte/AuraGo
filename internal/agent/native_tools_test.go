@@ -1901,7 +1901,7 @@ func TestSelectedNativeToolDescriptionsStayCompact(t *testing.T) {
 		{name: "web_capture", requiredText: []string{"PNG", "PDF", "Chromium"}},
 		{name: "web_performance_audit", requiredText: []string{"page load", "Chromium"}},
 		{name: "browser_automation", requiredText: []string{"browser sidecar", "screenshots", "not visible", "virtual_workspace", "virtual_browser"}},
-		{name: "manage_updates", requiredText: []string{"AuraGo updates", "user approval"}},
+		{name: "manage_updates", requiredText: []string{"AuraGo updates", "explicitly asked"}},
 		{name: "execute_sudo", requiredText: []string{"sudo", "elevated privileges"}},
 	}
 

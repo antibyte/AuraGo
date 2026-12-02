@@ -249,3 +249,22 @@ func TestCoAgentOutgoingWebhooksAreReadOnly(t *testing.T) {
 		t.Fatalf("main agent denied: %s", got)
 	}
 }
+
+func TestCoAgentManageUpdatesIsCheckOnly(t *testing.T) {
+	child := &DispatchContext{SessionID: "coagent-1", IsCoAgent: true, MessageSource: "co_agent"}
+	main := &DispatchContext{SessionID: "default"}
+	if got := roleToolRestriction(ToolCall{Action: "manage_updates", Operation: "check"}, child); got != "" {
+		t.Fatalf("check denied: %s", got)
+	}
+	for _, op := range []string{"install", ""} {
+		if got := roleToolRestriction(ToolCall{Action: "manage_updates", Operation: op}, child); !strings.Contains(got, "policy_denied") {
+			t.Fatalf("%q not denied: %q", op, got)
+		}
+	}
+	if got := roleToolRestriction(ToolCall{Action: "manage_updates", Params: map[string]interface{}{"operation": "install"}}, child); !strings.Contains(got, "policy_denied") {
+		t.Fatalf("params install not denied: %q", got)
+	}
+	if got := roleToolRestriction(ToolCall{Action: "manage_updates", Operation: "install"}, main); got != "" {
+		t.Fatalf("main agent denied: %s", got)
+	}
+}
