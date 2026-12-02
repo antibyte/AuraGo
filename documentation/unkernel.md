@@ -2,7 +2,7 @@
 
 The desktop app **Linux (unkernel)** runs a real Linux in your browser. [unkernel](https://github.com/pithings/unkernel) is the Linux kernel compiled to WebAssembly, with Alpine or Debian on top and a desktop of its own. AuraGo ships the page and every file it needs; the Linux runs in the browser that opens it, not on the AuraGo server.
 
-The guest's internet goes through AuraGo: the page tunnels the guest's TCP connections to AuraGo, and AuraGo connects to public internet addresses only. `apk add` and `apt install` work. Later versions connect the Linux to the agent.
+The guest's internet goes through AuraGo: the page tunnels the guest's TCP connections to AuraGo, and AuraGo connects to public internet addresses only. `apk add` and `apt install` work. The AuraGo agent can run commands in the Linux and read and write its files while the page is open; see *Agent access*.
 
 ## Open it
 
@@ -44,11 +44,12 @@ Browser requirements:
 - Switching the network off closes open connections within 2 seconds; the window then starts the Linux without a network.
 - A Reboot inside a window that started without a network saves the page's network as off, because the page reloads itself without AuraGo's `net=0`. The next time the window starts the Linux with the network, it clears that saved setting.
 
-## Configuration
+## Network configuration
 
 ```yaml
 unkernel:
     enabled: true          # the Desktop app and its page at /unkernel/
+    agent_access: true   # tool browser_linux; while network.enabled it also needs agent.allow_network_requests
     network:
         enabled: true      # the guest's internet through AuraGo
         allow_lan: false   # also LAN addresses, only those in allowed_hosts
@@ -57,6 +58,43 @@ unkernel:
 
 Config UI: *Virtual Desktop*, section *Linux in the browser (unkernel)*. When `enabled` is off, the app disappears from the desktop (after a reload) and `/unkernel/` answers 403. The network switches apply to new connections at once; open connections close within 2 seconds when the network is switched off.
 
+## Agent access
+
+The AuraGo agent uses the Linux through the tool `browser_linux`. It works only while the page is open and its Linux runs; the tool never touches the AuraGo host.
+
+- `status`: what the page last reported (open, mode, distro, agent allowed, network, running). It makes no round trip to the Linux.
+- `exec`: runs `command` with `sh -lc` (at most 32 KiB). Optional: `cwd` (default: the user's home), `stdin` (at most 1 MiB), `as_root` and `timeout_seconds` (1 to 600, default 60). The answer has the exit code, the signal, `timed_out`, the duration, the stdout and stderr, and the number of omitted bytes per stream. Each stream keeps its first and last 256 KiB.
+- `read_file` and `write_file`: files of at most 5 MiB. `write_file` creates missing parent directories and takes `content_base64` for binary data.
+
+Requirements:
+
+- `unkernel.enabled` and `unkernel.agent_access` (on by default), and the page's bridge to AuraGo (`/api/unkernel/bridge`, opened by the page itself).
+- While `unkernel.network.enabled` is on, also `agent.allow_network_requests` and the run's network permission. The agent and the user share the one Wisp connection under the same rules.
+- Only the main agent (chat, missions, cron) may use the tool. Co-agents and A2A peers are refused.
+
+Page controls:
+
+- The switch *Agent may control* in the AuraGo applet of the Linux's top bar. It is saved per browser and on by default. Switched off, the agent's requests are refused at once.
+- The window *AuraGo agent* lists every request with its command or path and its result. It opens without taking focus at the first request after each page start.
+- A request that is in flight when the page closes fails with "The browser Linux page closed during the request."
+
+Effect at dispatch:
+
+- With AuraGo's default settings (`agent.action_policy.enabled: false`) `exec` and `write_file` run without a prompt. The user sees them live in the page and can switch the agent off there.
+- Always refused: a registered Vault secret written in the arguments (as text, URL-encoded, or for `write_file` inside `content_base64`), and a private URL after untrusted contact. Arguments must use the schema's exact lower-case names; any other key is refused.
+- Copying 48 or more characters of earlier isolated output into the arguments asks once, even with the policy off, and is refused when the run is unattended.
+- With the action policy on, every `exec` and `write_file` asks for approval. A call over 32 KiB cannot be approved and needs an allow rule.
+- Timeout or cancel kills the whole process group of the command. A normal end kills nothing: a background job started with `&` keeps running.
+
+Errors are sentences the agent relays to you, for example:
+
+- "The browser Linux is not open. Ask the user to open the app "Linux (unkernel)" in the AuraGo desktop."
+- "The switch "Agent may control" is off in the browser Linux. Ask the user to turn it on in the AuraGo applet of the Linux's top bar."
+- "The Linux in the browser is not running (it is stopped or still starting). Ask the user to start it."
+- "The browser Linux is already running 4 agent requests. Wait for them to finish."
+- "The browser Linux did not answer in time; the request was cancelled."
+- "The browser Linux could not do it: " followed by the page's own message.
+
 ## How AuraGo serves it
 
 - Path `/unkernel/`, behind the normal AuraGo login. The files come from the web asset set (`ui/unkernel/` in the source tree).
@@ -64,6 +102,7 @@ Config UI: *Virtual Desktop*, section *Linux in the browser (unkernel)*. When `e
 - Kernels (`*.wasm.gz`) and distro images (`*.erofs`) are the pinned release files under `/unkernel/release/<tag>/`. They go out byte for byte, with Range support and a year-long immutable cache.
 - `/unkernel/vm/…` was the guest preview's scope. The preview is switched off; the server answers 404 there.
 - `/api/unkernel/wisp` carries the guest network (WebSocket, same-host `Origin`, AuraGo session); `/api/unkernel/status` tells the window whether the network may run for this browser.
+- `/api/unkernel/bridge` is the agent bridge: a WebSocket with a same-host `Origin` and an AuraGo session (a bearer token is refused). It answers 403 while `unkernel.enabled` or `unkernel.agent_access` is off. With AuraGo's login switched off, only a browser on the AuraGo computer itself may open it.
 
 Which release files each mode loads (measured):
 
@@ -75,12 +114,13 @@ Measured boot to the shell prompt in Chrome 158: Alpine about 5 s in the tab and
 
 ## What AuraGo changed
 
-AuraGo builds the upstream page with four patches (`scripts/unkernel/patches/`):
+AuraGo builds the upstream page with five patches (`scripts/unkernel/patches/`):
 
 1. `0001-base-path.patch`: the page lives under `/unkernel/` (Vite base, service worker `/unkernel/vm-sw.js` with scope `/unkernel/vm/`, preview paths, manifest, licence link); the release files load from `/unkernel/release/`; the page leaves AuraGo's own service worker alone.
 2. `0002-no-external-reach.patch`: no requests to other hosts. That means no package mirror routes, the built-in wallpaper instead of photos from picsum.photos, and no Tailscale; the online documentation opens in a new tab instead of a frame. Nothing loads from another host on its own: the About dialog's credit links and the Docs button open a new tab only on click (`noopener`), and the page CSP blocks any other external load.
 3. `0003-no-guest-preview.patch`: the guest preview is off. There is no preview service worker (the one an older build registered removes itself), no Browser window and no Open in the Ports applet. The guest's `open http://localhost:…` refuses with a hint.
 4. `0004-network-through-aurago.patch`: every download of the page goes over its Wisp connection to AuraGo, never directly to another host. The network settings say "Through AuraGo" and no longer offer custom Wisp servers. A saved or `?wisp=` server list is ignored.
+5. `0005-aurago-agent.patch`: the bridge client, the *AuraGo agent* window and the applet with the *Agent may control* switch. The page reports its state to `/api/unkernel/bridge` and runs the agent's requests in its own Linux.
 
 ## Updating unkernel
 
@@ -112,3 +152,5 @@ The page and SDK are MIT. The kernel bundles contain Linux and BusyBox (GPL-2.0-
 | The Linux has no internet | The window's note says why: `unkernel.network.enabled` is off, or AuraGo's login is off and this browser is not on the AuraGo computer. If the page's own network setting is *Off*, choose *Through AuraGo* in its Network applet and reboot the Linux. |
 | A LAN host is unreachable | LAN addresses need `unkernel.network.allow_lan` and an `allowed_hosts` entry (host:port or CIDR). Loopback and AuraGo's own addresses are always blocked. |
 | `open http://localhost:8000` in the guest refuses | The guest preview is off; use a browser inside the Linux. |
+| The agent says the browser Linux is not open | Open the app *Linux (unkernel)*; the note in the applet says why. |
+| The agent cannot use the Linux, the tool is missing | The applet's note names the switch: `unkernel.agent_access`, or `agent.allow_network_requests` while the guest network is on. |

@@ -10,6 +10,7 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
 
 ## Local Contracts
 
+- `browser_linux` (`dispatch_browserlinux.go`, `native_tools_browserlinux.go`) is main-agent only. Its flag `ToolFeatureFlags.BrowserLinuxEnabled` comes from `browserLinuxConfigEnabled` (`unkernel.enabled`, `unkernel.agent_access`, and `agent.allow_network_requests` while `unkernel.network.enabled` is on) and is cleared unless `tools.BrowserLinuxAvailable()` (a published bridge) holds at build time (`tooling_policy.go`). The flag is part of the schema key, the prompt cache key and the prompt roster (`system_prompt_cache.go`). The dispatcher checks the config gate again and, while the guest network is on, the run's network permission (the stricter of the live and the captured permission). Co-agents and A2A peers are refused by `roleToolRestriction` (`tool_role_policy.go`). Action policy: `exec` and `write_file` are mutating and high risk; `status` and `read_file` are reads (`action_policy_risk.go`); the target is `tool:browser_linux` (`action_policy_targets.go`). The arguments pass the copied-span and private-URL checks (`copied_span.go`, `private_url_egress.go`); a `content_base64` value is decoded for the Vault scan (`browserLinuxPolicyArguments`, 5 MiB bound). Output is untrusted (`security.UntrustedContentTool`). Verify `go test ./internal/agent -run '(?i)BrowserLinux' -count=1`.
 - `PlayCastRecording` exposes a server-generated recording through the existing file-specific Cast ticket and inventory-authorized device control. Invoke the caller's durable playback claim just before LOAD. Clean staged media on a pre-LOAD refusal and retain the ticketed file for the receiver after an attempt.
 
 - `ziro_export` exposes only netlist/manufacturing for saved Shared paths. Both
@@ -837,6 +838,7 @@ Tools are defined in `internal/tools/`:
 
 ### Prompt and Runtime Drift Contract
 
+- `browser_linux` drift: its schema (`native_tools_browserlinux.go`), its prompt-roster line (`system_prompt_cache.go`), its overview row (`tool_categories.go`) and its manual `prompts/tools_manuals/browser_linux.md` change together with the flag `BrowserLinuxEnabled`. `TestBrowserLinuxManualExamplesMatchTheSchema` parses the manual's JSON examples against the schema.
 - Selected task rules are complete required prompt sections. Never truncate or
   shed them while retaining their loaded IDs; fail with a typed budget error
   before send when they cannot fit. Escape source headings so rule bodies cannot

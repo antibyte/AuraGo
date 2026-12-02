@@ -34,6 +34,7 @@ This package owns reusable primitives; server owns session and HTTP policy.
   replace the external-content gates. Request preparation sanitizes the latest user
   message, not system templates (`internal/agent/prompt_request_prepare.go`).
 
+- `browser_linux` is in `UntrustedContentTool` (`untrusted_source.go`): its page-derived output (guest stdout, stderr, files, page errors) is external data. It is also in `highRiskTools` and `riskyTools` (`llm_guardian.go`), so the Guardian checks its calls at the Low and Medium levels. It is not an `ExternalToolSource`. Verify `TestUntrustedContentTool` (`provenance_batch_test.go`).
 - `ExternalToolSource` includes legacy `web_search`; canonical native wrappers and
   archived tool operations keep their trusted source identity. Unknown tool names
   gain no web/mail provenance and still use ordinary external-output isolation.

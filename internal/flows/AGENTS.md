@@ -167,6 +167,9 @@ the contracts below describe the implemented behavior of each delivered slice.
   `internal/tools`/`internal/server`; no export/delete/import workaround or activation is needed.
   Verify `TestRepairMission*` and manager/API repair tests.
 
+## Tool classes for generic effects
+- `browser_linux` (the user's Linux in the browser) is in `codeRunningTools` and in `fileTools` (`catalog_generic_effects.go`): its `exec` runs commands and its file operations touch files in the guest. Its effects are derived from these classes, so a Living Flows node that calls it is treated as code-running and file-touching.
+
 ## Boundaries
 - Never import `internal/agent`, `internal/server` or `internal/tools`. Tool calls go through
   `ToolInvoker`, LLM calls through `LLMStepper`, time through `Clock` (`services.go`).

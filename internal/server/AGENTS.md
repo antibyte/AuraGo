@@ -505,12 +505,14 @@ Server-owned HTTP and cross-component integration contracts.
 ### Browser Linux (unkernel) route
 
 - `/unkernel/` (`unkernel_routes.go`, `registerUnkernelRoutes` in `registerUIRoutes` before the recovery check) serves `ui/unkernel/` from the web asset set through `internal/unkernel`, whose `AGENTS.md` owns the header, CSP, Range and caching rules. Session auth is the generic one; `unkernel.enabled` (read per request from `ConfigSnapshot`) off answers 403; a missing asset set 503. The handler replaces what `securityHeadersMiddleware` and the auth middleware set before it (CSP, `X-Frame-Options`, `Permissions-Policy`, `Cache-Control`, `Pragma`). `gzipRequestEligible` skips `/unkernel/release/`. The desktop capability `unkernel` needs `unkernel.enabled` and `virtual_desktop.enabled`. Route contract: `/unkernel/`, GET/HEAD, `session`. Verify `go test ./internal/server -run '(?i)(Unkernel|GzipMiddlewareSkipsUnkernel)' -count=1` and `go test ./internal/audit -run Manifest`.
-- `/api/unkernel/wisp` (`unkernel.NewWispHandler`) and `/api/unkernel/status` (`handleUnkernelStatus`) share one gate, `unkernelNetworkRefusal`:
-  - both `unkernel.enabled` and `unkernel.network.enabled` on;
+- `/api/unkernel/wisp` (`unkernel.NewWispHandler`) and `/api/unkernel/status` (`handleUnkernelStatus`) share the gate `unkernelBrowserRefusal(cfg, r, partOn)` through `unkernelNetworkRefusal` (`partOn` = `unkernel.network.enabled`). The gate conditions:
+  - both `unkernel.enabled` and the part's switch on;
   - no `Authorization` header;
   - with login on, a valid session (`IsAuthenticated`, re-checked every 2 s on open connections);
   - with login off, loopback only (`ClientIP` with `behind_proxy`).
   The WebSocket needs a same-host `Origin` (`desktop.SameHostWebSocketOrigin`). The connection limit is keyed on `sessionNonce`, or `local` when login is off. The dial policy is built per CONNECT from `ConfigSnapshot`. Route contract: `/api/unkernel/`, GET, `session`, `application/json` and `websocket`.
+- `/api/unkernel/bridge` is the agent bridge (`unkernel.NewBridgeHandler`, hub from `unkernelBridgeHub`, created once per `Server`). Its gate is `unkernelBridgeRefusal`, the same shared refusal with `partOn` = `unkernel.agent_access`. Its 403 texts are keyed by reason: `off` (`unkernel.enabled` or `unkernel.agent_access`), `login`, `session` ("The AuraGo session is not valid.") and `token`. `registerUnkernelRoutes` publishes the hub to the agent tool (`tools.SetBrowserLinuxBridge`); `withdrawUnkernelBridge` takes it back when the server stops, unless a newer server has published its own. The route contract is `session` and `websocket`; the protocol lives in `internal/unkernel/AGENTS.md`.
+- `/api/unkernel/status` answers `network`, `reason`, `agent`, `agent_reason` and `lang`. `agent_reason` is `off`, `login`, `session`, `token` or `network` (the bridge may connect, but while `unkernel.network.enabled` is on the agent tool also needs `agent.allow_network_requests`). The response carries no page data and is `Cache-Control: no-store`.
 
 ### Code Studio
 

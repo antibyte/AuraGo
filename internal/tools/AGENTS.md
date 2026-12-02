@@ -10,6 +10,8 @@ Agent filesystem, external service and Docker tool safety boundaries.
 
 ## Local Contracts
 
+- `browser_linux_bridge.go` is the core of the `browser_linux` tool (the Linux the user runs in their browser; `internal/unkernel` owns the bridge). Operations: `status` (answered from the hub's last page report, no round trip), `exec`, `read_file` and `write_file`. `SetBrowserLinuxBridge` publishes the server's hub; `WithdrawBrowserLinuxBridge` removes it only while it is still the published one. `BrowserLinuxAvailable` means a published bridge, not an open page, so the schema does not change when the user opens or closes the Linux; a request then answers "not open". Limits: command 32 KiB, stdin 1 MiB, file 5 MiB, path 4096 bytes, `timeout_seconds` 1 to 600 (default 60).
+- Error answers are fixed sentences (`browserLinux*` constants), relayed to the user. A page-reported message follows "The browser Linux could not do it: ", cut to 500 bytes on a UTF-8 boundary. Every page-derived output (success or error) is untrusted: the agent dispatcher wraps it with `externalToolOutput`. The tool is not an `ExternalToolSource`. Verify `go test ./internal/tools -run BrowserLinux -count=1`.
 - `store_apps.go` delegates typed Store operations to the server-owned verified bindings. No fallback HTTP, shell or credentials in model arguments. `internal/storeapps` owns the bounded upstream clients.
 
 - Store-managed AdGuard/Kuma configurations acquire the server-owned Store access
