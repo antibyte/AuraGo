@@ -1,3 +1,44 @@
+diff --git a/web/src/components/ControlCenter.tsx b/web/src/components/ControlCenter.tsx
+index 04ff3a9..7c26520 100644
+--- a/web/src/components/ControlCenter.tsx
++++ b/web/src/components/ControlCenter.tsx
+@@ -38,7 +38,6 @@
+ // the viewport; taller than the room below the bar, it scrolls.
+ import { useEffect, useReducer, useRef, type KeyboardEvent, type ReactNode } from "react";
+ import { createPortal } from "react-dom";
+-import { nextRandom, setWallpaper, useDesktop } from "../desktop.ts";
+ import { DISPLAY_WIN, offerFullscreen, toggleDisplay, toggleFullscreen, useFullscreen } from "../display.ts";
+ import { fmtUptime } from "../format.ts";
+ import { useOutsidePress } from "../hooks.ts";
+@@ -50,7 +49,7 @@ import { openSection, openSettings, SETTINGS, SYSTEM } from "../sysapps.ts";
+ import { openItem } from "../winmenu.tsx";
+ import { isVisible, useWm } from "../wm.ts";
+ import { openAbout } from "./About.tsx";
+-import { DisplayIcon, FullscreenIcon, LayersIcon, LogIcon, PauseIcon, PlayIcon, RebootIcon, ShuffleIcon, Triangle } from "./icons.tsx";
++import { DisplayIcon, FullscreenIcon, LayersIcon, LogIcon, PauseIcon, PlayIcon, RebootIcon, Triangle } from "./icons.tsx";
+ import { menuKeys } from "./KeyHint.tsx";
+ import type { MenuEntry, MenuItem } from "./Menu.tsx";
+ 
+@@ -182,8 +181,6 @@ export function ControlCenter(props: PopoverProps) {
+ 	const displayOn = useStore((s) => s.display.attached);
+ 	const displayShown = useWm((s) => { const w = s.windows.find((x) => x.id === DISPLAY_WIN); return !!w && isVisible(w, s); });
+ 	const fs = useFullscreen();
+-	const random = useDesktop((s) => s.prefs.wallpaper.kind === "random");
+-	const rolling = useDesktop((s) => s.pending === "random");
+ 
+ 	const up = ph === "running" || ph === "held" || ph === "suspending" ? st.guest?.raw.uptime ?? null : null;
+ 	const tiles = (pick: (it: MenuItem) => void): ReactNode[] => {
+@@ -191,9 +188,7 @@ export function ControlCenter(props: PopoverProps) {
+ 		if (offerFullscreen())
+ 			out.push(<Tile key="fs" id="tb-cc-fullscreen" label="Full screen" title={fs ? "Leave full screen" : "Full screen: the page without the browser's bars"} on={fs}
+ 				icon={<FullscreenIcon on={fs} size={16} />} onClick={() => void toggleFullscreen().then((msg) => { if (msg) ui.toast(msg); })} />);
+-		// Always the shuffle: another random photo, which also turns Random on when a wallpaper was pinned (Settings, Desktop pins one again).
+-		out.push(<Tile key="wp" id="tb-cc-wallpaper" label="Random wallpaper" title="Random wallpaper: another photo" busy={rolling} icon={<ShuffleIcon size={16} />}
+-			onClick={() => void (random ? nextRandom() : setWallpaper({ kind: "random" }))} />);
++		// AuraGo: no "Random wallpaper" tile: it loads photos from picsum.photos, and the page reaches no host but its own origin.
+ 		if (displayOn)
+ 			out.push(<Tile key="dpy" id="tb-cc-display" label="Display" title={displayShown ? "Minimize the Display window" : "Show the Display window"} on={displayShown}
+ 				icon={<DisplayIcon size={16} />} onClick={() => pick({ label: "Display", run: toggleDisplay })} />);
 diff --git a/web/src/components/DesktopSettings.tsx b/web/src/components/DesktopSettings.tsx
 index 459b6dc..686e686 100644
 --- a/web/src/components/DesktopSettings.tsx
