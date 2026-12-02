@@ -71,7 +71,7 @@ func (s *SQLiteMemory) searchSessionConversationMessages(sessionID string, terms
 	clauses := make([]string, len(terms))
 	patterns := make([]any, len(terms))
 	for i, term := range terms {
-		clauses[i] = `LOWER(content) LIKE ? ESCAPE '\'`
+		clauses[i] = kgLowerFunc + `(content) LIKE ? ESCAPE '\'`
 		patterns[i] = "%" + escapeLike(term) + "%"
 	}
 	where := strings.Join(clauses, " OR ")

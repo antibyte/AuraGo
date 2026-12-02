@@ -122,6 +122,25 @@ func TestSessionActivitySearchAndLookupStaySessionBound(t *testing.T) {
 	}
 }
 
+func TestSearchSessionConversationMessagesUnicodeFold(t *testing.T) {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	stm, err := NewSQLiteMemory(":memory:", logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = stm.Close() })
+	if _, err := stm.InsertMessage("session-a", "assistant", "Die Überwachung läuft stabil", false, false); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := stm.searchSessionConversationMessages("session-a", []string{"überwachung"}, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 {
+		t.Fatalf("unicode fold missed message: %#v", entries)
+	}
+}
+
 func TestBuildRecentActivityPromptOverviewIncludesSummaryAndOpenItems(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, &slog.HandlerOptions{Level: slog.LevelError}))
 	stm, err := NewSQLiteMemory(":memory:", logger)

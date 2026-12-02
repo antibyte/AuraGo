@@ -7,6 +7,28 @@ import (
 	"testing"
 )
 
+func TestPendingEpisodicActionsUnicodeFold(t *testing.T) {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	stm, err := NewSQLiteMemory(":memory:", logger)
+	if err != nil {
+		t.Fatalf("NewSQLiteMemory: %v", err)
+	}
+	if err := stm.InitJournalTables(); err != nil {
+		t.Fatalf("InitJournalTables: %v", err)
+	}
+	t.Cleanup(func() { _ = stm.Close() })
+	if err := stm.UpsertPendingEpisodicAction("2026-04-01", "Überwachung einrichten", "Kamera Überwachung für den Flur.", "Überwachung kamera", "session-a", 3, nil); err != nil {
+		t.Fatalf("UpsertPendingEpisodicAction: %v", err)
+	}
+	entries, err := stm.GetPendingEpisodicActionsForQuery("überwachung", 5)
+	if err != nil {
+		t.Fatalf("GetPendingEpisodicActionsForQuery: %v", err)
+	}
+	if len(entries) != 1 {
+		t.Fatalf("len(entries) = %d, want 1", len(entries))
+	}
+}
+
 func TestUpsertPendingEpisodicActionAndQuery(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	stm, err := NewSQLiteMemory(":memory:", logger)

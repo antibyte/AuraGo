@@ -931,7 +931,7 @@ func (s *SQLiteMemory) GetPendingEpisodicActionsForQuery(query string, limit int
 	clauses := make([]string, 0, len(terms))
 	args := make([]interface{}, 0, len(terms)*3)
 	for _, term := range terms {
-		clauses = append(clauses, `(LOWER(trigger_query) LIKE ? ESCAPE '\' OR LOWER(title) LIKE ? ESCAPE '\' OR LOWER(summary) LIKE ? ESCAPE '\')`)
+		clauses = append(clauses, `(`+kgLowerFunc+`(trigger_query) LIKE ? ESCAPE '\' OR `+kgLowerFunc+`(title) LIKE ? ESCAPE '\' OR `+kgLowerFunc+`(summary) LIKE ? ESCAPE '\')`)
 		pattern := "%" + escapeSQLiteLike(term) + "%"
 		args = append(args, pattern, pattern, pattern)
 	}
