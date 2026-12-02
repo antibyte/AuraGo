@@ -62,6 +62,21 @@ index 8fd830a..e657e73 100644
  					</span>
  					<button id="tb-net-reboot" type="button" className="btn btn-sm flex-none" onClick={() => pick({ label: "Reboot to apply", run: () => void KW.ui!.confirmReboot() })}>Reboot to apply</button>
  				</div>
+diff --git a/web/src/config.ts b/web/src/config.ts
+index 9f1800f..912dc3a 100644
+--- a/web/src/config.ts
++++ b/web/src/config.ts
+@@ -671,7 +671,9 @@ export function readConfig(search: string = location.search, saved: Record<strin
+ 	const append = params.get("append");
+ 	const root = params.get("root") === "initramfs" ? "initramfs" : null;
+ 	const wispParam = params.get("wisp");
+-	const wisp = wispParam && wispParam !== "0" ? wispParam.split(",").map((s) => s.trim()).filter(Boolean) : null;
++	// AuraGo: no custom Wisp servers (AuraGo design §4.2): a saved or ?wisp= server list is ignored, so the guest and
++	// the page's downloads use AuraGo's own endpoint (KW_WISP) only. ?wisp=0 and ?net=0 still switch the network off.
++	const wisp = null as string[] | null;
+ 	// Worker mode by default where shared memory works (input and frames then
+ 	// skip the worker's message queue); a default worker that failed to start
+ 	// falls back to the page's thread for one load (boot.ts bootUpOnce()).
 diff --git a/web/src/download.ts b/web/src/download.ts
 index aa8c48e..86eee6a 100644
 --- a/web/src/download.ts
