@@ -66,7 +66,12 @@
         return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
     }
 
+    // The village hub street gets two extra solid tiles at both ends (the boundary wall plus one), so the hero stops at the end fences
+    // and never walks half off screen (the hub camera is clamped one tile inside the world, see view.js).
+    const HUB_END_PAD = 2;
+
     function isSolidTile(stage, tx, ty) {
+        if (stage.hub && ty >= 0 && (tx < HUB_END_PAD || tx >= stage.widthTiles - HUB_END_PAD)) return true;
         if (tx < 0 || tx >= stage.widthTiles || ty < 0) return true;
         if (ty >= stage.heightTiles) return false;
         return !!stage.solidMap[tx + ',' + ty];

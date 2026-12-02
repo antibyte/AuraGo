@@ -41,7 +41,14 @@
         try { const DM = root.RunenpfadBrandurView; DV = DM && typeof DM.create === 'function' ? DM.create(h) : null; } catch (err) { DV = null; }
         let MV = null; // the deeps map panel (deeps-map-view.js), optional
         try { const MM = root.RunenpfadDeepsMapView; MV = MM && typeof MM.create === 'function' ? MM.create(h) : null; } catch (err) { MV = null; }
-        function viewScale(room, vh) { return clamp(vh / (((room && room.def && room.def.view > 0) ? room.def.view : 11) * CELL), 1, 2.5); }
+        // Zoom from the room's `view` rows. The HUD bar (insetCache css px, measured from `.rp-topbar`, fallback TOP_INSET) is reserved:
+        // a room that fits below the bar at 0.8x or more is shown whole (zoomed out just enough, taller rooms scroll), so its top wall and NPCs are never hidden under the bar.
+        function viewScale(room, vh) {
+            const s = clamp(vh / (((room && room.def && room.def.view > 0) ? room.def.view : 11) * CELL), 1, 2.5);
+            if (!room || !(room.h > 0) || vh <= 400) return s;
+            const fit = (vh - insetCache) / room.h;
+            return fit >= 0.8 && fit < s ? fit : s;
+        }
         function mobSheet(kind) { return TV ? TV.mobSheet(kind) : 'td-' + kind; }
 
         // ---- loading ----
@@ -785,8 +792,9 @@
             const vh = frame.viewH;
             const room = iv.room;
             const dpr = Math.min(2, root.devicePixelRatio || 1);
+            const oy = topInset(vh); // first: viewScale reads the measured bar height
             const s = viewScale(room, vh);
-            const f = { s: s, t: frame.nowSec, reduced: !!frame.reducedMotion, oy: topInset(vh), vh: vh };
+            const f = { s: s, t: frame.nowSec, reduced: !!frame.reducedMotion, oy: oy, vh: vh };
             resetRequests();
             askLive(sim);
             ensureBake(room);

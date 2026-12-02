@@ -102,4 +102,16 @@ function run(rig, frames, patch, step) {
     assert.equal(r.y, -40, 'maxY <= 0 keeps maxY as the camera y');
 }
 
+// 9. Hub street ends: two extra solid tile columns at both ends keep the hero off the screen edge; other stages are untouched.
+{
+    const pfile = path.join(rootDir, 'ui/js/desktop/apps/runenpfad/physics.js');
+    vm.runInContext(fs.readFileSync(pfile, 'utf8'), sandbox, { filename: pfile });
+    const P = sandbox.RunenpfadPhysics;
+    const hub = { hub: true, widthTiles: 67, heightTiles: 20, tileSize: 48, solidMap: {} };
+    const level = { widthTiles: 67, heightTiles: 20, tileSize: 48, solidMap: {} };
+    for (const tx of [0, 1, 65, 66]) assert.equal(P.isSolidTile(hub, tx, 10), true, 'hub end column ' + tx + ' is solid');
+    for (const tx of [2, 3, 33, 64]) assert.equal(P.isSolidTile(hub, tx, 10), false, 'hub street column ' + tx + ' is open');
+    assert.equal(P.isSolidTile(level, 1, 10), false, 'a normal level keeps its open start');
+}
+
 console.log('PASS runenpfad camera rig');

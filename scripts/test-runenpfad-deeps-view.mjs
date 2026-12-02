@@ -357,15 +357,28 @@ check('things of the new kinds: pillar, shelf, tablet, stand, uses and prompts',
 
 check('the room view scale follows def.view', () => {
     // vh 700: 15 cells -> 700 / 720 clamps to 1; 11 cells -> 700 / 528 = 1.33
-    const roomScale = (view) => {
+    const roomScale = (view, rows) => {
         const sim = buildSim(buildMob());
         sim.interior.room.def.view = view;
+        sim.interior.room.h = (rows || 18) * 48; // 18 rows do not fit below the HUD bar (62 px reserved): plain def.view scale
         return renderOnce(sim, { atlas: ATLAS }).scales.map((s) => s[0]).find((v) => v > 0.99 && v < 2.6 && v !== 1 ? true : v === 1);
     };
     const wide = roomScale(15);
     const tight = roomScale(0);
     assert.equal(wide, 1);
     assert.ok(Math.abs(tight - 700 / (11 * 48)) < 1e-9, 'default view is 11 cells, got ' + tight);
+});
+
+check('a room that fits below the HUD bar at 0.8x or more is shown whole', () => {
+    const roomScale = (view, rows) => {
+        const sim = buildSim(buildMob());
+        sim.interior.room.def.view = view;
+        sim.interior.room.h = rows * 48;
+        return renderOnce(sim, { atlas: ATLAS }).scales.map((s) => s[0]).find((v) => v > 0.7 && v < 2.6);
+    };
+    const fit12 = roomScale(0, 12); // (700 - 62) / 576, below the 700 / 528 view scale
+    assert.ok(Math.abs(fit12 - (700 - 62) / (12 * 48)) < 1e-9, 'fit scale, got ' + fit12);
+    assert.ok(roomScale(0, 9) > fit12, 'a small room keeps its view scale (it already fits)');
 });
 
 console.log(`runenpfad deeps view suite: ${passed} checks passed`);
