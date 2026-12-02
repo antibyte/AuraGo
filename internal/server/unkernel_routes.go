@@ -6,8 +6,12 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"sync"
 
+	"aurago/internal/config"
 	"aurago/internal/desktop"
+	"aurago/internal/i18n"
+	"aurago/internal/tools"
 	"aurago/internal/unkernel"
 	"aurago/internal/webassets"
 )
@@ -15,22 +19,43 @@ import (
 // unkernelFiles is the vendored unkernel page in the web asset set (assets/web-assets.json root ui/unkernel).
 var unkernelFiles fs.FS = webassets.Namespace("ui/unkernel")
 
+// unkernelBridge is the agent bridge's hub, created once per Server.
+type unkernelBridge struct {
+	once sync.Once
+	hub  *unkernel.Hub
+}
+
 // registerUnkernelRoutes serves the browser Linux: the page at /unkernel/ (internal/unkernel), its guest network at
-// /api/unkernel/wisp, and the network gate the desktop window reads at /api/unkernel/status.
+// /api/unkernel/wisp, the agent bridge at /api/unkernel/bridge, and the gates the page and the desktop window read at
+// /api/unkernel/status. It also publishes the bridge hub to the agent tool browser_linux.
 //
 // registerUIRoutes calls it before its recovery check, so a full server without the asset set answers 503 with the
 // usual message. The standalone asset-recovery server (RunAssetRecovery) serves only its recovery UI and answers
 // 404 here as everywhere else. The session gate is the generic auth middleware; none of these paths is in a bypass
 // list.
 func (s *Server) registerUnkernelRoutes(mux *http.ServeMux) {
+	hub := s.unkernelBridgeHub()
+	tools.SetBrowserLinuxBridge(hub)
 	mux.Handle("/unkernel/", s.unkernelHandler(unkernelFiles))
 	mux.Handle("/api/unkernel/wisp", s.unkernelWispHandler())
+	mux.Handle("/api/unkernel/bridge", s.unkernelBridgeHandler(hub))
 	mux.HandleFunc("/api/unkernel/status", s.handleUnkernelStatus)
+}
+
+// unkernelBridgeHub returns the server's bridge hub; registerUnkernelRoutes can run more than once per process, the
+// hub (and so the open pages' state) stays one.
+func (s *Server) unkernelBridgeHub() *unkernel.Hub {
+	s.unkernelBridge.once.Do(func() { s.unkernelBridge.hub = unkernel.NewHub(s.Logger) })
+	return s.unkernelBridge.hub
 }
 
 func (s *Server) unkernelHandler(files fs.FS) http.Handler {
 	return unkernel.NewHandler(unkernel.Options{Files: files, Enabled: s.unkernelEnabled, Logger: s.Logger})
 }
+
+// withdrawUnkernelBridge takes the bridge hub away from the agent tool when the server stops, unless a newer server
+// published its own hub meanwhile.
+func (s *Server) withdrawUnkernelBridge() { tools.WithdrawBrowserLinuxBridge(s.unkernelBridgeHub()) }
 
 // unkernelEnabled reads unkernel.enabled from the current config snapshot, so a Config UI change applies at once.
 func (s *Server) unkernelEnabled() bool {
@@ -53,6 +78,20 @@ func (s *Server) unkernelWispHandler() http.Handler {
 	})
 }
 
+func (s *Server) unkernelBridgeHandler(hub *unkernel.Hub) http.Handler {
+	return unkernel.NewBridgeHandler(hub, unkernel.BridgeOptions{
+		Allowed: func(r *http.Request) error {
+			if why := s.unkernelBridgeRefusal(r); why != "" {
+				return errors.New(unkernelBridgeReasons[why])
+			}
+			return nil
+		},
+		Principal:   s.unkernelPrincipal,
+		CheckOrigin: desktop.SameHostWebSocketOrigin,
+		Logger:      s.Logger,
+	})
+}
+
 // unkernelNetworkReasons are the 403 texts of /api/unkernel/wisp; their keys are the reason codes of
 // /api/unkernel/status.
 var unkernelNetworkReasons = map[string]string{
@@ -62,15 +101,23 @@ var unkernelNetworkReasons = map[string]string{
 	"token":   "The browser Linux's network takes the page's session, not a token.",
 }
 
-// unkernelNetworkRefusal says why r may not use the guest network now, or "" when it may (design §5 and §12,
-// point 2). The conditions:
-//   - both switches on;
-//   - no bearer token (only the page uses the network);
+// unkernelBridgeReasons are the 403 texts of /api/unkernel/bridge; their keys are the agent reason codes of
+// /api/unkernel/status ("network" is only a status reason, the bridge itself does not refuse for it).
+var unkernelBridgeReasons = map[string]string{
+	"off":     "AuraGo agent access to the browser Linux is switched off (unkernel.enabled or unkernel.agent_access).",
+	"login":   "AuraGo's login is off, so the agent bridge of the browser Linux works only in a browser on the AuraGo computer itself.",
+	"session": "The AuraGo session is not valid.",
+	"token":   "The agent bridge of the browser Linux takes the page's session, not a token.",
+}
+
+// unkernelBrowserRefusal says why r may not use a part of the browser Linux now, or "" when it may (design §5 and
+// §12, point 2). partOn is the part's own switch (the guest network, the agent bridge). The conditions:
+//   - unkernel.enabled and the part's switch on;
+//   - no bearer token (only the page uses it);
 //   - with login on, a valid session;
 //   - with login off, only a browser on the AuraGo computer itself (loopback, after the trusted-proxy rules).
-func (s *Server) unkernelNetworkRefusal(r *http.Request) string {
-	cfg := s.ConfigSnapshot()
-	if cfg == nil || !cfg.Unkernel.Enabled || !cfg.Unkernel.Network.Enabled {
+func unkernelBrowserRefusal(cfg *config.Config, r *http.Request, partOn bool) string {
+	if cfg == nil || !cfg.Unkernel.Enabled || !partOn {
 		return "off"
 	}
 	if r.Header.Get("Authorization") != "" {
@@ -86,6 +133,18 @@ func (s *Server) unkernelNetworkRefusal(r *http.Request) string {
 		return "session"
 	}
 	return ""
+}
+
+// unkernelNetworkRefusal says why r may not use the guest network now, or "".
+func (s *Server) unkernelNetworkRefusal(r *http.Request) string {
+	cfg := s.ConfigSnapshot()
+	return unkernelBrowserRefusal(cfg, r, cfg != nil && cfg.Unkernel.Network.Enabled)
+}
+
+// unkernelBridgeRefusal says why r may not use the agent bridge now, or "".
+func (s *Server) unkernelBridgeRefusal(r *http.Request) string {
+	cfg := s.ConfigSnapshot()
+	return unkernelBrowserRefusal(cfg, r, cfg != nil && cfg.Unkernel.AgentAccess)
 }
 
 // unkernelPrincipal keys the per-login connection limit: the session nonce (stable across renewal), or one shared
@@ -107,7 +166,11 @@ func (s *Server) unkernelDialPolicy() *unkernel.DialPolicy {
 	return &unkernel.DialPolicy{AllowLAN: cfg.Unkernel.Network.AllowLAN, AllowedHosts: cfg.Unkernel.Network.AllowedHosts}
 }
 
-// handleUnkernelStatus tells the desktop window whether the guest network may run for this browser, and if not, why.
+// handleUnkernelStatus tells the desktop window and the page what may run for this browser, and if not, why:
+//   - network/reason: the guest network (reason off, login, session, token);
+//   - agent/agent_reason: the agent bridge, with the extra reason "network": the bridge may connect, but while
+//     unkernel.network.enabled the agent tool also needs agent.allow_network_requests, so the agent cannot see it;
+//   - lang: the language of the AuraGo UI, for the page's own texts.
 func (s *Server) handleUnkernelStatus(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if r.Method != http.MethodGet {
@@ -115,14 +178,22 @@ func (s *Server) handleUnkernelStatus(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if !s.unkernelEnabled() {
+	cfg := s.ConfigSnapshot()
+	if cfg == nil || !cfg.Unkernel.Enabled {
 		http.Error(w, "The browser Linux (unkernel) is switched off: unkernel.enabled in the AuraGo configuration.", http.StatusForbidden)
 		return
 	}
-	why := s.unkernelNetworkRefusal(r)
+	why := unkernelBrowserRefusal(cfg, r, cfg.Unkernel.Network.Enabled)
+	agentWhy := unkernelBrowserRefusal(cfg, r, cfg.Unkernel.AgentAccess)
+	if agentWhy == "" && cfg.Unkernel.Network.Enabled && !cfg.Agent.AllowNetworkRequests {
+		agentWhy = "network"
+	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(struct {
-		Network bool   `json:"network"`
-		Reason  string `json:"reason"`
-	}{why == "", why})
+		Network     bool   `json:"network"`
+		Reason      string `json:"reason"`
+		Agent       bool   `json:"agent"`
+		AgentReason string `json:"agent_reason"`
+		Lang        string `json:"lang"`
+	}{why == "", why, agentWhy == "", agentWhy, i18n.NormalizeLang(cfg.Server.UILanguage)})
 }

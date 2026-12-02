@@ -193,7 +193,7 @@ func RouteContractManifest() []RouteContract {
 		{Pattern: "/api/store-llm/deeptutor/v1/", Methods: []string{"GET", "POST"}, Auth: "store-relay-token", Category: "store", ContentTypes: []string{"application/json", "text/event-stream"}},
 		{Pattern: "/api/chromecast/discover", Methods: []string{"GET"}, Auth: "session-admin", Category: "integration", ContentTypes: []string{"application/json"}},
 		{Pattern: "/api/chromecast/test", Methods: []string{"POST"}, Auth: "session-admin", Category: "integration", ContentTypes: []string{"application/json"}},
-		// Browser Linux guest network (internal/server/unkernel_routes.go): the Wisp WebSocket and its status JSON, session only.
+		// Browser Linux (internal/server/unkernel_routes.go): the Wisp WebSocket (guest network), the agent bridge WebSocket and the status JSON, session only.
 		{Pattern: "/api/unkernel/", Methods: []string{"GET"}, Auth: "session", Category: "desktop", ContentTypes: []string{"application/json", "websocket"}},
 		{Pattern: "/api/", Methods: []string{"GET", "POST", "PUT", "DELETE"}, Auth: "session", Category: "misc"},
 		{Pattern: "/desktop", Methods: []string{"GET"}, Auth: "session", Category: "desktop"},

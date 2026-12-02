@@ -194,6 +194,7 @@ type Server struct {
 	infraRuntimeErr      error
 	findItMu             sync.RWMutex
 	findIt               *findItRuntime
+	unkernelBridge       unkernelBridge
 
 	infraConfigAdmission atomic.Pointer[config.Config]
 
@@ -982,6 +983,7 @@ func Start(opts StartOptions) error {
 	}
 	defer s.closeKaggleServices()
 	defer s.closeFindIt()
+	defer s.withdrawUnkernelBridge()
 	s.initChibiSensei(serverCtx)
 	defer s.closeChibiSensei()
 	s.InjectionGuard = injectionguard.NewManager(serverCtx, cfg.Directories.DataDir, "")

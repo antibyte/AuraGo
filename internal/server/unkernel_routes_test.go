@@ -1,6 +1,8 @@
 package server
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,6 +13,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"aurago/internal/config"
+	"aurago/internal/tools"
 	"aurago/internal/unkernel"
 )
 
@@ -116,6 +119,8 @@ func unkernelNetworkServer(authEnabled, network bool) *Server {
 	cfg := &config.Config{}
 	cfg.Unkernel.Enabled = true
 	cfg.Unkernel.Network.Enabled = network
+	cfg.Unkernel.AgentAccess = true
+	cfg.Agent.AllowNetworkRequests = true
 	cfg.Auth.Enabled = authEnabled
 	cfg.Auth.SessionSecret = unkernelTestSecret
 	return &Server{Cfg: cfg}
@@ -129,14 +134,14 @@ func TestUnkernelStatusReportsTheNetworkGate(t *testing.T) {
 		remote        string
 		cookie        *http.Cookie
 		bearer        bool
-		want          string
+		reason        string
 	}{
-		{"signed in", true, true, "192.0.2.10:5000", session, false, `{"network":true,"reason":""}`},
-		{"switched off", true, false, "192.0.2.10:5000", session, false, `{"network":false,"reason":"off"}`},
-		{"no session", true, true, "192.0.2.10:5000", nil, false, `{"network":false,"reason":"session"}`},
-		{"token", true, true, "192.0.2.10:5000", session, true, `{"network":false,"reason":"token"}`},
-		{"login off, remote", false, true, "192.0.2.10:5000", nil, false, `{"network":false,"reason":"login"}`},
-		{"login off, local", false, true, "127.0.0.1:5000", nil, false, `{"network":true,"reason":""}`},
+		{"signed in", true, true, "192.0.2.10:5000", session, false, ""},
+		{"switched off", true, false, "192.0.2.10:5000", session, false, "off"},
+		{"no session", true, true, "192.0.2.10:5000", nil, false, "session"},
+		{"token", true, true, "192.0.2.10:5000", session, true, "token"},
+		{"login off, remote", false, true, "192.0.2.10:5000", nil, false, "login"},
+		{"login off, local", false, true, "127.0.0.1:5000", nil, false, ""},
 	} {
 		req := httptest.NewRequest(http.MethodGet, "/api/unkernel/status", nil)
 		req.RemoteAddr = tc.remote
@@ -148,7 +153,8 @@ func TestUnkernelStatusReportsTheNetworkGate(t *testing.T) {
 		}
 		rec := httptest.NewRecorder()
 		unkernelNetworkServer(tc.auth, tc.network).handleUnkernelStatus(rec, req)
-		if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != tc.want || rec.Header().Get("Cache-Control") != "no-store" {
+		got := decodeUnkernelStatus(t, rec)
+		if rec.Code != http.StatusOK || got.Network != (tc.reason == "") || got.Reason != tc.reason || rec.Header().Get("Cache-Control") != "no-store" {
 			t.Errorf("%s: %d %s", tc.name, rec.Code, rec.Body.String())
 		}
 	}
@@ -158,6 +164,130 @@ func TestUnkernelStatusReportsTheNetworkGate(t *testing.T) {
 	s.handleUnkernelStatus(rec, httptest.NewRequest(http.MethodGet, "/api/unkernel/status", nil))
 	if rec.Code != http.StatusForbidden {
 		t.Errorf("unkernel off: %d", rec.Code)
+	}
+}
+
+type unkernelStatusBody struct {
+	Network     bool   `json:"network"`
+	Reason      string `json:"reason"`
+	Agent       bool   `json:"agent"`
+	AgentReason string `json:"agent_reason"`
+	Lang        string `json:"lang"`
+}
+
+func decodeUnkernelStatus(t *testing.T, rec *httptest.ResponseRecorder) unkernelStatusBody {
+	t.Helper()
+	var got unkernelStatusBody
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("status body %q: %v", rec.Body.String(), err)
+	}
+	return got
+}
+
+func TestUnkernelStatusReportsTheAgentGateAndLanguage(t *testing.T) {
+	for _, tc := range []struct {
+		name                       string
+		auth, network, agent, send bool // send: agent.allow_network_requests
+		bearer                     bool
+		remote                     string
+		reason                     string
+	}{
+		{"allowed", false, false, true, false, false, "127.0.0.1:5000", ""},
+		{"allowed with the network and the permission", false, true, true, true, false, "127.0.0.1:5000", ""},
+		{"network on without the permission", false, true, true, false, false, "127.0.0.1:5000", "network"},
+		{"agent access off", false, true, false, true, false, "127.0.0.1:5000", "off"},
+		{"login off, remote", false, false, true, true, false, "192.0.2.10:5000", "login"},
+		{"no session", true, false, true, true, false, "192.0.2.10:5000", "session"},
+		{"token", false, false, true, true, true, "127.0.0.1:5000", "token"},
+	} {
+		s := unkernelNetworkServer(tc.auth, tc.network)
+		s.Cfg.Unkernel.AgentAccess, s.Cfg.Agent.AllowNetworkRequests = tc.agent, tc.send
+		s.Cfg.Server.UILanguage = "Deutsch"
+		req := httptest.NewRequest(http.MethodGet, "/api/unkernel/status", nil)
+		req.RemoteAddr = tc.remote
+		if tc.bearer {
+			req.Header.Set("Authorization", "Bearer some-token")
+		}
+		rec := httptest.NewRecorder()
+		s.handleUnkernelStatus(rec, req)
+		got := decodeUnkernelStatus(t, rec)
+		if rec.Code != http.StatusOK || got.AgentReason != tc.reason || got.Agent != (tc.reason == "") || got.Lang != "de" {
+			t.Errorf("%s: %d %s", tc.name, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+// bridgeTestServer wires the routes as registerUnkernelRoutes does and serves them on httptest.
+func bridgeTestServer(t *testing.T, s *Server) string {
+	t.Helper()
+	mux := http.NewServeMux()
+	s.registerUnkernelRoutes(mux)
+	t.Cleanup(func() { tools.WithdrawBrowserLinuxBridge(s.unkernelBridgeHub()) })
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv.URL
+}
+
+func TestUnkernelBridgeRouteGatesAndConnectsTheAgentTool(t *testing.T) {
+	s := unkernelNetworkServer(false, false) // login off; httptest clients come from loopback
+	base := bridgeTestServer(t, s)
+	url := "ws" + strings.TrimPrefix(base, "http") + "/api/unkernel/bridge"
+	if !tools.BrowserLinuxAvailable() {
+		t.Fatal("registerUnkernelRoutes did not publish the bridge to the agent tool")
+	}
+	if _, resp, err := websocket.DefaultDialer.Dial(url, http.Header{"Origin": {"https://evil.example"}}); err == nil || resp == nil || resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("foreign origin: %v %+v", err, resp)
+	}
+	c, _, err := websocket.DefaultDialer.Dial(url, http.Header{"Origin": {base}})
+	if err != nil {
+		t.Fatalf("same host: %v", err)
+	}
+	defer c.Close()
+	_ = c.SetReadDeadline(time.Now().Add(10 * time.Second))
+	if err := c.WriteJSON(map[string]any{"type": "hello", "v": 1, "page": "00000000000000aa", "mode": "tab", "distro": "alpine", "agent": true, "network": false, "running": true}); err != nil {
+		t.Fatal(err)
+	}
+	var frame map[string]any
+	if err := c.ReadJSON(&frame); err != nil || frame["type"] != "active" {
+		t.Fatalf("after hello: %v %v, want active", frame, err)
+	}
+	if out, ok := tools.ExecuteBrowserLinux(context.Background(), tools.BrowserLinuxRequest{Operation: "status"}); !ok || !strings.Contains(out, `"page_open":true`) || !strings.Contains(out, `"agent_allowed":true`) {
+		t.Fatalf("tool status = %v %s", ok, out)
+	}
+	done := make(chan string, 1)
+	go func() {
+		out, _ := tools.ExecuteBrowserLinux(context.Background(), tools.BrowserLinuxRequest{Operation: "exec", Command: "uname"})
+		done <- out
+	}()
+	if err := c.ReadJSON(&frame); err != nil || frame["type"] != "request" || frame["op"] != "exec" {
+		t.Fatalf("request = %v %v", frame, err)
+	}
+	if err := c.WriteJSON(map[string]any{"type": "result", "id": frame["id"], "ok": true, "result": map[string]any{"exit_code": 0, "stdout": "Linux\n"}}); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case out := <-done:
+		if !strings.Contains(out, `"stdout":"Linux\n"`) {
+			t.Fatalf("tool exec = %s", out)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the tool did not get the page's answer")
+	}
+}
+
+func TestUnkernelBridgeRouteRefusesWithoutAgentAccess(t *testing.T) {
+	s := unkernelNetworkServer(false, false)
+	s.Cfg.Unkernel.AgentAccess = false
+	base := bridgeTestServer(t, s)
+	url := "ws" + strings.TrimPrefix(base, "http") + "/api/unkernel/bridge"
+	_, resp, err := websocket.DefaultDialer.Dial(url, http.Header{"Origin": {base}})
+	if err == nil || resp == nil || resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("agent_access off: %v %+v", err, resp)
+	}
+	body := make([]byte, 200)
+	n, _ := resp.Body.Read(body)
+	if !strings.Contains(string(body[:n]), "unkernel.agent_access") {
+		t.Fatalf("403 text = %q, want the bridge's own text naming unkernel.agent_access", body[:n])
 	}
 }
 
