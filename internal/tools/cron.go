@@ -427,7 +427,7 @@ func (m *CronManager) ManageSchedule(operation, id, expr, prompt string, lang st
 // ManageScheduleWithSource is like ManageSchedule but allows setting a job source.
 func (m *CronManager) ManageScheduleWithSource(operation, id, expr, prompt string, lang string, source string) (string, error) {
 	if err := requireSchedulerPermission(operation); err != nil {
-		return fmt.Sprintf(`{"status": "error", "message": "%s"}`, err.Error()), nil
+		return cronAnswer("error", err.Error(), ""), nil
 	}
 
 	m.mu.Lock()
@@ -436,14 +436,14 @@ func (m *CronManager) ManageScheduleWithSource(operation, id, expr, prompt strin
 	switch operation {
 	case "add":
 		if expr == "" || prompt == "" {
-			return fmt.Sprintf(`{"status": "error", "message": "%s"}`, i18n.T(lang, "tools.cron_add_required")), nil
+			return cronAnswer("error", i18n.T(lang, "tools.cron_add_required"), ""), nil
 		}
 
 		// Parse check
 		parser := newCronParser()
 		_, err := parser.Parse(expr)
 		if err != nil {
-			return fmt.Sprintf(`{"status": "error", "message": "%s"}`, i18n.T(lang, "tools.cron_invalid_expr", err)), nil
+			return cronAnswer("error", i18n.T(lang, "tools.cron_invalid_expr", err), ""), nil
 		}
 
 		jobID := id
@@ -477,26 +477,26 @@ func (m *CronManager) ManageScheduleWithSource(operation, id, expr, prompt strin
 			return "", err
 		}
 
-		return fmt.Sprintf(`{"status": "success", "message": "%s", "id": "%s"}`, i18n.T(lang, "tools.cron_scheduled"), jobID), nil
+		return cronAnswer("success", i18n.T(lang, "tools.cron_scheduled"), jobID), nil
 
 	case "remove":
 		if id == "" {
-			return fmt.Sprintf(`{"status": "error", "message": "%s"}`, i18n.T(lang, "tools.cron_remove_id_required")), nil
+			return cronAnswer("error", i18n.T(lang, "tools.cron_remove_id_required"), ""), nil
 		}
 
 		found := m.removeJobLocked(id)
 		if !found {
-			return fmt.Sprintf(`{"status": "warning", "message": "%s"}`, i18n.T(lang, "tools.cron_job_not_found")), nil
+			return cronAnswer("warning", i18n.T(lang, "tools.cron_job_not_found"), ""), nil
 		}
 		if err := m.saveLocked(); err != nil {
 			return "", err
 		}
 
-		return fmt.Sprintf(`{"status": "success", "message": "%s"}`, i18n.T(lang, "tools.cron_removed")), nil
+		return cronAnswer("success", i18n.T(lang, "tools.cron_removed"), ""), nil
 
 	case "enable":
 		if id == "" {
-			return fmt.Sprintf(`{"status": "error", "message": "%s"}`, i18n.T(lang, "tools.cron_enable_id_required")), nil
+			return cronAnswer("error", i18n.T(lang, "tools.cron_enable_id_required"), ""), nil
 		}
 		for i, job := range m.jobs {
 			if job.ID == id {
@@ -509,16 +509,16 @@ func (m *CronManager) ManageScheduleWithSource(operation, id, expr, prompt strin
 					if err := m.saveLocked(); err != nil {
 						return "", err
 					}
-					return fmt.Sprintf(`{"status": "success", "message": "%s"}`, i18n.T(lang, "tools.cron_enabled")), nil
+					return cronAnswer("success", i18n.T(lang, "tools.cron_enabled"), ""), nil
 				}
-				return fmt.Sprintf(`{"status": "success", "message": "%s"}`, i18n.T(lang, "tools.cron_already_enabled")), nil
+				return cronAnswer("success", i18n.T(lang, "tools.cron_already_enabled"), ""), nil
 			}
 		}
-		return fmt.Sprintf(`{"status": "warning", "message": "%s"}`, i18n.T(lang, "tools.cron_job_not_found")), nil
+		return cronAnswer("warning", i18n.T(lang, "tools.cron_job_not_found"), ""), nil
 
 	case "disable":
 		if id == "" {
-			return fmt.Sprintf(`{"status": "error", "message": "%s"}`, i18n.T(lang, "tools.cron_disable_id_required")), nil
+			return cronAnswer("error", i18n.T(lang, "tools.cron_disable_id_required"), ""), nil
 		}
 		for i, job := range m.jobs {
 			if job.ID == id {
@@ -532,12 +532,12 @@ func (m *CronManager) ManageScheduleWithSource(operation, id, expr, prompt strin
 					if err := m.saveLocked(); err != nil {
 						return "", err
 					}
-					return fmt.Sprintf(`{"status": "success", "message": "%s"}`, i18n.T(lang, "tools.cron_disabled")), nil
+					return cronAnswer("success", i18n.T(lang, "tools.cron_disabled"), ""), nil
 				}
-				return fmt.Sprintf(`{"status": "success", "message": "%s"}`, i18n.T(lang, "tools.cron_already_disabled")), nil
+				return cronAnswer("success", i18n.T(lang, "tools.cron_already_disabled"), ""), nil
 			}
 		}
-		return fmt.Sprintf(`{"status": "warning", "message": "%s"}`, i18n.T(lang, "tools.cron_job_not_found")), nil
+		return cronAnswer("warning", i18n.T(lang, "tools.cron_job_not_found"), ""), nil
 
 	case "list":
 		if len(m.jobs) == 0 {

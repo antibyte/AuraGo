@@ -33,11 +33,11 @@ func ManageCoreMemory(operation, fact string, id int64, stm *memory.SQLiteMemory
 
 	case "add", "save", "store", "set":
 		if err := memory.ValidateCoreMemoryFact(fact); err != nil {
-			msg, _ := json.Marshal("Core memory rejected fact: " + err.Error())
-			return fmt.Sprintf(`{"status":"error","message":%s}`, msg), nil
+			msg := "Core memory rejected fact: " + err.Error()
+			return coreMemoryAnswer("error", msg, 0), nil
 		}
 		if stm.CoreMemoryFactExists(fact) {
-			return `{"status":"success","message":"` + i18n.T(lang, "tools.core_memory_fact_exists") + `"}`, nil
+			return coreMemoryAnswer("success", i18n.T(lang, "tools.core_memory_fact_exists"), 0), nil
 		}
 
 		count, err := stm.GetCoreMemoryCount()
@@ -46,70 +46,81 @@ func ManageCoreMemory(operation, fact string, id int64, stm *memory.SQLiteMemory
 		}
 		if maxEntries > 0 && count >= maxEntries {
 			if capMode == "hard" {
-				return fmt.Sprintf(`{"status":"error","message":"%s"}`, i18n.T(lang, "tools.core_memory_full", count, maxEntries)), nil
+				return coreMemoryAnswer("error", i18n.T(lang, "tools.core_memory_full", count, maxEntries), 0), nil
 			}
 			// soft cap: proceed but warn
 			newID, err := stm.AddModelCoreFact(fact, sessionID, maxEntries, false)
 			if err != nil {
 				return "", fmt.Errorf("core memory add: %w", err)
 			}
-			return fmt.Sprintf(`{"status":"success","id":%d,"message":"%s"}`, newID, i18n.T(lang, "tools.core_memory_soft_cap_warning", count+1, maxEntries)), nil
+			return coreMemoryAnswer("success", i18n.T(lang, "tools.core_memory_soft_cap_warning", count+1, maxEntries), newID), nil
 		}
 
 		newID, err := stm.AddModelCoreFact(fact, sessionID, maxEntries, capMode == "hard")
 		if err != nil {
 			return "", fmt.Errorf("core memory add: %w", err)
 		}
-		return fmt.Sprintf(`{"status":"success","id":%d,"message":"%s"}`, newID, i18n.T(lang, "tools.core_memory_fact_added")), nil
+		return coreMemoryAnswer("success", i18n.T(lang, "tools.core_memory_fact_added"), newID), nil
 
 	case "update":
 		if id <= 0 {
-			return fmt.Sprintf(`{"status":"error","message":"%s"}`, i18n.T(lang, "tools.core_memory_update_id_required")), nil
+			return coreMemoryAnswer("error", i18n.T(lang, "tools.core_memory_update_id_required"), 0), nil
 		}
 		if fact == "" {
-			return fmt.Sprintf(`{"status":"error","message":"%s"}`, i18n.T(lang, "tools.core_memory_update_fact_required")), nil
+			return coreMemoryAnswer("error", i18n.T(lang, "tools.core_memory_update_fact_required"), 0), nil
 		}
 		if err := memory.ValidateCoreMemoryFact(fact); err != nil {
-			msg, _ := json.Marshal("Core memory rejected fact: " + err.Error())
-			return fmt.Sprintf(`{"status":"error","message":%s}`, msg), nil
+			msg := "Core memory rejected fact: " + err.Error()
+			return coreMemoryAnswer("error", msg, 0), nil
 		}
 		if err := stm.UpdateModelCoreFact(id, fact, sessionID); err != nil {
-			return fmt.Sprintf(`{"status":"error","message":"%v"}`, err), nil
+			return coreMemoryAnswer("error", err.Error(), 0), nil
 		}
-		return fmt.Sprintf(`{"status":"success","id":%d,"message":"%s"}`, id, i18n.T(lang, "tools.core_memory_entry_updated")), nil
+		return coreMemoryAnswer("success", i18n.T(lang, "tools.core_memory_entry_updated"), id), nil
 
 	case "delete":
 		if id <= 0 {
-			return fmt.Sprintf(`{"status":"error","message":"%s"}`, i18n.T(lang, "tools.core_memory_delete_id_required")), nil
+			return coreMemoryAnswer("error", i18n.T(lang, "tools.core_memory_delete_id_required"), 0), nil
 		}
 		if err := stm.DeleteCoreMemoryFact(id); err != nil {
-			return fmt.Sprintf(`{"status":"error","message":"%v"}`, err), nil
+			return coreMemoryAnswer("error", err.Error(), 0), nil
 		}
-		return fmt.Sprintf(`{"status":"success","id":%d,"message":"%s"}`, id, i18n.T(lang, "tools.core_memory_entry_deleted")), nil
+		return coreMemoryAnswer("success", i18n.T(lang, "tools.core_memory_entry_deleted"), id), nil
 
 	case "remove":
 		// Backward-compatible text-based deletion.
 		if fact == "" {
-			return fmt.Sprintf(`{"status":"error","message":"%s"}`, i18n.T(lang, "tools.core_memory_remove_fact_required")), nil
+			return coreMemoryAnswer("error", i18n.T(lang, "tools.core_memory_remove_fact_required"), 0), nil
 		}
 		foundID, err := stm.FindCoreMemoryIDByFact(fact)
 		if err != nil {
-			return fmt.Sprintf(`{"status":"warning","message":"%s"}`, i18n.T(lang, "tools.core_memory_fact_not_found")), nil
+			return coreMemoryAnswer("warning", i18n.T(lang, "tools.core_memory_fact_not_found"), 0), nil
 		}
 		if delErr := stm.DeleteCoreMemoryFact(foundID); delErr != nil {
-			return fmt.Sprintf(`{"status":"error","message":"%v"}`, delErr), nil
+			return coreMemoryAnswer("error", delErr.Error(), 0), nil
 		}
-		return fmt.Sprintf(`{"status":"success","id":%d,"message":"%s"}`, foundID, i18n.T(lang, "tools.core_memory_fact_removed")), nil
+		return coreMemoryAnswer("success", i18n.T(lang, "tools.core_memory_fact_removed"), foundID), nil
 
 	case "list":
 		text := stm.ReadCoreMemory()
 		entriesJSON, err := json.Marshal(text)
 		if err != nil {
-			return fmt.Sprintf(`{"status":"error","message":"%s"}`, i18n.T(lang, "tools.core_memory_serialize_failed")), nil
+			return coreMemoryAnswer("error", i18n.T(lang, "tools.core_memory_serialize_failed"), 0), nil
 		}
 		return fmt.Sprintf(`{"status":"success","entries":%s}`, string(entriesJSON)), nil
 
 	default:
 		return "", fmt.Errorf("unsupported operation '%s'. Supported: 'add' (or 'store'), 'update', 'delete', 'remove', 'list'", operation)
 	}
+}
+
+// coreMemoryAnswer builds a core memory tool answer with proper JSON escaping of
+// the message. A non-zero id is included as a number.
+func coreMemoryAnswer(status, message string, id int64) string {
+	out := map[string]any{"status": status, "message": message}
+	if id != 0 {
+		out["id"] = id
+	}
+	b, _ := json.Marshal(out)
+	return string(b)
 }

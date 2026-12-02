@@ -264,7 +264,7 @@ func TestCronManagerAcceptsSecondsFieldExpressions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ManageSchedule add with seconds field: %v", err)
 	}
-	if !strings.Contains(result, `"status": "success"`) {
+	if !strings.Contains(result, `"status":"success"`) {
 		t.Fatalf("expected success response, got %s", result)
 	}
 }
@@ -365,7 +365,7 @@ func TestCronManagerRemovesDisabledJobs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ManageSchedule remove disabled job: %v", err)
 	}
-	if !strings.Contains(result, `"status": "success"`) {
+	if !strings.Contains(result, `"status":"success"`) {
 		t.Fatalf("remove disabled job result = %s, want success", result)
 	}
 	if jobs := mgr.GetJobs(); len(jobs) != 0 {
@@ -404,5 +404,26 @@ func TestCronManagerNextRunReportsRegisteredJobs(t *testing.T) {
 	}
 	if _, ok := mgr.NextRun("mission_next"); ok {
 		t.Fatalf("expected no next run after removal")
+	}
+}
+
+func TestCronManagerInvalidExpressionAnswersValidJSON(t *testing.T) {
+	ConfigureRuntimePermissions(RuntimePermissions{SchedulerEnabled: true})
+	t.Cleanup(func() {
+		ConfigureRuntimePermissions(defaultRuntimePermissionsForTests())
+	})
+	mgr := NewCronManager(tempSystemTaskDir(t))
+	t.Cleanup(func() { _ = mgr.Close() })
+
+	result, err := mgr.ManageSchedule("add", "job-bad", "a * * * *", "run cleanup", "en")
+	if err != nil {
+		t.Fatalf("ManageSchedule add: %v", err)
+	}
+	var parsed map[string]any
+	if err := json.Unmarshal([]byte(result), &parsed); err != nil {
+		t.Fatalf("answer is not valid JSON: %v\n%s", err, result)
+	}
+	if parsed["status"] != "error" {
+		t.Fatalf("status = %v, want error: %s", parsed["status"], result)
 	}
 }

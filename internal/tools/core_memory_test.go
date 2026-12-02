@@ -243,3 +243,14 @@ func TestManageCoreMemoryRejectsStandingOrdersOnAddAndUpdate(t *testing.T) {
 		t.Fatalf("core memory = %q, want only the original entry", listing)
 	}
 }
+
+func TestCoreMemoryAnswerEscapesQuotes(t *testing.T) {
+	var parsed map[string]any
+	out := coreMemoryAnswer("error", `bad "quoted" \ value`, 7)
+	if err := json.Unmarshal([]byte(out), &parsed); err != nil {
+		t.Fatalf("not valid JSON: %v\n%s", err, out)
+	}
+	if parsed["message"] != `bad "quoted" \ value` || parsed["id"] != float64(7) || parsed["status"] != "error" {
+		t.Fatalf("unexpected payload: %v", parsed)
+	}
+}

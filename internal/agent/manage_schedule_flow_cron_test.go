@@ -217,7 +217,7 @@ func TestCronToolsLeaveOrdinaryJobsAlone(t *testing.T) {
 		out := f.call(t, "manage_schedule", map[string]interface{}{
 			"operation": "add", "id": id, "cron_expr": "0 0 9 * * *", "task_prompt": "Generate a daily summary.",
 		})
-		if !strings.Contains(out, `"status": "success"`) {
+		if !strings.Contains(out, `"status":"success"`) {
 			t.Fatalf("add %s: %q", id, out)
 		}
 	}
@@ -240,11 +240,11 @@ func TestCronToolsLeaveOrdinaryJobsAlone(t *testing.T) {
 	if _, ok := f.job(lookalike); ok {
 		t.Fatal("the lookalike job must be removable")
 	}
-	if out := f.call(t, "manage_schedule", map[string]interface{}{"operation": "remove", "id": ordinary}); !strings.Contains(out, `"status": "success"`) {
+	if out := f.call(t, "manage_schedule", map[string]interface{}{"operation": "remove", "id": ordinary}); !strings.Contains(out, `"status":"success"`) {
 		t.Fatalf("remove: %q", out)
 	}
 	// schedule_cron generates its own id and cannot collide with a flow's.
-	if out := f.call(t, "schedule_cron", map[string]interface{}{"cron_expr": "0 0 9 * * *", "task_prompt": "x"}); !strings.Contains(out, `"status": "success"`) {
+	if out := f.call(t, "schedule_cron", map[string]interface{}{"cron_expr": "0 0 9 * * *", "task_prompt": "x"}); !strings.Contains(out, `"status":"success"`) {
 		t.Fatalf("schedule_cron: %q", out)
 	}
 	if job, ok := f.job(f.jobID); !ok || !job.IsFlowJob() {
