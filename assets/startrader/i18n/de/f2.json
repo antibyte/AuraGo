@@ -44,7 +44,7 @@
   "startrader.hub.tabShort.status": "Schiff",
   "startrader.hub.launch": "Starten",
   "startrader.hub.tech": "Tech {n}",
-  "startrader.hub.rep": "Ansehen {n}",
+  "startrader.hub.rep": "Ruf {n}",
   "startrader.hub.security": "Sicherheit {n}/{max}",
   "startrader.hub.techTip": "Techstufe: Häfen mit höherer Techstufe verkaufen fortschrittlichere Waren und Ausrüstung.",
   "startrader.hub.hull": "Rumpf",
@@ -98,5 +98,10 @@
   "startrader.market.cheapest": "Billigster Preis: {cr} in {place} ({ago})",
   "startrader.market.haggleDone": "Du kannst pro Besuch nur einmal um jede Ware feilschen.",
   "startrader.market.tankFull": "Der Tank ist voll.",
-  "startrader.market.oldPrice": "alt"
+  "startrader.market.oldPrice": "alt",
+  "startrader.market.haggle_odds": "Chancen: {odds}",
+  "startrader.market.odds_good": "gut",
+  "startrader.market.odds_fair": "mäßig",
+  "startrader.market.odds_poor": "schlecht",
+  "startrader.market.odds_risky": "riskant"
 }

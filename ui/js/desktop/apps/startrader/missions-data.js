@@ -13,7 +13,7 @@
     }
 
     const TYPES = ['courier', 'cargo_supply', 'passenger', 'bounty_hunt', 'smuggling_run', 'escort', 'rescue',
-        'blockade_run', 'privateer', 'pirate_raid', 'recon'];
+        'blockade_run', 'privateer', 'pirate_raid', 'recon', 'freight'];
     const MROLES = ['target', 'wing', 'escortee', 'survivor', 'blockade', 'prey', 'convoy_lead', 'convoy_guard',
         'patrol', 'ambush', 'wreck', 'trap'];
     const ALL = ['clean', 'offender', 'wanted', 'fugitive'];
@@ -92,6 +92,12 @@
         recon: tpl('recon', 'admin', 4, 1, {
             hops: [1, 5], reward: rw({ base: 700, perHop: 300, perWaypoint: 300 }), slack: [2.0, 3.0], minDays: 4,
             rep: { ok: 3, fail: -3 }, giver: 'official', art: 'anomaly'
+        }),
+        // Bulk freight for big holds (needs 'hold': a hold of 62 or more): the load is handed over like a smuggling package.
+        freight: tpl('freight', 'admin', 4, 2, {
+            needs: 'hold', minPop: 5, hops: [1, 4], qty: [60, 200], qtyKind: 'units',
+            reward: rw({ base: 800, perHop: 300, perUnit: 0.15 }), slack: [2, 3], minDays: 4, rep: { ok: 3, fail: -5 },
+            collateral: true, giver: 'official', art: 'convoy'
         })
     };
 

@@ -631,6 +631,7 @@
 .stt-app .stt-market__total .stt-cr { font-size: 18px; }
 
 .stt-app .stt-market__nosell { font-size: 12px; color: var(--stt-warn); }
+.stt-app .stt-market__odds { font-size: 12px; align-self: center; opacity: 0.85; }
 
 .stt-app .stt-market__trade-foot {
     display: flex;

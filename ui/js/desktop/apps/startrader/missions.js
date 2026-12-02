@@ -7,7 +7,7 @@
     const ACTIVE_CAP = 8;
     const SIM_TYPES = Object.freeze(['kill', 'explode', 'board', 'dock', 'jumpout', 'crime']);
     const STATES = ['offered', 'active', 'ready', 'done', 'failed'];
-    const GIVEN_TYPES = ['smuggling_run', 'blockade_run'];
+    const GIVEN_TYPES = ['smuggling_run', 'blockade_run', 'freight'];
     const READY_TYPES = ['bounty_hunt', 'rescue', 'recon', 'privateer', 'pirate_raid'];
     const ADMIN_TURNIN = ['bounty_hunt', 'recon', 'privateer'];
     const ID_RE = /^(g\d+-s\d+-b\d+:\d+:\d+(:[23])?|grant:\d+:\d+(:[23])?)$/;
@@ -165,7 +165,7 @@
         if (GIVEN_TYPES.indexOf(m.type) >= 0 && m.cargo) {
             m.data.given = ST.player.addCargo(world, m.cargo, m.qty, 0, 0, { mission: m.id });
             // the collateral is frozen at the offer; only a job without one (a granted job) is priced now
-            if (!(m.data.collateral > 0)) m.data.collateral = round10(1.5 * m.data.given * Math.max(ST.goods.get(m.cargo).base, bestPrice(world, m.cargo)));
+            if (!(m.data.collateral > 0)) m.data.collateral = round10(ST.missionsGen.collateralMul(m.type) * m.data.given * Math.max(ST.goods.get(m.cargo).base, bestPrice(world, m.cargo)));
         }
         if (m.type === 'privateer' && !(world.player.marque && world.player.marque[m.faction])) {
             if (!world.player.marque) world.player.marque = {};

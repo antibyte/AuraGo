@@ -82,6 +82,7 @@
   "startrader.sim.blockade": "{system} är blockerat: en piratpostering håller dockorna.",
   "startrader.sim.pack_call": "Piraterna kallar in sin flock i striden!",
   "startrader.sim.surrender": "{hull} stänger av motorerna och ger upp. Det går att borda.",
+  "startrader.sim.cloak.fired": "Skottet avslöjade maskeringen.",
   "startrader.sim.rescue.accept": "Flyg till det havererade skeppet; det är markerat på din navigering.",
   "startrader.sim.rescue.done": "Besättningen räddad. +{cr}",
   "startrader.sim.rescue.trap": "Det var en fälla!",

@@ -92,5 +92,6 @@
   "startrader.sim.poi.storm_in": "Ion storm! Shields and energy are draining.",
   "startrader.sim.blockade": "{system} is under blockade: a pirate picket holds the docks.",
   "startrader.sim.pack_call": "The pirates call their pack to the fight!",
-  "startrader.sim.surrender": "A {hull} cuts its drives and surrenders. It can be boarded."
+  "startrader.sim.surrender": "A {hull} cuts its drives and surrenders. It can be boarded.",
+  "startrader.sim.cloak.fired": "Firing broke the cloak."
 }

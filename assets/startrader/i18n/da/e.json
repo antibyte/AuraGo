@@ -82,6 +82,7 @@
   "startrader.sim.blockade": "{system} er under blokade: en pirat-postering holder dokkerne.",
   "startrader.sim.pack_call": "Piraterne kalder flokken ind i kampen!",
   "startrader.sim.surrender": "{hull} slukker for motorerne og overgiver sig. Det kan entres.",
+  "startrader.sim.cloak.fired": "Skuddet afslørede usynligheden.",
   "startrader.sim.rescue.accept": "Flyv til det havarerede skib; det er markeret på din navigation.",
   "startrader.sim.rescue.done": "Besætning reddet. +{cr}",
   "startrader.sim.rescue.trap": "Det var en fælde!",

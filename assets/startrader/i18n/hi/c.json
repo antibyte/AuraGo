@@ -35,7 +35,7 @@
   "startrader.reason.limit": "आप यहाँ {limit} से ज़्यादा उधार नहीं ले सकते।",
   "startrader.reason.livery": "ये रंग मान्य नहीं हैं।",
   "startrader.reason.partial": "आपके क्रेडिट से केवल कुछ हिस्सा हो पाया।",
-  "startrader.reason.mission_cargo": "यह माल मिशन का है और बेचा नहीं जा सकता।",
+  "startrader.reason.mission_cargo": "यह माल एक कार्य का है और बेचा नहीं जा सकता।",
   "startrader.reason.ironman": "कठिन स्तर पर खेल केवल ऑटोसेव स्लॉट में सहेजता है।",
   "startrader.reason.in_flight": "सहेजना केवल डॉक में रहते हुए संभव है।",
   "startrader.reason.quota": "ब्राउज़र का स्टोरेज भर गया है।",

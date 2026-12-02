@@ -98,5 +98,10 @@
   "startrader.market.cheapest": "Billigst sett: {cr} i {place} ({ago})",
   "startrader.market.haggleDone": "Du kan bare prute om hver vare én gang per besøk.",
   "startrader.market.tankFull": "Tanken er full.",
-  "startrader.market.oldPrice": "gammel"
+  "startrader.market.oldPrice": "gammel",
+  "startrader.market.haggle_odds": "Sjanse: {odds}",
+  "startrader.market.odds_good": "god",
+  "startrader.market.odds_fair": "grei",
+  "startrader.market.odds_poor": "dårlig",
+  "startrader.market.odds_risky": "risikabel"
 }

@@ -35,7 +35,7 @@
   "startrader.reason.limit": "The most you can borrow here is {limit}.",
   "startrader.reason.livery": "Those paint colours are not valid.",
   "startrader.reason.partial": "Only part of it could be done with your credits.",
-  "startrader.reason.mission_cargo": "That cargo belongs to a mission and cannot be sold.",
+  "startrader.reason.mission_cargo": "That cargo belongs to a job and cannot be sold.",
   "startrader.reason.ironman": "On hard difficulty the game saves only to the autosave slot.",
   "startrader.reason.in_flight": "You can only save while docked.",
   "startrader.reason.quota": "The browser storage is full.",

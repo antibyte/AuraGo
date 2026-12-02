@@ -82,6 +82,7 @@
   "startrader.sim.blockade": "{system}は封鎖されている：海賊の哨戒線がドックを押さえている。",
   "startrader.sim.pack_call": "海賊が仲間を呼び寄せた！",
   "startrader.sim.surrender": "{hull}がエンジンを止めて降伏した。乗り込める。",
+  "startrader.sim.cloak.fired": "発砲でクロークが解除された。",
   "startrader.sim.rescue.accept": "遭難船へ向かえ。ナビに表示されている。",
   "startrader.sim.rescue.done": "乗組員を救助した。+{cr}",
   "startrader.sim.rescue.trap": "罠だった！",

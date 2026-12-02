@@ -383,9 +383,30 @@
         fireBolt(sim, e, mi, m, w, e.heading + m.aim + sigmaOf(sim, e, r), mz);
     }
 
+    // true when a held trigger has at least one mount able to shoot this tick (an empty or cooling weapon keeps the cloak)
+    function triggerReady(e) {
+        for (let mi = 0; mi < e.mounts.length; mi++) {
+            const m = e.mounts[mi];
+            if (m.slot === 'turret') continue;
+            const w = wOf(m.item);
+            if (!w) continue;
+            if (m.slot === 'secondary') {
+                if (e.ctl.fire2 && m.ammo > 0 && m.cool <= 0 && !(e.flags.secKind && w.kind !== e.flags.secKind)) return true;
+            } else if (e.ctl.fire && (w.kind === 'beam' ? e.energy >= w.energy * DT : m.cool <= 0 && e.energy >= w.energy)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     function fire(sim, world, r) {
         for (let n = 0; n < sim.ents.length; n++) {
             const e = sim.ents[n];
+            // E2: pulling the trigger breaks the player's cloak at once and the shot goes out; turrets hold while it stays on
+            if (e.id === 1 && e.cloaked && e.hp > 0 && e.disabled <= 0 && triggerReady(e)) {
+                e.cloaked = false;
+                H().msg(sim, 'startrader.sim.cloak.fired');
+            }
             const idle = e.hp <= 0 || e.disabled > 0 || e.cloaked;
             const target = idle ? null : targetOf(sim, e);
             const hold = e.ai.timer > 0 && e.ai.state === 'attack' && e.id !== 1;
@@ -431,6 +452,7 @@
         for (let i = 0; i < sim.ents.length; i++) {
             const o = sim.ents[i];
             if (o.hp <= 0 || o.id === s.owner) continue;
+            if (s.kind === 'mine' && o.id !== 1 && o.faction === s.faction) continue;
             const d = Math.hypot(o.x - x, o.y - y);
             if (d >= blast) continue;
             const f = 1 - d / blast;

@@ -74,7 +74,7 @@
   "startrader.market.noSell": "Αυτό το λιμάνι δεν αγοράζει αυτό το φορτίο.",
   "startrader.market.hot": "Καυτό",
   "startrader.market.hold": "Αμπάρι {qty} @ {avg}",
-  "startrader.market.reserved": "{n} δεσμευμένα για αποστολές",
+  "startrader.market.reserved": "{n} δεσμευμένα για αναθέσεις",
   "startrader.market.stock": "Απόθεμα {n}",
   "startrader.market.priceShort": "Α {buy} · Π {sell}",
   "startrader.market.priceLong": "Αγορά {buy} · Πώληση {sell}",
@@ -98,5 +98,10 @@
   "startrader.market.cheapest": "Φθηνότερη τιμή που είδες: {cr} – {place} ({ago})",
   "startrader.market.haggleDone": "Μπορείς να παζαρέψεις κάθε αγαθό μία φορά ανά επίσκεψη.",
   "startrader.market.tankFull": "Η δεξαμενή είναι γεμάτη.",
-  "startrader.market.oldPrice": "παλιό"
+  "startrader.market.oldPrice": "παλιό",
+  "startrader.market.haggle_odds": "Πιθανότητες: {odds}",
+  "startrader.market.odds_good": "καλές",
+  "startrader.market.odds_fair": "μέτριες",
+  "startrader.market.odds_poor": "χαμηλές",
+  "startrader.market.odds_risky": "ριψοκίνδυνες"
 }

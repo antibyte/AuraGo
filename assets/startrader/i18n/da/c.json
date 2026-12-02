@@ -35,7 +35,7 @@
   "startrader.reason.limit": "Mere end {limit} kan du ikke låne her.",
   "startrader.reason.livery": "Disse malingsfarver er ikke gyldige.",
   "startrader.reason.partial": "Kun en del kunne gennemføres for dine kreditter.",
-  "startrader.reason.mission_cargo": "Den last hører til en mission og kan ikke sælges.",
+  "startrader.reason.mission_cargo": "Den last hører til en opgave og kan ikke sælges.",
   "startrader.reason.ironman": "På sværhedsgraden Svær gemmer spillet kun i autosave-pladsen.",
   "startrader.reason.in_flight": "Du kan kun gemme, mens du ligger til kaj.",
   "startrader.reason.quota": "Browserens lagerplads er fuld.",

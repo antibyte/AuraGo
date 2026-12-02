@@ -137,7 +137,7 @@
   "startrader.mission.news.chain.missing_freighter": "{name} dopravil pro {faction} zpět ztracenou nákladní loď i s posádkou.",
   "startrader.mission.news.chain.defector": "{name} propašoval pro {faction} přeběhlíka do bezpečí.",
   "startrader.mission.news.chain.relic_hunt": "{name} přežil obchod s relikviemi, který se zvrtl.",
-  "startrader.mission.lock.cap": "Víc zakázek už nepobereš.",
+  "startrader.mission.lock.cap": "Víc úkolů už nepobereš.",
   "startrader.mission.lock.status": "Tvůj záznam u této frakce tě vylučuje.",
   "startrader.mission.lock.rep": "Na tuto práci ti zatím nedůvěřují dost.",
   "startrader.mission.lock.space": "Na tuto práci nemáš dost volného místa v nákladu.",
@@ -162,7 +162,7 @@
   "startrader.dlg.hint.no_cargo": "Nevezeš žádný náklad.",
   "startrader.dlg.hint.no_police": "V dosahu není žádná hlídka.",
   "startrader.dlg.hint.needs_scanner": "Chce to lepší skener.",
-  "startrader.dlg.hint.slots_full": "Tvůj deník zakázek je plný.",
+  "startrader.dlg.hint.slots_full": "Tvůj deník úkolů je plný.",
   "startrader.dlg.hint.no_fuel": "Nemáš palivo nazbyt.",
   "startrader.dlg.hint.no_medicine": "Nevezeš žádné léky.",
   "startrader.dlg.hint.no_space": "Nedostatek místa v nákladu.",
@@ -300,7 +300,7 @@
   "startrader.dlg.hunter.mistaken": "Promiň, špatná loď. Pokračuj.",
   "startrader.dlg.hunter.claim.generous": "{name}, je na tebe vypsána odměna. Zaplať {payoff} a udělám, že jsem tě neviděl.",
   "startrader.dlg.hunter.claim.greedy": "Ta odměna na tvou hlavu stojí za peníze, {name}. Zaplať {payoff} a jsme si kvit.",
-  "startrader.dlg.hunter.claim.shrewd": "Četl jsem tabuli: na tobě visí odměna. {payoff} a to jméno zapomenu.",
+  "startrader.dlg.hunter.claim.shrewd": "Četl jsem seznam odměn: na tobě visí odměna. {payoff} a to jméno zapomenu.",
   "startrader.dlg.hunter.claim.naive": "Ehm, myslím, že jsi hledaný? Zaplať {payoff} a budu dělat, že jsem tě neviděl.",
   "startrader.dlg.hunter.claim.hothead": "Hledaná loď! Zaplať {payoff}, nebo si vezmu tvou hlavu za odměnu!",
   "startrader.dlg.hunter.claim.jovial": "No, no, hledaný člověk! Strč mi {payoff} a rozejdeme se jako přátelé.",
@@ -516,5 +516,8 @@
   "startrader.mission.variant.faction_contract.brief": "{giver} ti svěřuje úřední depeši pro {to}. Odměna je {reward}; buď tam před {deadline}.",
   "startrader.mission.cargo_supply.event": "{giver} potřebuje {qty} jednotek zboží {cargo} do {to} ({event}). Odměna je {reward}.",
   "startrader.mission.variant.blockade_relief.title": "Proražení blokády pro {to}",
-  "startrader.mission.variant.blockade_relief.brief": "{giver} potřebuje dostat {qty} jednotek zboží {cargo} přes pirátskou hlídku do {to}. Selhání práce tě bude stát {collateral}."
+  "startrader.mission.variant.blockade_relief.brief": "{giver} potřebuje dostat {qty} jednotek zboží {cargo} přes pirátskou hlídku do {to}. Selhání práce tě bude stát {collateral}.",
+  "startrader.mission.freight.title": "Hromadný náklad do {to}",
+  "startrader.mission.freight.brief": "{giver} potřebuje dopravit do {to} jedním nákladem {qty} jednotek zboží {cargo}. Když úkol nesplníš, přijdeš o {collateral}.",
+  "startrader.mission.freight.objective.active": "Doruč náklad {cargo} do {to}."
 }

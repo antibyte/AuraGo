@@ -74,7 +74,7 @@
   "startrader.market.noSell": "本港口不收这种货物。",
   "startrader.market.hot": "赃货",
   "startrader.market.hold": "持有 {qty} @ {avg}",
-  "startrader.market.reserved": "{n}为任务预留",
+  "startrader.market.reserved": "{n}为委托预留",
   "startrader.market.stock": "库存 {n}",
   "startrader.market.priceShort": "买 {buy} · 卖 {sell}",
   "startrader.market.priceLong": "买入 {buy} · 卖出 {sell}",
@@ -98,5 +98,10 @@
   "startrader.market.cheapest": "见过的最低价：{place}，{cr}（{ago}）",
   "startrader.market.haggleDone": "每次到访，每种货物只能讨价还价一次。",
   "startrader.market.tankFull": "油箱已满。",
-  "startrader.market.oldPrice": "旧"
+  "startrader.market.oldPrice": "旧",
+  "startrader.market.haggle_odds": "胜算：{odds}",
+  "startrader.market.odds_good": "很高",
+  "startrader.market.odds_fair": "一般",
+  "startrader.market.odds_poor": "偏低",
+  "startrader.market.odds_risky": "风险大"
 }

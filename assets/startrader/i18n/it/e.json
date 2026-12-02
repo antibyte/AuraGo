@@ -82,6 +82,7 @@
   "startrader.sim.blockade": "{system} è sotto blocco: un picchetto pirata tiene i moli.",
   "startrader.sim.pack_call": "I pirati chiamano il branco alla battaglia!",
   "startrader.sim.surrender": "{hull} spegne i motori e si arrende. Può essere abbordato.",
+  "startrader.sim.cloak.fired": "Sparare ha rotto l’occultamento.",
   "startrader.sim.rescue.accept": "Vola verso la nave in avaria; è segnata sulla tua navigazione.",
   "startrader.sim.rescue.done": "Equipaggio soccorso. +{cr}",
   "startrader.sim.rescue.trap": "Era una trappola!",

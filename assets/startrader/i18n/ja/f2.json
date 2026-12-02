@@ -74,7 +74,7 @@
   "startrader.market.noSell": "この港はその貨物を買い取りません。",
   "startrader.market.hot": "盗品",
   "startrader.market.hold": "保有 {qty} @ {avg}",
-  "startrader.market.reserved": "任務用に{n}を確保",
+  "startrader.market.reserved": "依頼用に{n}を確保",
   "startrader.market.stock": "在庫 {n}",
   "startrader.market.priceShort": "買 {buy} · 売 {sell}",
   "startrader.market.priceLong": "買値 {buy} · 売値 {sell}",
@@ -98,5 +98,10 @@
   "startrader.market.cheapest": "最安値: {place}で{cr}（{ago}）",
   "startrader.market.haggleDone": "値切りは、1回の訪問につき品物ごとに1度までです。",
   "startrader.market.tankFull": "タンクは満タンです。",
-  "startrader.market.oldPrice": "古い"
+  "startrader.market.oldPrice": "古い",
+  "startrader.market.haggle_odds": "見込み：{odds}",
+  "startrader.market.odds_good": "高い",
+  "startrader.market.odds_fair": "まずまず",
+  "startrader.market.odds_poor": "低い",
+  "startrader.market.odds_risky": "危うい"
 }

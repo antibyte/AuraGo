@@ -16,7 +16,7 @@
     const RULES = {
         aimAssist: 0.105, turretTrack: 2.5, missileLifeMul: 1.25, mineArm: 1.5, mineLife: 60,
         maxMinesPerOwner: 8, ionDisableFrac: 0.5, ionDecay: 8, ecmRange: 400,
-        mineTrigger: 70, afterburnerMult: 1.6, afterburnerEnergy: 22, cloakDrain: 30
+        mineTrigger: 70, afterburnerMult: 1.6, afterburnerEnergy: 22, cloakDrain: 21
     };
 
     // [id, slot, tier, group, max, price, techMin, mass, [sheet, frame], stats]
@@ -24,13 +24,13 @@
         ['pulse_laser', 'primary', 1, null, 99, 900, 0, 2, [1, 0], {}],
         ['beam_laser', 'primary', 2, null, 99, 9500, 4, 3, [1, 1], {}],
         ['plasma_cannon', 'primary', 2, null, 99, 24000, 5, 5, [1, 2], {}],
-        ['railgun', 'primary', 3, null, 99, 52000, 7, 7, [1, 3], {}],
+        ['railgun', 'primary', 3, null, 99, 30000, 7, 7, [1, 3], {}],
         ['ion_disruptor', 'primary', 2, null, 99, 16000, 4, 3, [1, 4], {}],
-        ['flak_cannon', 'primary', 1, null, 99, 7000, 3, 4, [1, 5], {}],
+        ['flak_cannon', 'primary', 1, null, 99, 3000, 3, 4, [1, 5], {}],
         ['seeker_missile', 'secondary', 1, null, 99, 8000, 3, 3, [2, 0], {}],
         ['torpedo', 'secondary', 3, null, 99, 32000, 6, 8, [2, 1], {}],
         ['emp_missile', 'secondary', 2, null, 99, 21000, 5, 4, [2, 2], {}],
-        ['mine', 'secondary', 2, null, 99, 11000, 4, 4, [2, 3], {}],
+        ['mine', 'secondary', 2, null, 99, 8000, 4, 4, [2, 3], {}],
         ['gun_turret', 'turret', 2, null, 99, 14000, 3, 5, [2, 4], {}],
         ['point_defence', 'turret', 2, null, 99, 22000, 5, 4, [2, 5], { pd: 1 }],
         ['shield_1', 'utility', 1, 'shield', 99, 4500, 1, 3, [3, 0], { shield: 60, shieldRegen: 2 }],
@@ -67,13 +67,13 @@
         pulse_laser: ['bolt', 9, 0, 3.0, 900, 520, 4, 0.105, 0, 0, 0, 0, '#ff4a3d'],
         beam_laser: ['beam', 34, 0, 0, 0, 380, 18, 0.105, 0, 0, 0, 0, '#ffb347'],
         plasma_cannon: ['bolt', 34, 0, 1.2, 650, 480, 14, 0.105, 0, 0, 0, 0, '#6dff7a'],
-        railgun: ['bolt', 62, 0, 0.6, 1600, 900, 26, 0.035, 0, 0, 0, 0, '#a8e0ff'],
+        railgun: ['bolt', 68, 0, 0.6, 1600, 900, 26, 0.035, 0, 0, 0, 0, '#a8e0ff'],
         ion_disruptor: ['bolt', 3, 24, 1.5, 750, 420, 10, 0.105, 0, 0, 0, 0, '#5aa0ff'],
-        flak_cannon: ['bolt', 14, 0, 2.0, 700, 260, 6, 0.105, 0, 0, 0, 40, '#ffd27a'],
+        flak_cannon: ['bolt', 14, 0, 2.0, 700, 380, 6, 0.105, 0, 0, 0, 60, '#ffd27a'],
         seeker_missile: ['missile', 70, 0, 0.5, 420, 800, 0, 0.6, 8, 240, 2.6, 0, '#ffe9b0'],
         torpedo: ['missile', 320, 0, 0.2, 220, 900, 0, 0.4, 4, 1500, 0.9, 60, '#ff7040'],
         emp_missile: ['missile', 10, 140, 0.33, 360, 750, 0, 0.6, 4, 800, 2.0, 50, '#8fd0ff'],
-        mine: ['mine', 160, 0, 0.5, 20, 70, 0, 0, 6, 400, 0, 80, '#ff3050'],
+        mine: ['mine', 160, 0, 0.5, 20, 70, 0, 0, 8, 400, 0, 80, '#ff3050'],
         gun_turret: ['bolt', 7, 0, 2.5, 850, 480, 4, 3.1416, 0, 0, 0, 0, '#ff8a5c'],
         point_defence: ['bolt', 4, 0, 6.0, 1200, 300, 2, 3.1416, 0, 0, 0, 0, '#f4f1e6']
     };

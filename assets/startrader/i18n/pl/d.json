@@ -516,5 +516,8 @@
   "startrader.mission.variant.faction_contract.brief": "{giver} powierza ci oficjalną przesyłkę do {to}. Zapłata to {reward}; bądź tam przed {deadline}.",
   "startrader.mission.cargo_supply.event": "{giver} potrzebuje {qty} jedn. towaru {cargo} w {to} ({event} na miejscu). Zapłata: {reward}.",
   "startrader.mission.variant.blockade_relief.title": "Przerwanie blokady dla {to}",
-  "startrader.mission.variant.blockade_relief.brief": "{giver} potrzebuje przerzucić {qty} jedn. towaru {cargo} obok pirackiego posterunku do {to}. Porażka kosztuje cię {collateral}."
+  "startrader.mission.variant.blockade_relief.brief": "{giver} potrzebuje przerzucić {qty} jedn. towaru {cargo} obok pirackiego posterunku do {to}. Porażka kosztuje cię {collateral}.",
+  "startrader.mission.freight.title": "Ładunek masowy do {to}",
+  "startrader.mission.freight.brief": "{giver} potrzebuje {qty} jednostek towaru {cargo} dostarczonych do {to} jednym ładunkiem. Jeśli zlecenie się nie powiedzie, stracisz {collateral}.",
+  "startrader.mission.freight.objective.active": "Dostarcz ładunek {cargo} do {to}."
 }

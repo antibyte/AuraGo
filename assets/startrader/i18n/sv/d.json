@@ -300,7 +300,7 @@
   "startrader.dlg.hunter.mistaken": "Ursäkta, fel skepp. Fortsätt.",
   "startrader.dlg.hunter.claim.generous": "{name}, det finns en dusör på dig. Betala {payoff} så ser jag åt ett annat håll.",
   "startrader.dlg.hunter.claim.greedy": "Dusören på ditt huvud är värd pengar, {name}. Betala {payoff} så är vi kvitt.",
-  "startrader.dlg.hunter.claim.shrewd": "Jag har läst anslaget: du bär en dusör. {payoff} får mig att glömma namnet.",
+  "startrader.dlg.hunter.claim.shrewd": "Jag har läst dusörlistan: du bär en dusör. {payoff} får mig att glömma namnet.",
   "startrader.dlg.hunter.claim.naive": "Eh, jag tror att du är efterlyst? Betala {payoff} så låtsas jag att jag aldrig sett dig.",
   "startrader.dlg.hunter.claim.hothead": "Efterlyst skepp! Betala {payoff} eller så tar jag ditt huvud för dusören!",
   "startrader.dlg.hunter.claim.jovial": "Jösses, en efterlyst man! Stoppa åt mig {payoff} så skiljs vi som vänner.",
@@ -516,5 +516,8 @@
   "startrader.mission.variant.faction_contract.brief": "{giver} anförtror dig en officiell försändelse till {to}. Betalningen är {reward}; var där före {deadline}.",
   "startrader.mission.cargo_supply.event": "{giver} behöver {qty} enheter {cargo} vid {to} ({event} där). Betalningen är {reward}.",
   "startrader.mission.variant.blockade_relief.title": "Blockadavlastning för {to}",
-  "startrader.mission.variant.blockade_relief.brief": "{giver} behöver få {qty} enheter {cargo} förbi en piratpostering till {to}. Misslyckas uppdraget kostar det dig {collateral}."
+  "startrader.mission.variant.blockade_relief.brief": "{giver} behöver få {qty} enheter {cargo} förbi en piratpostering till {to}. Misslyckas uppdraget kostar det dig {collateral}.",
+  "startrader.mission.freight.title": "Bulkfrakt till {to}",
+  "startrader.mission.freight.brief": "{giver} behöver {qty} enheter {cargo} fraktade till {to} i en enda last. Om uppdraget misslyckas kostar det dig {collateral}.",
+  "startrader.mission.freight.objective.active": "Leverera {cargo} till {to}."
 }

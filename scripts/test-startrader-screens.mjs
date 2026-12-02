@@ -211,6 +211,7 @@ const PALETTE = {
 
 const FAMILIES = {
     'startrader.stat.': ['hp', 'shield', 'energy', 'speed', 'accel', 'turn', 'cargo', 'hidden', 'fuel', 'range', 'mass', 'dps', 'slots', 'tech'],
+    'startrader.statinfo.': ['hp', 'shield', 'speed', 'accel', 'turn', 'cargo', 'range', 'fuel', 'mass', 'dps', 'slots', 'tech'],
     'startrader.yard.preset_': ['default', 'faction', 'sunset', 'checker', 'navy', 'desert'],
     'startrader.outfit.slot_': ['primary', 'secondary', 'turret', 'utility'],
     'startrader.outfit.abbr_': ['primary', 'secondary', 'turret', 'utility'],
@@ -1791,10 +1792,14 @@ await gate('market-memory-and-locked-controls', CORE.concat(['screens-market']),
     world.player.credits = 100000;
     m.refresh();
     const haggle = btnByLabel(m.root, dict['startrader.market.haggle']);
+    const oddsEl = m.root.querySelector('.stt-market__odds');
+    assert.ok(oddsEl && oddsEl.hidden === false, 'odds label shown before haggling');
+    assert.ok(/^Odds: (good|fair|poor|risky)$/.test(oddsEl.textContent), 'odds label text: ' + oddsEl.textContent);
     haggle.click();
     toasts.length = 0;
     m.refresh();
     assert.ok(haggle.classList.contains('stt-is-disabled'), 'haggle is locked after use');
+    assert.equal(oddsEl.hidden, true, 'odds label hidden once the good was haggled');
     haggle.click();
     assert.equal(toastText(dict, toasts[0]), 'You can haggle over each good once per visit.');
     // the tank

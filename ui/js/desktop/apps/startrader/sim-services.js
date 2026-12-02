@@ -17,6 +17,7 @@
         if (p.disabled > 0) return { ok: false, on: false, reason: 'disabled' };
         if (p.energy <= 10) return { ok: false, on: false, reason: 'no_energy' };
         p.cloaked = true;
+        p.flags.cloakT = sim.t;
         H().msg(sim, 'startrader.sim.cloak.on');
         return { ok: true, on: true, reason: null };
     }

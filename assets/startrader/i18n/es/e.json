@@ -82,6 +82,7 @@
   "startrader.sim.blockade": "{system} está bloqueado: un puesto pirata controla los muelles.",
   "startrader.sim.pack_call": "¡Los piratas llaman a su manada al combate!",
   "startrader.sim.surrender": "{hull} apaga los motores y se rinde. Se puede abordar.",
+  "startrader.sim.cloak.fired": "Disparar rompió el camuflaje.",
   "startrader.sim.rescue.accept": "Vuela hasta la nave siniestrada; está marcada en tu navegación.",
   "startrader.sim.rescue.done": "Tripulación rescatada. +{cr}",
   "startrader.sim.rescue.trap": "¡Era una trampa!",

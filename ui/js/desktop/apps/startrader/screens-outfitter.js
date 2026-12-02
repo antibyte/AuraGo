@@ -379,7 +379,7 @@
             if (ds.length) {
                 deltaRow.appendChild(h('span', { className: 'stt-outfit-deltalabel', text: ctx.t(removal ? 'startrader.outfit.if_removed' : 'startrader.outfit.if_installed') }));
                 ds.forEach(function (d) {
-                    deltaRow.appendChild(h('span', { className: ['stt-outfit-delta', d.better > 0 ? 'stt-up' : (d.better < 0 ? 'stt-down' : null)], text: fmtDelta(d) }));
+                    deltaRow.appendChild(h('span', { className: ['stt-outfit-delta', d.better > 0 ? 'stt-up' : (d.better < 0 ? 'stt-down' : null)], text: fmtDelta(d), attrs: { title: ctx.t('startrader.statinfo.' + d.stat) } }));
                 });
             }
             if (row && !locked) detailLine.textContent = itemName(row.id) + ' — ' + ctx.t(ST.equipment.descKey(row.id));

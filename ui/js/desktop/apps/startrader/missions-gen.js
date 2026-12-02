@@ -11,11 +11,12 @@
     const SUPPLY_GOODS_MUL = 1.1;
     // Honest work has to compete with trading (a sparrow trader makes about 350 credits a day): the lawful job types pay
     // this much more than their template rows say. Smuggling and pirate jobs keep their rows, so crime does not gain.
-    const LEGAL_PAY = { courier: 3.0, cargo_supply: 2.6, passenger: 2.6, recon: 2.0, rescue: 1.7, escort: 1.7, bounty_hunt: 1.5, blockade_run: 1.3, privateer: 1.3 };
+    const LEGAL_PAY = { courier: 3.0, cargo_supply: 2.6, passenger: 2.6, recon: 2.0, rescue: 1.7, escort: 1.7, bounty_hunt: 1.5, blockade_run: 1.3, privateer: 1.3, freight: 2.0 };
     // Smuggling pays double its row (no rank bonus); pirate raids keep their rows.
     const PAY = Object.assign({}, LEGAL_PAY, { smuggling_run: 2.0 });
     // Lawful rows earn +10 % per rank index: the combat rank for these types, the trade rank for the other lawful rows.
     const COMBAT_PAY = ['bounty_hunt', 'escort', 'privateer'];
+    const HOLD_MIN = 62;
     const SHADY_GOVS = ['anarchy', 'pirate', 'corporate', 'monarchy'];
     const BLOCKADE_CARGO = ['medicine', 'munitions', 'alloys', 'fuel_cells'];
     const ROUND_TRIP = ['bounty_hunt', 'rescue', 'recon', 'pirate_raid'];
@@ -66,6 +67,7 @@
         const min = o.min || 1;
         const max = Math.max(min, o.max || min);
         const maxRatio = typeof o.maxRatio === 'number' ? o.maxRatio : 2;
+        const floor = typeof o.floor === 'number' ? o.floor : 0.5;
         if (!list.length || !(P > 0)) return { hulls: [], str: 0, ratio: 0, ok: false };
         const T = P * rng.range(0.8, 1.25);
         const first = npcStrength(list[0]);
@@ -86,7 +88,7 @@
             total += npcStrength(list[pick]);
         }
         const ratio = total / P;
-        return { hulls: hulls, str: total, ratio: ratio, ok: ratio >= 0.5 && ratio <= maxRatio && hulls.length >= min, tier: leader };
+        return { hulls: hulls, str: total, ratio: ratio, ok: ratio >= floor && ratio <= maxRatio && hulls.length >= min, tier: leader };
     }
 
     // Round-trip jobs (not privateer) need twice the one-way trip.
@@ -212,6 +214,7 @@
         if (d.tech < tpl.minTech || d.pop < tpl.minPop) return false;
         if (tpl.govs && tpl.govs.indexOf(d.government) < 0) return false;
         if (tpl.minTraffic > 0 && ST.diplomacy.traffic(cx.seed, cx.state, cx.s) < tpl.minTraffic) return false;
+        if (tpl.needs === 'hold') return ST.ships.stats(cx.world.player.ship).cargo >= HOLD_MIN;
         if (tpl.needs === 'owner') return cx.ownerIdx >= 0;
         if (tpl.needs === 'blockade') return reliefSystems(cx).length > 0;
         if (tpl.needs === 'war') return cx.ownerIdx >= 0 && ST.diplomacy.enemiesOf(cx.state, cx.ownerIdx).length > 0;
@@ -402,6 +405,20 @@
             return { to: over.returnTo === 'origin' ? prev.origin : cx.dock.id, destS: s, targetSystem: sysId(cx, s),
                 data: { persons: persons, reserve: tpl.reserve, waypoints: [body.id] } };
         },
+        // Bulk freight: a legal good the destination consumes and buys over its front counter.
+        freight: function (cx, rng, tpl) {
+            const list = candidates(cx, tpl.hops, rng);
+            for (let i = 0; i < list.length; i++) {
+                const docks = docksOf(cx, list[i], false);
+                for (let j = 0; j < docks.length; j++) {
+                    const eco = docks[j].economy;
+                    const cargo = weightedCargo(rng, function (c) { return c.legal === 'legal' && (c.cons[eco] || 0) >= 1 && dockBuys(cx, docks[j], c.id); },
+                        function (c) { return c.cons[eco]; });
+                    if (cargo) return { to: docks[j].id, destS: list[i], cargo: cargo, qty: clampQty(cx, rng.irange(tpl.qty[0], tpl.qty[1])), data: {} };
+                }
+            }
+            return null;
+        },
         blockade_run: function (cx, rng, tpl) {
             if (tpl.variant === 'blockade_relief') return planRelief(cx, rng, tpl);
             const enemies = ST.diplomacy.enemiesOf(cx.state, cx.ownerIdx).map(function (i) { return 'g' + cx.g + '-f' + i; });
@@ -512,7 +529,16 @@
         }
         if (!active) return { ok: true };
         const min = tpl.type === 'blockade_run' && secOf(cx, plan.destS) >= 4 ? 3 : th.min;
-        const g = group(rng, th.pool, cx.P, { min: min, max: Math.max(min, th.max), maxRatio: th.maxRatio, leaderMin: over.leaderMin || null });
+        // A ship so strong that even a full group of the pool's best hulls is under half its strength meets one more foe
+        // and a lower floor (30 %), so the strongest captains still get fights.
+        const pool = D().POOLS[th.pool] || [];
+        let best = 0;
+        pool.forEach(function (h) { best = Math.max(best, npcStrength(h)); });
+        const strong = pool.length > 0 && best > 0 && cx.P * 0.5 > th.max * best;
+        const maxN = strong ? Math.min(4, Math.max(min, th.max) + 1) : Math.max(min, th.max);
+        // the floor is 30 %, or just under what a full group of the best hulls can reach against a far stronger ship
+        const floor = strong ? Math.min(0.3, 0.95 * maxN * best / cx.P) : undefined;
+        const g = group(rng, th.pool, cx.P, { min: min, max: maxN, maxRatio: th.maxRatio, leaderMin: over.leaderMin || null, floor: floor });
         if (!g.ok && over.softThreat) return { ok: true };
         if (!g.ok) return { ok: false };
         data.foes = g.hulls.slice(0, 4);
@@ -561,20 +587,24 @@
         return SUPPLY_GOODS_MUL * plan.qty * base * ST.util.clamp(level, 0.8, 1.3);
     }
 
-    function collateralOf(world, cargo, qty) {
+    function collateralMul(type) {
+        return type === 'freight' ? 0.5 : 1.5;
+    }
+
+    function collateralOf(world, cargo, qty, mul) {
         if (!cargo || !qty) return 0;
         const best = ST.economy && ST.economy.bestKnown ? ST.economy.bestKnown(world, cargo, 'sell') : [];
         const k = best && best[0] ? best[0].price : 0;
-        return round10(1.5 * qty * Math.max(ST.goods.get(cargo).base, k));
+        return round10((mul || 1.5) * qty * Math.max(ST.goods.get(cargo).base, k));
     }
 
     // Jobs with collateral are cut down to what the captain can cover now (credits plus loan headroom), at least one unit;
     // only a single unit that cannot be covered either stays a locked offer.
-    function fitCollateral(world, plan) {
+    function fitCollateral(world, plan, mul) {
         if (!plan.cargo || !plan.qty) return;
         const cover = Math.max(0, world.player.credits) + Math.max(0, ST.player.loanLimit(world));
-        let qty = Math.min(plan.qty, Math.max(1, Math.floor(cover / Math.max(1, collateralOf(world, plan.cargo, 1)))));
-        while (qty > 1 && collateralOf(world, plan.cargo, qty) > cover) qty--;
+        let qty = Math.min(plan.qty, Math.max(1, Math.floor(cover / Math.max(1, collateralOf(world, plan.cargo, 1, mul)))));
+        while (qty > 1 && collateralOf(world, plan.cargo, qty, mul) > cover) qty--;
         plan.qty = qty;
     }
 
@@ -586,7 +616,9 @@
     function assemble(cx, rng, tpl, id, over, prev, opts) {
         const plan = PLANS[tpl.type](cx, rng, tpl, over, prev);
         if (!plan) return null;
-        if (tpl.collateral) fitCollateral(cx.world, plan);
+        const cmul = collateralMul(tpl.type);
+        if (tpl.collateral) fitCollateral(cx.world, plan, cmul);
+        if (tpl.type === 'freight' && plan.qty < 40) return null;
         const faction = opts.faction || factionFor(cx, tpl);
         if (!faction) return null;
         const data = Object.assign({ tpl: tpl.type, accepted: null, reserve: 0, collateral: 0, given: 0 }, plan.data);
@@ -605,8 +637,8 @@
         // A chain step's fixed reward is the service part; supply steps add the goods the player has to buy on top.
         if (opts.fixedReward) reward = ST.util.clamp(round10(opts.fixedReward * rankMul(cx.world, tpl.type) + supplyGoodsPay(cx.world, tpl, plan)), REWARD_MIN, REWARD_MAX);
         if (tpl.type === 'bounty_hunt' && data.foes) data.bounty = ST.law.npcBounty(rng, 'pirate', data.foes[0]) * 3;
-        if (tpl.collateral) data.collateral = collateralOf(cx.world, plan.cargo, plan.qty);
-        if (tpl.type === 'smuggling_run' || tpl.type === 'blockade_run') data.given = plan.qty;
+        if (tpl.collateral) data.collateral = collateralOf(cx.world, plan.cargo, plan.qty, cmul);
+        if (tpl.type === 'smuggling_run' || tpl.type === 'blockade_run' || tpl.type === 'freight') data.given = plan.qty;
         if (tpl.type === 'passenger') data.reserve = tpl.reserve;
         const giver = opts.giver || ST.npc.make(ST.rng.stream(cx.seed, 'giver', id), NPC_ROLE[tpl.giver] || 'giver', { faction: faction });
         const m = {
@@ -808,6 +840,7 @@
         tripFactor: tripFactor,
         rankMul: rankMul,
         PAY: PAY,
+        collateralMul: collateralMul,
         packageFor: packageFor
     };
 })(typeof window !== 'undefined' ? window : globalThis);

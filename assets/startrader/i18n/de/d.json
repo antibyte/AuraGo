@@ -169,7 +169,7 @@
   "startrader.dlg.hint.once": "Schon erledigt.",
   "startrader.dlg.hint.no_rumours": "Heute keine Gerüchte mehr.",
   "startrader.dlg.hint.not_shady": "Dafür der falsche Ort.",
-  "startrader.dlg.hint.too_wanted": "Dein Ansehen ist zu gering.",
+  "startrader.dlg.hint.too_wanted": "Dein Ruf ist zu gering.",
   "startrader.dlg.fmt.qty": "{qty} x {commodity}",
   "startrader.dlg.fmt.none": "...",
   "startrader.dlg.news.rescue": "{name} hat im Raum von {faction} eine Besatzung in Not gerettet.",
@@ -300,7 +300,7 @@
   "startrader.dlg.hunter.mistaken": "Verzeihung, falsches Schiff. Weiterfliegen.",
   "startrader.dlg.hunter.claim.generous": "{name}, auf dich steht ein Kopfgeld. Zahl {payoff}, und ich sehe weg.",
   "startrader.dlg.hunter.claim.greedy": "Das Kopfgeld auf dich ist bares Geld wert, {name}. Zahl {payoff}, dann sind wir quitt.",
-  "startrader.dlg.hunter.claim.shrewd": "Ich habe die Tafel gelesen: Auf dir liegt ein Kopfgeld. Für {payoff} vergesse ich den Namen.",
+  "startrader.dlg.hunter.claim.shrewd": "Ich habe die Kopfgeldliste gelesen: Auf dir liegt ein Kopfgeld. Für {payoff} vergesse ich den Namen.",
   "startrader.dlg.hunter.claim.naive": "Äh, ich glaube, du wirst gesucht? Zahl {payoff}, dann tue ich, als hätte ich dich nie gesehen.",
   "startrader.dlg.hunter.claim.hothead": "Gesuchtes Schiff! Zahl {payoff}, oder ich hole mir deinen Kopf für das Kopfgeld!",
   "startrader.dlg.hunter.claim.jovial": "Na so was, ein Gesuchter! Steck mir {payoff} zu, und wir trennen uns als Freunde.",
@@ -516,5 +516,8 @@
   "startrader.mission.variant.faction_contract.brief": "{giver} vertraut dir eine amtliche Depesche für {to} an. Die Bezahlung beträgt {reward}; sei vor {deadline} dort.",
   "startrader.mission.cargo_supply.event": "{giver} braucht {qty} Einheiten {cargo} in {to} ({event} dort). Die Bezahlung beträgt {reward}.",
   "startrader.mission.variant.blockade_relief.title": "Blockadeentlastung für {to}",
-  "startrader.mission.variant.blockade_relief.brief": "{giver} braucht {qty} Einheiten {cargo} an einem Piratenposten vorbei nach {to}. Scheitert der Auftrag, kostet dich das {collateral}."
+  "startrader.mission.variant.blockade_relief.brief": "{giver} braucht {qty} Einheiten {cargo} an einem Piratenposten vorbei nach {to}. Scheitert der Auftrag, kostet dich das {collateral}.",
+  "startrader.mission.freight.title": "Großfracht nach {to}",
+  "startrader.mission.freight.brief": "{giver} braucht {qty} Einheiten {cargo}, in einer Ladung nach {to} geliefert. Scheitert der Auftrag, kostet dich das {collateral}.",
+  "startrader.mission.freight.objective.active": "Liefere die Ladung {cargo} nach {to}."
 }

@@ -300,7 +300,7 @@
   "startrader.dlg.hunter.mistaken": "Sorry, verkeerd schip. Doorvaren.",
   "startrader.dlg.hunter.claim.generous": "{name}, op u staat een premie. Betaal {payoff} en ik kijk de andere kant op.",
   "startrader.dlg.hunter.claim.greedy": "Die premie op uw hoofd is geld waard, {name}. Betaal {payoff} en we staan quitte.",
-  "startrader.dlg.hunter.claim.shrewd": "Ik heb het bord gelezen: u draagt een premie. Voor {payoff} vergeet ik de naam.",
+  "startrader.dlg.hunter.claim.shrewd": "Ik heb de premielijst gelezen: u draagt een premie. Voor {payoff} vergeet ik de naam.",
   "startrader.dlg.hunter.claim.naive": "Eh, volgens mij wordt u gezocht? Betaal {payoff} en ik doe alsof ik u nooit zag.",
   "startrader.dlg.hunter.claim.hothead": "Gezocht schip! Betaal {payoff} of ik lever uw hoofd in voor de premie!",
   "startrader.dlg.hunter.claim.jovial": "Kijk eens aan, een gezocht man! Steek me {payoff} toe en we gaan als vrienden uiteen.",
@@ -516,5 +516,8 @@
   "startrader.mission.variant.faction_contract.brief": "{giver} vertrouwt je een officieel bericht voor {to} toe. De betaling is {reward}; wees er vóór {deadline}.",
   "startrader.mission.cargo_supply.event": "{giver} heeft {qty} eenheden {cargo} nodig bij {to} ({event} daar). De beloning is {reward}.",
   "startrader.mission.variant.blockade_relief.title": "Blokkade-ontzet voor {to}",
-  "startrader.mission.variant.blockade_relief.brief": "{giver} wil {qty} eenheden {cargo} langs een piratenpost naar {to} krijgen. Mislukt de klus, dan kost het je {collateral}."
+  "startrader.mission.variant.blockade_relief.brief": "{giver} wil {qty} eenheden {cargo} langs een piratenpost naar {to} krijgen. Mislukt de klus, dan kost het je {collateral}.",
+  "startrader.mission.freight.title": "Bulklading naar {to}",
+  "startrader.mission.freight.brief": "{giver} wil {qty} eenheden {cargo} in één lading naar {to} laten brengen. Als je de opdracht laat mislukken, kost dat je {collateral}.",
+  "startrader.mission.freight.objective.active": "Lever de {cargo} af bij {to}."
 }

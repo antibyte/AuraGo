@@ -7,7 +7,7 @@ no provider and no network call. Your career is saved in the browser.
 
 Nothing forces a role. You can trade honestly, smuggle, hunt bounties or turn pirate, and you can change
 course whenever you like. The game is in 16 languages. The universe is different for every seed: the
-same seed always gives the same galaxies, factions, prices and missions.
+same seed always gives the same galaxies, factions, prices and jobs.
 
 The flight is real-time. The space view is a 3D chase camera by default; a flat 2D tactical view shows
 the same space from above, and you can switch between them with **V** at any time.
@@ -76,10 +76,10 @@ When you dock, you enter the hub. Its seven tabs open with the keys **1** to **7
 | 1 | Market | Buy and sell goods, haggle with the merchant, buy fuel |
 | 2 | Shipyard | Buy hulls, trade in your ship, paint it |
 | 3 | Outfitter | Fit and sell equipment, buy ammunition, repair and refuel |
-| 4 | Cantina | Talk to the bartender, hear rumours, take missions |
+| 4 | Cantina | Talk to the bartender, hear rumours, take jobs |
 | 5 | Admin | Legal standing, fines, bank, insurance, bounties, letters of marque, gate pass, charter |
 | 6 | Map | The star map: plan routes, see the galaxy, the universe and the prices |
-| 7 | Ship | Your ship, cargo, missions, news, log and ranks |
+| 7 | Ship | Your ship, cargo, jobs, news, log and ranks |
 
 A tab that this port does not offer is greyed out. Pressing its key or clicking it tells you which service is missing.
 
@@ -94,7 +94,7 @@ Each port has a merchant with a face, a species, a temper and tastes. The mercha
 market shows the merchant, the goods with their prices and stock, the trade bar, the fuel and the back room.
 
 - Quantity: choose how many units to buy or sell. **Max buy** (X) sets the quantity to the most you can buy, and **Sell all** (A) to everything you can sell. They only set the quantity; **Buy** or **Sell** makes the trade. The quantity follows the side you used last on this good.
-- Haggling: once per good and visit; the record starts fresh on every docking and on each new day while you stay docked. Result: a better price (a smaller spread), no change, or an insult. An insult lasts for that visit: it makes
+- Haggling: once per good and visit; the record starts fresh on every docking and on each new day while you stay docked. Next to the **Haggle** button the odds show as one word: good, fair, poor or risky. Risky means an insult is likely. The word disappears once you have haggled that good. Result: a better price (a smaller spread), no change, or an insult. An insult lasts for that visit: it makes
   the merchant less friendly and widens the spread for that good for the rest of your visit.
 - The back room: black markets have a back room for illegal goods, at a higher spread.
 
@@ -144,6 +144,8 @@ the place once, as in "Dock (System): shortage of ...", and give durations in wh
 ### Shipyard
 
 The shipyard shows the hulls for sale with a picture, specification bars, a blueprint and a turning view.
+Hover over a stat to read what it does. The energy line gives the ship's energy budget: the energy it uses per second
+at full fire, and what it regenerates per second. If the use is higher than the regeneration, a long fight drains it.
 Not every shipyard stocks every hull on every visit. If you buy a new hull, your current ship is taken in
 part payment (the trade-in), and the fittings that fit the new hull move across.
 
@@ -177,12 +179,12 @@ dearer where there is no shipyard.
 
 The price on the **Install** button is what you pay: the item, the ammunition that fills a new launcher, less the
 refund for the item it replaces. **Remove** names its refund and asks first. The keys **[** and **]** step through
-the slots, and the arrow keys step through the tabs.
+the slots, and the arrow keys step through the tabs. Hover over a stat to read what it does.
 
 ### Cantina
 
-The bartender talks to you. Ask for news or a rumour, and check the mission board. You can carry up to six
-missions at a time.
+The bartender talks to you. Ask for news or a rumour, and check the job board. You can carry up to six
+jobs at a time.
 
 - The topic is **Rumours · price**. Nothing is charged until you buy a drink for a rumour, and a port gives up to three rumours a day. Most rumours now carry a trade tip: a port that pays well for a good, or a port
   where a good is cheap. Others name a coming event, such as a shortage, a plague, a festival, a boom, a strike, a blockade or a
@@ -190,7 +192,7 @@ missions at a time.
 - **The board** says when new jobs arrive, as **New jobs in 3 d** (the number counts the days to go). The board is renewed every five days.
 - **Job cards** show the collateral of a job that has one.
 - **End conversation** closes a talk in port.
-- Abandoning a job names its cost before you confirm, as in Missions.
+- Abandoning a job names its cost before you confirm, as in Jobs.
 
 ### Admin office
 
@@ -388,7 +390,7 @@ Fire the primary weapons with **Space** and the secondary weapons with **F**. Ta
 (the next hostile), **T** (the nearest) or **Tab** (cycle). Fixed guns aim at the target with a small
 allowance; turrets track on their own. Missiles follow their target.
 
-- **Energy** feeds your weapons and regenerates. **Shields** recharge after a short pause, and **hull**
+- **Energy** feeds your weapons and regenerates 14 % of its capacity a second (it was 20 %). Two guns firing together can use more than that, so a long fight drains it; the shipyard shows the budget. **Shields** recharge after a short pause, and **hull**
   damage stays until you repair it in port.
 - **Ion weapons** disable a ship without destroying it. A disabled ship can be boarded: fly alongside it, slowly,
   and press **B**.
@@ -424,7 +426,15 @@ allowance; turrets track on their own. Missiles follow their target.
 - **Afterburners.** Pirates, hunters and police ships from tier 3 carry an afterburner. A pursuer with one boosts to close a long
   gap, while it has more than 40 % of its energy. A fleeing ship with one boosts away while it has energy left. Under starter
   protection a pursuer does not boost against you.
-- **Cloak (K)** needs a cloaking device and enough energy.
+- **Mines.** A marauder drops a mine behind it when you are within about 400 units and behind it. A mine's blast does not hurt
+  ships of the faction that laid it, but it always hurts you.
+- **Cloak (K)** needs a cloaking device and enough energy. A cloaked ship is hard to find: pursuers lose you 3 seconds
+  after you cloak. Pirates that were chasing you lurk instead, hunters look for other targets, and police that lose a
+  cloaked wanted captain go back to patrol at once. Cloaking drains 21 energy a second while it is on. Regeneration at 14 %
+  of capacity covers part of that: a Wasp holds the cloak for about 100 seconds, and a Corsair or a Stiletto can hold it
+  indefinitely while idle. Firing a primary or a secondary weapon drops the cloak, but only when that weapon can shoot on
+  that tick: an empty secondary launcher, or a primary still cooling down, keeps you cloaked. Turrets hold their fire
+  while you are cloaked.
 
 When your ship is destroyed, the cargo you carry is lost, and the rules of your difficulty decide the rest (see
 Starting a career).
@@ -489,25 +499,28 @@ While a faction is at war with another power, its admin office may sell you a le
 power. A letter lasts 60 days, and you need a standing of 20 or more with the issuing faction and a clean record to buy one. For that time, attacks on the named enemy's ships do not count as crimes against
 the faction that issued the letter.
 
-## Missions
+## Jobs
 
-The cantina mission board offers contracts from the bartender. Each one has a giver, a destination, a reward,
+The cantina job board offers contracts from the bartender. Each one has a giver, a destination, a reward,
 a deadline and a reputation effect. Rewards grow with the distance, the danger and the deadline. You can
-carry six missions at a time. Supply contracts pay for the goods you deliver at a reference price (the base price, scaled by the price level of the
+carry six jobs at a time. Supply contracts pay for the goods you deliver at a reference price (the base price, scaled by the price level of the
 destination, within 0.8 to 1.3) plus a premium of 10 per cent, and a fee for the trip. They are a safe, modest income, not a jackpot. Smuggling runs and blockade runs hold a collateral. It is fixed when the job is offered, and it is charged if the job fails for any reason, abandoning it
 included. A blockade run never sends you to a port that would turn you away. If you cannot cover the collateral with your credits and what the bank would still lend you, the
 job is locked and the card says so; such jobs are sized to what you can cover, so a poor captain gets small loads.
 Simple courier, supply and passenger jobs are offered even when your standing with their faction is slightly negative
 (down to -15), so you can work your way back.
 
+Strong ships still get combat jobs. When your ship is strong, a combat job such as a bounty hunt brings a bigger group, up to
+four of the strongest pirates, and that group is at least 30 % of your strength.
+
 Each card on the board shows the trip from where you are with your current ship: the number of jumps and the
 estimated days. Deadlines are set from the route your ship has to fly. If your ship cannot make it in time, the
 card warns you.
 
-The kinds of mission are courier, cargo supply, passenger, bounty hunt, smuggling run, escort, rescue, blockade
-run, privateer contract, pirate raid and reconnaissance. Some missions are three-step chains, for example
-following a missing freighter, or the chain of your career (see Careers and the job mix). Each mission has its own reputation effect for success and for failure. You can
-also abandon a mission. Abandoning names what it costs before you confirm: the collateral you forfeit, if the job has one, and the reputation you lose with its faction. A mission that fails, for example because its deadline has passed, is announced with a
+The kinds of job are courier, cargo supply, passenger, bounty hunt, smuggling run, escort, rescue, blockade
+run, privateer contract, pirate raid, reconnaissance and bulk freight. Some jobs are three-step chains, for example
+following a missing freighter, or the chain of your career (see Careers and the job mix). Each job has its own reputation effect for success and for failure. You can
+also abandon a job. Abandoning names what it costs before you confirm: the collateral you forfeit, if the job has one, and the reputation you lose with its faction. A job that fails, for example because its deadline has passed, is announced with a
 message. One that fails in flight, when an escort, a passenger or a rescue target is destroyed, shows a toast. The log records it too.
 
 ### Careers and the job mix
@@ -541,7 +554,7 @@ The steps pay the amounts above before any rank bonus. A rank bonus is added whe
 A job's pay is its trip fee (distance, danger, deadline and your standing) plus, for supply jobs, the goods. Three factors
 change the fee:
 
-- **Rank bonus.** Each rank step adds 10 per cent to the fee. Courier, supply, passenger, recon, rescue and blockade jobs
+- **Rank bonus.** Each rank step adds 10 per cent to the fee. Courier, supply, passenger, recon, rescue, blockade and freight jobs
   use your trade rank. Bounty hunts, escorts and privateer contracts use your combat rank. Pirate raids get no rank
   bonus, and the goods of a supply job are not raised.
 - **Smuggling.** Smuggling runs pay double: their trip fee is multiplied by 2. They get no rank bonus.
@@ -567,10 +580,16 @@ Some jobs have their own name and rules:
   of the one the board is in, the board may offer a run of goods past a pirate picket into that blockaded system. It needs no
   war. The card reads "Blockade relief for" followed by the port. Its cargo is a legal good that the destination buys over its
   front counter, so the load can always be sold there. The trip fee is 25 % higher, and a failed run costs its collateral.
+- **Bulk freight** (a freight job from an admin office, at a port of tech level 2 or higher and population 5 or more).
+  A load of 60 to 200 units of goods is entrusted to you for a port up to four jumps away that buys that good over its
+  front counter. You need a hold of 62 units or more. The load is cut to what your hold (less 2 units) and your credits
+  and bank loan cover, and an offer under 40 units is not made. The collateral is half the value of the load, at the
+  higher of its base price and the best sell price you have seen. This also holds for a freight job granted to you, not only for one from the board. The trip fee is doubled and rises with your trade rank;
+  the goods are not paid for separately.
 
 ## Reputation, factions and ranks
 
-Each faction and each pirate clan has its own reputation for you, from −100 to 100. Completing missions for a
+Each faction and each pirate clan has its own reputation for you, from −100 to 100. Completing jobs for a
 faction raises your reputation with it; crimes and attacks lower it. Reputation changes the prices of a port's
 shipyard and decides which hulls you may buy.
 
@@ -640,6 +659,10 @@ railgun, ion disruptor, flak cannon), secondary weapons (seeker missile, torpedo
 shields (Mk 1 to 3), armour (Mk 1 to 3), ECM, point defence, engine boosts (Mk 1 to 3), an afterburner, jump
 drives (Mk 1 to 3), a fuel scoop, cargo racks, a hidden compartment, a cargo scoop, a tractor beam, scanners
 (Mk 1 to 3), a trade computer, repair drones, an escape pod, a docking computer, a cloaking device and an ECM suite.
+
+Some numbers from the round-four balance: the flak cannon costs 3 000 credits, with a range of 380 and a blast of 60.
+The railgun costs 30 000 credits and deals 68 damage a shot. Mines cost 8 000 credits; a mine launcher carries 8 rounds,
+and each round costs 400 credits. Marauders lay mines in a fight (see Fighting and fleeing).
 
 ## Death and insurance
 

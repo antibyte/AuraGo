@@ -74,7 +74,7 @@
   "startrader.market.noSell": "Este porto não compra essa carga.",
   "startrader.market.hot": "Quente",
   "startrader.market.hold": "Porão {qty} @ {avg}",
-  "startrader.market.reserved": "{n} reservado(s) para missões",
+  "startrader.market.reserved": "{n} reservado(s) para trabalhos",
   "startrader.market.stock": "Stock {n}",
   "startrader.market.priceShort": "C {buy} · V {sell}",
   "startrader.market.priceLong": "Compra {buy} · Venda {sell}",
@@ -98,5 +98,10 @@
   "startrader.market.cheapest": "Mais barato visto: {cr} em {place} ({ago})",
   "startrader.market.haggleDone": "Só podes regatear cada mercadoria uma vez por visita.",
   "startrader.market.tankFull": "O depósito está cheio.",
-  "startrader.market.oldPrice": "antigo"
+  "startrader.market.oldPrice": "antigo",
+  "startrader.market.haggle_odds": "Probabilidade: {odds}",
+  "startrader.market.odds_good": "boa",
+  "startrader.market.odds_fair": "razoável",
+  "startrader.market.odds_poor": "baixa",
+  "startrader.market.odds_risky": "arriscada"
 }

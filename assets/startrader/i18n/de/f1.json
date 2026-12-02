@@ -163,7 +163,7 @@
   "startrader.help.careers.title": "Laufbahnen",
   "startrader.help.careers.p1": "Nichts zwingt dich in eine Rolle. Gewinn bringt Handelsrang, Abschüsse bringen Kampfrang. Nur Piraterie, Mord, Angriffe auf die Polizei und Körperverletzung erhöhen deine Bekanntheit, und offene Kopfgelder erhöhen sie weiter. Sie sinkt alle zehn Tage um einen Punkt.",
   "startrader.help.careers.p2": "Starte als Händler an einem sicheren Knotenpunkt, als verschuldeter Schmuggler, als Kopfgeldjäger in einem wendigen Jäger oder als Pirat, den eine Fraktion sucht. Den Kurs kannst du jederzeit ändern.",
-  "startrader.help.careers.p3": "Nimm Aufträge von der Kantinentafel an: Kurierfahrten, Versorgungsflüge, Passagiere, Kopfgeldjagden, Eskorten, Rettungen, Kaperaufträge und dreistufige Ketten. Du kannst bis zu sechs gleichzeitig tragen.",
+  "startrader.help.careers.p3": "Nimm Aufträge von der Kantinen-Auftragstafel an: Kurierfahrten, Versorgungsflüge, Passagiere, Kopfgeldjagden, Eskorten, Rettungen, Kaperaufträge und dreistufige Ketten. Du kannst bis zu sechs gleichzeitig tragen.",
   "startrader.help.careers.p4": "Das langfristige Ziel ist eine Handelsdynastie-Charta vom Verwaltungsamt für 25 Millionen Credits. Der Kauf zeigt deine Laufbahn in Zahlen, und danach kannst du weiterspielen.",
   "startrader.pause.title": "Pause",
   "startrader.pause.resume": "Weiter",
@@ -183,5 +183,5 @@
   "startrader.help.money.p3": "Tore sparen Treibstoff und Tage. Flieg auf 600 Einheiten an eins heran, werde langsamer als 120 u/s und drücke J. Die Gebühr beträgt 400 bis 900 Credits, außer du besitzt einen Torpass. Ein Pass kostet 150 000 in einem Amt mit Techstufe 6 oder höher.",
   "startrader.help.money.p4": "Du kannst mit zu wenig Treibstoff einen Hyperlane-Sprung wagen, aber das Spiel fragt vorher nach. Der Sprung beschädigt den Rumpf, leert den Tank und dauert 1,5-mal so lang.",
   "startrader.help.money.p5": "In den Häfen einer Fraktion im Krieg kostet Treibstoff 20 % mehr, Reparaturen 25 % mehr und Versicherung 50 % mehr. Inhaber eines Kaperbriefs gegen diese Fraktion werden abgewiesen, ebenso Verbündete ihres Feindes mit einem Ruf unter 20. Kaperaufträge enden mit ihrem Krieg und zahlen für deine Abschüsse.",
-  "startrader.help.money.p6": "Notrufe: Wähle Zu Hilfe eilen, dann wird das Schiff markiert. Flieg hin und werde innerhalb von 250 Einheiten langsamer als 60 u/s. Du kannst eine Belohnung verdienen oder in eine Piratenfalle fliegen. Ein Scanner kann den Ruf vorher prüfen. Die Charterbedingungen stehen im Verwaltungsamt, und deine Ziele auf der Karte im Reiter Schiff."
+  "startrader.help.money.p6": "Notrufe: Wähle Zu Hilfe eilen, dann wird das Schiff markiert. Flieg hin und werde innerhalb von 250 Einheiten langsamer als 60 u/s. Du kannst eine Belohnung verdienen oder in eine Piratenfalle fliegen. Ein Scanner kann den Ruf vorher prüfen. Die Bedingungen der Charta stehen im Verwaltungsamt, und deine Ziele auf der Karte im Reiter Schiff."
 }

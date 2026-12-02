@@ -16,7 +16,7 @@
   "startrader.flow.otherWindowHint": "Twee vensters zouden elkaars opslagen overschrijven. Sluit het andere venster of ga er weer naartoe.",
   "startrader.flow.otherWindowShow": "Dit venster tonen",
   "startrader.flow.noCourseHint": "Geen koers ingesteld. Plan er een op de sterrenkaart (M), of kies een haven op de systeemkaart (M) en druk op P.",
-  "startrader.flow.missionFailed": "Missie mislukt: {title}",
+  "startrader.flow.missionFailed": "Opdracht mislukt: {title}",
   "startrader.flow.courseHint": "P vliegt naar het sprongpunt, J springt.",
   "startrader.flow.arrived": "Aangekomen in {system}.",
   "startrader.flow.arrivedCourse": "Aangekomen in {system}. Koers voltooid. Kies een haven op de systeemkaart (M), dan vliegt P erheen."

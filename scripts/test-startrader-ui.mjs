@@ -1956,4 +1956,30 @@ await run('i18n-f-coverage', ['json:f2', 'json:f1', 'json:a'].concat(F_OWN), () 
     }
 });
 
+await run('i18n-glossary', [], () => {
+    // glossary (documentation/startrader.md, Texts and translations): en says "job", never "mission"; "Board" is only for boarding a ship,
+    // the cantina list is the "Job board". de says Ruf (not Ansehen), Leicht (Easy), Auftrag (not Mission), Auftragstafel.
+    const load = (loc) => {
+        const dir = path.join(ROOT_DIR, 'assets/startrader/i18n', loc);
+        const out = [];
+        fs.readdirSync(dir).filter((f) => f.endsWith('.json')).forEach((f) => {
+            const o = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+            Object.keys(o).forEach((k) => { if (typeof o[k] === 'string') out.push([f + ' ' + k, o[k]]); });
+        });
+        return out;
+    };
+    load('en').forEach(([k, v]) => {
+        assert.ok(!/\bmissions?\b/i.test(v), 'en value says mission instead of job: ' + k);
+        assert.ok(!/\b(the|cantina|mission|bounty) board\b/i.test(v), 'en value uses board for the job list (say Job board): ' + k);
+    });
+    load('de').forEach(([k, v]) => {
+        assert.ok(!v.includes('Ansehen'), 'de value says Ansehen for standing (say Ruf): ' + k);
+        assert.ok(!v.includes('Mission'), 'de value says Mission (say Auftrag): ' + k);
+        assert.ok(!/^Einfach\b/.test(v), 'de value says Einfach (the difficulty is Leicht): ' + k);
+        assert.ok(!/(^|[^s-])[Tt]afel\b/.test(v), 'de value says Tafel for the job list (say Auftragstafel): ' + k);
+    });
+    const de = Object.fromEntries(load('de'));
+    assert.strictEqual(de['f1.json startrader.difficulty.easy.name'], 'Leicht');
+});
+
 console.log('ok ' + passed + ' checks, ' + pendingCount + ' pending');

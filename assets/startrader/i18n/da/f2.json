@@ -74,7 +74,7 @@
   "startrader.market.noSell": "Denne havn køber ikke den last.",
   "startrader.market.hot": "Varm",
   "startrader.market.hold": "Har {qty} @ {avg}",
-  "startrader.market.reserved": "{n} reserveret til missioner",
+  "startrader.market.reserved": "{n} reserveret til opgaver",
   "startrader.market.stock": "Lager {n}",
   "startrader.market.priceShort": "K {buy} · S {sell}",
   "startrader.market.priceLong": "Køb {buy} · Sælg {sell}",
@@ -98,5 +98,10 @@
   "startrader.market.cheapest": "Billigst set: {cr} i {place} ({ago})",
   "startrader.market.haggleDone": "Du kan kun prutte om hver vare én gang pr. besøg.",
   "startrader.market.tankFull": "Tanken er fuld.",
-  "startrader.market.oldPrice": "gammel"
+  "startrader.market.oldPrice": "gammel",
+  "startrader.market.haggle_odds": "Chancer: {odds}",
+  "startrader.market.odds_good": "gode",
+  "startrader.market.odds_fair": "rimelige",
+  "startrader.market.odds_poor": "dårlige",
+  "startrader.market.odds_risky": "risikable"
 }

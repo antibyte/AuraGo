@@ -35,7 +35,7 @@
   "startrader.reason.limit": "Aquí no puedes pedir prestado más de {limit}.",
   "startrader.reason.livery": "Esos colores de pintura no son válidos.",
   "startrader.reason.partial": "Con tus créditos solo se pudo hacer una parte.",
-  "startrader.reason.mission_cargo": "Esa carga pertenece a una misión y no puede venderse.",
+  "startrader.reason.mission_cargo": "Esa carga pertenece a un encargo y no puede venderse.",
   "startrader.reason.ironman": "En dificultad difícil el juego solo guarda en la ranura de autoguardado.",
   "startrader.reason.in_flight": "Solo puedes guardar estando atracado.",
   "startrader.reason.quota": "El almacenamiento del navegador está lleno.",

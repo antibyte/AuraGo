@@ -98,5 +98,10 @@
   "startrader.market.cheapest": "Najtaniej widziano: {cr} – {place} ({ago})",
   "startrader.market.haggleDone": "Podczas jednej wizyty możesz targować się o każdy towar tylko raz.",
   "startrader.market.tankFull": "Zbiornik jest pełny.",
-  "startrader.market.oldPrice": "stare"
+  "startrader.market.oldPrice": "stare",
+  "startrader.market.haggle_odds": "Szanse: {odds}",
+  "startrader.market.odds_good": "dobre",
+  "startrader.market.odds_fair": "średnie",
+  "startrader.market.odds_poor": "małe",
+  "startrader.market.odds_risky": "ryzykowne"
 }

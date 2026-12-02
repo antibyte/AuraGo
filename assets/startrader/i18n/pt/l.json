@@ -16,7 +16,7 @@
   "startrader.flow.otherWindowHint": "Duas janelas escreveriam por cima das gravações uma da outra. Fecha a outra janela ou volta a ela.",
   "startrader.flow.otherWindowShow": "Mostrar essa janela",
   "startrader.flow.noCourseHint": "Nenhum rumo definido. Planeia um no mapa estelar (M), ou escolhe um porto no mapa do sistema (M) e prime P.",
-  "startrader.flow.missionFailed": "Missão falhada: {title}",
+  "startrader.flow.missionFailed": "Trabalho falhado: {title}",
   "startrader.flow.courseHint": "P voa até ao ponto de salto, J salta.",
   "startrader.flow.arrived": "Chegada a {system}.",
   "startrader.flow.arrivedCourse": "Chegada a {system}. Rumo concluído. Escolhe um porto no mapa do sistema (M), depois P voa até lá."

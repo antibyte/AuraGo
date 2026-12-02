@@ -82,6 +82,7 @@
   "startrader.sim.blockade": "{system} er under blokade: en piratvakt holder dokkene.",
   "startrader.sim.pack_call": "Piratene kaller flokken sin inn i kampen!",
   "startrader.sim.surrender": "{hull} skrur av motorene og gir seg over. Det kan entres.",
+  "startrader.sim.cloak.fired": "Skytingen avslørte usynligheten.",
   "startrader.sim.rescue.accept": "Fly til det havarerte skipet; det er markert på navigasjonen din.",
   "startrader.sim.rescue.done": "Mannskap reddet. +{cr}",
   "startrader.sim.rescue.trap": "Det var en felle!",

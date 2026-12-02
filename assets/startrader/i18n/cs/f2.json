@@ -74,7 +74,7 @@
   "startrader.market.noSell": "Tento přístav takový náklad nekoupí.",
   "startrader.market.hot": "Horké",
   "startrader.market.hold": "Máš {qty} @ {avg}",
-  "startrader.market.reserved": "{n} vyhrazeno pro zakázky",
+  "startrader.market.reserved": "{n} vyhrazeno pro úkoly",
   "startrader.market.stock": "Sklad {n}",
   "startrader.market.priceShort": "N {buy} · P {sell}",
   "startrader.market.priceLong": "Nákup {buy} · Prodej {sell}",
@@ -98,5 +98,10 @@
   "startrader.market.cheapest": "Nejlevněji viděno: {cr} – {place} ({ago})",
   "startrader.market.haggleDone": "O každé zboží se můžeš při návštěvě smlouvat jen jednou.",
   "startrader.market.tankFull": "Nádrž je plná.",
-  "startrader.market.oldPrice": "staré"
+  "startrader.market.oldPrice": "staré",
+  "startrader.market.haggle_odds": "Šance: {odds}",
+  "startrader.market.odds_good": "dobrá",
+  "startrader.market.odds_fair": "průměrná",
+  "startrader.market.odds_poor": "malá",
+  "startrader.market.odds_risky": "riskantní"
 }

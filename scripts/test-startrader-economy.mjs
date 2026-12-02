@@ -904,6 +904,52 @@ await check('eco-haggle-once-seeded', () => {
     });
 });
 
+await check('economy-haggle-odds-match', () => {
+    // the outcome class equals the classification of the haggle stream's u against haggleOdds, for many goods and docks
+    let n = 0;
+    const words = {};
+    for (let i = 0; i < 60; i++) {
+        const w = fresh();
+        const d = DOCKS[i % DOCKS.length];
+        const cid = G.LIST[i % 36].id;
+        w.day = 3300 + i;
+        dockAt(w, d);
+        const o = ST.economy.haggleOdds(w, d, cid);
+        assert.ok(o && Math.abs(o.better + o.insult + o.same - 1) < 1e-9, 'odds sum to 1');
+        words[o.word] = true;
+        assert.equal(o.word, o.insult >= 0.35 ? 'risky' : o.better >= 0.55 ? 'good' : o.better >= 0.35 ? 'fair' : 'poor');
+        const u = ST.rng.stream(w.seed, 'haggle', d.id, Math.floor(w.day), cid).next();
+        const want = u < o.better ? 'better' : u < o.better + o.insult ? 'insult' : 'same';
+        assert.equal(ST.economy.haggle(w, d, cid).outcome, want);
+        n++;
+    }
+    assert.equal(n, 60);
+    assert.equal(ST.economy.haggleOdds(fresh(), DOCKS[0], 'nonsense'), null);
+    // golden values worked out by hand from the formula (better = win + 0.15 mood + 0.05 at standing >= 50, insult = base - 0.10 mood)
+    const realCtx = ST.economy.core.ctxOf;
+    try {
+        const golden = [
+            ['greedy', 0, 0, 0.20, 0.20, 'poor'],
+            ['naive', 0.5, 60, 0.725, 0, 'good'],
+            ['hothead', -0.5, 0, 0.275, 0.45, 'risky'],
+            ['jovial', 0, 0, 0.45, 0.08, 'fair'],
+            ['generous', 1, 50, 0.75, 0, 'good']
+        ];
+        golden.forEach(([temper, mood, repOwner, better, insult, word]) => {
+            ST.economy.core.ctxOf = () => ({ merch: { temper }, mood, repOwner });
+            const w = fresh();
+            dockAt(w, DOCKS[0]);
+            const o = ST.economy.haggleOdds(w, DOCKS[0], G.LIST[0].id);
+            assert.ok(Math.abs(o.better - better) < 1e-9, temper + ' better ' + o.better);
+            assert.ok(Math.abs(o.insult - insult) < 1e-9, temper + ' insult ' + o.insult);
+            assert.ok(Math.abs(o.same - (1 - better - insult)) < 1e-9, temper + ' same ' + o.same);
+            assert.equal(o.word, word, temper + ' word');
+        });
+    } finally {
+        ST.economy.core.ctxOf = realCtx;
+    }
+});
+
 await check('eco-hot-goods', () => {
     const keep = ST.law;
     const law = lawStub();

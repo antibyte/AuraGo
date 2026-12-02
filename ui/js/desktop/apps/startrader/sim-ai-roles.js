@@ -183,7 +183,7 @@
         let bd = range;
         for (let i = 1; i < sim.ents.length; i++) {
             const o = sim.ents[i];
-            if (o === e || o.hp <= 0 || o.disabled > 0 || o.cloaked) continue;
+            if (o === e || o.hp <= 0 || o.disabled > 0 || (o.cloaked && ST.simAi.lostCloaked(sim, e, o))) continue;
             const d = dist(o, e);
             if (d < bd && ST.sim.hostile(sim, e, o)) { bd = d; best = o; }
         }
@@ -290,7 +290,8 @@
         if (e.flags.sightedT === undefined && dp <= H().scanRange(e)) e.flags.sightedT = sim.t;
         if (st === 'scan') return scanStep(sim, world, e);
         let tgt = null;
-        if (e.stance === 'hostile') tgt = p;
+        const lost = ST.simAi.lostCloaked(sim, e, p);
+        if (e.stance === 'hostile' && !lost) tgt = p;
         if (!tgt) tgt = nearestEnemy(sim, e, 4000);
         if (tgt) {
             engage(sim, world, e, tgt, r);
@@ -300,13 +301,13 @@
             return;
         }
         if (e.role === 'navy') navyWarn(sim, world, e, dp);
-        if (e.role === 'police' && state === 'wanted' && dp <= 6000 && !e.flags.hailed.police) {
+        if (e.role === 'police' && state === 'wanted' && dp <= 6000 && !e.flags.hailed.police && !lost) {
             if (dp <= 1250) ST.simHails.request(sim, world, e, 'police', { faction: f, reason: 'surrender' });
             if (st !== 'pursue' || e.ai.target !== 1) setState(sim, e, 'pursue', { target: 1 });
             return;
         }
         if (e.role === 'police' && scanTrigger(sim, world, e, r, P, state)) return;
-        if (st === 'pursue' && (e.flags.chaseUntil || 0) > sim.t && H().ent(sim, e.ai.target)) return;
+        if (st === 'pursue' && !lost && (e.flags.chaseUntil || 0) > sim.t && H().ent(sim, e.ai.target)) return;
         if ((st === 'attack' || st === 'pursue') && !tgt) setState(sim, e, 'patrol', { dest: null, target: 0 });
         patrolStep(sim, e, r);
     }
@@ -532,6 +533,8 @@
         if (e.flags.fleeing || st === 'flee' || st === 'leave') return;
         const p = sim.ents[0];
         const tgt = e.ai.target ? H().ent(sim, e.ai.target) : null;
+        // E2: a cloaked target that has been out of sight for the lock time is given up: the pirate lurks again
+        if ((st === 'attack' || st === 'pursue') && tgt && tgt.hp > 0 && ST.simAi.lostCloaked(sim, e, tgt)) return lurk(sim, e, r);
         if (st === 'attack') {
             if (!tgt || tgt.hp <= 0) return afterKill(sim, e, r);
             if (tgt.disabled > 0 && tgt.id !== 1) {
@@ -557,7 +560,7 @@
             }
             return;
         }
-        if (e.stance === 'hostile' && dist(e, p) <= 5000) return setState(sim, e, 'attack', { target: 1 });
+        if (e.stance === 'hostile' && dist(e, p) <= 5000 && !ST.simAi.lostCloaked(sim, e, p)) return setState(sim, e, 'attack', { target: 1 });
         if (packHelp(sim, world, e, P)) return;
         const th = nearestEnemy(sim, e, 2500);
         if (th) {
@@ -587,6 +590,10 @@
         if (e.flags.fleeing || st === 'flee' || st === 'leave') return;
         const p = sim.ents[0];
         const dp = dist(e, p);
+        if (ST.simAi.lostCloaked(sim, e, p)) {
+            if (st === 'attack' || st === 'pursue') setState(sim, e, 'patrol', { dest: null, target: 0 });
+            return patrolStep(sim, e, r);
+        }
         if (st === 'attack') {
             if (fleeWanted(sim, e, p, P)) startFlee(sim, e, p);
             return;

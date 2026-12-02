@@ -82,6 +82,7 @@
   "startrader.sim.blockade": "{system} jest pod blokadą: piracki posterunek trzyma doki.",
   "startrader.sim.pack_call": "Piraci wzywają swoją sforę do walki!",
   "startrader.sim.surrender": "{hull} wyłącza napęd i poddaje się. Można go zdobyć abordażem.",
+  "startrader.sim.cloak.fired": "Strzał zdradził maskowanie.",
   "startrader.sim.rescue.accept": "Leć do uszkodzonego statku; jest zaznaczony na twojej nawigacji.",
   "startrader.sim.rescue.done": "Załoga uratowana. +{cr}",
   "startrader.sim.rescue.trap": "To była pułapka!",

@@ -465,7 +465,7 @@
             const label = b.h('span', { className: 'stt-g-spec__label', text: ctx.t('startrader.stat.' + stat) });
             const val = b.h('span', { className: 'stt-g-spec__val' });
             const delta = b.h('span', { className: 'stt-g-spec__delta' });
-            const row = b.h('div', { className: 'stt-g-spec', data: { stat: stat } }, [label, track, val, delta]);
+            const row = b.h('div', { className: 'stt-g-spec', data: { stat: stat }, attrs: { title: ctx.t('startrader.statinfo.' + stat) } }, [label, track, val, delta]);
             byStat[stat] = { row: row, fill: fill, tick: tick, val: val, delta: delta };
             return row;
         });

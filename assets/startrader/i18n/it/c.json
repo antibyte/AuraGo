@@ -35,7 +35,7 @@
   "startrader.reason.limit": "Qui non puoi prendere in prestito più di {limit}.",
   "startrader.reason.livery": "Quei colori di vernice non sono validi.",
   "startrader.reason.partial": "Con i tuoi crediti è stato possibile farlo solo in parte.",
-  "startrader.reason.mission_cargo": "Quel carico appartiene a una missione e non si può vendere.",
+  "startrader.reason.mission_cargo": "Quel carico appartiene a un incarico e non si può vendere.",
   "startrader.reason.ironman": "Sulla difficoltà Difficile il gioco salva solo nello slot automatico.",
   "startrader.reason.in_flight": "Si può salvare solo da attraccati.",
   "startrader.reason.quota": "La memoria del browser è piena.",

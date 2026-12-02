@@ -62,17 +62,31 @@
         return mine / Math.max(1, theirs);
     }
 
+    // E2: a cloaked target is still tracked for CLOAK_LOCK seconds; after that the lock is lost until it uncloaks.
+    const CLOAK_LOCK = 3.0;
+
+    function lostCloaked(sim, e, tgt) {
+        const data = e.ai.data;
+        if (!tgt || !tgt.cloaked) {
+            if (data.cloakSeen !== undefined) delete data.cloakSeen;
+            return false;
+        }
+        const since = tgt.flags && tgt.flags.cloakT !== undefined ? tgt.flags.cloakT : sim.t;
+        if (data.cloakSeen === undefined || data.cloakSeen < since) data.cloakSeen = since;
+        return sim.t - data.cloakSeen >= CLOAK_LOCK;
+    }
+
     function threatOf(sim, ent) {
         const t = sim.t;
         if ((ent.ai.state === 'attack' || ent.ai.state === 'pursue') && ent.ai.target) {
             const cur = H().ent(sim, ent.ai.target);
-            if (cur && cur.hp > 0 && cur.disabled <= 0) return cur.id;
+            if (cur && cur.hp > 0 && cur.disabled <= 0 && !lostCloaked(sim, ent, cur)) return cur.id;
         }
         let best = 0;
         let bd = 2500;
         for (let i = 0; i < sim.ents.length; i++) {
             const o = sim.ents[i];
-            if (o === ent || o.hp <= 0 || o.disabled > 0 || o.cloaked) continue;
+            if (o === ent || o.hp <= 0 || o.disabled > 0 || (o.cloaked && lostCloaked(sim, ent, o))) continue;
             const d = Math.hypot(o.x - ent.x, o.y - ent.y);
             if (d >= bd) continue;
             const bad = o.id === 1
@@ -258,7 +272,7 @@
         ctl.cruise = false;
         const st = e.ai.state;
         const tgt = e.ai.target ? H().ent(sim, e.ai.target) : null;
-        const live = tgt && tgt.hp > 0 ? tgt : null;
+        const live = tgt && tgt.hp > 0 && !lostCloaked(sim, e, tgt) ? tgt : null;
         switch (st) {
             case 'idle':
                 if (e.role === 'pirate') drift(e, 15);
@@ -368,6 +382,7 @@
         step: step,
         setState: setState,
         threatOf: threatOf,
+        lostCloaked: lostCloaked,
         params: params,
         resume: resume,
         ratio: ratio,

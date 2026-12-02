@@ -74,7 +74,7 @@
   "startrader.market.noSell": "यह बंदरगाह वह माल नहीं ख़रीदेगा।",
   "startrader.market.hot": "गरम",
   "startrader.market.hold": "कक्ष {qty} @ {avg}",
-  "startrader.market.reserved": "मिशनों के लिए आरक्षित: {n}",
+  "startrader.market.reserved": "कार्यों के लिए आरक्षित: {n}",
   "startrader.market.stock": "स्टॉक {n}",
   "startrader.market.priceShort": "ख. {buy} · बि. {sell}",
   "startrader.market.priceLong": "ख़रीद {buy} · बिक्री {sell}",
@@ -98,5 +98,10 @@
   "startrader.market.cheapest": "सबसे सस्ता देखा: {place} में {cr} ({ago})",
   "startrader.market.haggleDone": "हर माल पर एक यात्रा में एक ही बार मोलभाव कर सकते हैं।",
   "startrader.market.tankFull": "टैंक भरा है।",
-  "startrader.market.oldPrice": "पुराना"
+  "startrader.market.oldPrice": "पुराना",
+  "startrader.market.haggle_odds": "संभावना: {odds}",
+  "startrader.market.odds_good": "अच्छी",
+  "startrader.market.odds_fair": "ठीक-ठाक",
+  "startrader.market.odds_poor": "कम",
+  "startrader.market.odds_risky": "जोखिम भरी"
 }

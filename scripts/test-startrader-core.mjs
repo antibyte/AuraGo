@@ -530,8 +530,8 @@ await check('hulls.rankMin', () => {
 // The contract's printed listPrice column disagrees with "hull price plus the fit0 item prices" for 7 hulls;
 // the rule's own definition is what is pinned here (see the work package report).
 const LIST_PRICE = { sparrow: 2400, mule: 14900, drifter: 39800, packhorse: 77400, caravel: 180300,
-    leviathan: 659400, argosy: 4563000, stiletto: 276400, wasp: 32300, corsair: 72300, marauder: 493300,
-    lancer: 166900, warden: 595300, bastion: 9385000 };
+    leviathan: 659400, argosy: 4563000, stiletto: 276400, wasp: 32300, corsair: 72300, marauder: 501300,
+    lancer: 166900, warden: 595300, bastion: 9341000 };
 
 await check('hulls.fit0', () => {
     for (const h of hulls.LIST) {
@@ -686,8 +686,23 @@ await check('equipment.weapons', () => {
     assert.equal(equipment.get('mine').weapon.range, 70);
     assert.equal(equipment.get('railgun').weapon.speed, 1600);
     assert.equal(equipment.get('torpedo').weapon.blast, 60);
-    assert.equal(equipment.get('flak_cannon').weapon.blast, 40);
+    assert.equal(equipment.get('flak_cannon').weapon.blast, 60);
+    assert.equal(equipment.get('flak_cannon').weapon.range, 380);
+    assert.equal(equipment.get('railgun').weapon.dmg, 68);
+    assert.equal(equipment.get('mine').weapon.ammo, 8);
+    assert.deepEqual(['flak_cannon', 'railgun', 'mine'].map((id) => equipment.get(id).price), [3000, 30000, 8000]);
     assert.equal(equipment.get('seeker_missile').weapon.ammo, 8);
+});
+
+await check('ships.energyBudget', () => {
+    assert.equal(hulls.RULES.energyRegenFrac, 0.14);
+    const wasp = ST.ships.energyBudget(ST.ships.stats(ST.ships.create('wasp')));
+    assert.deepEqual([wasp.use, wasp.regen, wasp.net], [24, 19.6, -4.4]);
+    const none = ST.ships.energyBudget(null);
+    assert.deepEqual([none.use, none.regen, none.net], [0, 0, 0]);
+    const mar = ST.ships.create('marauder');
+    assert.deepEqual(Array.from(hulls.get('marauder').fit0.secondary), ['seeker_missile', 'mine']);
+    assert.ok(ST.ships.energyBudget(ST.ships.stats(mar)).use > 0);
 });
 
 await check('equipment.stats', () => {
@@ -826,6 +841,8 @@ await check('keys.fragment', () => {
     for (const t of species.TEMPERS) need.push(species.temperKey(t), species.temperKey(t) + '.desc');
     for (const r of species.ROLES) need.push('startrader.role.' + r);
     for (const m of species.MOODS) need.push('startrader.mood.' + m);
+    for (const k of [...Object.keys(equipment.STAT_KEYS), 'speed', 'accel', 'turn', 'mass', 'dps', 'slots', 'tech']) need.push('startrader.statinfo.' + k);
+    need.push('startrader.yard.energy_budget');
     const missing = need.filter((k) => !(k in frag));
     deq(missing, []);
     assert.equal(new Set(need).size, need.length, 'duplicate expected keys');

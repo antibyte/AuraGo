@@ -35,7 +35,7 @@
   "startrader.reason.limit": "你在这里最多只能借{limit}。",
   "startrader.reason.livery": "这些涂装颜色无效。",
   "startrader.reason.partial": "你的信用点只够办成一部分。",
-  "startrader.reason.mission_cargo": "该货物属于任务，不能出售。",
+  "startrader.reason.mission_cargo": "该货物属于委托，不能出售。",
   "startrader.reason.ironman": "困难难度下，游戏只能存入自动存档位。",
   "startrader.reason.in_flight": "只能在停靠时存档。",
   "startrader.reason.quota": "浏览器存储空间已满。",

@@ -60,7 +60,7 @@ function docked(world, dockId) { return ev(world, { type: 'docked', dockId }); }
 function finish(world, m) {
     const flags = (mrole) => ({ mission: m.id, mrole });
     switch (m.type) {
-        case 'courier': case 'passenger': case 'smuggling_run': case 'blockade_run':
+        case 'courier': case 'passenger': case 'smuggling_run': case 'blockade_run': case 'freight':
             docked(world, m.to);
             break;
         case 'cargo_supply':
@@ -3041,6 +3041,68 @@ await check('missions-blockade-relief', () => {
     const keep = JSON.parse(JSON.stringify(acc));
     keep.state = 'active';
     assert.equal(ST.missions.sanitize({ active: [keep] }, hit.world).active[0].data.evt, 'blockade');
+});
+
+// ---- round 4B: late-game jobs ---------------------------------------------------------------------
+
+await check('missions-freight', () => {
+    // small holds never see freight (and their boards are unchanged); big holds do
+    const small = worldWith('packhorse', (x) => { x.player.credits = 1e6; });
+    SERVICED.slice(0, 60).forEach((d) => ST.missions.board(small, d).forEach((m) => assert.notEqual(m.type, 'freight', 'no freight for a 55 hold')));
+    const w = worldWith('argosy', (x) => { x.player.credits = 1e6; });
+    const f = findOffer(w, (m) => m.type === 'freight' && !m.chain, { windows: 6, docks: SERVICED.slice(0, 120) });
+    assert.ok(f, 'a freight offer for an Argosy');
+    const m = f.mission;
+    assert.ok(ST.missionsData.TYPES.includes('freight'));
+    assert.ok(m.qty >= 40 && m.qty <= 200, 'qty ' + m.qty);
+    assert.equal(m.data.given, m.qty);
+    assert.equal(ST.goods.get(m.cargo).legal, 'legal');
+    const lg = ST.economy.legality(w, m.to, m.cargo);
+    assert.ok(lg && lg.canSell && lg.room === 'front', 'the destination buys the good at its front counter');
+    const base = ST.goods.get(m.cargo).base;
+    assert.ok(m.data.collateral <= round10(0.5 * m.qty * Math.max(base, 1e6)) && m.data.collateral > 0);
+    assert.equal(ST.missions.describe(w, m).title.key, 'startrader.mission.freight.title');
+    assertJsonSafe(m, 'freight');
+    // a hold too small for the load locks the offer
+    const tiny = worldWith('argosy', (x) => { x.player.credits = 1e6; x.player.cargo = {}; x.player.cargo[ST.goods.LIST[0].id] = { qty: ST.ships.stats(x.player.ship).cargo - m.qty + 1 }; });
+    assert.equal(ST.missions.describe(tiny, m).lock && ST.missions.describe(tiny, m).lock.key, 'startrader.mission.lock.space');
+    // accept hands the load over, delivery pays and takes it back
+    const credits0 = w.player.credits;
+    const acc = accepted(w, f.dock, m);
+    assert.equal(w.player.cargo[m.cargo].mission[acc.id], m.qty, 'the load is marked for the job');
+    assert.equal(ST.missions.active(w).includes(acc), true);
+    // selling the load away fails the job at the next dock
+    const sold = JSON.parse(JSON.stringify(w));
+    sold.player.cargo = {};
+    ST.missions.onEvent(sold, { type: 'docked', dockId: m.from });
+    assert.equal(sold.missions.active.length, 0, 'lost freight fails the job');
+    finish(w, acc);
+    assert.equal(acc.state, 'done');
+    assert.ok(!w.player.cargo[m.cargo] || w.player.cargo[m.cargo].qty === 0, 'the freight is gone');
+    assert.ok(w.player.credits >= credits0 + m.reward - 1, 'paid');
+    // sanitize keeps it
+    const keep = JSON.parse(JSON.stringify(acc));
+    keep.state = 'active';
+    const clean = ST.missions.sanitize({ active: [keep] }, w).active[0];
+    assert.ok(clean && clean.type === 'freight' && clean.data.given === m.qty, 'sanitize keeps the freight job');
+    assert.equal(ST.missionsGen.PAY.freight, 2.0);
+});
+
+await check('missions-strong-ship-combat-jobs', () => {
+    const w = worldWith('bastion', (x) => { x.player.credits = 1e6; });
+    const P = ST.missionsGen.playerStrength(w);
+    const best = Math.max(...ST.missionsData.POOLS.pirate.map((h) => ST.missionsGen.npcStrength(h)));
+    assert.ok(P * 0.5 > 3 * best, 'a fully fitted Bastion is out of reach of a plain pirate group');
+    const g = ST.missionsGen.group(ST.rng.stream('t', 'strong', 1), 'pirate', P, { min: 1, max: 4, maxRatio: 2, floor: 0.3 });
+    assert.ok(g.ratio < 0.5 && g.ok === (g.ratio >= 0.3), 'the floor option decides');
+    assert.equal(ST.missionsGen.group(ST.rng.stream('t', 'strong', 1), 'pirate', P, { min: 1, max: 4, maxRatio: 2 }).ok, false, 'default floor stays 0.5');
+    const f = findOffer(w, (m) => m.type === 'bounty_hunt' && !m.chain, { windows: 8, docks: SERVICED.slice(0, 120) });
+    assert.ok(f, 'a bounty hunt is still offered to a Bastion');
+    assert.ok(f.mission.data.ratio >= 0.25 && f.mission.data.ratio < 0.5 && f.mission.data.foes.length >= 2 && f.mission.data.foes.length <= 4, 'ratio ' + f.mission.data.ratio);
+    // an ordinary ship keeps the 0.5 floor
+    const wm = worldWith('marauder', (x) => { x.player.credits = 1e6; });
+    const fm = findOffer(wm, (m) => m.type === 'bounty_hunt' && !m.chain, { windows: 8, docks: SERVICED.slice(0, 120) });
+    assert.ok(fm && fm.mission.data.ratio >= 0.5 - 1e-9);
 });
 
 summary();

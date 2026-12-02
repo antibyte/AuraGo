@@ -16,7 +16,7 @@
   "startrader.flow.otherWindowHint": "Deux fenêtres écraseraient mutuellement leurs sauvegardes. Ferme l’autre fenêtre, ou retourne-y.",
   "startrader.flow.otherWindowShow": "Afficher cette fenêtre",
   "startrader.flow.noCourseHint": "Aucun cap défini. Planifie-en un sur la carte stellaire (M), ou choisis un port sur la carte du système (M) et appuie sur P.",
-  "startrader.flow.missionFailed": "Mission échouée : {title}",
+  "startrader.flow.missionFailed": "Contrat échoué : {title}",
   "startrader.flow.courseHint": "P vole vers le point de saut, J saute.",
   "startrader.flow.arrived": "Arrivé dans {system}.",
   "startrader.flow.arrivedCourse": "Arrivé dans {system}. Cap terminé. Choisis un port sur la carte du système (M), puis P y vole."

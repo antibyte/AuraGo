@@ -4,7 +4,7 @@
     const ST = root.StarTrader = root.StarTrader || {};
 
     const RULES = {
-        energyRegenFrac: 0.20, shieldRegenFrac: 0.08, shieldDelay: 3.0, cargoMass: 0.5, sensor: 6000,
+        energyRegenFrac: 0.14, shieldRegenFrac: 0.08, shieldDelay: 3.0, cargoMass: 0.5, sensor: 6000,
         massLock: 1500, cruiseMul: 8, jumpClear: 2500, jumpCharge: 3.0, landExtra: 400,
         rangeMin: 60, rangeMax: 220, tankHops: 2
     };
@@ -58,7 +58,7 @@
         stiletto: [['pulse_laser'], [], [], ['shield_1', 'jump_drive_1']],
         wasp: [['pulse_laser*2'], [], [], ['shield_1']],
         corsair: [['pulse_laser*2'], ['seeker_missile'], [], ['shield_1']],
-        marauder: [['plasma_cannon', 'pulse_laser*2'], ['seeker_missile'], ['gun_turret'], ['shield_2', 'armour_1']],
+        marauder: [['plasma_cannon', 'pulse_laser*2'], ['seeker_missile', 'mine'], ['gun_turret'], ['shield_2', 'armour_1']],
         lancer: [['pulse_laser', 'ion_disruptor'], ['seeker_missile'], [], ['shield_2']],
         warden: [['beam_laser', 'pulse_laser*2'], ['seeker_missile*2'], ['gun_turret'], ['shield_2', 'scanner_2']],
         bastion: [['railgun*2', 'beam_laser*2'], ['torpedo', 'seeker_missile*2'], ['point_defence*2', 'gun_turret*2'],

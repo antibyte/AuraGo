@@ -16,7 +16,7 @@
   "startrader.flow.otherWindowHint": "Dwa okna nadpisywałyby sobie nawzajem zapisy. Zamknij drugie okno albo wróć do niego.",
   "startrader.flow.otherWindowShow": "Pokaż tamto okno",
   "startrader.flow.noCourseHint": "Brak ustawionego kursu. Zaplanuj go na mapie gwiazd (M) albo wybierz port na mapie układu (M) i naciśnij P.",
-  "startrader.flow.missionFailed": "Misja nieudana: {title}",
+  "startrader.flow.missionFailed": "Zlecenie nieudane: {title}",
   "startrader.flow.courseHint": "P leci do punktu skoku, J skacze.",
   "startrader.flow.arrived": "Przybyto do {system}.",
   "startrader.flow.arrivedCourse": "Przybyto do {system}. Kurs ukończony. Wybierz port na mapie układu (M), a P poleci tam."

@@ -98,5 +98,10 @@
   "startrader.market.cheapest": "Goedkoopst gezien: {cr} in {place} ({ago})",
   "startrader.market.haggleDone": "Je kunt per bezoek maar één keer over elk goed afdingen.",
   "startrader.market.tankFull": "De tank is vol.",
-  "startrader.market.oldPrice": "oud"
+  "startrader.market.oldPrice": "oud",
+  "startrader.market.haggle_odds": "Kans: {odds}",
+  "startrader.market.odds_good": "goed",
+  "startrader.market.odds_fair": "redelijk",
+  "startrader.market.odds_poor": "klein",
+  "startrader.market.odds_risky": "riskant"
 }

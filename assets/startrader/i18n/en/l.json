@@ -19,5 +19,5 @@
   "startrader.flow.courseHint": "P flies to the jump point, J jumps.",
   "startrader.flow.arrived": "Arrived in {system}.",
   "startrader.flow.arrivedCourse": "Arrived in {system}. Course complete. Pick a port on the system map (M), then P flies there.",
-  "startrader.flow.missionFailed": "Mission failed: {title}"
+  "startrader.flow.missionFailed": "Job failed: {title}"
 }

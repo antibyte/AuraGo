@@ -16,7 +16,7 @@
   "startrader.flow.otherWindowHint": "Δύο παράθυρα θα έγραφαν το ένα πάνω στις αποθηκεύσεις του άλλου. Κλείσε το άλλο παράθυρο ή γύρισε σε αυτό.",
   "startrader.flow.otherWindowShow": "Εμφάνιση εκείνου του παραθύρου",
   "startrader.flow.noCourseHint": "Δεν έχει οριστεί πορεία. Σχεδίασε μία στον αστρικό χάρτη (M) ή διάλεξε λιμάνι στον χάρτη του συστήματος (M) και πάτα P.",
-  "startrader.flow.missionFailed": "Η αποστολή απέτυχε: {title}",
+  "startrader.flow.missionFailed": "Η ανάθεση απέτυχε: {title}",
   "startrader.flow.courseHint": "Το P πετά προς το σημείο άλματος, το J κάνει άλμα.",
   "startrader.flow.arrived": "Άφιξη στο {system}.",
   "startrader.flow.arrivedCourse": "Άφιξη στο {system}. Η πορεία ολοκληρώθηκε. Διάλεξε λιμάνι στον χάρτη του συστήματος (M) και το P πετά εκεί."

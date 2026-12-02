@@ -500,8 +500,19 @@
             tradeLine.textContent = ctx.fill('startrader.yard.trade_line', { value: ctx.fmt.credits(value) });
         }
 
-        function chip(label, value, extra) {
-            return h('span', { className: ['stt-yard-chip', extra || null] }, [h('b', { className: 'stt-yard-chip__k', text: label }), h('span', { className: 'stt-yard-chip__v', text: value })]);
+        function chip(label, value, extra, info) {
+            return h('span', { className: ['stt-yard-chip', extra || null], attrs: info ? { title: ctx.t('startrader.statinfo.' + info) } : {} }, [h('b', { className: 'stt-yard-chip__k', text: label }), h('span', { className: 'stt-yard-chip__v', text: value })]);
+        }
+
+        // Energy line for the hull on offer (4A's ST.ships.energyBudget(stats) -> { use, regen, net }).
+        function energyOf(r) {
+            try {
+                const st = r.stats || null;
+                const eb = st ? ST.ships.energyBudget(st) : null;
+                return eb && isFinite(eb.use) && isFinite(eb.regen) ? eb : null;
+            } catch (e) {
+                return null;
+            }
         }
 
         function renderDetail() {
@@ -528,14 +539,16 @@
             bars.update(r.specs, { ref: r.current ? null : m.current.specs, delta: !r.current });
             const s = hull.slots;
             facts.replaceChildren(
-                chip(ctx.t('startrader.stat.slots'), ctx.fill('startrader.yard.slots_code', { p: s.primary, s: s.secondary, t: s.turret, u: s.utility })),
-                chip(ctx.t('startrader.stat.mass'), ctx.fill('startrader.yard.mass_value', { n: hull.mass })),
-                chip(ctx.t('startrader.stat.tech'), String(hull.techMin)),
+                chip(ctx.t('startrader.stat.slots'), ctx.fill('startrader.yard.slots_code', { p: s.primary, s: s.secondary, t: s.turret, u: s.utility }), null, 'slots'),
+                chip(ctx.t('startrader.stat.mass'), ctx.fill('startrader.yard.mass_value', { n: hull.mass }), null, 'mass'),
+                chip(ctx.t('startrader.stat.tech'), String(hull.techMin), null, 'tech'),
                 chip(ctx.t('startrader.stat.cargo'), hull.hidden > 0
                     ? ctx.fill('startrader.yard.cargo_hidden', { cargo: hull.cargo, hidden: hull.hidden })
-                    : ctx.fill('startrader.yard.cargo_plain', { cargo: hull.cargo })),
+                    : ctx.fill('startrader.yard.cargo_plain', { cargo: hull.cargo }), null, 'cargo'),
                 chip(ctx.t('startrader.yard.length_label'), lengthText(r), 'stt-yard-chip--len')
             );
+            const eb = typeof ST.ships.energyBudget === 'function' ? energyOf(r) : null;
+            if (eb) facts.appendChild(chip(ctx.t('startrader.stat.energy'), ctx.fill('startrader.yard.energy_budget', { use: ctx.fmt.num(eb.use, 1), regen: ctx.fmt.num(eb.regen, 1) }), 'stt-yard-chip--energy', 'energy'));
             state.lenChip = facts.querySelector('.stt-yard-chip--len .stt-yard-chip__v');
             state.lenFor = r.hull;
             // price block

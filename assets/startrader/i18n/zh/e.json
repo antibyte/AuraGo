@@ -82,6 +82,7 @@
   "startrader.sim.blockade": "{system}被封锁：海盗哨线控制着码头。",
   "startrader.sim.pack_call": "海盗召集同伙加入战斗！",
   "startrader.sim.surrender": "{hull}关闭引擎并投降。可以登船。",
+  "startrader.sim.cloak.fired": "开火暴露了隐形。",
   "startrader.sim.rescue.accept": "飞往遇险船只，它已标记在你的导航上。",
   "startrader.sim.rescue.done": "船员已获救。+{cr}",
   "startrader.sim.rescue.trap": "是陷阱！",

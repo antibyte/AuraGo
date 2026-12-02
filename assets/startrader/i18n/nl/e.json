@@ -82,6 +82,7 @@
   "startrader.sim.blockade": "{system} staat onder blokkade: een piratenpost houdt de dokken bezet.",
   "startrader.sim.pack_call": "De piraten roepen hun roedel erbij!",
   "startrader.sim.surrender": "{hull} zet de motoren uit en geeft zich over. Het kan worden geënterd.",
+  "startrader.sim.cloak.fired": "Schieten verbrak het sluierveld.",
   "startrader.sim.rescue.accept": "Vlieg naar het gestrande schip; het staat gemarkeerd op je navigatie.",
   "startrader.sim.rescue.done": "Bemanning gered. +{cr}",
   "startrader.sim.rescue.trap": "Het was een valstrik!",

@@ -35,7 +35,7 @@
   "startrader.reason.limit": "Tu ne peux pas emprunter plus de {limit} ici.",
   "startrader.reason.livery": "Ces couleurs de peinture ne sont pas valables.",
   "startrader.reason.partial": "Tes crédits n’ont permis d’en faire qu’une partie.",
-  "startrader.reason.mission_cargo": "Cette cargaison appartient à une mission et ne peut pas être vendue.",
+  "startrader.reason.mission_cargo": "Cette cargaison appartient à un contrat et ne peut pas être vendue.",
   "startrader.reason.ironman": "En mode Difficile, la partie ne se sauvegarde que dans l’emplacement automatique.",
   "startrader.reason.in_flight": "Tu ne peux sauvegarder qu’une fois amarré.",
   "startrader.reason.quota": "Le stockage du navigateur est plein.",

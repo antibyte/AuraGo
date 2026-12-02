@@ -35,7 +35,7 @@
   "startrader.reason.limit": "Δεν μπορείς να δανειστείς εδώ πάνω από {limit}.",
   "startrader.reason.livery": "Αυτά τα χρώματα βαφής δεν είναι έγκυρα.",
   "startrader.reason.partial": "Με τις πιστώσεις σου έγινε μόνο ένα μέρος.",
-  "startrader.reason.mission_cargo": "Αυτό το φορτίο ανήκει σε αποστολή και δεν μπορεί να πουληθεί.",
+  "startrader.reason.mission_cargo": "Αυτό το φορτίο ανήκει σε ανάθεση και δεν μπορεί να πουληθεί.",
   "startrader.reason.ironman": "Στη δύσκολη λειτουργία το παιχνίδι αποθηκεύει μόνο στη θέση αυτόματης αποθήκευσης.",
   "startrader.reason.in_flight": "Μπορείς να αποθηκεύσεις μόνο όταν είσαι προσδεδεμένος.",
   "startrader.reason.quota": "Ο αποθηκευτικός χώρος του περιηγητή είναι γεμάτος.",

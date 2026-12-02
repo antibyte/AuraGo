@@ -228,18 +228,33 @@
         return { ok: true, reason: null, side: side, qty: qty, total: q.total, unit: q.unit, profit: profit, reported: reported };
     }
 
-    function haggle(world, dockArg, cid) {
-        const dock = core().normalise(world, dockArg);
-        if (!dock || !ST.goods.get(cid)) return { ok: false, reason: 'no_market', outcome: null, text: null };
-        if (world.loc.dock !== dock.id) return { ok: false, reason: 'not_docked', outcome: null, text: null };
-        const ctx = core().ctxOf(world, dock);
-        if (ctx.haggled[cid] !== undefined) return { ok: false, reason: 'done', outcome: null, text: null };
+    // Chances of a haggle at this dock, the same numbers haggle() rolls against.
+    function oddsOf(ctx) {
         const info = ST.species.TEMPER_INFO[ctx.merch.temper];
         const better0 = ST.util.clamp(info.haggleWin + 0.15 * ctx.mood + (ctx.repOwner >= 50 ? 0.05 : 0), 0, 1);
         const insult0 = ST.util.clamp(info.haggleInsult - 0.10 * ctx.mood, 0, 1);
         const scale = better0 + insult0 > 1 ? 1 / (better0 + insult0) : 1;
         const better = better0 * scale;
         const insult = insult0 * scale;
+        const word = insult >= 0.35 ? 'risky' : better >= 0.55 ? 'good' : better >= 0.35 ? 'fair' : 'poor';
+        return { better: better, insult: insult, same: Math.max(0, 1 - better - insult), word: word };
+    }
+
+    function haggleOdds(world, dockArg, cid) {
+        const dock = core().normalise(world, dockArg);
+        if (!dock || !ST.goods.get(cid)) return null;
+        return oddsOf(core().ctxOf(world, dock));
+    }
+
+    function haggle(world, dockArg, cid) {
+        const dock = core().normalise(world, dockArg);
+        if (!dock || !ST.goods.get(cid)) return { ok: false, reason: 'no_market', outcome: null, text: null };
+        if (world.loc.dock !== dock.id) return { ok: false, reason: 'not_docked', outcome: null, text: null };
+        const ctx = core().ctxOf(world, dock);
+        if (ctx.haggled[cid] !== undefined) return { ok: false, reason: 'done', outcome: null, text: null };
+        const odds = oddsOf(ctx);
+        const better = odds.better;
+        const insult = odds.insult;
         const u = ST.rng.stream(world.seed, 'haggle', dock.id, Math.floor(world.day), cid).next();
         const outcome = u < better ? 'better' : u < better + insult ? 'insult' : 'same';
         ST.npc.setMood(world, dock.id, 0);
@@ -266,6 +281,7 @@
         quote: quote,
         trade: trade,
         haggle: haggle,
+        haggleOdds: haggleOdds,
         legality: legality,
         hotSaleFactor: hotSaleFactor
     });

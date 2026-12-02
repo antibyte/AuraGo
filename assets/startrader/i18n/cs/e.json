@@ -82,6 +82,7 @@
   "startrader.sim.blockade": "Systém {system} je v blokádě: doky drží pirátská hlídka.",
   "startrader.sim.pack_call": "Piráti svolávají svou smečku do boje!",
   "startrader.sim.surrender": "{hull} vypíná pohon a vzdává se. Dá se abordovat.",
+  "startrader.sim.cloak.fired": "Střelba prozradila maskování.",
   "startrader.sim.rescue.accept": "Leť k postiženému plavidlu; je označeno na tvé navigaci.",
   "startrader.sim.rescue.done": "Posádka zachráněna. +{cr}",
   "startrader.sim.rescue.trap": "Byla to past!",

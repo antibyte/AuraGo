@@ -4,6 +4,7 @@
     const ST = root.StarTrader = root.StarTrader || {};
     ST.screens = ST.screens || {};
 
+    const ODDS_KEYS = { good: 'startrader.market.odds_good', fair: 'startrader.market.odds_fair', poor: 'startrader.market.odds_poor', risky: 'startrader.market.odds_risky' };
     const SITUATIONS = ['greet', 'greet_cold', 'buy_ok', 'sell_ok', 'haggle_better', 'haggle_same', 'haggle_insult', 'no_credits',
         'no_space', 'no_stock', 'illegal', 'black_market', 'hot_goods'];
     const SPEECH_FAIL = ['no_credits', 'no_space', 'no_stock', 'illegal'];
@@ -138,6 +139,8 @@
         const buyBtn = kit.button({ kind: 'primary', size: 'md', labelKey: 'startrader.ui.buy', hotkey: 'B', onClick: () => trade('buy') });
         const sellBtn = kit.button({ kind: 'secondary', size: 'md', labelKey: 'startrader.ui.sell', hotkey: 'S', onClick: () => trade('sell') });
         const haggleBtn = kit.button({ kind: 'ghost', size: 'md', labelKey: 'startrader.market.haggle', hotkey: 'H', onClick: () => haggle() });
+        const oddsEl = el('span', { className: 'stt-market__odds' });
+        oddsEl.hidden = true;
         const noSell = el('p', { className: 'stt-market__nosell', text: t('startrader.market.noSell') });
         const cargoBar = kit.bar({ value: 0, max: 1, tone: 'cargo', showText: true });
         const fuelText = el('span', { className: 'stt-market__fuel-text' });
@@ -145,7 +148,7 @@
         const trade$ = el('section', { className: 'stt-market__trade' }, [
             el('div', { className: 'stt-market__trade-head' }, [tradeIcon, el('div', { className: 'stt-market__trade-text' }, [tradeName, tradeInfo, tradeBest, tradeCheap, tradeWhy])]),
             el('div', { className: 'stt-market__trade-act' }, [
-                stepper.root, maxBtn, allBtn, el('span', { className: 'stt-label', text: t('startrader.market.total') }), totalEl, buyBtn, sellBtn, haggleBtn, noSell
+                stepper.root, maxBtn, allBtn, el('span', { className: 'stt-label', text: t('startrader.market.total') }), totalEl, buyBtn, sellBtn, haggleBtn, oddsEl, noSell
             ]),
             el('div', { className: 'stt-market__trade-foot' }, [
                 el('div', { className: 'stt-market__cargo' }, [el('span', { className: 'stt-label', text: t('startrader.hub.cargo') }), cargoBar.root]),
@@ -515,6 +518,9 @@
             const rec = w.merchants && w.merchants[d.id];
             const haggled = rec && rec.haggled && (rec.haggledDay === undefined || rec.haggledDay === Math.floor(w.day)) ? rec.haggled[selected] : undefined;
             lock(haggleBtn, !r || haggled !== undefined || !(l.canBuy || l.canSell));
+            const odds = r && haggled === undefined && (l.canBuy || l.canSell) && ST.economy.haggleOdds ? ST.economy.haggleOdds(w, d, selected) : null;
+            oddsEl.hidden = !odds;
+            oddsEl.textContent = odds ? fill('startrader.market.haggle_odds', { odds: t(ODDS_KEYS[odds.word]) }) : '';
             noSell.hidden = !(r && r.qty > 0 && !l.canSell);
             const why = r && l.maxBuy === 0 ? buyReason(l) : null;
             tradeWhy.textContent = why ? reasonString(why) : '';

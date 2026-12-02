@@ -74,7 +74,7 @@
   "startrader.market.noSell": "This port will not buy that cargo.",
   "startrader.market.hot": "Hot",
   "startrader.market.hold": "Hold {qty} @ {avg}",
-  "startrader.market.reserved": "{n} reserved for missions",
+  "startrader.market.reserved": "{n} reserved for jobs",
   "startrader.market.stock": "Stock {n}",
   "startrader.market.priceShort": "B {buy} · S {sell}",
   "startrader.market.priceLong": "Buy {buy} · Sell {sell}",
@@ -98,5 +98,10 @@
   "startrader.market.cheapest": "Cheapest seen: {cr} at {place} ({ago})",
   "startrader.market.haggleDone": "You can haggle over each good once per visit.",
   "startrader.market.tankFull": "The tank is full.",
-  "startrader.market.oldPrice": "old"
+  "startrader.market.oldPrice": "old",
+  "startrader.market.haggle_odds": "Odds: {odds}",
+  "startrader.market.odds_good": "good",
+  "startrader.market.odds_fair": "fair",
+  "startrader.market.odds_poor": "poor",
+  "startrader.market.odds_risky": "risky"
 }

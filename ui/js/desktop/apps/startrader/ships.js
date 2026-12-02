@@ -111,6 +111,19 @@
         return 0;
     }
 
+    // Energy per second a ship burns firing every primary and turret mount (bolts: energy x rate, beams: energy per second)
+    // against its regeneration; point defence only fires at missiles and is left out. Used for the shipyard line.
+    function energyBudget(st) {
+        let use = 0;
+        ((st && st.mounts) || []).forEach(function (m) {
+            const w = m.weapon;
+            if (!w || m.slot === 'secondary' || w.pd) return;
+            use += w.kind === 'beam' ? w.energy : (w.kind === 'bolt' ? w.energy * w.rate : 0);
+        });
+        const regen = (st && st.energyRegen) || 0;
+        return { use: round1(use), regen: round1(regen), net: round1(regen - use) };
+    }
+
     function computeStats(hull, fit) {
         const R = ST.hulls.RULES;
         const Q = ST.equipment.RULES;
@@ -459,6 +472,7 @@
         K: K,
         create: create,
         stats: stats,
+        energyBudget: energyBudget,
         canFit: canFit,
         fit: fit,
         value: value,

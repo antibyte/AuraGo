@@ -1612,7 +1612,9 @@ await check('sim.cloak', () => {
     run(f.sim, f.world, 60);
     near(e0 - f.p.energy, (f.p.stats.cloakEnergy - f.p.stats.energyRegen) * 1, 3, 'cloak drain');
     const fire = run(f.sim, f.world, 20, { ...IDLE, fire: true });
-    assert.equal(ofType(fire, 'fire').length, 0, 'no firing while cloaked');
+    assert.ok(ofType(fire, 'fire').length > 0, 'pulling the trigger fires (E2) ...');
+    assert.equal(f.p.cloaked, false, '... and drops the cloak');
+    assert.equal(ST.sim.toggleCloak(f.sim).on, true);
     const pirate = addEnt(f.sim, f.world, { role: 'pirate', hull: 'wasp', fit: UNARMED, at: atPoint(f.p.x + 1500, f.p.y), ai: { state: 'idle' } });
     pirate.cloaked = true;
     assert.ok(!ST.sim.contacts(f.sim).some((c) => c.id === pirate.id));
@@ -1620,6 +1622,118 @@ await check('sim.cloak', () => {
     assert.equal(f.p.cloaked, false, 'a hit breaks the cloak');
     f.p.energy = 5;
     assert.equal(ST.sim.toggleCloak(f.sim).reason, 'no_energy');
+});
+
+await check('sim-cloak-breaks-lock', () => {
+    const f = shooter({ setup: (w) => { ST.ships.fit(w.player.ship, 'utility', 0, 'cloak'); } });
+    const pirate = addEnt(f.sim, f.world, { role: 'pirate', hull: 'wasp', fit: UNARMED, stance: 'hostile', at: atPoint(f.p.x + 1200, f.p.y), ai: { state: 'attack', target: 1 } });
+    assert.equal(ST.simAi.lostCloaked(f.sim, pirate, f.p), false, 'not cloaked: nothing lost');
+    assert.equal(ST.sim.toggleCloak(f.sim).on, true);
+    f.sim.t = f.sim.t;
+    const t0 = f.sim.t;
+    f.sim.t = t0 + 2.8;
+    assert.equal(ST.simAi.lostCloaked(f.sim, pirate, f.p), false, 'still locked at 2.8 s');
+    assert.equal(ST.simAi.threatOf(f.sim, pirate), 1);
+    f.sim.t = t0 + 3.2;
+    assert.equal(ST.simAi.lostCloaked(f.sim, pirate, f.p), true, 'lost at 3.2 s');
+    assert.notEqual(ST.simAi.threatOf(f.sim, pirate), 1);
+    f.p.cloaked = false;
+    assert.equal(ST.simAi.lostCloaked(f.sim, pirate, f.p), false, 'uncloaking clears the loss');
+    assert.equal(pirate.ai.data.cloakSeen, undefined);
+    f.sim.t = t0;
+    f.p.cloaked = true;
+    f.p.energy = f.p.maxEnergy = 1000;
+    let gaveUp = false;
+    run(f.sim, f.world, 60 * 5, IDLE, () => { if (pirate.ai.state !== 'attack' && pirate.ai.state !== 'pursue') { gaveUp = f.p.cloaked; return true; } return false; });
+    assert.ok(gaveUp && f.sim.t >= t0 + 3, 'the pirate gave up on the cloaked player after the lock time: ' + pirate.ai.state);
+});
+
+await check('sim-cloak-fire-drops', () => {
+    const f = shooter({ setup: (w) => { ST.ships.fit(w.player.ship, 'utility', 0, 'cloak'); } });
+    assert.equal(ST.sim.toggleCloak(f.sim).on, true);
+    const quiet = run(f.sim, f.world, 30);
+    assert.equal(f.p.cloaked, true);
+    assert.equal(ofType(quiet, 'fire').length, 0);
+    const ev = run(f.sim, f.world, 10, { ...IDLE, fire: true });
+    assert.equal(f.p.cloaked, false);
+    assert.ok(ofType(ev, 'fire').length > 0);
+    assert.ok(ev.some((e) => e.type === 'msg' && JSON.stringify(e).includes('startrader.sim.cloak.fired')), 'message');
+});
+
+await check('sim-cloak-fire-needs-ready-mount', () => {
+    const f = shooter({ setup: (w) => { ST.ships.fit(w.player.ship, 'utility', 0, 'cloak'); } });
+    assert.equal(ST.sim.toggleCloak(f.sim).on, true);
+    f.p.mounts.forEach((m) => { if (m.slot === 'secondary') m.ammo = 0; });
+    run(f.sim, f.world, 20, { ...IDLE, fire2: true });
+    assert.equal(f.p.cloaked, true, 'an empty secondary does not drop the cloak');
+    const prim = f.p.mounts.filter((m) => m.slot !== 'secondary' && m.slot !== 'turret');
+    prim.forEach((m) => { m.cool = 5; });
+    run(f.sim, f.world, 3, { ...IDLE, fire: true });
+    assert.equal(f.p.cloaked, true, 'a cooling primary does not drop the cloak');
+    prim.forEach((m) => { m.cool = 0; });
+    run(f.sim, f.world, 3, { ...IDLE, fire: true });
+    assert.equal(f.p.cloaked, false, 'a ready primary does');
+});
+
+await check('sim-cloak-wasp-sustains-60s', () => {
+    ['wasp', 'corsair', 'stiletto'].forEach((hull) => {
+        const f = mk({ hull, setup: (w) => { ST.ships.fit(w.player.ship, 'utility', 0, 'cloak'); } });
+        const st = f.p.stats;
+        assert.ok(st.cloakEnergy > 0, hull + ' carries the cloak');
+        if (process.env.ST_DEBUG_ENERGY) console.log(hull, 'energy', st.energy, 'regen', st.energyRegen, 'drain', st.cloakEnergy, 'net', st.energyRegen - st.cloakEnergy);
+        assert.equal(ST.sim.toggleCloak(f.sim).on, true);
+        run(f.sim, f.world, 60 * 60);
+        assert.equal(f.p.cloaked, true, hull + ' keeps its cloak for 60 s idle (energy ' + f.p.energy.toFixed(1) + ')');
+    });
+});
+
+await check('sim-police-patrol-after-cloak-lock-lost', () => {
+    const f = mk({ setup: (w) => { ST.ships.fit(w.player.ship, 'utility', 0, 'cloak'); } });
+    const owner = f.sim.info.owner;
+    f.world.player.legal[owner] = { fine: 0, bounty: 20000, crimes: 3, last: f.world.day };
+    const cop = addEnt(f.sim, f.world, { role: 'police', hull: 'lancer', faction: owner, at: atPoint(f.p.x + 1200, f.p.y), ai: { state: 'pursue', target: 1 } });
+    cop.flags.sightedT = f.sim.t - 130;
+    cop.flags.chaseUntil = f.sim.t + 60;
+    f.p.energy = f.p.maxEnergy = 1e6;
+    assert.equal(ST.sim.toggleCloak(f.sim).on, true);
+    f.p.stats.cloakEnergy = 0;
+    run(f.sim, f.world, 60 * 6);
+    assert.equal(ST.simAi.lostCloaked(f.sim, cop, f.p), true, 'the lock is lost');
+    assert.equal(cop.ai.state, 'patrol', 'the police fall back to patrol: ' + cop.ai.state);
+});
+
+await check('sim-mine-spares-allied-pirates', () => {
+    const f = shooter();
+    const a = addEnt(f.sim, f.world, { role: 'pirate', hull: 'marauder', stance: 'hostile', at: atPoint(f.p.x + 2000, f.p.y), ai: { state: 'idle' } });
+    const b = addEnt(f.sim, f.world, { role: 'pirate', hull: 'wasp', fit: UNARMED, stance: 'hostile', at: atPoint(f.p.x + 2010, f.p.y), ai: { state: 'idle' } });
+    b.hp = b.maxHp = 1e6;
+    f.p.x = a.x + 20;
+    f.p.y = a.y;
+    f.p.hp = f.p.maxHp = 1e6;
+    f.p.shield = 0;
+    b.shield = 0;
+    b.faction = a.faction;
+    const hp0 = b.hp;
+    const php0 = f.p.hp;
+    f.sim.shots.push({ id: 9001, kind: 'mine', owner: a.id, faction: a.faction, x: f.p.x + 10, y: f.p.y, vx: 0, vy: 0, heading: 0, life: 60, dmg: 100, ion: 0, target: 0, r: 6, item: 'mine', age: 10, armed: true, hp: 1 });
+    run(f.sim, f.world, 2);
+    assert.equal(b.faction, a.faction, 'allied');
+    assert.equal(b.hp, hp0, 'the allied pirate takes no damage');
+    assert.ok(f.p.hp < php0, 'the player does');
+});
+
+await check('sim-marauder-lays-mines', () => {
+    const f = shooter();
+    const m = addEnt(f.sim, f.world, { role: 'pirate', hull: 'marauder', stance: 'hostile', at: atPoint(f.p.x + 300, f.p.y), ai: { state: 'attack', target: 1 } });
+    const mine = m.mounts.find((x) => x.item === 'mine');
+    assert.ok(mine && mine.ammo === 8, 'the marauder carries 8 mines');
+    m.heading = 0;
+    f.p.x = m.x - 250;
+    f.p.y = m.y;
+    f.p.hp = f.p.maxHp = 1e6;
+    let laid = 0;
+    run(f.sim, f.world, 60 * 12, IDLE, (ev) => { laid += ofType(ev, 'fire').filter((e) => e.id === m.id && e.item === 'mine').length; return laid > 0; });
+    assert.ok(laid > 0 || mine.ammo < 8, 'a marauder with the target behind it drops a mine');
 });
 
 await check('sim.hails.triggers', () => {

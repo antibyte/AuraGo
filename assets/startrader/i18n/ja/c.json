@@ -35,7 +35,7 @@
   "startrader.reason.limit": "ここで借りられるのは最大{limit}までです。",
   "startrader.reason.livery": "その塗装色は使えません。",
   "startrader.reason.partial": "手持ちのクレジットでは一部しか実行できませんでした。",
-  "startrader.reason.mission_cargo": "その積荷は任務用のため、売却できません。",
+  "startrader.reason.mission_cargo": "その積荷は依頼用のため、売却できません。",
   "startrader.reason.ironman": "むずかしい難易度では、オートセーブのスロットにしか保存できません。",
   "startrader.reason.in_flight": "保存できるのは入港中だけです。",
   "startrader.reason.quota": "ブラウザーの保存領域がいっぱいです。",
