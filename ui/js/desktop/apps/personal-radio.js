@@ -14,7 +14,7 @@
     function dispose(id) { const s = instances.get(id); if (!s) return; s.disposed = true; s.abort.abort(); if(s.preview){s.preview.pause();s.preview.src='';URL.revokeObjectURL(s.previewURL);} if (s.unsubscribe) s.unsubscribe(); if (s.ctx.clearWindowMenus) s.ctx.clearWindowMenus(id); instances.delete(id); }
     function render(host,id,ctx) {
         dispose(id);
-        const s = { host, id, ctx, data: null, selected: '', tab: 'program', editing: false, busy: false, abort: new AbortController() };
+        const s = { host, id, ctx, data: null, selected: '', tab: 'program', editing: null, busy: false, abort: new AbortController() };
         const t = key => ctx.t('personalRadio.' + key), esc = ctx.esc;
         const uid = 'pr-' + String(id).replace(/[^a-zA-Z0-9_-]/g, '');
         s.t = t; s.esc = esc; s.uid = uid; instances.set(id,s);
@@ -38,19 +38,23 @@
                 '<div class="pr-card pr-reserve"><span class="pr-label-text">' + esc(t('prepared')) + '</span><strong data-pr="reserve">0 ' + esc(t('minutes')) + '</strong><progress data-pr="buffer" value="0" max="1" aria-label="' + esc(t('prepared')) + '"></progress>' +
                 '<div class="pr-chips"><span class="pr-chip" data-pr="jobs" hidden></span><span class="pr-chip" data-pr="news-time" hidden></span></div></div></section>' +
             '<nav class="pr-tabs" role="tablist" aria-label="' + esc(t('sections')) + '">' + ['program','library','news'].map((tab, index) => '<button type="button" role="tab" id="' + uid + '-tab-' + tab + '" data-tab="' + tab + '" aria-controls="' + uid + '-panel" aria-selected="' + (index === 0 ? 'true' : 'false') + '" tabindex="' + (index === 0 ? '0' : '-1') + '">' + esc(t(tab)) + '</button>').join('') + '</nav>' +
-            '<main class="pr-content" id="' + uid + '-panel" role="tabpanel" aria-labelledby="' + uid + '-tab-program" tabindex="0" data-pr="content"></main></div>';
+            '<main class="pr-content" id="' + uid + '-panel" role="tabpanel" aria-labelledby="' + uid + '-tab-program" tabindex="0" data-pr="content"></main>' +
+            '<section class="pr-editor" data-pr="editor"></section></div>';
         s.q = name => host.querySelector('[data-pr="'+name+'"]');
         s.q('volume').value = R.volumeValue;
         s.q('volume-value').textContent = Math.round(R.volumeValue * 100) + '%';
         s.q('volume').addEventListener('input', e => { R.volume(e.target.value); s.q('volume-value').textContent = Math.round(R.volumeValue * 100) + '%'; });
-        s.q('station').addEventListener('change', e => { s.selected = e.target.value; s.editing = false; s.subview = false; draw(s,true); });
+        s.q('station').addEventListener('change', e => {
+            if (s.editing) return;
+            s.selected = e.target.value; s.subview = false; draw(s,true);
+        });
         host.addEventListener('click', e => {
             const button = e.target.closest('button'); if (!button || s.disposed) return;
             if (button.dataset.tab) { selectTab(s,button.dataset.tab); return; }
             if (button.dataset.action) action(s,button.dataset.action).catch(err => notice(s,err));
         },{ signal:s.abort.signal });
         host.addEventListener('keydown', e => {
-            if (s.disposed || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (s.disposed || s.editing || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
             const tabs = host.querySelector('.pr-tabs');
             if (tabs && tabs.contains(e.target)) {
                 const order = ['program','library','news'];
@@ -86,7 +90,7 @@
         R.init(ctx).catch(err=>notice(s,err));
         if(ctx.setWindowMenus) ctx.setWindowMenus(id,[{label:t('station'),items:[{label:t('new_station'),action:()=>edit(s,true)},{label:t('settings'),action:()=>edit(s,false)},{label:t('stop'),action:()=>R.control('stop').catch(err=>notice(s,err))}]}]);
     }
-    function selectTab(s,tab) { if (!tab || s.tab === tab) return; s.tab = tab; s.editing = false; s.subview = false; draw(s,true); }
+    function selectTab(s,tab) { if (s.editing || !tab || s.tab === tab) return; s.tab = tab; s.subview = false; draw(s,true); }
     function say(s,message) { const el=s.q('notice-text'); if(!el)return; el.textContent=message; s.q('notice').hidden=false; }
     function notice(s,err,persist=true) {
         const el=s.q('notice'); if(!el)return;
@@ -242,12 +246,43 @@
         try{for(let i=0;i<files.length;i++){say(s,s.t('importing')+' '+(i+1)+' / '+files.length);const file=files[i];await s.ctx.api('/api/desktop/personal-radio/stations/'+p.id+'/upload?name='+encodeURIComponent(file.name)+'&genre='+encodeURIComponent(importGenre(s)),{method:'POST',body:file,signal:s.abort.signal});}await library(s);await R.refresh();}finally{s.busy=false;draw(s,false);}
     }
     function edit(s,isNew) {
-        if(s.ctx.readonly||!s.data)return;
-        let p=isNew?JSON.parse(JSON.stringify(s.data.defaults)):station(s);if(!p)return;
+        if(s.disposed||s.editing||s.ctx.readonly||!s.data)return;
+        const p=isNew?JSON.parse(JSON.stringify(s.data.defaults)):station(s);if(!p)return;
         if(!isNew&&s.data.state.station_id===p.id&&s.data.state.status!=='stopped'){notice(s,Error('radio_conflict'));return;}
         if(isNew){p.language=(window.SYSTEM_LANG||document.documentElement.lang||'de').slice(0,2);p.timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';}
-        s.editing=true;
-        window.PersonalRadioSettings.render(s.q('content'),p,{t:s.t,esc:s.esc,cancel:()=>{s.editing=false;draw(s,true);},save:async value=>{try{const saved=await R.request(value.id?'stations/'+value.id:'stations',value.id?'PATCH':'POST',value);s.selected=saved.id;s.editing=false;s.error='';await R.refresh();draw(s,true);}catch(err){notice(s,err);}}});
+        const editor = s.q('editor');
+        const editing = { trigger: isNew ? 'new' : 'settings' };
+        s.editing = editing;
+        editor.parentElement.classList.add('is-editing');
+        window.PersonalRadioSettings.render(editor, p, {
+            t: s.t, esc: s.esc, cancel: () => closeEditor(s, editing),
+            save: async value => {
+                let saved;
+                try {
+                    saved = await R.request(value.id ? 'stations/' + value.id : 'stations', value.id ? 'PATCH' : 'POST', value);
+                    if (!s.disposed && s.editing === editing) {
+                        s.selected = saved.id;
+                        s.error = '';
+                        s.subview = false;
+                    }
+                    await R.refresh();
+                } catch (err) {
+                    if (!s.disposed && s.editing === editing) notice(s, err);
+                } finally {
+                    if (saved) closeEditor(s, editing);
+                }
+            }
+        });
+    }
+    function closeEditor(s, editing) {
+        if (!editing || s.disposed || s.editing !== editing) return;
+        const editor = s.q('editor');
+        s.editing = null;
+        editor.replaceChildren();
+        editor.parentElement.classList.remove('is-editing');
+        draw(s, true);
+        const trigger = s.host.querySelector('.pr-header [data-action="' + editing.trigger + '"]');
+        (trigger.disabled ? s.q('content') : trigger).focus({ preventScroll: true });
     }
     async function action(s,name) {
         if(name==='dismiss'){s.error='';s.q('notice').hidden=true;return;}
@@ -272,7 +307,7 @@
         }
         if(name==='preview'){
             if(s.preview){s.preview.pause();URL.revokeObjectURL(s.previewURL);}
-            const button=s.q('content')&&s.q('content').querySelector('[data-action="preview"]');
+            const button=s.q('editor').querySelector('[data-action="preview"]');
             if(button)button.disabled=true;
             try{
                 const response=await fetch('/api/desktop/personal-radio/stations/'+p.id+'/preview',{method:'POST',credentials:'same-origin',signal:s.abort.signal});
@@ -283,7 +318,15 @@
             }catch(err){if(button&&!s.disposed)button.disabled=false;throw err;}
             return;
         }
-        if(name==='delete'){if(await s.ctx.confirmDialog(p.name,s.t('delete_confirm'))){await s.ctx.api('/api/desktop/personal-radio/stations/'+p.id,{method:'DELETE',headers:{'If-Match':String(p.revision)}});s.selected='';s.editing=false;await R.refresh();draw(s,true);}return;}
+        if(name==='delete'){
+            const editing = s.editing;
+            if (await s.ctx.confirmDialog(p.name,s.t('delete_confirm')) && !s.disposed && s.editing === editing) {
+                await s.ctx.api('/api/desktop/personal-radio/stations/'+p.id,{method:'DELETE',headers:{'If-Match':String(p.revision)}});
+                if (!s.disposed && s.editing === editing) { s.selected = ''; s.subview = false; }
+                try { await R.refresh(); } finally { closeEditor(s, editing); }
+            }
+            return;
+        }
         if(name==='library')return library(s);
     }
     window.PersonalRadioApp={render,dispose};

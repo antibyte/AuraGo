@@ -252,10 +252,13 @@ func TestPersonalRadioBrowser(t *testing.T) {
 	}
 	page.MustElement(".pr-app [data-tab=library]").MustClick()
 	wait(`()=>document.querySelectorAll('.pr-track').length===2`)
+	resizeRadio := func(theme string, width, height int) {
+		page.MustEval(`(theme,width,height)=>{document.body.dataset.theme=theme;document.body.dataset.fruityMode='light';const w=document.querySelector('[data-app-id="personal-radio"]');w.style.width=width+'px';w.style.height=height+'px';w.style.left='10px';w.style.top='10px';}`, theme, width, height)
+	}
 	captureLayouts := func(prefix string) {
 		for _, theme := range []string{"standard", "fruity"} {
 			for _, width := range []int{1060, 420} {
-				page.MustEval(`(theme,width)=>{document.body.dataset.theme=theme;document.body.dataset.fruityMode='light';const w=document.querySelector('[data-app-id="personal-radio"]');w.style.width=width+'px';w.style.height='800px';w.style.left='10px';w.style.top='10px';}`, theme, width)
+				resizeRadio(theme, width, 800)
 				if !page.MustEval(`()=>{const x=document.querySelector('.pr-app');return x.scrollWidth<=x.clientWidth+2}`).Bool() {
 					t.Fatal("horizontal overflow", theme, width)
 				}
@@ -276,6 +279,68 @@ func TestPersonalRadioBrowser(t *testing.T) {
 		}
 	}
 	captureLayouts("")
+	assertEditorLayout := func(nameVisible bool) {
+		t.Helper()
+		layout := page.MustEval(`()=>{
+			const app = document.querySelector('.pr-app');
+			const bounds = app.getBoundingClientRect();
+			const visible = selector => {
+				const el = app.querySelector('.pr-settings ' + selector);
+				const rect = el.getBoundingClientRect();
+				const x = rect.x + rect.width / 2;
+				return rect.top >= bounds.top && rect.bottom <= bounds.bottom &&
+					[rect.top + 2, rect.bottom - 2].every(y => el.contains(document.elementFromPoint(x, y)));
+			};
+			return {
+				height: bounds.height, name: visible('[name=name]'),
+				save: visible('[type=submit]'), cancel: visible('[data-action=cancel]'),
+				overflow: app.scrollWidth > app.clientWidth + 2
+			};
+		}`)
+		if !layout.Get("save").Bool() || !layout.Get("cancel").Bool() || layout.Get("overflow").Bool() || (nameVisible && !layout.Get("name").Bool()) {
+			t.Fatal("short station editor layout:", layout)
+		}
+	}
+	resizeRadio("fruity", 420, 334)
+	page.MustEval(`()=>{window.beforeEditorPosition=PersonalRadioRuntime.position().position;}`)
+	page.MustElement(".pr-header [data-action=new]").MustClick()
+	assertEditorLayout(true)
+	if got := page.MustElement(".pr-settings-title").MustText(); got != "Neuer Sender" {
+		t.Fatal("German station editor title:", got)
+	}
+	if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
+		png, err := page.Screenshot(false, &proto.PageCaptureScreenshot{Format: proto.PageCaptureScreenshotFormatPng,
+			Clip: &proto.PageViewport{X: 10, Y: 10, Width: 420, Height: 334, Scale: 1}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "personal-radio-editor-fruity-420x334.png"), png, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	page.MustElement(".pr-settings [name=name]").MustSelectAllText().MustInput("Compact station")
+	resizeRadio("standard", 360, 280)
+	assertEditorLayout(true)
+	page.MustEval(`()=>{const fields=document.querySelector('.pr-settings-scroll');fields.scrollTop=fields.scrollHeight;}`)
+	assertEditorLayout(false)
+	page.MustElement(".pr-settings [data-action=next]").MustClick()
+	if got := page.MustElement(".pr-steps [aria-current=step]").MustText(); got != "Musik" {
+		t.Fatal("Next should select the music step:", got)
+	}
+	page.MustElement(".pr-settings [data-action=back]").MustClick()
+	if got := page.MustElement(".pr-settings [name=name]").MustProperty("value").Str(); got != "Compact station" {
+		t.Fatal("station draft was lost after resizing and changing steps:", got)
+	}
+	wait(`()=>PersonalRadioRuntime.position().position>beforeEditorPosition+150`)
+	page.MustElement(".pr-settings [type=submit]").MustClick()
+	wait(`()=>!document.querySelector('.pr-settings')&&document.querySelector('[data-pr=station]').selectedOptions[0]?.textContent==='Compact station'`)
+	page.MustElement(".pr-header [data-action=new]").MustClick()
+	page.MustElement(".pr-settings [data-action=cancel]").MustClick()
+	if !page.MustEval(`()=>document.activeElement?.dataset.action==='new'&&document.querySelector('[data-tab=library]').getAttribute('aria-selected')==='true'`).Bool() {
+		t.Fatal("cancel should return to the library and restore focus to New station")
+	}
+	resizeRadio("fruity", 420, 800)
+	page.MustEval(`id=>{const select=document.querySelector('[data-pr=station]');select.value=id;select.dispatchEvent(new Event('change'));}`, p.ID)
 	page.MustElement(".pr-app [data-action=stop]").MustClick()
 	wait(`()=>PersonalRadioRuntime.state.state.status==='stopped'`)
 	page.MustElement(".pr-app [data-action=settings]").MustClick()
@@ -283,7 +348,7 @@ func TestPersonalRadioBrowser(t *testing.T) {
 	assertLocalized()
 	page.MustElement(".pr-settings [name=name]").MustSelectAllText().MustInput("Edited station")
 	page.MustElement(".pr-settings [type=submit]").MustClick()
-	wait(`()=>PersonalRadioRuntime.state.stations[0].name==='Edited station'`)
+	wait(`()=>!document.querySelector('.pr-settings')&&document.querySelector('[data-pr=station]').selectedOptions[0]?.textContent==='Edited station'`)
 	page.MustElement(".pr-app [data-action=start]").MustClick()
 	wait(`()=>PersonalRadioRuntime.position().position>500`)
 	page.MustEval(`()=>{window.stopTestFetch=window.fetch;window.fetch=(url,options)=>String(url).endsWith('/stop')?Promise.reject(Error('radio_request_failed')):stopTestFetch(url,options);}`)

@@ -1319,19 +1319,22 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
 - The player window is a card deck: a state pill with the record, the current
   title with its playback position, the music reserve and three real tabs
   (`role="tablist"`, roving `tabindex`, arrow-key navigation, one
-  `tabpanel`). The app shell never scrolls; only the tab content does, so the
-  transport and the startup panel stay reachable in a short window. The
-  transport offers start, pause, skip and stop; Space/K, N and S are the
-  playback shortcuts and must not fire inside a field. The library keeps the
-  import genre across re-renders, filters by name and restores the focus of
-  the action that changed a track. Settings is a four-step form with the
-  voice preview and the station delete in a separate danger area.
+  `tabpanel`). The tab content scrolls independently of the transport and
+  startup panel. The transport offers start, pause, skip and stop. Space/K,
+  N and S are the playback shortcuts and must stay inactive while editing or
+  inside a field.
+  The library keeps the import genre across re-renders, filters by name and
+  restores the focus of the action that changed a track. The four-step editor
+  fills the app for both new and existing stations while playback continues.
+  Fields scroll independently of the action footer. Existing stations keep
+  the voice preview and station deletion in a separate danger area.
   `personalRadio.sections` labels the tab list and
   `personalRadio.playback_position` labels the scrub bar; both exist in all
   16 locale dictionaries.
-- Verify `TestPersonalRadioBrowser`, `TestPersonalRadioAudioContinuityBrowser`,
-  `TestPersonalRadioVoiceMixBrowser`
-  and `TestPersonalRadioTranslations`. Backend: `internal/personalradio/AGENTS.md`.
+- Verify `TestPersonalRadioBrowser` for creating and saving a station in a
+  resized window while audio plays. Also run `TestPersonalRadioAudioContinuityBrowser`,
+  `TestPersonalRadioVoiceMixBrowser` and `TestPersonalRadioTranslations`.
+  Backend ownership is documented in `internal/personalradio/AGENTS.md`.
 
 ## RTL-SDR
 
