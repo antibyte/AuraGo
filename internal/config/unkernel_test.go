@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"reflect"
+	"strings"
 	"testing"
 
 	"gopkg.in/yaml.v3"
@@ -14,12 +16,24 @@ func TestUnkernelDefaultsOn(t *testing.T) {
 		"empty file":   "{}\n",
 		"null section": "unkernel:\n",
 	} {
-		if cfg := loadRetroGamesYAML(t, content); !cfg.Unkernel.Enabled {
-			t.Fatalf("%s: unkernel = %+v, want enabled", name, cfg.Unkernel)
+		cfg := loadRetroGamesYAML(t, content)
+		nw := cfg.Unkernel.Network
+		if !cfg.Unkernel.Enabled || !nw.Enabled || nw.AllowLAN || nw.AllowedHosts == nil || len(nw.AllowedHosts) != 0 {
+			t.Fatalf("%s: unkernel = %+v, want enabled, network on, no LAN, empty allowed_hosts", name, cfg.Unkernel)
 		}
 	}
 	if cfg := loadRetroGamesYAML(t, "unkernel:\n  enabled: false\n"); cfg.Unkernel.Enabled {
 		t.Fatal("explicit off ignored")
+	}
+	if cfg := loadRetroGamesYAML(t, "unkernel:\n  network:\n    enabled: false\n"); cfg.Unkernel.Network.Enabled || !cfg.Unkernel.Enabled {
+		t.Fatalf("network off = %+v", cfg.Unkernel)
+	}
+}
+
+func TestUnkernelAllowedHostsAreTrimmed(t *testing.T) {
+	cfg := loadRetroGamesYAML(t, "unkernel:\n  network:\n    allow_lan: true\n    allowed_hosts: [' 10.0.0.0/8 ', '', 'nas.lan:445']\n")
+	if got := strings.Join(cfg.Unkernel.Network.AllowedHosts, ","); !cfg.Unkernel.Network.AllowLAN || got != "10.0.0.0/8,nas.lan:445" {
+		t.Fatalf("network = %+v", cfg.Unkernel.Network)
 	}
 }
 
@@ -46,7 +60,7 @@ func TestUnkernelTemplateMatchesLoadDefaults(t *testing.T) {
 	if err := dec.Decode(&tpl); err != nil {
 		t.Fatalf("decode unkernel block: %v", err)
 	}
-	if loaded := loadRetroGamesYAML(t, "{}\n").Unkernel; tpl != loaded {
+	if loaded := loadRetroGamesYAML(t, "{}\n").Unkernel; !reflect.DeepEqual(tpl, loaded) {
 		t.Fatalf("template = %+v, defaults = %+v", tpl, loaded)
 	}
 }

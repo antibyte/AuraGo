@@ -545,9 +545,14 @@ local_wikipedia:
 retro_games:
     enabled: true
     agent_access: true             # lets the agent search the index and open games in the desktop app
-# Browser Linux (unkernel): a real Linux (Alpine or Debian) that runs in the browser; AuraGo only serves the page.
+# Browser Linux (unkernel): a real Linux (Alpine or Debian) that runs in the browser. AuraGo serves the page and
+# carries the guest's internet (Wisp), public addresses only.
 unkernel:
     enabled: true                  # the Desktop app Linux (unkernel) and its page at /unkernel/
+    network:
+        enabled: true              # the guest's internet through AuraGo (/api/unkernel/wisp)
+        allow_lan: false           # also LAN addresses (RFC 1918, ULA), only those in allowed_hosts
+        allowed_hosts: []          # host:port or CIDR, e.g. 192.168.1.10:8080 or 192.168.1.0/24; other entries are ignored
 home_assistant:
     access_token: ""
     enabled: false

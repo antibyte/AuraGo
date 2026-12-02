@@ -595,6 +595,9 @@ func load(path string, diagnosticBackup bool) (*Config, error) {
 
 	// The browser Linux (unkernel) is on by default: the Desktop app and its page at /unkernel/.
 	cfg.Unkernel.Enabled = true
+	// Its guest network (Wisp through AuraGo, /api/unkernel/wisp) is on too: public addresses only, no LAN.
+	cfg.Unkernel.Network.Enabled = true
+	cfg.Unkernel.Network.AllowedHosts = []string{}
 
 	// Storymaker is on by default: the app is visible and its export shows capability states
 	// (FFmpeg, browser) instead of hiding the editor.
@@ -1292,6 +1295,7 @@ func load(path string, diagnosticBackup bool) (*Config, error) {
 	if strings.TrimSpace(cfg.Tools.DocumentCreator.Gotenberg.URL) == "" {
 		cfg.Tools.DocumentCreator.Gotenberg.URL = defaultSidecarURL(runningInDocker, "gotenberg", 3000)
 	}
+	NormalizeUnkernelConfig(&cfg.Unkernel)
 	NormalizeRuViewConfig(&cfg.RuView)
 	if err := ValidateRuViewConfig(cfg.RuView, runningInDocker); err != nil {
 		return nil, fmt.Errorf("invalid ruview configuration: %w", err)
