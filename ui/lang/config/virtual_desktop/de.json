@@ -7,5 +7,6 @@
   "config.video_studio.timeout_help": "Längste Zeit für das Rendern eines Videos in Sekunden, danach wird abgebrochen (30 bis 14400, Standard 7200).",
   "config.video_studio.hardware_device_help": "Render-Gerät der Grafikkarte, z. B. /dev/dri/renderD128 unter Linux. Leer = automatisch.",
   "config.retro_games.enabled_help": "Schaltet die Retro-Games-App im virtuellen Desktop ein. Die Spiele laufen im Emulator von archive.org und brauchen Internet.",
-  "config.retro_games.agent_access_help": "Der Agent darf Spiele suchen und im Desktop starten."
+  "config.retro_games.agent_access_help": "Der Agent darf Spiele suchen und im Desktop starten.",
+  "config.unkernel.enabled_help": "Zeigt die App Linux (unkernel) im virtuellen Desktop und liefert ihre Seite unter /unkernel/ aus. Aus: Die App ist ausgeblendet und /unkernel/ antwortet mit 403."
 }

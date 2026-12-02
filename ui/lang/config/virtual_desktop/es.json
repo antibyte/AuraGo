@@ -1,5 +1,6 @@
 {
   "config.retro_games.agent_access_help": "El agente puede buscar juegos e iniciarlos en el escritorio.",
+  "config.unkernel.enabled_help": "Muestra la aplicación Linux (unkernel) en el escritorio virtual y sirve su página en /unkernel/. Desactivado: la aplicación se oculta y /unkernel/ responde 403.",
   "config.retro_games.enabled_help": "Activa la aplicación Retro Games en el escritorio virtual. Los juegos se ejecutan en el emulador de archive.org y necesitan acceso a internet.",
   "config.video_studio.asset_limit_help": "Archivo multimedia individual más grande permitido en megabytes (por defecto 4096).",
   "config.video_studio.enabled_help": "Activa la aplicación Video Studio en el escritorio virtual. FFmpeg y FFprobe deben estar instalados en el servidor.",

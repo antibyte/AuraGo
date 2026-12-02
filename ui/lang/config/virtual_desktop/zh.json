@@ -7,5 +7,6 @@
   "config.video_studio.timeout_help": "渲染一个视频的最长时间，单位为秒，超时则中止（30 到 14400，默认 7200）。",
   "config.video_studio.hardware_device_help": "显卡的渲染设备，例如 Linux 上的 /dev/dri/renderD128。留空 = 自动。",
   "config.retro_games.enabled_help": "在虚拟桌面中启用 Retro Games 应用。游戏在 archive.org 的模拟器中运行，需要访问互联网。",
-  "config.retro_games.agent_access_help": "代理可以搜索游戏并在桌面中启动它们。"
+  "config.retro_games.agent_access_help": "代理可以搜索游戏并在桌面中启动它们。",
+  "config.unkernel.enabled_help": "在虚拟桌面中显示 Linux (unkernel) 应用，并在 /unkernel/ 提供其页面。关闭时应用隐藏，/unkernel/ 返回 403。"
 }

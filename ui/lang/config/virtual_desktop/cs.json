@@ -1,5 +1,6 @@
 {
   "config.retro_games.agent_access_help": "Agent smí vyhledávat hry a spouštět je na ploše.",
+  "config.unkernel.enabled_help": "Zobrazí aplikaci Linux (unkernel) ve virtuální ploše a dodává její stránku pod /unkernel/. Vypnuto: aplikace je skrytá a /unkernel/ odpovídá kódem 403.",
   "config.retro_games.enabled_help": "Zapne aplikaci Retro Games ve virtuální ploše. Hry běží v emulátoru archive.org a potřebují přístup k internetu.",
   "config.video_studio.asset_limit_help": "Největší povolený jednotlivý mediální soubor v megabajtech (výchozí 4096).",
   "config.video_studio.enabled_help": "Zapne aplikaci Video Studio ve virtuální ploše. Na serveru musí být nainstalovány FFmpeg a FFprobe.",

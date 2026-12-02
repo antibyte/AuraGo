@@ -7,5 +7,6 @@
   "config.video_studio.timeout_help": "Tempo máximo para renderizar um vídeo em segundos; depois disso ele é interrompido (30 a 14400, padrão 7200).",
   "config.video_studio.hardware_device_help": "Dispositivo de renderização da placa de vídeo, por exemplo /dev/dri/renderD128 no Linux. Vazio = automático.",
   "config.retro_games.enabled_help": "Ativa o aplicativo Retro Games na área de trabalho virtual. Os jogos rodam no emulador do archive.org e precisam de acesso à internet.",
-  "config.retro_games.agent_access_help": "O agente pode procurar jogos e iniciá-los na área de trabalho."
+  "config.retro_games.agent_access_help": "O agente pode procurar jogos e iniciá-los na área de trabalho.",
+  "config.unkernel.enabled_help": "Mostra o app Linux (unkernel) no desktop virtual e entrega a página em /unkernel/. Desligado: o app fica oculto e /unkernel/ responde 403."
 }

@@ -7,5 +7,6 @@
   "config.video_studio.timeout_help": "Tempo massimo per il rendering di un video in secondi, dopo il quale viene interrotto (da 30 a 14400, predefinito 7200).",
   "config.video_studio.hardware_device_help": "Dispositivo di rendering della scheda grafica, ad esempio /dev/dri/renderD128 su Linux. Vuoto = automatico.",
   "config.retro_games.enabled_help": "Attiva l'app Retro Games nel desktop virtuale. I giochi girano nell'emulatore di archive.org e richiedono l'accesso a Internet.",
-  "config.retro_games.agent_access_help": "L'agente può cercare giochi e avviarli nel desktop."
+  "config.retro_games.agent_access_help": "L'agente può cercare giochi e avviarli nel desktop.",
+  "config.unkernel.enabled_help": "Mostra l'app Linux (unkernel) nel desktop virtuale e serve la sua pagina in /unkernel/. Disattivato: l'app è nascosta e /unkernel/ risponde 403."
 }

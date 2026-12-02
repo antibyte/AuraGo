@@ -1,5 +1,6 @@
 {
   "config.retro_games.agent_access_help": "Agenten må søge efter spil og starte dem på skrivebordet.",
+  "config.unkernel.enabled_help": "Viser appen Linux (unkernel) på det virtuelle skrivebord og leverer dens side under /unkernel/. Fra: appen er skjult, og /unkernel/ svarer med 403.",
   "config.retro_games.enabled_help": "Aktiverer Retro Games-appen på det virtuelle skrivebord. Spillene kører i archive.org-emulatoren og kræver internetadgang.",
   "config.video_studio.asset_limit_help": "Største tilladte enkelte mediefil i megabyte (standard 4096).",
   "config.video_studio.enabled_help": "Aktiverer Video Studio-appen på det virtuelle skrivebord. FFmpeg og FFprobe skal være installeret på serveren.",

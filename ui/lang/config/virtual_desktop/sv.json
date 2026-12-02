@@ -7,5 +7,6 @@
   "config.video_studio.timeout_help": "Längsta tid för rendering av en video i sekunder, därefter avbryts den (30 till 14400, standard 7200).",
   "config.video_studio.hardware_device_help": "Renderingsenhet för grafikkortet, till exempel /dev/dri/renderD128 på Linux. Tomt = automatiskt.",
   "config.retro_games.enabled_help": "Aktiverar appen Retro Games på det virtuella skrivbordet. Spelen körs i archive.org:s emulator och kräver internetåtkomst.",
-  "config.retro_games.agent_access_help": "Agenten får söka efter spel och starta dem på skrivbordet."
+  "config.retro_games.agent_access_help": "Agenten får söka efter spel och starta dem på skrivbordet.",
+  "config.unkernel.enabled_help": "Visar appen Linux (unkernel) på det virtuella skrivbordet och levererar dess sida under /unkernel/. Av: appen döljs och /unkernel/ svarar med 403."
 }

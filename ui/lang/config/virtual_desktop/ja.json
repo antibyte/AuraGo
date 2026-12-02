@@ -7,5 +7,6 @@
   "config.video_studio.timeout_help": "動画のレンダリングにかけられる最長時間 (秒) です。超えると中断されます (30 ～ 14400、デフォルト 7200)。",
   "config.video_studio.hardware_device_help": "グラフィックスカードのレンダリングデバイスです (例: Linux では /dev/dri/renderD128)。空欄 = 自動。",
   "config.retro_games.enabled_help": "仮想デスクトップで Retro Games アプリを有効にします。ゲームは archive.org のエミュレーターで動作するため、インターネット接続が必要です。",
-  "config.retro_games.agent_access_help": "エージェントはゲームを検索し、デスクトップで起動できます。"
+  "config.retro_games.agent_access_help": "エージェントはゲームを検索し、デスクトップで起動できます。",
+  "config.unkernel.enabled_help": "仮想デスクトップに Linux (unkernel) アプリを表示し、そのページを /unkernel/ で配信します。オフにするとアプリは非表示になり、/unkernel/ は 403 を返します。"
 }

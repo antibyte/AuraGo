@@ -90,6 +90,7 @@ function renderVirtualDesktopSection(section) {
 
     html += vdCfgVideoStudio();
     html += vdCfgRetroGames();
+    html += vdCfgUnkernel();
     html += vdCfgStorymaker();
     const infra = data.infra || {};
     html += '<h3>Infra</h3>';
@@ -271,6 +272,17 @@ function vdCfgTestRetroGames(button) {
             return t(prefix + (status.syncing ? 'status_building' : 'status_empty'));
         }
     });
+}
+
+function vdCfgUnkernel() {
+    const data = configData.unkernel || (configData.unkernel = {});
+    if (typeof data.enabled !== 'boolean') data.enabled = true;
+    const prefix = 'config.unkernel.';
+    let html = '<h3>' + t(prefix + 'title') + '</h3><p class="field-help">' + t(prefix + 'help') + '</p>';
+    html += '<div class="field-grid two-cols">';
+    html += vdCfgToggleRow(prefix + 'enabled', '', data.enabled === true, 'unkernel.enabled');
+    html += '</div>';
+    return html;
 }
 
 function vdCfgStorymaker() {

@@ -7,5 +7,6 @@
   "config.video_studio.timeout_help": "वीडियो रेंडर करने का अधिकतम समय सेकंड में, इसके बाद उसे रोक दिया जाता है (30 से 14400, डिफ़ॉल्ट 7200)।",
   "config.video_studio.hardware_device_help": "ग्राफ़िक्स कार्ड का रेंडर डिवाइस, जैसे Linux पर /dev/dri/renderD128। खाली = स्वचालित।",
   "config.retro_games.enabled_help": "वर्चुअल डेस्कटॉप में Retro Games ऐप चालू करता है। गेम archive.org के एमुलेटर में चलते हैं और उन्हें इंटरनेट पहुँच चाहिए।",
-  "config.retro_games.agent_access_help": "एजेंट गेम खोज सकता है और उन्हें डेस्कटॉप में शुरू कर सकता है।"
+  "config.retro_games.agent_access_help": "एजेंट गेम खोज सकता है और उन्हें डेस्कटॉप में शुरू कर सकता है।",
+  "config.unkernel.enabled_help": "वर्चुअल डेस्कटॉप में Linux (unkernel) ऐप दिखाता है और उसका पेज /unkernel/ पर देता है। बंद होने पर ऐप छिपा रहता है और /unkernel/ 403 लौटाता है।"
 }

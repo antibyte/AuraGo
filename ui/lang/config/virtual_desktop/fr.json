@@ -7,5 +7,6 @@
   "config.video_studio.timeout_help": "Durée maximale du rendu d'une vidéo en secondes, après quoi il est interrompu (30 à 14400, 7200 par défaut).",
   "config.video_studio.hardware_device_help": "Périphérique de rendu de la carte graphique, par exemple /dev/dri/renderD128 sous Linux. Vide = automatique.",
   "config.retro_games.enabled_help": "Active l'application Retro Games dans le bureau virtuel. Les jeux s'exécutent dans l'émulateur d'archive.org et nécessitent un accès à Internet.",
-  "config.retro_games.agent_access_help": "L'agent peut rechercher des jeux et les lancer sur le bureau."
+  "config.retro_games.agent_access_help": "L'agent peut rechercher des jeux et les lancer sur le bureau.",
+  "config.unkernel.enabled_help": "Affiche l'application Linux (unkernel) dans le bureau virtuel et sert sa page sous /unkernel/. Désactivé : l'application est masquée et /unkernel/ répond 403."
 }

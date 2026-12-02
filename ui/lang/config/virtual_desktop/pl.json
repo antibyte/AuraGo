@@ -7,5 +7,6 @@
   "config.video_studio.timeout_help": "Najdłuższy czas renderowania filmu w sekundach, po którym jest przerywany (od 30 do 14400, domyślnie 7200).",
   "config.video_studio.hardware_device_help": "Urządzenie renderujące karty graficznej, na przykład /dev/dri/renderD128 w systemie Linux. Puste = automatycznie.",
   "config.retro_games.enabled_help": "Włącza aplikację Retro Games na wirtualnym pulpicie. Gry działają w emulatorze archive.org i wymagają dostępu do internetu.",
-  "config.retro_games.agent_access_help": "Agent może wyszukiwać gry i uruchamiać je na pulpicie."
+  "config.retro_games.agent_access_help": "Agent może wyszukiwać gry i uruchamiać je na pulpicie.",
+  "config.unkernel.enabled_help": "Pokazuje aplikację Linux (unkernel) na wirtualnym pulpicie i serwuje jej stronę pod /unkernel/. Wyłączone: aplikacja jest ukryta, a /unkernel/ odpowiada kodem 403."
 }
