@@ -172,7 +172,7 @@
         cannon_crossfire: function (k) {
             BUILDERS.cannon_islands(k);
             k.plat(14, 1, k.g - 1, 'platform');
-            k.cannon(14.5, (k.g - 1.2) * k.T, 0.35, 2.3);
+            k.cannon(14.5, (k.g - 1.5) * k.T, 0.35, 2.1);
         },
         // Flame-jet gates on narrow islands between pits.
         jet_islands: function (k) {

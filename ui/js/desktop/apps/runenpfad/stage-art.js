@@ -16,6 +16,12 @@
             return x1 >= view.sx - 80 && x0 <= view.sx + view.viewW + 80;
         }
 
+        // One prop-stage sprite standing on (x, bottom); false while the sheet is missing (primitive fallback follows).
+        function sp(clip, x, bottom, fitH, maxW, alpha) {
+            const pa = root.RunenpfadPropsArt;
+            return !!(pa && pa.drawStageProp(ctx, clip, x, bottom, fitH, maxW, alpha));
+        }
+
         function pulse(view, t, rate) {
             return 0.5 + 0.5 * Math.sin((view.reducedMotion ? 0.6 : t) * (rate || 16));
         }
@@ -59,15 +65,23 @@
             (sim.stage.pendulums || []).forEach(function (pd) {
                 if (!visible(view, pd.x - 440, pd.x + 440)) return;
                 ctx.save();
-                ctx.fillStyle = '#2a2f3d';
-                ctx.fillRect(pd.x - 18, 0, 36, 12);
+                const pa = root.RunenpfadPropsArt;
+                const mounted = !!(pa && pa.hasMount());
                 ctx.fillStyle = '#4b5366';
+                if (!mounted) {
+                    ctx.fillStyle = '#2a2f3d';
+                    ctx.fillRect(pd.x - 18, 0, 36, 12);
+                    ctx.fillStyle = '#4b5366';
+                }
                 ctx.fillRect(pd.x - 3, 0, 6, pd.y);
-                if (root.RunenpfadPropsArt) root.RunenpfadPropsArt.drawChain(ctx, pd.x, pd.y, pd.bx, pd.by, { shackle: true, trim: 18 });
-                ctx.fillStyle = '#c7ccd9';
-                ctx.beginPath();
-                ctx.arc(pd.x, pd.y, 7, 0, TAU);
-                ctx.fill();
+                if (pa) pa.drawChain(ctx, pd.x, pd.y, pd.bx, pd.by, { shackle: true, trim: 18 });
+                if (mounted) pa.drawMount(ctx, pd.x, pd.y - 6, 56);
+                else {
+                    ctx.fillStyle = '#c7ccd9';
+                    ctx.beginPath();
+                    ctx.arc(pd.x, pd.y, 7, 0, TAU);
+                    ctx.fill();
+                }
                 ctx.translate(pd.bx, pd.by);
                 ctx.rotate(view.reducedMotion ? 0 : view.nowSec * 9 * (pd.angle >= 0 ? 1 : -1));
                 h.drawGlow(0, 0, 60, 'rgba(251, 113, 133, 0.55)', 0.45);
@@ -121,10 +135,13 @@
                     ctx.fillStyle = 'rgba(253, 224, 71, ' + (0.12 + 0.1 * pulse(view, view.nowSec, 3)) + ')';
                     ctx.fillRect(c.x, c.y, c.w, c.h);
                     const dmg = w.maxHp - w.hp;
+                    // the wall sprite is nearly square: two stacked copies fill the 1 x 2 tile column
+                    const wx = w.x + w.w / 2;
+                    const painted = sp(dmg > 0 ? 'wall_cracked' : 'wall', wx, w.y + w.h, w.h / 2, 0, 1) && sp(dmg > 1 ? 'wall_cracked' : 'wall', wx, w.y + w.h / 2, w.h / 2, 0, 1);
                     ctx.strokeStyle = 'rgba(10, 8, 16, 0.85)';
                     ctx.lineWidth = 2 + dmg * 0.6;
                     ctx.lineJoin = 'round';
-                    for (let i = 0; i <= Math.min(2, dmg); i++) {
+                    for (let i = 0; !painted && i <= Math.min(2, dmg); i++) {
                         ctx.beginPath();
                         CRACKS[i].forEach(function (pt, k) {
                             if (k === 0) ctx.moveTo(w.x + pt[0], w.y + pt[1]);
@@ -136,7 +153,7 @@
                         ctx.fillStyle = 'rgba(255, 255, 255, ' + Math.min(0.55, w.hitFlash * 3) + ')';
                         ctx.fillRect(w.x, w.y, w.w, w.h);
                     }
-                } else {
+                } else if (!sp('rubble', w.x + w.w / 2, w.y + w.h, 0, w.w * 1.3, 1)) {
                     for (let i = 0; i < 9; i++) {
                         const dx = ((i * 17) % 44) + 2;
                         const sz = 5 + (i % 4) * 2;
@@ -152,15 +169,18 @@
             (sim.stage.lanterns || []).forEach(function (ln) {
                 if (!visible(view, ln.x, ln.x)) return;
                 ctx.save();
-                ctx.fillStyle = '#3b2f24';
-                ctx.fillRect(ln.x - 3, ln.y - 26, 6, sim.stage.groundY - ln.y + 26);
-                ctx.fillRect(ln.x - 3, ln.y - 28, 22, 5);
+                const post = sp(ln.lit ? 'lamp_lit' : 'lamp', ln.x, sim.stage.groundY, sim.stage.groundY - ln.y + 30, 0, 1);
+                if (!post) {
+                    ctx.fillStyle = '#3b2f24';
+                    ctx.fillRect(ln.x - 3, ln.y - 26, 6, sim.stage.groundY - ln.y + 26);
+                    ctx.fillRect(ln.x - 3, ln.y - 28, 22, 5);
+                }
                 if (ln.lit) {
                     const f = view.reducedMotion ? 1 : 0.85 + 0.15 * Math.sin(view.nowSec * 11 + ln.x);
                     h.drawGlow(ln.x, ln.y, 120 * f, 'rgba(252, 211, 77, 0.65)', 0.8);
-                    h.drawStaticAsset('jump-and-run', 'lantern', ln.x - 20, ln.y - 24, 40, 40);
+                    if (!post) h.drawStaticAsset('jump-and-run', 'lantern', ln.x - 20, ln.y - 24, 40, 40);
                 } else {
-                    h.drawStaticAsset('jump-and-run', 'lantern', ln.x - 20, ln.y - 24, 40, 40, false, 0.55);
+                    if (!post) h.drawStaticAsset('jump-and-run', 'lantern', ln.x - 20, ln.y - 24, 40, 40, false, 0.55);
                     h.drawGlow(ln.x, ln.y, 36, 'rgba(252, 211, 77, 0.4)', 0.25 + 0.15 * pulse(view, view.nowSec, 3));
                 }
                 ctx.restore();
@@ -424,6 +444,7 @@
                 const k = pulseK(view, 3.2);
                 const cx = g.x + g.w / 2;
                 const cy = g.y + g.h / 2;
+                sp('gate', cx, g.y + g.h, g.h, g.w * 1.6, 1);
                 ctx.save();
                 ctx.globalCompositeOperation = 'lighter';
                 const grad = ctx.createLinearGradient(g.x, 0, g.x + g.w, 0);
@@ -454,12 +475,14 @@
                 const g = list[i];
                 const cx = g.x + g.w / 2;
                 if (!visible(view, g.x, g.x + g.w)) continue;
-                ctx.save();
-                ctx.fillStyle = 'rgba(30, 36, 50, 0.7)';
-                ctx.beginPath();
-                ctx.ellipse(cx, g.y + 1, g.w * 0.42, 6, 0, 0, TAU);
-                ctx.fill();
-                ctx.restore();
+                if (!sp('vent', cx, g.y + 3, 0, g.w * 0.95, 1)) {
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(30, 36, 50, 0.7)';
+                    ctx.beginPath();
+                    ctx.ellipse(cx, g.y + 1, g.w * 0.42, 6, 0, 0, TAU);
+                    ctx.fill();
+                    ctx.restore();
+                }
                 const warn = g.active && !g.erupting;
                 if (art('fx-steam.sustain')) {
                     if (g.erupting) {
@@ -483,12 +506,14 @@
             for (let i = 0; i < list.length; i++) {
                 const j = list[i];
                 if (!visible(view, j.x, j.x)) continue;
-                ctx.save();
-                ctx.fillStyle = '#2a2f3d';
-                ctx.fillRect(j.x - 15, j.y - 8, 30, 10);
-                ctx.fillStyle = '#4b5366';
-                ctx.fillRect(j.x - 12, j.y - 11, 24, 4);
-                ctx.restore();
+                if (!sp('jet', j.x, j.y + 2, 0, 52, 1)) {
+                    ctx.save();
+                    ctx.fillStyle = '#2a2f3d';
+                    ctx.fillRect(j.x - 15, j.y - 8, 30, 10);
+                    ctx.fillStyle = '#4b5366';
+                    ctx.fillRect(j.x - 12, j.y - 11, 24, 4);
+                    ctx.restore();
+                }
                 if (j.state === 'warn') {
                     const k = view.reducedMotion ? 0.7 : 0.5 + 0.5 * Math.sin(view.nowSec * 30);
                     h.drawGlow(j.x, j.y - 8, 40 + 20 * k, 'rgba(255, 120, 30, 0.7)', 0.45 + 0.4 * k);

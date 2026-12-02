@@ -42,7 +42,6 @@
         {
             id: 'cavern',
             sky: ['#070512', '#171029', '#2d234a'],
-            celestial: { color: '#9be7ff', glow: '#3ba7c9', radius: 26, x: 0.26, y: 0.2, alpha: 0.3, rays: false },
             layers: [
                 { style: 'ceiling', anchor: 'top', color: '#44387f', factor: 0.1, span: 320, seed: 41, len: [90, 270], mist: 0.35 },
                 { style: 'crystals', base: 'peaks', color: '#1c1435', factor: 0.07, lift: -0.3, span: 300, amp: 150, cells: 6, seed: 53, facets: true, mist: 0.35, palette: ['#7ee8fa', '#a78bfa', '#f0abfc'] },

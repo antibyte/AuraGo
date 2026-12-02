@@ -34,6 +34,29 @@
         return 'rgba(126, 232, 250, ' + a + ')';
     }
 
+    // ---- stage props (prop-stage sheet, `self` pivot: every frame stands on its own bottom centre) ----
+    // Paints one clip with its bottom centre at (x, bottom). The scale fits the painted height to `fitH` and, when
+    // `maxW` is given, never lets it grow wider than that. Returns false while the clip is missing (the caller keeps
+    // the primitive drawing).
+    function drawStageProp(ctx, clip, x, bottom, fitH, maxW, alpha, comp) {
+        const id = 'prop-stage.' + clip;
+        const at = atlasFor(id);
+        if (!at) return false;
+        const c = at.clips[id];
+        const f = c.sheet.frames[c.frames[0]];
+        if (!f || !(f[2] > 0) || !(f[3] > 0)) return false;
+        let sc = fitH > 0 ? fitH / f[3] : 1;
+        if (maxW > 0) sc = Math.min(sc, maxW / f[2]);
+        return put(ctx, at, id, 0, x, bottom, sc, 0, false, alpha, comp);
+    }
+
+    // The pendulum's ceiling mount plate centred on its pivot; false while the sprite is missing.
+    function drawMount(ctx, x, y, width) {
+        const at = atlasFor('prop-chain.mount');
+        if (!at) return false;
+        return put(ctx, at, 'prop-chain.mount', 0, x, y, (width || 60) / 140, 0, false, 1);
+    }
+
     // ---- chain: link sprites along a segment (pendulum arms) ----
     function drawChain(ctx, x1, y1, x2, y2, opts) {
         const o = opts || {};
@@ -534,6 +557,9 @@
 
     root.RunenpfadPropsArt = {
         drawChain: drawChain,
+        drawStageProp: drawStageProp,
+        drawMount: drawMount,
+        hasMount: function () { return !!atlasFor('prop-chain.mount'); },
         drawRail: drawRail,
         drawConveyor: drawConveyor,
         drawProjectile: drawProjectile,

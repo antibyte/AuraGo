@@ -243,7 +243,7 @@
             const boss = !!e.def.boss;
             const scale = e.def.scale || 1;
             const boxH = (boss ? 42 : 38) * scale;
-            const target = boxH * (boss ? 1.3 : 1.25) * (e.def.dragon ? 1.15 : 1);
+            const target = boxH * (boss ? 1.3 : 1.25) * (e.def.dragon ? 1.15 : 1) * (e.def.artH || 1);
             const sheet = h.art.sheets[artId];
             const center = !!sheet && sheet.def.pivot === 'center';
             const py = center ? e.y - boxH * 0.5 : e.y;
