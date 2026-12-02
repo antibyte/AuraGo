@@ -220,7 +220,11 @@ async function patchProblems(pin) {
 	const wanted = new Set();
 	for (const name of pin.patches) {
 		const text = await readFile(path.join(PATCH_DIR, name), "utf8");
-		for (const m of text.matchAll(/^diff --git a\/(\S+) b\//gm)) wanted.add(m[1]);
+		// A file a patch adds is not in the source archive: only the files a patch changes are wanted.
+		for (const block of text.split(/^(?=diff --git )/m)) {
+			const m = /^diff --git a\/(\S+) b\//.exec(block);
+			if (m && !/^new file mode /m.test(block.split(/^@@ /m, 1)[0])) wanted.add(m[1]);
+		}
 	}
 	const top = `unkernel-${short(pin)}/`;
 	const tmp = await mkdtemp(path.join(os.tmpdir(), "uk-check-"));

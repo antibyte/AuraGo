@@ -1,0 +1,1018 @@
+diff --git a/web/src/aurago/AgentWindow.tsx b/web/src/aurago/AgentWindow.tsx
+new file mode 100644
+index 0000000..1344555
+--- /dev/null
++++ b/web/src/aurago/AgentWindow.tsx
+@@ -0,0 +1,80 @@
++// SPDX-License-Identifier: MIT
++// Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
++// AuraGo: the agent window (id aurago-agent, opened by bridge.ts at the first request of AuraGo's agent): every
++// request in the record (log.ts), newest first, with its time, what it is, how it stands (running, done, failed,
++// refused), the exit code, and the end of its output to unfold. Nothing here changes anything.
++import { useEntries, type Entry, type EntryState } from "./log.ts";
++import { STRING_KEYS, t, useStrings, type StringKey } from "./strings.ts";
++
++const PILL: Record<EntryState, string> = {
++	running: "text-muted border-ink/15",
++	ok: "text-ok border-ok/40",
++	failed: "text-err border-err/45",
++	refused: "text-warn border-warn/45",
++};
++
++const STATE_KEY: Record<EntryState, StringKey> = { running: "st_running", ok: "st_ok", failed: "st_failed", refused: "st_refused" };
++const OP_KEY: Record<string, StringKey> = { exec: "op_exec", read_file: "op_read_file", write_file: "op_write_file" };
++
++/** The sentence for an error code, in the user's language (an unknown code reads as a plain failure). */
++function errorText(code: string): string {
++	const key = `err_${code}` as StringKey;
++	return t(STRING_KEYS.includes(key) ? key : "err_failed");
++}
++
++function Output({ label, text }: { label: string; text: string }) {
++	return (
++		<div className="min-w-0">
++			<div className="font-sans text-[11px] text-faint">{label}</div>
++			<pre className="max-h-48 overflow-auto rounded-md bg-ink/[0.06] p-2 font-mono text-[11px] break-all whitespace-pre-wrap text-fg">{text || t("nothing")}</pre>
++		</div>
++	);
++}
++
++function Row({ e }: { e: Entry }) {
++	const facts: string[] = [];
++	if (e.asRoot) facts.push(t("as_root"));
++	if (e.timedOut) facts.push(t("timed_out"));
++	if (e.exitCode !== null) facts.push(t("exit_code", { code: e.exitCode }));
++	if (e.signal !== null) facts.push(t("signal", { signal: e.signal }));
++	if (e.note) facts.push(e.note);
++	const hasOutput = e.op === "exec" && e.state !== "running";
++	return (
++		<li id={`agent-req-${e.id}`} data-state={e.state} className="flex min-w-0 flex-col gap-1 border-b border-ink/10 px-4 py-2.5 font-sans">
++			<div className="flex min-w-0 items-center gap-2">
++				<span className="flex-none text-[11px] text-faint tabular-nums">{new Date(e.started).toLocaleTimeString()}</span>
++				<span className="flex-none text-[12px] font-medium text-fg">{t(OP_KEY[e.op] ?? "op_exec")}</span>
++				<span className={`ml-auto flex-none rounded-full border px-2 py-0.5 text-[11px] ${PILL[e.state]}`}>{t(STATE_KEY[e.state])}</span>
++			</div>
++			<div className="min-w-0 truncate font-mono text-[12px] text-fg" title={e.summary}>{e.summary}</div>
++			{facts.length > 0 && <div className="text-[11.5px] text-muted tabular-nums">{facts.join(" · ")}</div>}
++			{e.error && <div className="text-[11.5px] text-err">{errorText(e.error)}{e.errorDetail ? ` ${e.errorDetail}` : ""}</div>}
++			{hasOutput && (e.stdoutTail || e.stderrTail) && (
++				<details className="min-w-0">
++					<summary className="cursor-pointer text-[11.5px] text-muted select-none hover:text-fg">{t("details")}</summary>
++					<div className="mt-1.5 flex min-w-0 flex-col gap-2">
++						<Output label={t("output")} text={e.stdoutTail} />
++						{e.stderrTail && <Output label={t("errors")} text={e.stderrTail} />}
++					</div>
++				</details>
++			)}
++		</li>
++	);
++}
++
++export function AgentWindow() {
++	useStrings();
++	const list = useEntries();
++	return (
++		<div id="aurago-agent-window" className="flex h-full min-h-0 flex-col overflow-hidden bg-bg text-fg">
++			<p className="flex-none border-b border-ink/10 px-4 py-2.5 font-sans text-[12px] text-muted">{t("window_header")}</p>
++			{list.length === 0 ? (
++				<div id="aurago-agent-empty" className="grid flex-1 place-items-center px-6 text-center font-sans text-[12px] text-faint">{t("window_empty")}</div>
++			) : (
++				<ul id="aurago-agent-list" className="min-h-0 flex-1 overflow-auto">
++					{list.map((e) => <Row key={e.id} e={e} />)}
++				</ul>
++			)}
++		</div>
++	);
++}
+diff --git a/web/src/aurago/bridge.ts b/web/src/aurago/bridge.ts
+new file mode 100644
+index 0000000..dbb6c8d
+--- /dev/null
++++ b/web/src/aurago/bridge.ts
+@@ -0,0 +1,301 @@
++// SPDX-License-Identifier: MIT
++// Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
++// AuraGo: the bridge from AuraGo's agent to this Linux. The page connects a WebSocket to AuraGo
++// (/api/unkernel/bridge, on the page's own origin, as the Wisp endpoint in net.ts) and answers the agent's requests
++// (exec, read_file, write_file; guest.ts does them). AuraGo's protocol v1, JSON text frames:
++// - page to AuraGo: hello (first: page id, mode, distro, agent switch, network, running), state (the same fields,
++//   on every change), result (ok, or an error with one of the codes agent_off, not_running, bad_request, too_large,
++//   failed, cancelled and an English sentence the agent relays);
++// - AuraGo to page: active (this page has the agent), standby (a newer page has it: running requests are cancelled
++//   and the page waits), request (id, op, args, timeout_ms), cancel (id).
++// - The user stays in charge: the "Agent may control" switch (preference `aurago-agent`, on unless "0") refuses
++//   every request while off, at most 4 requests run at once, and every request is recorded (log.ts) and shown in
++//   the agent window, which opens by itself, in the background, at the first request.
++// - A closed connection is opened again after 2 s, doubling to 30 s. When AuraGo does not let this page in (the
++//   status says agent is false, or it closed with policy violation), the state is "off" and the page asks again
++//   every 30 s.
++import { createElement, useSyncExternalStore } from "react";
++import { flushSync } from "react-dom";
++import type { AppMeta } from "../apps/types.ts";
++import { AuraGoIcon } from "../components/icons.tsx";
++import type { Config } from "../config.ts";
++import { KW } from "../kw.ts";
++import { store } from "../prefs.ts";
++import type { KernelHandle } from "../sdk.ts";
++import { createStore } from "../store.ts";
++import { wm, type WindowSpec } from "../wm.ts";
++import { AgentWindow } from "./AgentWindow.tsx";
++import { GuestError, readFile, runExec, writeFile } from "./guest.ts";
++import { addEntry, entries, newEntry, tail, updateEntry } from "./log.ts";
++import { fetchStatus, loadStrings, t } from "./strings.ts";
++
++export type Connection = "connecting" | "active" | "standby" | "off" | "closed";
++
++/** What the applet shows. */
++export interface AuraView {
++	connection: Connection;
++	/** The "Agent may control" switch. */
++	agent: boolean;
++	/** The Linux runs (false after it stopped). */
++	running: boolean;
++	/** Why AuraGo does not give the agent this Linux: "", off, network, login, session, token. */
++	reason: string;
++}
++
++/** The agent window's id. */
++export const WINDOW_ID = "aurago-agent";
++/** The most requests that run at once. */
++const MAX_RUNNING = 4;
++const RECONNECT_MIN = 2000;
++const RECONNECT_MAX = 30000;
++const OFF_RETRY = 30000;
++const SWITCH_KEY = "aurago-agent";
++
++const $ = createStore<AuraView>({ connection: "connecting", agent: store(SWITCH_KEY) !== "0", running: true, reason: "" });
++
++/** The bridge's state as a component reads it. */
++export function useAura(): AuraView {
++	return useSyncExternalStore($.subscribe, () => $.get());
++}
++
++let vm: KernelHandle | null = null;
++let net = false;
++let distro = "";
++let started = false;
++let dead = false;
++let windowOpened = false;
++let ws: WebSocket | null = null;
++let delay = RECONNECT_MIN;
++let timer: ReturnType<typeof setTimeout> | undefined;
++const inflight = new Map<string, AbortController>();
++const pageId = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
++const mode = (): "window" | "tab" => (window.parent !== window ? "window" : "tab");
++
++/** The bridge's URL: AuraGo's endpoint on the page's own origin, over ws: or wss: as the page is http: or https: (as net.ts wispUrl). */
++function bridgeUrl(): string {
++	const url = new URL("/api/unkernel/bridge", location.href);
++	url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
++	return url.href;
++}
++
++function send(frame: object): void {
++	if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(frame));
++}
++
++const presence = () => ({ mode: mode(), distro, agent: $.get().agent, network: net, running: $.get().running });
++const sendState = () => send({ type: "state", ...presence() });
++
++function abortAll(): void {
++	for (const ctl of inflight.values()) ctl.abort();
++}
++
++/** The agent window, open (in front, or at the bottom without taking the focus). */
++export function openAgentWindow(focus = true): void {
++	windowOpened = true;
++	const title = t("window_title");
++	const spec: WindowSpec = {
++		id: WINDOW_ID, meta: { id: WINDOW_ID, title, glyph: AuraGoIcon } satisfies AppMeta, title,
++		content: createElement(AgentWindow), w: 560, h: 420, minW: 340, minH: 220,
++	};
++	// Mounted at once (flushSync); where React cannot render now, it mounts on the next render (as termtabs.ts).
++	try { flushSync(() => wm.open(spec, { focus })); } catch { wm.open(spec, { focus }); }
++}
++
++/** The switch "Agent may control": kept in this browser, told to AuraGo; off also stops what the agent runs now. */
++export function setAgentAllowed(on: boolean): void {
++	store(SWITCH_KEY, on ? "1" : "0");
++	if ($.get().agent === on) return;
++	$.set({ agent: on });
++	if (!on) abortAll();
++	sendState();
++}
++
++const clip = (s: string): string => (s.length > 300 ? `${s.slice(0, 300)}...` : s);
++const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
++
++function result(id: string, ok: true, body: object): void;
++function result(id: string, ok: false, body: { code: string; message: string }): void;
++function result(id: string, ok: boolean, body: object): void {
++	send(ok ? { type: "result", id, ok: true, result: body } : { type: "result", id, ok: false, error: body });
++}
++
++/** Refuse request `id`: recorded as refused, answered with the code. */
++function refuse(id: string, code: string, message: string): void {
++	updateEntry(id, { state: "refused", error: code, errorDetail: message });
++	result(id, false, { code, message });
++}
++
++/** Do one request from the agent. */
++async function serve(id: string, op: string, args: Record<string, unknown>, frameTimeoutMs: unknown): Promise<void> {
++	if (!windowOpened) openAgentWindow(false);
++	const asRoot = args.as_root === true;
++	addEntry(newEntry(id, op, clip((op === "exec" ? str(args.command) : str(args.path)) ?? ""), asRoot));
++	const now = $.get();
++	if (!now.agent) return refuse(id, "agent_off", "The switch \"Agent may control\" is off in this browser Linux.");
++	if (!now.running || !vm) return refuse(id, "not_running", "The Linux is not running.");
++	if (inflight.has(id) || inflight.size >= MAX_RUNNING) return refuse(id, "failed", `This page already runs ${MAX_RUNNING} agent requests.`);
++	const ctl = new AbortController();
++	const guest = vm;
++	try {
++		if (op === "exec") {
++			const command = str(args.command);
++			if (!command) return refuse(id, "bad_request", "exec needs a command.");
++			if ((args.cwd !== undefined && str(args.cwd) === undefined) || (args.stdin !== undefined && str(args.stdin) === undefined)) {
++				return refuse(id, "bad_request", "cwd and stdin must be text.");
++			}
++			const asked = typeof frameTimeoutMs === "number" ? frameTimeoutMs : typeof args.timeout_ms === "number" ? args.timeout_ms : 60000;
++			const timeoutMs = Math.min(Math.max(Number.isFinite(asked) ? asked : 60000, 1000), 600000);
++			inflight.set(id, ctl);
++			const r = await runExec(guest, { command, cwd: str(args.cwd) ?? "", stdin: str(args.stdin) ?? "", asRoot }, timeoutMs, ctl.signal);
++			updateEntry(id, {
++				state: r.exit_code === 0 && !r.timed_out ? "ok" : "failed", exitCode: r.exit_code, signal: r.signal, timedOut: r.timed_out,
++				stdoutTail: tail(r.stdout), stderrTail: tail(r.stderr),
++			});
++			result(id, true, r);
++		} else if (op === "read_file") {
++			const path = str(args.path);
++			if (!path) return refuse(id, "bad_request", "read_file needs a path.");
++			inflight.set(id, ctl);
++			const r = await readFile(guest, path, asRoot, ctl.signal);
++			updateEntry(id, { state: "ok", note: t("bytes", { n: r.size }) });
++			result(id, true, r);
++		} else if (op === "write_file") {
++			const path = str(args.path), data = str(args.content_base64);
++			if (!path || data === undefined) return refuse(id, "bad_request", "write_file needs a path and content_base64.");
++			inflight.set(id, ctl);
++			const r = await writeFile(guest, path, data, asRoot, ctl.signal);
++			updateEntry(id, { state: "ok", note: t("bytes", { n: r.bytes }) });
++			result(id, true, r);
++		} else {
++			refuse(id, "bad_request", `Unknown operation ${clip(op)}.`);
++		}
++	} catch (e) {
++		const code = e instanceof GuestError ? e.code : "failed";
++		const message = e instanceof Error ? e.message : String(e);
++		updateEntry(id, { state: code === "bad_request" ? "refused" : "failed", error: code, errorDetail: message });
++		result(id, false, { code, message });
++	} finally {
++		inflight.delete(id);
++	}
++}
++
++function onFrame(raw: string): void {
++	let msg: Record<string, unknown>;
++	try {
++		const parsed: unknown = JSON.parse(raw);
++		if (typeof parsed !== "object" || parsed === null) return;
++		msg = parsed as Record<string, unknown>;
++	} catch {
++		return;
++	}
++	switch (msg.type) {
++		case "active":
++			delay = RECONNECT_MIN;
++			$.set({ connection: "active" });
++			break;
++		case "standby":
++			delay = RECONNECT_MIN;
++			$.set({ connection: "standby" });
++			abortAll();
++			break;
++		case "request": {
++			const id = str(msg.id), op = str(msg.op);
++			if (!id || !op) return;
++			const args = typeof msg.args === "object" && msg.args !== null ? (msg.args as Record<string, unknown>) : {};
++			void serve(id, op, args, msg.timeout_ms);
++			break;
++		}
++		case "cancel": {
++			const id = str(msg.id);
++			if (id) inflight.get(id)?.abort();
++			break;
++		}
++	}
++}
++
++function schedule(ms: number): void {
++	clearTimeout(timer);
++	timer = setTimeout(connect, ms);
++}
++
++/** The connection ended (or never began): off when AuraGo refuses this page, else again after the delay. */
++async function afterClose(opened: boolean, code: number): Promise<void> {
++	const status = await fetchStatus();
++	if (dead) return;
++	if (status) $.set({ reason: status.reason });
++	if ((!opened && status && !status.agent) || code === 1008) {
++		$.set({ connection: "off" });
++		schedule(OFF_RETRY);
++		return;
++	}
++	$.set({ connection: "closed" });
++	schedule(delay);
++	delay = Math.min(delay * 2, RECONNECT_MAX);
++}
++
++function connect(): void {
++	if (dead) return;
++	$.set({ connection: "connecting" });
++	let opened = false;
++	let sock: WebSocket;
++	try {
++		sock = new WebSocket(bridgeUrl());
++	} catch {
++		void afterClose(false, 0);
++		return;
++	}
++	ws = sock;
++	sock.onopen = () => {
++		opened = true;
++		send({ type: "hello", v: 1, page: pageId, ...presence() });
++	};
++	sock.onmessage = (ev) => { if (typeof ev.data === "string") onFrame(ev.data); };
++	sock.onerror = () => {}; // close follows
++	sock.onclose = (ev) => {
++		if (ws === sock) ws = null;
++		abortAll();
++		void afterClose(opened, ev.code);
++	};
++}
++
++/**
++ * Start the bridge for this page's Linux (boot.ts, once the kernel runs): AuraGo's words, the connection, the
++ * hook for the browser tests (KW.aurago). `vm.exited` marks the Linux as not running.
++ */
++export function startAuraGo(handle: KernelHandle, cfg: Config): void {
++	if (started) return;
++	started = true;
++	vm = handle;
++	net = cfg.net;
++	distro = cfg.guest;
++	KW.aurago = {
++		state: () => ({ connection: $.get().connection, agent: $.get().agent, running: $.get().running, entries: entries().length }),
++		setAgentAllowed,
++		openWindow: () => openAgentWindow(),
++	};
++	void loadStrings().then((status) => {
++		if (status) $.set({ reason: status.reason });
++		// The window may be open already, with the English title.
++		const title = t("window_title");
++		if (wm.get(WINDOW_ID)) wm.update(WINDOW_ID, { title, meta: { id: WINDOW_ID, title, glyph: AuraGoIcon } });
++	});
++	const exited = () => {
++		$.set({ running: false });
++		abortAll();
++		sendState();
++	};
++	void handle.exited.then(exited, exited);
++	addEventListener("pagehide", () => {
++		dead = true;
++		clearTimeout(timer);
++		abortAll();
++		ws?.close(1000);
++	});
++	addEventListener("pageshow", (e) => {
++		if (!e.persisted || !dead) return;
++		dead = false;
++		delay = RECONNECT_MIN;
++		connect();
++	});
++	connect();
++}
+diff --git a/web/src/aurago/guest.ts b/web/src/aurago/guest.ts
+new file mode 100644
+index 0000000..9d1f9b5
+--- /dev/null
++++ b/web/src/aurago/guest.ts
+@@ -0,0 +1,292 @@
++// SPDX-License-Identifier: MIT
++// Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
++// AuraGo: what the AuraGo agent does in this Linux, through the SDK (vm.spawn(), vm.exec()); bridge.ts
++// decides whether and when, and reports the outcome.
++// - runExec(): `sh -lc <command>` on pipes (no terminal), as root or the guest's default user. Per stream the
++//   first and the last 256 KiB are kept and the middle counted (the program runs on to its end or its time).
++//   A timeout or a cancel kills the program's whole process group (kwtty makes each program a session leader:
++//   its pgid is its pid) as root, and the program itself too.
++// - readFile() / writeFile(): `cat` and `mkdir -p; cat >` through vm.exec(), up to 5 MiB, bytes in and out.
++import { PtyError, type KernelHandle, type Subprocess } from "../sdk.ts";
++
++/** The most of a file the agent may read or write, in bytes. */
++export const MAX_FILE = 5 * 1024 * 1024;
++/** What is kept at the start and at the end of each of an exec's streams, in bytes. */
++export const KEEP = 256 * 1024;
++/** How long a file operation may take, in ms. */
++export const FILE_TIMEOUT_MS = 30000;
++
++/** Why an operation did not give a result: the bridge's refusal code, and an English sentence. */
++export class GuestError extends Error {
++	code: "failed" | "too_large" | "cancelled" | "bad_request";
++	constructor(code: GuestError["code"], message: string) {
++		super(message);
++		this.name = "GuestError";
++		this.code = code;
++	}
++}
++
++export interface ExecArgs {
++	command: string;
++	cwd: string;
++	stdin: string;
++	asRoot: boolean;
++}
++
++export interface ExecOutcome {
++	exit_code: number | null;
++	signal: number | null;
++	timed_out: boolean;
++	stdout: string;
++	stderr: string;
++	stdout_omitted: number;
++	stderr_omitted: number;
++	duration_ms: number;
++}
++
++/** The first KEEP bytes and the last KEEP bytes of what is pushed; `omitted` counts the bytes between. */
++class HeadTail {
++	omitted = 0;
++	#head: Uint8Array[] = [];
++	#headLen = 0;
++	#tail: Uint8Array[] = [];
++	#tailLen = 0;
++
++	push(chunk: Uint8Array): void {
++		let rest = chunk;
++		if (this.#headLen < KEEP) {
++			const take = Math.min(KEEP - this.#headLen, rest.length);
++			this.#head.push(rest.subarray(0, take));
++			this.#headLen += take;
++			rest = rest.subarray(take);
++		}
++		if (!rest.length) return;
++		this.#tail.push(rest);
++		this.#tailLen += rest.length;
++		let over = this.#tailLen - KEEP;
++		while (over > 0) {
++			const first = this.#tail[0]!;
++			if (first.length <= over) {
++				this.#tail.shift();
++				this.#tailLen -= first.length;
++				this.omitted += first.length;
++				over -= first.length;
++			} else {
++				this.#tail[0] = first.subarray(over);
++				this.#tailLen -= over;
++				this.omitted += over;
++				over = 0;
++			}
++		}
++	}
++
++	text(): string {
++		const dec = new TextDecoder("utf-8");
++		const join = (parts: Uint8Array[]) => dec.decode(concat(parts));
++		const head = join(this.#head);
++		if (!this.#tail.length) return head;
++		return `${head}${this.omitted ? `\n[... ${this.omitted} bytes omitted ...]\n` : ""}${join(this.#tail)}`;
++	}
++}
++
++function concat(parts: Uint8Array[]): Uint8Array {
++	let n = 0;
++	for (const p of parts) n += p.length;
++	const out = new Uint8Array(n);
++	let at = 0;
++	for (const p of parts) {
++		out.set(p, at);
++		at += p.length;
++	}
++	return out;
++}
++
++/** Read a stream to its end into `into`; an error ends it too (the connection was lost). */
++async function drain(stream: ReadableStream<Uint8Array>, into: HeadTail): Promise<void> {
++	const reader = stream.getReader();
++	try {
++		for (;;) {
++			const { done, value } = await reader.read();
++			if (done) return;
++			into.push(value);
++		}
++	} catch {
++		// The session ended without EXIT; `ended` says how.
++	} finally {
++		reader.releaseLock();
++	}
++}
++
++/** Kill what `p` started: its whole process group as root, then the program itself. Never throws. */
++async function killGroup(vm: KernelHandle, p: Subprocess): Promise<void> {
++	try { p.kill("KILL"); } catch { /* it is gone */ }
++	try {
++		await vm.exec("/bin/sh", ["-c", 'kill -s KILL -- "-$1"', "sh", String(p.pid)], { user: "root", timeout: 10000 });
++	} catch {
++		// No such group (the program ended) or the guest is gone: nothing left to kill.
++	}
++}
++
++/** Run a command (see the top of this file). `timeoutMs` covers everything; `signal` aborting it is a cancel. */
++export async function runExec(vm: KernelHandle, args: ExecArgs, timeoutMs: number, signal: AbortSignal): Promise<ExecOutcome> {
++	const started = performance.now();
++	const spawnCtl = new AbortController();
++	let proc: Subprocess | null = null;
++	let timedOut = false;
++	let cancelled = signal.aborted;
++	let hang: ReturnType<typeof setTimeout> | undefined;
++	const stop = () => {
++		if (proc) {
++			void killGroup(vm, proc);
++			// Should the connection not end by itself, hang up after a while: the streams then end.
++			hang ??= setTimeout(() => { void proc?.close().catch(() => {}); }, 5000);
++		} else spawnCtl.abort();
++	};
++	const onAbort = () => { cancelled = true; stop(); };
++	signal.addEventListener("abort", onAbort, { once: true });
++	const timer = setTimeout(() => { timedOut = true; stop(); }, timeoutMs);
++	const out = new HeadTail(), err = new HeadTail();
++	const outcome = (exit: number | null, sig: number | null): ExecOutcome => ({
++		exit_code: exit, signal: sig, timed_out: timedOut, stdout: out.text(), stderr: err.text(),
++		stdout_omitted: out.omitted, stderr_omitted: err.omitted, duration_ms: Math.round(performance.now() - started),
++	});
++	try {
++		if (cancelled) throw new GuestError("cancelled", "cancelled");
++		try {
++			proc = await vm.spawn("/bin/sh", ["-lc", args.command], {
++				pty: false, signal: spawnCtl.signal,
++				...(args.cwd ? { cwd: args.cwd } : {}),
++				...(args.asRoot ? { user: "root" } : {}),
++			});
++		} catch (e) {
++			if (cancelled) throw new GuestError("cancelled", "cancelled");
++			if (timedOut) return outcome(null, null);
++			throw new GuestError("failed", `could not start the command: ${(e as Error).message}`);
++		}
++		const p = proc;
++		// A stop that came while spawning was too early to kill anything: it comes now.
++		if (cancelled || timedOut) stop();
++		const writing = (async () => {
++			const w = p.stdin.getWriter();
++			try {
++				if (args.stdin) await w.write(args.stdin);
++				await w.close();
++			} catch {
++				// The program ended without reading its input: no matter.
++			} finally {
++				w.releaseLock();
++			}
++		})();
++		await Promise.all([drain(p.stdout, out), drain(p.stderr, err), writing]);
++		let end;
++		try {
++			end = await p.ended;
++		} catch (e) {
++			throw new GuestError("failed", `the Linux session failed: ${(e as Error).message}`);
++		}
++		if (cancelled) throw new GuestError("cancelled", "cancelled");
++		if (end.type === "exit") return outcome(end.code, null);
++		if (end.type === "signal") return outcome(null, end.signal);
++		if (timedOut) return outcome(null, null);
++		throw new GuestError("failed", "the connection to the Linux was lost during the command");
++	} finally {
++		clearTimeout(timer);
++		clearTimeout(hang);
++		signal.removeEventListener("abort", onAbort);
++	}
++}
++
++/** A signal that fires when `signal` does or after `ms`; `expired()` says which. */
++function withDeadline(signal: AbortSignal, ms: number): { signal: AbortSignal; expired: () => boolean; done: () => void } {
++	const ctl = new AbortController();
++	let expired = false;
++	const onAbort = () => ctl.abort();
++	if (signal.aborted) ctl.abort();
++	else signal.addEventListener("abort", onAbort, { once: true });
++	const timer = setTimeout(() => { expired = true; ctl.abort(); }, ms);
++	return {
++		signal: ctl.signal,
++		expired: () => expired,
++		done: () => { clearTimeout(timer); signal.removeEventListener("abort", onAbort); },
++	};
++}
++
++const decodeText = (b: Uint8Array): string => new TextDecoder("utf-8").decode(b);
++
++/** Turn a failed vm.exec() into the error the agent gets. */
++function execFailure(e: unknown, d: { expired: () => boolean }, what: string): GuestError {
++	if (e instanceof GuestError) return e;
++	if (e instanceof PtyError) {
++		if (e.code === "ENOBUFS") return new GuestError("too_large", `${what} is larger than 5 MiB`);
++		if (e.code === "ABORTED") return d.expired() ? new GuestError("failed", "timed out") : new GuestError("cancelled", "cancelled");
++	}
++	return new GuestError("failed", `${what}: ${(e as Error).message}`);
++}
++
++/** The bytes as base64 (in pieces: one String.fromCharCode() call cannot take millions of arguments). */
++export function toBase64(bytes: Uint8Array): string {
++	let s = "";
++	for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
++	return btoa(s);
++}
++
++/** Base64 to bytes; null when `s` is not valid base64. */
++export function fromBase64(s: string): Uint8Array | null {
++	try {
++		const bin = atob(s);
++		const out = new Uint8Array(bin.length);
++		for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
++		return out;
++	} catch {
++		return null;
++	}
++}
++
++export interface ReadResult {
++	path: string;
++	size: number;
++	content?: string;
++	content_base64?: string;
++}
++
++/** Read a file: its text when it is valid UTF-8 (a BOM is kept), else base64. */
++export async function readFile(vm: KernelHandle, path: string, asRoot: boolean, signal: AbortSignal): Promise<ReadResult> {
++	const d = withDeadline(signal, FILE_TIMEOUT_MS);
++	try {
++		const r = await vm.exec("cat", ["--", path], { encoding: "buffer", maxBuffer: MAX_FILE, signal: d.signal, ...(asRoot ? { user: "root" } : {}) });
++		if (r.exitCode !== 0) throw new GuestError("failed", decodeText(r.stderr).trim() || `cat ended with ${r.exitCode ?? "a signal"}`);
++		try {
++			return { path, size: r.stdout.length, content: new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(r.stdout) };
++		} catch {
++			return { path, size: r.stdout.length, content_base64: toBase64(r.stdout) };
++		}
++	} catch (e) {
++		throw execFailure(e, d, "the file");
++	} finally {
++		d.done();
++	}
++}
++
++export interface WriteResult {
++	path: string;
++	bytes: number;
++}
++
++/** Write a file (its directory is made first). */
++export async function writeFile(vm: KernelHandle, path: string, base64: string, asRoot: boolean, signal: AbortSignal): Promise<WriteResult> {
++	const bytes = fromBase64(base64);
++	if (!bytes) throw new GuestError("bad_request", "content_base64 is not valid base64");
++	if (bytes.length > MAX_FILE) throw new GuestError("too_large", "the content is larger than 5 MiB");
++	const d = withDeadline(signal, FILE_TIMEOUT_MS);
++	try {
++		const r = await vm.exec("/bin/sh", ["-c", 'mkdir -p -- "$(dirname -- "$1")" && cat > "$1"', "sh", path], {
++			input: bytes, signal: d.signal, ...(asRoot ? { user: "root" } : {}),
++		});
++		if (r.exitCode !== 0) throw new GuestError("failed", r.stderr.trim() || `the shell ended with ${r.exitCode ?? "a signal"}`);
++		return { path, bytes: bytes.length };
++	} catch (e) {
++		throw execFailure(e, d, "the file");
++	} finally {
++		d.done();
++	}
++}
+diff --git a/web/src/aurago/log.ts b/web/src/aurago/log.ts
+new file mode 100644
+index 0000000..a54c530
+--- /dev/null
++++ b/web/src/aurago/log.ts
+@@ -0,0 +1,67 @@
++// SPDX-License-Identifier: MIT
++// Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
++// AuraGo: the record of the AuraGo agent's requests to this Linux (bridge.ts fills it, AgentWindow.tsx shows
++// it): the last 50, newest first, each with the end of its output for display.
++import { useSyncExternalStore } from "react";
++import { createStore } from "../store.ts";
++
++export type EntryState = "running" | "ok" | "failed" | "refused";
++
++export interface Entry {
++	/** The server's request id (r<n>). */
++	id: string;
++	/** exec, read_file, write_file (anything else the server sends is refused and shown as it came). */
++	op: string;
++	/** The command or the path. */
++	summary: string;
++	asRoot: boolean;
++	/** Date.now() at the start. */
++	started: number;
++	state: EntryState;
++	/** exec: how it ended. */
++	exitCode: number | null;
++	signal: number | null;
++	timedOut: boolean;
++	/** The end of the output, for display (a file's size for read_file and write_file goes in `note`). */
++	stdoutTail: string;
++	stderrTail: string;
++	/** A short fact the window shows beside the state (a size). */
++	note: string;
++	/** The refusal or failure code (agent_off, not_running, bad_request, too_large, failed, cancelled), "" while none. */
++	error: string;
++	/** The English message that came with the code. */
++	errorDetail: string;
++}
++
++/** The most requests kept. */
++export const MAX_ENTRIES = 50;
++/** The longest tail of a stream kept for display, in characters. */
++export const TAIL_CHARS = 8192;
++
++const $ = createStore<{ entries: Entry[] }>({ entries: [] });
++
++export const entries = (): Entry[] => $.get().entries;
++
++/** The end of `s` for display. */
++export const tail = (s: string): string => (s.length > TAIL_CHARS ? s.slice(s.length - TAIL_CHARS) : s);
++
++/** A new request, on top; the oldest beyond MAX_ENTRIES go. */
++export function addEntry(e: Entry): void {
++	$.set((s) => ({ entries: [e, ...s.entries].slice(0, MAX_ENTRIES) }));
++}
++
++/** Change what is known of request `id` (no effect when it is not kept any more). */
++export function updateEntry(id: string, patch: Partial<Entry>): void {
++	$.set((s) => ({ entries: s.entries.map((e) => (e.id === id ? { ...e, ...patch } : e)) }));
++}
++
++/** The entries as the component reads them (re-renders on change). */
++export function useEntries(): Entry[] {
++	return useSyncExternalStore($.subscribe, () => $.get().entries);
++}
++
++/** A blank entry for request `id`. */
++export const newEntry = (id: string, op: string, summary: string, asRoot: boolean): Entry => ({
++	id, op, summary, asRoot, started: Date.now(), state: "running", exitCode: null, signal: null, timedOut: false,
++	stdoutTail: "", stderrTail: "", note: "", error: "", errorDetail: "",
++});
+diff --git a/web/src/aurago/strings.ts b/web/src/aurago/strings.ts
+new file mode 100644
+index 0000000..ee10c3c
+--- /dev/null
++++ b/web/src/aurago/strings.ts
+@@ -0,0 +1,116 @@
++// SPDX-License-Identifier: MIT
++// Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
++// AuraGo: the words of the page's AuraGo parts (the agent window and the AuraGo applet). The page has no
++// i18n of its own: the English defaults below are used until AuraGo's own translations arrive
++// (loadStrings(): the language AuraGo is set to, from /api/unkernel/status, then the `unkernel` area of
++// /api/i18n, keys `unkernel.<key>`); a failure keeps English. Every text the user sees in these parts goes
++// through t(). The sentences sent to the agent (the bridge's error messages) are English on purpose and do not.
++import { useSyncExternalStore } from "react";
++import { createStore } from "../store.ts";
++
++const EN = {
++	window_title: "AuraGo agent",
++	window_header: "Every request of the AuraGo agent appears here.",
++	window_empty: "No requests yet. When the AuraGo agent uses this Linux, you will see it here.",
++	applet_title: "AuraGo",
++	applet_item: "AuraGo agent: {state}",
++	state_connecting: "Connecting",
++	state_active: "Connected",
++	state_standby: "Standby",
++	state_off: "Off in AuraGo",
++	state_closed: "Disconnected",
++	state_blocked: "Blocked here",
++	switch_label: "Agent may control",
++	switch_note: "The AuraGo agent may run commands and read and write files in this Linux. You see every request in the agent window.",
++	standby_note: "A newer Linux page took over the agent. This page stays connected and waits.",
++	reason_off: "Agent access is off in AuraGo's settings.",
++	reason_network: "The agent's network requests are off in AuraGo while this Linux has internet, so the agent cannot use the Linux.",
++	reason_access: "AuraGo does not let the agent use this Linux here: this page has no login or session for AuraGo.",
++	open_window: "Open agent window",
++	op_exec: "Command",
++	op_read_file: "Read file",
++	op_write_file: "Write file",
++	st_running: "Running",
++	st_ok: "Done",
++	st_failed: "Failed",
++	st_refused: "Refused",
++	as_root: "as root",
++	exit_code: "Exit code {code}",
++	signal: "Signal {signal}",
++	timed_out: "Timed out",
++	bytes: "{n} bytes",
++	output: "Output",
++	errors: "Errors",
++	details: "Details",
++	nothing: "(nothing)",
++	err_agent_off: "Refused: the switch \"Agent may control\" is off.",
++	err_not_running: "Refused: the Linux is not running.",
++	err_bad_request: "Refused: the request is not valid.",
++	err_too_large: "The request or the file is too large.",
++	err_failed: "It did not work.",
++	err_cancelled: "Cancelled.",
++} as const;
++
++export type StringKey = keyof typeof EN;
++/** Every key with its English default (for the locale files: the `unkernel.<key>` entries of ui/lang/unkernel). */
++export const STRING_KEYS = Object.keys(EN) as StringKey[];
++
++let table: Partial<Record<StringKey, string>> = {};
++const $ = createStore({ version: 0 });
++
++/** The text for `key` in AuraGo's language (English until loaded), with {name} replaced by vars[name]. */
++export function t(key: StringKey, vars?: Record<string, string | number>): string {
++	const text = table[key] ?? EN[key];
++	return vars ? text.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m)) : text;
++}
++
++/** Re-renders the component when the translations arrive; call it where t() is used. */
++export function useStrings(): void {
++	useSyncExternalStore($.subscribe, () => $.get().version);
++}
++
++/** What /api/unkernel/status says about the agent for this page. */
++export interface AuraStatus {
++	lang: string;
++	/** The bridge would let this page in. */
++	agent: boolean;
++	/** "": none; off, network, login, session, token. */
++	reason: string;
++}
++
++/** AuraGo's status for the guest (null: unreachable or not JSON). */
++export async function fetchStatus(): Promise<AuraStatus | null> {
++	try {
++		const r = await fetch("/api/unkernel/status", { credentials: "include", cache: "no-store" });
++		if (!r.ok) return null;
++		const j = (await r.json()) as { lang?: unknown; agent?: unknown; agent_reason?: unknown };
++		return {
++			lang: typeof j.lang === "string" ? j.lang : "en",
++			agent: j.agent === true,
++			reason: typeof j.agent_reason === "string" ? j.agent_reason : "",
++		};
++	} catch {
++		return null;
++	}
++}
++
++/** Load AuraGo's translations (see the top of this file); returns the status it read (null: none). Never rejects. */
++export async function loadStrings(): Promise<AuraStatus | null> {
++	const status = await fetchStatus();
++	if (!status || status.lang === "en") return status;
++	try {
++		const r = await fetch(`/api/i18n?lang=${encodeURIComponent(status.lang)}&sections=unkernel`, { credentials: "include" });
++		if (!r.ok) return status;
++		const data = ((await r.json()) as { data?: Record<string, unknown> }).data ?? {};
++		const next: Partial<Record<StringKey, string>> = {};
++		for (const key of STRING_KEYS) {
++			const v = data[`unkernel.${key}`];
++			if (typeof v === "string" && v) next[key] = v;
++		}
++		table = next;
++		$.set((s) => ({ version: s.version + 1 }));
++	} catch {
++		// English stays.
++	}
++	return status;
++}
+diff --git a/web/src/boot.ts b/web/src/boot.ts
+index 05a9eb8..270a35e 100644
+--- a/web/src/boot.ts
++++ b/web/src/boot.ts
+@@ -39,6 +39,7 @@ import { KW } from "./kw.ts";
+ import { showcaseFromUrl, waitPort } from "./launcher.ts";
+ import { browserNet, browserNetSpec } from "./net.ts";
+ import { openCommand } from "./open.ts";
++import { startAuraGo } from "./aurago/bridge.ts";
+ import { store } from "./prefs.ts";
+ import { attachPreview, closePreview, openPreview, previewState, previewSupported, previewUrl } from "./preview.ts";
+ import { isRunning, isStopped, ui$ } from "./store.ts";
+@@ -2090,6 +2091,9 @@ export function start(): void {
+ 		});
+ 		for (const name of ["open", "xdg-open"])
+ 			vm.addCommand(name, openUrl, { timeout: 120000 }).catch((e: Error) => ui.hostLog(`[host] the guest's ${name}: ${e.message}`));
++		// AuraGo: the agent's bridge (aurago/bridge.ts): AuraGo's agent runs commands and moves files in this
++		// Linux through the page, while the user's switch "Agent may control" is on. vm.exited marks it stopped.
++		startAuraGo(vm, cfg);
+ 		checkReady();
+ 		const inst = local();
+ 		if (inst) {
+diff --git a/web/src/components/TopBar.tsx b/web/src/components/TopBar.tsx
+index c678655..8fbf8d3 100644
+--- a/web/src/components/TopBar.tsx
++++ b/web/src/components/TopBar.tsx
+@@ -75,6 +75,7 @@ import { useStore } from "../store.ts";
+ import { windowItems } from "../winmenu.tsx";
+ import { dockHides, useWm, type WmWindow } from "../wm.ts";
+ import type { AppletItemProps } from "./applets/Applet.tsx";
++import { AuraGoItem, AuraGoPanel } from "./applets/AuraGo.tsx";
+ import { BluetoothItem, BluetoothPanel } from "./applets/Bluetooth.tsx";
+ import { CpuItem, CpuPanel } from "./applets/Cpu.tsx";
+ import { DisplayItem, DisplayPanel } from "./applets/Display.tsx";
+@@ -174,6 +175,7 @@ const APPLETS: { id: string; Item: ComponentType<AppletItemProps>; Panel: Compon
+ 	{ id: "serial", Item: SerialItem, Panel: SerialPanel },
+ 	{ id: "usb", Item: UsbItem, Panel: UsbPanel },
+ 	{ id: "transfers", Item: TransfersItem, Panel: TransfersPanel },
++	{ id: "aurago", Item: AuraGoItem, Panel: AuraGoPanel },
+ ];
+ 
+ /** How long the mouse rests on an item, with no popover open, before its popover opens (ms). */
+diff --git a/web/src/components/applets/AuraGo.tsx b/web/src/components/applets/AuraGo.tsx
+new file mode 100644
+index 0000000..b7e562e
+--- /dev/null
++++ b/web/src/components/applets/AuraGo.tsx
+@@ -0,0 +1,71 @@
++// SPDX-License-Identifier: MIT
++// Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
++// AuraGo: the AuraGo applet (#tb-aurago, its panel #tb-aurago-panel): whether AuraGo's agent can use this Linux
++// (aurago/bridge.ts).
++// - The item: the agent's head, dim unless the agent is connected and allowed; amber when AuraGo does not give
++//   the agent this Linux (a reason) or the page is disconnected.
++// - The panel: the state as the pill (Connected, Standby, Off in AuraGo, Disconnected, Blocked here: the switch is
++//   off); the check box "Agent may control" (#tb-aurago-switch, kept in this browser; off refuses every request and
++//   stops what runs); a note for the reason AuraGo gives (the settings, the agent's network, the login), another
++//   for a page on standby; the footer: Open agent window (#tb-aurago-open).
++import { openAgentWindow, setAgentAllowed, useAura, type AuraView } from "../../aurago/bridge.ts";
++import { t, useStrings, type StringKey } from "../../aurago/strings.ts";
++import type { PopoverProps } from "../ControlCenter.tsx";
++import { AuraGoIcon } from "../icons.tsx";
++import { AppletButton, AppletNote, AppletPanel, AppletSection, ICON, type AppletItemProps, type AppletTone } from "./Applet.tsx";
++
++const ID = "aurago";
++
++const REASON: Record<string, StringKey> = {
++	off: "reason_off", network: "reason_network", login: "reason_access", session: "reason_access", token: "reason_access",
++};
++
++/** The applet's state: the pill's word and tone. */
++function summary(v: AuraView): { word: string; tone: AppletTone } {
++	if (v.connection === "off") return { word: t("state_off"), tone: "off" };
++	if (v.connection === "closed") return { word: t("state_closed"), tone: "warn" };
++	if (v.connection === "connecting") return { word: t("state_connecting"), tone: "pending" };
++	if (v.connection === "standby") return { word: t("state_standby"), tone: "pending" };
++	if (!v.agent) return { word: t("state_blocked"), tone: "off" };
++	return { word: t("state_active"), tone: v.reason ? "warn" : "ok" };
++}
++
++export function AuraGoItem(props: AppletItemProps) {
++	useStrings();
++	const v = useAura();
++	const s = summary(v);
++	return (
++		<AppletButton id={ID} title={t("applet_item", { state: s.word })} wide off={v.connection !== "active" || !v.agent} tone={s.tone} {...props}>
++			<AuraGoIcon size={ICON} />
++		</AppletButton>
++	);
++}
++
++export function AuraGoPanel(props: PopoverProps) {
++	useStrings();
++	const v = useAura();
++	const s = summary(v);
++	const reason = REASON[v.reason];
++	return (
++		<AppletPanel id={ID} title={t("applet_title")} icon={<AuraGoIcon size={16} />} state={s.word} tone={s.tone} width={340} {...props}
++			actions={(pick) => (
++				<button id="tb-aurago-open" type="button" data-autofocus="" className="btn btn-sm btn-primary my-1 pointer-coarse:h-9"
++					onClick={() => pick({ id: "tb-aurago-open", label: t("open_window"), run: () => openAgentWindow() })}>{t("open_window")}</button>
++			)}>
++			<AppletSection>
++				<label className="group flex cursor-pointer items-start gap-2 py-0.5 font-sans text-[12px] text-muted select-none hover:text-fg">
++					<input id="tb-aurago-switch" type="checkbox" checked={v.agent} onChange={(e) => setAgentAllowed(e.target.checked)} className="peer sr-only" />
++					<span aria-hidden="true" className="font-mono whitespace-pre peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
++						<span className="text-faint">[</span><span className={v.agent ? "text-ok" : ""}>{v.agent ? "x" : " "}</span><span className="text-faint">]</span>
++					</span>
++					<span>
++						<span className={v.agent ? "text-fg" : ""}>{t("switch_label")}</span>
++						<small className="block text-[11.5px] text-faint">{t("switch_note")}</small>
++					</span>
++				</label>
++				{reason && <div id="tb-aurago-reason"><AppletNote>{t(reason)}</AppletNote></div>}
++				{v.connection === "standby" && <div id="tb-aurago-standby"><AppletNote>{t("standby_note")}</AppletNote></div>}
++			</AppletSection>
++		</AppletPanel>
++	);
++}
+diff --git a/web/src/components/icons.tsx b/web/src/components/icons.tsx
+index 7418676..59f42b0 100644
+--- a/web/src/components/icons.tsx
++++ b/web/src/components/icons.tsx
+@@ -73,6 +73,8 @@ export const ChevronIcon = (p: P) => <Icon {...p}><path d="m9 6 6 6-6 6" /></Ico
+ export const CopyIcon = (p: P) => <Icon {...p}><rect x="8.5" y="8.5" width="12" height="12" rx="2" /><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3" /></Icon>;
+ /** A tick: done (a copy made). */
+ export const CheckIcon = (p: P) => <Icon {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></Icon>;
++/** AuraGo's agent: a small robot's head (the AuraGo applet and the agent window). */
++export const AuraGoIcon = (p: P) => <Icon {...p}><rect x="4.5" y="8" width="15" height="11.5" rx="3" /><path d="M12 8V5.2" /><circle cx="12" cy="3.9" r="1.2" /><path d="M9 13h.01M15 13h.01M9.5 16.5h5" /></Icon>;
+ /** Two arrows, one up and one down: what moves between the host and the guest (the Transfers applet). */
+ export const TransferIcon = ({ size = 14, ...p }: P) => <Icon size={size} {...p}><path d="M8 20V4M8 4 4.5 7.5M8 4l3.5 3.5M16 4v16M16 20l-3.5-3.5M16 20l3.5-3.5" /></Icon>;
+ /** The About triangle (filled). */
