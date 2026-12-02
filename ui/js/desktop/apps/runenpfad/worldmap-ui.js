@@ -59,7 +59,7 @@
         function renderEndless(profile) {
             const card = el('div', 'rp-shop-item');
             card.append(el('div', 'rp-shop-title', t('runenpfad.endless_title')));
-            card.append(el('p', 'rp-shop-desc', fill('runenpfad.endless_best', { floor: profile.endlessBestFloor })));
+            if (profile.endlessBestFloor > 0) card.append(el('p', 'rp-shop-desc', fill('runenpfad.endless_best', { floor: profile.endlessBestFloor })));
             const startBtn = el('button', 'rp-btn-primary', t('runenpfad.endless_start'));
             startBtn.type = 'button';
             startBtn.disabled = sceneLocked();

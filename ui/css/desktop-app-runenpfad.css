@@ -18,6 +18,9 @@
     --rp-fs-card: 13px;
     --rp-fs-num: 10px;
     --rp-track: 0.06em;
+    --rp-fs-body: 14px;           /* description and body copy of trade, shop, talk, craft, games and journal */
+    --rp-ok: #86efac;
+    --rp-bad: #fca5a5;
     position: relative;
     width: 100%;
     height: 100%;
@@ -339,6 +342,18 @@
     gap: 3px;
 }
 
+/* The hero switch asks for a second click: the longer text must not widen the bar. */
+.rp-app .rp-tablet[data-rp-btn="hero"] {
+    max-width: 15rem;
+    white-space: nowrap;
+}
+
+.rp-app .rp-tablet[data-rp-btn="hero"] .rp-btn-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* Hero switch waiting for its confirming second click. */
 .rp-app .rp-tablet.is-armed {
     color: var(--rp-gold);
@@ -384,6 +399,13 @@
     font-style: normal;
     line-height: 1;
     letter-spacing: 0;
+}
+
+.rp-app:is([lang="cs"], [lang="pl"], [lang="el"], [lang="hi"], [lang="ja"], [lang="zh"]) .rp-keycap {
+    font-family: var(--rp-ui);
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 4px;
 }
 
 .rp-keycap-sym {
@@ -571,6 +593,8 @@
     top: 50%;
     transform: translate(-50%, -50%);
     width: min(35rem, calc(100% - 28px));
+    max-height: calc(100% - 28px);
+    overflow-y: auto;
     padding: 20px 22px 18px;
     text-align: center;
     z-index: 4;
@@ -701,8 +725,18 @@
     margin-top: 12px;
 }
 
+/* Round cards: the primary action takes the full row, the others share the next one (three after four buttons, two after three). */
+.rp-card .rp-row-actions {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
 .rp-card .rp-row-actions > button {
-    flex: 1 1 0;
+    grid-column: span 2;
+}
+
+.rp-card .rp-row-actions > :first-child:nth-last-child(3) ~ button {
+    grid-column: span 3;
 }
 
 .rp-card .rp-row-actions > :first-child {
@@ -965,7 +999,7 @@
 
 .rp-shop-desc {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--rp-fs-body);
     color: var(--rp-parch-dim);
 }
 
@@ -984,6 +1018,7 @@
     right: 10px;
     bottom: 10px;
     justify-content: space-between;
+    flex-wrap: wrap;
     align-items: flex-end;
     gap: 8px;
     pointer-events: none;
@@ -996,6 +1031,7 @@
 
 .rp-touch-group {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     pointer-events: auto;
 }
@@ -1454,7 +1490,7 @@
     background: rgba(0, 0, 0, 0.4);
     border-left: 3px solid var(--rp-gold-soft);
     color: var(--rp-gold);
-    font-size: 13.5px;
+    font-size: var(--rp-fs-body);
     overflow-wrap: anywhere;
 }
 
@@ -1485,7 +1521,7 @@
     min-height: 34px;
     padding: 6px 10px;
     text-align: left;
-    font-size: 13.5px;
+    font-size: var(--rp-fs-body);
     line-height: 1.25;
 }
 
@@ -1590,13 +1626,13 @@
 
 .rp-trade-name {
     color: var(--rp-gold);
-    font-size: 13.5px;
+    font-size: var(--rp-fs-body);
     overflow-wrap: anywhere;
 }
 
 .rp-trade-desc {
     color: var(--rp-parch-dim);
-    font-size: 12px;
+    font-size: var(--rp-fs-body);
     line-height: 1.3;
     overflow-wrap: anywhere;
 }
@@ -1620,11 +1656,11 @@
 }
 
 .rp-trade-delta.is-up {
-    color: #fca5a5;
+    color: var(--rp-bad);
 }
 
 .rp-trade-delta.is-down {
-    color: #86efac;
+    color: var(--rp-ok);
 }
 
 .rp-trade-stock {
@@ -1632,7 +1668,7 @@
 }
 
 .rp-trade-note {
-    color: #fca5a5;
+    color: var(--rp-bad);
     font-size: 12px;
     overflow-wrap: anywhere;
 }
@@ -1660,16 +1696,16 @@
     min-width: 0;
     min-height: 1.4em;
     margin: 0;
-    font-size: 13px;
+    font-size: var(--rp-fs-body);
     overflow-wrap: anywhere;
 }
 
 .rp-trade-msg.is-ok {
-    color: #86efac;
+    color: var(--rp-ok);
 }
 
 .rp-trade-msg.is-bad {
-    color: #fca5a5;
+    color: var(--rp-bad);
 }
 
 .rp-app .rp-trade-back {
@@ -1725,7 +1761,7 @@
 }
 
 .rp-app.rp-narrow .rp-talk-text {
-    font-size: 14px;
+    font-size: var(--rp-fs-body);
 }
 
 .rp-app.rp-narrow .rp-talk-choices {
@@ -1898,23 +1934,37 @@
     transform: rotate(45deg) scale(1.3);
 }
 
+/* The overlay may sit on the page body (outside .rp-app), so the bronze tablet look repeats its tokens with fallbacks. */
 .rp-cut-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     min-width: 44px;
     min-height: 40px;
-    padding: 8px 18px;
-    border: 2px solid var(--rp-bronze-hi, #b8935a);
-    border-radius: 6px;
-    background: linear-gradient(#3a2c1d, #1d150e);
+    padding: 6px 14px;
+    border: 2px solid var(--rp-stone-2, #15100b);
+    border-top-color: var(--rp-bronze-hi, #b8935a);
+    border-left-color: var(--rp-bronze, #8a6a3a);
+    border-bottom-color: var(--rp-ink, #0b0805);
+    border-radius: 3px;
+    background: linear-gradient(180deg, #4a3a28 0%, #2e2318 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 225, 160, 0.22), 0 2px 0 var(--rp-ink, #0b0805);
     color: var(--rp-parch, #f3e3c0);
-    font: inherit;
-    font-size: 14px;
+    font: 600 14px/1.2 var(--rp-ui, system-ui, sans-serif);
     cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    transition: filter 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
 .rp-cut-btn:hover {
-    border-color: var(--rp-gold, #ffd56b);
+    filter: brightness(1.18);
+    border-top-color: var(--rp-gold-soft, #e8c271);
     color: #fff;
+}
+
+.rp-cut-btn .rp-keycap {
+    font-family: var(--rp-px, 'Press Start 2P', ui-monospace, monospace);
+    color: var(--rp-gold, #ffd56b);
 }
 
 .rp-cut-btn:focus-visible {
@@ -1923,15 +1973,13 @@
 }
 
 .rp-cut-next {
-    border-color: var(--rp-gold, #ffd56b);
+    border-top-color: var(--rp-gold, #ffd56b);
     color: var(--rp-gold, #ffd56b);
 }
 
 .rp-cut-skip {
     min-height: 36px;
-    padding: 6px 12px;
-    border-color: rgba(255, 255, 255, 0.3);
-    background: rgba(0, 0, 0, 0.5);
+    padding: 4px 11px;
     font-size: 13px;
 }
 
@@ -2198,7 +2246,7 @@
 .rp-games-offer-text {
     flex: 1 1 220px;
     min-width: 0;
-    font-size: 14px;
+    font-size: var(--rp-fs-body);
     overflow-wrap: anywhere;
 }
 
@@ -2288,7 +2336,7 @@
 
 .rp-journal-text {
     margin: 0 0 8px;
-    font-size: 14px;
+    font-size: var(--rp-fs-body);
     line-height: 1.5;
     color: var(--rp-parch);
     overflow-wrap: anywhere;
@@ -2341,12 +2389,12 @@
 }
 
 .rp-craft-preview.is-ok {
-    border-left-color: #86efac;
+    border-left-color: var(--rp-ok);
     background: rgba(40, 90, 50, 0.28);
 }
 
 .rp-craft-preview.is-bad {
-    border-left-color: #fca5a5;
+    border-left-color: var(--rp-bad);
 }
 
 .rp-craft-meal {
@@ -2357,7 +2405,7 @@
 
 .rp-craft-desc {
     color: var(--rp-parch);
-    font-size: 13.5px;
+    font-size: var(--rp-fs-body);
     line-height: 1.4;
     overflow-wrap: anywhere;
 }
@@ -2367,18 +2415,18 @@
 }
 
 .rp-craft-job.is-done {
-    border-color: #86efac;
+    border-color: var(--rp-ok);
     opacity: 0.8;
 }
 
 .rp-craft-need {
     flex: 1 1 auto;
-    color: #fca5a5;
+    color: var(--rp-bad);
     font-size: 12.5px;
 }
 
 .rp-craft-need.is-have {
-    color: #86efac;
+    color: var(--rp-ok);
 }
 
 .rp-games-canvas.rp-craft-meter {
@@ -2402,5 +2450,19 @@
     .rp-craft-preview,
     .rp-craft-forge-list .rp-games-offer {
         transition: none;
+    }
+}
+
+/* ---- touch screens: every button is at least 40 px tall ---- */
+@media (pointer: coarse) {
+    .rp-app button,
+    .rp-app .rp-talk-choice,
+    .rp-cut-btn,
+    .rp-cut-skip {
+        min-height: 40px;
+    }
+
+    .rp-app .rp-touch-btn {
+        min-height: 48px;
     }
 }

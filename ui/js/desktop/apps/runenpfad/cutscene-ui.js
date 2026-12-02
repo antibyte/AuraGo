@@ -17,11 +17,19 @@
         return n;
     }
 
+    // A button with its label and a key cap (Enter, Esc), the way the HUD buttons look.
+    function keyButton(cls, label, cap) {
+        const b = el('button', cls);
+        b.append(el('span', 'rp-btn-label', label), el('kbd', 'rp-keycap', cap));
+        return b;
+    }
+
     function create(options) {
         const opt = options || {};
         const host = opt.host || null;
         const t = typeof opt.t === 'function' ? opt.t : function (k) { return k; };
         const perf = root.performance;
+        function tKey(id, fallback) { const w = t('runenpfad.key.' + id); return w && w !== 'runenpfad.key.' + id ? w : fallback; }
 
         let disposed = false;
         let open = false;
@@ -269,7 +277,7 @@
             canvas.setAttribute('aria-hidden', 'true');
             const top = el('div', 'rp-cut-top');
             titleEl = el('span', 'rp-cut-title');
-            skipBtn = el('button', 'rp-cut-btn rp-cut-skip', t('runenpfad.cut.skip'));
+            skipBtn = keyButton('rp-cut-btn rp-cut-skip', t('runenpfad.cut.skip'), 'Esc');
             skipBtn.type = 'button';
             top.append(titleEl, skipBtn);
             const sub = el('div', 'rp-cut-sub');
@@ -284,7 +292,7 @@
             const bar = el('div', 'rp-cut-bar');
             pipsEl = el('span', 'rp-cut-pips');
             pipsEl.setAttribute('role', 'img');
-            nextBtn = el('button', 'rp-cut-btn rp-cut-next', t('runenpfad.cut.next'));
+            nextBtn = keyButton('rp-cut-btn rp-cut-next', t('runenpfad.cut.next'), tKey('enter', 'Enter'));
             nextBtn.type = 'button';
             bar.append(pipsEl, nextBtn);
             sub.append(text, bar);

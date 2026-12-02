@@ -78,13 +78,17 @@
         const restEl = el('span', 'rp-talk-rest');
         restEl.setAttribute('aria-hidden', 'true');
         text.append(shownEl, restEl);
+        // The typewriter text is for the eyes; screen readers get the whole line at once from this polite live region.
+        text.setAttribute('aria-hidden', 'true');
+        const live = el('p', 'rp-sr');
+        live.setAttribute('aria-live', 'polite');
         const tipEl = el('p', 'rp-talk-tip');
         tipEl.hidden = true;
         const choices = el('ol', 'rp-talk-choices');
 
         const trade = el('div', 'rp-trade');
         trade.hidden = true;
-        main.append(plate, text, tipEl, choices, trade);
+        main.append(plate, text, live, tipEl, choices, trade);
         panel.append(portrait, main);
         rootEl.append(panel);
 
@@ -198,7 +202,7 @@
             shownCount = -1;
             typedAt = perf.now();
             lastBlip = 0;
-            text.setAttribute('aria-label', full);
+            live.textContent = full;
             setTyped(reduced() ? chars.length : 0);
         }
 
@@ -263,6 +267,18 @@
             });
             focusIdx = 0;
             setFocus(0);
+            focusReal();
+        }
+
+        // Real focus goes to the first enabled choice when a panel opens (the key handling stays with the shell).
+        function focusReal() {
+            const list = focusables();
+            for (let i = 0; i < list.length; i++) {
+                if (list[i].disabled) continue;
+                setFocus(i);
+                if (typeof list[i].focus === 'function') list[i].focus({ preventScroll: true });
+                return;
+            }
         }
 
         function activate(i) {
@@ -474,6 +490,8 @@
                 startText('');
                 focusIdx = 0;
                 renderTrade(v, sim);
+                const first = trade.querySelector('.rp-trade-buy:not(:disabled)') || trade.querySelector('.rp-trade-back');
+                if (first && typeof first.focus === 'function') first.focus({ preventScroll: true });
             } else {
                 renderTalk(v);
             }

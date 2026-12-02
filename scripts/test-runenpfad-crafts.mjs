@@ -53,7 +53,7 @@ class Node {
     get offsetWidth() { return 1; }
     getContext() { return this.tag === 'canvas' ? (this.ctx || (this.ctx = stubCtx())) : null; }
     all(out) { out = out || []; this.children.forEach((c) => { out.push(c); c.all(out); }); return out; }
-    querySelectorAll() { return this.all().filter((n) => n.tag === 'button' && !n.disabled); }
+    querySelectorAll(sel) { return this.all().filter((n) => n.tag === 'button' && (String(sel).includes('data-rp-key') ? n.dataset.rpKey : !n.disabled)); }
 }
 sandbox.document = { createElement: (tag) => new Node(tag) };
 vm.createContext(sandbox);
@@ -570,6 +570,26 @@ check('the cook window opens, picks two ingredients by key and cooks', () => {
     assert.equal(ui.handleKey(key('Escape')), true);
     assert.equal(ui.isOpen(), false);
     assert.ok(log.flushes > 0, 'the story was saved on close');
+});
+
+check('a digit presses the button that shows it; a disabled button does nothing', () => {
+    const { ui } = makeUi();
+    const sim = hubSim();
+    ['ham', 'honey'].forEach((id) => Npcs.addItem(sim, id, 1));
+    ui.request('cook', { sim });
+    clock += 400;
+    // the grid numbers all four buttons (turnip, ham, frostberry, honey); turnip and frostberry are disabled
+    const caps = ui.root.all().filter((b) => b.tag === 'button' && b.dataset.rpIngredient).map((b) => b.keyLabel + ':' + b.dataset.rpIngredient + ':' + b.disabled);
+    same(caps, ['1:turnip:true', '2:ham:false', '3:frostberry:true', '4:honey:false']);
+    ui.handleKey(key('Digit1'));
+    ui.handleKey(key('Digit3'));
+    assert.equal(ui.root.all().filter((b) => b.className.includes('is-on')).length, 0, 'digits on disabled buttons pick nothing');
+    ui.handleKey(key('Digit4'));
+    const on = ui.root.all().filter((b) => b.className.includes('is-on')).map((b) => b.dataset.rpIngredient);
+    same(on, ['honey']);
+    ui.handleKey(key('Digit2'));
+    same(ui.root.all().filter((b) => b.className.includes('is-on')).map((b) => b.dataset.rpIngredient).sort(), ['ham', 'honey']);
+    ui.close();
 });
 
 check('the forge window: pick a job, Space strikes, three good strikes forge the shield', () => {

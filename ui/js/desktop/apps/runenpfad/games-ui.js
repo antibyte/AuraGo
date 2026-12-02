@@ -65,6 +65,12 @@
         // ---- focus ----
         function focusables() { return Array.prototype.slice.call(body.querySelectorAll('button:not(:disabled)')); }
 
+        function keyed(digit) {
+            const all = Array.prototype.slice.call(body.querySelectorAll('button[data-rp-key]'));
+            for (let i = 0; i < all.length; i++) if (all[i].dataset.rpKey === digit) return all[i];
+            return null;
+        }
+
         function setFocus(i) {
             const list = focusables();
             if (!list.length) return;
@@ -77,6 +83,7 @@
             const b = el('button', 'rp-btn rp-talk-choice ' + className);
             b.type = 'button';
             hud.setButton(b, label, key);
+            if (key) b.dataset.rpKey = key;
             b.addEventListener('click', function () { fn(); });
             b.addEventListener('pointerenter', function () { const k = focusables().indexOf(b); if (k >= 0) setFocus(k); });
             b.addEventListener('focus', function () { const k = focusables().indexOf(b); if (k >= 0 && k !== focusIdx) setFocus(k); }); // the gamepad walks real focus
@@ -124,6 +131,16 @@
         }
 
         let canvas = null;
+        let diceLine = null;
+        // A round in progress cannot be left: say so (title on the greyed button, and this line when Esc is pressed).
+        function leaveLocked() {
+            if (typeof o.cue === 'function') o.cue('ui_deny');
+            if (diceLine) {
+                diceLine.textContent = t('runenpfad.dice.leave_locked');
+                diceLine.classList.add('is-bad');
+            }
+        }
+
         function paintDice() {
             if (!canvas || !game) return;
             const cx = canvas.getContext ? canvas.getContext('2d') : null;
@@ -186,6 +203,7 @@
             const status = diceStatus();
             const line = el('p', 'rp-trade-msg rp-games-status' + status.cls, status.text);
             line.setAttribute('role', 'status');
+            diceLine = line;
             body.append(canvas, line, choices);
             let n = 0;
             if (game.phase === 'stake') {
@@ -210,6 +228,7 @@
             }
             const leave = btn(choices, 'rp-games-leave', t('runenpfad.dice.leave'), 'Esc', function () { close(); });
             leave.disabled = game.phase === 'rolled'; // an open round must be played out
+            if (leave.disabled) leave.title = t('runenpfad.dice.leave_locked');
             paintDice();
         }
 
@@ -264,6 +283,7 @@
         function render() {
             body.replaceChildren();
             canvas = null;
+            diceLine = null;
             if (!open || !sim) return;
             rootEl.dataset.rpGames = mode;
             const craft = (mode === 'cook' || mode === 'forge') && root.RunenpfadCraftsUi;
@@ -275,6 +295,8 @@
                 });
             } else if (mode === 'dice' && game) renderDice(); else renderBoard();
             setFocus(Math.min(focusIdx, Math.max(0, focusables().length - 1)));
+            const cur = focusables()[focusIdx]; // real focus follows the first enabled choice
+            if (cur && typeof cur.focus === 'function') cur.focus({ preventScroll: true });
         }
 
         function show(kind, theSim, state) {
@@ -364,12 +386,14 @@
             }
             if (perf.now() - openedAt < GUARD_MS) return true;
             if (code === 'Escape') {
-                close();
+                if (game && game.phase === 'rolled') leaveLocked();
+                else close();
                 return true;
             }
-            const list = focusables();
-            const target = go ? list[focusIdx] : list[Number(digit[1]) - 1];
-            if (target) target.click();
+            // A digit presses the button whose keycap shows that digit; a disabled one does nothing but answers with a soft no.
+            const target = go ? focusables()[focusIdx] : keyed(digit[1]);
+            if (target && !target.disabled) target.click();
+            else if (target && typeof o.cue === 'function') o.cue('ui_deny');
             return true;
         }
 

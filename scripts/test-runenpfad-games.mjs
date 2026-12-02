@@ -36,7 +36,7 @@ class Node {
     get offsetWidth() { return 1; }
     getContext() { return null; }
     all(out) { out = out || []; this.children.forEach((c) => { out.push(c); c.all(out); }); return out; }
-    querySelectorAll(sel) { return this.all().filter((n) => n.tag === 'button' && !n.disabled); }
+    querySelectorAll(sel) { return this.all().filter((n) => n.tag === 'button' && (String(sel).includes('data-rp-key') ? n.dataset.rpKey : !n.disabled)); }
 }
 sandbox.document = { createElement: (tag) => new Node(tag) };
 vm.createContext(sandbox);
@@ -371,6 +371,23 @@ check('an open dice round cannot be left; a forced close loses the stake once', 
     assert.equal(sim.profile.coins, 95);
     assert.equal(sim.stage.dicePurse.gambler, 65);
     assert.ok(log.emitted.some((e) => e.type === 'dice_end' && e.detail.result === 'lose'));
+});
+
+check('Esc during an open round says why the table cannot be left', () => {
+    const { ui, log } = makeUi();
+    const sim = newSim(findSeed('win', 'gambler'));
+    sim.profile.coins = 100;
+    ui.request('dice:gambler', { sim });
+    clock += 400;
+    ui.handleKey(key('Digit1'));
+    ui.root.querySelectorAll('button').find((b) => b.textContent === 'runenpfad.dice.roll').click();
+    const leave = ui.root.all().find((b) => b.className.includes('rp-games-leave'));
+    assert.equal(leave.title, 'runenpfad.dice.leave_locked', 'the greyed button carries the hint');
+    ui.handleKey(key('Escape'));
+    assert.ok(log.cues.includes('ui_deny'));
+    assert.ok(ui.root.textContent.includes('runenpfad.dice.leave_locked'), 'the status line shows it');
+    assert.equal(ui.isOpen(), true);
+    ui.reset();
 });
 
 check('abandon only acts in phase rolled and only once', () => {

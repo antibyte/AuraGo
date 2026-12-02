@@ -13,6 +13,8 @@
     };
     const GEM_KINDS = ['gem_red', 'gem_blue', 'gem_green'];
     const HINT_MS = 6000;
+    const KEY_WORDS = { Space: 'space', Enter: 'enter', Shift: 'shift', Pad: 'pad' };
+    const TITLE_STEPS = [0.92, 0.84, 0.75];
 
     function create(o) {
         const el = o.el;
@@ -28,6 +30,8 @@
         let sheets = null;
         let hintTimer = 0;
         let heartCount = -1;
+        let hintInside = false;
+        let titleWatch = null;
         let atlas = null;
         let runeKind = '';
         let runeShownAt = 0;
@@ -171,8 +175,53 @@
             if (sheets) icons.forEach(paintIcon);
         }
 
-        // Arrow symbols are too small in the pixel font, so they use the UI font.
+        // Space, Enter, Shift and Pad are words and come translated; letters and arrows stay as they are.
         function keycap(text) {
+            const word = KEY_WORDS[text];
+            let shown = text;
+            if (word) {
+                const w = t('runenpfad.key.' + word);
+                if (w && w !== 'runenpfad.key.' + word) shown = w;
+            }
+            return rawKeycap(shown);
+        }
+
+        // After a dialog closes the focus goes back to what opened it (or the fallback): `remember()` before showModal.
+        function focusReturn(dialog, fallback) {
+            let from = null;
+            dialog.addEventListener('close', function () {
+                const back = from && from.isConnected && !from.disabled && !from.hidden ? from : fallback;
+                from = null;
+                if (back && typeof back.focus === 'function') back.focus({ preventScroll: true });
+            });
+            return function remember() {
+                const a = root.document.activeElement;
+                from = a && a !== root.document.body && fallback && fallback.contains(a) ? a : null;
+            };
+        }
+
+        // The stage title shrinks in steps down to 75 % before the ellipsis takes over; the full text stays in the tooltip.
+        function fitTitle() {
+            stageTitle.style.fontSize = '';
+            for (let i = 0; i < TITLE_STEPS.length && stageTitle.scrollWidth > stageTitle.clientWidth + 1 && stageTitle.clientWidth > 0; i++) {
+                stageTitle.style.fontSize = 'calc(var(--rp-fs-hud) * ' + TITLE_STEPS[i] + ')';
+            }
+        }
+
+        function setTitle(text) {
+            if (stageTitle.__rpText === String(text)) return;
+            setText(stageTitle, text);
+            stageTitle.title = String(text);
+            fitTitle();
+        }
+
+        function paintHint(inside) {
+            hintInside = inside;
+            setText(controlsHint, t(inside ? 'runenpfad.hint_inside' : 'runenpfad.controls'));
+        }
+
+        // Arrow symbols are too small in the pixel font, so they use the UI font.
+        function rawKeycap(text) {
             return el('kbd', 'rp-keycap' + (/^[\u2190-\u2193]$/.test(text) ? ' rp-keycap-sym' : ''), text);
         }
 
@@ -206,13 +255,18 @@
         const healBtn = el('button', 'rp-btn rp-tablet rp-heal');
         healBtn.type = 'button';
         const healCount = el('span', 'rp-num');
-        healBtn.append(icon('potion', 16), healCount);
+        healBtn.append(icon('potion', 16), healCount, keycap('Q'));
         left.append(heartsRow, healBtn);
 
         const brand = el('div', 'rp-brand');
         const stageTitle = el('span', 'rp-stage-title');
         const subTitle = el('span', 'rp-sub-title');
         brand.append(stageTitle, subTitle);
+        // A resized window changes the room for the title: fit it again.
+        if (typeof root.ResizeObserver === 'function') {
+            titleWatch = new root.ResizeObserver(function () { fitTitle(); });
+            titleWatch.observe(brand);
+        }
 
         const stats = el('div', 'rp-stats');
         const coins = chip('coin');
@@ -287,6 +341,8 @@
         const bossHpText = el('span', 'rp-num');
         bossLabel.append(bossName, bossHpText);
         const bossBar = el('div', 'rp-boss-bar');
+        bossBar.setAttribute('role', 'progressbar');
+        bossBar.setAttribute('aria-valuemin', '0');
         const bossFill = el('div', 'rp-boss-fill');
         bossBar.append(bossFill);
         bossWrap.append(bossLabel, bossBar);
@@ -301,13 +357,15 @@
         bossCard.append(bossCardName, bossCardSub);
 
         function paintTalkMark(on) {
-            talkMark.hidden = !on;
-            if (!on || talkMark.firstChild || !atlas || !root.RunenpfadArt.has(atlas, 'ui-npc-icons.talk')) return;
+            // Without the atlas icon the empty box stays hidden.
+            const ready = !!(on && atlas && root.RunenpfadArt.has(atlas, 'ui-npc-icons.talk'));
+            talkMark.hidden = !ready;
+            if (!ready || talkMark.firstChild) return;
             const canvas = el('canvas', 'rp-notice-canvas');
             canvas.width = 56;
             canvas.height = 56;
             const cx = canvas.getContext('2d');
-            if (!cx) return;
+            if (!cx) { talkMark.hidden = true; return; }
             root.RunenpfadArt.draw(cx, atlas, 'ui-npc-icons.talk', 0, 28, 28, { height: 52 });
             talkMark.append(canvas);
         }
@@ -318,7 +376,9 @@
             setButton(pauseBtn, t('runenpfad.btn_pause'), 'P');
             healBtn.title = t('runenpfad.hud_heal') + ' (Q)';
             healBtn.setAttribute('aria-label', t('runenpfad.hud_heal'));
-            controlsHint.textContent = t('runenpfad.controls');
+            controlsHint.__rpText = undefined;
+            paintHint(hintInside);
+            fitTitle();
             coins.box.title = t('runenpfad.hud_coins');
             gemsChip.title = t('runenpfad.hud_gems');
             starsChip.box.title = t('runenpfad.hud_stars');
@@ -344,18 +404,19 @@
             const place = sim.interior && Pl ? Pl.placeOf(sim) : null;
             if (place) {
                 // Inside a building: the place name; the world name stays as the sub title.
-                setText(stageTitle, t(place.nameKey));
+                setTitle(t(place.nameKey));
                 setText(subTitle, t(stage.world.nameKey));
             } else if (stage.hub) {
-                setText(stageTitle, t(stage.nameKey));
+                setTitle(t(stage.nameKey));
                 setText(subTitle, t(stage.world.nameKey));
             } else if (sim.mode === 'endless') {
-                setText(stageTitle, t('runenpfad.endless_title'));
+                setTitle(t('runenpfad.endless_title'));
                 setText(subTitle, fill('runenpfad.endless_stage', { floor: sim.endlessFloor }) + ' \u00b7 ' + t(stage.world.nameKey));
             } else {
-                setText(stageTitle, fill('runenpfad.hud_level', { world: stage.worldIndex + 1, stage: stage.stageInWorld, name: t(stage.nameKey) }));
+                setTitle(fill('runenpfad.hud_level', { world: stage.worldIndex + 1, stage: stage.stageInWorld, name: t(stage.nameKey) }));
                 setText(subTitle, t(stage.world.nameKey));
             }
+            if (!!sim.interior !== hintInside) paintHint(!!sim.interior);
             if (heartCount !== p.maxHp) buildHearts(p.maxHp);
             Array.prototype.forEach.call(heartsRow.children, function (h, i) { h.classList.toggle('is-empty', i >= p.hp); });
             heartsRow.classList.toggle('is-low', p.hp <= 1 && sim.state === 'playing');
@@ -432,6 +493,9 @@
                 setText(bossName, t(boss.def.bossNameKey || stage.nameKey));
                 setText(bossHpText, boss.hp + ' / ' + boss.maxHp);
                 bossFill.style.width = Math.max(0, Math.min(100, Math.round((boss.hp / boss.maxHp) * 100))) + '%';
+                bossBar.setAttribute('aria-label', t(boss.def.bossNameKey || stage.nameKey));
+                bossBar.setAttribute('aria-valuemax', String(boss.maxHp));
+                bossBar.setAttribute('aria-valuenow', String(Math.max(0, boss.hp)));
             }
             return bossOn;
         }
@@ -668,6 +732,7 @@
                 const b = el('button', 'rp-touch-btn', spec.text);
                 b.type = 'button';
                 b.dataset.rpKey = spec.key;
+                b.setAttribute('aria-label', spec.key === 'ArrowUp' ? t('runenpfad.touch_up') : spec.key === 'ArrowDown' ? t('runenpfad.touch_down') : spec.text);
                 b.addEventListener('pointerdown', function (ev) {
                     ev.preventDefault();
                     s.unlock();
@@ -684,6 +749,7 @@
 
         function dispose() {
             root.clearTimeout(hintTimer);
+            if (titleWatch) titleWatch.disconnect();
             root.clearTimeout(heartsRow.__rpShake2);
             cancelWin();
         }
@@ -691,7 +757,7 @@
         return {
             root: rootEl, bossCard: bossCard,
             heroBtn: heroBtn, levelsBtn: levelsBtn, shopBtn: shopBtn, soundBtn: soundBtn, pauseBtn: pauseBtn, healBtn: healBtn,
-            icon: icon, keycap: keycap, setButton: setButton, setSheets: setSheets, setArt: setArt, setText: setText,
+            icon: icon, keycap: keycap, focusReturn: focusReturn, setButton: setButton, setSheets: setSheets, setArt: setArt, setText: setText,
             paint: paint, paintCopy: paintCopy, paintStars: paintStars, paintPlaques: paintPlaques,
             paintWinSummary: paintWinSummary, paintLegend: paintLegend, pips: pips, formatTime: formatTime,
             showHint: showHint, paintTouch: paintTouch, dispose: dispose, createPause: createPause, onEvents: onEvents, cancelWin: cancelWin,

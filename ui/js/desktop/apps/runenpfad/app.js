@@ -128,6 +128,7 @@
 
         const stageWrap = el('div', 'rp-stage');
         const canvas = el('canvas', 'rp-canvas');
+        canvas.setAttribute('aria-hidden', 'true'); // the HUD carries the information
         stageWrap.append(canvas);
 
         const hud = root.RunenpfadHud.create({
@@ -233,6 +234,10 @@
         shell.append(stageWrap, hud.root, hud.bossCard, touch, loadingCard, errorCard, winCard, loseCard, pauseDialog, levelsDialog, shopDialog);
         if (talk) shell.append(talk.root);
         if (games) shell.append(games.root);
+        // Closing the map, the workshop or the pause dialog hands the focus back to what opened it.
+        const keepLevelsFocus = hud.focusReturn(levelsDialog, shell);
+        const keepShopFocus = hud.focusReturn(shopDialog, shell);
+        const keepPauseFocus = hud.focusReturn(pauseDialog, shell);
         host.replaceChildren(shell);
 
         // Gamepad (gamepad.js): the pad feeds real key events into the shell; open dialogs get focus navigation instead.
@@ -543,6 +548,7 @@
             disarmHero();
             if (typeof view === 'number') wm.setView(view); // (click handlers pass an event as the first argument)
             wm.render();
+            keepLevelsFocus();
             levelsDialog.showModal();
             syncAudioActive();
             wm.focusFirst();
@@ -551,6 +557,7 @@
         function openShop() {
             flushStory();
             renderShopModal();
+            keepShopFocus();
             shopDialog.showModal();
             syncAudioActive();
         }
@@ -563,6 +570,7 @@
             restartBtn.disabled = resetBtn.disabled = stageLocked();
             restartBtn.title = resetBtn.title = stageLocked() ? lockedText() : '';
             paintStaticCopy();
+            keepPauseFocus();
             pauseDialog.showModal();
             cue('ui_pause');
             syncAudioActive();
@@ -768,7 +776,8 @@
         }
 
         function onKeyUp(ev) {
-            if (cardKind && ev.code === 'Space') ev.preventDefault(); // no synthetic click on the focused card button
+            // no synthetic click on the focused card, dialogue or games button (their keys are handled above)
+            if ((cardKind || gamesOpen() || shell.dataset.rpEncounter === 'dialogue') && ev.code === 'Space') ev.preventDefault();
             keyState[ev.code] = false;
         }
 
@@ -777,6 +786,7 @@
             if (!heroArmed) return;
             heroArmed = '';
             heroBtn.__rpHero = null; // the HUD repaints the hero label on its next pass
+            heroBtn.title = '';
             heroBtn.classList.remove('is-armed');
         }
 
@@ -788,6 +798,7 @@
                 disarmHero();
                 heroArmed = heroId;
                 hud.setButton(heroBtn, t('runenpfad.hero_switch_confirm'));
+                heroBtn.title = t('runenpfad.hero_switch_confirm');
                 heroBtn.classList.add('is-armed');
                 heroArmTimer = root.setTimeout(function () {
                     disarmHero();
