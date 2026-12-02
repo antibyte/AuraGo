@@ -125,7 +125,8 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		name = "index.html"
 	}
 	if name == "vm" || strings.HasPrefix(name, "vm/") {
-		writePreviewFallback(w)
+		// The guest preview is off (design §12): a page a guest serves would run as AuraGo itself.
+		writeText(w, http.StatusNotFound, "The guest preview is switched off in AuraGo.")
 		return
 	}
 	if !fs.ValidPath(name) {
@@ -197,23 +198,4 @@ func writeText(w http.ResponseWriter, status int, msg string) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	_, _ = io.WriteString(w, msg+"\n")
-}
-
-const previewFallback = `<!doctype html>
-<html lang="en"><meta charset="utf-8"><title>Guest preview</title>
-<body style="font:15px/1.5 system-ui,sans-serif;margin:2rem;max-width:42rem">
-<h1 style="font-size:1.2rem">The guest preview needs the page's service worker</h1>
-<p>Guest previews under /unkernel/vm/ are answered by the unkernel page's service worker in the browser that runs the
-Linux. It is not active here: open <a href="/unkernel/">the Linux page</a>, start the Linux and open the preview from
-it. Service workers need HTTPS or localhost.</p>
-</body></html>
-`
-
-// writePreviewFallback answers /unkernel/vm/…: those requests belong to the page's service worker (scope
-// /unkernel/vm/); the server only sees them when that worker is not active.
-func writePreviewFallback(w http.ResponseWriter) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(http.StatusServiceUnavailable)
-	_, _ = io.WriteString(w, previewFallback)
 }

@@ -144,7 +144,7 @@ func TestSwitchMethodsAndPaths(t *testing.T) {
 	}{
 		{http.MethodGet, "/unkernel/LICENSE", http.StatusOK, "text/plain; charset=utf-8", "GPL-2.0"},
 		{http.MethodGet, "/unkernel/vm-sw.js", http.StatusOK, "text/javascript; charset=utf-8", "addEventListener"},
-		{http.MethodGet, "/unkernel/vm/0a1b2c/8000/", http.StatusServiceUnavailable, "text/html; charset=utf-8", "service worker"},
+		{http.MethodGet, "/unkernel/vm/0a1b2c/8000/", http.StatusNotFound, "text/plain; charset=utf-8", "preview is switched off"},
 		{http.MethodGet, "/unkernel/missing.js", http.StatusNotFound, "", ""},
 		{http.MethodGet, "/unkernel/assets", http.StatusNotFound, "", ""},
 		{http.MethodGet, "/unkernel/assets/", http.StatusNotFound, "", ""},

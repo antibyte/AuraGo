@@ -8,6 +8,8 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/gorilla/websocket"
+
 	"aurago/internal/config"
 	"aurago/internal/unkernel"
 )
@@ -105,5 +107,77 @@ func TestUnkernelDesktopCapabilityFollowsBothSwitches(t *testing.T) {
 		if got := (desktopCapabilities{s: &Server{Cfg: cfg}}).HasCapability("unkernel"); got != tc.want {
 			t.Errorf("unkernel=%v desktop=%v: capability %v, want %v", tc.unkernel, tc.desktop, got, tc.want)
 		}
+	}
+}
+
+const unkernelTestSecret = "unkernel-test-secret"
+
+func unkernelNetworkServer(authEnabled, network bool) *Server {
+	cfg := &config.Config{}
+	cfg.Unkernel.Enabled = true
+	cfg.Unkernel.Network.Enabled = network
+	cfg.Auth.Enabled = authEnabled
+	cfg.Auth.SessionSecret = unkernelTestSecret
+	return &Server{Cfg: cfg}
+}
+
+func TestUnkernelStatusReportsTheNetworkGate(t *testing.T) {
+	session := &http.Cookie{Name: sessionCookieName, Value: createSessionValue(unkernelTestSecret, time.Now().Add(time.Hour))}
+	for _, tc := range []struct {
+		name          string
+		auth, network bool
+		remote        string
+		cookie        *http.Cookie
+		bearer        bool
+		want          string
+	}{
+		{"signed in", true, true, "192.0.2.10:5000", session, false, `{"network":true,"reason":""}`},
+		{"switched off", true, false, "192.0.2.10:5000", session, false, `{"network":false,"reason":"off"}`},
+		{"no session", true, true, "192.0.2.10:5000", nil, false, `{"network":false,"reason":"session"}`},
+		{"token", true, true, "192.0.2.10:5000", session, true, `{"network":false,"reason":"token"}`},
+		{"login off, remote", false, true, "192.0.2.10:5000", nil, false, `{"network":false,"reason":"login"}`},
+		{"login off, local", false, true, "127.0.0.1:5000", nil, false, `{"network":true,"reason":""}`},
+	} {
+		req := httptest.NewRequest(http.MethodGet, "/api/unkernel/status", nil)
+		req.RemoteAddr = tc.remote
+		if tc.cookie != nil {
+			req.AddCookie(tc.cookie)
+		}
+		if tc.bearer {
+			req.Header.Set("Authorization", "Bearer some-token")
+		}
+		rec := httptest.NewRecorder()
+		unkernelNetworkServer(tc.auth, tc.network).handleUnkernelStatus(rec, req)
+		if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != tc.want || rec.Header().Get("Cache-Control") != "no-store" {
+			t.Errorf("%s: %d %s", tc.name, rec.Code, rec.Body.String())
+		}
+	}
+	s := unkernelNetworkServer(true, true)
+	s.Cfg.Unkernel.Enabled = false
+	rec := httptest.NewRecorder()
+	s.handleUnkernelStatus(rec, httptest.NewRequest(http.MethodGet, "/api/unkernel/status", nil))
+	if rec.Code != http.StatusForbidden {
+		t.Errorf("unkernel off: %d", rec.Code)
+	}
+}
+
+func TestUnkernelWispRouteNeedsASameHostOrigin(t *testing.T) {
+	s := unkernelNetworkServer(false, true) // login off; httptest clients come from loopback
+	mux := http.NewServeMux()
+	mux.Handle("/api/unkernel/wisp", s.unkernelWispHandler())
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	url := "ws" + strings.TrimPrefix(srv.URL, "http") + "/api/unkernel/wisp"
+	if _, resp, err := websocket.DefaultDialer.Dial(url, http.Header{"Origin": {"https://evil.example"}}); err == nil || resp == nil || resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("foreign origin: %v %+v", err, resp)
+	}
+	c, _, err := websocket.DefaultDialer.Dial(url, http.Header{"Origin": {srv.URL}})
+	if err != nil {
+		t.Fatalf("same host: %v", err)
+	}
+	defer c.Close()
+	_ = c.SetReadDeadline(time.Now().Add(10 * time.Second))
+	if _, msg, err := c.ReadMessage(); err != nil || len(msg) != 9 || msg[0] != 0x03 {
+		t.Fatalf("handshake = %x, %v; want a CONTINUE on stream 0", msg, err)
 	}
 }
