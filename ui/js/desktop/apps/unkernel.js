@@ -12,10 +12,13 @@
     const FRAME_ALLOW = 'display-capture; fullscreen; clipboard-read; clipboard-write; camera; microphone; serial; usb; bluetooth';
     // The page's data disk lock (upstream web/src/data.ts): held while a page of this browser runs the disk.
     const DISK_LOCK = 'kwdisk:kwdata-v1';
-    // The page's saved settings (upstream web/src/config.ts, a JSON object of strings). Stage 1 forced net=0, so a
-    // Reboot from the page saved wisp=0 there; dropStage1NoNetwork removes that once.
+    // The page's saved settings (upstream web/src/config.ts, a JSON object of strings). A Reboot inside a page started
+    // with net=0 saves wisp=0 there (the page then reloads its bare URL, which keeps that load offline), and every later
+    // load would stay offline too. dropSavedNoNetwork removes it at the next start with the network: once for Stage 1,
+    // which always passed net=0, and after every start without the network (NET_OFF_KEY).
     const SETTINGS_KEY = 'kw.settings';
     const WISP_RESET_KEY = 'aurago.unkernel.wisp_reset_v1';
+    const NET_OFF_KEY = 'aurago.unkernel.net_off_v1';
 
     const instances = new Map();
 
@@ -50,10 +53,15 @@
         return network ? base : base + (base.includes('?') ? '&' : '?') + 'net=0';
     }
 
-    function dropStage1NoNetwork() {
+    function rememberNoNetwork() {
+        try { localStorage.setItem(NET_OFF_KEY, '1'); } catch (_) { /* storage blocked */ }
+    }
+
+    function dropSavedNoNetwork() {
         try {
-            if (localStorage.getItem(WISP_RESET_KEY)) return;
+            if (localStorage.getItem(WISP_RESET_KEY) && !localStorage.getItem(NET_OFF_KEY)) return;
             localStorage.setItem(WISP_RESET_KEY, '1');
+            localStorage.removeItem(NET_OFF_KEY);
             const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
             if (settings && typeof settings === 'object' && settings.wisp === '0') {
                 delete settings.wisp;
@@ -110,12 +118,14 @@
                 showMessage(t('desktop.unkernel_no_jspi_title'), t('desktop.unkernel_no_jspi'), '');
                 return;
             }
-            tabButton.disabled = false;
+            // The tab's URL depends on the network gate: the tab button waits for it.
+            tabButton.disabled = true;
             const [busy, net] = await Promise.all([diskInUse(), networkState()]);
             if (state.disposed || seq !== state.seq) return;
+            tabButton.disabled = false;
             state.network = net.network;
             note.textContent = networkNote(net);
-            if (net.network) dropStage1NoNetwork();
+            if (net.network) dropSavedNoNetwork(); else rememberNoNetwork();
             if (busy) {
                 hint.textContent = t('desktop.unkernel_disk_busy');
                 hint.hidden = false;

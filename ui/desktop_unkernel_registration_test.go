@@ -38,6 +38,8 @@ func TestDesktopUnkernelRegistration(t *testing.T) {
 		"const FRAME_ALLOW = 'display-capture; fullscreen; clipboard-read; clipboard-write; camera; microphone; serial; usb; bluetooth';",
 		"const DISK_LOCK = 'kwdisk:kwdata-v1';",
 		"const WISP_RESET_KEY = 'aurago.unkernel.wisp_reset_v1';",
+		"const NET_OFF_KEY = 'aurago.unkernel.net_off_v1';",
+		"if (net.network) dropSavedNoNetwork(); else rememberNoNetwork();",
 		"frame.src = pageUrl(FRAME_URL, net.network);",
 		"const tab = window.open(pageUrl(TAB_URL, state.network), '_blank');",
 		"try { tab.opener = null; }",
@@ -49,6 +51,9 @@ func TestDesktopUnkernelRegistration(t *testing.T) {
 	}
 	if strings.Contains(script, "?worker=1&net=0") || strings.Contains(script, "'/unkernel/?net=0'") {
 		t.Error("unkernel.js still hard-codes net=0 (Stage 1)")
+	}
+	if wait, enable := strings.Index(script, "await Promise.all([diskInUse(), networkState()]);"), strings.LastIndex(script, "tabButton.disabled = false;"); wait < 0 || enable < wait {
+		t.Error("unkernel.js enables the tab button before the network gate answered")
 	}
 	// The page needs its origin (service worker, OPFS, Web Locks): the frame must never be sandboxed.
 	if strings.Contains(strings.ToLower(script), "sandbox") {
