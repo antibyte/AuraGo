@@ -7615,6 +7615,7 @@ registration lives in `internal/desktop/types.go`.
 - Before the iframe the window checks JSPI (`WebAssembly.Suspending`, `WebAssembly.promising`) and shows a hint instead; a held disk lock (`navigator.locks.query()`) adds a hint above the frame.
 - The URLs are now `/unkernel/?worker=1` (window) and `/unkernel/` (tab). `pageUrl` adds `net=0` when `/api/unkernel/status` answers no network.
 - The note shows `desktop.unkernel_window_note`, `desktop.unkernel_network_off` or `desktop.unkernel_network_login`.
-- With the network on, `dropStage1NoNetwork` removes a saved `wisp=0` from `kw.settings` once (marker `aurago.unkernel.wisp_reset_v1`).
+- A Reboot inside a page started with `net=0` saves `wisp=0` in `kw.settings` (the page reloads its bare URL). A start without the network sets `aurago.unkernel.net_off_v1`; the next start with the network runs `dropSavedNoNetwork`, which removes a saved `wisp=0` and that marker. It also runs once for Stage 1 leftovers (marker `aurago.unkernel.wisp_reset_v1`).
+- The tab button stays disabled until `/api/unkernel/status` has answered: the tab URL depends on the network gate.
 - Gated by the desktop capability `unkernel`, skipped by session restore (`SESSION_SKIP_APP_IDS`), singleton window. Closing the window stops the Linux at once; users run `sync` first (`documentation/unkernel.md`).
 - Tests: `ui/desktop_unkernel_registration_test.go`, `internal/desktop/unkernel_app_test.go`, browser `ui/desktop_unkernel_browser_test.go`.

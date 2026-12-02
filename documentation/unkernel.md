@@ -42,6 +42,7 @@ Browser requirements:
   - a stream ends after 60 s without progress or 30 min idle.
 - Store apps: the page fetches their downloads over the same tunnel as plain HTTP and checks each file's pinned SHA-256. A file served only over HTTPS (the model of the llama.cpp and Ollama apps on huggingface.co) is fetched by the app inside the Linux instead, which takes longer.
 - Switching the network off closes open connections within 2 seconds; the window then starts the Linux without a network.
+- A Reboot inside a window that started without a network saves the page's network as off, because the page reloads itself without AuraGo's `net=0`. The next time the window starts the Linux with the network, it clears that saved setting.
 
 ## Configuration
 
@@ -79,7 +80,7 @@ AuraGo builds the upstream page with four patches (`scripts/unkernel/patches/`):
 1. `0001-base-path.patch`: the page lives under `/unkernel/` (Vite base, service worker `/unkernel/vm-sw.js` with scope `/unkernel/vm/`, preview paths, manifest, licence link); the release files load from `/unkernel/release/`; the page leaves AuraGo's own service worker alone.
 2. `0002-no-external-reach.patch`: no requests to other hosts. That means no package mirror routes, the built-in wallpaper instead of photos from picsum.photos, and no Tailscale; the online documentation opens in a new tab instead of a frame. Nothing loads from another host on its own: the About dialog's credit links and the Docs button open a new tab only on click (`noopener`), and the page CSP blocks any other external load.
 3. `0003-no-guest-preview.patch`: the guest preview is off. There is no preview service worker (the one an older build registered removes itself), no Browser window and no Open in the Ports applet. The guest's `open http://localhost:…` refuses with a hint.
-4. `0004-network-through-aurago.patch`: every download of the page goes over its Wisp connection to AuraGo, never directly to another host. The network settings say "Through AuraGo" and no longer offer custom Wisp servers.
+4. `0004-network-through-aurago.patch`: every download of the page goes over its Wisp connection to AuraGo, never directly to another host. The network settings say "Through AuraGo" and no longer offer custom Wisp servers. A saved or `?wisp=` server list is ignored.
 
 ## Updating unkernel
 
