@@ -1,6 +1,9 @@
 {
   "config.retro_games.agent_access_help": "Agenten må søge efter spil og starte dem på skrivebordet.",
   "config.unkernel.enabled_help": "Viser appen Linux (unkernel) på det virtuelle skrivebord og leverer dens side under /unkernel/. Fra: appen er skjult, og /unkernel/ svarer med 403.",
+  "config.unkernel.network_enabled_help": "Linux' forbindelser går ud gennem AuraGo, kun til offentlige internetadresser. Fra: Linux starter uden netværk.",
+  "config.unkernel.network_allow_lan_help": "Lader Linux nå adresser i LAN'et, men kun dem, der står nedenfor. Loopback, cloud-metadata og AuraGos egne adresser forbliver blokeret.",
+  "config.unkernel.network_allowed_hosts_help": "Én post pr. linje: vært:port (f.eks. 192.168.1.10:8080) eller et netværk i CIDR-form (f.eks. 192.168.1.0/24). Bruges kun, når LAN-adresser er tilladt; andre poster ignoreres.",
   "config.retro_games.enabled_help": "Aktiverer Retro Games-appen på det virtuelle skrivebord. Spillene kører i archive.org-emulatoren og kræver internetadgang.",
   "config.video_studio.asset_limit_help": "Største tilladte enkelte mediefil i megabyte (standard 4096).",
   "config.video_studio.enabled_help": "Aktiverer Video Studio-appen på det virtuelle skrivebord. FFmpeg og FFprobe skal være installeret på serveren.",

@@ -1,6 +1,9 @@
 {
   "config.retro_games.agent_access_help": "Agent smí vyhledávat hry a spouštět je na ploše.",
   "config.unkernel.enabled_help": "Zobrazí aplikaci Linux (unkernel) ve virtuální ploše a dodává její stránku pod /unkernel/. Vypnuto: aplikace je skrytá a /unkernel/ odpovídá kódem 403.",
+  "config.unkernel.network_enabled_help": "Spojení Linuxu vedou ven přes AuraGo, jen na veřejné internetové adresy. Vypnuto: Linux se spustí bez sítě.",
+  "config.unkernel.network_allow_lan_help": "Umožní Linuxu dosáhnout adres v síti LAN, ale jen těch uvedených níže. Loopback, cloudová metadata a vlastní adresy AuraGo zůstávají blokované.",
+  "config.unkernel.network_allowed_hosts_help": "Jedna položka na řádek: hostitel:port (např. 192.168.1.10:8080) nebo síť v zápisu CIDR (např. 192.168.1.0/24). Platí jen, když jsou adresy v LAN povolené; ostatní položky se ignorují.",
   "config.retro_games.enabled_help": "Zapne aplikaci Retro Games ve virtuální ploše. Hry běží v emulátoru archive.org a potřebují přístup k internetu.",
   "config.video_studio.asset_limit_help": "Největší povolený jednotlivý mediální soubor v megabajtech (výchozí 4096).",
   "config.video_studio.enabled_help": "Zapne aplikaci Video Studio ve virtuální ploše. Na serveru musí být nainstalovány FFmpeg a FFprobe.",

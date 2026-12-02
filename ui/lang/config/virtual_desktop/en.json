@@ -8,5 +8,8 @@
   "config.video_studio.hardware_device_help": "Render device of the graphics card, for example /dev/dri/renderD128 on Linux. Empty = automatic.",
   "config.retro_games.enabled_help": "Turns on the Retro Games app in the virtual desktop. The games run in the archive.org emulator and need internet access.",
   "config.retro_games.agent_access_help": "The agent may search for games and start them in the desktop.",
-  "config.unkernel.enabled_help": "Shows the app Linux (unkernel) in the virtual desktop and serves its page at /unkernel/. Off: the app is hidden and /unkernel/ answers 403."
+  "config.unkernel.enabled_help": "Shows the app Linux (unkernel) in the virtual desktop and serves its page at /unkernel/. Off: the app is hidden and /unkernel/ answers 403.",
+  "config.unkernel.network_enabled_help": "The Linux's connections go out through AuraGo, to public internet addresses only. Off: the Linux starts without a network.",
+  "config.unkernel.network_allow_lan_help": "Lets the Linux reach addresses in the LAN, but only those listed below. Loopback, cloud metadata and AuraGo's own addresses stay blocked.",
+  "config.unkernel.network_allowed_hosts_help": "One entry per line: host:port (e.g. 192.168.1.10:8080) or a network in CIDR form (e.g. 192.168.1.0/24). Used only when LAN addresses are allowed; other entries are ignored."
 }

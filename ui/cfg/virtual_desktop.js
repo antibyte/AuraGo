@@ -277,11 +277,20 @@ function vdCfgTestRetroGames(button) {
 function vdCfgUnkernel() {
     const data = configData.unkernel || (configData.unkernel = {});
     if (typeof data.enabled !== 'boolean') data.enabled = true;
+    const net = data.network || (data.network = {});
+    if (typeof net.enabled !== 'boolean') net.enabled = true;
+    if (typeof net.allow_lan !== 'boolean') net.allow_lan = false;
+    if (!Array.isArray(net.allowed_hosts)) net.allowed_hosts = [];
     const prefix = 'config.unkernel.';
     let html = '<h3>' + t(prefix + 'title') + '</h3><p class="field-help">' + t(prefix + 'help') + '</p>';
     html += '<div class="field-grid two-cols">';
     html += vdCfgToggleRow(prefix + 'enabled', '', data.enabled === true, 'unkernel.enabled');
+    html += vdCfgToggleRow(prefix + 'network_enabled', '', net.enabled === true, 'unkernel.network.enabled');
+    html += vdCfgToggleRow(prefix + 'network_allow_lan', '', net.allow_lan === true, 'unkernel.network.allow_lan');
     html += '</div>';
+    html += vdCfgField(prefix + 'network_allowed_hosts', '',
+        '<textarea class="field-input" data-path="unkernel.network.allowed_hosts" data-type="array-lines" rows="3" placeholder="192.168.1.10:8080">' +
+        escapeHtml(net.allowed_hosts.join('\n')) + '</textarea>');
     return html;
 }
 

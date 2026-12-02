@@ -30,7 +30,15 @@ func TestConfigUnkernelBlockIsWired(t *testing.T) {
 		t.Fatal(err)
 	}
 	src := string(data)
-	for _, marker := range []string{"html += vdCfgUnkernel();", "function vdCfgUnkernel()", "const prefix = 'config.unkernel.';", "'unkernel.enabled'"} {
+	for _, marker := range []string{
+		"html += vdCfgUnkernel();",
+		"function vdCfgUnkernel()",
+		"const prefix = 'config.unkernel.';",
+		"'unkernel.enabled'",
+		"'unkernel.network.enabled'",
+		"'unkernel.network.allow_lan'",
+		`data-path="unkernel.network.allowed_hosts" data-type="array-lines"`,
+	} {
 		if !strings.Contains(src, marker) {
 			t.Errorf("virtual_desktop.js lacks %q", marker)
 		}
@@ -39,8 +47,8 @@ func TestConfigUnkernelBlockIsWired(t *testing.T) {
 
 func TestConfigUnkernelTranslations(t *testing.T) {
 	keys := map[string][]string{
-		"common":          {"config.unkernel.title", "config.unkernel.help", "config.unkernel.enabled"},
-		"virtual_desktop": {"config.unkernel.enabled_help"},
+		"common":          {"config.unkernel.title", "config.unkernel.help", "config.unkernel.enabled", "config.unkernel.network_enabled", "config.unkernel.network_allow_lan", "config.unkernel.network_allowed_hosts"},
+		"virtual_desktop": {"config.unkernel.enabled_help", "config.unkernel.network_enabled_help", "config.unkernel.network_allow_lan_help", "config.unkernel.network_allowed_hosts_help"},
 	}
 	for section, sectionKeys := range keys {
 		english := unkernelConfigLang(t, section, "en")

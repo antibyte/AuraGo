@@ -8,5 +8,8 @@
   "config.video_studio.hardware_device_help": "Urządzenie renderujące karty graficznej, na przykład /dev/dri/renderD128 w systemie Linux. Puste = automatycznie.",
   "config.retro_games.enabled_help": "Włącza aplikację Retro Games na wirtualnym pulpicie. Gry działają w emulatorze archive.org i wymagają dostępu do internetu.",
   "config.retro_games.agent_access_help": "Agent może wyszukiwać gry i uruchamiać je na pulpicie.",
-  "config.unkernel.enabled_help": "Pokazuje aplikację Linux (unkernel) na wirtualnym pulpicie i serwuje jej stronę pod /unkernel/. Wyłączone: aplikacja jest ukryta, a /unkernel/ odpowiada kodem 403."
+  "config.unkernel.enabled_help": "Pokazuje aplikację Linux (unkernel) na wirtualnym pulpicie i serwuje jej stronę pod /unkernel/. Wyłączone: aplikacja jest ukryta, a /unkernel/ odpowiada kodem 403.",
+  "config.unkernel.network_enabled_help": "Połączenia Linuksa wychodzą przez AuraGo, tylko na publiczne adresy internetowe. Wyłączone: Linux uruchamia się bez sieci.",
+  "config.unkernel.network_allow_lan_help": "Pozwala Linuksowi łączyć się z adresami w sieci LAN, ale tylko z tymi wpisanymi poniżej. Loopback, metadane chmury i własne adresy AuraGo pozostają zablokowane.",
+  "config.unkernel.network_allowed_hosts_help": "Jeden wpis na wiersz: host:port (np. 192.168.1.10:8080) albo sieć w notacji CIDR (np. 192.168.1.0/24). Używane tylko, gdy adresy LAN są dozwolone; inne wpisy są pomijane."
 }
