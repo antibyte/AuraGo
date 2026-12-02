@@ -964,6 +964,16 @@
    "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
   },
   {
+   "file": "key-launch.webp",
+   "sha256": "4a6cf6e459f60fb049e453864cc0f0a3b5c0c688f2bcefbf88f8323a3fade9e2",
+   "bytes": 249086,
+   "prompt": "Create an original production PNG key art illustration for StarTrader, an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Asset: the loading picture shown while the player's ship launches into space. Scene: a small stubby off-white two-seat shuttle with a broad orange nose band, a big bubble canopy and an orange-and-white checkered tail fin glides out of the glowing open launch bay of a gigantic ring-shaped space station, its two small engine pods glowing soft orange; guide lights and striped hazard markings line the bay mouth; beyond it, open space with a huge banded gas giant and a distant sun, a few freighters far away. The shuttle's bubble canopy is tinted and reflective, showing only dim instrument lights: no people, no pilot, no faces or figures anywhere in the picture. No signature, no artist's mark, no lettering on the hull. The shuttle is in the right third of the picture, the left third is calm dark space (room for a text box). Fully opaque 16:9 landscape image filling the whole frame; no text, labels, letters, numbers, logos or watermarks, no frame or border. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "key-launch.png",
+   "sourceSha256": "1661ef2bb93a93c0ab8ae6e6107718f4c946d628868259f1f0c045c6c45f8f20",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
    "file": "map-galaxy.webp",
    "sha256": "13ae553b257a92086073ca063c74d9820080fbfd0fe8c10597fd64d4cb6224a8",
    "bytes": 30510,

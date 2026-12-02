@@ -3929,6 +3929,26 @@
     ]
    ]
   },
+  "key-launch": {
+   "file": "key-launch.webp",
+   "w": 1920,
+   "h": 1080,
+   "cols": 1,
+   "rows": 1,
+   "cw": 1920,
+   "ch": 1080,
+   "kind": "key",
+   "frames": [
+    [
+     0,
+     0,
+     1920,
+     1080,
+     0,
+     0
+    ]
+   ]
+  },
   "map-galaxy": {
    "file": "map-galaxy.webp",
    "w": 1920,

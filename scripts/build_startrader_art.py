@@ -68,7 +68,7 @@ SHEETS = (["char-" + c for c in CHARS]
           + ["port-" + p for p in PORTS]
           + ["room-" + r for r in ROOMS]
           + ["event-" + e for e in EVENTS]
-          + ["key-title", "key-gameover", "key-victory", "map-galaxy", "map-universe"]
+          + ["key-title", "key-gameover", "key-victory", "key-launch", "map-galaxy", "map-universe"]
           + ["logo"])
 
 # kind -> parameters. cut: alpha cut; q/floor: WebP quality start and floor; cap: bytes; alpha: has an alpha channel.

@@ -409,8 +409,8 @@ await check('art-pack', async () => {
     const cat = readJson('assets/startrader/art/catalog.json');
     const atlas = readJson('ui/img/startrader/atlas.json');
     const prov = readJson('ui/img/startrader/provenance.json');
-    assert.equal(cat.sheets.length, 99);
-    assert.equal(prov.files.length, 99);
+    assert.equal(cat.sheets.length, 100);
+    assert.equal(prov.files.length, 100);
     assert.deepEqual(Object.keys(atlas.sheets), cat.sheets.map(s => s.id));
     assert.equal(prov.tool, 'Codex CLI image generation');
     let total = 0;
@@ -439,7 +439,7 @@ await check('art-pack', async () => {
     const env = makeEnv({ fetchImpl: okFetch(fs.readFileSync(path.join(imgDir, 'atlas.json'), 'utf8')) });
     assert.equal(await env.ST.art.load(), true);
     assert.equal(env.warns.length, 0);
-    assert.equal(env.ST.art.stats().sheets, 99);
+    assert.equal(env.ST.art.stats().sheets, 100);
 });
 
 await check('art-icon-refs', async () => {
