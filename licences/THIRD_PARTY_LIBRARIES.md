@@ -246,6 +246,20 @@ See also `documentation/third_party/realtime_speech_browser_runtime.md`.
 | ONNX Runtime Web 1.30.0 | `ui/js/realtime-speech/vendor/ort*.js`, `*.wasm`, `*.mjs` | MIT | https://github.com/microsoft/onnxruntime |
 | Silero VAD v6.2.1 | `ui/js/realtime-speech/vendor/silero_vad_v6.2.1.onnx` | MIT | https://github.com/snakers4/silero-vad |
 
+### Browser Linux (unkernel)
+
+The unkernel page (https://github.com/pithings/unkernel, tag `v0.3.0-261130-3ef745b`, commit `3ef745b6d1bbe3c0af1f96cb0ed5591bf7ea2d56`) is built by `scripts/unkernel/vendor.mjs` with the patches in `scripts/unkernel/patches/` and shipped in `ui/unkernel/`; `scripts/unkernel/pin.json` pins every file. The page build's `ui/unkernel/licenses.md` lists every bundled npm package with its licence text. The kernel, the GL and Vulkan modules and the distro images are in section 9.
+
+| Asset / component | Path | License | Project |
+|---|---|---|---|
+| unkernel page and SDK | `ui/unkernel/index.html`, `ui/unkernel/assets/*`, `ui/unkernel/vm-sw.js`, `ui/unkernel/vm-ws.js` | MIT (`ui/unkernel/LICENSE-MIT`) | https://github.com/pithings/unkernel |
+| React, React DOM 19.3.1 | bundled in `ui/unkernel/assets/` | MIT | https://react.dev |
+| wterm (`@wterm/dom` 0.5.10) | bundled in `ui/unkernel/assets/` | Apache-2.0 | https://wterm.dev |
+| wland 0.1.0-261125-0023837 | bundled in `ui/unkernel/assets/` | MPL-2.0 AND MIT | https://github.com/pithings/wland |
+| Geist, Geist Mono 5.3.0 (Fontsource) | `ui/unkernel/assets/*.woff2` | OFL-1.1 | https://vercel.com/font |
+| Tailwind CSS 4.3.5 | compiled into `ui/unkernel/assets/*.css` | MIT | https://tailwindcss.com |
+| Further packages of the page bundle | `ui/unkernel/assets/` | see `ui/unkernel/licenses.md` | — |
+
 ---
 
 ## 4. Frontend — npm packages (build / vendor sources)
@@ -424,6 +438,11 @@ These use strong or network-relevant copyleft licenses. Redistributors should re
 | Adafruit NeoPixel | LGPL-3.0 | CYD Creator builder image; linked only when an app selects it |
 | Px437 IBM VGA 8x16 font | CC BY-SA 4.0 (share-alike) | Terminal Retro-Net 80×25 BBS mode (`ui/fonts/Px437_IBM_VGA_8x16.woff`) |
 | C64 Pro Mono font (Style) | Style C64 TrueType licence (custom, not open source): AuraGo must stay free of charge; file unmodified under its original name; never offered as a separate download | Terminal Retro-Net 40×25 Commodore 64 mode (`ui/fonts/C64_Pro_Mono-STYLE.woff`) |
+| unkernel kernel bundles: Linux 7.3.4 with unkernel's `arch/wasm` and kwemu, BusyBox in the base system | GPL-2.0-only (unkernel's own parts GPL-2.0-or-later) | Browser Linux, `ui/unkernel/release/v0.3.0-261130-3ef745b/unkernel-up.wasm.gz`, `unkernel-smp.wasm.gz`; licence `ui/unkernel/LICENSE`; sources `ui/unkernel/SOURCES.md` and `ui/unkernel/unkernel-3ef745b6d1bb-source.tar.gz` |
+| BusyBox 1.37.0 (Alpine `busybox-static` 1.37.0-r31) | GPL-2.0-only | Browser Linux, base initramfs inside the kernel bundles; source at busybox.net and Alpine aports 3.24-stable (`ui/unkernel/SOURCES.md`) |
+| unkernel GL renderer (virglrenderer 1.3.0 with unkernel glue) and Vulkan translator (naga) | GPL-2.0-or-later as a whole; parts MIT, Apache-2.0, BSD-3-Clause (`ui/unkernel/THIRD-PARTY.md`) | Browser Linux, `virgl.mjs`, `virgl.wasm`, `kwvk-naga.wasm.gz` |
+| Alpine Linux 3.24 and Debian 13 guest images | each package under its own licence (GPL family among them) | Browser Linux, `alpine.erofs`, `debian.erofs`; sources per `ui/unkernel/SOURCES.md` |
+| wland (page bundle; relay `wlandr` in the Debian image) | MPL-2.0 AND MIT | Browser Linux and Debian image |
 
 ---
 

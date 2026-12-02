@@ -21,6 +21,7 @@ This folder owns `UEBERSICHT.md`, `THIRD_PARTY_NOTICES.md`, `THIRD_PARTY_LIBRARI
   and package/integration sources at `ui/js/vendor/strudel/{LICENSES.md,sources.zip}`
   and expose the source download in the workbench. It is a browser dependency,
   not a Go-linked module; the linked-module license allowlist stays unchanged.
+- The browser Linux (unkernel) in `ui/unkernel/` is a browser dependency, not a Go-linked module: page and SDK MIT, kernel bundles GPL-2.0-only, GL and Vulkan modules GPL-2.0-or-later, distro images per package. `scripts/unkernel/vendor.mjs` writes the shipped `LICENSE`, `LICENSE-MIT`, `THIRD-PARTY.md`, `licenses.md`, `SOURCES.md` and the source archive of the pinned commit; keep `THIRD_PARTY_LIBRARIES.md` §3 and §9, the two `UEBERSICHT.md` rows and the `THIRD_PARTY_NOTICES.md` section in step with `scripts/unkernel/pin.json`. Whether this source offer suffices for the GPL-2.0 binaries is an open decision of the project owner.
 - The English inventories live here in source checkouts. Release packagers and the main Dockerfile copy `licences/THIRD_PARTY_NOTICES.md` to the existing top-level `THIRD_PARTY_NOTICES.md` artifact/install path; preserve that basename for installers and legal checks. Markdown links in source notices are relative to this folder.
 
 - `UEBERSICHT.md` is the German listing. Keep it aligned with the direct `go.mod` require block, root `package.json`, `browser_automation_sidecar/package.json`, `tools/aurago-tui/Cargo.toml`, and `internal/desktopstore/catalog.go`.

@@ -121,6 +121,7 @@ Diese Einträge binden enger als MIT.
 | Manifest | nicht belegt | Image `manifestdotbuild/manifest:5`. Öffentliches Lizenzfile war nicht abrufbar. |
 | Wikipedia-Text | CC BY-SA 4.0 | Erst nach Admin-Installation eines ZIM, nicht im Quellbaum. Medien haben eigene Lizenzen. |
 | Emularity | GPL-3.0 | Retro Games lädt den Loader zur Laufzeit von archive.org. AuraGo liefert ihn nicht mit. Spielstände und ROMs bleiben bei den Rechteinhabern. |
+| unkernel v0.3.0-261130-3ef745b | GPL-2.0-only (Linux-Kernel, BusyBox), GPL-2.0-or-later (GL- und Vulkan-Module), Distro-Pakete unter eigenen Lizenzen; Seite und SDK MIT | Browser-Linux im Desktop. Ausgeliefert in `ui/unkernel/` mit `LICENSE`, `LICENSE-MIT`, `THIRD-PARTY.md`, `licenses.md`, `SOURCES.md` und dem Quellarchiv des gepinnten Commits (`unkernel-3ef745b6d1bb-source.tar.gz`). Text: `texts/GPL-2.0-only.txt`. Ob dieses Quellangebot für die GPL-2.0-Binärdateien reicht, entscheidet noch der Projektinhaber. |
 
 ## Virtueller Desktop
 
@@ -160,6 +161,7 @@ AuraGo-eigene Oberflächen ohne Fremdcode stehen hier nicht.
 | Ziro Designer | `ghcr.io/antibyte/aurago-ziro-designer:ziro-7b45970-1` | GPL-3.0-or-later; KiCad-Bibliotheken CC-BY-SA-4.0 mit KiCad-Ausnahme; Quellen und Hinweise im Image |
 | God's Eye View | Upstream von Bilawal Sidhu, Image `gev-7596522-1` | MIT, `ui/img/desktop/store/gods-eye-view.LICENSE` |
 | Retro Games | Emularity von archive.org | GPL-3.0, nicht mitgeliefert |
+| Linux (unkernel) | unkernel v0.3.0-261130-3ef745b: Seite (React 19.3.1, wterm 0.5.10, wland, Geist-Schriften, Tailwind CSS), Kernel-Bundles, GL- und Vulkan-Module, Alpine- und Debian-Abbilder | MIT (Seite), Apache-2.0 (wterm), MPL-2.0 AND MIT (wland), OFL-1.1 (Geist); GPL-2.0-only (Kernel, BusyBox), GPL-2.0-or-later (GL, Vulkan); Distro-Pakete eigene Lizenzen |
 | Quake | QuakeJS-Rootless-Image | GPL-2.0-Engine, proprietäre Spieldaten |
 | Writer-Hinweis | Humanizer 3.0, Copyright 2025 Siqi Chen | MIT, Text in `THIRD_PARTY_NOTICES.md` |
 

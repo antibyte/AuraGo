@@ -48,6 +48,23 @@ recrypted standard mod, SHA-256 6355b5f14fc2ebfe7ed9e6e42208f97817f96c5e30ed42fd
 It is shipped by the project owner's decision of 2026-11-20, with provenance as
 documented in OpenRB-338 `assets/README.md`. The panel images are not displayed.
 
+## Browser Linux (unkernel)
+
+The Linux (unkernel) desktop app ships unkernel `v0.3.0-261130-3ef745b` (commit
+`3ef745b6d1bbe3c0af1f96cb0ed5591bf7ea2d56`, https://github.com/pithings/unkernel,
+Copyright (c) 2026 Pooya Parsa) in `ui/unkernel/`. The page and
+SDK are MIT; AuraGo builds the page with the patches in `scripts/unkernel/patches/`
+(added 2026-12-01, MIT). The release files ship unchanged: the kernel bundles
+(Linux 7.3.4 and BusyBox 1.37.0, GPL-2.0-only), the GL renderer and the Vulkan
+translator (GPL-2.0-or-later as a whole) and the Alpine Linux 3.24 and Debian 13
+images (each package under its own licence). They run in the user's browser;
+nothing of them is linked into the Go binaries. Upstream's notices travel in
+`ui/unkernel/THIRD-PARTY.md`, the page bundle's in `ui/unkernel/licenses.md`, the
+licence texts in `ui/unkernel/LICENSE` and `LICENSE-MIT`. The source of the pinned
+commit is `ui/unkernel/unkernel-3ef745b6d1bb-source.tar.gz`, and
+`ui/unkernel/SOURCES.md` names the Linux, BusyBox, virglrenderer, Alpine and
+Debian sources. The GPL-2.0 text is [GPL-2.0-only](texts/GPL-2.0-only.txt).
+
 ## Storymaker renderer
 
 Storymaker locally bundles PixiJS 8.22.0 (MIT, Copyright PixiJS contributors)
