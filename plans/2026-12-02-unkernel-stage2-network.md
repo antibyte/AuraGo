@@ -2860,7 +2860,7 @@ One combined review. Report Critical and Important findings only. Check list:
 ## Open items for the user
 
 1. **Plan approval.** This plan carries the decisions of 2026-12-02 and the settled review points 2 and 4/16/30-min limits (design §5). Approving the plan approves those limits.
-2. **Push and live acceptance.** Stage 1 (16c01d868) and this stage stay local until you push. The aurago-test checklist is in Task 11.
+2. **Push and live acceptance.** Stage 1 (16c01d868) is pushed and deployed to aurago-test (2026-12-02); this stage stays local until you push. The aurago-test checklist is in Task 11. aurago-test uses a self-signed certificate. The guest's WebSocket to the same origin should work once the page itself is accepted; this is not measured and is part of the live check.
 3. **Later, not in this stage:** a separate-origin preview (design §12), UDP over Wisp, LAN access for the agent tool (Stage 3 decides how `browser_linux` relates to the Wisp rules, design §12 point 3).
 
 ## Spec coverage
