@@ -19,7 +19,7 @@ vm.createContext(sandbox);
 const MODULES = ['biomes', 'fx', 'physics', 'behaviors', 'bosses', 'variety', 'profile', 'runes', 'zones', 'zones-extra', 'gauntlets', 'swing', 'puzzles', 'dragons',
     'npcs', 'npc-story', 'npc-story-late', 'dialogue', 'trade', 'duel-patterns', 'duel', 'place-rooms', 'interior-mobs', 'interior-bosses', 'interior-things', 'deep-mobs', 'brandur',
     'interior', 'places', 'folk', 'folk-story', 'journal-story', 'ember-story', 'ember-story-folk', 'village-rooms', 'place-rooms-deep', 'deeps-rooms', 'village', 'cutscenes',
-    'chronicle', 'ember', 'crafts', 'dice', 'bounties', 'levels', 'combat', 'sim'];
+    'chronicle', 'ember', 'crafts', 'dice', 'bounties', 'levels', 'combat', 'sim', 'music'];
 for (const m of MODULES) {
     const abs = path.join(rootDir, `ui/js/desktop/apps/runenpfad/${m}.js`);
     if (fs.existsSync(abs)) vm.runInContext(fs.readFileSync(abs, 'utf8'), sandbox, { filename: abs });
@@ -987,6 +987,22 @@ check('hurtHero takes a damage amount; the blessing spares one lethal hit', () =
     sim3.meal = 'broth';
     tick(sim3, { dashPressed: true, right: true }, 1);
     if (sandbox.RunenpfadEmber) assert.ok(Math.abs(sim3.interior.hero.dashCool - (0.7 * 0.6 - STEP * 0)) < 0.03, 'dash cool ' + sim3.interior.hero.dashCool);
+});
+
+// ---- the lair keeps the boss music layer while Brandur lives ----
+check('the lair music stays on the boss layer while Brandur lives', () => {
+    const Music = sandbox.RunenpfadMusic;
+    assert.ok(Music && typeof Music.intensityFor === 'function', 'music.js is loaded');
+    const sim = arena('knight', 5);
+    const boss = bossOf(sim);
+    assert.ok(boss, 'Brandur is in the lair');
+    assert.equal(sim.interior.guardian, boss, 'Brandur is the guardian of the room');
+    const fighting = Music.intensityFor(sim);
+    assert.ok(fighting.boss && fighting.bossAlive, 'the lair counts as a boss room');
+    assert.equal(fighting.drama, 1, 'the lair music plays the boss layer');
+    sim.interior.guardian = null;
+    const quiet = Music.intensityFor(sim);
+    assert.ok(!quiet.boss && quiet.drama === 0, 'without Brandur the lair is calm again');
 });
 
 // ---- the real lair (when WP-C's deeps-rooms.js is in) ----

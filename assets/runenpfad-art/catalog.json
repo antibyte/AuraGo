@@ -9051,6 +9051,42 @@
    "sourceSha256": "460178022630f73a9516f7cd53ccefc90e12d67d3e7e734d7e939da3498ea885"
   },
   {
+   "id": "portrait-pip",
+   "file": "portrait-pip.webp",
+   "cols": 3,
+   "rows": 1,
+   "pivot": "bottom",
+   "kind": "portrait",
+   "default": "neutral",
+   "clips": {
+    "neutral": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "happy": {
+     "frames": [
+      1
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "angry": {
+     "frames": [
+      2
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG illustration sheet for Runenpfad (rune path), an original 2D fantasy action adventure with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: dialogue portraits of PIP, a young kobold refugee child: small and slight, short orange-brown fur, big amber eyes, large pointed ears, freckles, a patched moss-green travelling cloak and a small bone charm on a cord. The attached reference image shows a portrait that already exists in the game: match its framing, painted shading style and lighting. Exactly 3 cells, precisely arranged in a regular 3-column by 1-row grid, read left to right, every cell exactly the same size, no visible cell borders. 3552 x 1184 target sheet. Flat solid white background behind the figure, which is then cut out to a genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. Each cell shows a large, detailed chest-up bust (head, shoulders and upper torso) in three-quarter view, the bust centered horizontally and its cut-off bottom edge sitting flat at the bottom of the cell. Same character, design, colours and proportions in all three cells; only the expression changes: 1 calm and neutral, mouth closed, shy; 2 happy, a warm open smile with bright eyes; 3 angry, brows lowered, small teeth bared, ears angled back. Painted fantasy illustration with detailed fur and fabric texture, warm lantern light from the left, muted earthy palette, clean readable shapes on both dark and light backgrounds. No frame touches another frame; nothing cropped except the flat bottom cut. No extra characters.",
+   "tool": "MiniMax image generation (connector__matrix__generate_image), background cut out with connector__matrix__remove_image_background",
+   "source": "portrait-pip.png",
+   "sourceSha256": "8b752e26df5a9cd46aad59a1e97afd8c7dbc908bc879363b44c8723c32728e4a"
+  },
+  {
    "id": "portrait-bram",
    "file": "portrait-bram.webp",
    "cols": 3,
@@ -9121,6 +9157,150 @@
    "tool": "Codex image generation",
    "source": "portrait-brandur.png",
    "sourceSha256": "0c5e682cad2864e149d29dd688f51c4f404a249c34fb9e4324f8d9af822ed997"
+  },
+  {
+   "id": "portrait-recruit_f",
+   "file": "portrait-recruit_f.webp",
+   "cols": 3,
+   "rows": 1,
+   "pivot": "bottom",
+   "kind": "portrait",
+   "default": "neutral",
+   "clips": {
+    "neutral": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "happy": {
+     "frames": [
+      1
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "angry": {
+     "frames": [
+      2
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG illustration sheet for Runenpfad (rune path), an original 2D fantasy action adventure with Nordic rune magic, enchanted forests and crystal caverns. Asset: dialogue portraits of ASTA, a young warden apprentice of about sixteen: brown hair in a long braid over one shoulder, freckles, bright eager eyes, a grey-green wool cloak over a plain linen tunic, a small wooden tally stick at her belt. The attached reference image shows a portrait that already exists in the game: match its framing, painted shading style and lighting. Exactly 3 cells, precisely arranged in a regular 3-column by 1-row grid, read left to right, every cell exactly the same size, no visible cell borders. 3552 x 1184 target sheet. Flat solid white background behind the figure, which is then cut out to a genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. Each cell shows a chest-up bust (head, shoulders and upper torso) in three-quarter view, the bust centered horizontally inside its own cell and scaled so that at least ten percent of the cell width stays empty white on the left side and at least ten percent on the right side, so a clearly visible empty gap of plain white background separates the three figures from each other. The cut-off bottom edge of the bust sits flat at the bottom of its cell. Same character, design, colours and proportions in all three cells; only the expression changes: 1 neutral and calm, mouth closed, relaxed attentive eyes, no anger and no surprise; 2 happy, a warm open smile with bright eyes; 3 angry, brows lowered, small teeth bared, chin lifted. Painted fantasy illustration with detailed fabric and hair texture, warm lantern light from the left, muted earthy palette, clean readable shapes with crisp dark outlines on both dark and light backgrounds. No figure, hair, cloak, hand or prop touches or crosses the border of its cell; nothing cropped except the flat bottom cut. No extra characters.",
+   "tool": "MiniMax image generation (connector__matrix__generate_image), background cut out with connector__matrix__remove_image_background",
+   "source": "portrait-recruit_f.png",
+   "sourceSha256": "034175ec5f16ad3fab439c84eb829c917f0082f4387b166e92a8b4aaa4f7f76b"
+  },
+  {
+   "id": "portrait-recruit_m",
+   "file": "portrait-recruit_m.webp",
+   "cols": 3,
+   "rows": 1,
+   "pivot": "bottom",
+   "kind": "portrait",
+   "default": "neutral",
+   "clips": {
+    "neutral": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "happy": {
+     "frames": [
+      1
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "angry": {
+     "frames": [
+      2
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG illustration sheet for Runenpfad (rune path), an original 2D fantasy action adventure with Nordic rune magic, enchanted forests and crystal caverns. Asset: dialogue portraits of LEIF, a young warden apprentice of about seventeen: broad shoulders, short blond hair, a square jaw, a sturdy brown travelling cloak, a long wooden counting staff resting on his shoulder. The attached reference image shows a portrait that already exists in the game: match its framing, painted shading style and lighting. Exactly 3 cells, precisely arranged in a regular 3-column by 1-row grid, read left to right, every cell exactly the same size, no visible cell borders. 3552 x 1184 target sheet. Flat solid white background behind the figure, which is then cut out to a genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. Each cell shows a chest-up bust (head, shoulders and upper torso) in three-quarter view, the bust centered horizontally inside its own cell and scaled so that at least ten percent of the cell width stays empty white on the left side and at least ten percent on the right side, so a clearly visible empty gap of plain white background separates the three figures from each other; the wooden staff stays completely inside its own cell. The cut-off bottom edge of the bust sits flat at the bottom of its cell. Same character, design, colours and proportions in all three cells; only the expression changes: 1 neutral and calm, mouth closed, relaxed eyes, no anger and no surprise; 2 happy, a broad open grin; 3 angry, brows lowered, small teeth bared. Painted fantasy illustration with detailed fabric and hair texture, warm lantern light from the left, muted earthy palette, clean readable shapes with crisp dark outlines on both dark and light backgrounds. No figure, hair, cloak, hand, staff or prop touches or crosses the border of its cell; nothing cropped except the flat bottom cut. No extra characters.",
+   "tool": "MiniMax image generation (connector__matrix__generate_image), background cut out with connector__matrix__remove_image_background",
+   "source": "portrait-recruit_m.png",
+   "sourceSha256": "69d7ae68dc1ea9768ec0912ae43194781298333d82e4cc67f616d1963200a7f2"
+  },
+  {
+   "id": "portrait-gambler",
+   "file": "portrait-gambler.webp",
+   "cols": 3,
+   "rows": 1,
+   "pivot": "bottom",
+   "kind": "portrait",
+   "default": "neutral",
+   "clips": {
+    "neutral": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "happy": {
+     "frames": [
+      1
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "angry": {
+     "frames": [
+      2
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG illustration sheet for Runenpfad (rune path), an original 2D fantasy action adventure with Nordic rune magic, enchanted forests and crystal caverns. Asset: dialogue portraits of GUNDAR, a lean middle-aged dice player of the tavern: sharp cheekbones, a thin moustache, amused violet-grey eyes, a worn plum-coloured tunic with a cord at the collar, a knucklebone die held up in his hand. The attached reference image shows a portrait that already exists in the game: match its framing, painted shading style and lighting. Exactly 3 cells, precisely arranged in a regular 3-column by 1-row grid, read left to right, every cell exactly the same size, no visible cell borders. 3552 x 1184 target sheet. Flat solid white background behind the figure, which is then cut out to a genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. Each cell shows a chest-up bust (head, shoulders and upper torso) in three-quarter view, the bust centered horizontally inside its own cell and scaled so that at least ten percent of the cell width stays empty white on the left side and at least ten percent on the right side, so a clearly visible empty gap of plain white background separates the three figures from each other; the die and the hand holding it stay completely inside its own cell. The cut-off bottom edge of the bust sits flat at the bottom of its cell. Same character, design, colours and proportions in all three cells; only the expression changes: 1 neutral and calm, mouth closed, a small sly half smile, no anger; 2 happy, laughing out loud; 3 angry, brows lowered, small teeth bared. Painted fantasy illustration with detailed fabric and skin texture, warm lantern light from the left, muted earthy palette, clean readable shapes with crisp dark outlines on both dark and light backgrounds. No figure, hair, tunic, hand, die or prop touches or crosses the border of its cell; nothing cropped except the flat bottom cut. No extra characters.",
+   "tool": "MiniMax image generation (connector__matrix__generate_image), background cut out with connector__matrix__remove_image_background",
+   "source": "portrait-gambler.png",
+   "sourceSha256": "3b93e7aab7424803617a1a65ddd4117a6182c9fb602f188621fc0ba0c619b0ff"
+  },
+  {
+   "id": "portrait-lore",
+   "file": "portrait-lore.webp",
+   "cols": 3,
+   "rows": 1,
+   "pivot": "bottom",
+   "kind": "portrait",
+   "default": "neutral",
+   "clips": {
+    "neutral": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "happy": {
+     "frames": [
+      1
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "angry": {
+     "frames": [
+      2
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Game dialogue portrait sheet, one row of 3 square panels side by side, left to right: neutral, happy, angry. Picture 1 is the style, framing and lighting reference only. Head and shoulders bust, three-quarter view, warm lantern light from the left, muted earthy palette, painted fantasy illustration with detailed texture, crisp readable shapes, clean dark outlines. Each panel fully filled by the subject, identical camera angle, identical scale and identical lighting in all three panels, only the expression changes. Flat solid white background behind the subject. No text, no letters, no numbers, no frames, no borders, no scenery. Subject in all three panels: A WEATHERED RUNIC STONE TABLET, the speaking inscription of the wardens: a grey granite slab with a chipped edge, glowing pale-cyan runes carved in vertical lines, lichen in the cracks. The stone is the speaker, not a person, so no face and no body. Only the expression changes: 1 the runes glow softly; 2 the runes burn bright and welcoming; 3 the runes flare angry red-hot.",
+   "tool": "MiniMax image generation (connector__matrix__generate_image), background cut out with connector__matrix__remove_image_background",
+   "source": "portrait-lore.png",
+   "sourceSha256": "6d947ec9cb9119a7b19f06acd994b531b4ea47f05ec71a2b3c17036bcb1f92a4"
   },
   {
    "id": "tex-mine",

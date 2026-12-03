@@ -22,6 +22,31 @@
         };
     }
 
+    // One continuous noise source with a held envelope (slow attack, flat body, smooth release) and an optional filter sweep.
+    // The builder's own noise envelope decays at once, which would turn a hiss into a burst.
+    function sustained(b, t, d, peak, color, type, f0, f1, q, atk, rel) {
+        const ac = b.ac;
+        const src = b.keep(ac.createBufferSource());
+        src.buffer = (b.dsp && b.dsp.getNoise(ac, color)) || b.noise;
+        src.loop = true;
+        const f = b.keep(ac.createBiquadFilter());
+        f.type = type;
+        f.Q.value = q;
+        f.frequency.setValueAtTime(f0, t);
+        f.frequency.linearRampToValueAtTime(f1, t + d);
+        const g = b.keep(ac.createGain());
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(peak, t + atk);
+        g.gain.setValueAtTime(peak, t + d - rel);
+        g.gain.linearRampToValueAtTime(0.0001, t + d);
+        src.connect(f);
+        f.connect(g);
+        g.connect(b.dest);
+        src.start(t, 0.3);
+        src.stop(t + d + 0.02);
+        b.touch(t + d);
+    }
+
     // n short band-passed grit ticks scattered over span seconds (debris, shards, splinters, chain links).
     function scatter(b, o, t, n, span, g, fLo, fHi, q, seed, curve) {
         for (let i = 0; i < n; i++) {
@@ -238,11 +263,11 @@
             b.model('anvil', t + 0.07, 2.0 * sr, g * 0.1, 0.25);
             b.n(t + 0.075, 0.012, g * 0.5, { color: 'crackle', type: 'highpass', f0: 4000 });
         }),
-        // Steam vent bursting: pressurised hiss, brown puff and a low thump.
+        // Steam vent bursting: a pressurised hiss that opens and closes slowly over a low rumble.
+        // The onset is deliberately soft: a sharp noise burst here reads as a drum hit, not as steam.
         rm_vent: wrap(function (b, t, g, sr) {
-            b.n(t, 0.5, g * 0.75, { color: 'pink', type: 'highpass', f0: 1500 * sr, q: 0.6, atk: 0.02 });
-            b.n(t, 0.35, g * 0.5, { color: 'brown', type: 'lowpass', f0: 420, f1: 180, q: 0.8, atk: 0.01 });
-            b.o('sine', 85 * sr, 48 * sr, t, 0.2, g * 0.4, { atk: 0.004 });
+            sustained(b, t, 0.6, g * 0.8, 'pink', 'highpass', 1400 * sr, 2800 * sr, 0.5, 0.12, 0.3);
+            sustained(b, t + 0.05, 0.5, g * 0.45, 'brown', 'lowpass', 400, 160, 0.7, 0.18, 0.28);
         }),
         // Dart shot: plucked string twang, crackle snap and a short air thwip.
         rm_dart: wrap(function (b, t, g, sr, o) {
@@ -511,6 +536,6 @@
 
     // Exported for the audio test and for tuning: the guardian table (pitch, signature move class, known moves).
     Sfx.ROOM_GUARDIANS = GUARDIANS;
-    // Shared helpers for sfx-deeps.js (recipe wrapper, grit scatter, seeded jitter).
-    Sfx.ROOM_TOOLS = { wrap: wrap, scatter: scatter, jit: jit };
+    // Shared helpers for sfx-deeps.js (recipe wrapper, held noise, grit scatter, seeded jitter).
+    Sfx.ROOM_TOOLS = { wrap: wrap, sustained: sustained, scatter: scatter, jit: jit };
 })(typeof window !== 'undefined' ? window : globalThis);

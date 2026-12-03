@@ -693,9 +693,23 @@ assert.ok(MusicScores && typeof MusicScores.compose === 'function' && typeof Mus
     const duelP2Int = Music.intensityFor(mkSim({ encounter: { kind: 'duel', npcId: 'witch', duel: { npcId: 'witch', npc: { phase: 2 } } } }));
     assert.equal(duelP2Int.scene, 'duel_p2');
     assert.ok(duelP2Int.enraged && duelP2Int.drama === 1, 'duel phase 2 sets enraged and max drama');
-    const inFightInt = Music.intensityFor(mkSim({ interior: { hero: { x: 100, y: 100 }, mobs: [{ x: 180, y: 100, dead: false, state: 'chase' }] } }));
-    const inClearInt = Music.intensityFor(mkSim({ interior: { hero: { x: 100, y: 100 }, mobs: [{ x: 180, y: 100, dead: true }] } }));
-    assert.ok(inFightInt.drama > 0.5 && inClearInt.drama === 0, 'interior drama tracks living dungeon mobs');
+    // Interiors have their own data shapes: a mob dies through `state`, hunts through
+    // `aggro`, the hero carries `hurtT` and a shot carries `life`. The dramatic scene
+    // analyzer has to read those fields, not the world-enemy ones.
+    const inSim = (interior) => mkSim({ interior: interior });
+    const inFightInt = Music.intensityFor(inSim({ hero: { x: 100, y: 100, hurtT: 0 }, mobs: [{ x: 180, y: 100, state: 'move', aggro: true }] }));
+    const inClearInt = Music.intensityFor(inSim({ hero: { x: 100, y: 100, hurtT: 0 }, mobs: [{ x: 180, y: 100, state: 'dead', deadT: 0.2 }] }));
+    const inIdleInt = Music.intensityFor(inSim({ hero: { x: 100, y: 100, hurtT: 0 }, mobs: [{ x: 180, y: 100, state: 'idle', aggro: false }] }));
+    const inHurtInt = Music.intensityFor(inSim({ hero: { x: 100, y: 100, hurtT: 0.3 }, mobs: [] }));
+    const inShotInt = Music.intensityFor(inSim({ hero: { x: 100, y: 100, hurtT: 0 }, mobs: [], shots: [{ x: 160, y: 100, vx: 0, vy: 0, r: 4, dmg: 1, life: 1, kind: 'spider' }] }));
+    const inEmptyInt = Music.intensityFor(inSim({ hero: { x: 100, y: 100, hurtT: 0 }, mobs: [] }));
+    assert.ok(inFightInt.drama > 0.5 && inFightInt.scene === 'combat', 'a hunting interior mob raises the drama');
+    assert.equal(inClearInt.drama, 0, 'a dead interior mob no longer holds the room tense');
+    assert.equal(inClearInt.scene, 'calm', 'a cleared room calms the music down');
+    assert.equal(inEmptyInt.drama, 0, 'an empty room is calm');
+    assert.ok(inIdleInt.drama < inFightInt.drama, 'a mob that has not noticed the hero raises less tension');
+    assert.ok(inHurtInt.danger >= 0.72, 'the hero taking a hit in a room spikes the danger');
+    assert.ok(inShotInt.danger >= 0.58, 'a shot flying at the hero raises the danger');
     const heroInt = Music.intensityFor(mkSim({ hasKey: true, player: { x: 100, y: 100, hp: 5, maxHp: 5, rune: { timeLeft: 4 } }, combo: { count: 4 } }));
     assert.ok(heroInt.heroic >= 0.85 && heroInt.drama >= 0.55, 'key + rune + combo drive heroic surge');
 

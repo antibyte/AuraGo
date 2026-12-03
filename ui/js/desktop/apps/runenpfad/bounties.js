@@ -75,7 +75,12 @@
     function counts(d, ev, sim) {
         if (ev.type !== d.type) return false;
         if (d.min) return !!(ev.detail && ev.detail.count >= d.min);
-        if (d.clean) return sim.damageTaken === 0;
+        // A clean run is judged by the damage the run had when it ended. The win event
+        // carries that number, so the check does not depend on when the board is read.
+        if (d.clean) {
+            const dmg = ev.detail ? ev.detail.damage : null;
+            return (dmg == null ? sim.damageTaken : dmg) === 0;
+        }
         return true;
     }
 

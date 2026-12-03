@@ -315,6 +315,8 @@ simBoss.player.y = simBoss.stage.portal.y + 20;
 const winEvents = Sim.stepSimulation(simBoss, Sim.STEP, {});
 assert.equal(simBoss.state, 'won', 'portal with key triggers win');
 assert.ok(winEvents.some((e) => e.type === 'portal_win'));
+const winEvent = winEvents.find((e) => e.type === 'portal_win');
+assert.ok(winEvent.detail && winEvent.detail.damage === simBoss.damageTaken, 'the win carries the damage the run had at the portal');
 assert.ok(simBoss.earnedStars >= 2, 'collecting 3 gems yields at least 2 stars');
 assert.equal(simBoss.profile.unlockedLevel, 6, 'completing level 5 unlocks level 6');
 assert.ok(Sim.totalStars(simBoss.profile) >= 2);

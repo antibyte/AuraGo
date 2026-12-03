@@ -12,7 +12,7 @@
         seer: ['td-folk-story-b', 0], alchemist: ['td-folk-story-b', 1], villager_f: ['td-folk-story-b', 2], villager_m: ['td-folk-story-b', 3],
         // Epilogue sheet: Edda, the two recruits and Gundar (the NPC definitions of Edda and Gundar live in journal-story.js).
         edda: ['td-folk-epilogue', 0], recruit_f: ['td-folk-epilogue', 1], recruit_m: ['td-folk-epilogue', 2], gambler: ['td-folk-epilogue', 3],
-        // Round 11 (the ember dragon chapter): the deeps sheet. Pip has no portrait sheet; the dialogue window shows the monogram.
+        // Round 11 (the ember dragon chapter): the deeps sheet. All four have a portrait sheet (Pip's arrived in round 12).
         mira: ['td-folk-deep', 0], nokk: ['td-folk-deep', 1], pip: ['td-folk-deep', 2], bram: ['td-folk-deep', 3]
     };
 

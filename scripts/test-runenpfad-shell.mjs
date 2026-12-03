@@ -19,14 +19,16 @@ vm.createContext(sandbox);
 // Profile needs the level tables; same order as module-loader.js up to levels.
 const MODULES = ['biomes', 'fx', 'physics', 'behaviors', 'bosses', 'variety', 'profile', 'runes', 'zones', 'zones-extra', 'gauntlets', 'swing', 'puzzles', 'dragons',
     'npcs', 'npc-story', 'npc-story-late', 'dialogue', 'trade', 'duel-patterns', 'duel', 'place-rooms', 'interior-mobs', 'interior', 'places', 'folk', 'folk-story', 'village-rooms', 'village',
-    'cutscenes', 'levels', 'gamepad'];
+    'cutscenes', 'levels', 'gamepad', 'hud'];
 for (const m of MODULES) {
     const abs = path.join(rootDir, `ui/js/desktop/apps/runenpfad/${m}.js`);
     if (fs.existsSync(abs)) vm.runInContext(fs.readFileSync(abs, 'utf8'), sandbox, { filename: abs });
 }
 const Profile = sandbox.RunenpfadProfile;
 const Gamepad = sandbox.RunenpfadGamepad;
+const Hud = sandbox.RunenpfadHud;
 assert.ok(Profile && Gamepad, 'modules loaded');
+assert.ok(Hud && typeof Hud.cardKeys === 'function', 'hud.js exports the round card keys');
 
 let passed = 0;
 function check(name, fn) {
@@ -284,6 +286,46 @@ check('profile: volumes survive export and the save key stays', () => {
     assert.equal(out.musicVol, 0.8);
     assert.equal(out.v, 1);
     assert.equal(Profile.STORAGE_KEY, 'aurago.runenpfad.v1');
+});
+
+// ---- round card keys (hud.js owns the mapping, the shell keeps the card state) ----
+check('round card keys map onto the card buttons', () => {
+    const clicks = [];
+    const btn = (name) => ({ click() { clicks.push(name); } });
+    const ctx = (over) => Object.assign({
+        kind: 'won',
+        dialogOpen: () => false,
+        now: () => 1000,
+        shownAt: 0,
+        primary: () => btn('primary'),
+        winReplay: btn('winReplay'),
+        loseRetry: btn('loseRetry'),
+        winShop: btn('winShop'),
+        loseShop: btn('loseShop'),
+        levels: btn('levels')
+    }, over || {});
+    const ev = (code, over) => Object.assign({ code: code, repeat: false, preventDefault() { this.prevented = true; } }, over || {});
+    assert.ok(Hud && typeof Hud.cardKeys === 'function', 'hud.js exports cardKeys');
+    assert.equal(Hud.cardKeys(ev('Enter'), ctx()), true, 'the primary key is consumed');
+    assert.deepEqual(clicks, ['primary']);
+    clicks.length = 0;
+    Hud.cardKeys(ev('KeyR'), ctx());
+    Hud.cardKeys(ev('KeyB'), ctx());
+    Hud.cardKeys(ev('Escape'), ctx());
+    assert.deepEqual(clicks, ['winReplay', 'winShop', 'levels'], 'the won card maps R, B and Escape');
+    clicks.length = 0;
+    Hud.cardKeys(ev('KeyR'), ctx({ kind: 'lost' }));
+    Hud.cardKeys(ev('KeyB'), ctx({ kind: 'lost' }));
+    assert.deepEqual(clicks, ['loseRetry', 'loseShop'], 'the lost card maps R and B');
+    clicks.length = 0;
+    assert.equal(Hud.cardKeys(ev('Enter'), ctx({ kind: null })), false, 'no card, no key');
+    assert.equal(Hud.cardKeys(ev('Enter'), ctx({ dialogOpen: () => true })), false, 'an open dialog wins');
+    assert.equal(Hud.cardKeys(ev('KeyQ'), ctx()), false, 'an unrelated key is not consumed');
+    clicks.length = 0;
+    assert.equal(Hud.cardKeys(ev('Enter'), ctx({ shownAt: 900 })), true, 'the guard window still swallows the key');
+    assert.equal(Hud.cardKeys(ev('Enter', { repeat: true }), ctx()), true, 'auto-repeat is swallowed');
+    assert.equal(Hud.cardKeys(ev('KeyP'), ctx()), true, 'P is swallowed');
+    assert.deepEqual(clicks, [], 'nothing is clicked inside the guard window');
 });
 
 console.log(`Runenpfad shell tests: ${passed} checks passed`);

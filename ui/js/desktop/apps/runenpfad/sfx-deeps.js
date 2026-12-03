@@ -8,6 +8,7 @@
     const Sfx = root.RunenpfadSfx;
     if (!Sfx || typeof Sfx.builder !== 'function' || !Sfx.ROOM_TOOLS) return;
     const wrap = Sfx.ROOM_TOOLS.wrap;
+    const sustained = Sfx.ROOM_TOOLS.sustained;
     const scatter = Sfx.ROOM_TOOLS.scatter;
     const jit = Sfx.ROOM_TOOLS.jit;
 
@@ -47,42 +48,16 @@
         }
     }
 
-    // One continuous noise source with a sustained envelope (fast attack, flat sustain, smooth release) and an optional filter sweep.
-    // The builder's own noise envelope decays at once, which would turn a hiss into a burst.
-    function sustained(b, t, d, peak, color, type, f0, f1, q, atk, rel) {
-        const ac = b.ac;
-        const src = b.keep(ac.createBufferSource());
-        src.buffer = (b.dsp && b.dsp.getNoise(ac, color)) || b.noise;
-        src.loop = true;
-        const f = b.keep(ac.createBiquadFilter());
-        f.type = type;
-        f.Q.value = q;
-        f.frequency.setValueAtTime(f0, t);
-        f.frequency.linearRampToValueAtTime(f1, t + d);
-        const g = b.keep(ac.createGain());
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(peak, t + atk);
-        g.gain.setValueAtTime(peak, t + d - rel);
-        g.gain.linearRampToValueAtTime(0.0001, t + d);
-        src.connect(f);
-        f.connect(g);
-        g.connect(b.dest);
-        src.start(t, 0.3);
-        src.stop(t + d + 0.02);
-        b.touch(t + d);
-    }
+    // The held-noise helper lives in sfx-rooms.js (ROOM_TOOLS.sustained).
 
-    // Steam vent: one continuous pressurised hiss (pink noise high-passed from 1.8 up to 3.2 kHz, 0.08 s attack, sustain, 0.4 s release, no
-    // tremolo), a short brown puff at the onset, and at most two deep lava blurps well after the hiss peak.
-    function steamBlurps(b, t, g, sr, o, d, n, hiss) {
-        sustained(b, t, d, g * 0.9 * hiss, 'pink', 'highpass', 1800 * sr, 3200 * sr, 0.6, 0.08, 0.4);
-        sustained(b, t, d, g * 0.3 * hiss, 'white', 'highpass', 4000, 6000, 0.5, 0.1, 0.4);
-        b.n(t, 0.15, g * 0.5, { color: 'brown', type: 'lowpass', f0: 600, f1: 200, q: 0.8, atk: 0.005 });
-        for (let i = 0; i < Math.min(2, n); i++) {
-            const at = t + 0.55 + i * 0.4;
-            const f = (90 + jit(o, i + 20) * 40) * sr;
-            b.o('sine', f, f * 1.8, at, 0.16, g * 0.35, { atk: 0.015 });
-        }
+    // Steam vent: a jet of steam over a low rumble, both with slow edges.
+    // A tremolo, a sharp onset or drum-like blips would read as a drum roll instead of steam.
+    function steamVent(b, t, g, sr, o, d) {
+        sustained(b, t, d, g * 0.8, 'pink', 'highpass', 1500 * sr, 3400 * sr, 0.5, 0.18, 0.55);
+        sustained(b, t + 0.12, d - 0.12, g * 0.3, 'white', 'highpass', 3600, 6000, 0.5, 0.3, 0.45);
+        sustained(b, t, d, g * 0.42, 'brown', 'lowpass', 360, 130, 0.7, 0.3, 0.6);
+        // One deep pressure push late in the hiss, with a soft attack.
+        b.o('sine', 62 * sr, 40 * sr, t + 0.7, 0.55, g * 0.3, { atk: 0.16 });
     }
 
     // Rising build-up helper: a band of noise climbing from f0 to f1 over the tell plus a sub tone.
@@ -190,16 +165,14 @@
             b.n(t, 0.8, g * 0.3, { color: 'white', type: 'highpass', f0: 3000, q: 0.5, atk: 0.55 });
             beats(b, t + 0.1, g * 0.4, sr, o, 2, 0.34, 0.6, 0);
         }),
-        // Vents: a strong steam hiss with four deep lava blurps.
-        dp_a_vents: wrap(function (b, t, g, sr, o) { steamBlurps(b, t, g, sr, o, 1.3, 2, 1); }),
+        // Vents: a jet of steam over a low rumble.
+        dp_a_vents: wrap(function (b, t, g, sr, o) { steamVent(b, t, g, sr, o, 1.4); }),
         dp_t_vents: wrap(function (b, t, g, sr, o) {
-            b.n(t, 0.8, g * 0.5, { color: 'pink', type: 'highpass', f0: 1400 * sr, f1: 3600 * sr, q: 0.6, atk: 0.55 });
-            b.o('sine', 70 * sr, 130 * sr, t, 0.8, g * 0.3, { atk: 0.5 });
-            for (let i = 0; i < 4; i++) {
-                const at = t + 0.1 + i * 0.17 + jit(o, i) * 0.04;
-                b.o('sine', (140 + jit(o, i + 3) * 120) * sr, 380 * sr, at, 0.07, g * 0.35, { atk: 0.006 });
-                b.n(at + 0.01, 0.06, g * 0.25, { color: 'brown', type: 'bandpass', f0: 240, q: 3 });
-            }
+            // The tell: the hiss climbs while a rumble swells under it. No row of short hits:
+            // that reads as a drum roll, not as pressure building under the floor.
+            b.n(t, 0.8, g * 0.45, { color: 'pink', type: 'highpass', f0: 1200 * sr, f1: 3200 * sr, q: 0.6, atk: 0.55 });
+            sustained(b, t, 0.85, g * 0.45, 'brown', 'lowpass', 160, 380, 0.7, 0.6, 0.2);
+            b.o('sine', 46 * sr, 92 * sr, t, 0.8, g * 0.3, { atk: 0.6 });
         }),
         // Phase change: the roar with a boom under it.
         dp_phase: wrap(function (b, t, g, sr, o) {

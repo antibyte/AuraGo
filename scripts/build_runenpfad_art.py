@@ -97,7 +97,6 @@ SHEETS = {
     "prop-swing": (4, 1, "center", "prop"),
     # round 5: painted parallax backgrounds + grounded fire
     "fx-groundfire": (4, 3, "base", "fx"),
-    "fx-torchflame": (4, 2, "base", "fx"),
     "bg-cavern-ceiling": (1, 1, "top", "bg-far"),
     # NPC encounters phase 1: level sprites, dialogue portraits, duel sheets (lazy), duel FX, emote icons
     "fx-duel-spells": (4, 4, "center", "fx"),
@@ -171,7 +170,10 @@ SHEETS["td-fx-hazards"] = (4, 2, "center", "fx")
 for _m in ("drakeling", "emberling"):
     SHEETS["td-%s" % _m] = (4, 2, "feet", "td-mob")
 SHEETS["td-folk-deep"] = (4, 4, "feet", "td-folk")
-for _n in ("mira", "nokk", "bram", "brandur"):
+for _n in ("mira", "nokk", "pip", "bram", "brandur"):
+    SHEETS["portrait-%s" % _n] = (3, 1, "bottom", "portrait")
+# round 12: the remaining speaking villagers that had no portrait sheet yet
+for _n in ("recruit_f", "recruit_m", "gambler", "lore"):
     SHEETS["portrait-%s" % _n] = (3, 1, "bottom", "portrait")
 for _t in ("mine", "glut"):
     SHEETS["tex-%s" % _t] = (2, 2, "corner", "tex")
@@ -304,8 +306,6 @@ def clips_for(sheet_id, kind, count):
             "loop": {"frames": [2, 3, 4, 5, 6, 7, 8, 9], "ms": 80, "loop": True},
             "fade": {"frames": [10, 11], "ms": 120, "loop": False},
         }
-    if sheet_id == "fx-torchflame":
-        return "loop", {"loop": {"frames": list(range(8)), "ms": 90, "loop": True}}
     if kind == "dragon":
         return "idle", {
             "idle": {"frames": [0, 1, 2, 3], "ms": 130, "loop": True},
@@ -498,6 +498,9 @@ def catalog_entry(sheet_id, src, raw_bytes, prompt_dir, cols, rows, pivot, kind)
     default, clips = clips_for(sheet_id, kind, cols * rows)
     prompt_file = prompt_dir / (sheet_id + ".txt")
     prompt = prompt_file.read_text(encoding="utf-8").strip() if prompt_file.is_file() else ""
+    # The tool that really made the sheet travels with it, so the provenance stays honest.
+    tool_file = prompt_dir / (sheet_id + ".tool.txt")
+    tool = tool_file.read_text(encoding="utf-8").strip() if tool_file.is_file() else TOOL
     return {
         "id": sheet_id,
         "file": sheet_id + ".webp",
@@ -508,7 +511,7 @@ def catalog_entry(sheet_id, src, raw_bytes, prompt_dir, cols, rows, pivot, kind)
         "default": default,
         "clips": clips,
         "prompt": prompt,
-        "tool": TOOL,
+        "tool": tool,
         "source": src.name,
         "sourceSha256": sha256_bytes(raw_bytes),
     }
@@ -601,6 +604,80 @@ def median(values):
     return int(round(statistics.median(values))) if values else 0
 
 
+def _solid_runs(data, width, height):
+    """Horizontal runs of solid pixels, per row: (row, x0, x1)."""
+    runs = []
+    for y in range(height):
+        row = data[y * width:(y + 1) * width]
+        for m in re.finditer(rb"[\x80-\xff]+", row):
+            runs.append((y, m.start(), m.end() - 1))
+    return runs
+
+
+def _run_components(runs):
+    """Label the runs by their connected component (8-connected)."""
+    parent = list(range(len(runs)))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    by_row = {}
+    for i, (y, _x0, _x1) in enumerate(runs):
+        by_row.setdefault(y, []).append(i)
+    previous = []
+    for y in sorted(by_row):
+        current = by_row[y]
+        for i in current:
+            x0, x1 = runs[i][1], runs[i][2]
+            for j in previous:
+                if runs[j][1] > x1 + 1:
+                    break
+                if runs[j][2] + 1 >= x0:
+                    union(i, j)
+        previous = current
+    return [find(i) for i in range(len(runs))]
+
+
+def check_portrait_cells(im, sheet_id, cols, rows, cw, ch):
+    """A portrait cell holds one whole figure.
+
+    The import trims every cell, so a figure or a prop that runs past a cell border is cut and a
+    piece of it stays in the neighbouring frame. Such a piece shows up as a fragment inside a cell
+    that is not connected to the cell's body and that reaches in from an inner cell edge.
+    """
+    alpha = im.getchannel("A")
+    for idx in range(cols * rows):
+        col, row = idx % cols, idx // cols
+        cell = alpha.crop((col * cw, row * ch, (col + 1) * cw, (row + 1) * ch))
+        data = cell.point(lambda v: 255 if v >= ALPHA_BOX else 0).tobytes()
+        runs = _solid_runs(data, cw, ch)
+        if not runs:
+            continue
+        labels = _run_components(runs)
+        pixels = {}
+        for i, label in enumerate(labels):
+            x0, x1 = runs[i][1], runs[i][2]
+            pixels[label] = pixels.get(label, 0) + (x1 - x0 + 1)
+        body = max(pixels, key=pixels.get)
+        for i, label in enumerate(labels):
+            if label == body:
+                continue
+            x0, x1 = runs[i][1], runs[i][2]
+            inner = (col > 0 and x0 == 0) or (col < cols - 1 and x1 == cw - 1)
+            # A single column is a hairline (the shipped smith sheet has one); wider is a cut figure.
+            if inner and (x1 - x0 + 1) > 1:
+                raise SystemExit("%s: cell %d holds a %d px wide fragment at an inner cell edge"
+                                 % (sheet_id, idx, x1 - x0 + 1))
+
+
 def build_sheet(entry):
     path = IMG_DIR / entry["file"]
     if not path.is_file():
@@ -611,6 +688,8 @@ def build_sheet(entry):
         raise SystemExit("%s: size %dx%d is not an exact %dx%d grid" % (entry["file"], im.width, im.height, cols, rows))
     cw, ch, rects = trimmed_rects(im, cols, rows)
     kind = entry["kind"]
+    if kind == "portrait":
+        check_portrait_cells(im, entry["file"], cols, rows, cw, ch)
     if kind in ("tex", "cut", "cutfg"):
         # full cells, no trimming, pivot = top-left corner of each cell
         if kind == "tex" and (cw, ch) != (TEX_CELL, TEX_CELL):
@@ -710,6 +789,15 @@ def load_catalog():
 
 def compute():
     cat = load_catalog()
+    # The registry and the catalog must name the same sheets: a sheet that is declared but never
+    # imported has no art and breaks a full import, a catalog entry without a declaration is lost.
+    catalog_ids = {entry["id"] for entry in cat["sheets"]}
+    declared_ids = set(SHEETS)
+    if declared_ids != catalog_ids:
+        missing = sorted(declared_ids - catalog_ids)
+        extra = sorted(catalog_ids - declared_ids)
+        raise SystemExit("sheet registry and catalog differ: declared but not imported %s, imported but not declared %s"
+                         % (missing, extra))
     for entry in cat["sheets"]:
         # clip tables live in code; the catalog mirrors them
         cols, rows, _pivot, kind = SHEETS[entry["id"]]

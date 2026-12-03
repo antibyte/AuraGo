@@ -694,9 +694,35 @@
             icon: icon, keycap: keycap, setButton: setButton, setSheets: setSheets, setArt: setArt, setText: setText,
             paint: paint, paintCopy: paintCopy, paintStars: paintStars, paintPlaques: paintPlaques,
             paintWinSummary: paintWinSummary, paintLegend: paintLegend, pips: pips, formatTime: formatTime,
-            showHint: showHint, paintTouch: paintTouch, dispose: dispose, createPause: createPause, onEvents: onEvents, cancelWin: cancelWin
+            showHint: showHint, paintTouch: paintTouch, dispose: dispose, createPause: createPause, onEvents: onEvents, cancelWin: cancelWin,
+            cardKeys: cardKeys
         };
     }
 
-    root.RunenpfadHud = { create: create };
+    // Round cards (win / lose): Enter, Space or J = primary, R = replay, B or S = workshop, Esc = worlds.
+    // A card ignores the key that ended the round (guard window and auto-repeat); returns true when consumed.
+    // The shell keeps the card state and the buttons, this maps the keys onto them.
+    const CARD_ACTIONS = {
+        Enter: 'primary', NumpadEnter: 'primary', Space: 'primary', KeyJ: 'primary',
+        KeyR: 'replay', KeyB: 'shop', KeyS: 'shop', Escape: 'levels', KeyP: 'none'
+    };
+    const CARD_GUARD_MS = 350;
+
+    function cardKeys(ev, o) {
+        if (!o || !o.kind || o.dialogOpen()) return false;
+        const action = CARD_ACTIONS[ev.code];
+        if (!action) return false;
+        ev.preventDefault();
+        if (ev.repeat || o.now() - o.shownAt < CARD_GUARD_MS) return true;
+        const won = o.kind === 'won';
+        if (action === 'primary') {
+            const b = o.primary();
+            if (b) b.click();
+        } else if (action === 'replay') (won ? o.winReplay : o.loseRetry).click();
+        else if (action === 'shop') (won ? o.winShop : o.loseShop).click();
+        else if (action === 'levels') o.levels.click();
+        return true;
+    }
+
+    root.RunenpfadHud = { create: create, cardKeys: cardKeys };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -234,6 +234,22 @@ check('combat tasks respect their conditions and other events do nothing', () =>
     assert.equal(flag(sim, 'bounty.n'), 1);
 });
 
+check('the clean task judges the damage the run had at the win', () => {
+    const clean = newSim(1);
+    clean.profile.npcFlags['bounty.won'] = 6;
+    Bounties.accept(clean, 7);
+    // The win carries the damage of the run; damage that lands after the portal does not spoil it.
+    clean.damageTaken = 1;
+    Bounties.track(clean, [ev('portal_win', { stars: 3, damage: 0 })]);
+    assert.equal(flag(clean, 'bounty.n'), 1, 'a clean win counts even when damage follows it');
+    const hurt = newSim(1);
+    hurt.profile.npcFlags['bounty.won'] = 6;
+    Bounties.accept(hurt, 7);
+    hurt.damageTaken = 0;
+    Bounties.track(hurt, [ev('portal_win', { stars: 2, damage: 2 })]);
+    assert.equal(flag(hurt, 'bounty.n'), 0, 'damage before the win blocks the clean finish');
+});
+
 check('offers rotate with the completed tasks; one task at a time', () => {
     const sim = newSim(1);
     same(Bounties.offers(sim.profile), [1, 2, 3]);

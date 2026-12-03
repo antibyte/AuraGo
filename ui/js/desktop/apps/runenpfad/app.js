@@ -58,7 +58,6 @@
         let cardKind = null; // 'won' | 'lost' while a round card is shown
         let cardShownAt = 0;
         let newUnlock = false; // the stage just won opened the next level (win card cue)
-        const CARD_GUARD_MS = 350;
 
         const keyState = Object.create(null);
         const edgeState = { jumpPressed: false, attackPressed: false, dashPressed: false, healPressed: false, talkPressed: false };
@@ -718,27 +717,21 @@
         }
 
         // Controls wiring
-        // Round cards (win / lose): Enter, Space or J = primary, R = replay, B or S = workshop, Esc = worlds.
-        // A card ignores the key that ended the round (guard window and auto-repeat); returns true when consumed.
-        function cardKeys(ev) {
-            if (!cardKind || anyDialogOpen()) return false;
-            const action = { Enter: 'primary', NumpadEnter: 'primary', Space: 'primary', KeyJ: 'primary', KeyR: 'replay', KeyB: 'shop', KeyS: 'shop', Escape: 'levels', KeyP: 'none' }[ev.code];
-            if (!action) return false;
-            ev.preventDefault();
-            if (ev.repeat || root.performance.now() - cardShownAt < CARD_GUARD_MS) return true;
-            const won = cardKind === 'won';
-            if (action === 'primary') primaryCardButton().click();
-            else if (action === 'replay') (won ? winReplayBtn : loseRetryBtn).click();
-            else if (action === 'shop') (won ? winShopBtn : loseShopBtn).click();
-            else if (action === 'levels') levelsBtn.click();
-            return true;
-        }
-
+        // Round cards (win / lose) map their keys in hud.js; the shell keeps the card state.
         function onKeyDown(ev) {
             if (disposed) return;
             if (ctx.isActive && !ctx.isActive()) return;
             if (audio) audio.unlock();
-            if (cardKeys(ev)) return;
+            if (hud.cardKeys(ev, {
+                kind: cardKind,
+                dialogOpen: anyDialogOpen,
+                now: function () { return root.performance.now(); },
+                shownAt: cardShownAt,
+                primary: primaryCardButton,
+                winReplay: winReplayBtn, loseRetry: loseRetryBtn,
+                winShop: winShopBtn, loseShop: loseShopBtn,
+                levels: levelsBtn
+            })) return;
             if (talk && talk.handleKey(ev, sim)) return;
             if (games && games.handleKey(ev)) return;
             if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(ev.code)) {

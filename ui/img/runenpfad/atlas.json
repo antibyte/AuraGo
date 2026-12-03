@@ -19479,6 +19479,68 @@
    ],
    "lazy": true
   },
+  "portrait-pip": {
+   "file": "portrait-pip.webp",
+   "w": 1152,
+   "h": 384,
+   "cols": 3,
+   "rows": 1,
+   "cw": 384,
+   "ch": 384,
+   "pivot": "bottom",
+   "refH": 359,
+   "default": "neutral",
+   "clips": {
+    "neutral": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "happy": {
+     "frames": [
+      1
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "angry": {
+     "frames": [
+      2
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "frames": [
+    [
+     2,
+     25,
+     336,
+     359,
+     -190,
+     -359
+    ],
+    [
+     393,
+     25,
+     336,
+     359,
+     -183,
+     -359
+    ],
+    [
+     780,
+     25,
+     301,
+     359,
+     -180,
+     -359
+    ]
+   ],
+   "lazy": true
+  },
   "portrait-bram": {
    "file": "portrait-bram.webp",
    "w": 1152,
@@ -19599,6 +19661,254 @@
      351,
      -175,
      -351
+    ]
+   ],
+   "lazy": true
+  },
+  "portrait-recruit_f": {
+   "file": "portrait-recruit_f.webp",
+   "w": 1152,
+   "h": 384,
+   "cols": 3,
+   "rows": 1,
+   "cw": 384,
+   "ch": 384,
+   "pivot": "bottom",
+   "refH": 376,
+   "default": "neutral",
+   "clips": {
+    "neutral": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "happy": {
+     "frames": [
+      1
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "angry": {
+     "frames": [
+      2
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "frames": [
+    [
+     0,
+     8,
+     317,
+     376,
+     -192,
+     -376
+    ],
+    [
+     388,
+     9,
+     317,
+     375,
+     -188,
+     -375
+    ],
+    [
+     775,
+     9,
+     318,
+     375,
+     -185,
+     -375
+    ]
+   ],
+   "lazy": true
+  },
+  "portrait-recruit_m": {
+   "file": "portrait-recruit_m.webp",
+   "w": 1152,
+   "h": 384,
+   "cols": 3,
+   "rows": 1,
+   "cw": 384,
+   "ch": 384,
+   "pivot": "bottom",
+   "refH": 368,
+   "default": "neutral",
+   "clips": {
+    "neutral": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "happy": {
+     "frames": [
+      1
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "angry": {
+     "frames": [
+      2
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "frames": [
+    [
+     0,
+     4,
+     329,
+     368,
+     -192,
+     -368
+    ],
+    [
+     392,
+     4,
+     330,
+     368,
+     -184,
+     -368
+    ],
+    [
+     779,
+     7,
+     319,
+     365,
+     -181,
+     -365
+    ]
+   ],
+   "lazy": true
+  },
+  "portrait-gambler": {
+   "file": "portrait-gambler.webp",
+   "w": 1152,
+   "h": 384,
+   "cols": 3,
+   "rows": 1,
+   "cw": 384,
+   "ch": 384,
+   "pivot": "bottom",
+   "refH": 371,
+   "default": "neutral",
+   "clips": {
+    "neutral": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "happy": {
+     "frames": [
+      1
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "angry": {
+     "frames": [
+      2
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "frames": [
+    [
+     2,
+     11,
+     377,
+     371,
+     -190,
+     -371
+    ],
+    [
+     389,
+     11,
+     376,
+     371,
+     -187,
+     -371
+    ],
+    [
+     775,
+     11,
+     375,
+     371,
+     -185,
+     -371
+    ]
+   ],
+   "lazy": true
+  },
+  "portrait-lore": {
+   "file": "portrait-lore.webp",
+   "w": 1152,
+   "h": 384,
+   "cols": 3,
+   "rows": 1,
+   "cw": 384,
+   "ch": 384,
+   "pivot": "bottom",
+   "refH": 352,
+   "default": "neutral",
+   "clips": {
+    "neutral": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "happy": {
+     "frames": [
+      1
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "angry": {
+     "frames": [
+      2
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "frames": [
+    [
+     32,
+     18,
+     312,
+     352,
+     -160,
+     -352
+    ],
+    [
+     422,
+     18,
+     311,
+     352,
+     -154,
+     -352
+    ],
+    [
+     809,
+     18,
+     313,
+     352,
+     -151,
+     -352
     ]
    ],
    "lazy": true

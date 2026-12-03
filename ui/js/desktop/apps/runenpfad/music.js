@@ -233,22 +233,33 @@
             const hero = sim.interior.hero || p;
             const mobs = sim.interior.mobs || [];
             let nearestMob = Infinity;
-            let aggroed = 0;
+            let nearestHunt = Infinity;
+            let hunting = 0;
             for (let i = 0; i < mobs.length; i++) {
                 const m = mobs[i];
-                if (!m || m.dead) continue;
+                // Interior mobs die through their state, they carry no `dead` flag.
+                if (!m || m.state === 'dead') continue;
                 const dMob = Math.hypot((m.x || 0) - hero.x, (m.y || 0) - hero.y);
                 if (dMob < nearestMob) nearestMob = dMob;
-                if (m.state && m.state !== 'idle') aggroed++;
+                // `aggro` is the hunt flag of an interior mob; a mob that has not
+                // noticed the hero yet must not raise the tension.
+                if (m.aggro || m.state === 'tell' || m.state === 'attack') {
+                    hunting++;
+                    if (dMob < nearestHunt) nearestHunt = dMob;
+                }
             }
-            const baseIn = nearestMob < 320 ? clamp((1 - nearestMob / 320) * 0.95, 0, 0.95) : 0;
-            let inDanger = clamp(baseIn + (aggroed > 0 && nearestMob < 320 ? 0.25 : 0), 0, 0.95);
+            // The hunt drives the room. A living mob that has not noticed the hero
+            // yet only keeps a low floor, so an empty room falls quiet again.
+            const hunted = nearestHunt < 320 ? clamp((1 - nearestHunt / 320) * 0.95, 0, 0.95) : 0;
+            const aware = nearestMob < 140 ? 0.15 : 0;
+            let inDanger = clamp(Math.max(hunted, aware) + (hunting > 1 ? 0.15 : 0), 0, 0.95);
             const shots = sim.interior.shots || [];
             for (let i = 0; i < shots.length; i++) {
                 const s = shots[i];
-                if (s && !s.dead && Math.hypot((s.x || 0) - hero.x, (s.y || 0) - hero.y) < 240) { inDanger = Math.max(inDanger, 0.58); break; }
+                if (s && s.life > 0 && Math.hypot((s.x || 0) - hero.x, (s.y || 0) - hero.y) < 240) { inDanger = Math.max(inDanger, 0.58); break; }
             }
-            if (hero.hurtTimer > 0) inDanger = Math.max(inDanger, 0.72);
+            // The interior hero carries `hurtT`; the world hero carries `hurtTimer`.
+            if (hero.hurtT > 0 || hero.hurtTimer > 0) inDanger = Math.max(inDanger, 0.72);
             const guardian = sim.interior.guardian;
             if (guardian && guardian.state !== 'dead') {
                 return { danger: Math.max(inDanger, 0.6), drama: 1, boss: true, bossAlive: true, enraged: false, scene: 'combat', urgency: 0, heroic: 0, state: sim.state };
