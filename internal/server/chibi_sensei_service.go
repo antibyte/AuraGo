@@ -40,11 +40,11 @@ type chibiSenseiRuntime struct {
 	filesMu   sync.Mutex
 	filesSize int64
 	filesAt   time.Time
-	store   *chibisensei.Store
-	catalog *chibisensei.Catalog
-	hub     *chibisensei.Hub
-	jobs    *chibisensei.Runner
-	deletes *chibisensei.DeleteTokens
+	store     *chibisensei.Store
+	catalog   *chibisensei.Catalog
+	hub       *chibisensei.Hub
+	jobs      *chibisensei.Runner
+	deletes   *chibisensei.DeleteTokens
 
 	driver      chibisensei.KaggleDriver
 	orch        *chibisensei.Orchestrator

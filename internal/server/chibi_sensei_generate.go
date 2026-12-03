@@ -279,7 +279,9 @@ func (s *Server) runChibiGenerate(ctx context.Context, st *chibisensei.Store, rt
 				MaxRows: in.datasetMax, Partial: true, SkipDuplicates: true, Strict: true, Full: in.full})
 			switch {
 			case errors.Is(aerr, chibisensei.ErrAlreadyUndone):
-				return res, context.Canceled // the user undid the batch: stop, this is a cancel and not a failure
+				// the user undid the batch: stop, this is a cancel and not a failure; nothing of the batch is kept
+				res.RowsAdded = 0
+				return res, context.Canceled
 			case errors.Is(aerr, chibisensei.ErrStorageFull):
 				return res, chibisensei.StorageFullError() // keeps the rows added so far
 			case aerr != nil && ctx.Err() != nil:

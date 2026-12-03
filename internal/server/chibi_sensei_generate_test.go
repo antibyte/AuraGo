@@ -197,6 +197,40 @@ func TestChibiSenseiGenerateCancel(t *testing.T) {
 	}
 }
 
+// The user undoes the open generate batch while the job runs: the job ends cancelled and reports nothing kept.
+func TestChibiSenseiGenerateUndoWhileRunning(t *testing.T) {
+	s, _, token := chibiAPIFixture(t)
+	pid := chibiNewProject(t, s, token, map[string]any{"name": "Bot", "recipe": "assistant"})
+	base := "/projects/" + pid
+	fake := &chibiFakeLLM{}
+	chibiUseFake(s, fake)
+	fake.respond = func(call int, _ openai.ChatCompletionRequest) string {
+		if call == 2 {
+			hist := chibiBody(t, chibiDo(t, s, token, http.MethodGet, base+"/history", nil))["batches"].([]any)
+			if len(hist) == 0 {
+				t.Error("no open batch to undo")
+			} else {
+				id := hist[0].(map[string]any)["batch_id"].(string)
+				chibiWant(t, chibiDo(t, s, token, http.MethodPost, base+"/history/"+id+"/undo", nil), http.StatusOK, "")
+			}
+		}
+		rows := make([][2]string, 0, 3)
+		for i := 0; i < 3; i++ {
+			rows = append(rows, [2]string{fmt.Sprintf("question %d-%d", call, i), fmt.Sprintf("answer %d-%d long enough", call, i)})
+		}
+		return chibiRowsAnswer(rows...)
+	}
+	w := chibiDo(t, s, token, http.MethodPost, base+"/generate", map[string]any{"count": 20})
+	chibiWant(t, w, http.StatusAccepted, "")
+	job := waitChibiJob(t, s, token, chibiBody(t, w)["job"].(map[string]any)["id"].(string))
+	if job.State != "cancelled" || job.Result.RowsAdded != 0 || job.Result.BatchID != "" {
+		t.Fatalf("job = %+v", job)
+	}
+	if n := chibiRowCount(t, s, token, pid, ""); n != 0 {
+		t.Fatalf("rows = %v", n)
+	}
+}
+
 // A generation job cancelled while it waits for a model slot still runs its cleanup: the daily reservation comes back.
 func TestChibiSenseiQueuedGenerateCancelRefundsReservation(t *testing.T) {
 	s, _, token := chibiAPIFixture(t)
