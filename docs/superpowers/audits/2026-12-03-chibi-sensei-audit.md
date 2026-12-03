@@ -167,6 +167,35 @@ contracts between the trainer and the Go code agree.
 - Commit 1bf5eecd1 (`docs(chibi-sensei): apps guide notes for the audit fixes`) is still only on
   `fix/chibi-sensei-audit` (worktree `.worktrees/chibi-audit`). `ui/js/desktop/apps/AGENTS.md` is clean in the main
   checkout now and the change applies to main without conflict, so it can land and the worktree and branch can go.
+  Done: it is carried on the remediation branch as 8e97792df.
+
+## Remediation (2026-12-03, branch `fix/chibi-sensei-audit-3`)
+
+The user asked to fix the medium and the confirmed low findings. Fixed, each with a test:
+
+| Finding | Fix |
+| --- | --- |
+| M1 | A launch that finds the runtime files gone drops the cached install state (`forgetInstalled`); the chat stream says `runtime_not_installed` and the Test step reloads the runtime status, so the install card returns. |
+| M2 | `OrchestratorConfig.Disabled`: while `chibi_sensei.enabled` is off, the loop cancels the active run through the normal cancel path (`cancelIfDisabled`). |
+| M3 | Imports refuse non-UTF-8 files with the file issue `import.not_utf8` (all formats, no silent repair); the preview shows whole-file issues above the sample instead of as "line 0". |
+| M4 | The apply answer adds `skipped_ids`; the review keeps those rows open. |
+| M5 | A cancelled or failed import or generation that added rows says how many and offers undo; a generate batch the user undid while the job ran reports no rows (found by the review, same rule as imports). |
+| M6 | Dedupe skips excluded rows. |
+| L1 | `chibiStoreFull` adds the size of `data/chibi_sensei/` (cached 30 s) to the database size. |
+| L2 | `blocked`: a cancelled running or starting run whose Kaggle status stays unreadable for 10 minutes after the stop attempt ends cancelled, marked unconfirmed. |
+| L3 | A differing base GGUF declaration reuses the intact stored file (artifact with the stored size and hash) and logs a warning instead of failing the run. |
+| L4 | A failed slot wait runs the job function with a cancelled context and ends the job failed. |
+| L5 | Row search: `text LIKE`, or for chat rows a JSON-escaped prefilter plus `json_each` over the message contents. |
+| L6 | `FAIL_KEYS.time_budget` with title and fix text. |
+| L7 | Eleven error codes added to `ERROR_CODES`; guard test `TestChibiSenseiEveryBackendErrorCodeHasAText`; `log_tail` label; texts for row and import issues. 35 new keys in all 16 locales. |
+
+Documentation: `documentation/chibi-sensei.md` describes the changed behaviour.
+
+Verified on the branch (Windows): `go vet` (also `GOOS=linux`), chibisensei/llamacpp/kaggle 619 pass, server Chibi
+subset 87 pass (plus the review-fix test), config/desktop 7 pass, ui Chibi+i18n 737 pass, node model test 339
+checks. One combined review of the branch found the undone-batch case above; its test fails without the fix.
+Not verified: a browser run of the changed views, a real Kaggle run (M2, L2, L3 rest on the fake-Kaggle tests), and
+the 14 machine-translated locales beyond the guard tests.
 
 ## Not covered
 
