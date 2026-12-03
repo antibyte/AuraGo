@@ -17,7 +17,7 @@
         start_failed: 'chibi_sensei.chat.error_start_failed', generation_failed: 'chibi_sensei.chat.error_generation_failed',
         context_exceeded: 'chibi_sensei.chat.error_context_exceeded', runtime_busy: 'chibi_sensei.chat.error_runtime_busy',
         cancelled: 'chibi_sensei.chat.error_cancelled', readonly: 'chibi_sensei.chat.error_readonly', connection_lost: 'chibi_sensei.chat.error_connection_lost',
-        unknown: 'chibi_sensei.chat.error_unknown'
+        runtime_not_installed: 'chibi_sensei.chat.error_not_installed', unknown: 'chibi_sensei.chat.error_unknown'
     };
     const RUNTIME_STATE_KEYS = {
         loading: 'chibi_sensei.runtime.state_loading', error: 'chibi_sensei.runtime.state_error', disabled: 'chibi_sensei.runtime.state_disabled',
@@ -614,6 +614,7 @@
                     const last = state.turns[state.turns.length - 1];
                     const before = !!(last && last.started);
                     dispatch({ type: 'event', ev });
+                    if (ev && ev.type === 'error' && ev.code === 'runtime_not_installed') refreshRuntime(); // the install card shows at once
                     const now = state.turns[state.turns.length - 1];
                     if (!before && now && now.started) announce(t(now.answers.base ? 'chibi_sensei.chat.announce_start_both' : 'chibi_sensei.chat.announce_start'));
                 },

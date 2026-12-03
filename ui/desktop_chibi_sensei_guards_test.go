@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -289,5 +290,50 @@ func TestChibiSenseiPreflightWordingIsAboutRequirements(t *testing.T) {
 	}
 	if strings.Contains(english["chibi_sensei.preflight.intro"], "Blocks the start") || strings.Contains(german["chibi_sensei.preflight.intro"], "Verhindert den Start") {
 		t.Error("the intro of the preflight box still names the old label")
+	}
+}
+
+// Every error code the Chibi backend sends as a literal (route errors and job errors) has a translated text: a code that
+// ERROR_CODES lacks would show the generic message instead of telling the user what to do.
+func TestChibiSenseiEveryBackendErrorCodeHasAText(t *testing.T) {
+	t.Parallel()
+	// Codes that no user ever sees, each with its reason. Keep this empty if possible.
+	allowed := map[string]string{}
+	routeCode := regexp.MustCompile(`writeChibiError\(\s*\w+\s*,\s*[\w.]+\s*,\s*"([a-z_]+)"`)
+	jobCode := regexp.MustCompile(`JobError\{\s*Code:\s*"([a-z_]+)"`)
+	found := map[string]string{}
+	scan := func(pattern string, re *regexp.Regexp) {
+		paths, err := filepath.Glob(pattern)
+		if err != nil || len(paths) == 0 {
+			t.Fatalf("no files for %s: %v", pattern, err)
+		}
+		for _, path := range paths {
+			if strings.HasSuffix(path, "_test.go") {
+				continue
+			}
+			raw, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, match := range re.FindAllStringSubmatch(string(raw), -1) {
+				found[match[1]] = filepath.ToSlash(path)
+			}
+		}
+	}
+	scan(filepath.Join("..", "internal", "server", "chibi_sensei_*.go"), routeCode)
+	scan(filepath.Join("..", "internal", "server", "chibi_sensei_*.go"), jobCode)
+	scan(filepath.Join("..", "internal", "chibisensei", "*.go"), jobCode)
+	if len(found) < 40 {
+		t.Fatalf("found only %d backend error codes, the patterns no longer match", len(found))
+	}
+	core := chibiSenseiAppSources(t)["js/desktop/apps/chibi-sensei/chibi-sensei-core.js"]
+	known := map[string]bool{}
+	for _, code := range storymakerList(t, core, "ERROR_CODES") {
+		known[code] = true
+	}
+	for code, path := range found {
+		if _, skip := allowed[code]; !known[code] && !skip {
+			t.Errorf("%s sends the error code %q, which ERROR_CODES in chibi-sensei-core.js lacks", path, code)
+		}
 	}
 }

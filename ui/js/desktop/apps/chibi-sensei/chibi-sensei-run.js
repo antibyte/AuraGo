@@ -37,6 +37,7 @@
     };
     const STAGE_EVENT_KEYS = { start: 'chibi_sensei.event.stage_start', done: 'chibi_sensei.event.stage_done', failed: 'chibi_sensei.event.stage_failed' };
     const FAIL_KEYS = {
+        time_budget: { title: 'chibi_sensei.fail.time_budget', fix: 'chibi_sensei.fail.time_budget_fix' },
         env_no_gpu: { title: 'chibi_sensei.fail.env_no_gpu', fix: 'chibi_sensei.fail.env_no_gpu_fix' },
         env_unsupported_gpu: { title: 'chibi_sensei.fail.env_unsupported_gpu', fix: 'chibi_sensei.fail.env_unsupported_gpu_fix' },
         env_no_internet: { title: 'chibi_sensei.fail.env_no_internet', fix: 'chibi_sensei.fail.env_no_internet_fix' },
@@ -105,7 +106,7 @@
     const ARTIFACT_KEYS = {
         gguf_tuned: 'chibi_sensei.artifact.gguf_tuned', gguf_base: 'chibi_sensei.artifact.gguf_base', adapter: 'chibi_sensei.artifact.adapter',
         adapter_config: 'chibi_sensei.artifact.adapter_config', metrics: 'chibi_sensei.artifact.metrics', eval_samples: 'chibi_sensei.artifact.eval_samples',
-        status: 'chibi_sensei.artifact.status', log: 'chibi_sensei.artifact.log', other: 'chibi_sensei.artifact.other'
+        status: 'chibi_sensei.artifact.status', log: 'chibi_sensei.artifact.log', log_tail: 'chibi_sensei.artifact.log', other: 'chibi_sensei.artifact.other'
     };
     const LEFTOVER_KEYS = { dataset: 'chibi_sensei.leftover.dataset', notebook: 'chibi_sensei.leftover.notebook', other: 'chibi_sensei.leftover.other' };
     const PRESET_NAME_KEYS = { quick: 'chibi_sensei.training.preset_quick', balanced: 'chibi_sensei.training.preset_balanced', thorough: 'chibi_sensei.training.preset_thorough' };

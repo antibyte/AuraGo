@@ -277,6 +277,9 @@
             }
             body.appendChild(field(t('chibi_sensei.import.system_text'), system, t('chibi_sensei.import.system_text_hint')));
             body.appendChild(el('h4', { class: 'csn-subhead', text: t('chibi_sensei.import.sample_title') }));
+            const allIssues = Array.isArray(preview.issues) ? preview.issues : [];
+            // Whole-file problems (no line number) go above the sample; only line issues are listed as skipped lines.
+            allIssues.filter(issue => !(Number(issue.line) > 0)).slice(0, 3).forEach(issue => body.appendChild(el('p', { class: 'csn-error', role: 'alert', dataset: { csn: 'import-file-issue' }, text: P.errors.knownKey(t, issue.message_key, 'chibi_sensei.import.file_issue_generic') })));
             const sample = Array.isArray(preview.sample) ? preview.sample.slice(0, 5) : [];
             const table = el('table', { class: 'csn-table csn-sample', dataset: { csn: 'import-sample', recipe: inst.project.recipe || '' } });
             sample.forEach(r => {
@@ -284,7 +287,7 @@
                 table.appendChild(el('tr', { dataset: { csn: 'import-sample-row' } }, el('td', { class: 'csn-cell', text: pv.prompt }), el('td', { class: 'csn-cell', text: pv.answer })));
             });
             body.appendChild(table);
-            const issues = Array.isArray(preview.issues) ? preview.issues : [];
+            const issues = allIssues.filter(issue => Number(issue.line) > 0);
             if (issues.length) {
                 body.appendChild(el('h4', { class: 'csn-subhead', text: t('chibi_sensei.import.issues_title') }));
                 const list = el('ul', { class: 'csn-issues', dataset: { csn: 'import-issues' } });
@@ -544,6 +547,18 @@
             if (!expected.has(job.id) && job.state !== 'succeeded') return;
             reported.add(job.id);
             const result = job.result || {};
+            if ((job.state === 'failed' || job.state === 'cancelled') && job.kind === 'import_file') {
+                if (job.state === 'failed') showError(P.errors.describe(t, P.errors.fromResponse(400, { code: job.error_code, message: job.error })));
+                const added = Number(result.rows_added) || 0;
+                if (added > 0) {
+                    // The rows added before the stop stay; report them and offer the undo.
+                    inst.notify(t('chibi_sensei.import.partial', { added: P.format.number(added) }), 'info');
+                    if (result.batch_id) { inst.lastBatch = { batch_id: result.batch_id, kind: 'import', count: added }; inst.bus.emit('batch', inst.lastBatch); }
+                    table.reload();
+                    P.table.afterWrite(inst);
+                }
+                return;
+            }
             if (job.state === 'failed') {
                 const text = P.errors.describe(t, P.errors.fromResponse(400, { code: job.error_code, message: job.error }));
                 showError(text);

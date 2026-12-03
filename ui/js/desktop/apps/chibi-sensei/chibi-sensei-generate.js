@@ -96,9 +96,21 @@
         const mine = s.expected.has(job.id);
         if (job.kind === 'generate' && mine) {
             s.handled.add(job.id);
-            if (job.state === 'failed') { addEntry(inst, job.id, { type: 'failed', text: failText(inst, job) }); return; }
+            const addedBefore = Number(result.rows_added) || 0;
+            if (job.state === 'failed' || job.state === 'cancelled') {
+                if (job.state === 'failed') addEntry(inst, job.id, { type: 'failed', text: failText(inst, job) });
+                if (addedBefore > 0) {
+                    // The rows stay after a stop, so the stop reports them and offers the undo.
+                    const stopText = t('chibi_sensei.generate.partial', { added: P.format.number(addedBefore) });
+                    inst.notify(stopText, 'info');
+                    addEntry(inst, 'partial-' + job.id, { type: 'generated', text: stopText, batchId: result.batch_id || '', added: addedBefore });
+                    reportBatch(inst, result.batch_id, 'generate', addedBefore);
+                    refreshRows(inst);
+                }
+                return;
+            }
             if (job.state !== 'succeeded') return;
-            const added = Number(result.rows_added) || 0;
+            const added = addedBefore;
             let text = t('chibi_sensei.generate.done', { added: P.format.number(added), skipped: P.format.number(result.rows_skipped || 0) });
             if (Number(result.withheld) > 0) text += ' ' + P.plural(t, 'chibi_sensei.generate.withheld', result.withheld, { count: P.format.number(result.withheld) });
             if (callsNote(t, result)) text += ' ' + callsNote(t, result);
@@ -418,12 +430,13 @@
                 inst.notify(P.plural(t, 'chibi_sensei.review.applied', applied, { count: P.format.number(applied) }), 'info');
                 reportBatch(inst, res && res.batch_id, 'clean', applied);
                 refreshRows(inst);
-                const skippedList = res && Array.isArray(res.skipped) ? res.skipped : [];
-                const skipped = skippedList.length;
+                const skippedList = res && Array.isArray(res.skipped_ids) ? res.skipped_ids : [];
+                const skipped = Number(res && res.skipped) || skippedList.length;
                 if (skipped > 0) {
                     const skippedSet = new Set(skippedList.map(Number));
                     const chosenSet = new Set(ids.map(Number));
-                    boxes.forEach(b => {
+                    // Without ids the boxes stay as they are: the dialog cannot tell which rows were skipped.
+                    if (skippedList.length) boxes.forEach(b => {
                         if (chosenSet.has(Number(b.rowId)) && !skippedSet.has(Number(b.rowId))) {
                             b.box.checked = false;
                             b.box.disabled = true;
