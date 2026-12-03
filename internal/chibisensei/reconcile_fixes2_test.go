@@ -311,3 +311,49 @@ func TestOrchestratorLeftoversListOnlyWhatKaggleHas(t *testing.T) {
 		})
 	}
 }
+
+// TestOrchestratorDisabledCancelsActiveRun covers audit M2: switching the app off marks the active run cancelled.
+func TestOrchestratorDisabledCancelsActiveRun(t *testing.T) {
+	fx := newRunFixture(t, fixtureOpts{profile: "qwen35-0p8b", base: true})
+	r := fx.drive(fx.untilState(RunRunning))
+	fx.o.cancelIfDisabled(context.Background(), r)
+	if fx.get().CancelRequested {
+		t.Fatal("cancelled while enabled")
+	}
+	fx.cfg.Disabled = true
+	fx.o.cancelIfDisabled(context.Background(), r)
+	if !fx.get().CancelRequested {
+		t.Fatal("a disabled app left the run uncancelled")
+	}
+}
+
+// TestOrchestratorCancelEndsWhenKaggleStaysUnreadable covers audit L2.
+func TestOrchestratorCancelEndsWhenKaggleStaysUnreadable(t *testing.T) {
+	ctx := context.Background()
+	fx := newRunFixture(t, fixtureOpts{profile: "qwen35-0p8b", base: true})
+	r := fx.drive(fx.untilState(RunRunning))
+	start := fx.clk.Now()
+	if _, err := fx.st.UpdateRun(ctx, r.ID, RunEvent{}, func(x *Run) error {
+		x.CancelRequested, x.Remote.CancelTried = true, true
+		x.Remote.BlockedSince, x.Remote.BlockedCode = ts(start), "kaggle_unavailable"
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	cause := errors.New("kaggle unreadable: " + ErrKaggleRefused.Error())
+	fx.clk.Advance(5 * time.Minute)
+	if _, err := fx.o.blocked(ctx, fx.get(), cause); err != nil {
+		t.Fatal(err)
+	}
+	if got := fx.get(); got.State != RunRunning {
+		t.Fatalf("state after 5 min = %s, want running", got.State)
+	}
+	fx.clk.Advance(6 * time.Minute)
+	if _, err := fx.o.blocked(ctx, fx.get(), cause); err != nil {
+		t.Fatal(err)
+	}
+	got := fx.get()
+	if got.State != RunCleaning || got.Remote.EndState != RunCancelled {
+		t.Fatalf("after 11 min: state %s end %s", got.State, got.Remote.EndState)
+	}
+}

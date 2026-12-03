@@ -162,6 +162,9 @@ func TestApplySkipsRowChangedSinceSuggestion(t *testing.T) {
 	if err != nil || out.Applied != 1 || out.Skipped != 2 || out.BatchID == "" {
 		t.Fatalf("apply all = %+v, %v", out, err)
 	}
+	if len(out.SkippedIDs) != 2 || out.SkippedIDs[0] != r[1].ID || out.SkippedIDs[1] != r[2].ID {
+		t.Fatalf("skipped ids = %v, want %d and %d", out.SkippedIDs, r[1].ID, r[2].ID)
+	}
 	got, _ := st.GetRow(ctx, p.ID, r[0].ID)
 	if got.Source != "cleaned" || got.Messages[1].Content != "fixed answer 0" {
 		t.Fatalf("row 0 = %+v", got)

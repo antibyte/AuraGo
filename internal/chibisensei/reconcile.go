@@ -43,6 +43,7 @@ const (
 	datasetWaitMax    = 15 * time.Minute
 	deadlineSlack     = 20 * time.Minute
 	blockedLimit      = 6 * time.Hour
+	cancelReadGrace   = 10 * time.Minute // a cancelled run whose Kaggle status stays unreadable ends after this
 	maxImmediateSteps = 200
 	logReadMaxBytes   = 16 << 20 // A2: the whole JSON array, cut to 64 KiB only for display
 )
@@ -56,6 +57,7 @@ type OrchestratorConfig struct {
 	AuraGoVersion        string
 	MaxTransferBytes     int64 // kaggle.max_transfer_mb in bytes; 0 = no limit
 	StorageMaxBytes      int64 // chibi_sensei.storage.max_gb in bytes; 0 = no limit
+	Disabled             bool  // chibi_sensei.enabled is off: the active run is cancelled
 }
 
 // SubmitInput is a confirmed start (the server checked plan token, preflight and consent).
@@ -148,6 +150,7 @@ func (o *Orchestrator) loop(ctx context.Context) {
 			}
 			wait = o.iv.errorWait
 		} else if len(runs) > 0 {
+			o.cancelIfDisabled(ctx, runs[0])
 			res, err := o.step(ctx, runs[0].ID)
 			switch {
 			case err != nil:
@@ -178,6 +181,18 @@ func (o *Orchestrator) loop(ctx context.Context) {
 			timer.Stop()
 		case <-timer.C:
 		}
+	}
+}
+
+// cancelIfDisabled takes the normal cancel path when the app was switched off while a run is active: the next
+// step stops the remote job once and the run ends cancelled and cleaned up.
+func (o *Orchestrator) cancelIfDisabled(ctx context.Context, r Run) {
+	if r.CancelRequested || !o.cfg().Disabled {
+		return
+	}
+	o.log.Warn("Chibi Sensei is switched off; cancelling the active run", "run", r.ID)
+	if _, err := o.Cancel(ctx, r.ID); err != nil && ctx.Err() == nil {
+		o.log.Warn("Chibi Sensei run could not be cancelled", "run", r.ID, "error", err)
 	}
 }
 
@@ -466,6 +481,14 @@ func (o *Orchestrator) blocked(ctx context.Context, r Run, cause error) (stepRes
 		}
 	}
 	now := o.now()
+	// A cancel was asked and the remote stop was tried: waiting for a status read gains nothing, so the run ends.
+	if r.CancelRequested && r.Remote.CancelTried && (r.State == RunRunning || r.State == RunStarting) {
+		if since, err := time.Parse(time.RFC3339, r.Remote.BlockedSince); err == nil && now.Sub(since) >= cancelReadGrace {
+			return o.endRun(ctx, r, RunCancelled, codeCancelled, "", func(x *Run) {
+				x.Remote.RemoteStopUnconfirmed = !x.Remote.CancelRemoteStopped
+			})
+		}
+	}
 	if since, err := time.Parse(time.RFC3339, r.Remote.BlockedSince); err == nil && now.Sub(since) > blockedLimit &&
 		r.State != RunRunning && r.State != RunCleaning {
 		return o.fail(ctx, r, code, "Kaggle stayed unavailable for six hours.", nil)

@@ -70,6 +70,7 @@ func (fx *runFixture) readChibi(rel string) []byte {
 	return b
 }
 
+// A differing base GGUF declaration (audit L3) keeps the finished run and the stored shared file.
 func TestOrchestratorSharedBaseGGUFConflict(t *testing.T) {
 	fx := newRunFixture(t, fixtureOpts{profile: "qwen35-0p8b", base: true})
 	a := fx.drive(nil)
@@ -78,8 +79,11 @@ func TestOrchestratorSharedBaseGGUFConflict(t *testing.T) {
 	before := fx.readChibi(row.RelPath)
 	fx.nextRun(func(o fakeRunOutputs) map[string][]byte { return withBaseGGUF(o, "other-arch") })
 	b := fx.drive(nil)
-	if b.State != RunFailed || b.ErrorCode != "checksum_mismatch" {
+	if b.State != RunSucceeded || b.ErrorCode != "" {
 		t.Fatalf("run B = %s %s", b.State, b.ErrorCode)
+	}
+	if o := findKind(b.Remote.Outputs, "gguf_base"); o == nil || !o.Reused || o.Bytes != int64(len(before)) || o.SHA256 != row.SHA256 {
+		t.Errorf("run B base output = %+v, want the stored file %d %s", o, len(before), row.SHA256)
 	}
 	if got, ok := fx.baseRow(); !ok || got != row {
 		t.Errorf("shared row changed: %+v -> %+v", row, got)

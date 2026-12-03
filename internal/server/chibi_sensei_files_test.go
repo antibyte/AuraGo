@@ -193,3 +193,14 @@ func TestChibiSenseiFailedWriteKeepsPreviousFile(t *testing.T) {
 		t.Fatalf("file after a failed write = %q", got)
 	}
 }
+
+// TestChibiSenseiImportRefusesNonUTF8 covers audit M3: the import route answers 422 for a Latin-1 file.
+func TestChibiSenseiImportRefusesNonUTF8(t *testing.T) {
+	s, _, token := chibiAPIFixture(t)
+	pid := chibiNewProject(t, s, token, map[string]any{"name": "Bot", "recipe": "assistant"})
+	base := "/projects/" + pid
+	chibiWriteFile(t, s, "Imports/latin.csv", "question,answer\nq\xe4,a\n")
+	mapping := map[string]any{"shape": "columns", "user": "question", "assistant": "answer"}
+	chibiWant(t, chibiDo(t, s, token, http.MethodPost, base+"/imports", map[string]any{"workspace_path": "Imports/latin.csv", "format": "csv", "mapping": mapping}),
+		http.StatusUnprocessableEntity, "validation_failed")
+}

@@ -186,3 +186,28 @@ func TestRunImportStopsAtLimits(t *testing.T) {
 		t.Fatal("fixture")
 	}
 }
+
+// TestImportRefusesNonUTF8 covers audit M3: text that is not UTF-8 is a whole-file issue, never silently repaired.
+func TestImportRefusesNonUTF8(t *testing.T) {
+	for format, data := range map[string]string{
+		"csv":   "question,answer\nq\xe4,a\n",
+		"jsonl": "{\"user\":\"q\xe4\",\"assistant\":\"a\"}\n",
+		"text":  "caf\xe9 au lait\n",
+	} {
+		recipe := RecipeAssistant
+		if format == "text" {
+			recipe = RecipeFree
+		}
+		pv, err := PreviewImport([]byte(data), format, nil, recipe)
+		if err != nil || len(pv.Sample) != 0 {
+			t.Fatalf("%s: preview %+v %v", format, pv, err)
+		}
+		found := false
+		for _, is := range pv.Issues {
+			found = found || (is.MessageKey == "chibi_sensei.import.not_utf8" && is.Line == 0)
+		}
+		if !found {
+			t.Errorf("%s: issues %+v", format, pv.Issues)
+		}
+	}
+}

@@ -74,3 +74,14 @@ func TestChibiSenseiProjectLimit(t *testing.T) {
 	chibiWant(t, chibiDo(t, s, token, http.MethodPost, "/projects", map[string]any{"name": "P201", "recipe": "assistant"}),
 		http.StatusConflict, "too_many_projects")
 }
+
+// TestChibiSenseiRowsRefusedWhenFilesFillTheCap covers audit L1: the files count against the cap, not just the database.
+func TestChibiSenseiRowsRefusedWhenFilesFillTheCap(t *testing.T) {
+	s, _, token := chibiAPIFixture(t)
+	pid := chibiNewProject(t, s, token, map[string]any{"name": "Bot", "recipe": "assistant"})
+	old := chibiFilesSize
+	chibiFilesSize = func(string) int64 { return int64(s.ConfigSnapshot().ChibiSensei.Storage.MaxGB) << 30 }
+	defer func() { chibiFilesSize = old }()
+	chibiWant(t, chibiDo(t, s, token, http.MethodPost, "/projects/"+pid+"/rows", map[string]any{"rows": chibiPairs(1, false)}),
+		http.StatusConflict, "storage_full")
+}

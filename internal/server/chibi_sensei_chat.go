@@ -278,6 +278,8 @@ var chibiChatErrorText = map[string]string{
 	"context_exceeded":  "The conversation is longer than the model can read.",
 	"runtime_busy":      "The local chat runtime is busy with other models. Try again in a moment.",
 	"cancelled":         "The answer was cancelled.",
+
+	"runtime_not_installed": "The local chat runtime is not installed. Install it again in the Test step.",
 }
 
 // runChibiChatTarget runs one target and always ends with exactly one done or error event.
@@ -301,6 +303,9 @@ func runChibiChatTarget(ctx context.Context, rt *chibiSenseiRuntime, t chibiChat
 		return
 	case cancelled(err):
 		fail("cancelled", err)
+		return
+	case errors.Is(err, chatrt.ErrNotInstalled):
+		fail("runtime_not_installed", err)
 		return
 	default:
 		fail("start_failed", err)

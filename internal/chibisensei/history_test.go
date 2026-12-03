@@ -3,6 +3,7 @@ package chibisensei
 import (
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
 	"testing"
 	"time"
@@ -134,5 +135,36 @@ func TestBulkEditAndDeleteTokens(t *testing.T) {
 	now = now.Add(6 * time.Minute)
 	if tokens.Consume(tok, "p", Select{IDs: []int64{1, 3}}, 4) {
 		t.Error("expired token accepted")
+	}
+}
+
+// TestDedupeIgnoresExcludedRows covers audit M6: an excluded twin is no original and is never deleted.
+func TestDedupeIgnoresExcludedRows(t *testing.T) {
+	ctx := context.Background()
+	st := newTestStore(t)
+	var in []RowInput
+	for i := 1; i <= 12; i++ {
+		if i == 3 || i == 9 || i == 12 {
+			in = append(in, chatInput("X", "a long enough answer"))
+		} else {
+			in = append(in, chatInput(fmt.Sprintf("unique %d", i), "a long enough answer"))
+		}
+	}
+	p := seedRows(t, st, in...)
+	rows := allRows(t, st, p.ID)
+	if _, err := st.Bulk(ctx, p.ID, []int64{rows[2].ID}, "set_split", "exclude"); err != nil {
+		t.Fatal(err)
+	}
+	res, err := st.Dedupe(ctx, p.ID)
+	if err != nil || res.Affected != 1 {
+		t.Fatalf("dedupe: %+v, %v", res, err)
+	}
+	for _, r := range allRows(t, st, p.ID) {
+		if r.Seq == 12 {
+			t.Fatal("row 12 (duplicate of row 9) survived")
+		}
+	}
+	if n, _ := st.CountRows(ctx, p.ID); n != 11 {
+		t.Fatalf("rows left = %d, want 11", n)
 	}
 }

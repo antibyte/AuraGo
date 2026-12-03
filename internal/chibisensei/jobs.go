@@ -114,6 +114,8 @@ type Runner struct {
 
 	// finalWrite stores the final state of a job; nil means the store (a test can inject failures).
 	finalWrite func(ctx context.Context, query string, args ...any) error
+	// slotWrite stores the queued -> running change of a job; nil means the store (a test can inject failures).
+	slotWrite func(ctx context.Context, query string, args ...any) error
 
 	mu     sync.Mutex
 	active map[string]*activeJob
@@ -276,7 +278,13 @@ func (r *Runner) acquireSlot(ctx context.Context, job *Job) error {
 	fctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	now := r.st.stamp()
-	if _, err := r.st.db.ExecContext(fctx, `UPDATE jobs SET state=?, updated=? WHERE id=? AND state=?`, JobRunning, now, job.ID, JobQueued); err != nil {
+	var err error
+	if r.slotWrite != nil {
+		err = r.slotWrite(fctx, `UPDATE jobs SET state=?, updated=? WHERE id=? AND state=?`, JobRunning, now, job.ID, JobQueued)
+	} else {
+		_, err = r.st.db.ExecContext(fctx, `UPDATE jobs SET state=?, updated=? WHERE id=? AND state=?`, JobRunning, now, job.ID, JobQueued)
+	}
+	if err != nil {
 		<-slot
 		return err
 	}
@@ -337,8 +345,16 @@ func (r *Runner) run(ctx context.Context, aj *activeJob, release func(), job Job
 				holdsSlot = true
 			}
 		}
-		res, err = fn(ctx, report)
-		if err == nil && waitErr != nil {
+		fctx := ctx
+		if waitErr != nil && ctx.Err() == nil {
+			// The wait failed on the database while the job is still wanted: fn sees an already cancelled context so
+			// it does no work (only its defers run), and the job ends failed with the database error.
+			var stop context.CancelFunc
+			fctx, stop = context.WithCancel(ctx)
+			stop()
+		}
+		res, err = fn(fctx, report)
+		if waitErr != nil && (err == nil || ctx.Err() == nil) {
 			err = waitErr
 		}
 	}()

@@ -334,12 +334,12 @@ func (o *Orchestrator) planOutputs(ctx context.Context, r Run, facts jobFacts, s
 			}
 			out := RunOutput{Path: f.Path, Kind: f.Kind, Bytes: f.Bytes, SHA256: f.SHA256}
 			if f.Kind == "gguf_base" {
-				reused, conflict, err := o.reuseBaseGGUF(ctx, r, facts, out)
+				reused, stored, err := o.reuseBaseGGUF(ctx, r, facts, out)
 				if err != nil {
 					return o.localError(ctx, r, err)
 				}
-				if conflict {
-					return o.fail(ctx, r, "checksum_mismatch", msgChecksum, nil)
+				if reused {
+					out = stored
 				}
 				out.Copied, out.Reused = reused, reused
 			}
@@ -359,28 +359,32 @@ func (o *Orchestrator) planOutputs(ctx context.Context, r Run, facts jobFacts, s
 }
 
 // reuseBaseGGUF decides what a run does with the shared base GGUF of its profile revision. A stored file that
-// still matches its row's size and hash is authoritative: a manifest that declares the same size and hash reuses it
-// (the run gets its own artifact row), any other declaration is a conflict and leaves the shared file and row alone.
-// Without a row, or with a missing or damaged file, the run downloads and stores its own verified copy.
-func (o *Orchestrator) reuseBaseGGUF(ctx context.Context, r Run, facts jobFacts, out RunOutput) (reused, conflict bool, err error) {
+// still matches its row's size and hash is authoritative: the run gets its own artifact row for it, with the
+// STORED size and hash, and downloads nothing. A manifest that declares another size or hash (a different
+// converter build, say) only logs a warning: the finished run is not failed for a file it does not need, and the
+// shared file and row stay alone. Without a row, or with a missing or damaged file, the run downloads and stores
+// its own verified copy. The returned output is the one to plan when reused.
+func (o *Orchestrator) reuseBaseGGUF(ctx context.Context, r Run, facts jobFacts, out RunOutput) (reused bool, stored RunOutput, err error) {
 	b, found, err := o.st.GetBaseGGUF(ctx, r.ProfileID, facts.Profile.Base.Revision, facts.converter())
 	if err != nil || !found {
-		return false, false, err
+		return false, out, err
 	}
 	root, err := openChibiRoot(o.dataDir)
 	if err != nil {
-		return false, false, err
+		return false, out, err
 	}
 	defer root.Close()
 	size, sum, err := hashRootFile(root, b.RelPath)
 	if err != nil || sum != b.SHA256 {
-		return false, false, nil
+		return false, out, nil
 	}
 	if b.SHA256 != out.SHA256 || size != out.Bytes {
-		return false, true, nil
+		o.log.Warn("Chibi Sensei run declares another base GGUF than the stored one; using the stored file", "run", r.ID)
 	}
-	return true, false, o.st.AddArtifact(ctx, Artifact{RunID: r.ID, ProjectID: r.ProjectID, Kind: "gguf_base", RelPath: b.RelPath,
-		Bytes: out.Bytes, SHA256: out.SHA256})
+	stored = out
+	stored.Bytes, stored.SHA256 = size, sum
+	return true, stored, o.st.AddArtifact(ctx, Artifact{RunID: r.ID, ProjectID: r.ProjectID, Kind: "gguf_base", RelPath: b.RelPath,
+		Bytes: size, SHA256: sum})
 }
 
 // hashRootFile returns the size and sha256 of a file under root; an unreadable file reports an error.

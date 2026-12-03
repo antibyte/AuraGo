@@ -383,6 +383,12 @@ func (s *Store) GetRow(ctx context.Context, projectID string, rowID int64) (Row,
 	return r.toRow(), nil
 }
 
+// jsonInner is s as it appears inside a stored JSON string (encoded like encodeJSON, without the quotes).
+func jsonInner(s string) string {
+	e := encodeJSON(s)
+	return e[1 : len(e)-1]
+}
+
 func likeEscape(s string) string {
 	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 }
@@ -393,9 +399,13 @@ func buildWhere(projectID string, f *RowFilter) (string, []any, error) {
 	args := []any{projectID}
 	if f != nil {
 		if f.Q != "" {
-			pat := "%" + likeEscape(f.Q) + "%"
-			where = append(where, `(messages_json LIKE ? ESCAPE '\' OR text LIKE ? ESCAPE '\')`)
-			args = append(args, pat, pat)
+			// Chat rows: the stored JSON holds quotes, backslashes and newlines escaped, so the cheap prefilter looks
+			// for the escaped query, and the exact check matches the message contents only (not the keys "role" and
+			// "content" or the quoting).
+			raw := "%" + likeEscape(f.Q) + "%"
+			esc := "%" + likeEscape(jsonInner(f.Q)) + "%"
+			where = append(where, `(text LIKE ? ESCAPE '\' OR (messages_json LIKE ? ESCAPE '\' AND EXISTS (SELECT 1 FROM json_each(messages_json) WHERE json_extract(value,'$.content') LIKE ? ESCAPE '\')))`)
+			args = append(args, raw, esc, raw)
 		}
 		if f.Split != "" {
 			where, args = append(where, "split=?"), append(args, f.Split)

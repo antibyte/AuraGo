@@ -228,3 +228,36 @@ func TestQueuedJobProgressPublishesRunningState(t *testing.T) {
 		t.Fatal("expected at least one running progress event for queued job")
 	}
 }
+
+// TestFailedSlotWaitDoesNoWork covers audit L4: a database error while taking the slot fails the job and fn only
+// sees a cancelled context.
+func TestFailedSlotWaitDoesNoWork(t *testing.T) {
+	ctx := context.Background()
+	st := newTestStore(t)
+	p, err := st.CreateProject(ctx, ProjectInput{Name: "Bot", Recipe: RecipeAssistant})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := NewRunner(st, NewHub())
+	defer r.Close()
+	r.slotWrite = func(context.Context, string, ...any) error { return errors.New("database is locked") }
+	for i := 0; i < cap(r.slots); i++ {
+		r.slots <- struct{}{} // all model slots busy: the job starts queued
+	}
+	seen := make(chan error, 1)
+	job, err := r.Start(ctx, nil, p.ID, "generate", nil, 0, func(jctx context.Context, _ func(Progress)) (JobResult, error) {
+		seen <- jctx.Err()
+		return JobResult{}, jctx.Err()
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-r.slots // a slot frees up; taking it then fails on the database
+	if got := <-seen; !errors.Is(got, context.Canceled) {
+		t.Fatalf("job function saw context error %v, want canceled", got)
+	}
+	got := waitJob(t, st, job.ID)
+	if got.State != JobFailed || got.ErrorCode != "internal" {
+		t.Fatalf("job = %s %q, want failed internal", got.State, got.ErrorCode)
+	}
+}

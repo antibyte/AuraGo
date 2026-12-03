@@ -404,6 +404,9 @@ func parseImport(data []byte, format string, m Mapping, recipe string, opts pars
 	}
 	st := &importState{opts: opts, recipe: recipe, sys: m.SystemText, emit: emit}
 	data = bytes.TrimPrefix(data, utf8BOM)
+	if !utf8.Valid(data) {
+		return st.stats, m, []string{}, importIssue("file", "import.not_utf8", "The file is not UTF-8 text. Save it as UTF-8 (in Excel: CSV UTF-8) and import it again.")
+	}
 	var cols []string
 	var err error
 	switch format {
@@ -685,9 +688,6 @@ func eachParagraph(data []byte, max int, fn func(string) bool) {
 		buf.Reset()
 		if s == "" {
 			return true
-		}
-		if !utf8.ValidString(s) {
-			s = strings.ToValidUTF8(s, string(utf8.RuneError))
 		}
 		return cutParagraph(s, max, fn)
 	}

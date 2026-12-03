@@ -253,7 +253,8 @@ func (s *Store) Undo(ctx context.Context, projectID, batchID string) (UndoResult
 	return UndoResult{Restored: restored, DataRev: dataRev}, nil
 }
 
-// Dedupe keeps the first row by seq of every content_hash and deletes the others.
+// Dedupe keeps the first row by seq of every content_hash and deletes the others. Excluded rows neither count
+// nor get deleted: the duplicates check counts the rows that reach the training files only.
 func (s *Store) Dedupe(ctx context.Context, projectID string) (BulkResult, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -268,7 +269,7 @@ func (s *Store) Dedupe(ctx context.Context, projectID string) (BulkResult, error
 	var dups []int64
 	var last int64
 	for {
-		rows, err := tx.QueryContext(ctx, `SELECT id, seq, content_hash FROM dataset_rows WHERE project_id=? AND seq>? ORDER BY seq LIMIT 1000`,
+		rows, err := tx.QueryContext(ctx, `SELECT id, seq, content_hash FROM dataset_rows WHERE project_id=? AND split<>'exclude' AND seq>? ORDER BY seq LIMIT 1000`,
 			projectID, last)
 		if err != nil {
 			return BulkResult{}, err

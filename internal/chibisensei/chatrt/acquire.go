@@ -246,6 +246,7 @@ func (m *Manager) launchWithFallback(ctx context.Context, ref ModelRef, cfg Conf
 		if ctx.Err() != nil || errors.Is(err, context.Canceled) {
 			return nil, "", false, err
 		}
+		m.forgetInstalled(err)
 		// Only a GPU failure (or an unknown one) is sticky; a runtime setup problem (unverified archive, link
 		// directory, no binary) says nothing about the GPU, so the next start tries it again.
 		sticky := !errors.Is(err, errRuntimeSetup) && !errors.Is(err, ErrNotInstalled)
@@ -259,9 +260,21 @@ func (m *Manager) launchWithFallback(ctx context.Context, ref ModelRef, cfg Conf
 	spec.Backend, spec.Assets = "cpu", res.launchAssets("cpu")
 	proc, err := m.launcher.Launch(ctx, spec)
 	if err != nil {
+		m.forgetInstalled(err)
 		return nil, "", false, err
 	}
 	return proc, "cpu", false, nil
+}
+
+// forgetInstalled drops the cached "installed" answer when a launch found the files gone, so the next
+// Installed or Status call verifies them again instead of showing a stale yes.
+func (m *Manager) forgetInstalled(err error) {
+	if !errors.Is(err, ErrNotInstalled) {
+		return
+	}
+	m.mu.Lock()
+	m.installed = nil
+	m.mu.Unlock()
 }
 
 // lease waits for the instance to be ready, then for its slot.

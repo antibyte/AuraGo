@@ -35,6 +35,11 @@ const (
 // and its store is closed only after the last holder released it.
 type chibiSenseiRuntime struct {
 	dataDir string
+	// filesSize caches the size of the data folder for chibiFilesTTL, so routes and job batches do not walk it
+	// on every call.
+	filesMu   sync.Mutex
+	filesSize int64
+	filesAt   time.Time
 	store   *chibisensei.Store
 	catalog *chibisensei.Catalog
 	hub     *chibisensei.Hub
@@ -159,6 +164,7 @@ func (s *Server) chibiOrchestratorConfig() chibisensei.OrchestratorConfig {
 	}
 	cs := cfg.ChibiSensei
 	_ = config.NormalizeChibiSenseiConfig(&cs) // a range error elsewhere leaves the training values usable
+	out.Disabled = !cs.Enabled
 	if cs.Training.MachineShape != "" {
 		out.MachineShape = cs.Training.MachineShape
 	}
@@ -530,10 +536,25 @@ func chibiIfMatch(w http.ResponseWriter, r *http.Request) (int64, bool) {
 // chibiStoreSize measures the store against the cap (a variable so a test can reach the cap without a gigabyte of rows).
 var chibiStoreSize = func(st *chibisensei.Store) int64 { return st.SizeBytes() }
 
-// chibiStoreFull reports that the store reached chibi_sensei.storage.max_gb; running jobs check it again before
-// every batch of rows they add.
+// chibiFilesSize measures the files under the data folder (a variable so a test can reach the cap).
+var chibiFilesSize = func(dataDir string) int64 { return chibisensei.StorageBytes(dataDir) }
+
+const chibiFilesTTL = 30 * time.Second
+
+// filesBytes is chibiFilesSize with a short cache.
+func (rt *chibiSenseiRuntime) filesBytes() int64 {
+	rt.filesMu.Lock()
+	defer rt.filesMu.Unlock()
+	if rt.filesAt.IsZero() || time.Since(rt.filesAt) >= chibiFilesTTL {
+		rt.filesSize, rt.filesAt = chibiFilesSize(rt.dataDir), time.Now()
+	}
+	return rt.filesSize
+}
+
+// chibiStoreFull reports that the database and the files together reached chibi_sensei.storage.max_gb; running
+// jobs check it again before every batch of rows they add.
 func chibiStoreFull(acc *chibiSenseiAccess) bool {
-	return chibiStoreSize(acc.rt.store) >= int64(acc.cfg.ChibiSensei.Storage.MaxGB)<<30
+	return chibiStoreSize(acc.rt.store)+acc.rt.filesBytes() >= int64(acc.cfg.ChibiSensei.Storage.MaxGB)<<30
 }
 
 // chibiStorageFull answers 409 storage_full when the store reached chibi_sensei.storage.max_gb.

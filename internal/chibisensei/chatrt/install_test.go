@@ -284,3 +284,26 @@ func TestInstalledDoesNotCacheExpiredCheck(t *testing.T) {
 		t.Fatal("the expired check was cached as not installed")
 	}
 }
+
+// TestLaunchNotInstalledForgetsInstalled covers audit M1: a launch that finds the runtime gone drops the cached yes.
+func TestLaunchNotInstalledForgetsInstalled(t *testing.T) {
+	l := newFakeLauncher(true)
+	fx := newFixture(t, l)
+	if !fx.m.Installed() {
+		t.Fatal("not installed at the start")
+	}
+	l.launchFn = func(context.Context, LaunchSpec) (Process, error) {
+		l.mu.Lock()
+		l.verified = false // the files vanished
+		l.mu.Unlock()
+		return nil, fmt.Errorf("runtime x: %w", ErrNotInstalled)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if _, err := fx.m.Acquire(ctx, fx.model("a")); !errors.Is(err, ErrNotInstalled) {
+		t.Fatalf("Acquire: %v", err)
+	}
+	if fx.m.Installed() {
+		t.Fatal("Installed still true after the launch found the runtime gone")
+	}
+}

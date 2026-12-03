@@ -118,6 +118,7 @@ var chibiImportFatal = map[string]bool{
 	"chibi_sensei.import.unsupported_file": true, "chibi_sensei.import.text_needs_free": true,
 	"chibi_sensei.import.no_mapping": true, "chibi_sensei.import.unknown_column": true,
 	"chibi_sensei.import.bad_mapping": true, "chibi_sensei.import.empty": true, "chibi_sensei.import.bad_csv": true,
+	"chibi_sensei.import.not_utf8": true,
 }
 
 // chibiFatalImportIssues keeps the whole-file issues (they carry no line number).

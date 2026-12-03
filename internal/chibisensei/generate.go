@@ -595,10 +595,12 @@ func fitsProject(in RowInput, p Project) bool {
 
 // ApplyResult reports ApplySuggestions.
 type ApplyResult struct {
-	Applied int    `json:"applied"`
-	Skipped int    `json:"skipped"`
-	BatchID string `json:"batch_id"`
-	DataRev int64  `json:"data_rev"`
+	Applied int `json:"applied"`
+	Skipped int `json:"skipped"`
+	// SkippedIDs are the row ids behind Skipped (always a list), so the UI can tell which suggestions stay open.
+	SkippedIDs []int64 `json:"skipped_ids"`
+	BatchID    string  `json:"batch_id"`
+	DataRev    int64   `json:"data_rev"`
 }
 
 // ApplySuggestions applies the suggestions of a cleaning job in one history batch of kind "clean". accept nil means
@@ -623,7 +625,7 @@ func (s *Store) ApplySuggestions(ctx context.Context, projectID, jobID string, a
 	for _, id := range accept {
 		listed[id] = true
 	}
-	res := ApplyResult{DataRev: p.DataRev}
+	res := ApplyResult{DataRev: p.DataRev, SkippedIDs: []int64{}}
 	batchID := uuid.NewString()
 	now := s.stamp()
 	have := map[int64]bool{}
@@ -642,6 +644,7 @@ func (s *Store) ApplySuggestions(ctx context.Context, projectID, jobID string, a
 		old, err := scanSnapshot(tx.QueryRowContext(ctx, `SELECT `+rowCols+` FROM dataset_rows WHERE id=? AND project_id=?`, sg.rowID, projectID))
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && old.Rev != sg.rowRev) {
 			res.Skipped++
+			res.SkippedIDs = append(res.SkippedIDs, sg.rowID)
 			continue
 		}
 		if err != nil {
@@ -661,6 +664,7 @@ func (s *Store) ApplySuggestions(ctx context.Context, projectID, jobID string, a
 			}
 			if (old.Kind == rowKindText) != (in.Text != nil) || len(ValidateRowInput(in)) > 0 || !fitsProject(in, p) {
 				res.Skipped++
+				res.SkippedIDs = append(res.SkippedIDs, sg.rowID)
 				continue
 			}
 			f := deriveFields(in, p)
@@ -682,6 +686,7 @@ func (s *Store) ApplySuggestions(ctx context.Context, projectID, jobID string, a
 	for _, id := range accept {
 		if !have[id] {
 			res.Skipped++ // listed, but there is no open suggestion for it
+			res.SkippedIDs = append(res.SkippedIDs, id)
 			have[id] = true
 		}
 	}
